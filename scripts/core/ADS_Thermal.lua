@@ -144,14 +144,25 @@ end
 local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
     local C = ADS_Config.THERMAL
     if isMotorStarted == false then
-        return 0
+        return 0, 0, 0
     end
 
     local engineMaxHeat = C.ENGINE_MAX_HEAT + sanitizeNumber(spec.extraEngineHeat, 0, -C.ENGINE_MAX_HEAT, 1000)
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160)
     local warmBoost = rawEngineTemperature < ADS_Config.CORE.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
+
     local heat = (C.ENGINE_MIN_HEAT + math.clamp(motorLoad, 0.1, 1.0) * (engineMaxHeat - C.ENGINE_MIN_HEAT)) * warmBoost
-    return heat
+    local lubricationHeatFactor = 0
+    local lubricationExtraHeat = 0
+    local engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, 1.0, 0.0, 1.0)
+
+    if engineLubricationLevel < C.ENGINE_BAD_LUBRICATION_THRESHOLD then
+        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(engineLubricationLevel, C.ENGINE_BAD_LUBRICATION_THRESHOLD, true)
+        lubricationExtraHeat = heat * math.clamp(motorLoad, 0.0, 1.0) * lubricationHeatFactor * C.ENGINE_BAD_LUBRICATION_EXTRA_HEAT
+        heat = heat + lubricationExtraHeat
+    end
+
+    return heat, lubricationHeatFactor, lubricationExtraHeat
 end
 
 local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
@@ -191,8 +202,9 @@ function ADS_Thermal:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoa
     local heat, cooling = 0, 0
     local radiatorCooling, convectionCooling = 0, 0
     local speedCooling = 0
+    local lubricationHeatFactor, lubricationExtraHeat = 0, 0
 
-    heat = getEngineHeat(self, spec, motorLoad, isMotorStarted)
+    heat, lubricationHeatFactor, lubricationExtraHeat = getEngineHeat(self, spec, motorLoad, isMotorStarted)
     cooling, radiatorCooling, convectionCooling, speedCooling = getEngineCooling(self, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
@@ -215,6 +227,8 @@ function ADS_Thermal:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoa
     end
 
     dbg.totalHeat = heat
+    dbg.lubricationHeatFactor = lubricationHeatFactor
+    dbg.lubricationExtraHeat = lubricationExtraHeat
     dbg.totalCooling = cooling
     dbg.radiatorCooling = radiatorCooling
     dbg.speedCooling = speedCooling

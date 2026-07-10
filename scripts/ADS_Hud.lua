@@ -1714,7 +1714,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local engineTempLines = {}
     addLine(engineTempLines, string.format(
-        "T: %.1fC (raw: %.1fC) | ts: %.3f | k/s/w: %.2f/%.3f/%.3f | h/c: %.3f/%.3f | r/s/c: %.3f/%.3f/%.3f",
+        "T: %.1fC (raw: %.1fC) | ts: %.3f | k/s/w: %.2f/%.3f/%.3f | h/c: %.3f/%.3f | lub: %.3f/%.3f | r/s/c: %.3f/%.3f/%.3f",
         spec.engineTemperature,
         spec.rawEngineTemperature or spec.engineTemperature or -99,
         spec.thermostatState,
@@ -1723,6 +1723,8 @@ function ADS_Hud:drawActiveVehicleHUD()
         spec.debugData.engineTemp.waxSpeed,
         spec.debugData.engineTemp.totalHeat,
         spec.debugData.engineTemp.totalCooling,
+        spec.debugData.engineTemp.lubricationHeatFactor or 0,
+        spec.debugData.engineTemp.lubricationExtraHeat or 0,
         spec.debugData.engineTemp.radiatorCooling,
         spec.debugData.engineTemp.speedCooling,
         spec.debugData.engineTemp.convectionCooling
