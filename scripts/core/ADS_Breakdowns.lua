@@ -1018,7 +1018,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return false
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"hmf", "mlf"}, {"aicf", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"hmf", "mlf"}, {"aicf", "molf"})
         end,
         stages = {
             {
@@ -1095,7 +1095,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"sf"}, {"hmf", "cmf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"molf"}, {"hmf", "cmf"})
         end,
         stages = {
             {
@@ -1179,7 +1179,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"sf", "cmf"}, {"hmf", "mlf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"molf", "cmf"}, {"hmf", "mlf"})
         end,
         stages = {
             {

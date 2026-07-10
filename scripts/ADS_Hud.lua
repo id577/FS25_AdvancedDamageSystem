@@ -1488,7 +1488,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local engineMaxFactor = math.max(
         engineDbg.motorLoadFactor or 0,
         engineDbg.airIntakeCloggingFactor or 0,
-        engineDbg.expiredServiceFactor or 0,
+        engineDbg.motorLubricationFactor or 0,
         engineDbg.coldMotorFactor or 0,
         engineDbg.hotMotorFactor or 0
     ) * bcw
@@ -1606,7 +1606,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     end
 
     local engineLines = buildSystemLines("engine", engineDbg, engineMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = engineDbg.expiredServiceFactor or 0 },
+        { shortName = "molf", statKey = "molf", value = engineDbg.motorLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(engineDbg.engineLubricationLevel or spec.engineLubricationLevel or 0)) },
         { shortName = "mlf", statKey = "mlf", value = engineDbg.motorLoadFactor or 0, extraInfo = string.format("eff/ml: %.2f", engineDbg.effectiveMotorLoadRatio or 1.0) },
         { shortName = "lf", statKey = "lf", value = engineDbg.luggingFactor or 0 },
         { shortName = "aicf", statKey = "aicf", value = engineDbg.airIntakeCloggingFactor or 0 },

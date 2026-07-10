@@ -21,7 +21,7 @@ end
 local function updateMotorOilState(spec, motorLoad, motorTemp, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
 
-    spec.motorOil = spec.motorOil or { level = 1.0, quality = 1.0 , contamination = 0.0, dilution = 0.0}
+    spec.motorOil = spec.motorOil or { level = 1.0, quality = 1.0 , contamination = 0.0}
     spec.oilFilterClogging = spec.oilFilterClogging or 0.0
     spec.engineLubricationLevel = spec.engineLubricationLevel or 1.0
     spec.debugData = spec.debugData or {}
@@ -63,7 +63,6 @@ local function updateMotorOilState(spec, motorLoad, motorTemp, dtMultiplier)
     dbg.loadInfluence = loadInfluence
     dbg.tempInfluence = tempInfluence
     dbg.wearInfluence = wearInfluence
-    dbg.stressMultiplier = stressMultiplier
     dbg.wearMultiplier = wearMultiplier
     dbg.levelToReduce = levelToReduce
     dbg.qualityToReduce = qualityToReduce
@@ -73,8 +72,6 @@ local function updateMotorOilState(spec, motorLoad, motorTemp, dtMultiplier)
     dbg.qualityToReducePerInterval = dtMultiplier > 0 and qualityToReduce / dtMultiplier or 0
     dbg.contaminationToAddPerInterval = dtMultiplier > 0 and contaminationToAdd / dtMultiplier or 0
     dbg.filterContaminationPerInterval = dtMultiplier > 0 and trappedByFilter / dtMultiplier or 0
-    dbg.totalOilContamination = filterContamination
-    dbg.filterBypassRatio = bypassRatio
     dbg.engineLubricationLevel = spec.engineLubricationLevel
     dbg.motorOilLevel = spec.motorOil.level
     dbg.motorOilQuality = spec.motorOil.quality
@@ -85,7 +82,7 @@ end
 function ADS_Consumptables:updateEngineConsumables(dt)
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or not self:getIsMotorStarted() then
+    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
     end
 
