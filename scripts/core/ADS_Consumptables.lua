@@ -50,8 +50,7 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     spec.oilFilterClogging = math.min(spec.oilFilterClogging + trappedByFilter, 1.0)
     spec.motorOil.contamination = math.min(spec.motorOil.contamination + passedByFilter, 1.0)
 
-    local effectiveOilLevel = math.clamp(spec.motorOil.level + 0.2, 0.0, 1.0)
-    spec.engineLubricationLevel = math.clamp((effectiveOilLevel + spec.motorOil.quality + (1 - spec.motorOil.contamination)) / 3, 0.01, 1.0)
+    spec.engineLubricationLevel = math.clamp((math.min(spec.motorOil.level, spec.motorOil.quality) - spec.motorOil.contamination), 0.01, 1.0)
 
     local dbg = spec.debugData.engConsumptables
     dbg.motorLoad = motorLoad
@@ -68,10 +67,12 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     dbg.qualityToReduce = qualityToReduce
     dbg.contaminationToAdd = contaminationToAdd
     dbg.filterContamination = trappedByFilter
+    dbg.passedByFilter = passedByFilter
     dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
     dbg.qualityToReducePerInterval = dtMultiplier > 0 and qualityToReduce / dtMultiplier or 0
     dbg.contaminationToAddPerInterval = dtMultiplier > 0 and contaminationToAdd / dtMultiplier or 0
     dbg.filterContaminationPerInterval = dtMultiplier > 0 and trappedByFilter / dtMultiplier or 0
+    dbg.passedByFilterPerInterval = dtMultiplier > 0 and passedByFilter / dtMultiplier or 0
     dbg.engineLubricationLevel = spec.engineLubricationLevel
     dbg.motorOilLevel = spec.motorOil.level
     dbg.motorOilQuality = spec.motorOil.quality

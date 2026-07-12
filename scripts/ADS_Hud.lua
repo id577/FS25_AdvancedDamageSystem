@@ -1710,7 +1710,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         (tonumber(motorOil.quality) or 0) * 100,
         perHourPercent(engConsumptablesDbg.qualityToReducePerInterval),
         (tonumber(motorOil.contamination) or 0) * 100,
-        perHourPercent(engConsumptablesDbg.contaminationToAddPerInterval),
+        perHourPercent(engConsumptablesDbg.passedByFilterPerInterval),
         (tonumber(spec.oilFilterClogging) or 0) * 100,
         perHourPercent(engConsumptablesDbg.filterContaminationPerInterval),
         (tonumber(spec.engineAirSupplyLevel) or 0) * 100,
