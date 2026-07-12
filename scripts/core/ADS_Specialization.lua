@@ -178,7 +178,7 @@ AdvancedDamageSystem.FACTOR_STATS_ALIASES = {
     -- engine
     motorLubricationFactor = "molf",
     motorLoadFactor = "mlf",
-    airIntakeCloggingFactor = "aicf",
+    airSupplyFactor = "asf",
     coldMotorFactor = "cmf",
     hotMotorFactor = "hmf",
     -- transmission
@@ -772,7 +772,9 @@ local function markFieldcareDirty(vehicle, spec)
        syncFloatChanged(spec._lastSyncFieldcare_motorOilLevel, motorOil.level, 0.005) or
        syncFloatChanged(spec._lastSyncFieldcare_motorOilQuality, motorOil.quality, 0.005) or
        syncFloatChanged(spec._lastSyncFieldcare_motorOilContamination, motorOil.contamination, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_oilFilterClogging, spec.oilFilterClogging, 0.005) then
+       syncFloatChanged(spec._lastSyncFieldcare_oilFilterClogging, spec.oilFilterClogging, 0.005) or
+       syncFloatChanged(spec._lastSyncFieldcare_airFilterClogging, spec.airFilterClogging, 0.005) or
+       syncFloatChanged(spec._lastSyncFieldcare_engineAirSupplyLevel, spec.engineAirSupplyLevel, 0.005) then
             vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
             spec._lastSyncFieldcare_radiatorClogging = spec.radiatorClogging
             spec._lastSyncFieldcare_airIntakeClogging = spec.airIntakeClogging
@@ -781,6 +783,8 @@ local function markFieldcareDirty(vehicle, spec)
             spec._lastSyncFieldcare_motorOilQuality = motorOil.quality
             spec._lastSyncFieldcare_motorOilContamination = motorOil.contamination
             spec._lastSyncFieldcare_oilFilterClogging = spec.oilFilterClogging
+            spec._lastSyncFieldcare_airFilterClogging = spec.airFilterClogging
+            spec._lastSyncFieldcare_engineAirSupplyLevel = spec.engineAirSupplyLevel
             return true
     end
 
@@ -947,6 +951,8 @@ function AdvancedDamageSystem.initSpecialization()
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#motorOilQuality", "Motor oil quality")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#motorOilContamination", "Motor oil contamination")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#oilFilterClogging", "Oil filter clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#airFilterClogging", "Air filter clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
     schemaSavegame:register(XMLValueType.INT,    baseKey .. "#lastLubricationProcessedDay", "Last lubrication processed day")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#thermostatState", "Engine Thermostat Position")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#transmissionThermostatState", "Transmission Thermostat Position")
@@ -1111,7 +1117,6 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     
     SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", ADS_Consumptables.updateEngineConsumables)
     SpecializationUtil.registerFunction(vehicleType, "updateRadiatorClogging", ADS_Consumptables.updateRadiatorClogging)
-    SpecializationUtil.registerFunction(vehicleType, "updateAirIntakeClogging", ADS_Consumptables.updateAirIntakeClogging)
     SpecializationUtil.registerFunction(vehicleType, "cleanRadiatorAndAirIntake", ADS_Consumptables.cleanRadiatorAndAirIntake)
     SpecializationUtil.registerFunction(vehicleType, "updateLubricationLevel", ADS_Consumptables.updateLubricationLevel)
     SpecializationUtil.registerFunction(vehicleType, "lubricateVehicle", ADS_Consumptables.lubricateVehicle)
@@ -1190,6 +1195,8 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
 
     -- [Group 7] Wear
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.serviceLevel, 1.0, 0.001))
@@ -1290,6 +1297,8 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     spec.motorOil.quality = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     spec.motorOil.contamination = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.oilFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    spec.airFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    spec.engineAirSupplyLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
 
     -- [Group 7] Wear
     spec.serviceLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.001)
@@ -1383,6 +1392,8 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
             streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
             streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
             streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
+            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
+            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
         end
 
         -- [7] Wear
@@ -1481,6 +1492,8 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
             spec.motorOil.quality = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
             spec.motorOil.contamination = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
             spec.oilFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+            spec.airFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+            spec.engineAirSupplyLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
         end
 
         -- [7] Wear
@@ -1555,6 +1568,8 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         xmlFile:setValue(key .. "#motorOilQuality", AdvancedDamageSystem.sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
         xmlFile:setValue(key .. "#motorOilContamination", AdvancedDamageSystem.sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
         xmlFile:setValue(key .. "#oilFilterClogging", AdvancedDamageSystem.sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
+        xmlFile:setValue(key .. "#airFilterClogging", AdvancedDamageSystem.sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
+        xmlFile:setValue(key .. "#engineAirSupplyLevel", AdvancedDamageSystem.sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
         xmlFile:setValue(key .. "#lastLubricationProcessedDay", spec.lastLubricationProcessedDay or 0)
         xmlFile:setValue(key .. "#thermostatState", AdvancedDamageSystem.sanitizeNumber(spec.thermostatState, 0.0, 0.0, 1.0))
         xmlFile:setValue(key .. "#transmissionThermostatState", AdvancedDamageSystem.sanitizeNumber(spec.transmissionThermostatState, 0.0, 0.0, 1.0))
@@ -1680,6 +1695,7 @@ function AdvancedDamageSystem:onLoad(savegame)
 
     --- engine consumptables
     self.spec_AdvancedDamageSystem.engineLubricationLevel = 1.0
+    self.spec_AdvancedDamageSystem.engineAirSupplyLevel = 1.0
     self.spec_AdvancedDamageSystem.motorOil = {
         level = 1.0,
         quality = 1.0,
@@ -1688,6 +1704,14 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.oilFilterClogging = 0.0
     self.spec_AdvancedDamageSystem.airFilterClogging = 0.0
     self.spec_AdvancedDamageSystem.airIntakeClogging = 0.0
+
+    self.spec_AdvancedDamageSystem.radiatorClogging = 0.0
+    self.spec_AdvancedDamageSystem.lubricationLevel = 1.0
+    self.spec_AdvancedDamageSystem.lastLubricationDay = nil
+    self.spec_AdvancedDamageSystem.lastLubricationProcessedDay = g_currentMission ~= nil
+        and g_currentMission.environment ~= nil
+        and g_currentMission.environment.currentDay
+        or 6
 
     self.spec_AdvancedDamageSystem.extraConditionWear = 0
     self.spec_AdvancedDamageSystem.extraServiceWear = 0
@@ -1726,14 +1750,6 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.fullThrottleOverridePressed = false
     self.spec_AdvancedDamageSystem.throttleAdjustmentPressed = false
     self.spec_AdvancedDamageSystem.throttleAdjustmentModeActive = false
-
-    self.spec_AdvancedDamageSystem.radiatorClogging = 0.0
-    self.spec_AdvancedDamageSystem.lubricationLevel = 1.0
-    self.spec_AdvancedDamageSystem.lastLubricationDay = nil
-    self.spec_AdvancedDamageSystem.lastLubricationProcessedDay = g_currentMission ~= nil
-        and g_currentMission.environment ~= nil
-        and g_currentMission.environment.currentDay
-        or 6
 
     self.spec_AdvancedDamageSystem.batterySoc = 1.0
     self.spec_AdvancedDamageSystem.batteryChargeAh = nil
@@ -1803,6 +1819,15 @@ function AdvancedDamageSystem:onLoad(savegame)
             hasDebris = false,
             totalMultiplier = 0.0
         },
+        airFilter = {
+            isOnField = false,
+            hasDust = false,
+            hasDebris = false,
+            totalMultiplier = 0.0,
+            cloggingToAdd = 0.0,
+            cloggingToAddPerInterval = 0.0,
+            airFilterClogging = 0.0
+        },
         externalPower = {
             isValidConnection = false,
             distance = 0
@@ -1816,6 +1841,7 @@ function AdvancedDamageSystem:onLoad(savegame)
             totalWearRate = 0, 
             expiredServiceFactor = 0,
             motorLoadFactor = 0, 
+            airSupplyFactor = 0,
             coldMotorFactor = 0, 
             hotMotorFactor = 0,
             breakdownProbability = 0,
@@ -2123,7 +2149,7 @@ function AdvancedDamageSystem:onLoad(savegame)
         self.spec_AdvancedDamageSystem.adsDirtyFlag_telemetry = self:getNextDirtyFlag()         -- [3] operatingTime, _fuelUsageRaw, _netMotorLoad, dynamicMotorLoad -- [5] telemetry
         self.spec_AdvancedDamageSystem.adsDirtyFlag_thermal = self:getNextDirtyFlag()           -- [4] rawEngineTemperature, rawTransmissionTemperature, thermostatState, transmissionThermostatState
         self.spec_AdvancedDamageSystem.adsDirtyFlag_electrical = self:getNextDirtyFlag()        -- [5] batterySoc, batteryChargeAh, batteryTerminalVoltageV, systemVoltageV
-        self.spec_AdvancedDamageSystem.adsDirtyFlag_fieldcare = self:getNextDirtyFlag()         -- [6] radiatorClogging, airIntakeClogging, lubricationLevel, motorOil, oilFilterClogging
+        self.spec_AdvancedDamageSystem.adsDirtyFlag_fieldcare = self:getNextDirtyFlag()         -- [6] radiatorClogging, airIntakeClogging, lubricationLevel, motorOil, oilFilterClogging, airFilterClogging, engineAirSupplyLevel
         self.spec_AdvancedDamageSystem.adsDirtyFlag_wear = self:getNextDirtyFlag()              -- [7] serviceLevel, conditionLevel, systems[...].condition, systems[...].stress
         self.spec_AdvancedDamageSystem.adsDirtyFlag_breakdowns = self:getNextDirtyFlag()        -- [8] activeBreakdowns
         self.spec_AdvancedDamageSystem.adsDirtyFlag_serviceProgress = self:getNextDirtyFlag()   -- [9] pendingProgressElapsedTime, pendingProgressTotalTime, pendingProgressStepIndex
@@ -2197,6 +2223,14 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         spec.motorOil.quality = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#motorOilQuality", spec.motorOil.quality), 1.0, 0.0, 1.0)
         spec.motorOil.contamination = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#motorOilContamination", spec.motorOil.contamination), 0.0, 0.0, 1.0)
         spec.oilFilterClogging = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#oilFilterClogging", spec.oilFilterClogging), 0.0, 0.0, 1.0)
+        spec.airFilterClogging = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#airFilterClogging", spec.airFilterClogging), 0.0, 0.0, 1.0)
+        local derivedAirSupplyLevel = 1.0 - math.max(spec.airIntakeClogging, spec.airFilterClogging)
+        spec.engineAirSupplyLevel = AdvancedDamageSystem.sanitizeNumber(
+            savegame.xmlFile:getValue(key .. "#engineAirSupplyLevel", derivedAirSupplyLevel),
+            derivedAirSupplyLevel,
+            0.0,
+            1.0
+        )
         spec.lastLubricationProcessedDay = savegame.xmlFile:getValue(
             key .. "#lastLubricationProcessedDay",
             g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.currentDay or spec.lastLubricationProcessedDay or 0
@@ -2626,6 +2660,8 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     spec._lastSyncFieldcare_motorOilQuality = spec.motorOil.quality
     spec._lastSyncFieldcare_motorOilContamination = spec.motorOil.contamination
     spec._lastSyncFieldcare_oilFilterClogging = spec.oilFilterClogging
+    spec._lastSyncFieldcare_airFilterClogging = spec.airFilterClogging
+    spec._lastSyncFieldcare_engineAirSupplyLevel = spec.engineAirSupplyLevel
     --- [7] wear
     spec._lastSyncWear_serviceLevel = spec.serviceLevel
     spec._lastSyncWear_conditionLevel = spec.conditionLevel
@@ -3043,18 +3079,19 @@ local function syncOverheatProtection(vehicle, dt)
     end
 end
 
-local function syncAirIntakeCloggingEffect(vehicle)
+local function syncInsufficientAirSupplyEffect(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return end
 
-    local breakdownId = 'AIRINTAKE_CLOGGING'
+    local breakdownId = 'INSUFFICIENT_AIR_SUPPLY'
     local shouldBeStage = 0
-    local threshold = ADS_Config.FIELD_CARE.AIR_INTAKE_BREAKDOWN_THRESHOLD 
+    local threshold = ADS_Config.CORE.ENGINE_FACTOR_DATA.AIR_SUPPLY_THRESHOLD
 
-    if spec.airIntakeClogging > threshold then
-        if spec.airIntakeClogging > (threshold + (threshold / 3 * 2)) then
+    local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
+    if engineAirSupplyLevel < threshold then
+        if engineAirSupplyLevel <= threshold / 3 then
             shouldBeStage = 3
-        elseif spec.airIntakeClogging > (threshold + (threshold / 3)) then
+        elseif engineAirSupplyLevel <= threshold * 2 / 3 then
             shouldBeStage = 2
         else
             shouldBeStage = 1
@@ -3501,7 +3538,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     self:syncVoltageSagEffect(updateDt)
 
     --- Checking for airintake clogging
-    syncAirIntakeCloggingEffect(self)
+    syncInsufficientAirSupplyEffect(self)
 
     --- Checking for dead battery if motor is off
     self:syncDeadBatteryEffect()
@@ -3578,7 +3615,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
     else
         if self:getIsOperating() and self.propertyState ~= 4 then
             self:updateRadiatorClogging(dt)
-            self:updateAirIntakeClogging(dt)
+
             self:processBreakdowns(dt)
             self:tryTriggerBreakdown(dt)
         end
@@ -5198,7 +5235,7 @@ function AdvancedDamageSystem:updateEngineSystem(dt)
     local spec = self.spec_AdvancedDamageSystem
     local spec_motorized = self.spec_motorized
     local C = ADS_Config.CORE.ENGINE_FACTOR_DATA
-    local motorLoadFactor, luggingFactor, motorLubricationFactor, coldMotorFactor, hotMotorFactor, airIntakeCloggingFactor = 0, 0, 0, 0, 0, 0
+    local motorLoadFactor, luggingFactor, motorLubricationFactor, coldMotorFactor, hotMotorFactor, airSupplyFactor = 0, 0, 0, 0, 0, 0
     local baseWearRate = 1.0
     local wearRate = baseWearRate
     local currentDynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
@@ -5243,11 +5280,12 @@ function AdvancedDamageSystem:updateEngineSystem(dt)
             wearRate = wearRate + luggingFactor
         end
 
-        -- airintake cloagging factor
-        if spec.airIntakeClogging > C.AIR_INTAKE_CLOGGING_THRESHOLD then
-            airIntakeCloggingFactor = ADS_Utils.calculateQuadraticMultiplier(spec.airIntakeClogging, C.AIR_INTAKE_CLOGGING_THRESHOLD, false)
-            airIntakeCloggingFactor = airIntakeCloggingFactor * (C.AIR_INTAKE_CLOGGING_MULTIPLIER or 0)
-            wearRate = wearRate + airIntakeCloggingFactor
+        -- insufficient engine air supply factor
+        local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
+        if engineAirSupplyLevel < C.AIR_SUPPLY_THRESHOLD then
+            airSupplyFactor = ADS_Utils.calculateQuadraticMultiplier(engineAirSupplyLevel, C.AIR_SUPPLY_THRESHOLD, true)
+            airSupplyFactor = dynamicMotorLoad * airSupplyFactor * (C.AIR_SUPPLY_MULTIPLIER or 0)
+            wearRate = wearRate + airSupplyFactor
         end
 
         -- cold engine factor
@@ -5284,12 +5322,14 @@ function AdvancedDamageSystem:updateEngineSystem(dt)
         motorLoadFactor = motorLoadFactor,
         luggingFactor = luggingFactor,
         dynamicMotorLoad = currentDynamicMotorLoad,
-        airIntakeCloggingFactor = airIntakeCloggingFactor,
+        airSupplyFactor = airSupplyFactor,
+        engineAirSupplyLevel = spec.engineAirSupplyLevel,
         motorLubricationFactor = motorLubricationFactor,
         engineLubricationLevel = spec.engineLubricationLevel,
         coldMotorFactor = coldMotorFactor,
         hotMotorFactor = hotMotorFactor,
-        airIntakeClogging = spec.airIntakeClogging
+        airIntakeClogging = spec.airIntakeClogging,
+        airFilterClogging = spec.airFilterClogging
     })
 end
 
@@ -7712,7 +7752,7 @@ function AdvancedDamageSystem:processService(dt)
     end
 end
 
--- Resets engine oil consumables after a completed service.
+-- Resets engine consumables after a completed service.
 function AdvancedDamageSystem.updateConsumables(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -7726,6 +7766,8 @@ function AdvancedDamageSystem.updateConsumables(vehicle)
     }
     spec.oilFilterClogging = 0.0
     spec.engineLubricationLevel = 1.0
+    spec.airFilterClogging = 0.0
+    spec.engineAirSupplyLevel = 1.0
 end
 
 function AdvancedDamageSystem:completeService()

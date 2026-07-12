@@ -95,8 +95,8 @@ ADS_Config = {
             COLD_MOTOR_MULTIPLIER = 60.0,
             OVERHEAT_MOTOR_MULTIPLIER = 100.0, 
             OVERHEAT_MOTOR_THRESHOLD = 95,
-            AIR_INTAKE_CLOGGING_MULTIPLIER = 0.8,
-            AIR_INTAKE_CLOGGING_THRESHOLD = 0.5
+            AIR_SUPPLY_MULTIPLIER = 0.8,
+            AIR_SUPPLY_THRESHOLD = 0.5,
         },
 
         TRANSMISSION_FACTOR_DATA = {
@@ -275,6 +275,9 @@ ADS_Config = {
         MOTOR_OIL_ENGINE_WEAR_FACTOR = 3.0,
         MOTOR_OIL_OVERLOAD_THRESHOLD = 0.85,
         MOTOR_OIL_OVERHEAT_THRESHOLD = 95,
+
+        AIR_FILTER_CLOGGING_RATE = 0.25,
+        AIR_INTAKE_CLOGGING_RATE = 1.0
     },
     -- ====================================================================================
     -- WORKSHOP PARAMETERS
@@ -543,7 +546,6 @@ ADS_Config = {
     FIELD_CARE = {
         CLOGGING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
-        AIR_INTAKE_BREAKDOWN_THRESHOLD = 0.5,
         VISUAL_INSPECTION_DURATION = 6000,
         LUBRICATION_REDUCE_PER_DAY = 0.2,
         RAYCAST_DISTANCE = 2.0,

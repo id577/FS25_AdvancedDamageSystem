@@ -1432,17 +1432,14 @@ function ADS_Hud:drawActiveVehicleHUD()
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
     local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
     local radiatorClogging = tonumber(spec.radiatorClogging or 0) or 0
-    local airIntakeClogging = tonumber(spec.airIntakeClogging or 0) or 0
     local lubricationLevel = tonumber(spec.lubricationLevel or 0) or 0
     local paintState = math.max(1 - (tonumber(vehicle.getWearTotalAmount ~= nil and vehicle:getWearTotalAmount() or 0) or 0), 0)
     local radiatorDbg = spec.debugData.radiator or {}
-    local airIntakeDbg = spec.debugData.airIntake or {}
     local radiatorMultiplier = tonumber(radiatorDbg.totalMultiplier or 0) or 0
-    local airIntakeMultiplier = tonumber(airIntakeDbg.totalMultiplier or 0) or 0
-    local cloggingIsOnField = radiatorDbg.isOnField == true or airIntakeDbg.isOnField == true
-    local cloggingHasDust = radiatorDbg.hasDust == true or airIntakeDbg.hasDust == true
-    local cloggingHasDebris = radiatorDbg.hasDebris == true or airIntakeDbg.hasDebris == true
-    local cloggingWetnessFactor = tonumber(airIntakeDbg.baseWetnessFactor or radiatorDbg.baseWetnessFactor or 1) or 1
+    local cloggingIsOnField = radiatorDbg.isOnField == true
+    local cloggingHasDust = radiatorDbg.hasDust == true
+    local cloggingHasDebris = radiatorDbg.hasDebris == true
+    local cloggingWetnessFactor = tonumber(radiatorDbg.baseWetnessFactor or 1) or 1
     local factorStatsOperatingHours = 0
     local currentOperatingSeconds = 0
     if vehicle.getOperatingTime ~= nil then
@@ -1473,12 +1470,10 @@ function ADS_Hud:drawActiveVehicleHUD()
     ), {1, 1, 1, 1}, 0.95)
 
     addLine(overviewLines, string.format(
-        "Clogging: Dirt %.2f%% | Rad: %.2f%% (%s) | AI: %.2f%% (%s) | field: %s, dust: %s, derbis: %s, wtf: %.3f",
+        "Clogging: Dirt %.2f%% | Rad: %.2f%% (%s) | field: %s, dust: %s, derbis: %s, wtf: %.3f",
         asPercent(dirtLevel),
         asPercent(radiatorClogging),
         formatAppliedMultiplier(radiatorMultiplier),
-        asPercent(airIntakeClogging),
-        formatAppliedMultiplier(airIntakeMultiplier),
         tostring(cloggingIsOnField),
         tostring(cloggingHasDust),
         tostring(cloggingHasDebris),
@@ -1487,7 +1482,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local engineMaxFactor = math.max(
         engineDbg.motorLoadFactor or 0,
-        engineDbg.airIntakeCloggingFactor or 0,
+        engineDbg.airSupplyFactor or 0,
         engineDbg.motorLubricationFactor or 0,
         engineDbg.coldMotorFactor or 0,
         engineDbg.hotMotorFactor or 0
@@ -1609,7 +1604,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         { shortName = "molf", statKey = "molf", value = engineDbg.motorLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(engineDbg.engineLubricationLevel or spec.engineLubricationLevel or 0)) },
         { shortName = "mlf", statKey = "mlf", value = engineDbg.motorLoadFactor or 0, extraInfo = string.format("eff/ml: %.2f", engineDbg.effectiveMotorLoadRatio or 1.0) },
         { shortName = "lf", statKey = "lf", value = engineDbg.luggingFactor or 0 },
-        { shortName = "aicf", statKey = "aicf", value = engineDbg.airIntakeCloggingFactor or 0 },
+        { shortName = "asf", statKey = "asf", value = engineDbg.airSupplyFactor or 0, extraInfo = string.format("supply: %.1f%%", asPercent(engineDbg.engineAirSupplyLevel or spec.engineAirSupplyLevel or 0)) },
         { shortName = "cmf", statKey = "cmf", value = engineDbg.coldMotorFactor or 0 },
         { shortName = "hmf", statKey = "hmf", value = engineDbg.hotMotorFactor or 0 }
     })
@@ -1697,19 +1692,32 @@ function ADS_Hud:drawActiveVehicleHUD()
     end
 
     local engConsumptablesDbg = (spec.debugData or {}).engConsumptables or {}
+    local airIntakeDbg = (spec.debugData or {}).airIntake or {}
+    local airFilterDbg = (spec.debugData or {}).airFilter or {}
     local motorOil = spec.motorOil or {}
+    local serviceActiveRange = math.max(1.0 - (tonumber(ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) or 0.5), 0.0001)
+    local consumablesProgressPerHour = math.max(tonumber(ADS_Config.CORE.BASE_SERVICE_WEAR) or 0, 0) / serviceActiveRange
+    local function perHourPercent(perIntervalValue)
+        return math.max(tonumber(perIntervalValue) or 0, 0) * consumablesProgressPerHour * 100
+    end
+
     local engineLubLines = {}
     addLine(engineLubLines, string.format(
-        "%.0f%% | lvl: %.1f%% (-%.1f%%) | qlt: %.1f%% (-%.1f%%) | ctm: %.1f%% (+%.1f%%) | fc: %.1f%% (+%.1f%%)",
+        "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | ctm: %.1f%% (+%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
         (tonumber(spec.engineLubricationLevel) or 0) * 100,
         (tonumber(motorOil.level) or 0) * 100,
-        (tonumber(engConsumptablesDbg.levelToReducePerInterval) or tonumber(engConsumptablesDbg.levelToReduce) or 0) * 100,
+        perHourPercent(engConsumptablesDbg.levelToReducePerInterval),
         (tonumber(motorOil.quality) or 0) * 100,
-        (tonumber(engConsumptablesDbg.qualityToReducePerInterval) or tonumber(engConsumptablesDbg.qualityToReduce) or 0) * 100,
+        perHourPercent(engConsumptablesDbg.qualityToReducePerInterval),
         (tonumber(motorOil.contamination) or 0) * 100,
-        (tonumber(engConsumptablesDbg.contaminationToAddPerInterval) or tonumber(engConsumptablesDbg.contaminationToAdd) or 0) * 100,
+        perHourPercent(engConsumptablesDbg.contaminationToAddPerInterval),
         (tonumber(spec.oilFilterClogging) or 0) * 100,
-        (tonumber(engConsumptablesDbg.filterContaminationPerInterval) or tonumber(engConsumptablesDbg.filterContamination) or 0) * 100
+        perHourPercent(engConsumptablesDbg.filterContaminationPerInterval),
+        (tonumber(spec.engineAirSupplyLevel) or 0) * 100,
+        (tonumber(spec.airIntakeClogging) or 0) * 100,
+        perHourPercent(airIntakeDbg.cloggingToAddPerInterval),
+        (tonumber(spec.airFilterClogging) or 0) * 100,
+        perHourPercent(airFilterDbg.cloggingToAddPerInterval)
     ), {0.72, 0.95, 0.72, 1}, 0.95)
 
     local engineTempLines = {}
@@ -2303,9 +2311,9 @@ function ADS_Hud:drawFactorStatsVehicleHUD(vehicle, spec, panel, activeHeaderSiz
             if dbg.currentFuelUsageRatio ~= nil then
                 return string.format("ratio %.3f", tonumber(dbg.currentFuelUsageRatio) or 0)
             end
-        elseif debugKey == "airIntakeCloggingFactor" then
-            if dbg.airIntakeClogging ~= nil then
-                return string.format("clog %.1f%%", (tonumber(dbg.airIntakeClogging) or 0) * 100)
+        elseif debugKey == "airSupplyFactor" then
+            if dbg.engineAirSupplyLevel ~= nil then
+                return string.format("supply %.1f%%", (tonumber(dbg.engineAirSupplyLevel) or 0) * 100)
             end
         elseif debugKey == "coldMotorFactor" then
             local parts = {}

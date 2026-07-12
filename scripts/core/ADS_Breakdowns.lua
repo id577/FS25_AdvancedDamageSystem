@@ -415,17 +415,14 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    AIRINTAKE_CLOGGING = {
+    INSUFFICIENT_AIR_SUPPLY = {
         system = systems.ENGINE,
         part = parts.VEHICLE,
         isSelectable = false,
         isApplicable = function(vehicle)
             local spec = vehicle.spec_AdvancedDamageSystem
             if spec == nil then return end
-            if spec.isVEhicleNeedBlowOut then
-                return true
-            end
-            return false
+            return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return 0.0
@@ -1018,7 +1015,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return false
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"hmf", "mlf"}, {"aicf", "molf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"hmf", "mlf"}, {"asf", "molf"})
         end,
         stages = {
             {

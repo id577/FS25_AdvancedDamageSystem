@@ -18,7 +18,7 @@ end
 --                      ENGINE
 -- ==========================================================
 
-local function updateMotorOilState(spec, motorLoad, motorTemp, dtMultiplier)
+local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
 
     spec.motorOil = spec.motorOil or { level = 1.0, quality = 1.0 , contamination = 0.0}
@@ -79,6 +79,72 @@ local function updateMotorOilState(spec, motorLoad, motorTemp, dtMultiplier)
     dbg.oilFilterClogging = spec.oilFilterClogging
 end
 
+local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
+    local C = ADS_Config.CONSUMABLES
+    local safeDtMultiplier = math.max(tonumber(dtMultiplier) or 0, 0)
+    local safeSpeed = math.max(tonumber(speed) or 0, 0)
+    local airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
+    local airFilterClogging = math.clamp(tonumber(spec.airFilterClogging) or 0, 0.0, 1.0)
+    local dirtLevel = math.clamp(tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0, 0.0, 1.0)
+    local isOnField = vehicle.getIsOnField ~= nil and vehicle:getIsOnField() or false
+    local hasDust = isOnField and spec.isImplementLowered and safeSpeed > 0.1
+    local hasDebris = spec.isHarvesting == true
+
+    spec.debugData = spec.debugData or {}
+    spec.debugData.airIntake = spec.debugData.airIntake or {}
+    spec.debugData.airFilter = spec.debugData.airFilter or {}
+
+    if not spec.isVehicleNeedBlowOut then
+        airIntakeClogging = 0.0
+    else
+        local washableSpec = vehicle.spec_washable
+        local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather or nil
+        local wetness = math.clamp(tonumber(weather ~= nil and weather:getGroundWetness() or 0) or 0, 0.0, 1.0)
+        local fieldFactor = isOnField and (tonumber(washableSpec ~= nil and washableSpec.fieldMultiplier or nil) or 2.0) or 1.0
+        local dustFactor = hasDust and 2.0 or 0.0
+        local debrisFactor = hasDebris and 1.0 or 0.0
+        local totalMultiplier = (1.0 - wetness) * (fieldFactor + dustFactor + debrisFactor)
+        local intakeCloggingToAdd = (C.AIR_INTAKE_CLOGGING_RATE or 0) * totalMultiplier * safeDtMultiplier
+
+        if safeSpeed > 0.5 and airIntakeClogging < dirtLevel then
+            airIntakeClogging = math.min(airIntakeClogging + intakeCloggingToAdd, dirtLevel)
+        elseif airIntakeClogging > dirtLevel then
+            airIntakeClogging = dirtLevel
+        end
+
+        local intakeDbg = spec.debugData.airIntake
+        intakeDbg.fieldFactor = fieldFactor
+        intakeDbg.dustFactor = dustFactor
+        intakeDbg.debrisFactor = debrisFactor
+        intakeDbg.wetness = wetness
+        intakeDbg.wetnessFactor = 1.0 - wetness
+        intakeDbg.baseWetnessFactor = 1.0 - wetness
+        intakeDbg.isOnField = isOnField
+        intakeDbg.hasDust = hasDust
+        intakeDbg.hasDebris = hasDebris
+        intakeDbg.totalMultiplier = totalMultiplier
+        intakeDbg.cloggingToAdd = intakeCloggingToAdd
+        intakeDbg.cloggingToAddPerInterval = safeDtMultiplier > 0 and intakeCloggingToAdd / safeDtMultiplier or 0
+    end
+
+    local filterMultiplier = 1.0 + (hasDust and 1.0 or 0.0) + (hasDebris and 1.0 or 0.0)
+    local filterCloggingToAdd = (C.AIR_FILTER_CLOGGING_RATE or 0) * filterMultiplier * safeDtMultiplier
+
+    airFilterClogging = math.min(airFilterClogging + filterCloggingToAdd, 1.0)
+    spec.airIntakeClogging = airIntakeClogging
+    spec.airFilterClogging = airFilterClogging
+    spec.engineAirSupplyLevel = math.clamp(1.0 - math.max(airFilterClogging, airIntakeClogging), 0.0, 1.0)
+
+    local filterDbg = spec.debugData.airFilter
+    filterDbg.isOnField = isOnField
+    filterDbg.hasDust = hasDust
+    filterDbg.hasDebris = hasDebris
+    filterDbg.totalMultiplier = filterMultiplier
+    filterDbg.cloggingToAdd = filterCloggingToAdd
+    filterDbg.cloggingToAddPerInterval = safeDtMultiplier > 0 and filterCloggingToAdd / safeDtMultiplier or 0
+    filterDbg.airFilterClogging = airFilterClogging
+end
+
 function ADS_Consumptables:updateEngineConsumables(dt)
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
@@ -88,16 +154,16 @@ function ADS_Consumptables:updateEngineConsumables(dt)
 
     local motorTemp = spec.engineTemperature or 0
     local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
+    local speed = self:getLastSpeed() or 0
    
     local dtMultiplier = ADS_Config.CORE.BASE_SERVICE_WEAR / (1 - ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) / (60 * 60 * 1000) * dt
 
-    updateMotorOilState(spec, motorLoad, motorTemp, dtMultiplier)
+    updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
+    updateAirSupplyState(self, spec, speed, dtMultiplier)
 end
 
-
-
 -- ==========================================================
---          RADIATOR AND AIR INTAKE CLOGGING
+--          RADIATOR, AIR INTAKE, AIR FILTER CLOGGING
 -- ==========================================================
 
 function ADS_Consumptables:updateRadiatorClogging(dt)
@@ -174,84 +240,6 @@ function ADS_Consumptables:updateRadiatorClogging(dt)
     else
         if spec.radiatorClogging > dirtLevel then
             spec.radiatorClogging = dirtLevel
-        end
-    end
-end
-
-function ADS_Consumptables:updateAirIntakeClogging(dt)
-    local C = ADS_Config.FIELD_CARE
-    local spec = self.spec_AdvancedDamageSystem
-    if spec == nil then
-        return
-    end
-
-    if not spec.isVehicleNeedBlowOut then
-        spec.airIntakeClogging = 0
-        return
-    end
-
-    if spec.debugData == nil then
-        spec.debugData = {}
-    end
-    if spec.debugData.airIntake == nil then
-        spec.debugData.airIntake = {
-            fieldFactor = 1.0,
-            dustFactor = 0.0,
-            debrisFactor = 0.0,
-            wetness = 0,
-            wetnessFactor = 1.0,
-            baseWetnessFactor = 1.0,
-            isOnField = false,
-            hasDust = false,
-            hasDebris = false,
-            totalMultiplier = 0.0
-        }
-    end
-    local dbg = spec.debugData.airIntake
-
-    local dirtLevel = self:getDirtAmount()
-    local lastSpeed = self:getLastSpeed()
-    local washableSpec = self.spec_washable
-    local weather = g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather or nil
-    local wetness = weather ~= nil and weather:getGroundWetness() or 0
-    local baseWetnessFactor = math.max(1 - wetness, 0)
-    local wetnessFactor = baseWetnessFactor
-    local isOnField = self:getIsOnField()
-    local hasDust = isOnField and spec.isImplementLowered and lastSpeed > 0.1
-    local hasDebris = spec.isHarvesting
-    local fieldFactor = 1.0
-    local dustFactor = hasDust and 2.0 or 0.0
-    local debrisFactor = hasDebris and 1.0 or 0.0
-
-    if washableSpec ~= nil then
-        fieldFactor = isOnField and (washableSpec.fieldMultiplier or 2.0) or 1.0
-    end
-
-    dbg.fieldFactor = fieldFactor
-    dbg.dustFactor = dustFactor
-    dbg.debrisFactor = debrisFactor
-    dbg.wetness = wetness
-    dbg.wetnessFactor = wetnessFactor
-    dbg.baseWetnessFactor = baseWetnessFactor
-    dbg.isOnField = isOnField
-    dbg.hasDust = hasDust
-    dbg.hasDebris = hasDebris
-    dbg.totalMultiplier = 0.0
-
-    if lastSpeed > 0.5 and spec.airIntakeClogging < dirtLevel then
-        if washableSpec == nil then
-            return
-        end
-        
-        local dirtDuration = ((washableSpec.dirtDuration or 0) / 4) * (ADS_Config.CORE.BASE_SERVICE_WEAR * 10)
-        local totalMultiplier = wetnessFactor * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
-        dbg.totalMultiplier = totalMultiplier
-
-        local change = dirtDuration * totalMultiplier * dt
-        spec.airIntakeClogging = math.min(spec.airIntakeClogging + change, dirtLevel)
-    else
-        if spec.airIntakeClogging > dirtLevel then
-            spec.airIntakeClogging = dirtLevel
         end
     end
 end
