@@ -280,7 +280,8 @@ ADS_Config = {
         AIR_INTAKE_CLOGGING_RATE = 1.0,
 
         HYDRAULIC_OIL_BURN_RATE = 0.00,                  -- per interval
-        HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE = 0.075
+        HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE = 0.075,
+        HYDRAULIC_OIL_CONTAMINATION_RATE = 0.03,
     },
     -- ====================================================================================
     -- WORKSHOP PARAMETERS

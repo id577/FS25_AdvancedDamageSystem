@@ -15,7 +15,7 @@ local function raiseFieldcareDirty(vehicle, spec)
 end
 
 -- ==========================================================
---                      ENGINE
+--                  ENGINE
 -- ==========================================================
 
 local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
@@ -164,7 +164,11 @@ function ADS_Consumptables:updateEngineConsumables(dt)
 end
 
 -- ==========================================================
---          RADIATOR, AIR INTAKE, AIR FILTER CLOGGING
+--                  HYDRAULIC & TRANSMISSION
+-- ==========================================================
+
+-- ==========================================================
+--                  RADIATOR CLOGGING
 -- ==========================================================
 
 function ADS_Consumptables:updateRadiatorClogging(dt)
@@ -270,7 +274,7 @@ function ADS_Consumptables:cleanRadiatorAndAirIntake(dt)
 end
 
 -- ==========================================================
---                  LUCRICATION
+--                  LUBRICATION
 -- ==========================================================
 
 function ADS_Consumptables:updateLubricationLevel(dt)
