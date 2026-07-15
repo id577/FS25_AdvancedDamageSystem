@@ -282,6 +282,11 @@ ADS_Config = {
         HYDRAULIC_OIL_BURN_RATE = 0.00,                  -- per interval
         HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE = 0.075,
         HYDRAULIC_OIL_CONTAMINATION_RATE = 0.03,
+        HYDRAULIC_OIL_OVERLOAD_FACTOR = 0.2,
+        HYDRAULIC_OIL_OVERHEAT_FACTOR = 0.5,
+        HYDRAULIC_OIL_SYSTEM_WEAR_FACTOR = 3.0,
+        HYDRAULIC_OIL_OVERLOAD_THRESHOLD = 0.85,
+        HYDRAULIC_OIL_OVERHEAT_THRESHOLD = 95,
     },
     -- ====================================================================================
     -- WORKSHOP PARAMETERS

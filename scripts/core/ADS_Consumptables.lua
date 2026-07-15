@@ -167,6 +167,96 @@ end
 --                  HYDRAULIC & TRANSMISSION
 -- ==========================================================
 
+local function hasCVTTransmission(vehicle)
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    return motor ~= nil and motor.minForwardGearRatio ~= nil
+end
+
+local function updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
+    local C = ADS_Config.CONSUMABLES
+
+    spec.transmissionHydraulicOil = spec.transmissionHydraulicOil or { level = 1.0, quality = 1.0, contamination = 0.0 }
+    spec.transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging or 0.0
+    spec.transmissionHydraulicLubricationLevel = spec.transmissionHydraulicLubricationLevel or 1.0
+    spec.debugData = spec.debugData or {}
+    spec.debugData.transmissionHydraulicConsumptables = spec.debugData.transmissionHydraulicConsumptables or {}
+
+    local transmissionCondition = math.clamp(tonumber(spec.systems ~= nil and spec.systems.transmission ~= nil and spec.systems.transmission.condition or 1.0) or 1.0, 0.0, 1.0)
+    local hydraulicsCondition = math.clamp(tonumber(spec.systems ~= nil and spec.systems.hydraulics ~= nil and spec.systems.hydraulics.condition or 1.0) or 1.0, 0.0, 1.0)
+    local averageSystemCondition = (transmissionCondition + hydraulicsCondition) * 0.5
+    local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, C.HYDRAULIC_OIL_OVERLOAD_THRESHOLD, false, 1.05)
+    local transmissionTempFactor = isCVT and ADS_Utils.calculateQuadraticMultiplier(transmissionTemp, C.HYDRAULIC_OIL_OVERHEAT_THRESHOLD, false, 120) or 0.0
+    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(averageSystemCondition, 0.66, true)
+
+    local loadInfluence = motorLoadFactor * (C.HYDRAULIC_OIL_OVERLOAD_FACTOR or 0)
+    local tempInfluence = transmissionTempFactor * (C.HYDRAULIC_OIL_OVERHEAT_FACTOR or 0)
+    local wearInfluence = systemWearFactor * (C.HYDRAULIC_OIL_SYSTEM_WEAR_FACTOR or 0)
+    local wearMultiplier = 1 + loadInfluence + tempInfluence + wearInfluence
+
+    local levelToReduce = C.HYDRAULIC_OIL_BURN_RATE * wearMultiplier * dtMultiplier
+    local qualityToReduce = C.HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE * wearMultiplier * dtMultiplier
+    local contaminationToAdd = C.HYDRAULIC_OIL_CONTAMINATION_RATE * wearMultiplier * dtMultiplier
+
+    spec.transmissionHydraulicOil.level = math.max(spec.transmissionHydraulicOil.level - levelToReduce, 0.0)
+    spec.transmissionHydraulicOil.quality = math.max(spec.transmissionHydraulicOil.quality - qualityToReduce, 0.0)
+
+    local trappedByFilter = contaminationToAdd * math.min(1 - spec.transmissionHydraulicOilFilterClogging, 0.9)
+    local passedByFilter = contaminationToAdd - trappedByFilter
+
+    spec.transmissionHydraulicOilFilterClogging = math.min(spec.transmissionHydraulicOilFilterClogging + trappedByFilter, 1.0)
+    spec.transmissionHydraulicOil.contamination = math.min(spec.transmissionHydraulicOil.contamination + passedByFilter, 1.0)
+
+    spec.transmissionHydraulicLubricationLevel = math.clamp(
+        math.min(spec.transmissionHydraulicOil.level, spec.transmissionHydraulicOil.quality) - spec.transmissionHydraulicOil.contamination,
+        0.01,
+        1.0
+    )
+
+    local dbg = spec.debugData.transmissionHydraulicConsumptables
+    dbg.motorLoad = motorLoad
+    dbg.transmissionTemp = transmissionTemp
+    dbg.isCVT = isCVT
+    dbg.dtMultiplier = dtMultiplier
+    dbg.motorLoadFactor = motorLoadFactor
+    dbg.transmissionTempFactor = transmissionTempFactor
+    dbg.transmissionCondition = transmissionCondition
+    dbg.hydraulicsCondition = hydraulicsCondition
+    dbg.averageSystemCondition = averageSystemCondition
+    dbg.systemWearFactor = systemWearFactor
+    dbg.loadInfluence = loadInfluence
+    dbg.tempInfluence = tempInfluence
+    dbg.wearInfluence = wearInfluence
+    dbg.wearMultiplier = wearMultiplier
+    dbg.levelToReduce = levelToReduce
+    dbg.qualityToReduce = qualityToReduce
+    dbg.contaminationToAdd = contaminationToAdd
+    dbg.filterContamination = trappedByFilter
+    dbg.passedByFilter = passedByFilter
+    dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
+    dbg.qualityToReducePerInterval = dtMultiplier > 0 and qualityToReduce / dtMultiplier or 0
+    dbg.contaminationToAddPerInterval = dtMultiplier > 0 and contaminationToAdd / dtMultiplier or 0
+    dbg.filterContaminationPerInterval = dtMultiplier > 0 and trappedByFilter / dtMultiplier or 0
+    dbg.passedByFilterPerInterval = dtMultiplier > 0 and passedByFilter / dtMultiplier or 0
+    dbg.lubricationLevel = spec.transmissionHydraulicLubricationLevel
+    dbg.oilLevel = spec.transmissionHydraulicOil.level
+    dbg.oilQuality = spec.transmissionHydraulicOil.quality
+    dbg.oilContamination = spec.transmissionHydraulicOil.contamination
+    dbg.oilFilterClogging = spec.transmissionHydraulicOilFilterClogging
+end
+
+function ADS_Consumptables:updateTransmissionHydraulicConsumables(dt)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+        return
+    end
+
+    local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
+    local transmissionTemp = spec.transmissionTemperature or 0
+    local dtMultiplier = ADS_Config.CORE.BASE_SERVICE_WEAR / (1 - ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) / (60 * 60 * 1000) * dt
+
+    updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, hasCVTTransmission(self), dtMultiplier)
+end
+
 -- ==========================================================
 --                  RADIATOR CLOGGING
 -- ==========================================================

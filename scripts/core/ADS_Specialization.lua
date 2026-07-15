@@ -1116,6 +1116,7 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "clearExternalPowerConnection", ADS_Electrical.clearExternalPowerConnection)
     
     SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", ADS_Consumptables.updateEngineConsumables)
+    SpecializationUtil.registerFunction(vehicleType, "updateTransmissionHydraulicConsumables", ADS_Consumptables.updateTransmissionHydraulicConsumables)
     SpecializationUtil.registerFunction(vehicleType, "updateRadiatorClogging", ADS_Consumptables.updateRadiatorClogging)
     SpecializationUtil.registerFunction(vehicleType, "cleanRadiatorAndAirIntake", ADS_Consumptables.cleanRadiatorAndAirIntake)
     SpecializationUtil.registerFunction(vehicleType, "updateLubricationLevel", ADS_Consumptables.updateLubricationLevel)
@@ -2956,16 +2957,24 @@ end
 local function registerVehicle(vehicle)
     if ADS_Main and ADS_Main.vehicles and ADS_Main.vehicles[vehicle.uniqueId] == nil then
         local ownerFarmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or vehicle.ownerFarmId
-        local hasSupportedPropertyState = vehicle.propertyState == VehiclePropertyState.OWNED
-            or vehicle.propertyState == VehiclePropertyState.LEASED
-            or vehicle.propertyState == VehiclePropertyState.MISSION
-            
+        local propertyState = vehicle.propertyState
+        local hasSupportedPropertyState = propertyState ~= nil and (
+            (VehiclePropertyState.OWNED ~= nil and propertyState == VehiclePropertyState.OWNED)
+            or (VehiclePropertyState.LEASED ~= nil and propertyState == VehiclePropertyState.LEASED)
+            or (VehiclePropertyState.MISSION ~= nil and propertyState == VehiclePropertyState.MISSION)
+        )
+        local shopConfigPropertyState = VehiclePropertyState.SHOP_CONFIG
+        local isShopConfigVehicle = propertyState ~= nil and (
+            (shopConfigPropertyState ~= nil and propertyState == shopConfigPropertyState)
+            or propertyState == "SHOP_CONFIG"
+        )
+
         local hasRealFarmOwner = ownerFarmId ~= nil
             and ownerFarmId ~= FarmManager.SPECTATOR_FARM_ID
             and g_farmManager ~= nil
             and g_farmManager:getFarmById(ownerFarmId) ~= nil
 
-        if hasSupportedPropertyState and hasRealFarmOwner then
+        if (hasSupportedPropertyState and hasRealFarmOwner) or isShopConfigVehicle then
 
             local spec = vehicle.spec_AdvancedDamageSystem
             if spec == nil then return end
@@ -3622,6 +3631,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
 
         -- consumpables
         self:updateEngineConsumables(dt)
+        self:updateTransmissionHydraulicConsumables(dt)
         -- service
         self:updateServiceLevel(dt)
         -- systems
