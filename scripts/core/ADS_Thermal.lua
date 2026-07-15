@@ -77,7 +77,7 @@ function ADS_Thermal:updateThermalSystems(dt)
     spec.transmissionTemperature = sanitizeNumber(spec.transmissionTemperature, eviromentTemp, -80, 180)
     spec.rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, eviromentTemp, -80, 180)
     spec.thermostatState = sanitizeNumber(spec.thermostatState, 0, 0, 1)
-    spec.transmissionThermostatState = sanitizeNumber(spec.transmissionThermostatState, 0, 0, 1)
+    spec.oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1)
 
     if (spec.engineTemperature or -99) < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.engineTemperature = eviromentTemp end
     if (spec.rawEngineTemperature or -99) < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawEngineTemperature = eviromentTemp end
@@ -305,17 +305,43 @@ local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMoto
     local speedCooling = getSpeedCooling(vehicle)
 
     if isMotorStarted == false then
-        if (spec.rawTransmissionTemperature or -99) < C.TRANS_PID_TARGET_TEMP then
-            return convectionCooling / C.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
-        else
-            return convectionCooling, 0, convectionCooling, speedCooling
-        end
+        return convectionCooling / C.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
     end
 
-    local transmissionThermostatState = sanitizeNumber(spec.transmissionThermostatState, 0, 0, 1)
+    local oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1)
+    local minimumCoolerFlow = sanitizeNumber(C.TRANS_OIL_COOLER_MIN_FLOW, 0, 0, 1)
+    local effectiveCoolerFlow = minimumCoolerFlow + (1 - minimumCoolerFlow) * oilCoolerFlow
     local dirtRadiatorMaxCooling = C.TRANS_RADIATOR_MAX_COOLING * (1 - C.MAX_DIRT_INFLUENCE * (dirt ^ 3))
-    local radiatorCooling = math.max(dirtRadiatorMaxCooling * transmissionThermostatState, C.TRANS_RADIATOR_MIN_COOLING) * (deltaTemp ^ C.DELTATEMP_FACTOR_DEGREE)
+    local radiatorCooling = dirtRadiatorMaxCooling * effectiveCoolerFlow * (deltaTemp ^ C.DELTATEMP_FACTOR_DEGREE)
     return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
+end
+
+function ADS_Thermal.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, debugData)
+    local C = ADS_Config.THERMAL
+    local openTemp = sanitizeNumber(C.TRANS_OIL_COOLER_OPEN_TEMP, 65, -80, 180)
+    local fullOpenTemp = math.max(sanitizeNumber(C.TRANS_OIL_COOLER_FULL_OPEN_TEMP, 80, -80, 180), openTemp + 0.001)
+    local dtSeconds = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0)
+    local desiredFlow = math.clamp((sanitizeNumber(currentTemp, openTemp, -80, 180) - openTemp) / (fullOpenTemp - openTemp), 0, 1)
+    local flow = sanitizeNumber(currentFlow, 0, 0, 1)
+    local flowRate = 0
+
+    if stuckedPosition ~= nil then
+        flow = sanitizeNumber(stuckedPosition, 0, 0, 1)
+    elseif desiredFlow > flow then
+        flowRate = math.max(sanitizeNumber(C.TRANS_OIL_COOLER_OPEN_SPEED, 0, 0), 0)
+        flow = math.min(flow + flowRate * dtSeconds, desiredFlow)
+    elseif desiredFlow < flow then
+        flowRate = math.max(sanitizeNumber(C.TRANS_OIL_COOLER_CLOSE_SPEED, 0, 0), 0)
+        flow = math.max(flow - flowRate * dtSeconds, desiredFlow)
+    end
+
+    if debugData ~= nil then
+        debugData.oilCoolerDesiredFlow = desiredFlow
+        debugData.oilCoolerFlow = flow
+        debugData.oilCoolerFlowRate = flowRate
+    end
+
+    return flow
 end
 
 function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt)
@@ -340,19 +366,13 @@ function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, mo
     spec.rawTransmissionTemperature = math.max(spec.rawTransmissionTemperature, eviromentTemp)
 
     local rawTransmissionTemp = sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, eviromentTemp, -80, 180)
-    if isMotorStarted and rawTransmissionTemp > C.TRANS_THERMOSTAT_MIN_TEMP then
-        spec.transmissionThermostatState = ADS_Thermal.getNewTermostatState(dt, rawTransmissionTemp, C.TRANS_PID_TARGET_TEMP, spec.transTermPID, spec.transmissionThermostatHealth, spec.year, spec.transmissionThermostatStuckedPosition, dbg)
-    else
-        spec.transmissionThermostatState = 0.0
-        spec.transTermPID.integral = 0
-        spec.transTermPID.lastError = 0
-
-        if dbg then
-            dbg.kp = 0
-            dbg.stiction = 0
-            dbg.waxSpeed = 0
-        end
-    end
+    spec.oilCoolerFlow = ADS_Thermal.getNewOilCoolerFlow(
+        dt,
+        rawTransmissionTemp,
+        spec.oilCoolerFlow,
+        spec.transmissionThermostatStuckedPosition,
+        dbg
+    )
 
     if dbg then
         dbg.totalHeat = heat
@@ -367,6 +387,9 @@ function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, mo
         dbg.cvtSlipActive = cvtSlipActive and 1 or 0
         dbg.cvtSlipLocked = cvtSlipLocked and 1 or 0
         dbg.extraTransmissionHeat = spec.extraTransmissionHeat or 0
+        dbg.kp = 0
+        dbg.stiction = 0
+        dbg.waxSpeed = dbg.oilCoolerFlowRate or 0
     end
 
     return dbg

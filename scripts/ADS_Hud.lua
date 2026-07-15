@@ -1745,13 +1745,12 @@ function ADS_Hud:drawActiveVehicleHUD()
     local transmissionTempLines = {}
     if showTransmissionSection then
         addLine(transmissionTempLines, string.format(
-            "T: %.1fC (raw: %.1fC) | ts: %.3f | k/s/w: %.2f/%.3f/%.3f | h: %.3f(l/s/a/ws: %.2f/%.2f/%.2f/%.2f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt: a/l=%d/%d eh=%.3f",
+            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f(l/s/a/ws: %.2f/%.2f/%.2f/%.2f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt: a/l=%d/%d eh=%.3f",
             spec.transmissionTemperature,
             spec.rawTransmissionTemperature or spec.transmissionTemperature or -99,
-            spec.transmissionThermostatState,
-            spec.debugData.transmissionTemp.kp or 0,
-            spec.debugData.transmissionTemp.stiction or 0,
-            spec.debugData.transmissionTemp.waxSpeed or 0,
+            spec.oilCoolerFlow,
+            spec.debugData.transmissionTemp.oilCoolerDesiredFlow or 0,
+            spec.debugData.transmissionTemp.oilCoolerFlowRate or 0,
             spec.debugData.transmissionTemp.totalHeat or 0,
             spec.debugData.transmissionTemp.loadFactor or 0,
             spec.debugData.transmissionTemp.slipFactor or 0,

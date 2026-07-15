@@ -376,7 +376,7 @@ function ADS_Telemetry:collectCVTTempInfo(vehicle)
     return {
         temperatureC = tonumber(spec.transmissionTemperature or -99) or -99,
         rawTemperatureC = tonumber(spec.rawTransmissionTemperature or spec.transmissionTemperature or -99) or -99,
-        thermostatState = tonumber(spec.transmissionThermostatState or 0) or 0,
+        thermostatState = tonumber(spec.oilCoolerFlow or 0) or 0,
         kp = tonumber(transmissionTempDbg.kp or 0) or 0,
         stiction = tonumber(transmissionTempDbg.stiction or 0) or 0,
         waxSpeed = tonumber(transmissionTempDbg.waxSpeed or 0) or 0,

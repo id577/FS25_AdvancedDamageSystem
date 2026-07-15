@@ -728,12 +728,12 @@ local function markThermalDirty(vehicle, spec)
     if syncFloatChanged(spec._lastSyncThermal_rawEngineTemperature, spec.rawEngineTemperature, 0.05) or
        syncFloatChanged(spec._lastSyncThermal_rawTransmissionTemperature, spec.rawTransmissionTemperature, 0.05) or
        syncFloatChanged(spec._lastSyncThermal_thermostatState, spec.thermostatState, 0.05) or
-       syncFloatChanged(spec._lastSyncThermal_transmissionThermostatState, spec.transmissionThermostatState, 0.05) then
+       syncFloatChanged(spec._lastSyncThermal_transmissionThermostatState, spec.oilCoolerFlow, 0.05) then
             vehicle:raiseDirtyFlags(spec.adsDirtyFlag_thermal)
             spec._lastSyncThermal_rawEngineTemperature = spec.rawEngineTemperature
             spec._lastSyncThermal_rawTransmissionTemperature = spec.rawTransmissionTemperature
             spec._lastSyncThermal_thermostatState = spec.thermostatState
-            spec._lastSyncThermal_transmissionThermostatState = spec.transmissionThermostatState
+            spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
             return true
     end
 
@@ -955,7 +955,7 @@ function AdvancedDamageSystem.initSpecialization()
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
     schemaSavegame:register(XMLValueType.INT,    baseKey .. "#lastLubricationProcessedDay", "Last lubrication processed day")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#thermostatState", "Engine Thermostat Position")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#transmissionThermostatState", "Transmission Thermostat Position")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#oilCoolerFlow", "Transmission Thermostat Position")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#lastInspPwr", "Last Inspected Power")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#lastInspBrk", "Last Inspected Brake")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#lastInspYld", "Last Inspected Yield Reduction")
@@ -1179,7 +1179,7 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.thermostatState, 0, 0, 1))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.transmissionThermostatState, 0, 0, 1))
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
 
     -- [Group 5] Electrical
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.batterySoc, 1.0, 0, 1))
@@ -1276,9 +1276,9 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     if spec.engTermPID ~= nil then
         spec.engTermPID.mechPos = spec.thermostatState
     end
-    spec.transmissionThermostatState = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
+    spec.oilCoolerFlow = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
     if spec.transTermPID ~= nil then
-        spec.transTermPID.mechPos = spec.transmissionThermostatState
+        spec.transTermPID.mechPos = spec.oilCoolerFlow
     end
 
     -- [Group 5] Electrical
@@ -1372,7 +1372,7 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
             streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160))
             streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180))
             streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.thermostatState, 0, 0, 1))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.transmissionThermostatState, 0, 0, 1))
+            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
         end
 
         -- [5] Electrical
@@ -1467,9 +1467,9 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
             if spec.engTermPID ~= nil then
                 spec.engTermPID.mechPos = spec.thermostatState
             end
-            spec.transmissionThermostatState = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
+            spec.oilCoolerFlow = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
             if spec.transTermPID ~= nil then
-                spec.transTermPID.mechPos = spec.transmissionThermostatState
+                spec.transTermPID.mechPos = spec.oilCoolerFlow
             end
         end
 
@@ -1573,7 +1573,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         xmlFile:setValue(key .. "#engineAirSupplyLevel", AdvancedDamageSystem.sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
         xmlFile:setValue(key .. "#lastLubricationProcessedDay", spec.lastLubricationProcessedDay or 0)
         xmlFile:setValue(key .. "#thermostatState", AdvancedDamageSystem.sanitizeNumber(spec.thermostatState, 0.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#transmissionThermostatState", AdvancedDamageSystem.sanitizeNumber(spec.transmissionThermostatState, 0.0, 0.0, 1.0))
+        xmlFile:setValue(key .. "#oilCoolerFlow", AdvancedDamageSystem.sanitizeNumber(spec.oilCoolerFlow, 0.0, 0.0, 1.0))
         xmlFile:setValue(key .. "#lastInspPwr", spec.lastInspectedPower or 1)
         xmlFile:setValue(key .. "#lastInspBrk", spec.lastInspectedBrake or 1)
         xmlFile:setValue(key .. "#lastInspYld", spec.lastInspectedYieldReduction or 1)
@@ -1786,7 +1786,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.transmissionTemperature = -99
     self.spec_AdvancedDamageSystem.rawTransmissionTemperature = -99
     self.spec_AdvancedDamageSystem._netTargetTransmissionTemp = nil
-    self.spec_AdvancedDamageSystem.transmissionThermostatState = 0.0
+    self.spec_AdvancedDamageSystem.oilCoolerFlow = 0.0
     self.spec_AdvancedDamageSystem.transmissionThermostatHealth = 1.0
     self.spec_AdvancedDamageSystem.transmissionThermostatStuckedPosition = nil
     self.spec_AdvancedDamageSystem.transTermPID = {
@@ -2148,7 +2148,7 @@ function AdvancedDamageSystem:onLoad(savegame)
         self.spec_AdvancedDamageSystem.adsDirtyFlag_state = self:getNextDirtyFlag()             -- [1] currentState, plannedState, maintenanceTimer
         self.spec_AdvancedDamageSystem.adsDirtyFlag_serviceContext = self:getNextDirtyFlag()    -- [2] serviceOptionOne, serviceOptionTwo, serviceOptionThree, workshopType
         self.spec_AdvancedDamageSystem.adsDirtyFlag_telemetry = self:getNextDirtyFlag()         -- [3] operatingTime, _fuelUsageRaw, _netMotorLoad, dynamicMotorLoad -- [5] telemetry
-        self.spec_AdvancedDamageSystem.adsDirtyFlag_thermal = self:getNextDirtyFlag()           -- [4] rawEngineTemperature, rawTransmissionTemperature, thermostatState, transmissionThermostatState
+        self.spec_AdvancedDamageSystem.adsDirtyFlag_thermal = self:getNextDirtyFlag()           -- [4] rawEngineTemperature, rawTransmissionTemperature, thermostatState, oilCoolerFlow
         self.spec_AdvancedDamageSystem.adsDirtyFlag_electrical = self:getNextDirtyFlag()        -- [5] batterySoc, batteryChargeAh, batteryTerminalVoltageV, systemVoltageV
         self.spec_AdvancedDamageSystem.adsDirtyFlag_fieldcare = self:getNextDirtyFlag()         -- [6] radiatorClogging, airIntakeClogging, lubricationLevel, motorOil, oilFilterClogging, airFilterClogging, engineAirSupplyLevel
         self.spec_AdvancedDamageSystem.adsDirtyFlag_wear = self:getNextDirtyFlag()              -- [7] serviceLevel, conditionLevel, systems[...].condition, systems[...].stress
@@ -2237,12 +2237,12 @@ function AdvancedDamageSystem:onPostLoad(savegame)
             g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.currentDay or spec.lastLubricationProcessedDay or 0
         )
         spec.thermostatState = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#thermostatState", spec.thermostatState), spec.thermostatState or 0, 0.0, 1.0)
-        spec.transmissionThermostatState = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#transmissionThermostatState", spec.transmissionThermostatState), spec.transmissionThermostatState or 0, 0.0, 1.0)
+        spec.oilCoolerFlow = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#oilCoolerFlow", spec.oilCoolerFlow), spec.oilCoolerFlow or 0, 0.0, 1.0)
         if spec.engTermPID ~= nil then
             spec.engTermPID.mechPos = spec.thermostatState
         end
         if spec.transTermPID ~= nil then
-            spec.transTermPID.mechPos = spec.transmissionThermostatState
+            spec.transTermPID.mechPos = spec.oilCoolerFlow
         end
         spec.lastInspectedPower = savegame.xmlFile:getValue(key .. "#lastInspPwr", spec.lastInspectedPower)
         spec.lastInspectedBrake = savegame.xmlFile:getValue(key .. "#lastInspBrk", spec.lastInspectedBrake)
@@ -2647,7 +2647,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     spec._lastSyncThermal_rawEngineTemperature = spec.rawEngineTemperature
     spec._lastSyncThermal_rawTransmissionTemperature = spec.rawTransmissionTemperature
     spec._lastSyncThermal_thermostatState = spec.thermostatState
-    spec._lastSyncThermal_transmissionThermostatState = spec.transmissionThermostatState
+    spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
     --- [5] electrical
     spec._lastSyncElectrical_batterySoc = spec.batterySoc
     spec._lastSyncElectrical_batteryChargeAh = spec.batteryChargeAh
