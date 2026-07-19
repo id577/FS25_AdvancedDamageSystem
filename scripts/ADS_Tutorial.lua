@@ -49,7 +49,7 @@ function ADS_Tutorial:getADSVehicle()
     end
 
     local vehicle = player:getCurrentVehicle()
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
         self.vehicle = vehicle
     end
 end

@@ -467,7 +467,7 @@ local function getIsElectricVehicle(vehicle)
     return false
 end
 
-local function getIsExcludedFromADS(vehicle)
+local function getIsVehicleExcludedByDefault(vehicle)
     local vehicleName = vehicle:getFullName()
     if getIsElectricVehicle(vehicle) or
             vehicleName == 'Lizard Old Bike' or
@@ -476,6 +476,35 @@ local function getIsExcludedFromADS(vehicle)
         return true
     end
     return false
+end
+
+function AdvancedDamageSystem.getUEYItem(vehicle)
+    if vehicle == nil
+            or g_modIsLoaded == nil
+            or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true
+            or type(UsedEquipmentYards) ~= "table"
+            or type(UsedEquipmentYards.findItemForVehicle) ~= "function" then
+        return nil
+    end
+
+    return UsedEquipmentYards.findItemForVehicle(vehicle)
+end
+
+function AdvancedDamageSystem:getIsADSExcluded()
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then
+        return true
+    end
+
+    if spec.isExcludedByPlayer == true then
+        return true
+    end
+
+    if AdvancedDamageSystem.getUEYItem(self) ~= nil then
+        return false
+    end
+
+    return spec.isExcludedByDefault == true
 end
 
 local function raiseAllADSDirtyFlags(vehicle, spec)
@@ -502,25 +531,24 @@ local function raiseAllADSDirtyFlags(vehicle, spec)
     end
 end
 
-function AdvancedDamageSystem:setADSUserExcluded(isExcluded, noEventSend)
+function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return false, "unsupported"
     end
 
-    if spec.isExcludedByDefault then
+    if spec.isExcludedByDefault and AdvancedDamageSystem.getUEYItem(self) == nil then
         return false, "default"
     end
 
     local requestedValue = isExcluded == true
-    if spec.isExcludedByUser == requestedValue then
+    if spec.isExcludedByPlayer == requestedValue then
         return false, "unchanged"
     end
 
-    spec.isExcludedByUser = requestedValue
-    spec.isExcludedVehicle = spec.isExcludedByDefault or spec.isExcludedByUser
+    spec.isExcludedByPlayer = requestedValue
 
-    if spec.isExcludedVehicle then
+    if self:getIsADSExcluded() then
         spec.pendingSideNotifications = {}
     end
 
@@ -531,11 +559,11 @@ function AdvancedDamageSystem:setADSUserExcluded(isExcluded, noEventSend)
             and g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil
             and g_localPlayer:getCurrentVehicle() == self then
         ADS_Main.hud:setVehicle(self)
-        ADS_Main.hud:setVisible(not spec.isExcludedVehicle, true)
+        ADS_Main.hud:setVisible(not self:getIsADSExcluded(), true)
     end
 
     if self.isServer and not noEventSend and ADS_VehicleExclusionEvent ~= nil then
-        ADS_VehicleExclusionEvent.sendToClients(self, spec.isExcludedByUser)
+        ADS_VehicleExclusionEvent.sendToClients(self, spec.isExcludedByPlayer)
     end
 
     return true
@@ -934,7 +962,8 @@ function AdvancedDamageSystem.initSpecialization()
     schema:setXMLSpecializationType("AdvancedDamageSystem")
 
     local baseKey = "vehicles.vehicle(?).AdvancedDamageSystem"
-    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByUser", "User-controlled ADS exclusion flag")
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByPlayer", "Player-controlled ADS exclusion flag")
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByUser", "Legacy player-controlled ADS exclusion flag")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#service", "Service Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#condition", "Condition Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
@@ -1060,7 +1089,8 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     log_dbg("registerFunctions called for vehicleType:", vehicleType.name)
     SpecializationUtil.registerFunction(vehicleType, "adsUpdate", AdvancedDamageSystem.adsUpdate)
     SpecializationUtil.registerFunction(vehicleType, "updateVehicleStateSnapshot", AdvancedDamageSystem.updateVehicleStateSnapshot)
-    SpecializationUtil.registerFunction(vehicleType, "setADSUserExcluded", AdvancedDamageSystem.setADSUserExcluded)
+    SpecializationUtil.registerFunction(vehicleType, "setADSPlayerExcluded", AdvancedDamageSystem.setADSPlayerExcluded)
+    SpecializationUtil.registerFunction(vehicleType, "getIsADSExcluded", AdvancedDamageSystem.getIsADSExcluded)
     
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyEffects", AdvancedDamageSystem.recalculateAndApplyEffects)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", AdvancedDamageSystem.recalculateAndApplyIndicators)
@@ -1157,9 +1187,8 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then return end
 
-    streamWriteBool(streamId, spec.isExcludedByUser == true)
-    streamWriteBool(streamId, spec.isExcludedVehicle == true)
-    if spec.isExcludedVehicle then return end
+    streamWriteBool(streamId, spec.isExcludedByPlayer == true)
+    if self:getIsADSExcluded() then return end
 
     -- [Group 1] State
     streamWriteString(streamId, spec.currentState or "")
@@ -1232,9 +1261,8 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then return end
 
-    spec.isExcludedByUser = streamReadBool(streamId)
-    spec.isExcludedVehicle = streamReadBool(streamId)
-    if spec.isExcludedVehicle then return end
+    spec.isExcludedByPlayer = streamReadBool(streamId)
+    if self:getIsADSExcluded() then return end
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
 
     -- [Group 1] State
@@ -1344,7 +1372,7 @@ end
 
 function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMask)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isExcludedVehicle then return end
+    if spec == nil or self:getIsADSExcluded() then return end
 
     if not connection:getIsServer() then
         -- [1] State
@@ -1424,7 +1452,7 @@ end
 
 function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isExcludedVehicle then return end
+    if spec == nil or self:getIsADSExcluded() then return end
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
 
     if connection:getIsServer() then
@@ -1538,7 +1566,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
     log_dbg("saveToXMLFile called for vehicle:", self:getFullName(), "with key:", key)
     local spec = self.spec_AdvancedDamageSystem
     if spec ~= nil and not spec.isExcludedByDefault then
-        xmlFile:setValue(key .. "#isExcludedByUser", spec.isExcludedByUser == true)
+        xmlFile:setValue(key .. "#isExcludedByPlayer", spec.isExcludedByPlayer == true)
         local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
         local realOperatingTime = spec.realOperatingTime
         if (realOperatingTime == nil or realOperatingTime <= 0) and currentOperatingTime > 0 then
@@ -1563,7 +1591,10 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         xmlFile:setValue(key .. "#engineTemperature", AdvancedDamageSystem.sanitizeNumber(spec.engineTemperature, 20, -80, 160))
         xmlFile:setValue(key .. "#transmissionTemperature", AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180))
         xmlFile:setValue(key .. "#batterySoc", AdvancedDamageSystem.sanitizeNumber(spec.batterySoc, 1.0, 0, 1))
-        xmlFile:setValue(key .. "#batteryChargeAh", AdvancedDamageSystem.sanitizeNumber(spec.batteryChargeAh, 0, 0, 10000))
+        local batteryChargeAh = tonumber(spec.batteryChargeAh)
+        if AdvancedDamageSystem.isFiniteNumber(batteryChargeAh) then
+            xmlFile:setValue(key .. "#batteryChargeAh", AdvancedDamageSystem.sanitizeNumber(batteryChargeAh, 0, 0, 10000))
+        end
         xmlFile:setValue(key .. "#batteryTempC", AdvancedDamageSystem.sanitizeNumber(spec.batteryTempC, 20, -80, 85))
         xmlFile:setValue(key .. "#radiatorClogging", math.max(spec.radiatorClogging or 0, 0))
         xmlFile:setValue(key .. "#airIntakeClogging", math.max(spec.airIntakeClogging or 0, 0))
@@ -1665,9 +1696,8 @@ end
 function AdvancedDamageSystem:onLoad(savegame)
     log_dbg("onLoad called for vehicle:", self:getFullName())
     
-    self.spec_AdvancedDamageSystem.isExcludedVehicle = false
     self.spec_AdvancedDamageSystem.isExcludedByDefault = false
-    self.spec_AdvancedDamageSystem.isExcludedByUser = false
+    self.spec_AdvancedDamageSystem.isExcludedByPlayer = false
     self.spec_AdvancedDamageSystem.isElectricVehicle = false
     self.spec_AdvancedDamageSystem.isTruck = getIsTruck(self)
     self.spec_AdvancedDamageSystem.isVehicleNeedLubricate = false
@@ -2165,14 +2195,19 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     log_dbg("onPostLoad called for vehicle:", self:getFullName())
     local spec = self.spec_AdvancedDamageSystem
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
+    local restoreBatteryChargeFromSoc = false
 
-    spec.isExcludedByDefault = getIsExcludedFromADS(self)
-    spec.isExcludedByUser = false
+    spec.isExcludedByDefault = getIsVehicleExcludedByDefault(self)
+    spec.isExcludedByPlayer = false
     if savegame ~= nil then
-        local exclusionKey = savegame.key .. ".AdvancedDamageSystem#isExcludedByUser"
-        spec.isExcludedByUser = ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(exclusionKey, false), false)
+        local exclusionKey = savegame.key .. ".AdvancedDamageSystem#isExcludedByPlayer"
+        local legacyExclusionKey = savegame.key .. ".AdvancedDamageSystem#isExcludedByUser"
+        local savedValue = savegame.xmlFile:getValue(exclusionKey)
+        if savedValue == nil then
+            savedValue = savegame.xmlFile:getValue(legacyExclusionKey, false)
+        end
+        spec.isExcludedByPlayer = ADS_Utils.normalizeBoolValue(savedValue, false)
     end
-    spec.isExcludedVehicle = spec.isExcludedByDefault or spec.isExcludedByUser
     if spec.isExcludedByDefault then return end
 
     if spec ~= nil and savegame ~= nil then
@@ -2219,6 +2254,10 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         spec.batterySoc = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#batterySoc", spec.batterySoc), 1.0, 0, 1)
         local loadedBatteryChargeAh = savegame.xmlFile:getValue(key .. "#batteryChargeAh", spec.batteryChargeAh)
         spec.batteryChargeAh = loadedBatteryChargeAh ~= nil and AdvancedDamageSystem.sanitizeNumber(loadedBatteryChargeAh, 0, 0, 10000) or nil
+        if spec.batteryChargeAh ~= nil and spec.batteryChargeAh <= 0 and spec.batterySoc > 0 then
+            spec.batteryChargeAh = nil
+            restoreBatteryChargeFromSoc = true
+        end
         spec.batteryTempC = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#batteryTempC", spec.batteryTempC), 20, -80, 85)
         spec.radiatorClogging = math.max(savegame.xmlFile:getValue(key .. "#radiatorClogging", spec.radiatorClogging), 0)
         spec.airIntakeClogging = math.max(savegame.xmlFile:getValue(key .. "#airIntakeClogging", spec.airIntakeClogging), 0)
@@ -2679,6 +2718,11 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     spec._lastSyncServiceProgress_total = spec.pendingProgressTotalTime
 
     self:recalculateAndApplyEffects()
+
+    if restoreBatteryChargeFromSoc then
+        ADS_Electrical.rescaleBatteryChargeFromSoc(self)
+        log_dbg(" -> Restored inconsistent battery charge from saved SOC.")
+    end
 end
 
 function AdvancedDamageSystem:onDelete()
@@ -2922,7 +2966,7 @@ end
 
 local function initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdowns)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or spec == nil or spec.isExcludedVehicle then
+    if vehicle == nil or spec == nil or vehicle:getIsADSExcluded() then
         return false
     end
 
@@ -2973,12 +3017,13 @@ local function registerVehicle(vehicle)
             or propertyState == "SHOP_CONFIG"
         )
 
-        local hasRealFarmOwner = ownerFarmId ~= nil
-            and ownerFarmId ~= FarmManager.SPECTATOR_FARM_ID
-            and g_farmManager ~= nil
-            and g_farmManager:getFarmById(ownerFarmId) ~= nil
+        local hasSupportedFarmOwner = ownerFarmId == 0
+            or (ownerFarmId ~= nil
+                and ownerFarmId ~= FarmManager.SPECTATOR_FARM_ID
+                and g_farmManager ~= nil
+                and g_farmManager:getFarmById(ownerFarmId) ~= nil)
 
-        if (hasSupportedPropertyState and hasRealFarmOwner) or isShopConfigVehicle then
+        if (hasSupportedPropertyState and hasSupportedFarmOwner) or isShopConfigVehicle then
 
             local spec = vehicle.spec_AdvancedDamageSystem
             if spec == nil then return end
@@ -3522,7 +3567,7 @@ end
 
 function AdvancedDamageSystem:onUpdate(dt, ...)
     local spec = self.spec_AdvancedDamageSystem
-    if spec.isExcludedVehicle then return end
+    if self:getIsADSExcluded() then return end
 
     self:updateVehicleStateSnapshot(dt)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
@@ -3605,7 +3650,7 @@ end
 
 function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
     local spec = self.spec_AdvancedDamageSystem
-    if spec.isExcludedVehicle then return end
+    if self:getIsADSExcluded() then return end
 
     -- OP Time update for ADS vehicles
     local motorState = self.getMotorState ~= nil and self:getMotorState() or nil
@@ -4726,7 +4771,7 @@ end
 --- update state
 function AdvancedDamageSystem:updateVehicleStateSnapshot(dt)
     local spec = self.spec_AdvancedDamageSystem
-    if not self.isServer or spec == nil or spec.isExcludedVehicle then return end
+    if not self.isServer or spec == nil or self:getIsADSExcluded() then return end
 
     local delayOne = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_ONE
     local delayTwo = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_TWO
@@ -7008,7 +7053,7 @@ function AdvancedDamageSystem:recalculateAndApplyEffects()
     local spec = self.spec_AdvancedDamageSystem
     if not spec then return end
 
-    if spec.isExcludedVehicle then
+    if self:getIsADSExcluded() then
         spec.dynamicBreakdowns.GENERAL_WEAR = nil
         local previouslyActiveEffects = spec.activeEffects or {}
         spec.activeEffects = {}
@@ -7176,7 +7221,7 @@ function AdvancedDamageSystem:recalculateAndApplyIndicators()
     if not spec then return end
 
     spec.activeIndicators = {} 
-    if spec.isExcludedVehicle then return end
+    if self:getIsADSExcluded() then return end
 
     local aggregatedIndicatorData = {} 
 
@@ -8181,7 +8226,7 @@ end
 -- ==========================================================
 
 function AdvancedDamageSystem.updateDamageAmount(wearable, superFunc, dt)
-	if wearable.spec_AdvancedDamageSystem ~= nil and not wearable.spec_AdvancedDamageSystem.isExcludedVehicle then
+	if wearable.spec_AdvancedDamageSystem ~= nil and not wearable:getIsADSExcluded() then
 		return 0
 	else
 		return superFunc(wearable, dt)
@@ -8190,7 +8235,7 @@ end
 
 function AdvancedDamageSystem.setOperatingTime(self, superFunc, operatingTime, isLoading)
     local spec = self.spec_AdvancedDamageSystem
-    if spec ~= nil and not spec.isExcludedVehicle and not isLoading and not spec._allowAdsOperatingTimeWrite then
+    if spec ~= nil and not self:getIsADSExcluded() and not isLoading and not spec._allowAdsOperatingTimeWrite then
         return
     end
 
@@ -8198,7 +8243,7 @@ function AdvancedDamageSystem.setOperatingTime(self, superFunc, operatingTime, i
 end
 
 function AdvancedDamageSystem.getSellPrice(self, superFunc)
-	if self.spec_AdvancedDamageSystem ~= nil and not self.spec_AdvancedDamageSystem.isExcludedVehicle then
+	if self.spec_AdvancedDamageSystem ~= nil and not self:getIsADSExcluded() then
 		local overallCondition = self:getConditionLevel() or 1.0
         local price = self:getPrice() or 0
         local repaintPrice = Wearable.calculateRepaintPrice(price, self:getWearTotalAmount()) * 0.25
@@ -8214,7 +8259,7 @@ end
 
 function AdvancedDamageSystem.updateMotorTemperature(self, superFunc, dt)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isExcludedVehicle or hasCVTAddon(self) then
+    if spec == nil or self:getIsADSExcluded() or hasCVTAddon(self) then
         return superFunc(self, dt)
     else
         local spec_motorized = self.spec_motorized
@@ -10708,11 +10753,11 @@ function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs)
 
     if rawValue == nil then
         print(string.format(
-            "ADS: '%s' exclusion state: user=%s, default=%s, effective=%s. Usage: ads_setExcluded <true|false>",
+            "ADS: '%s' exclusion state: player=%s, default=%s, effective=%s. Usage: ads_setExcluded <true|false>",
             vehicle:getFullName(),
-            tostring(spec.isExcludedByUser == true),
+            tostring(spec.isExcludedByPlayer == true),
             tostring(spec.isExcludedByDefault == true),
-            tostring(spec.isExcludedVehicle == true)
+            tostring(vehicle:getIsADSExcluded())
         ))
         return
     end
@@ -10727,7 +10772,7 @@ function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs)
         return
     end
 
-    local changed, reason = vehicle:setADSUserExcluded(isExcluded)
+    local changed, reason = vehicle:setADSPlayerExcluded(isExcluded)
     if reason == "default" then
         print(string.format("ADS: '%s' is excluded automatically and cannot be changed by this command.", vehicle:getFullName()))
         return

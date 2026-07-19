@@ -738,6 +738,11 @@ function ADS_Config.resetTutorialMessages()
 end
 
 ADS_Config.savegameFile = "advancedDamageSystem.xml"
+ADS_Config.sharedSettingsDirectory = "modSettings/FS25_AdvancedDamageSystem/"
+ADS_Config.TUTORIAL_MESSAGE_DEFAULTS = {}
+for messageId, defaultValue in pairs(ADS_Config.TUTORIAL_MESSAGES) do
+    ADS_Config.TUTORIAL_MESSAGE_DEFAULTS[messageId] = defaultValue
+end
 
 local function log_dbg(...)
     if ADS_Config.DEBUG then
@@ -750,22 +755,7 @@ end
 -- ============================================================
 -- SAVE
 -- ============================================================
-function ADS_Config.saveToXMLFile()
-    if g_currentMission == nil or not g_currentMission:getIsServer() then
-        return false
-    end
-
-    if g_currentMission.missionInfo == nil then
-        log_dbg("SAVE ABORT - missionInfo is nil")
-        return false
-    end
-
-    local savegameFolderPath = g_currentMission.missionInfo.savegameDirectory
-    if savegameFolderPath == nil then
-        savegameFolderPath = ('%ssavegame%d'):format(getUserProfileAppPath(), g_currentMission.missionInfo.savegameIndex)
-    end
-
-    local xmlFileName = savegameFolderPath .. "/" .. ADS_Config.savegameFile
+local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
     log_dbg("SAVE to:", xmlFileName)
 
     local xmlFile = createXMLFile("advancedDamageSystem", xmlFileName, "advancedDamageSystem")
@@ -836,14 +826,52 @@ function ADS_Config.saveToXMLFile()
     setXMLBool (xmlFile, root .. ".DEBUG_MODE",             ADS_Config.DEBUG)
     setXMLBool (xmlFile, root .. ".TUTORIAL_MODE",          ADS_Config.TUTORIAL_MODE)
 
-    -- TUTORIAL
-    for messageId, isShown in pairs(ADS_Config.TUTORIAL_MESSAGES) do
-        setXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)), isShown == true)
+    -- Tutorial progress belongs to an individual savegame and is not shared.
+    if includeTutorialMessages then
+        for messageId, isShown in pairs(ADS_Config.TUTORIAL_MESSAGES) do
+            setXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)), isShown == true)
+        end
     end
 
     saveXMLFile(xmlFile)
     delete(xmlFile)
     return true
+end
+
+function ADS_Config.getSharedSettingsFilePath()
+    return getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory .. ADS_Config.savegameFile
+end
+
+function ADS_Config.saveSharedSettingsToXMLFile()
+    if g_currentMission == nil or not g_currentMission:getIsServer() then
+        return false
+    end
+
+    local settingsDirectory = getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory
+    createFolder(settingsDirectory)
+
+    return saveConfigToXMLFile(ADS_Config.getSharedSettingsFilePath(), false)
+end
+
+function ADS_Config.saveToXMLFile()
+    if g_currentMission == nil or not g_currentMission:getIsServer() then
+        return false
+    end
+
+    if g_currentMission.missionInfo == nil then
+        log_dbg("SAVE ABORT - missionInfo is nil")
+        return false
+    end
+
+    local savegameFolderPath = g_currentMission.missionInfo.savegameDirectory
+    if savegameFolderPath == nil then
+        savegameFolderPath = ('%ssavegame%d'):format(getUserProfileAppPath(), g_currentMission.missionInfo.savegameIndex)
+    end
+
+    local savegameSaved = saveConfigToXMLFile(savegameFolderPath .. "/" .. ADS_Config.savegameFile, true)
+    local sharedSettingsSaved = ADS_Config.saveSharedSettingsToXMLFile()
+
+    return savegameSaved and sharedSettingsSaved
 end
 
 -- ============================================================
@@ -872,11 +900,20 @@ function ADS_Config.loadFromXMLFile()
         savegameFolderPath = ('%ssavegame%d'):format(getUserProfileAppPath(), g_currentMission.missionInfo.savegameIndex)
     end
 
-    local xmlFileName = savegameFolderPath .. "/" .. ADS_Config.savegameFile
+    local savegameXmlFileName = savegameFolderPath .. "/" .. ADS_Config.savegameFile
+    local sharedSettingsFileName = ADS_Config.getSharedSettingsFilePath()
+    local xmlFileName = savegameXmlFileName
+    local isSharedSettingsFile = false
+
+    if not fileExists(xmlFileName) and fileExists(sharedSettingsFileName) then
+        xmlFileName = sharedSettingsFileName
+        isSharedSettingsFile = true
+    end
+
     log_dbg("LOAD from:", xmlFileName)
 
     if not fileExists(xmlFileName) then
-        log_dbg("LOAD - file not found, using defaults")
+        log_dbg("LOAD - savegame and shared settings files not found, using defaults")
         return
     end
 
@@ -1050,12 +1087,16 @@ function ADS_Config.loadFromXMLFile()
     v = getXMLBool(xmlFile, root .. ".TUTORIAL_MODE")
     if v ~= nil then ADS_Config.TUTORIAL_MODE = v end
 
-    for messageId, defaultValue in pairs(ADS_Config.TUTORIAL_MESSAGES) do
-        v = getXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)))
-        if v ~= nil then
-            ADS_Config.TUTORIAL_MESSAGES[messageId] = v
-        else
+    for messageId, defaultValue in pairs(ADS_Config.TUTORIAL_MESSAGE_DEFAULTS) do
+        if isSharedSettingsFile then
             ADS_Config.TUTORIAL_MESSAGES[messageId] = defaultValue == true
+        else
+            v = getXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)))
+            if v ~= nil then
+                ADS_Config.TUTORIAL_MESSAGES[messageId] = v
+            else
+                ADS_Config.TUTORIAL_MESSAGES[messageId] = defaultValue == true
+            end
         end
     end
 

@@ -191,7 +191,7 @@ local function applyConfig(event)
     if math.abs((oldBatteryCapacityFactor or 0) - (event.batteryUsableCapacityFactor or 0)) > 0.0001
         and ADS_Main ~= nil and ADS_Main.vehicles ~= nil then
         for _, vehicle in pairs(ADS_Main.vehicles) do
-            if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+            if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
                 ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
 
                 local spec = vehicle.spec_AdvancedDamageSystem
@@ -215,6 +215,7 @@ function ADS_SettingsSyncEvent:run(connection)
         end
 
         applyConfig(self)
+        ADS_Config.saveToXMLFile()
         g_server:broadcastEvent(ADS_SettingsSyncEvent.new(), nil, connection)
     else
         applyConfig(self)

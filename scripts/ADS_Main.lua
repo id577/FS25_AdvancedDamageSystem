@@ -167,7 +167,7 @@ function ADS_Main:onStartMission()
 
 	mission.hud.setControlledVehicle = Utils.appendedFunction(mission.hud.setControlledVehicle, function(self, vehicle)
 		ADS_Main.hud:setVehicle(vehicle)
-		ADS_Main.hud:setVisible(vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle, true)
+		ADS_Main.hud:setVisible(vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded(), true)
 	end)
 
 	mission.hud.drawControlledEntityHUD = Utils.appendedFunction(mission.hud.drawControlledEntityHUD, function(self)
@@ -179,7 +179,7 @@ function ADS_Main:onStartMission()
         if spec.name == 'wearable' then
             local origFunc = spec.getValueFunc
             spec.getValueFunc = function(s, v)
-                if v ~= nil and v.spec_AdvancedDamageSystem ~= nil and not v.spec_AdvancedDamageSystem.isExcludedVehicle then
+                if v ~= nil and v.spec_AdvancedDamageSystem ~= nil and not v:getIsADSExcluded() then
                     return ADS_Utils.formatTimeAgo(v:getLastMaintenanceDate())
                 else
                     return origFunc(s, v)
@@ -199,7 +199,7 @@ function ADS_Main.hookRepairButton(screenInstance, vehicle)
     if screenInstance.ads_originalRepairCallback == nil and screenInstance.repairButton.onClickCallback ~= nil then
         screenInstance.ads_originalRepairCallback = screenInstance.repairButton.onClickCallback
     end
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
         screenInstance.repairButton.onClickCallback = function()           
             ADS_Main.onCustomRepairClick(screenInstance)
         end
@@ -312,7 +312,7 @@ end
 
 -- adds spec in config screen 
 function ADS_Main.processAttributeData(self, storeItem, vehicle, saleItem)
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
         local reliabilityItemElement = self.attributeItem:clone(self.attributesLayout)
         local reliabilityIconElement = reliabilityItemElement:getDescendantByName("icon")
         local reliabilityTextElement = reliabilityItemElement:getDescendantByName("text")
@@ -342,7 +342,7 @@ function ADS_Main.setStatusBarValue(screenInstance, superFunc, bar, value)
         end
     end
 
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
         local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
         if isCompleteInspection then
             value = math.clamp(condition or 0, 0, 1)
@@ -365,7 +365,7 @@ end
 function ADS_Main.populateCellForItemInSection(self, superFunc, list, section, index, cell)
     if list.id == 'vehiclesList' then
         local vehicle = self.vehicles[index].vehicle
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
             superFunc(self, list, section, index, cell)
             local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
             cell:getAttribute("damage"):setText(ADS_Utils.formatCondition(condition, isCompleteInspection))
@@ -515,7 +515,7 @@ function ADS_Main:update(dt)
              self.previousKey, vehicle = next(self.vehicles)
         end
         
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
             vehicle:adsUpdate(ADS_Config.CORE_UPDATE_DELAY, self.isWorkshopOpen)
 
             --- meta

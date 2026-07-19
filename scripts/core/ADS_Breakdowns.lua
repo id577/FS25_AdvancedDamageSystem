@@ -5598,7 +5598,7 @@ ADS_Breakdowns.EffectApplicators.EMPTY_EFFECT = {
 -- ==========================================================
 function ADS_Breakdowns.getCanMotorRun(self, superFunc)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isExcludedVehicle then
+    if spec == nil or self:getIsADSExcluded() then
         return superFunc(self)
     end
 

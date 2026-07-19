@@ -6,7 +6,7 @@ ADS_ThrottleControl.STEP = 0.05
 function ADS_ThrottleControl.isAdjustmentModeActive(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local drivableSpec = vehicle ~= nil and vehicle.spec_drivable or nil
-    if spec == nil or drivableSpec == nil or spec.isExcludedVehicle then
+    if spec == nil or drivableSpec == nil or vehicle:getIsADSExcluded() then
         return false
     end
 

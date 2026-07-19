@@ -895,7 +895,7 @@ function ADS_InGameMenuFrame:reloadRows()
             local spec = vehicle.spec_AdvancedDamageSystem
 
             if spec ~= nil
-                and not spec.isExcludedVehicle
+                and not vehicle:getIsADSExcluded()
                 and canDisplayOwnedVehicle(mission, vehicle, currentFarmId) then
                 local row = buildVehicleRow(vehicle)
                 table.insert(self.rows, row)
@@ -910,7 +910,7 @@ function ADS_InGameMenuFrame:reloadRows()
     if mission ~= nil and mission.vehicleSystem ~= nil and mission.vehicleSystem.vehicles ~= nil then
         for _, vehicle in pairs(mission.vehicleSystem.vehicles) do
             if canDisplayOwnedVehicle(mission, vehicle, currentFarmId)
-                and (vehicle.spec_AdvancedDamageSystem == nil or (vehicle.spec_AdvancedDamageSystem ~= nil and vehicle.spec_AdvancedDamageSystem.isExcludedVehicle == true)) then
+                and (vehicle.spec_AdvancedDamageSystem == nil or vehicle:getIsADSExcluded()) then
                 table.insert(self.otherRows, buildOtherVehicleRow(vehicle))
             end
         end
@@ -1267,7 +1267,7 @@ function ADS_InGameMenuFrame:onSellSelectedVehicle()
     local spec = vehicle.spec_AdvancedDamageSystem
     local isLeased = vehicle.propertyState == 3
 
-    if spec ~= nil and not spec.isExcludedVehicle and isLeased then
+    if spec ~= nil and not vehicle:getIsADSExcluded() and isLeased then
         ADS_SellItemDialog.show(vehicle, storeItem, self.onADSSellDialogCallback, self)
         return
     end

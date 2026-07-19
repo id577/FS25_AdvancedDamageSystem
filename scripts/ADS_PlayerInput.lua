@@ -4,6 +4,7 @@ local adsInspectionHoldVehicle = nil
 local adsInspectionHoldTime = 0
 local adsInspectionHoldThreshold = 600
 local adsInspectionHoldTriggered = false
+local adsInspectionConsumeUntilRelease = false
 
 local adsActiveInspectionVehicle = nil
 local adsInspectionProgressPercent = -1
@@ -14,6 +15,35 @@ local function adsResetInspectionHoldState()
     adsInspectionHoldVehicle = nil
     adsInspectionHoldTime = 0
     adsInspectionHoldTriggered = false
+end
+
+local function adsActivateCurrentObject()
+    if g_currentMission == nil then
+        return
+    end
+
+    local system = g_currentMission.activatableObjectsSystem
+    if system == nil then
+        return
+    end
+
+    if system.onActivateObjectInput ~= nil then
+        system:onActivateObjectInput(InputAction.ACTIVATE_OBJECT, 1, nil, false)
+        return
+    end
+
+    local activatable = nil
+    if system.getActivatable ~= nil then
+        activatable = system:getActivatable()
+    else
+        activatable = system.currentActivatableObject
+    end
+
+    if activatable ~= nil
+        and activatable.run ~= nil
+        and (activatable.getIsActivatable == nil or activatable:getIsActivatable()) then
+        activatable:run()
+    end
 end
 
 local function adsGetInspectionVehicleFromTargeter(player)
@@ -32,7 +62,7 @@ local function adsGetInspectionVehicleFromTargeter(player)
     end
 
     local spec = object.spec_AdvancedDamageSystem
-    if spec == nil or spec.isExcludedVehicle then
+    if spec == nil or object:getIsADSExcluded() then
         return nil
     end
 
@@ -156,17 +186,27 @@ local function adsUpdateActiveInspection(inputComponent, dt)
     end
 end
 
-local function adsOnInputFieldInspection(actionName, inputValue, callbackState, isAnalog)
+local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog)
+    if inputValue == 0 then
+        local activateObject = not adsInspectionConsumeUntilRelease
+            and adsInspectionHoldVehicle ~= nil
+            and not adsInspectionHoldTriggered
+
+        adsInspectionConsumeUntilRelease = false
+        adsResetInspectionHoldState()
+
+        if activateObject then
+            adsActivateCurrentObject()
+        end
+
+        return
+    end
+
     if adsActiveInspectionVehicle ~= nil then
         return
     end
 
     if adsInspectionVehicle == nil then
-        adsResetInspectionHoldState()
-        return
-    end
-
-    if inputValue == 0 then
         adsResetInspectionHoldState()
         return
     end
@@ -185,6 +225,7 @@ local function adsOnInputFieldInspection(actionName, inputValue, callbackState, 
 
     if adsInspectionHoldTime >= adsInspectionHoldThreshold then
         adsInspectionHoldTriggered = true
+        adsInspectionConsumeUntilRelease = true
 
         if adsInspectionHoldVehicle ~= nil and adsInspectionHoldVehicle.startFieldVisualInspectionProcess ~= nil then
             local started = adsInspectionHoldVehicle:startFieldVisualInspectionProcess()
@@ -194,8 +235,6 @@ local function adsOnInputFieldInspection(actionName, inputValue, callbackState, 
                 adsInspectionProgressPercent = -1
             end
         end
-
-        adsResetInspectionHoldState()
     end
 end
 
@@ -209,7 +248,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     end
 
     if adsActiveInspectionVehicle ~= nil then
-        g_inputBinding:setActionEventActive(adsInspectionActionId, false)
+        g_inputBinding:setActionEventActive(adsInspectionActionId, true)
         adsUpdateActiveInspection(inputComponent, dt)
         return
     end
@@ -229,7 +268,7 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         adsResetInspectionHoldState()
     end
 
-    local isActive = adsInspectionVehicle ~= nil
+    local isActive = adsInspectionVehicle ~= nil or adsInspectionConsumeUntilRelease
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
 
     if isActive then

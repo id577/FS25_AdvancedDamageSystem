@@ -25,7 +25,7 @@ end
 function ADS_Leasing.isADSVehicle(vehicle)
     return vehicle ~= nil
         and vehicle.spec_AdvancedDamageSystem ~= nil
-        and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle
+        and not vehicle:getIsADSExcluded()
 end
 
 function ADS_Leasing.isLeasedVehicle(vehicle)

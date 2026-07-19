@@ -411,7 +411,7 @@ end
 
 function ADS_Consumptables:startFieldVisualInspectionProcess()
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isExcludedVehicle then
+    if spec == nil or self:getIsADSExcluded() then
         return false
     end
 

@@ -234,7 +234,7 @@ function ADS_InGameSettings.applyPendingConfigSideEffects(oldConfig, newConfig)
     local states = AdvancedDamageSystem.STATUS
 
     for _, vehicle in pairs(ADS_Main.vehicles) do
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
             local spec = vehicle.spec_AdvancedDamageSystem
             local currentState = spec.currentState
 
@@ -321,7 +321,7 @@ function ADS_InGameSettings.commitPendingConfig(current, pending)
 
     if batteryFactorChanged and ADS_Main ~= nil and ADS_Main.vehicles ~= nil then
         for _, vehicle in pairs(ADS_Main.vehicles) do
-            if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+            if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
                 ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
 
                 local spec = vehicle.spec_AdvancedDamageSystem
@@ -337,6 +337,10 @@ function ADS_InGameSettings.commitPendingConfig(current, pending)
     end
 
     if g_currentMission ~= nil then
+        if g_currentMission:getIsServer() then
+            ADS_Config.saveToXMLFile()
+        end
+
         if g_currentMission:getIsServer() and g_server ~= nil then
             g_server:broadcastEvent(ADS_SettingsSyncEvent.new())
         elseif g_client ~= nil then

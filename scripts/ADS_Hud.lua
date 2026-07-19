@@ -861,7 +861,7 @@ function ADS_Hud:storeScaledValues()
 end
 
 function ADS_Hud:drawDashboard()
-    if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil or self.vehicle.spec_AdvancedDamageSystem.isExcludedVehicle then
+    if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil or self.vehicle:getIsADSExcluded() then
         return
     end
 
@@ -1060,7 +1060,7 @@ function ADS_Hud:drawFuelConsumption()
     local spec = vehicle.spec_AdvancedDamageSystem
     local consumption = 0
     if vehicle:getIsMotorStarted() then
-        if spec.isExcludedVehicle then
+        if vehicle:getIsADSExcluded() then
             consumption = vehicle.spec_motorized.lastFuelUsageDisplay or vehicle.spec_motorized.lastFuelUsage or 0
         else
             consumption = spec.fuelUsage or 0
@@ -2688,7 +2688,7 @@ end
 -- =====================================================================================
 
 function ADS_Hud:showInfoVehicle(box)
-    if self.spec_AdvancedDamageSystem ~= nil and not self.spec_AdvancedDamageSystem.isExcludedVehicle then
+    if self.spec_AdvancedDamageSystem ~= nil and not self:getIsADSExcluded() then
         local spec = self.spec_AdvancedDamageSystem
         
         box:addLine(g_i18n:getText('ads_ws_label_condition'), ADS_Utils.formatCondition(self:getLastInspectedCondition()))
