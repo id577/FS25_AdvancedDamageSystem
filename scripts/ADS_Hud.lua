@@ -905,16 +905,17 @@ function ADS_Hud:drawDashboard()
                 end
             end
 
+            local vehicleHasCVT = hasCVTTransmission(vehicle)
             local isNotHeated =
             (spec.engineTemperature < ADS_Config.CORE.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD) or
-            (hasCVTTransmission(vehicle) and not hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
-            (hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
+            (vehicleHasCVT and not hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
+            (vehicleHasCVT and hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
 
             if hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and isNotHeated then targetColor = colors.COOL
             elseif hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and spec.engineTemperature > 99 and spec.engineTemperature < 110 then targetColor = colors.WARNING
             elseif hudIndicatorId == self.indicators.coolant.name and spec.engineTemperature > 110 then targetColor = colors.CRITICAL end
-            if hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and spec.transmissionTemperature > 99 and spec.transmissionTemperature < 110 then targetColor = colors.WARNING
-            elseif hudIndicatorId == self.indicators.coolant.name and spec.transmissionTemperature > 110 then targetColor = colors.CRITICAL end
+            if vehicleHasCVT and hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and spec.transmissionTemperature > 99 and spec.transmissionTemperature < 110 then targetColor = colors.WARNING
+            elseif vehicleHasCVT and hudIndicatorId == self.indicators.coolant.name and spec.transmissionTemperature > 110 then targetColor = colors.CRITICAL end
 
             if hudIndicatorId == self.indicators.service.name and isServiceOverdue then targetColor = colors.WARNING end
             if hudIndicatorId == self.indicators.oil.name and spec.serviceLevel < 0.2 then targetColor = colors.WARNING end
@@ -1000,7 +1001,7 @@ function ADS_Hud:drawDashboard()
     end
 
     local tempText = ""
-    if hasCVTTransmission(vehicle) or hasCVTAddon(vehicle) then
+    if hasCVTTransmission(vehicle) then
         tempText = string.format("%.0f%s | %.0f%s" , engineTemp, tempSign, transTemp, tempSign)
     else
         tempText = string.format("%.1f%s", engineTemp, tempSign)
@@ -1739,15 +1740,17 @@ function ADS_Hud:drawActiveVehicleHUD()
     ), getTempColor(spec.engineTemperature), 0.95)
 
     local hasActiveCVTAddon = hasCVTAddon(vehicle)
-    local vehicleHasCVT = hasCVTTransmission(vehicle)
 
-    local showTransmissionSection = vehicleHasCVT and spec.transmissionTemperature > -30
+    local transmissionType = AdvancedDamageSystem.getTransmissionType ~= nil
+        and AdvancedDamageSystem.getTransmissionType(vehicle)
+        or "unknown"
+    local showTransmissionSection = spec.transmissionTemperature ~= nil
     local transmissionTempLines = {}
     if showTransmissionSection then
         addLine(transmissionTempLines, string.format(
-            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f(l/s/a/ws: %.2f/%.2f/%.2f/%.2f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt: a/l=%d/%d eh=%.3f",
+            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f(l/s/a/ws: %.2f/%.2f/%.2f/%.2f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt slip: a/l=%d/%d eh=%.3f",
             spec.transmissionTemperature,
-            spec.rawTransmissionTemperature or spec.transmissionTemperature or -99,
+            spec.rawTransmissionTemperature or spec.transmissionTemperature,
             spec.oilCoolerFlow,
             spec.debugData.transmissionTemp.oilCoolerDesiredFlow or 0,
             spec.debugData.transmissionTemp.oilCoolerFlowRate or 0,
@@ -2040,7 +2043,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     end
 
     if showTransmissionSection then
-        table.insert(sections, {title = "CVT Temp", lines = transmissionTempLines})
+        table.insert(sections, {title = string.format("Transmission Temp (%s)", transmissionType), lines = transmissionTempLines})
     end
 
     table.insert(sections, {title = "Drivetrain", lines = drivetrainLines})

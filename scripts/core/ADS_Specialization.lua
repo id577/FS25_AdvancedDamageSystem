@@ -357,6 +357,10 @@ local function ensureFactorStats(spec, vehicle)
 end
 
 local function hasCVTTransmission(vehicle)
+    if vehicle == nil or vehicle.getMotor == nil then
+        return false
+    end
+
     local motor = vehicle:getMotor()
     return motor ~= nil and motor.minForwardGearRatio ~= nil
 end
@@ -3039,17 +3043,24 @@ end
 local function syncOverheatProtection(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then return end
-    local rawEngineTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
-    local rawTransmissionTemp = not hasCVTAddon(vehicle) and AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, -99, -99, 180) or -99
+    local rawEngineTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, 20, -80, 160)
+    local rawTransmissionTemp = nil
+    if hasCVTTransmission(vehicle) and not hasCVTAddon(vehicle) then
+        rawTransmissionTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, 20, -80, 180)
+    end
+
+    local function isTransmissionOverheating(threshold)
+        return rawTransmissionTemp ~= nil and rawTransmissionTemp > threshold
+    end
 
     if vehicle.isServer and spec.year >= 2000 then
         local overheatProtectionId = 'OVERHEAT_PROTECTION'
         local overheatProtection = vehicle:getActiveBreakdowns()[overheatProtectionId]
-        if overheatProtection and rawTransmissionTemp < 100 and rawEngineTemp < 100 then
+        if overheatProtection and not isTransmissionOverheating(100) and rawEngineTemp < 100 then
             vehicle:removeBreakdown(overheatProtectionId)
         end
         if vehicle:getIsMotorStarted() then
-            if (rawTransmissionTemp > 105 or rawEngineTemp > 105) and not overheatProtection then
+            if (isTransmissionOverheating(105) or rawEngineTemp > 105) and not overheatProtection then
                 vehicle:addBreakdown(overheatProtectionId, 1)
                 if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
                     g_soundManager:playSample(spec.samples.alarm)
@@ -3058,17 +3069,17 @@ local function syncOverheatProtection(vehicle, dt)
                 if vehicle:getCruiseControlState() ~= 0 then
                     vehicle:setCruiseControlState(0, true)
                 end
-                if (rawTransmissionTemp > 125 or rawEngineTemp > 125) and overheatProtection.stage < 4 then
+                if (isTransmissionOverheating(125) or rawEngineTemp > 125) and overheatProtection.stage < 4 then
                     vehicle:changeBreakdownStage(overheatProtectionId)
                     if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
                         g_soundManager:playSample(spec.samples.alarm)
                     end
-                elseif (rawTransmissionTemp > 115 or rawEngineTemp > 115) and overheatProtection.stage < 3 then
+                elseif (isTransmissionOverheating(115) or rawEngineTemp > 115) and overheatProtection.stage < 3 then
                     vehicle:changeBreakdownStage(overheatProtectionId)
                     if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
                         g_soundManager:playSample(spec.samples.alarm)
                     end
-                elseif (rawTransmissionTemp > 110 or rawEngineTemp > 110) and overheatProtection.stage < 2 then
+                elseif (isTransmissionOverheating(110) or rawEngineTemp > 110) and overheatProtection.stage < 2 then
                     vehicle:changeBreakdownStage(overheatProtectionId)
                     if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
                         g_soundManager:playSample(spec.samples.alarm)
@@ -3232,8 +3243,9 @@ local function syncBlinkingWarning(vehicle, dt)
                 end
             end
 
-            if candidateMessage == nil and spec.transmissionTemperature > -90 then
-                if spec.transmissionTemperature >= ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.OVERHEAT_TRANSMISSION_THRESHOLD + 5 and rpmLoad > 0.75 then
+            if candidateMessage == nil and hasCVTTransmission(vehicle) then
+                local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
+                if transmissionTemperature >= ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.OVERHEAT_TRANSMISSION_THRESHOLD + 5 and rpmLoad > 0.75 then
                     candidateMessage = 'ads_spec_overheat_transmission_message'
                 end
             end
@@ -4908,14 +4920,16 @@ function AdvancedDamageSystem:updateAiWorkerCruiseControl(dt)
 
     local motorLoad = math.max(spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0, 0)
     local rawEngineTemperature = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, 20, -80, 160)
-    local rawTransmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, -99, -99, 180)
-    if rawTransmissionTemperature < 0 then
-        rawTransmissionTemperature = rawEngineTemperature
-    end
+    local vehicleHaveCVT = hasCVTTransmission(self)
+    local rawTransmissionTemperature = vehicleHaveCVT
+        and AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, 20, -80, 180)
+        or nil
 
     local loadStress = normalizeToUnit(motorLoad, config.LOAD_START, config.LOAD_FULL)
     local engineStress = normalizeToUnit(rawEngineTemperature, config.ENGINE_TEMP_START, config.ENGINE_TEMP_FULL)
-    local transStress = normalizeToUnit(rawTransmissionTemperature, config.TRANS_TEMP_START, config.TRANS_TEMP_FULL)
+    local transStress = rawTransmissionTemperature ~= nil
+        and normalizeToUnit(rawTransmissionTemperature, config.TRANS_TEMP_START, config.TRANS_TEMP_FULL)
+        or 0
 
     local stress = loadStress * config.WEIGHT_LOAD + engineStress * config.WEIGHT_ENGINE_TEMP + transStress * config.WEIGHT_TRANS_TEMP
     stress = math.clamp(stress, 0.0, 1.0)
@@ -4949,7 +4963,8 @@ function AdvancedDamageSystem:updateAiWorkerCruiseControl(dt)
     rateCommand = math.clamp(rateCommand, -recoveryRate, reductionRate)
     state.currentReduction = math.clamp(state.currentReduction + rateCommand * dtSeconds, 0, maxReduction)
 
-    local emergency = rawEngineTemperature >= (config.EMERGENCY_ENGINE_TEMP or 112) or rawTransmissionTemperature >= (config.EMERGENCY_TRANS_TEMP or 112)
+    local emergency = rawEngineTemperature >= (config.EMERGENCY_ENGINE_TEMP or 112)
+        or (rawTransmissionTemperature ~= nil and rawTransmissionTemperature >= (config.EMERGENCY_TRANS_TEMP or 112))
     if emergency then
         state.currentReduction = maxReduction
         state.integral = math.max(state.integral, 0)
@@ -5491,18 +5506,18 @@ function AdvancedDamageSystem:updateTransmissionSystem(dt)
         end
 
         if vehicleHaveCVT then
+            local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
             -- cold CVT factor
-            if (spec.transmissionTemperature or -99) < C.COLD_TRANSMISSION_THRESHOLD and rpmLoad > 0.75 and not spec.isElectricVehicle and not self:getIsAIActive() then
-                coldTransFactor = ADS_Utils.calculateQuadraticMultiplier(spec.transmissionTemperature, C.COLD_TRANSMISSION_THRESHOLD, true)
+            if transmissionTemperature < C.COLD_TRANSMISSION_THRESHOLD and rpmLoad > 0.75 and not spec.isElectricVehicle and not self:getIsAIActive() then
+                coldTransFactor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemperature, C.COLD_TRANSMISSION_THRESHOLD, true)
                 local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.5, false)
                 coldTransFactor = coldTransFactor * C.COLD_TRANSMISSION_MULTIPLIER * motorLoadInf
                 coldTransFactor = math.min(coldTransFactor, C.COLD_TRANSMISSION_MULTIPLIER or coldTransFactor)
                 wearRate = wearRate + coldTransFactor
 
             -- overheating CVT factor
-            elseif (spec.transmissionTemperature or -99) > C.OVERHEAT_TRANSMISSION_THRESHOLD and motorLoad > 0.3 and not spec.isElectricVehicle then
-                local transTemp = spec.transmissionTemperature
-                hotTransFactor = ADS_Utils.calculateQuadraticMultiplier(transTemp, C.OVERHEAT_TRANSMISSION_THRESHOLD, false, 120)
+            elseif transmissionTemperature > C.OVERHEAT_TRANSMISSION_THRESHOLD and motorLoad > 0.3 and not spec.isElectricVehicle then
+                hotTransFactor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemperature, C.OVERHEAT_TRANSMISSION_THRESHOLD, false, 120)
                 local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.5, false)
                 hotTransFactor = hotTransFactor * C.OVERHEAT_TRANSMISSION_MAX_MULTIPLIER * motorLoadInf
                 hotTransFactor = math.min(hotTransFactor, C.OVERHEAT_TRANSMISSION_MAX_MULTIPLIER or hotTransFactor)

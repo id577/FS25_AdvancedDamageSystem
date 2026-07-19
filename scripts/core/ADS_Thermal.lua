@@ -31,6 +31,26 @@ local function hasCVTTransmission(vehicle)
     return motor ~= nil and motor.minForwardGearRatio ~= nil
 end
 
+local function getTransmissionHeatRange(vehicle)
+    local C = ADS_Config.THERMAL
+    local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
+    local transmissionType = AdvancedDamageSystem.getTransmissionType ~= nil
+        and AdvancedDamageSystem.getTransmissionType(vehicle)
+        or transmissionTypes.UNKNOWN
+
+    if transmissionType == transmissionTypes.VARIABLE or transmissionType == transmissionTypes.CVT then
+        return C.TRANS_CVT_MIN_HEAT, C.TRANS_CVT_MAX_HEAT, transmissionType
+    end
+
+    if transmissionType == transmissionTypes.POWERSHIFT
+        or transmissionType == transmissionTypes.MANUAL_POWERSHIFT
+        or transmissionType == transmissionTypes.AUTOMATIC then
+        return C.TRANS_PS_MIN_HEAT, C.TRANS_PS_MAX_HEAT, transmissionType
+    end
+
+    return C.TRANS_MANUAL_MIN_HEAT, C.TRANS_MANUAL_MAX_HEAT, transmissionType
+end
+
 local function hasCVTAddon(vehicle)
     local spec_CVTaddon = vehicle.spec_CVTaddon
     local cvtAddonConfig = spec_CVTaddon ~= nil and (tonumber(spec_CVTaddon.CVTconfig) or 0) or 0
@@ -79,25 +99,19 @@ function ADS_Thermal:updateThermalSystems(dt)
     spec.thermostatState = sanitizeNumber(spec.thermostatState, 0, 0, 1)
     spec.oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1)
 
-    if (spec.engineTemperature or -99) < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.engineTemperature = eviromentTemp end
-    if (spec.rawEngineTemperature or -99) < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawEngineTemperature = eviromentTemp end
-    if vehicleHaveCVT then
-        if (spec.transmissionTemperature or -99) < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.transmissionTemperature = eviromentTemp end
-        if (spec.rawTransmissionTemperature or -99) < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawTransmissionTemperature = eviromentTemp end
-    end
+    if spec.engineTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.engineTemperature = eviromentTemp end
+    if spec.rawEngineTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawEngineTemperature = eviromentTemp end
+    if spec.transmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.transmissionTemperature = eviromentTemp end
+    if spec.rawTransmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawTransmissionTemperature = eviromentTemp end
 
     if not spec.isElectricVehicle then
         self:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
     end
 
-    if vehicleHaveCVT then
-        if hasCVTAddon(self) then
-            spec.rawTransmissionTemperature = sanitizeNumber(self.spec_motorized.motorTemperature.value, spec.rawEngineTemperature, -80, 180)
-        else
-            self:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt)
-        end
+    if vehicleHaveCVT and hasCVTAddon(self) then
+        spec.rawTransmissionTemperature = sanitizeNumber(self.spec_motorized.motorTemperature.value, spec.rawEngineTemperature, -80, 180)
     else
-        spec.rawTransmissionTemperature = -99
+        self:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
     end
 end
 
@@ -115,7 +129,6 @@ function ADS_Thermal:getSmoothedTemperature(dt)
         local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
         eviromentTemp = sanitizeNumber(weather ~= nil and weather.temperature or nil, 20, -80, 80)
     end
-    local vehicleHaveCVT = hasCVTTransmission(self)
     local snapThreshold = 5.0
 
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)
@@ -126,14 +139,12 @@ function ADS_Thermal:getSmoothedTemperature(dt)
         spec.engineTemperature = math.max(currentEngineTemperature + alpha * (rawEngineTemperature - currentEngineTemperature), eviromentTemp)
     end
 
-    if vehicleHaveCVT then
-        local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, eviromentTemp, -80, 180)
-        local currentTransmissionTemperature = sanitizeNumber(spec.transmissionTemperature, rawTransmissionTemperature, -80, 180)
-        if math.abs(rawTransmissionTemperature - currentTransmissionTemperature) >= snapThreshold then
-            spec.transmissionTemperature = math.max(rawTransmissionTemperature, eviromentTemp)
-        else
-            spec.transmissionTemperature = math.max(currentTransmissionTemperature + alpha * (rawTransmissionTemperature - currentTransmissionTemperature), eviromentTemp)
-        end
+    local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, eviromentTemp, -80, 180)
+    local currentTransmissionTemperature = sanitizeNumber(spec.transmissionTemperature, rawTransmissionTemperature, -80, 180)
+    if math.abs(rawTransmissionTemperature - currentTransmissionTemperature) >= snapThreshold then
+        spec.transmissionTemperature = math.max(rawTransmissionTemperature, eviromentTemp)
+    else
+        spec.transmissionTemperature = math.max(currentTransmissionTemperature + alpha * (rawTransmissionTemperature - currentTransmissionTemperature), eviromentTemp)
     end
 end
 
@@ -241,13 +252,14 @@ end
 --                     TRANSMISSION
 -- ==========================================================
 
-local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm)
+local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
     local C = ADS_Config.THERMAL
     local motor = vehicle:getMotor()
+    local minHeat, maxHeat = getTransmissionHeatRange(vehicle)
 
     local externalTorque = sanitizeNumber(motor.motorExternalTorque, 0, -1000000, 1000000)
     local peakMotorTorque = sanitizeNumber(motor.peakMotorTorque, 1, 0.001, 1000000)
-    local loadFactor = math.clamp(motorLoad - externalTorque / peakMotorTorque, C.TRANS_MIN_HEAT, 1.1)
+    local loadFactor = math.clamp(motorLoad - externalTorque / peakMotorTorque, minHeat, 1.1)
     local slipFactor = 1.0
     local wheelSlipFactor = 1.0
     local accFactor = 1.0
@@ -268,7 +280,7 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     end
 
     -- slip effect from breakdown
-    if spec.activeEffects.CVT_SLIP_EFFECT ~= nil and spec.activeEffects.CVT_SLIP_EFFECT.value > 0 then
+    if isCVT and spec.activeEffects.CVT_SLIP_EFFECT ~= nil and spec.activeEffects.CVT_SLIP_EFFECT.value > 0 then
         cvtSlipActive = true
         local maxForwardSpeed = sanitizeNumber(motor:getMaximumForwardSpeed(), 1, 0.001, 1000)
         local curSpeed = math.min(sanitizeNumber(motor.vehicle:getLastSpeed(), 0, 0, 1000) / (maxForwardSpeed * 3.6), 1.0)
@@ -289,10 +301,10 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         wheelSlipFactor = math.min(wheelSlipFactor + (wheelSlipIntensity / 2) * (avgTireGroundFrictionCoeff ^ 2), 1.4)
     end
 
-    local maxHeat = C.TRANS_MAX_HEAT + sanitizeNumber(spec.extraTransmissionHeat, 0, -C.TRANS_MAX_HEAT, 1000)
+    maxHeat = maxHeat + sanitizeNumber(spec.extraTransmissionHeat, 0, -maxHeat, 1000)
     local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180)
     local warmBoost = rawTransmissionTemperature < ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
-    local heat = C.TRANS_MIN_HEAT + (maxHeat - C.TRANS_MIN_HEAT) * loadFactor * slipFactor * accFactor * wheelSlipFactor * warmBoost
+    local heat = minHeat + (maxHeat - minHeat) * loadFactor * slipFactor * accFactor * wheelSlipFactor * warmBoost
 
     return heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked
 end
@@ -344,7 +356,7 @@ function ADS_Thermal.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPo
     return flow
 end
 
-function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt)
+function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, isCVT)
     local C = ADS_Config.THERMAL
     local heat, cooling = 0, 0
     local radiatorCooling, convectionCooling = 0, 0
@@ -358,7 +370,7 @@ function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, mo
 
     local dbg = spec.debugData.transmissionTemp
 
-    heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked = getTransmissionHeat(self, spec, isMotorStarted, motorLoad, motorRpm)
+    heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked = getTransmissionHeat(self, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
     cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(self, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)

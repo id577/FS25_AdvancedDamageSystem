@@ -417,7 +417,9 @@ function ADS_Tutorial:update(dt)
             -- TRANSMISSION
             -- ==========================================================
             --- cvt overheat
-            elseif not messagedData.CVT_OVERHEAT and transmissionSystemEnabled and isMotorStarted and spec.transmissionTemperature > 100 and not spec.isElectricVehicle then
+            elseif not messagedData.CVT_OVERHEAT and transmissionSystemEnabled and isMotorStarted
+                and vehicle:getMotor() ~= nil and vehicle:getMotor().minForwardGearRatio ~= nil
+                and spec.transmissionTemperature > 100 and not spec.isElectricVehicle then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_cvt_overheat_message"),
                     0,
