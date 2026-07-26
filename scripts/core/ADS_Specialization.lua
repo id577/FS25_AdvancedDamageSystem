@@ -513,6 +513,37 @@ function AdvancedDamageSystem.getUEYItem(vehicle)
     return uey.findItemForVehicle(vehicle)
 end
 
+function AdvancedDamageSystem.getRedTapeScheme(vehicle)
+    if vehicle == nil
+            or g_modIsLoaded == nil
+            or g_modIsLoaded["FS25_RedTape"] ~= true
+            or g_currentMission == nil
+            or type(g_currentMission.RedTape) ~= "table" then
+        return nil
+    end
+
+    local schemeSystem = g_currentMission.RedTape.SchemeSystem
+    if type(schemeSystem) ~= "table" or type(schemeSystem.activeSchemesByFarm) ~= "table" then
+        return nil
+    end
+
+    local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or vehicle.ownerFarmId
+    if farmId == nil then
+        return nil
+    end
+
+    local activeSchemes = schemeSystem.activeSchemesByFarm[farmId]
+    for _, scheme in pairs(activeSchemes or {}) do
+        if type(scheme) == "table"
+                and type(scheme.isSchemeVehicle) == "function"
+                and scheme:isSchemeVehicle(vehicle) then
+            return scheme
+        end
+    end
+
+    return nil
+end
+
 function AdvancedDamageSystem:getIsADSExcluded()
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -992,6 +1023,9 @@ function AdvancedDamageSystem.initSpecialization()
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#ueyLifespanScale", "ADS lifespan scale applied to the UEY item")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#ueyInitialRepairPrice", "Original vanilla UEY repair-price deduction")
     schemaSavegame:register(XMLValueType.INT,    baseKey .. "#ueyServiceBaselineVersion", "UEY service-interval baseline format version")
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#redTapeInitialized", "RedTape scheme-vehicle initialization flag")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#redTapeReferenceOperatingTime", "RedTape operating time before ADS lifespan scaling")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#redTapeLifespanScale", "ADS lifespan scale applied to the RedTape vehicle")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#service", "Service Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#condition", "Condition Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
@@ -1602,6 +1636,17 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
             xmlFile:setValue(key .. "#ueyInitialRepairPrice", math.max(tonumber(spec.ueyInitialRepairPrice) or 0, 0))
             xmlFile:setValue(key .. "#ueyServiceBaselineVersion", math.max(math.floor(tonumber(spec.ueyServiceBaselineVersion) or 0), 0))
         end
+        xmlFile:setValue(key .. "#redTapeInitialized", spec.redTapeInitialized == true)
+        if spec.redTapeInitialized == true then
+            xmlFile:setValue(
+                key .. "#redTapeReferenceOperatingTime",
+                math.max(tonumber(spec.redTapeReferenceOperatingTime) or 0, 0)
+            )
+            xmlFile:setValue(
+                key .. "#redTapeLifespanScale",
+                math.max(tonumber(spec.redTapeLifespanScale) or 1, 0.000001)
+            )
+        end
         local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
         local realOperatingTime = spec.realOperatingTime
         if (realOperatingTime == nil or realOperatingTime <= 0) and currentOperatingTime > 0 then
@@ -1748,6 +1793,9 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.ueyLifespanScale = 1
     self.spec_AdvancedDamageSystem.ueyInitialRepairPrice = 0
     self.spec_AdvancedDamageSystem.ueyServiceBaselineVersion = 0
+    self.spec_AdvancedDamageSystem.redTapeInitialized = false
+    self.spec_AdvancedDamageSystem.redTapeReferenceOperatingTime = 0
+    self.spec_AdvancedDamageSystem.redTapeLifespanScale = 1
     self.spec_AdvancedDamageSystem._hasLoadedADSState = false
 
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
@@ -2267,6 +2315,18 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         spec.ueyServiceBaselineVersion = math.max(
             math.floor(tonumber(savegame.xmlFile:getValue(adsKey .. "#ueyServiceBaselineVersion", 0)) or 0),
             0
+        )
+        spec.redTapeInitialized = ADS_Utils.normalizeBoolValue(
+            savegame.xmlFile:getValue(adsKey .. "#redTapeInitialized", false),
+            false
+        )
+        spec.redTapeReferenceOperatingTime = math.max(
+            tonumber(savegame.xmlFile:getValue(adsKey .. "#redTapeReferenceOperatingTime", 0)) or 0,
+            0
+        )
+        spec.redTapeLifespanScale = math.max(
+            tonumber(savegame.xmlFile:getValue(adsKey .. "#redTapeLifespanScale", 1)) or 1,
+            0.000001
         )
     end
     if spec.isExcludedByDefault and not spec.UEYItem and AdvancedDamageSystem.getUEYItem(self) == nil then
@@ -3133,6 +3193,9 @@ local UEY_HOURS_CONDITION_CURVE = 0.01137721391157685
 local UEY_HOURS_CONDITION_END_VALUE = math.exp(
     -UEY_HOURS_CONDITION_CURVE * UEY_HOURS_CONDITION_MAX_REFERENCE_HOURS
 )
+local RED_TAPE_BASE_MIN_HOURS = 5
+local RED_TAPE_BASE_MAX_HOURS = 15
+local RED_TAPE_REFERENCE_LIFESPAN = 100
 
 local function getUEYCenteredRandom(amplitude)
     local triangularRandom = (math.random() + math.random()) * 0.5
@@ -3156,6 +3219,43 @@ local function getUEYConditionFromReferenceHours(referenceHours)
         UEY_HOURS_CONDITION_MIN,
         1
     )
+end
+
+local function getADSLifespanScale()
+    local defaultSystemWear = math.max(
+        tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01,
+        0.000001
+    )
+    local configuredSystemWear = math.max(
+        tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR) or defaultSystemWear,
+        0.000001
+    )
+    return defaultSystemWear / configuredSystemWear
+end
+
+local function initializeSystemsFromReferenceHours(vehicle, referenceHours)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return nil
+    end
+
+    local targetCondition = getUEYConditionFromReferenceHours(referenceHours)
+    for _, systemData in pairs(spec.systems or {}) do
+        if type(systemData) == "table" then
+            local randomFactor = math.random() * 0.2 + 0.9
+            systemData.condition = math.clamp(
+                UEY_HOURS_CONDITION_MIN
+                    + (targetCondition - UEY_HOURS_CONDITION_MIN) * randomFactor,
+                UEY_HOURS_CONDITION_MIN,
+                1
+            )
+            systemData.stress = 0
+            systemData.persistentWearRateState = 0
+        end
+    end
+
+    vehicle:updateConditionLevel()
+    return targetCondition
 end
 
 local function getUEYModelAgeMonths(storeItem)
@@ -3492,6 +3592,152 @@ local function resetUEYServiceBaseline(vehicle, reason)
     return true
 end
 
+local function resetRedTapeServiceBaseline(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or spec == nil or not vehicle.isServer then
+        return false
+    end
+
+    spec.maintenanceLog = {}
+    spec.lastLogEntry = nil
+    vehicle:addEntryToMaintenanceLog(
+        AdvancedDamageSystem.STATUS.INSPECTION,
+        AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
+        "NONE",
+        false,
+        0
+    )
+
+    local initialEntry = spec.maintenanceLog[#spec.maintenanceLog]
+    if initialEntry == nil then
+        return false
+    end
+
+    initialEntry.isVisible = false
+    initialEntry.isCompleted = true
+    spec.lastLogEntry = initialEntry
+
+    if vehicle.getIsSynchronized ~= nil and vehicle:getIsSynchronized() then
+        ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
+    end
+    return true
+end
+
+local function getRedTapeOperatingHoursRange(lifespanScale)
+    local scale = math.max(tonumber(lifespanScale) or 1, 0.000001)
+    local minHours = RED_TAPE_BASE_MIN_HOURS * scale
+        + RED_TAPE_BASE_MIN_HOURS * math.max(scale - 1, 0)
+    local maxHours = RED_TAPE_BASE_MAX_HOURS * scale
+    return math.min(minHours, maxHours), math.max(minHours, maxHours)
+end
+
+local function hasInitializedADSCondition(spec)
+    local baseCondition = tonumber(spec.baseConditionLevel) or 1
+    if math.abs((tonumber(spec.conditionLevel) or baseCondition) - baseCondition) > 0.0001 then
+        return true
+    end
+
+    for _, systemData in pairs(spec.systems or {}) do
+        if type(systemData) == "table"
+                and math.abs((tonumber(systemData.condition) or 1) - 1) > 0.0001 then
+            return true
+        end
+    end
+    return false
+end
+
+--- Initialize one temporary vehicle supplied by a RedTape scheme.
+--- Randomness and all authoritative state changes are server-only.
+function AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil
+            or spec == nil
+            or spec.redTapeInitialized == true
+            or not vehicle.isServer
+            or vehicle:getIsADSExcluded() then
+        return false
+    end
+
+    local activeScheme = scheme or AdvancedDamageSystem.getRedTapeScheme(vehicle)
+    if activeScheme == nil then
+        return false
+    end
+    if type(activeScheme.isSchemeVehicle) == "function"
+            and not activeScheme:isSchemeVehicle(vehicle) then
+        return false
+    end
+
+    local lifespanScale = getADSLifespanScale()
+    local currentOperatingTime = math.max(tonumber(
+        vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or vehicle.operatingTime
+    ) or 0, 0)
+
+    -- Do not overwrite a meaningful ADS history from an ongoing legacy scheme.
+    -- The metadata is still recorded so the vehicle will not be reconsidered.
+    if allowLoadedStateMigration == true
+            and spec._hasLoadedADSState == true
+            and hasInitializedADSCondition(spec) then
+        spec.redTapeInitialized = true
+        spec.redTapeReferenceOperatingTime = currentOperatingTime / lifespanScale
+        spec.redTapeLifespanScale = lifespanScale
+        log_dbg(string.format(
+            "[RedTape] Preserved loaded ADS state for '%s': actualHours=%.3f referenceHours=%.3f lifespanScale=%.4f.",
+            vehicle:getFullName(),
+            currentOperatingTime / (60 * 60 * 1000),
+            spec.redTapeReferenceOperatingTime / (60 * 60 * 1000),
+            lifespanScale
+        ))
+        return false
+    end
+
+    local minHours, maxHours = getRedTapeOperatingHoursRange(lifespanScale)
+    local actualOperatingHours
+    if allowLoadedStateMigration == true and currentOperatingTime > 1000 then
+        actualOperatingHours = currentOperatingTime / (60 * 60 * 1000)
+    else
+        actualOperatingHours = minHours + math.random() * (maxHours - minHours)
+    end
+
+    local actualOperatingTime = actualOperatingHours * 60 * 60 * 1000
+    local referenceOperatingTime = actualOperatingTime / lifespanScale
+    local referenceOperatingHours = referenceOperatingTime / (60 * 60 * 1000)
+
+    local previousOperatingTimeWritePermission = spec._allowAdsOperatingTimeWrite
+    spec._allowAdsOperatingTimeWrite = true
+    vehicle:setOperatingTime(actualOperatingTime, false)
+    spec._allowAdsOperatingTimeWrite = previousOperatingTimeWritePermission
+    spec.realOperatingTime = actualOperatingTime
+
+    spec.redTapeInitialized = true
+    spec.redTapeReferenceOperatingTime = referenceOperatingTime
+    spec.redTapeLifespanScale = lifespanScale
+    spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
+
+    local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
+    vehicle:setDamageAmount(0.0, true)
+    spec._prevConditionLevel = spec.conditionLevel
+    vehicle:recalculateAndApplyEffects()
+    vehicle:recalculateAndApplyIndicators()
+    resetRedTapeServiceBaseline(vehicle)
+
+    markTelemetryDirty(vehicle, spec)
+    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+
+    log_dbg(string.format(
+        "[RedTape] Initialized '%s': scheme=%s lifespan=%.1fh range=%.3f-%.3fh actualHours=%.3f referenceHours=%.3f targetCondition=%.4f actualCondition=%.4f.",
+        vehicle:getFullName(),
+        tostring(activeScheme.schemeIndex or activeScheme.id or "unknown"),
+        RED_TAPE_REFERENCE_LIFESPAN * lifespanScale,
+        minHours,
+        maxHours,
+        actualOperatingHours,
+        referenceOperatingHours,
+        tonumber(targetCondition) or 1,
+        tonumber(spec.conditionLevel) or 1
+    ))
+    return true, targetCondition
+end
+
 local function initializeUEYVehicle(vehicle, item)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if vehicle == nil or spec == nil or item == nil or spec.UEYItem == true or not vehicle.isServer then
@@ -3555,9 +3801,7 @@ local function initializeUEYVehicle(vehicle, item)
     local rawBarterFactor = originalMinPrice / originalPrice
     local barterFactor = math.clamp(rawBarterFactor, UEY_BARTER_FACTOR_MIN, UEY_BARTER_FACTOR_MAX)
 
-    local defaultSystemWear = math.max(tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01, 0.000001)
-    local configuredSystemWear = math.max(tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR) or defaultSystemWear, 0.000001)
-    local lifespanScale = defaultSystemWear / configuredSystemWear
+    local lifespanScale = getADSLifespanScale()
     local scaledOperatingTime = referenceOperatingTime * lifespanScale
 
     spec.UEYItem = true
@@ -3572,24 +3816,8 @@ local function initializeUEYVehicle(vehicle, item)
     spec._allowAdsOperatingTimeWrite = previousOperatingTimeWritePermission
     spec.realOperatingTime = scaledOperatingTime
 
-    local targetCondition = getUEYConditionFromReferenceHours(referenceOperatingHours)
+    local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
     spec.serviceLevel = math.clamp(1 - damage, 0.001, 1.0)
-
-    for _, systemData in pairs(spec.systems or {}) do
-        if type(systemData) == "table" then
-            local randomFactor = math.random() * 0.2 + 0.9
-            systemData.condition = math.clamp(
-                UEY_HOURS_CONDITION_MIN
-                    + (targetCondition - UEY_HOURS_CONDITION_MIN) * randomFactor,
-                UEY_HOURS_CONDITION_MIN,
-                1
-            )
-            systemData.stress = 0
-            systemData.persistentWearRateState = 0
-        end
-    end
-
-    vehicle:updateConditionLevel()
     vehicle:setDamageAmount(0.0, true)
     local breakdownChance = resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
     setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
@@ -3796,6 +4024,20 @@ local function registerVehicle(vehicle)
     
             --- if first mod load or used vehicle
             if vehicle.isServer then
+                    local redTapeScheme = nil
+                    if VehiclePropertyState.MISSION ~= nil
+                            and propertyState == VehiclePropertyState.MISSION then
+                        redTapeScheme = AdvancedDamageSystem.getRedTapeScheme(vehicle)
+                    end
+                    local wasRedTapeInitialized = false
+                    if redTapeScheme ~= nil and not spec.redTapeInitialized then
+                        wasRedTapeInitialized = AdvancedDamageSystem.initializeRedTapeVehicle(
+                            vehicle,
+                            redTapeScheme,
+                            true
+                        )
+                    end
+
                     local ueyItem = AdvancedDamageSystem.getUEYItem(vehicle)
                     local wasUEYInitialized = false
                     if ueyItem ~= nil and not spec.UEYItem then
@@ -3803,6 +4045,8 @@ local function registerVehicle(vehicle)
                     end
 
                     if not wasUEYInitialized
+                            and not wasRedTapeInitialized
+                            and redTapeScheme == nil
                             and not spec._hasLoadedADSState
                             and vehicle:getFormattedOperatingTime() > 0.01
                             and spec.conditionLevel == spec.baseConditionLevel then

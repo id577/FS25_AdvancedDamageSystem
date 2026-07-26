@@ -660,6 +660,96 @@ function ADS_Main:tryInstallUEYCompatibility()
     return true
 end
 
+function ADS_Main.onRedTapeVehicleLoaded(scheme, vehicles, vehicleLoadState, loadingInfo)
+    if vehicleLoadState ~= VehicleLoadingState.OK
+            or vehicles == nil
+            or AdvancedDamageSystem.initializeRedTapeVehicle == nil
+            or g_currentMission == nil
+            or not g_currentMission:getIsServer() then
+        return
+    end
+
+    for _, vehicle in pairs(vehicles) do
+        if vehicle ~= nil
+                and vehicle.isDeleted ~= true
+                and vehicle.spec_AdvancedDamageSystem ~= nil then
+            AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, false)
+        end
+    end
+end
+
+function ADS_Main:tryInstallRedTapeCompatibility()
+    if self.redTapeCompatibilityInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_RedTape"] ~= true then
+        return false
+    end
+
+    local redTapeEnvironment = type(FS25_RedTape) == "table" and FS25_RedTape or nil
+    local schemeClass = redTapeEnvironment ~= nil and redTapeEnvironment.RTScheme or nil
+    local failureReason = nil
+    if redTapeEnvironment == nil then
+        failureReason = "mod environment is unavailable"
+    elseif type(schemeClass) ~= "table" then
+        failureReason = "RTScheme is unavailable in the RedTape environment"
+    elseif type(schemeClass.onSpawnedVehicle) ~= "function" then
+        failureReason = "RTScheme.onSpawnedVehicle is unavailable"
+    end
+
+    if failureReason ~= nil then
+        if self.redTapeCompatibilityLastFailure ~= failureReason then
+            self.redTapeCompatibilityLastFailure = failureReason
+            log_dbg("RedTape compatibility hook not installed:", failureReason)
+        end
+        return false
+    end
+
+    schemeClass.onSpawnedVehicle = Utils.appendedFunction(
+        schemeClass.onSpawnedVehicle,
+        ADS_Main.onRedTapeVehicleLoaded
+    )
+    self.redTapeCompatibilityInstalled = true
+    self.redTapeCompatibilityLastFailure = nil
+    log_dbg("RedTape compatibility hook installed")
+    return true
+end
+
+function ADS_Main:syncActiveRedTapeVehicles(dt)
+    if g_currentMission == nil
+            or not g_currentMission:getIsServer()
+            or type(g_currentMission.RedTape) ~= "table"
+            or AdvancedDamageSystem.initializeRedTapeVehicle == nil then
+        return
+    end
+
+    self.redTapeCompatibilityTimer = (tonumber(self.redTapeCompatibilityTimer) or 0) + (tonumber(dt) or 0)
+    if self.redTapeCompatibilityTimer < 1000 then
+        return
+    end
+    self.redTapeCompatibilityTimer = self.redTapeCompatibilityTimer % 1000
+
+    local schemeSystem = g_currentMission.RedTape.SchemeSystem
+    if type(schemeSystem) ~= "table" or type(schemeSystem.activeSchemesByFarm) ~= "table" then
+        return
+    end
+
+    for _, schemes in pairs(schemeSystem.activeSchemesByFarm) do
+        for _, scheme in pairs(schemes or {}) do
+            for _, vehicle in pairs(scheme.vehicles or {}) do
+                if vehicle ~= nil
+                        and vehicle.isDeleted ~= true
+                        and vehicle.spec_AdvancedDamageSystem ~= nil
+                        and vehicle.spec_AdvancedDamageSystem.redTapeInitialized ~= true
+                        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded()) then
+                    AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, true)
+                end
+            end
+        end
+    end
+end
+
 -- Compute workshop open/close from config hours and current game time.
 -- Runs on all machines for consistent local state.
 function ADS_Main:evaluateWorkshopState()
@@ -704,6 +794,12 @@ end
 
 
 function ADS_Main:update(dt)
+    if not self.redTapeCompatibilityInstalled then
+        self:tryInstallRedTapeCompatibility()
+    end
+    if self.redTapeCompatibilityInstalled then
+        self:syncActiveRedTapeVehicles(dt)
+    end
     if not self.ueyCompatibilityInstalled then
         self:tryInstallUEYCompatibility()
     end
