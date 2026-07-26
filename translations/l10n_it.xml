@@ -766,5 +766,13 @@
         <text name="ads_tutorial_battery_low_message" text="Ops, sembra che la batteria stia per scaricarsi del tutto. Questo può succedere dopo un lungo periodo di inattività, per il freddo intenso o a causa di guasti nell'impianto elettrico.&#10;&#10;Con poca carica, avviare il motore sarà difficile o persino impossibile. Se non riesci a metterla in moto, puoi fare un avviamento con i cavi da un altro veicolo usando i Jumper Cables."/>
         <text name="ads_tutorial_throttle_control_title" text="Controllo dell’acceleratore"/>
         <text name="ads_tutorial_throttle_control_message" text="Se giochi con la tastiera, puoi limitare l’acceleratore per evitare di tenere il pedale sempre a fondo e ridurre lo sforzo del motore durante le accelerazioni intense. Per farlo, tieni premuti W + T e usa la rotellina del mouse per impostare il limite desiderato. Da quel momento, premendo W verrà rispettato il limite selezionato. Se invece vuoi scatenarti per un momento e affondare comunque il pedale, tieni semplicemente premuti W + Ctrl."/>
+        <text name="ads_reinitializeVehicles_label" text="Reinizializza veicoli ADS"/>
+        <text name="ads_reinitializeVehicles_text" text="Ricalcola condizione"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Ricalcola la condizione ADS di tutti i veicoli in base a valore residuo, ore di lavoro e durata selezionata. Condizione dei sistemi, guasti e storico manutenzione vengono sostituiti; età, ore e carica batteria restano invariati. Per un solo veicolo: ads_reinitializeVehicle."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Reinizializza veicoli ADS"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Ricalcolare tutti i veicoli ADS? Condizione dei sistemi, guasti e storico manutenzione verranno sostituiti. I veicoli in manutenzione o ispezione saranno ignorati."/>
+        <text name="ads_reinitializeVehicles_result" text="Veicoli ADS reinizializzati: %d. Occupati e ignorati: %d. Altri ignorati: %d."/>
+        <text name="ads_uey_quality_age_related" text="In base all’età (ADS)"/>
+        <text name="ads_uey_year" text="Anno di produzione"/>
     </texts>
 </l10n>

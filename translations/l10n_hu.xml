@@ -759,5 +759,13 @@
         <text name="ads_tutorial_battery_low_message" text="Hoppá, úgy tűnik, az akkumulátor mindjárt lemerül. Ez hosszú állásidő, erős hideg vagy az elektromos rendszer hibái miatt is előfordulhat.&#10;&#10;Alacsony töltöttségnél az indítás nehéz vagy akár lehetetlen lesz. Ha nem tudod beindítani, indítókábellel bebikázhatod a gépet egy másik járműről." />
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
         <text name="ads_tutorial_throttle_control_message" text="Billentyűzettel játszva korlátozhatod a gázt, így nem kell mindig padlóig nyomnod a pedált, és csökkentheted a motor terhelését az intenzív gyorsítások során. Ehhez tartsd lenyomva a W + T billentyűket, és az egér görgőjével állítsd be a kívánt határértéket. Ettől kezdve a W megnyomásakor a kiválasztott korlátozás érvényesül. Ha egy rövid időre mégis teljes gázt szeretnél adni és padlóig nyomni a pedált, egyszerűen tartsd lenyomva a W + Ctrl billentyűket."/>
+        <text name="ads_reinitializeVehicles_label" text="ADS járművek újrainicializálása" />
+        <text name="ads_reinitializeVehicles_text" text="Állapot újraszámítása" />
+        <text name="ads_reinitializeVehicles_tooltip" text="Újraszámítja minden jármű ADS-állapotát a maradványérték, az üzemórák és a kiválasztott élettartam alapján. A rendszerek állapota, a meghibásodások és a karbantartási előzmények lecserélődnek; a kor, az üzemórák és az akkumulátortöltés megmarad. Egy járműhöz: ads_reinitializeVehicle." />
+        <text name="ads_reinitializeVehiclesConfirm_title" text="ADS járművek újrainicializálása" />
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Újraszámítod az összes ADS járművet? A rendszerállapot, a hibák és a karbantartási előzmények lecserélődnek. A szervizelés vagy vizsgálat alatt álló járművek kimaradnak." />
+        <text name="ads_reinitializeVehicles_result" text="Újrainicializált ADS járművek: %d. Foglalt és kihagyott: %d. Egyéb kihagyott: %d." />
+        <text name="ads_uey_quality_age_related" text="Életkor alapján (ADS)"/>
+        <text name="ads_uey_year" text="Gyártási év"/>
     </texts>
 </l10n>

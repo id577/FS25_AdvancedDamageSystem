@@ -29,7 +29,9 @@ source(g_currentModDirectory .. "events/ADS_SettingsSyncEvent.lua")
 source(g_currentModDirectory .. "events/ADS_EffectSyncEvent.lua")
 source(g_currentModDirectory .. "events/ADS_LogEntrySyncEvent.lua")
 source(g_currentModDirectory .. "events/ADS_ConsoleCommandEvent.lua")
+source(g_currentModDirectory .. "events/ADS_ReinitializeVehiclesEvent.lua")
 source(g_currentModDirectory .. "events/ADS_VehicleExclusionEvent.lua")
+source(g_currentModDirectory .. "events/ADS_UEYItemSyncEvent.lua")
 source(g_currentModDirectory .. "events/ADS_StartButtonEvent.lua")
 source(g_currentModDirectory .. "events/ADS_FullThrottleEvent.lua")
 source(g_currentModDirectory .. "events/ADS_AcceleratorPedalLimitEvent.lua")
@@ -113,6 +115,12 @@ function ADS_Main.registerSpecializationToVehicles()
 		end
 	end
     log_dbg("Specialization applied!")
+
+    -- finalizeTypes runs after all active mod scripts are sourced, but before
+    -- UEY loads/generates its yard inventories. Install these hooks here so a
+    -- saved AGE_RELATED_ADS profile also affects the first lots of the session.
+    ADS_Main:tryInstallUEYCompatibility()
+    ADS_Main:tryInstallUEYAgeRelatedProfileUI()
 end
 
 -- ===========================================================
@@ -416,6 +424,242 @@ local xmlFile = loadXMLFile("adsSounds2D", Utils.getFilename("sounds/ads_sounds.
 ADS_Main.samples.notification2D = g_soundManager:loadSample2DFromXML(xmlFile, "sounds", "notification2D", g_currentModDirectory, 1, AudioGroup.GUI)
 ADS_Main.samples.maintenanceCompleted2D = g_soundManager:loadSample2DFromXML(xmlFile, "sounds", "maintenanceCompleted2D", g_currentModDirectory, 1, AudioGroup.GUI)
 
+ADS_Main.UEY_AGE_RELATED_QUALITY = "AGE_RELATED_ADS"
+
+function ADS_Main:onUEYRollItem(superFunc, ...)
+    local item = superFunc(self, ...)
+    if item ~= nil
+            and self.config ~= nil
+            and self.config.quality == ADS_Main.UEY_AGE_RELATED_QUALITY
+            and AdvancedDamageSystem.applyUEYAgeRelatedProfile ~= nil then
+        AdvancedDamageSystem.applyUEYAgeRelatedProfile(self, item)
+    end
+    return item
+end
+
+function ADS_Main:onUEYPopulateOptions()
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local dialogClass = ueyEnvironment ~= nil and ueyEnvironment.YardConfigDialog or nil
+    local ueyI18n = ueyEnvironment ~= nil and ueyEnvironment.g_i18n or nil
+    if dialogClass == nil or ueyI18n == nil or self.qualityOption == nil then
+        return
+    end
+
+    local qualityTexts = {}
+    for _, qualityId in ipairs(dialogClass.QUALITY_OPTIONS or {}) do
+        if qualityId == ADS_Main.UEY_AGE_RELATED_QUALITY then
+            qualityTexts[#qualityTexts + 1] = g_i18n:getText("ads_uey_quality_age_related")
+        else
+            qualityTexts[#qualityTexts + 1] = ueyI18n:getText("uey_config_quality_" .. qualityId)
+        end
+    end
+    self.qualityOption:setTexts(qualityTexts)
+
+    local qualityState = 1
+    for index, qualityId in ipairs(dialogClass.QUALITY_OPTIONS or {}) do
+        if self.config ~= nil and qualityId == self.config.quality then
+            qualityState = index
+            break
+        end
+    end
+    self.qualityOption:setState(qualityState)
+end
+
+function ADS_Main:tryInstallUEYAgeRelatedProfileUI()
+    if self.ueyAgeRelatedProfileUIInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true then
+        return false
+    end
+
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local dialogClass = ueyEnvironment ~= nil and ueyEnvironment.YardConfigDialog or nil
+    if type(dialogClass) ~= "table"
+            or type(dialogClass.QUALITY_OPTIONS) ~= "table"
+            or type(dialogClass.populateOptions) ~= "function" then
+        return false
+    end
+
+    local optionExists = false
+    for _, qualityId in ipairs(dialogClass.QUALITY_OPTIONS) do
+        if qualityId == ADS_Main.UEY_AGE_RELATED_QUALITY then
+            optionExists = true
+            break
+        end
+    end
+    if not optionExists then
+        dialogClass.QUALITY_OPTIONS[#dialogClass.QUALITY_OPTIONS + 1] = ADS_Main.UEY_AGE_RELATED_QUALITY
+    end
+
+    dialogClass.populateOptions = Utils.appendedFunction(
+        dialogClass.populateOptions,
+        ADS_Main.onUEYPopulateOptions
+    )
+    self.ueyAgeRelatedProfileUIInstalled = true
+    log_dbg("UEY age-related quality option installed")
+    return true
+end
+
+function ADS_Main:onUEYVehicleLoaded(loadedVehicles, loadState, args)
+    local item = args ~= nil and args.item or nil
+    local vehicle = item ~= nil and item.vehicle or nil
+    if vehicle ~= nil and AdvancedDamageSystem.initializeUEYItem ~= nil then
+        AdvancedDamageSystem.initializeUEYItem(vehicle, item)
+    end
+end
+
+function ADS_Main:onUEYInventorySpawned()
+    if self.items == nil or AdvancedDamageSystem.initializeUEYItem == nil then
+        return
+    end
+
+    for _, item in ipairs(self.items) do
+        if item.vehicle ~= nil then
+            AdvancedDamageSystem.initializeUEYItem(item.vehicle, item)
+        end
+    end
+end
+
+function ADS_Main:onUEYPlayerHUDUpdate(dt)
+    if Platform == nil
+            or Platform.playerInfo == nil
+            or not Platform.playerInfo.showVehicleInfo
+            or not self.isVehicle
+            or self.object == nil then
+        return
+    end
+
+    local vehicle = self.object
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local item = AdvancedDamageSystem.getUEYItem(vehicle)
+    if spec == nil or item == nil then
+        return
+    end
+
+    local box = self.objectBox
+    if box == nil then
+        return
+    end
+
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local ueyI18n = ueyEnvironment ~= nil and ueyEnvironment.g_i18n or nil
+    if ueyI18n == nil then
+        return
+    end
+
+    local conditionLevel = vehicle.getConditionLevel ~= nil
+        and vehicle:getConditionLevel()
+        or spec.conditionLevel
+    local conditionText = ADS_Utils.formatCondition(
+        math.clamp(tonumber(conditionLevel) or 1, 0.001, 1),
+        false
+    )
+
+    -- UEY builds this box in its own appended update callback. Rebuild the
+    -- complete UEY block afterwards so the result does not depend on matching
+    -- a translated "Damage" key or on KeyValueInfoHUDBox internals.
+    box:clear()
+    box:setTitle(vehicle:getFullName())
+    box:addLine(ueyI18n:getText("uey_hud_forSale"), ueyI18n:formatMoney(item.price))
+
+    local storeItem = g_storeManager:getItemByXMLFilename(item.xmlFilename)
+    local productionYear = nil
+    if storeItem ~= nil then
+        pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+        productionYear = storeItem.specs ~= nil and tonumber(storeItem.specs.year) or nil
+    end
+    if storeItem ~= nil and storeItem.categoryNames ~= nil and storeItem.categoryNames[1] ~= nil then
+        local category = g_storeManager.categoryByName[storeItem.categoryNames[1]]
+        if category ~= nil then
+            box:addLine(ueyI18n:getText("uey_hud_category"), category.title)
+        end
+    end
+
+    local wearPercent = (tonumber(item.wear) or 0) * 100
+    local hours = (tonumber(item.operatingTime) or 0) / 3600000
+    if productionYear ~= nil and productionYear == productionYear then
+        box:addLine(g_i18n:getText("ads_uey_year"), tostring(math.floor(productionYear + 0.5)))
+    end
+    box:addLine(g_i18n:getText("ads_ws_label_condition"), conditionText)
+    box:addLine(ueyI18n:getText("uey_hud_wear"), ("%.2f %%"):format(wearPercent))
+    box:addLine(ueyI18n:getText("uey_hud_hours"), ("%.2f"):format(hours))
+    box:showNextFrame()
+end
+
+function ADS_Main:tryInstallUEYInfoPanelCompatibility()
+    if self.ueyInfoPanelInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true then
+        return false
+    end
+
+    if type(PlayerHUDUpdater) ~= "table" or type(PlayerHUDUpdater.update) ~= "function" then
+        return false
+    end
+
+    PlayerHUDUpdater.update = Utils.appendedFunction(
+        PlayerHUDUpdater.update,
+        ADS_Main.onUEYPlayerHUDUpdate
+    )
+    self.ueyInfoPanelInstalled = true
+    log_dbg("UEY info-panel hook installed")
+    return true
+end
+
+function ADS_Main:tryInstallUEYCompatibility()
+    if self.ueyCompatibilityInstalled then
+        return true
+    end
+
+    if g_modIsLoaded == nil or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true then
+        return false
+    end
+
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local yardInventoryClass = ueyEnvironment ~= nil and ueyEnvironment.YardInventory or nil
+    local failureReason = nil
+    if ueyEnvironment == nil then
+        failureReason = "mod environment is unavailable"
+    elseif type(yardInventoryClass) ~= "table" then
+        failureReason = "YardInventory is unavailable in the UEY environment"
+    elseif type(yardInventoryClass.onVehicleLoaded) ~= "function" then
+        failureReason = "YardInventory.onVehicleLoaded is unavailable"
+    elseif type(yardInventoryClass.spawn) ~= "function" then
+        failureReason = "YardInventory.spawn is unavailable"
+    elseif type(yardInventoryClass.rollItem) ~= "function" then
+        failureReason = "YardInventory.rollItem is unavailable"
+    end
+
+    if failureReason ~= nil then
+        if self.ueyCompatibilityLastFailure ~= failureReason then
+            self.ueyCompatibilityLastFailure = failureReason
+            log_dbg("UEY compatibility hooks not installed:", failureReason)
+        end
+        return false
+    end
+
+    yardInventoryClass.onVehicleLoaded = Utils.appendedFunction(
+        yardInventoryClass.onVehicleLoaded,
+        ADS_Main.onUEYVehicleLoaded
+    )
+    yardInventoryClass.spawn = Utils.appendedFunction(
+        yardInventoryClass.spawn,
+        ADS_Main.onUEYInventorySpawned
+    )
+    yardInventoryClass.rollItem = Utils.overwrittenFunction(
+        yardInventoryClass.rollItem,
+        ADS_Main.onUEYRollItem
+    )
+    self.ueyCompatibilityInstalled = true
+    self.ueyCompatibilityLastFailure = nil
+    log_dbg("UEY compatibility hooks installed")
+    return true
+end
+
 -- Compute workshop open/close from config hours and current game time.
 -- Runs on all machines for consistent local state.
 function ADS_Main:evaluateWorkshopState()
@@ -460,6 +704,16 @@ end
 
 
 function ADS_Main:update(dt)
+    if not self.ueyCompatibilityInstalled then
+        self:tryInstallUEYCompatibility()
+    end
+    if not self.ueyInfoPanelInstalled then
+        self:tryInstallUEYInfoPanelCompatibility()
+    end
+    if not self.ueyAgeRelatedProfileUIInstalled then
+        self:tryInstallUEYAgeRelatedProfileUI()
+    end
+
     if g_currentMission ~= nil and g_currentMission.getIsClient ~= nil and g_currentMission:getIsClient() then
         if not self.shopMenuPageInstalled then
             self:tryRegisterShopMenuPage()
@@ -551,6 +805,7 @@ end
 
 function ADS_Main:loadMap()
     log_dbg("loadMap() called")
+    self:tryInstallUEYCompatibility()
     ADS_Main.loadGuiProfiles()
     ADS_SettingsPage.reset()
     self.shopMenuPageInstalled = false

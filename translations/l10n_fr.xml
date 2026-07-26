@@ -759,5 +759,13 @@
         <text name="ads_tutorial_battery_low_message" text="Oups, la batterie semble sur le point de se décharger complètement. Cela peut arriver après une longue période d'immobilisation, en cas de grand froid ou à cause de défauts du système électrique.&#10;&#10;Avec une faible charge, le démarrage sera difficile, voire impossible. Si vous ne parvenez pas à démarrer, vous pouvez faire un démarrage assisté depuis un autre véhicule avec les Jumper Cables."/>
         <text name="ads_tutorial_throttle_control_title" text="Contrôle de l’accélérateur"/>
         <text name="ads_tutorial_throttle_control_message" text="Lorsque vous jouez au clavier, vous pouvez limiter l’accélérateur afin de ne pas maintenir la pédale enfoncée à fond et de réduire les efforts subis par le moteur lors des fortes accélérations. Pour cela, maintenez W + T et utilisez la molette de la souris pour régler la limite souhaitée. Désormais, la limite choisie sera prise en compte lorsque vous appuierez sur W. Si vous souhaitez brièvement vous lâcher et enfoncer malgré tout la pédale à fond, maintenez simplement W + Ctrl."/>
+        <text name="ads_reinitializeVehicles_label" text="Réinitialiser les véhicules ADS"/>
+        <text name="ads_reinitializeVehicles_text" text="Recalculer l'état"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Recalcule l'état ADS de tous les véhicules selon leur valeur résiduelle, leurs heures et la durée de vie choisie. L'état des systèmes, les pannes et l'historique d'entretien sont remplacés; l'âge, les heures et la charge de batterie sont conservés. Pour un seul véhicule: ads_reinitializeVehicle."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Réinitialiser les véhicules ADS"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Recalculer tous les véhicules ADS? L'état des systèmes, les pannes et l'historique d'entretien seront remplacés. Les véhicules en entretien ou en inspection seront ignorés."/>
+        <text name="ads_reinitializeVehicles_result" text="Véhicules ADS réinitialisés: %d. Occupés et ignorés: %d. Autres ignorés: %d."/>
+        <text name="ads_uey_quality_age_related" text="Selon l’âge (ADS)"/>
+        <text name="ads_uey_year" text="Année de fabrication"/>
     </texts>
 </l10n>

@@ -42,6 +42,7 @@ end
 
 function ADS_Tutorial:getADSVehicle()
     self.vehicle = nil
+    self.isCurrentVehicleUEYItem = false
 
     local player = g_localPlayer
     if player == nil or player.getCurrentVehicle == nil then
@@ -49,7 +50,16 @@ function ADS_Tutorial:getADSVehicle()
     end
 
     local vehicle = player:getCurrentVehicle()
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+    local isUEYItem = vehicle ~= nil
+        and AdvancedDamageSystem ~= nil
+        and AdvancedDamageSystem.getUEYItem ~= nil
+        and AdvancedDamageSystem.getUEYItem(vehicle) ~= nil
+    self.isCurrentVehicleUEYItem = isUEYItem
+
+    if vehicle ~= nil
+            and vehicle.spec_AdvancedDamageSystem ~= nil
+            and not vehicle:getIsADSExcluded()
+            and not isUEYItem then
         self.vehicle = vehicle
     end
 end
@@ -76,6 +86,13 @@ function ADS_Tutorial:update(dt)
     self.timer = self.timer % ADS_Config.TUTORIAL_UPDATE_DELAY
 
     self:getADSVehicle()
+
+    -- A UEY lot remains an ADS vehicle during a test drive, but tutorial
+    -- messages must not be consumed or displayed for stock that is still for
+    -- sale. Normal tutorial processing resumes after leaving/purchasing it.
+    if self.isCurrentVehicleUEYItem then
+        return
+    end
 
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
 

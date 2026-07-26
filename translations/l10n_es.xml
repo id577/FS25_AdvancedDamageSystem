@@ -767,5 +767,13 @@
         <text name="ads_tutorial_battery_low_message" text="Ups, parece que la batería está a punto de agotarse. Esto puede ocurrir después de un largo periodo parada, por frío intenso o debido a fallos en el sistema eléctrico.&#10;&#10;Con poca carga, arrancar será difícil o incluso imposible. Si no consigues ponerla en marcha, puedes arrancarla con pinzas desde otro vehículo usando los Cables de Arranque."/>
         <text name="ads_tutorial_throttle_control_title" text="Control del acelerador"/>
         <text name="ads_tutorial_throttle_control_message" text="Si juegas con teclado, puedes limitar el acelerador para no tener que pisarlo a fondo y reducir el esfuerzo del motor durante las aceleraciones intensas. Para hacerlo, mantén W + T y usa la rueda del ratón para establecer el límite deseado. A partir de ahora, al pulsar W se respetará el límite seleccionado. Si quieres darle caña durante un momento y pisar el acelerador a fondo, simplemente mantén W + Ctrl."/>
+        <text name="ads_reinitializeVehicles_label" text="Reinicializar vehículos ADS"/>
+        <text name="ads_reinitializeVehicles_text" text="Recalcular estado"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Recalcula el estado ADS de todos los vehículos según su valor residual, horas de uso y vida útil seleccionada. Se sustituyen el estado de los sistemas, las averías y el historial de mantenimiento; se conservan la edad, las horas y la carga de batería. Para un solo vehículo: ads_reinitializeVehicle."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Reinicializar vehículos ADS"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="¿Recalcular todos los vehículos ADS? Se sustituirán el estado de los sistemas, las averías y el historial de mantenimiento. Se omitirán los vehículos en mantenimiento o inspección."/>
+        <text name="ads_reinitializeVehicles_result" text="Vehículos ADS reinicializados: %d. Ocupados y omitidos: %d. Otros omitidos: %d."/>
+        <text name="ads_uey_quality_age_related" text="Según la antigüedad (ADS)"/>
+        <text name="ads_uey_year" text="Año de fabricación"/>
     </texts>
 </l10n>

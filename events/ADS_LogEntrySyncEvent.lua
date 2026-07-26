@@ -17,22 +17,25 @@ function ADS_LogEntrySyncEvent.emptyNew()
 end
 
 
-function ADS_LogEntrySyncEvent.new(vehicle, serializedEntry)
+function ADS_LogEntrySyncEvent.new(vehicle, serializedEntry, replaceLog)
     local self = ADS_LogEntrySyncEvent.emptyNew()
     self.vehicle = vehicle
     self.serializedEntry = serializedEntry or ""
+    self.replaceLog = replaceLog == true
     return self
 end
 
 
 function ADS_LogEntrySyncEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    streamWriteBool(streamId, self.replaceLog)
     streamWriteString(streamId, self.serializedEntry)
 end
 
 
 function ADS_LogEntrySyncEvent:readStream(streamId, connection)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
+    self.replaceLog = streamReadBool(streamId)
     self.serializedEntry = streamReadString(streamId)
     self:run(connection)
 end
@@ -49,9 +52,15 @@ function ADS_LogEntrySyncEvent:run(connection)
         return
     end
 
+    if self.replaceLog then
+        spec.maintenanceLog = {}
+        spec.lastLogEntry = nil
+    end
+
     local entry = ADS_Utils.deserializeMaintenanceLogEntry(self.serializedEntry)
     if entry ~= nil then
         table.insert(spec.maintenanceLog, entry)
+        spec.lastLogEntry = entry
     end
 end
 
@@ -62,6 +71,16 @@ end
 function ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
     if g_server ~= nil and entry ~= nil then
         local serialized = ADS_Utils.serializeMaintenanceLogEntry(entry)
-        g_server:broadcastEvent(ADS_LogEntrySyncEvent.new(vehicle, serialized), nil, nil, vehicle)
+        g_server:broadcastEvent(ADS_LogEntrySyncEvent.new(vehicle, serialized, false), nil, nil, vehicle)
+    end
+end
+
+
+--- Replace the complete maintenance log on all clients with one entry.
+--- Used by ADS reinitialization, which intentionally discards the old history.
+function ADS_LogEntrySyncEvent.replaceOnClients(vehicle, entry)
+    if g_server ~= nil and entry ~= nil then
+        local serialized = ADS_Utils.serializeMaintenanceLogEntry(entry)
+        g_server:broadcastEvent(ADS_LogEntrySyncEvent.new(vehicle, serialized, true), nil, nil, vehicle)
     end
 end

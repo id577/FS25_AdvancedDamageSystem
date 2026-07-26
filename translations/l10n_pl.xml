@@ -767,6 +767,14 @@
         <text name="ads_tutorial_battery_low_message" text="Ups, wygląda na to, że akumulator zaraz padnie. Może się tak stać po długim postoju, podczas silnych mrozów albo z powodu usterek instalacji elektrycznej.&#10;&#10;Przy niskim poziomie naładowania rozruch będzie trudny albo wręcz niemożliwy. Jeśli nie uda się uruchomić maszyny, możesz odpalić ją z innego pojazdu przy pomocy Jumper Cables."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
         <text name="ads_tutorial_throttle_control_message" text="Grając na klawiaturze, możesz ograniczyć gaz, aby nie trzymać pedału wciśniętego do końca i zmniejszyć obciążenie silnika podczas intensywnego przyspieszania. W tym celu przytrzymaj W + T i ustaw odpowiedni limit kółkiem myszy. Od tej pory naciśnięcie W będzie uwzględniać wybrane ograniczenie. Jeśli chcesz na chwilę dać pełny gaz i mimo wszystko wcisnąć pedał do końca, po prostu przytrzymaj W + Ctrl."/>
+        <text name="ads_reinitializeVehicles_label" text="Ponowna inicjalizacja pojazdów ADS"/>
+        <text name="ads_reinitializeVehicles_text" text="Przelicz stan"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="Ponownie oblicza stan ADS wszystkich pojazdów na podstawie wartości rezydualnej, motogodzin i wybranej żywotności. Stan układów, awarie i historia serwisowa zostaną zastąpione; wiek, motogodziny i poziom baterii pozostaną bez zmian. Dla jednego pojazdu użyj ads_reinitializeVehicle."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="Ponowna inicjalizacja pojazdów ADS"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="Przeliczyć wszystkie pojazdy ADS? Stan układów, awarie i historia serwisowa zostaną zastąpione. Pojazdy w serwisie lub podczas inspekcji zostaną pominięte."/>
+        <text name="ads_reinitializeVehicles_result" text="Ponownie zainicjalizowano pojazdy ADS: %d. Zajęte i pominięte: %d. Inne pominięte: %d."/>
+        <text name="ads_uey_quality_age_related" text="Zależna od wieku (ADS)"/>
+        <text name="ads_uey_year" text="Rok produkcji"/>
     </texts>
 </l10n>
 

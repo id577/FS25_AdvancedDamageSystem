@@ -767,5 +767,13 @@
         <text name="ads_tutorial_battery_low_message" text="앗, 배터리가 거의 방전될 것 같습니다. 장기간 방치, 심한 추위, 전기 시스템 이상 등이 원인일 수 있습니다.&#10;&#10;충전량이 낮으면 시동이 어렵거나 아예 걸리지 않을 수 있습니다. 시동이 되지 않으면 Jumper Cables를 사용해 다른 차량에서 점프 시동을 걸 수 있습니다."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
         <text name="ads_tutorial_throttle_control_message" text="키보드로 플레이할 때 스로틀을 제한하면 가속 페달을 끝까지 밟지 않아도 되어 강하게 가속할 때 엔진의 부담을 줄일 수 있습니다. W + T를 누른 상태에서 마우스 휠로 원하는 제한값을 설정하세요. 이제 W를 누르면 선택한 제한값이 적용됩니다. 잠시 최대한 힘껏 가속하고 페달을 끝까지 밟고 싶다면 W + Ctrl을 누르고 있으면 됩니다."/>
+        <text name="ads_reinitializeVehicles_label" text="ADS 차량 재초기화"/>
+        <text name="ads_reinitializeVehicles_text" text="상태 다시 계산"/>
+        <text name="ads_reinitializeVehicles_tooltip" text="잔존 가치, 운행 시간, 선택한 수명을 기준으로 모든 차량의 ADS 상태를 다시 계산합니다. 시스템 상태, 고장 및 정비 기록은 교체되며 나이, 운행 시간 및 배터리 충전량은 유지됩니다. 한 차량만 재초기화하려면 ads_reinitializeVehicle을 사용하세요."/>
+        <text name="ads_reinitializeVehiclesConfirm_title" text="ADS 차량 재초기화"/>
+        <text name="ads_reinitializeVehiclesConfirm_message" text="모든 ADS 차량을 다시 계산하시겠습니까? 시스템 상태, 고장 및 정비 기록이 교체됩니다. 정비 또는 점검 중인 차량은 건너뜁니다."/>
+        <text name="ads_reinitializeVehicles_result" text="재초기화된 ADS 차량: %d. 작업 중이라 건너뜀: %d. 기타 건너뜀: %d."/>
+        <text name="ads_uey_quality_age_related" text="연식 기반 (ADS)"/>
+        <text name="ads_uey_year" text="연식"/>
     </texts>
 </l10n>

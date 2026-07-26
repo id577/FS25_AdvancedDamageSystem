@@ -168,7 +168,11 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
     local C = ADS_Config.ELECTRICAL or {}
 
    -- base load
-    local baseLoadA = isMotorStarted and 18 or C.IDLE_CURRENT_A or 0.5
+    local isUEYStock = not isMotorStarted
+        and AdvancedDamageSystem ~= nil
+        and AdvancedDamageSystem.getUEYItem ~= nil
+        and AdvancedDamageSystem.getUEYItem(vehicle) ~= nil
+    local baseLoadA = isMotorStarted and 18 or (isUEYStock and 0 or C.IDLE_CURRENT_A or 0.5)
 
     -- cab fan
     local cabFanA = isMotorStarted and 12 or 0
@@ -231,6 +235,7 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
         dbg.winterHeaterA = winterHeaterA
         dbg.peakPulseA = pulseA
         dbg.crankingLoadA = crankingA
+        dbg.ueyIdleCurrentSuppressed = isUEYStock and 1 or 0
     end
 
     spec.iLoads = iLoads

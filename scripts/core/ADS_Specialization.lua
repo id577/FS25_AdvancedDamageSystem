@@ -356,6 +356,27 @@ local function ensureFactorStats(spec, vehicle)
     return spec.factorStats
 end
 
+local function resetFactorStatsForVehicle(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local factorStats = ensureFactorStats(spec, vehicle)
+    for _, systemStats in pairs(factorStats) do
+        if type(systemStats) == "table" then
+            for key, value in pairs(systemStats) do
+                if key ~= "operatingHours" and tonumber(value) ~= nil then
+                    systemStats[key] = 0
+                end
+            end
+            systemStats.total = 0
+            systemStats.stress = 0
+            systemStats.operatingHours = getVehicleOperatingHours(vehicle)
+        end
+    end
+end
+
 local function hasCVTTransmission(vehicle)
     if vehicle == nil or vehicle.getMotor == nil then
         return false
@@ -479,15 +500,17 @@ local function getIsVehicleExcludedByDefault(vehicle)
 end
 
 function AdvancedDamageSystem.getUEYItem(vehicle)
+    local ueyEnvironment = type(FS25_UsedEquipmentYards) == "table" and FS25_UsedEquipmentYards or nil
+    local uey = ueyEnvironment ~= nil and ueyEnvironment.UsedEquipmentYards or nil
     if vehicle == nil
             or g_modIsLoaded == nil
             or g_modIsLoaded["FS25_UsedEquipmentYards"] ~= true
-            or type(UsedEquipmentYards) ~= "table"
-            or type(UsedEquipmentYards.findItemForVehicle) ~= "function" then
+            or type(uey) ~= "table"
+            or type(uey.findItemForVehicle) ~= "function" then
         return nil
     end
 
-    return UsedEquipmentYards.findItemForVehicle(vehicle)
+    return uey.findItemForVehicle(vehicle)
 end
 
 function AdvancedDamageSystem:getIsADSExcluded()
@@ -964,6 +987,11 @@ function AdvancedDamageSystem.initSpecialization()
     local baseKey = "vehicles.vehicle(?).AdvancedDamageSystem"
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByPlayer", "Player-controlled ADS exclusion flag")
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByUser", "Legacy player-controlled ADS exclusion flag")
+    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#UEYItem", "UEY generated-item initialization flag")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#ueyReferenceOperatingTime", "UEY operating time before ADS lifespan scaling")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#ueyLifespanScale", "ADS lifespan scale applied to the UEY item")
+    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#ueyInitialRepairPrice", "Original vanilla UEY repair-price deduction")
+    schemaSavegame:register(XMLValueType.INT,    baseKey .. "#ueyServiceBaselineVersion", "UEY service-interval baseline format version")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#service", "Service Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#condition", "Condition Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
@@ -1565,8 +1593,15 @@ end
 function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
     log_dbg("saveToXMLFile called for vehicle:", self:getFullName(), "with key:", key)
     local spec = self.spec_AdvancedDamageSystem
-    if spec ~= nil and not spec.isExcludedByDefault then
+    if spec ~= nil and (not spec.isExcludedByDefault or spec.UEYItem == true) then
         xmlFile:setValue(key .. "#isExcludedByPlayer", spec.isExcludedByPlayer == true)
+        xmlFile:setValue(key .. "#UEYItem", spec.UEYItem == true)
+        if spec.UEYItem == true then
+            xmlFile:setValue(key .. "#ueyReferenceOperatingTime", math.max(tonumber(spec.ueyReferenceOperatingTime) or 0, 0))
+            xmlFile:setValue(key .. "#ueyLifespanScale", math.max(tonumber(spec.ueyLifespanScale) or 1, 0.000001))
+            xmlFile:setValue(key .. "#ueyInitialRepairPrice", math.max(tonumber(spec.ueyInitialRepairPrice) or 0, 0))
+            xmlFile:setValue(key .. "#ueyServiceBaselineVersion", math.max(math.floor(tonumber(spec.ueyServiceBaselineVersion) or 0), 0))
+        end
         local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
         local realOperatingTime = spec.realOperatingTime
         if (realOperatingTime == nil or realOperatingTime <= 0) and currentOperatingTime > 0 then
@@ -1708,6 +1743,12 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.serviceLevel = self.spec_AdvancedDamageSystem.baseServiceLevel
     self.spec_AdvancedDamageSystem.conditionLevel = self.spec_AdvancedDamageSystem.baseConditionLevel
     self.spec_AdvancedDamageSystem.acceleratorPedalLimit = 1.0
+    self.spec_AdvancedDamageSystem.UEYItem = false
+    self.spec_AdvancedDamageSystem.ueyReferenceOperatingTime = 0
+    self.spec_AdvancedDamageSystem.ueyLifespanScale = 1
+    self.spec_AdvancedDamageSystem.ueyInitialRepairPrice = 0
+    self.spec_AdvancedDamageSystem.ueyServiceBaselineVersion = 0
+    self.spec_AdvancedDamageSystem._hasLoadedADSState = false
 
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
     local existingRealOperatingTime = tonumber(self.spec_AdvancedDamageSystem.realOperatingTime) or 0
@@ -2207,8 +2248,30 @@ function AdvancedDamageSystem:onPostLoad(savegame)
             savedValue = savegame.xmlFile:getValue(legacyExclusionKey, false)
         end
         spec.isExcludedByPlayer = ADS_Utils.normalizeBoolValue(savedValue, false)
+
+        local adsKey = savegame.key .. ".AdvancedDamageSystem"
+        spec._hasLoadedADSState = savegame.xmlFile:hasProperty(adsKey)
+        spec.UEYItem = ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(adsKey .. "#UEYItem", false), false)
+        spec.ueyReferenceOperatingTime = math.max(
+            tonumber(savegame.xmlFile:getValue(adsKey .. "#ueyReferenceOperatingTime", 0)) or 0,
+            0
+        )
+        spec.ueyLifespanScale = math.max(
+            tonumber(savegame.xmlFile:getValue(adsKey .. "#ueyLifespanScale", 1)) or 1,
+            0.000001
+        )
+        spec.ueyInitialRepairPrice = math.max(
+            tonumber(savegame.xmlFile:getValue(adsKey .. "#ueyInitialRepairPrice", 0)) or 0,
+            0
+        )
+        spec.ueyServiceBaselineVersion = math.max(
+            math.floor(tonumber(savegame.xmlFile:getValue(adsKey .. "#ueyServiceBaselineVersion", 0)) or 0),
+            0
+        )
     end
-    if spec.isExcludedByDefault then return end
+    if spec.isExcludedByDefault and not spec.UEYItem and AdvancedDamageSystem.getUEYItem(self) == nil then
+        return
+    end
 
     if spec ~= nil and savegame ~= nil then
         local key = savegame.key .. ".AdvancedDamageSystem"
@@ -2964,19 +3027,69 @@ local function getConditionLevelFromSellPrice(vehicle)
     return targetCondition
 end
 
+local function getUsedVehicleInitializationWearScale()
+    local defaultSystemWear = tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01
+    local configuredSystemWear = tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR)
+
+    if defaultSystemWear <= 0 then
+        return 1.0
+    end
+
+    if configuredSystemWear == nil then
+        configuredSystemWear = defaultSystemWear
+    end
+
+    return math.max(configuredSystemWear, 0) / defaultSystemWear
+end
+
+local function scaleUsedVehicleCondition(referenceCondition, wearScale)
+    local referenceWear = 1 - math.clamp(tonumber(referenceCondition) or 1, 0, 1)
+    return math.clamp(1 - referenceWear * wearScale, 0.2, 1.0)
+end
+
+local function resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
+    vehicle:removeBreakdown()
+
+    local operatingHours = math.max(tonumber(referenceOperatingHours) or 0, 0)
+    if operatingHours <= 0 then
+        return 0
+    end
+
+    local chance = operatingHours / 100
+    chance = math.clamp(
+        chance * ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL,
+        0,
+        ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX
+    )
+
+    if math.random() < chance then
+        local breakdownId = vehicle:getRandomBreakdown()
+        if breakdownId ~= nil then
+            vehicle:addBreakdown(breakdownId)
+        end
+    end
+
+    return chance
+end
+
 local function initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdowns)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if vehicle == nil or spec == nil or vehicle:getIsADSExcluded() then
         return false
     end
 
-    spec.serviceLevel = 1 - vehicle:getDamageAmount()
+    local damageAmount = vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() or 0
+    spec.serviceLevel = math.clamp(1 - (tonumber(damageAmount) or 0), 0.001, 1.0)
 
-    local targetCondition = getConditionLevelFromSellPrice(vehicle)
+    local referenceCondition = getConditionLevelFromSellPrice(vehicle)
+    local wearScale = getUsedVehicleInitializationWearScale()
+    local targetCondition = scaleUsedVehicleCondition(referenceCondition, wearScale)
+
     for _, systemData in pairs(spec.systems or {}) do
         if type(systemData) == "table" then
-            local random = math.random() * 0.2 + 0.9
-            systemData.condition = math.clamp(targetCondition * random, 0.2, 1.0)
+            local randomFactor = math.random() * 0.2 + 0.9
+            local referenceSystemCondition = math.clamp(referenceCondition * randomFactor, 0.2, 1.0)
+            systemData.condition = scaleUsedVehicleCondition(referenceSystemCondition, wearScale)
             systemData.stress = 0
             systemData.persistentWearRateState = 0
         end
@@ -2986,20 +3099,659 @@ local function initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdow
     vehicle:setDamageAmount(0.0, true)
 
     if resetBreakdowns then
-        vehicle:removeBreakdown()
-
-        if vehicle:getOperatingTime() > 0 then
-            local operatingHours = tonumber(vehicle:getFormattedOperatingTime()) or 0
-            local lifespanRatio = ADS_Config.CORE.DEFAULT_SYSTEM_WEAR / ADS_Config.CORE.BASE_SYSTEMS_WEAR
-            local chance = operatingHours / (100 * lifespanRatio)
-            chance = math.clamp(chance * ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL, 0, ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX)
-            if math.random() < chance then
-                vehicle:addBreakdown(vehicle:getRandomBreakdown())
-            end
+        local operatingTime = vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or 0
+        if operatingTime > 0 then
+            local operatingHours = vehicle.getFormattedOperatingTime ~= nil and tonumber(vehicle:getFormattedOperatingTime()) or 0
+            local defaultSystemWear = math.max(tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01, 0.000001)
+            local configuredSystemWear = math.max(tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR) or defaultSystemWear, 0.000001)
+            local lifespanRatio = defaultSystemWear / configuredSystemWear
+            resetInitialUsedVehicleBreakdowns(vehicle, operatingHours / lifespanRatio)
+        else
+            vehicle:removeBreakdown()
         end
     end
 
     return true, targetCondition
+end
+
+local UEY_PRICE_RANDOM_MIN = 0.88
+local UEY_PRICE_RANDOM_MAX = 1.12
+local UEY_BARTER_FACTOR_MIN = 0.70
+local UEY_BARTER_FACTOR_MAX = 0.95
+local UEY_SERVICE_BASELINE_VERSION = 1
+local UEY_AGE_RELATED_QUALITY = "AGE_RELATED_ADS"
+local UEY_AGE_REFERENCE_YEAR = 2025
+local UEY_AGE_MAX_YEARS = 75
+local UEY_AGE_MIN_HOURS_PER_YEAR = 0.5
+local UEY_AGE_MAX_HOURS_PER_YEAR = 4.5
+local UEY_AGE_MAX_REFERENCE_HOURS = 400
+local UEY_AGE_CURRENT_YEAR_MIN_HOURS = 0.2
+local UEY_AGE_CURRENT_YEAR_MAX_HOURS = 1.0
+local UEY_HOURS_CONDITION_MIN = 0.15
+local UEY_HOURS_CONDITION_MAX_REFERENCE_HOURS = 300
+local UEY_HOURS_CONDITION_CURVE = 0.01137721391157685
+local UEY_HOURS_CONDITION_END_VALUE = math.exp(
+    -UEY_HOURS_CONDITION_CURVE * UEY_HOURS_CONDITION_MAX_REFERENCE_HOURS
+)
+
+local function getUEYCenteredRandom(amplitude)
+    local triangularRandom = (math.random() + math.random()) * 0.5
+    return (triangularRandom - 0.5) * 2 * amplitude
+end
+
+local function getUEYConditionFromReferenceHours(referenceHours)
+    local hours = math.max(tonumber(referenceHours) or 0, 0)
+    if hours >= UEY_HOURS_CONDITION_MAX_REFERENCE_HOURS then
+        return UEY_HOURS_CONDITION_MIN
+    end
+
+    local normalizedExponential = (
+        math.exp(-UEY_HOURS_CONDITION_CURVE * hours)
+        - UEY_HOURS_CONDITION_END_VALUE
+    ) / (1 - UEY_HOURS_CONDITION_END_VALUE)
+
+    return math.clamp(
+        UEY_HOURS_CONDITION_MIN
+            + (1 - UEY_HOURS_CONDITION_MIN) * normalizedExponential,
+        UEY_HOURS_CONDITION_MIN,
+        1
+    )
+end
+
+local function getUEYModelAgeMonths(storeItem)
+    if storeItem == nil then
+        return nil, nil
+    end
+
+    pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+    local modelYear = storeItem.specs ~= nil and tonumber(storeItem.specs.year) or nil
+    if modelYear == nil or modelYear ~= modelYear or modelYear < 1800 or modelYear > 3000 then
+        return nil, nil
+    end
+
+    modelYear = math.floor(modelYear + 0.5)
+    local ageYears = math.clamp(UEY_AGE_REFERENCE_YEAR - modelYear, 0, UEY_AGE_MAX_YEARS)
+    return math.floor(ageYears * 12), modelYear
+end
+
+local function applyUEYModelAgeToVehicle(vehicle, item, storeItem)
+    if vehicle == nil or item == nil then
+        return false, false
+    end
+
+    storeItem = storeItem or (
+        g_storeManager ~= nil
+        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+        or nil
+    )
+    local modelAgeMonths, modelYear = getUEYModelAgeMonths(storeItem)
+    if modelAgeMonths == nil then
+        return false, false
+    end
+
+    local itemAge = math.max(math.floor(tonumber(item.age) or 0), 0)
+    local currentVehicleAge = math.max(math.floor(tonumber(vehicle.age) or 0), 0)
+    local isLegacyUnappliedAge = itemAge == modelAgeMonths and currentVehicleAge == 0
+    local isAgeRelatedItem = item.adsAgeRelatedProfile == true or isLegacyUnappliedAge
+    if not isAgeRelatedItem then
+        return false, false
+    end
+
+    local ageChanged = itemAge ~= modelAgeMonths or currentVehicleAge ~= modelAgeMonths
+    item.adsAgeRelatedProfile = true
+    item.age = modelAgeMonths
+    vehicle.age = modelAgeMonths
+
+    if ageChanged then
+        log_dbg(string.format(
+            "[UEY][%s] Applied model age to '%s': modelYear=%d vehicleAgeMonths=%d priceAgeMonths=0",
+            UEY_AGE_RELATED_QUALITY,
+            vehicle:getFullName(),
+            modelYear,
+            modelAgeMonths
+        ))
+    end
+    return true, ageChanged
+end
+
+--- Apply the ADS age-related quality profile to a freshly generated UEY item.
+--- UEY first creates a valid MEDIUM item. This function only replaces its age,
+--- hours, condition and price when Vehicle Years supplied a usable model year.
+function AdvancedDamageSystem.applyUEYAgeRelatedProfile(inventory, item)
+    if item == nil
+            or inventory == nil
+            or inventory.config == nil
+            or inventory.config.quality ~= UEY_AGE_RELATED_QUALITY
+            or g_storeManager == nil then
+        return false
+    end
+
+    local storeItem = g_storeManager:getItemByXMLFilename(item.xmlFilename)
+    if storeItem == nil then
+        log_dbg(string.format(
+            "[UEY][%s] Keeping MEDIUM fallback for '%s': store item was not found",
+            UEY_AGE_RELATED_QUALITY,
+            tostring(item.xmlFilename)
+        ))
+        return false
+    end
+
+    pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+    local modelYear = storeItem.specs ~= nil and tonumber(storeItem.specs.year) or nil
+    if modelYear == nil or modelYear ~= modelYear or modelYear < 1800 or modelYear > 3000 then
+        log_dbg(string.format(
+            "[UEY][%s] Keeping MEDIUM fallback for '%s': Vehicle Years model year is unavailable or invalid (%s)",
+            UEY_AGE_RELATED_QUALITY,
+            tostring(storeItem.name or item.xmlFilename),
+            tostring(modelYear)
+        ))
+        return false
+    end
+    modelYear = math.floor(modelYear + 0.5)
+
+    local configurations = item.configurations or {}
+    local configuredPrice = tonumber(StoreItemUtil.getDefaultPrice(storeItem, configurations))
+        or tonumber(storeItem.price)
+        or 0
+    if configuredPrice <= 0 then
+        log_dbg(string.format(
+            "[UEY][%s] Keeping MEDIUM fallback for '%s': configured price is invalid",
+            UEY_AGE_RELATED_QUALITY,
+            tostring(storeItem.name or item.xmlFilename)
+        ))
+        return false
+    end
+
+    local oldAge = math.max(tonumber(item.age) or 1, 1)
+    local oldOperatingTime = math.max(tonumber(item.operatingTime) or 0, 0)
+    local oldHours = oldOperatingTime / (60 * 60 * 1000)
+    local oldDamage = math.clamp(tonumber(item.damage) or 0, 0, 1)
+    local oldWear = math.clamp(tonumber(item.wear) or 0, 0, 1)
+    local oldPrice = math.max(tonumber(item.price) or 1, 1)
+    local oldMinPrice = math.clamp(tonumber(item.minPrice) or oldPrice, 1, oldPrice)
+
+    local oldRepairPrice = 0
+    local oldRepaintPrice = 0
+    if Wearable ~= nil then
+        oldRepairPrice = math.max(tonumber(Wearable.calculateRepairPrice(configuredPrice, oldDamage)) or 0, 0)
+        oldRepaintPrice = math.max(tonumber(Wearable.calculateRepaintPrice(configuredPrice, oldWear)) or 0, 0)
+    end
+
+    local oldBasePrice = configuredPrice
+    if Vehicle ~= nil and Vehicle.calculateSellPrice ~= nil then
+        oldBasePrice = Vehicle.calculateSellPrice(
+            storeItem,
+            0,
+            oldOperatingTime,
+            configuredPrice,
+            oldRepairPrice,
+            oldRepaintPrice
+        )
+    end
+    oldBasePrice = math.max(tonumber(oldBasePrice) or configuredPrice, 1)
+
+    -- Keep exactly the random market variation and barter range already rolled
+    -- by UEY. Only the deterministic base value is replaced.
+    local priceRandomFactor = math.clamp(
+        oldPrice / oldBasePrice,
+        UEY_PRICE_RANDOM_MIN,
+        UEY_PRICE_RANDOM_MAX
+    )
+    local barterFactor = math.clamp(
+        oldMinPrice / oldPrice,
+        UEY_BARTER_FACTOR_MIN,
+        UEY_BARTER_FACTOR_MAX
+    )
+
+    local ageYears = math.clamp(UEY_AGE_REFERENCE_YEAR - modelYear, 0, UEY_AGE_MAX_YEARS)
+    local centeredRoll = (math.random() + math.random()) * 0.5
+    local hoursPerYear = UEY_AGE_MIN_HOURS_PER_YEAR
+        + centeredRoll * (UEY_AGE_MAX_HOURS_PER_YEAR - UEY_AGE_MIN_HOURS_PER_YEAR)
+
+    local referenceHours
+    if ageYears <= 0 then
+        referenceHours = UEY_AGE_CURRENT_YEAR_MIN_HOURS
+            + math.random() * (UEY_AGE_CURRENT_YEAR_MAX_HOURS - UEY_AGE_CURRENT_YEAR_MIN_HOURS)
+    else
+        referenceHours = math.min(ageYears * hoursPerYear, UEY_AGE_MAX_REFERENCE_HOURS)
+    end
+
+    local usageRatio = math.clamp(referenceHours / UEY_AGE_MAX_REFERENCE_HOURS, 0, 1)
+    local ageRatio = math.clamp(ageYears / UEY_AGE_MAX_YEARS, 0, 1)
+    local damage = math.clamp(
+        0.015 + usageRatio * 0.50 + ageRatio * 0.12 + getUEYCenteredRandom(0.08),
+        0,
+        0.75
+    )
+    local wear = math.clamp(
+        0.01 + usageRatio * 0.68 + ageRatio * 0.18 + getUEYCenteredRandom(0.12),
+        0,
+        1
+    )
+
+    local age = math.floor(ageYears * 12)
+    local operatingTime = referenceHours * 60 * 60 * 1000
+    local numOwners = math.max(1, math.floor(referenceHours / 25) + math.random(-1, 1))
+
+    local repairPrice = 0
+    local repaintPrice = 0
+    if Wearable ~= nil then
+        repairPrice = math.max(tonumber(Wearable.calculateRepairPrice(configuredPrice, damage)) or 0, 0)
+        repaintPrice = math.max(tonumber(Wearable.calculateRepaintPrice(configuredPrice, wear)) or 0, 0)
+    end
+
+    local newBasePrice = configuredPrice
+    if Vehicle ~= nil and Vehicle.calculateSellPrice ~= nil then
+        newBasePrice = Vehicle.calculateSellPrice(
+            storeItem,
+            0,
+            operatingTime,
+            configuredPrice,
+            repairPrice,
+            repaintPrice
+        )
+    end
+    newBasePrice = math.max(tonumber(newBasePrice) or configuredPrice, 1)
+
+    local newPrice = math.max(1, math.floor(newBasePrice * priceRandomFactor))
+    local newMinPrice = math.max(1, math.floor(newPrice * barterFactor))
+
+    item.age = age
+    item.operatingTime = operatingTime
+    item.damage = damage
+    item.wear = wear
+    item.numOwners = numOwners
+    item.price = newPrice
+    item.minPrice = math.min(newMinPrice, newPrice)
+    item.adsAgeRelatedProfile = true
+
+    log_dbg(string.format(
+        "[UEY][%s] '%s': modelYear=%d ageYears=%.2f centeredRoll=%.4f hoursPerYear=%.3f referenceHours=%.3f damage=%.4f wear=%.4f owners=%d",
+        UEY_AGE_RELATED_QUALITY,
+        tostring(storeItem.name or item.xmlFilename),
+        modelYear,
+        ageYears,
+        centeredRoll,
+        hoursPerYear,
+        referenceHours,
+        damage,
+        wear,
+        numOwners
+    ))
+    log_dbg(string.format(
+        "[UEY][%s] Price '%s': configured=%.2f oldItemAge=%d priceAge=0 oldHours=%.3f oldBase=%.2f oldPrice=%.2f oldMin=%.2f priceFactor=%.6f barterFactor=%.6f vehicleAge=%d newHours=%.3f repair=%.2f repaint=%.2f newBase=%.2f newPrice=%d newMin=%d",
+        UEY_AGE_RELATED_QUALITY,
+        tostring(storeItem.name or item.xmlFilename),
+        configuredPrice,
+        oldAge,
+        oldHours,
+        oldBasePrice,
+        oldPrice,
+        oldMinPrice,
+        priceRandomFactor,
+        barterFactor,
+        age,
+        referenceHours,
+        repairPrice,
+        repaintPrice,
+        newBasePrice,
+        newPrice,
+        item.minPrice
+    ))
+    return true
+end
+
+local function setUEYBatteryFullyCharged(vehicle, reason)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or spec == nil or not vehicle.isServer then
+        return false
+    end
+
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+    local nominalCapacityAh = math.max(
+        tonumber(spec.batteryCapacityAh)
+            or tonumber(electricalConfig.BATTERY_NOMINAL_CAPACITY)
+            or 1,
+        1
+    )
+    local usableCapacityFactor = math.max(
+        tonumber(electricalConfig.BATTERY_USABLE_CAPACITY_FACTOR) or 1,
+        0.0001
+    )
+    local batteryHealth = math.clamp(tonumber(spec.batteryHealth) or 1, 0.0001, 1)
+    local effectiveCapacityAh = math.max(
+        nominalCapacityAh * usableCapacityFactor * batteryHealth,
+        0.01
+    )
+    local fullVoltage = tonumber(electricalConfig.OCV_FULL_V) or 12.7
+
+    spec.batterySoc = 1.0
+    spec.batteryChargeAh = effectiveCapacityAh
+    spec.batteryOpenCircuitVoltageV = fullVoltage
+    spec.rawBatteryTerminalVoltageV = fullVoltage
+    spec.batteryTerminalVoltageV = fullVoltage
+    spec.rawSystemVoltageV = fullVoltage
+    spec.systemVoltageV = fullVoltage
+    markElectricalDirty(vehicle, spec)
+
+    log_dbg(string.format(
+        "[UEY] Battery charged '%s': reason=%s soc=%.4f chargeAh=%.4f effectiveCapacityAh=%.4f health=%.4f",
+        vehicle:getFullName(),
+        tostring(reason or "INITIALIZATION"),
+        spec.batterySoc,
+        spec.batteryChargeAh,
+        effectiveCapacityAh,
+        batteryHealth
+    ))
+    return true
+end
+
+local function resetUEYServiceBaseline(vehicle, reason)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or spec == nil or not vehicle.isServer then
+        return false
+    end
+
+    spec.maintenanceLog = {}
+    spec.lastLogEntry = nil
+    vehicle:addEntryToMaintenanceLog(
+        AdvancedDamageSystem.STATUS.INSPECTION,
+        AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
+        "NONE",
+        false,
+        0
+    )
+
+    local initialEntry = spec.maintenanceLog[#spec.maintenanceLog]
+    if initialEntry == nil then
+        return false
+    end
+
+    initialEntry.isVisible = false
+    initialEntry.isCompleted = true
+    spec.lastLogEntry = initialEntry
+    spec.ueyServiceBaselineVersion = UEY_SERVICE_BASELINE_VERSION
+
+    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+    ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
+
+    local hoursSinceMaintenance = vehicle:getHoursSinceLastMaintenance()
+    local maintenanceInterval = vehicle:getMaintenanceInterval()
+    local intervalRatio = maintenanceInterval > 0 and hoursSinceMaintenance / maintenanceInterval or 0
+    log_dbg(string.format(
+        "[UEY] Service baseline '%s': reason=%s service=%.4f operatingHours=%.3f hoursSinceMaintenance=%.3f interval=%.3f ratio=%.4f version=%d",
+        vehicle:getFullName(),
+        tostring(reason or "INITIALIZATION"),
+        tonumber(spec.serviceLevel) or 1,
+        (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000),
+        hoursSinceMaintenance,
+        maintenanceInterval,
+        intervalRatio,
+        spec.ueyServiceBaselineVersion
+    ))
+    return true
+end
+
+local function initializeUEYVehicle(vehicle, item)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or spec == nil or item == nil or spec.UEYItem == true or not vehicle.isServer then
+        return false
+    end
+
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    if storeItem == nil then
+        log_dbg("[UEY] Initialization skipped: store item not found for", vehicle:getFullName())
+        return false
+    end
+
+    pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+    if storeItem.specs ~= nil and storeItem.specs.year ~= nil and tonumber(storeItem.specs.year) ~= nil then
+        spec.year = tonumber(storeItem.specs.year)
+    end
+    spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
+
+    local configurations = item.configurations or vehicle.configurations or {}
+    local configuredPrice = tonumber(StoreItemUtil.getDefaultPrice(storeItem, configurations))
+    if configuredPrice == nil or configuredPrice <= 0 then
+        configuredPrice = tonumber(vehicle:getPrice()) or tonumber(storeItem.price) or 0
+    end
+    if configuredPrice <= 0 then
+        log_dbg("[UEY] Initialization skipped: configured price is invalid for", vehicle:getFullName())
+        return false
+    end
+
+    applyUEYModelAgeToVehicle(vehicle, item, storeItem)
+    local referenceOperatingTime = math.max(tonumber(item.operatingTime) or 0, 0)
+    local referenceOperatingHours = referenceOperatingTime / (60 * 60 * 1000)
+    local vehicleAge = math.max(tonumber(vehicle.age) or tonumber(item.age) or 0, 0)
+    local priceAge = 0
+    local damage = math.clamp(tonumber(item.damage) or 0, 0, 1)
+    local wear = math.clamp(tonumber(item.wear) or 0, 0, 1)
+    local originalPrice = math.max(tonumber(item.price) or 1, 1)
+    local originalMinPrice = math.clamp(tonumber(item.minPrice) or originalPrice, 1, originalPrice)
+
+    local repairPrice = 0
+    local repaintPrice = 0
+    if Wearable ~= nil then
+        repairPrice = math.max(tonumber(Wearable.calculateRepairPrice(configuredPrice, damage)) or 0, 0)
+        repaintPrice = math.max(tonumber(Wearable.calculateRepaintPrice(configuredPrice, wear)) or 0, 0)
+    end
+
+    local ueyBasePrice = configuredPrice
+    if Vehicle ~= nil and Vehicle.calculateSellPrice ~= nil then
+        ueyBasePrice = Vehicle.calculateSellPrice(
+            storeItem,
+            priceAge,
+            referenceOperatingTime,
+            configuredPrice,
+            repairPrice,
+            repaintPrice
+        )
+    end
+    ueyBasePrice = math.max(tonumber(ueyBasePrice) or configuredPrice, 1)
+
+    local rawPriceRandomFactor = originalPrice / ueyBasePrice
+    local priceRandomFactor = math.clamp(rawPriceRandomFactor, UEY_PRICE_RANDOM_MIN, UEY_PRICE_RANDOM_MAX)
+    local rawBarterFactor = originalMinPrice / originalPrice
+    local barterFactor = math.clamp(rawBarterFactor, UEY_BARTER_FACTOR_MIN, UEY_BARTER_FACTOR_MAX)
+
+    local defaultSystemWear = math.max(tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01, 0.000001)
+    local configuredSystemWear = math.max(tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR) or defaultSystemWear, 0.000001)
+    local lifespanScale = defaultSystemWear / configuredSystemWear
+    local scaledOperatingTime = referenceOperatingTime * lifespanScale
+
+    spec.UEYItem = true
+    spec.ueyReferenceOperatingTime = referenceOperatingTime
+    spec.ueyLifespanScale = lifespanScale
+    spec.ueyInitialRepairPrice = repairPrice
+
+    item.operatingTime = scaledOperatingTime
+    local previousOperatingTimeWritePermission = spec._allowAdsOperatingTimeWrite
+    spec._allowAdsOperatingTimeWrite = true
+    vehicle:setOperatingTime(scaledOperatingTime, false)
+    spec._allowAdsOperatingTimeWrite = previousOperatingTimeWritePermission
+    spec.realOperatingTime = scaledOperatingTime
+
+    local targetCondition = getUEYConditionFromReferenceHours(referenceOperatingHours)
+    spec.serviceLevel = math.clamp(1 - damage, 0.001, 1.0)
+
+    for _, systemData in pairs(spec.systems or {}) do
+        if type(systemData) == "table" then
+            local randomFactor = math.random() * 0.2 + 0.9
+            systemData.condition = math.clamp(
+                UEY_HOURS_CONDITION_MIN
+                    + (targetCondition - UEY_HOURS_CONDITION_MIN) * randomFactor,
+                UEY_HOURS_CONDITION_MIN,
+                1
+            )
+            systemData.stress = 0
+            systemData.persistentWearRateState = 0
+        end
+    end
+
+    vehicle:updateConditionLevel()
+    vehicle:setDamageAmount(0.0, true)
+    local breakdownChance = resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
+    setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
+    resetUEYServiceBaseline(vehicle, "INITIALIZATION")
+
+    local adsBasePrice = math.max(tonumber(vehicle:getSellPrice()) or 1, 1)
+    local adsRepairPrice = 0
+    local breakdownSummary = "none"
+    if ADS_Config.DEBUG then
+        adsRepairPrice = math.max(tonumber(vehicle:getServicePrice(
+            AdvancedDamageSystem.STATUS.REPAIR,
+            AdvancedDamageSystem.REPAIR_TYPES.MEDIUM,
+            AdvancedDamageSystem.PART_TYPES.OEM,
+            false,
+            AdvancedDamageSystem.WORKSHOP.DEALER,
+            true
+        )) or 0, 0)
+
+        local breakdownIds = {}
+        for breakdownId, _ in pairs(spec.activeBreakdowns or {}) do
+            breakdownIds[#breakdownIds + 1] = tostring(breakdownId)
+        end
+        table.sort(breakdownIds)
+        if #breakdownIds > 0 then
+            breakdownSummary = table.concat(breakdownIds, ",")
+        end
+    end
+
+    local rawADSPrice = math.max(math.floor(adsBasePrice * priceRandomFactor), 1)
+    local rawADSMinPrice = math.max(math.floor(adsBasePrice * priceRandomFactor * barterFactor), 1)
+
+    local directSellMultiplier = 1
+    if EconomyManager ~= nil then
+        directSellMultiplier = math.max(tonumber(EconomyManager.DIRECT_SELL_MULTIPLIER) or 1, 0)
+    end
+    local actualVehiclePrice = math.max(tonumber(vehicle:getPrice()) or configuredPrice, 1)
+    local immediateShopPrice = math.min(
+        math.floor(adsBasePrice * directSellMultiplier),
+        math.floor(actualVehiclePrice)
+    )
+    immediateShopPrice = math.max(immediateShopPrice, 1)
+
+    -- Preserve UEY's original pricing behaviour. UEY deliberately bases its
+    -- asking and barter prices on the regular sell price, while a subsequent
+    -- direct shop sale receives the vanilla 1.1 multiplier. ADS therefore does
+    -- not raise the lot price to prevent immediate resale profit.
+    local newPrice = math.max(rawADSPrice, 1)
+    local newMinPrice = math.clamp(rawADSMinPrice, 1, newPrice)
+    local immediateResaleDifference = immediateShopPrice - newMinPrice
+
+    item.price = newPrice
+    item.minPrice = newMinPrice
+
+    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+    ADS_UEYItemSyncEvent.sendToClients(vehicle, item)
+
+    log_dbg(string.format(
+        "[UEY] Initialized '%s': referenceHours=%.3f scaledHours=%.3f lifespanScale=%.4f vehicleAge=%.2f priceAge=%d damage=%.4f wear=%.4f",
+        vehicle:getFullName(),
+        referenceOperatingHours,
+        scaledOperatingTime / (60 * 60 * 1000),
+        lifespanScale,
+        vehicleAge,
+        priceAge,
+        damage,
+        wear
+    ))
+    log_dbg(string.format(
+        "[UEY] Vanilla pricing: configured=%.2f repair=%.2f repaint=%.2f base=%.2f originalPrice=%.2f originalMin=%.2f priceFactor=%.6f(raw %.6f) barterFactor=%.6f(raw %.6f)",
+        configuredPrice,
+        repairPrice,
+        repaintPrice,
+        ueyBasePrice,
+        originalPrice,
+        originalMinPrice,
+        priceRandomFactor,
+        rawPriceRandomFactor,
+        barterFactor,
+        rawBarterFactor
+    ))
+    log_dbg(string.format(
+        "[UEY] ADS pricing: conditionSourceHours=%.3f targetCondition=%.4f actualCondition=%.4f breakdownChance=%.4f breakdowns=%s adsRepair=%.2f adsBase=%.2f directSell=%.2f rawPrice=%d rawMin=%d finalPrice=%d finalMin=%d immediateResaleDifference=%.2f immediateResaleProfitPossible=%s",
+        referenceOperatingHours,
+        targetCondition,
+        tonumber(spec.conditionLevel) or 0,
+        breakdownChance,
+        breakdownSummary,
+        adsRepairPrice,
+        adsBasePrice,
+        immediateShopPrice,
+        rawADSPrice,
+        rawADSMinPrice,
+        newPrice,
+        newMinPrice,
+        immediateResaleDifference,
+        tostring(immediateResaleDifference > 0)
+    ))
+
+    return true, targetCondition
+end
+
+--- Initialize a generated UEY lot after UEY has attached its vehicle-to-item marker.
+--- A loaded ADS state means this can be a player-sold vehicle or a legacy lot, so
+--- it is deliberately left untouched unless the UEY initialization flag is present.
+function AdvancedDamageSystem.initializeUEYItem(vehicle, item)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or spec == nil or item == nil or not vehicle.isServer then
+        return false
+    end
+
+    if spec.UEYItem == true then
+        local _, ageChanged = applyUEYModelAgeToVehicle(vehicle, item)
+        setUEYBatteryFullyCharged(vehicle, "LOT_LOAD")
+        if ageChanged then
+            ADS_UEYItemSyncEvent.sendToClients(vehicle, item)
+        end
+        if (tonumber(spec.ueyServiceBaselineVersion) or 0) < UEY_SERVICE_BASELINE_VERSION then
+            return resetUEYServiceBaseline(vehicle, "LEGACY_MIGRATION")
+        end
+        return false
+    end
+
+    local itemOperatingTime = math.max(tonumber(item.operatingTime) or 0, 0)
+    local vehicleOperatingTime = math.max(tonumber(
+        vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or vehicle.operatingTime
+    ) or 0, 0)
+    local hasBlockedLegacyUEYHours = spec._hasLoadedADSState
+        and itemOperatingTime > 1000
+        and vehicleOperatingTime <= 1000
+        and math.abs((tonumber(spec.conditionLevel) or 1) - (tonumber(spec.baseConditionLevel) or 1)) < 0.0001
+    local hasLegacyGeneratedUEYState = spec._hasLoadedADSState
+        and spec.isExcludedByDefault ~= true
+        and itemOperatingTime > 1000
+        and math.max(tonumber(item.damage) or 0, 0) > 0.000001
+        and (tonumber(spec.serviceLevel) or 1) > 0.95
+
+    if spec._hasLoadedADSState and not hasBlockedLegacyUEYHours and not hasLegacyGeneratedUEYState then
+        log_dbg(string.format(
+            "[UEY] Skipped special initialization for '%s': existing ADS state was loaded (player-sold or legacy yard vehicle).",
+            vehicle:getFullName()
+        ))
+        return false
+    end
+
+    if hasBlockedLegacyUEYHours then
+        log_dbg(string.format(
+            "[UEY] Recovering previously blocked UEY hours for '%s': vehicle=%.3fh item=%.3fh.",
+            vehicle:getFullName(),
+            vehicleOperatingTime / (60 * 60 * 1000),
+            itemOperatingTime / (60 * 60 * 1000)
+        ))
+    elseif hasLegacyGeneratedUEYState then
+        log_dbg(string.format(
+            "[UEY] Migrating legacy generated lot '%s': referenceHours=%.3f damage=%.4f savedService=%.4f.",
+            vehicle:getFullName(),
+            itemOperatingTime / (60 * 60 * 1000),
+            math.max(tonumber(item.damage) or 0, 0),
+            tonumber(spec.serviceLevel) or 1
+        ))
+    end
+
+    return initializeUEYVehicle(vehicle, item)
 end
 
 local function registerVehicle(vehicle)
@@ -3032,10 +3784,28 @@ local function registerVehicle(vehicle)
             --- Registration in ADS_Main.vehicles
             ADS_Main.vehicles[vehicle.uniqueId] = vehicle
             ADS_Main.numVehicles = ADS_Main.numVehicles + 1
+
+            --- Updating vehicle's year from Vehicle Years mod before used-item initialization.
+            local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+            if storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.year ~= nil and tonumber(storeItem.specs.year) ~= nil then
+                spec.year = tonumber(storeItem.specs.year)
+            end
+
+            --- Reliability affects ADS repair prices, so it must be known before UEY repricing.
+            spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
     
             --- if first mod load or used vehicle
             if vehicle.isServer then
-                    if (vehicle:getFormattedOperatingTime() > 0.01 and spec.conditionLevel == spec.baseConditionLevel) then
+                    local ueyItem = AdvancedDamageSystem.getUEYItem(vehicle)
+                    local wasUEYInitialized = false
+                    if ueyItem ~= nil and not spec.UEYItem then
+                        wasUEYInitialized = AdvancedDamageSystem.initializeUEYItem(vehicle, ueyItem)
+                    end
+
+                    if not wasUEYInitialized
+                            and not spec._hasLoadedADSState
+                            and vehicle:getFormattedOperatingTime() > 0.01
+                            and spec.conditionLevel == spec.baseConditionLevel then
                         -- Used vehicle logic
                         initializeVehicleConditionFromVanillaPrice(vehicle, true)
                     end
@@ -3045,15 +3815,6 @@ local function registerVehicle(vehicle)
                         vehicle:addEntryToMaintenanceLog(AdvancedDamageSystem.STATUS.INSPECTION, AdvancedDamageSystem.INSPECTION_TYPES.STANDARD, "NONE", false, 0)
                     end
             end
-
-            --- Updating vehicle's year from Vehicle Years mod
-            local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-            if storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.year ~= nil and tonumber(storeItem.specs.year) ~= nil then
-                    spec.year = tonumber(storeItem.specs.year)
-            end
-
-            --- Updating vehicle's reliability and maintainability
-            spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
 
             local factorStats = ensureFactorStats(spec, vehicle)
             local currentOperatingHours = getVehicleOperatingHours(vehicle)
@@ -8221,6 +8982,133 @@ function AdvancedDamageSystem:addEntryToMaintenanceLog(maintenanceType, optionOn
 end
 
 
+local function getVehicleReinitializationBlockReason(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or spec == nil or vehicle.isDeleted == true then
+        return "INVALID"
+    end
+    if not vehicle.isServer then
+        return "SERVER_ONLY"
+    end
+    if vehicle.getIsADSExcluded == nil or vehicle:getIsADSExcluded() then
+        return "EXCLUDED"
+    end
+
+    local shopConfigPropertyState = VehiclePropertyState ~= nil and VehiclePropertyState.SHOP_CONFIG or nil
+    if vehicle.propertyState == "SHOP_CONFIG"
+        or (shopConfigPropertyState ~= nil and vehicle.propertyState == shopConfigPropertyState) then
+        return "SHOP_CONFIG"
+    end
+
+    local isServiceActive = spec.currentState ~= AdvancedDamageSystem.STATUS.READY
+        and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN
+    if isServiceActive
+        or spec.plannedState ~= AdvancedDamageSystem.STATUS.READY
+        or (tonumber(spec.maintenanceTimer) or 0) > 0 then
+        return "BUSY"
+    end
+
+    if spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true then
+        return "BUSY"
+    end
+
+    return nil
+end
+
+
+--- Safely rebuild one registered vehicle's ADS technical history from vanilla
+--- resale-price data. Operating time, age, battery charge, fuel, dirt and
+--- player exclusion are deliberately preserved.
+function AdvancedDamageSystem.reinitializeVehicle(vehicle)
+    local blockReason = getVehicleReinitializationBlockReason(vehicle)
+    if blockReason ~= nil then
+        return false, nil, blockReason
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local ok, targetCondition = initializeVehicleConditionFromVanillaPrice(vehicle, true)
+    if not ok then
+        return false, nil, "INITIALIZATION_FAILED"
+    end
+
+    spec.currentState = AdvancedDamageSystem.STATUS.READY
+    spec.plannedState = AdvancedDamageSystem.STATUS.READY
+    spec.maintenanceTimer = 0
+    spec.workshopType = AdvancedDamageSystem.WORKSHOP.DEALER
+    spec.serviceOptionOne = nil
+    spec.serviceOptionTwo = nil
+    spec.serviceOptionThree = false
+    resetPendingServiceProgress(spec)
+    resetFactorStatsForVehicle(vehicle)
+
+    if vehicle.spec_enterable ~= nil and vehicle.spec_enterable.setIsTabbable ~= nil then
+        vehicle.spec_enterable:setIsTabbable(true)
+    end
+
+    spec.maintenanceLog = {}
+    spec.lastLogEntry = nil
+    vehicle:addEntryToMaintenanceLog(
+        AdvancedDamageSystem.STATUS.INSPECTION,
+        AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
+        "NONE",
+        false,
+        0
+    )
+
+    local initialEntry = spec.maintenanceLog[#spec.maintenanceLog]
+    if initialEntry ~= nil then
+        initialEntry.isVisible = false
+        initialEntry.isCompleted = true
+        spec.lastLogEntry = initialEntry
+    end
+
+    vehicle:updateConditionLevel()
+    spec._prevConditionLevel = spec.conditionLevel
+    vehicle:recalculateAndApplyEffects()
+    vehicle:recalculateAndApplyIndicators()
+    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+
+    if initialEntry ~= nil then
+        ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
+    end
+
+    return true, targetCondition, nil
+end
+
+
+--- Reinitialize every currently registered, non-excluded ADS vehicle.
+--- Busy vehicles are intentionally skipped instead of cancelling paid work.
+function AdvancedDamageSystem.reinitializeAllVehicles()
+    if g_currentMission == nil or not g_currentMission:getIsServer()
+        or ADS_Main == nil or ADS_Main.vehicles == nil then
+        return 0, 0, 0
+    end
+
+    local reinitializedCount = 0
+    local busyCount = 0
+    local skippedCount = 0
+
+    for _, vehicle in pairs(ADS_Main.vehicles) do
+        local callOk, wasReinitialized, _, reason = pcall(AdvancedDamageSystem.reinitializeVehicle, vehicle)
+        if callOk and wasReinitialized then
+            reinitializedCount = reinitializedCount + 1
+        elseif callOk and reason == "BUSY" then
+            busyCount = busyCount + 1
+        else
+            skippedCount = skippedCount + 1
+            if not callOk then
+                print(string.format(
+                    "ADS Error: Failed to reinitialize a fleet vehicle: %s",
+                    tostring(wasReinitialized)
+                ))
+            end
+        end
+    end
+
+    return reinitializedCount, busyCount, skippedCount
+end
+
+
 -- ==========================================================
 --                OVERWRITTEN FUNCTIONS
 -- ==========================================================
@@ -9926,9 +10814,22 @@ function AdvancedDamageSystem.ConsoleCommands:reinitializeVehicle()
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
 
-    local ok, targetCondition = initializeVehicleConditionFromVanillaPrice(vehicle, true)
+    local ok, targetCondition, reason = AdvancedDamageSystem.reinitializeVehicle(vehicle)
     if not ok then
-        print(string.format("ADS Error: Failed to reinitialize '%s'.", vehicle:getFullName()))
+        if reason == "BUSY" then
+            print(string.format(
+                "ADS Error: Cannot reinitialize '%s' while ADS service or inspection is active.",
+                vehicle:getFullName()
+            ))
+        elseif reason == "EXCLUDED" then
+            print(string.format("ADS Error: Vehicle '%s' is excluded from ADS.", vehicle:getFullName()))
+        else
+            print(string.format(
+                "ADS Error: Failed to reinitialize '%s' (%s).",
+                vehicle:getFullName(),
+                tostring(reason or "UNKNOWN")
+            ))
+        end
         return
     end
 
@@ -10690,21 +11591,7 @@ function AdvancedDamageSystem.ConsoleCommands:resetFactorStats()
         return
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local factorStats = ensureFactorStats(spec, vehicle)
-
-    for _, systemStats in pairs(factorStats) do
-        if type(systemStats) == "table" then
-            for key, value in pairs(systemStats) do
-                if key ~= "operatingHours" and tonumber(value) ~= nil then
-                    systemStats[key] = 0
-                end
-            end
-            systemStats.total = 0
-            systemStats.stress = 0
-            systemStats.operatingHours = getVehicleOperatingHours(vehicle)
-        end
-    end
+    resetFactorStatsForVehicle(vehicle)
 
     print(string.format("ADS: Factor stats reset for '%s'.", vehicle:getFullName()))
 end
@@ -10808,7 +11695,7 @@ addConsoleCommand("ads_setSystemStress", "Sets system stress. Usage: ads_setSyst
 addConsoleCommand("ads_setSystemStressMultiplier", "Sets stress accumulation multiplier. Usage: ads_setSystemStressMultiplier [>=0.0] [system]", "setSystemStressMultiplier", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setService", "Sets vehicle service. Usage: ads_setService [0.0-1.0]", "setService", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_reinitializeVehicle", "Reinitializes vehicle from vanilla resale price logic.", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_reinitializeVehicle", "Reinitializes ADS condition, breakdowns and maintenance log from vanilla resale price logic.", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_finishService", "Instantly finishes current service.", "finishMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)

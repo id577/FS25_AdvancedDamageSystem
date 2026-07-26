@@ -436,6 +436,13 @@ function ADS_InGameSettings:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_generalWearEnabled_label"),
         g_i18n:getText("ads_generalWearEnabled_tooltip")
     )
+    page.ads_reinitializeVehicles = ADS_InGameSettings:addButtonOption(
+        page,
+        "onReinitializeVehiclesClicked",
+        g_i18n:getText("ads_reinitializeVehicles_label"),
+        g_i18n:getText("ads_reinitializeVehicles_text"),
+        g_i18n:getText("ads_reinitializeVehicles_tooltip")
+    )
 
     ADS_InGameSettings:addSectionHeader(page, g_i18n:getText("ads_ws_header_title"))
 
@@ -862,6 +869,7 @@ function ADS_InGameSettings:updateADSSettings(currentPage)
     currentPage.ads_conditionWear:setDisabled(disableAll)
     currentPage.ads_downtimeWear:setDisabled(disableAll)
     currentPage.ads_generalWearEnabled:setDisabled(disableAll)
+    currentPage.ads_reinitializeVehicles:setDisabled(disableAll)
 
     currentPage.ads_systemStressRate:setDisabled(disableAll)
     currentPage.ads_batteryCapacity:setDisabled(disableAll)
@@ -957,6 +965,44 @@ function ADS_InGameSettings:onGeneralWearEnabledChanged(state)
     getPendingConfig().generalWearEnabled = (state == BinaryOptionElement.STATE_RIGHT)
     ADS_InGameSettings.ads_hasPendingSettingsChange = true
     refreshCurrentSettingsPage()
+end
+
+function ADS_InGameSettings.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
+    local message = string.format(
+        g_i18n:getText("ads_reinitializeVehicles_result"),
+        tonumber(reinitializedCount) or 0,
+        tonumber(busyCount) or 0,
+        tonumber(skippedCount) or 0
+    )
+
+    if InfoDialog ~= nil and InfoDialog.show ~= nil then
+        InfoDialog.show(message)
+    else
+        print("ADS: " .. message)
+    end
+end
+
+function ADS_InGameSettings:onReinitializeVehiclesClicked()
+    if not canChangeADSSettings() then
+        return
+    end
+
+    YesNoDialog.show(function(shouldReinitialize)
+        if not shouldReinitialize then
+            return
+        end
+
+        -- Apply pending lifespan/wear settings before condition is recalculated.
+        ADS_InGameSettings:onFrameClose()
+        ADS_InGameSettings.beginSettingsSession()
+
+        if g_currentMission:getIsServer() then
+            local reinitializedCount, busyCount, skippedCount = AdvancedDamageSystem.reinitializeAllVehicles()
+            ADS_InGameSettings.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
+        else
+            ADS_ReinitializeVehiclesEvent.sendToServer()
+        end
+    end, nil, g_i18n:getText("ads_reinitializeVehiclesConfirm_message"), g_i18n:getText("ads_reinitializeVehiclesConfirm_title"))
 end
 
 function ADS_InGameSettings:onInstantInspectionChanged(state)

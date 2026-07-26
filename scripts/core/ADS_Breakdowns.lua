@@ -5210,13 +5210,19 @@ ADS_Breakdowns.EffectApplicators.ENGINE_HARD_START_MODIFIER = {
 
             -- starterCrankingEnd fade
             if effect.extraData.timer <= startFadeMs and effect.extraData.timer >= endFadeMs then
-                local baseVolume = spec.samples.starterCrankingEnd.current.volume or 2.0
-                local t = math.clamp(math.abs(effect.extraData.timer / endFadeMs), 0, 1)
-                local easedT = t * t
-                local offset = math.max(-(baseVolume * easedT), -0.65)
+                local starterCrankingEndSample = spec.samples ~= nil and spec.samples.starterCrankingEnd or nil
+                if starterCrankingEndSample ~= nil then
+                    local currentVolume = starterCrankingEndSample.current ~= nil
+                        and starterCrankingEndSample.current.volume
+                        or nil
+                    local baseVolume = tonumber(currentVolume) or 2.0
+                    local t = math.clamp(math.abs(effect.extraData.timer / endFadeMs), 0, 1)
+                    local easedT = t * t
+                    local offset = math.max(-(baseVolume * easedT), -0.65)
 
-                if g_soundManager:getIsSamplePlaying(spec.samples.starterCrankingEnd) then
-                    g_soundManager:setSampleVolumeOffset(spec.samples.starterCrankingEnd, offset)
+                    if g_soundManager:getIsSamplePlaying(starterCrankingEndSample) then
+                        g_soundManager:setSampleVolumeOffset(starterCrankingEndSample, offset)
+                    end
                 end
             end
 
