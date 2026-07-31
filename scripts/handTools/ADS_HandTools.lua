@@ -1,15 +1,25 @@
-adsHandTools = {}
+adsHandTools = adsHandTools or {}
 
-local specName = "spec_" .. g_currentModName .. ".adsHandTools"
+local M = adsHandTools
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+local SPEC_NAME = "spec_" .. g_currentModName .. ".adsHandTools"
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                          GENERAL
+-- ----------------------------------------------------------
 
 local function getRaycastDistance()
     local fieldCare = ADS_Config ~= nil and ADS_Config.FIELD_CARE or nil
     return (fieldCare ~= nil and fieldCare.RAYCAST_DISTANCE) or 1.5
 end
-
--- ==========================================================
---                          HELPERS
--- ==========================================================
 
 local function log_dbg(...)
     if ADS_Config ~= nil and ADS_Config.DEBUG then
@@ -22,10 +32,10 @@ local function log_dbg(...)
 end
 
 local function ensureSpec(object)
-    local spec = object[specName]
+    local spec = object[SPEC_NAME]
     if spec == nil then
         spec = {}
-        object[specName] = spec
+        object[SPEC_NAME] = spec
     end
 
     return spec
@@ -57,6 +67,10 @@ local function resolveMappedNode(object, mappingKey)
     return I3DUtil.indexToObject(object.components, mappingKey, object.i3dMappings)
 end
 
+-- ----------------------------------------------------------
+--                          RAYCAST
+-- ----------------------------------------------------------
+
 local function getRaycastVehicle(handTool, maxDistance)
     local spec = ensureSpec(handTool)
     spec.raycastVehicle = nil
@@ -80,6 +94,10 @@ local function getRaycastVehicle(handTool, maxDistance)
 
     return spec.raycastVehicle
 end
+
+-- ----------------------------------------------------------
+--                       INPUT DISPLAY
+-- ----------------------------------------------------------
 
 local function setActionText(handTool, text)
     local spec = ensureSpec(handTool)
@@ -105,6 +123,10 @@ local function getDefaultActionText(handTool)
 
     return ""
 end
+
+-- ----------------------------------------------------------
+--                     AUDIO AND VISUALS
+-- ----------------------------------------------------------
 
 local function setToolSoundState(handTool, shouldPlay)
     local spec = ensureSpec(handTool)
@@ -182,46 +204,9 @@ local function setDustEmitterDistance(handTool, distance)
     )
 end
 
-local function sendHandToolStateToServer(handTool, state, force, targetVehicle)
-    if handTool.isServer or g_client == nil then
-        return
-    end
-
-    local spec = ensureSpec(handTool)
-    if state == "use" then
-        if not force and spec.lastSentUseTargetVehicle == targetVehicle then
-            return
-        end
-
-        ADS_HandToolSyncEvent.send(handTool, state, targetVehicle)
-        spec.lastSentUseTargetVehicle = targetVehicle
-        return
-    end
-
-    if not force and spec.lastSentNetworkState == state then
-        return
-    end
-
-    ADS_HandToolSyncEvent.send(handTool, state, targetVehicle)
-
-    if state == "stop" then
-        spec.lastSentUseTargetVehicle = nil
-    end
-
-    spec.lastSentNetworkState = state
-end
-
-local function broadcastJumperCablesState(handTool, state, targetVehicle)
-    local spec = ensureSpec(handTool)
-
-    if g_server ~= nil then
-        ADS_JumperCablesEvent.broadcastState(handTool, state, targetVehicle, spec.connectedVehicleA, spec.connectedVehicleB)
-    end
-
-    if handTool.isClient then
-        handTool:applyJumperCablesState(state, targetVehicle, spec.connectedVehicleA, spec.connectedVehicleB)
-    end
-end
+-- ----------------------------------------------------------
+--                       JUMPER CABLES
+-- ----------------------------------------------------------
 
 local function updateJumperCablesVisibility(handTool)
     local spec = ensureSpec(handTool)
@@ -278,40 +263,16 @@ local function areVehiclesExternallyConnected(vehicleA, vehicleB)
 end
 
 -- ==========================================================
---                     REGISTRATION & INIT
+--                    STATE INITIALIZATION
 -- ==========================================================
 
-function adsHandTools.prerequisitesPresent(specializations)
-    return true
-end
+-- ----------------------------------------------------------
+--                      STATE DEFAULTS
+-- ----------------------------------------------------------
 
-function adsHandTools.registerFunctions(handTool)
-    SpecializationUtil.registerFunction(handTool, "handToolRaycastCallback", adsHandTools.handToolRaycastCallback)
-    SpecializationUtil.registerFunction(handTool, "setAirBlowerActiveServer", adsHandTools.setAirBlowerActiveServer)
-    SpecializationUtil.registerFunction(handTool, "setAirBlowerTargetServer", adsHandTools.setAirBlowerTargetServer)
-    SpecializationUtil.registerFunction(handTool, "tryUseGreaseGunServer", adsHandTools.tryUseGreaseGunServer)
-    SpecializationUtil.registerFunction(handTool, "handleJumperCablesActionServer", adsHandTools.handleJumperCablesActionServer)
-    SpecializationUtil.registerFunction(handTool, "applyJumperCablesState", adsHandTools.applyJumperCablesState)
-end
-
-function adsHandTools.registerEventListeners(handTool)
-    SpecializationUtil.registerEventListener(handTool, "onLoad", adsHandTools)
-    SpecializationUtil.registerEventListener(handTool, "onPostLoad", adsHandTools)
-    SpecializationUtil.registerEventListener(handTool, "onDelete", adsHandTools)
-    SpecializationUtil.registerEventListener(handTool, "onUpdate", adsHandTools)
-    SpecializationUtil.registerEventListener(handTool, "onHeldStart", adsHandTools)
-    SpecializationUtil.registerEventListener(handTool, "onHeldEnd", adsHandTools)
-    SpecializationUtil.registerEventListener(handTool, "onRegisterActionEvents", adsHandTools)
-end
-
-function adsHandTools:onLoad(savegame)
-    ensureSpec(self)
-end
-
-function adsHandTools:onPostLoad(savegame)
-    local spec = ensureSpec(self)
-    spec.toolKind = getToolKind(self)
-    spec.activateText = getDefaultActionText(self)
+local function initializeToolState(handTool, spec)
+    spec.toolKind = getToolKind(handTool)
+    spec.activateText = getDefaultActionText(handTool)
     spec.isActive = false
     spec.activatePressed = false
     spec.raycastVehicle = nil
@@ -322,7 +283,7 @@ function adsHandTools:onPostLoad(savegame)
     spec.raycastHitNX = nil
     spec.raycastHitNY = nil
     spec.raycastHitNZ = nil
-    spec.raycastNode = resolveMappedNode(self, "raycastNode")
+    spec.raycastNode = resolveMappedNode(handTool, "raycastNode")
     spec.leftPairNode = nil
     spec.rightPairNode = nil
     spec.dustEmitterNode = nil
@@ -339,146 +300,151 @@ function adsHandTools:onPostLoad(savegame)
     spec.toolSoundPlaying = false
     spec.airResistanceSoundPlaying = false
     spec.samples = spec.samples or {}
-
-    if self.isClient then
-        local xmlSoundFile = loadXMLFile("adsHandToolSounds", self.baseDirectory .. "sounds/ads_sounds.xml")
-        if xmlSoundFile ~= nil then
-            if spec.toolKind == "airBlower" then
-                spec.samples.airBlower = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "airBlowerTool", self.baseDirectory, self.components, 0, AudioGroup.VEHICLE, self.i3dMappings, self)
-                spec.samples.airBlowerAirResistance = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "airBlowerAirResistanceTool", self.baseDirectory, self.components, 0, AudioGroup.VEHICLE, self.i3dMappings, self)
-            elseif spec.toolKind == "greaseGun" then
-                spec.samples.greaseGun = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "greaseGunTool", self.baseDirectory, self.components, 1, AudioGroup.VEHICLE, self.i3dMappings, self)
-            elseif spec.toolKind == "jumperCables" then
-                spec.samples.jumperCablesConnect = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesConnectTool", self.baseDirectory, self.components, 1, AudioGroup.VEHICLE, self.i3dMappings, self)
-                spec.samples.jumperCablesDisconnect = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesDisconnectTool", self.baseDirectory, self.components, 1, AudioGroup.VEHICLE, self.i3dMappings, self)
-                spec.samples.jumperCablesSparks = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesSparksTool", self.baseDirectory, self.components, 1, AudioGroup.VEHICLE, self.i3dMappings, self)
-            end
-
-            delete(xmlSoundFile)
-        end
-    end
-
-    if spec.toolKind == "airBlower" then
-        spec.dustEmitterNode = resolveMappedNode(self, "dustEmitterNode")
-    end
-
-    if spec.toolKind == "airBlower" and spec.dustEmitterNode ~= nil and spec.dustEmitterNode ~= 0 then
-        local emitterParent = getParent(spec.dustEmitterNode)
-        if emitterParent ~= nil and emitterParent ~= 0 then
-            spec.dustEmitterRootNode = emitterParent
-        else
-            spec.dustEmitterRootNode = spec.dustEmitterNode
-        end
-
-        if spec.dustEmitterRootNode ~= nil and spec.dustEmitterRootNode ~= 0 then
-            spec.dustEmitterBaseX, spec.dustEmitterBaseY, spec.dustEmitterBaseZ = getTranslation(spec.dustEmitterRootNode)
-        end
-
-        local sourceParticleSystem = g_particleSystemManager:getParticleSystem("wheel_dust")
-
-        if sourceParticleSystem ~= nil then
-            spec.dustParticleSystem = ParticleUtil.copyParticleSystem(nil, nil, sourceParticleSystem, spec.dustEmitterNode)
-
-            if spec.dustParticleSystem ~= nil then
-                ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
-            end
-        end
-    end
-
-    if spec.toolKind == "jumperCables" then
-        spec.leftPairNode = resolveMappedNode(self, "leftPair")
-        spec.rightPairNode = resolveMappedNode(self, "rightPair")
-        spec.connectedVehicleA = nil
-        spec.connectedVehicleB = nil
-        updateJumperCablesVisibility(self)
-    end
 end
 
-function adsHandTools:onDelete()
-    local spec = ensureSpec(self)
+-- ----------------------------------------------------------
+--                     CLIENT RESOURCES
+-- ----------------------------------------------------------
 
-    setToolSoundState(self, false)
-    setAirResistanceSoundState(self, false)
-
-    if spec.samples ~= nil then
-        if spec.samples.airBlower ~= nil then
-            g_soundManager:deleteSample(spec.samples.airBlower)
-        end
-
-        if spec.samples.airBlowerAirResistance ~= nil then
-            g_soundManager:deleteSample(spec.samples.airBlowerAirResistance)
-        end
-
-        if spec.samples.greaseGun ~= nil then
-            g_soundManager:deleteSample(spec.samples.greaseGun)
-        end
-
-        if spec.samples.jumperCablesConnect ~= nil then
-            g_soundManager:deleteSample(spec.samples.jumperCablesConnect)
-        end
-
-        if spec.samples.jumperCablesDisconnect ~= nil then
-            g_soundManager:deleteSample(spec.samples.jumperCablesDisconnect)
-        end
-
-        if spec.samples.jumperCablesSparks ~= nil then
-            g_soundManager:deleteSample(spec.samples.jumperCablesSparks)
-        end
-    end
-
-    if spec.dustParticleSystem ~= nil then
-        ParticleUtil.deleteParticleSystem(spec.dustParticleSystem)
-        spec.dustParticleSystem = nil
-    end
-end
-
--- ==========================================================
---                        EVENTS
--- ==========================================================
-
-function adsHandTools:onHeldStart()
-    if g_localPlayer == nil or self:getCarryingPlayer() ~= g_localPlayer then
+local function loadToolSamples(handTool, spec)
+    if not handTool.isClient then
         return
     end
 
-    local spec = ensureSpec(self)
-    spec.isActive = true
-    spec.activatePressed = false
-    spec.serverUseActive = false
-    spec.serverTargetVehicle = nil
-    spec.lastAirBlowerHintKey = nil
-    spec.lastSentNetworkState = nil
-    spec.lastSentUseTargetVehicle = nil
-
-    if spec.toolKind == 'jumperCables' and self.isClient and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
-        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
+    local xmlSoundFile = loadXMLFile("adsHandToolSounds", handTool.baseDirectory .. "sounds/ads_sounds.xml")
+    if xmlSoundFile == nil then
+        return
     end
 
-    log_dbg("Hand tool equipped:", getToolKind(self))
-end
-
-function adsHandTools:onHeldEnd()
-    local spec = ensureSpec(self)
-
-    if not self.isServer and spec.toolKind == "airBlower" and spec.lastSentNetworkState == "start" then
-        sendHandToolStateToServer(self, "stop", true)
+    if spec.toolKind == "airBlower" then
+        spec.samples.airBlower = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "airBlowerTool", handTool.baseDirectory, handTool.components, 0, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
+        spec.samples.airBlowerAirResistance = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "airBlowerAirResistanceTool", handTool.baseDirectory, handTool.components, 0, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
+    elseif spec.toolKind == "greaseGun" then
+        spec.samples.greaseGun = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "greaseGunTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
+    elseif spec.toolKind == "jumperCables" then
+        spec.samples.jumperCablesConnect = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesConnectTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
+        spec.samples.jumperCablesDisconnect = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesDisconnectTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
+        spec.samples.jumperCablesSparks = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesSparksTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
     end
 
-    spec.isActive = false
-    spec.activatePressed = false
-    spec.serverUseActive = false
-    spec.serverTargetVehicle = nil
-    spec.lastAirBlowerHintKey = nil
-    spec.lastSentUseTargetVehicle = nil
-    setActionText(self, spec.activateText)
-    setToolSoundState(self, false)
-    setAirResistanceSoundState(self, false)
-    resetDustEmitterPosition(self)
-
-    log_dbg("Hand tool unequipped:", getToolKind(self))
+    delete(xmlSoundFile)
 end
 
-function adsHandTools:setAirBlowerActiveServer(isActive, connection)
+local function initializeAirBlowerResources(handTool, spec)
+    if spec.toolKind ~= "airBlower" then
+        return
+    end
+
+    spec.dustEmitterNode = resolveMappedNode(handTool, "dustEmitterNode")
+    if spec.dustEmitterNode == nil or spec.dustEmitterNode == 0 then
+        return
+    end
+
+    local emitterParent = getParent(spec.dustEmitterNode)
+    if emitterParent ~= nil and emitterParent ~= 0 then
+        spec.dustEmitterRootNode = emitterParent
+    else
+        spec.dustEmitterRootNode = spec.dustEmitterNode
+    end
+
+    if spec.dustEmitterRootNode ~= nil and spec.dustEmitterRootNode ~= 0 then
+        spec.dustEmitterBaseX, spec.dustEmitterBaseY, spec.dustEmitterBaseZ = getTranslation(spec.dustEmitterRootNode)
+    end
+
+    local sourceParticleSystem = g_particleSystemManager:getParticleSystem("wheel_dust")
+    if sourceParticleSystem == nil then
+        return
+    end
+
+    spec.dustParticleSystem = ParticleUtil.copyParticleSystem(nil, nil, sourceParticleSystem, spec.dustEmitterNode)
+    if spec.dustParticleSystem ~= nil then
+        ParticleUtil.setEmittingState(spec.dustParticleSystem, false)
+    end
+end
+
+local function initializeJumperCablesResources(handTool, spec)
+    if spec.toolKind ~= "jumperCables" then
+        return
+    end
+
+    spec.leftPairNode = resolveMappedNode(handTool, "leftPair")
+    spec.rightPairNode = resolveMappedNode(handTool, "rightPair")
+    spec.connectedVehicleA = nil
+    spec.connectedVehicleB = nil
+    updateJumperCablesVisibility(handTool)
+end
+
+-- ----------------------------------------------------------
+--                    LIFECYCLE CALLBACKS
+-- ----------------------------------------------------------
+
+function M:onLoad(savegame)
+    ensureSpec(self)
+end
+
+function M:onPostLoad(savegame)
+    local spec = ensureSpec(self)
+
+    initializeToolState(self, spec)
+    loadToolSamples(self, spec)
+    initializeAirBlowerResources(self, spec)
+    initializeJumperCablesResources(self, spec)
+end
+
+-- ==========================================================
+--                  NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                      EVENT TRANSPORT
+-- ----------------------------------------------------------
+
+local function sendHandToolStateToServer(handTool, state, force, targetVehicle)
+    if handTool.isServer or g_client == nil then
+        return
+    end
+
+    local spec = ensureSpec(handTool)
+    if state == "use" then
+        if not force and spec.lastSentUseTargetVehicle == targetVehicle then
+            return
+        end
+
+        ADS_HandToolSyncEvent.send(handTool, state, targetVehicle)
+        spec.lastSentUseTargetVehicle = targetVehicle
+        return
+    end
+
+    if not force and spec.lastSentNetworkState == state then
+        return
+    end
+
+    ADS_HandToolSyncEvent.send(handTool, state, targetVehicle)
+
+    if state == "stop" then
+        spec.lastSentUseTargetVehicle = nil
+    end
+
+    spec.lastSentNetworkState = state
+end
+
+local function broadcastJumperCablesState(handTool, state, targetVehicle)
+    local spec = ensureSpec(handTool)
+
+    if g_server ~= nil then
+        ADS_JumperCablesEvent.broadcastState(handTool, state, targetVehicle, spec.connectedVehicleA, spec.connectedVehicleB)
+    end
+
+    if handTool.isClient then
+        handTool:applyJumperCablesState(state, targetVehicle, spec.connectedVehicleA, spec.connectedVehicleB)
+    end
+end
+
+-- ----------------------------------------------------------
+--                         AIR BLOWER
+-- ----------------------------------------------------------
+
+function M:setAirBlowerActiveServer(isActive, connection)
     if not self.isServer then
         return false
     end
@@ -503,7 +469,7 @@ function adsHandTools:setAirBlowerActiveServer(isActive, connection)
     return true
 end
 
-function adsHandTools:setAirBlowerTargetServer(targetVehicle, connection)
+function M:setAirBlowerTargetServer(targetVehicle, connection)
     if not self.isServer then
         return false
     end
@@ -532,7 +498,11 @@ function adsHandTools:setAirBlowerTargetServer(targetVehicle, connection)
     return true
 end
 
-function adsHandTools:tryUseGreaseGunServer(targetVehicle, connection)
+-- ----------------------------------------------------------
+--                         GREASE GUN
+-- ----------------------------------------------------------
+
+function M:tryUseGreaseGunServer(targetVehicle, connection)
     if not self.isServer then
         return false
     end
@@ -571,7 +541,11 @@ function adsHandTools:tryUseGreaseGunServer(targetVehicle, connection)
     return true
 end
 
-function adsHandTools:handleJumperCablesActionServer(state, targetVehicle, connection)
+-- ----------------------------------------------------------
+--                       JUMPER CABLES
+-- ----------------------------------------------------------
+
+function M:handleJumperCablesActionServer(state, targetVehicle, connection)
     if not self.isServer then
         return false
     end
@@ -595,11 +569,9 @@ function adsHandTools:handleJumperCablesActionServer(state, targetVehicle, conne
         return false
     end
 
-    -- no ads
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         resultState = "jumperInvalid"
 
-    -- disconect
     elseif vehicle == spec.connectedVehicleA or vehicle == spec.connectedVehicleB then
         if spec.connectedVehicleA ~= nil and spec.connectedVehicleA.clearExternalPowerConnection ~= nil then
             spec.connectedVehicleA:clearExternalPowerConnection(spec.connectedVehicleB)
@@ -615,12 +587,10 @@ function adsHandTools:handleJumperCablesActionServer(state, targetVehicle, conne
 
         resultState = "jumperDisconnected"
 
-    -- connect first
     elseif spec.connectedVehicleA == nil and spec.connectedVehicleB == nil then
         spec.connectedVehicleA = vehicle
         resultState = "jumperSelected"
 
-    -- connect second
     elseif spec.connectedVehicleA == nil or spec.connectedVehicleB == nil then
         local firstVehicle = spec.connectedVehicleA or spec.connectedVehicleB
         local isValid, reason = ADS_Electrical.isValidPowerPair(firstVehicle, vehicle)
@@ -658,7 +628,7 @@ function adsHandTools:handleJumperCablesActionServer(state, targetVehicle, conne
     return resultState == "jumperSelected" or resultState == "jumperConnected" or resultState == "jumperDisconnected"
 end
 
-function adsHandTools:applyJumperCablesState(state, targetVehicle, connectedVehicleA, connectedVehicleB)
+function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, connectedVehicleB)
     local spec = ensureSpec(self)
     spec.connectedVehicleA = connectedVehicleA
     spec.connectedVehicleB = connectedVehicleB
@@ -705,10 +675,60 @@ function adsHandTools:applyJumperCablesState(state, targetVehicle, connectedVehi
 end
 
 -- ==========================================================
---                        CALLBACKS
+--                       INPUT HANDLING
 -- ==========================================================
 
-function adsHandTools:onRegisterActionEvents()
+-- ----------------------------------------------------------
+--                       HELD LIFECYCLE
+-- ----------------------------------------------------------
+
+function M:onHeldStart()
+    if g_localPlayer == nil or self:getCarryingPlayer() ~= g_localPlayer then
+        return
+    end
+
+    local spec = ensureSpec(self)
+    spec.isActive = true
+    spec.activatePressed = false
+    spec.serverUseActive = false
+    spec.serverTargetVehicle = nil
+    spec.lastAirBlowerHintKey = nil
+    spec.lastSentNetworkState = nil
+    spec.lastSentUseTargetVehicle = nil
+
+    if spec.toolKind == 'jumperCables' and self.isClient and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
+        g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
+    end
+
+    log_dbg("Hand tool equipped:", getToolKind(self))
+end
+
+function M:onHeldEnd()
+    local spec = ensureSpec(self)
+
+    if not self.isServer and spec.toolKind == "airBlower" and spec.lastSentNetworkState == "start" then
+        sendHandToolStateToServer(self, "stop", true)
+    end
+
+    spec.isActive = false
+    spec.activatePressed = false
+    spec.serverUseActive = false
+    spec.serverTargetVehicle = nil
+    spec.lastAirBlowerHintKey = nil
+    spec.lastSentUseTargetVehicle = nil
+    setActionText(self, spec.activateText)
+    setToolSoundState(self, false)
+    setAirResistanceSoundState(self, false)
+    resetDustEmitterPosition(self)
+
+    log_dbg("Hand tool unequipped:", getToolKind(self))
+end
+
+-- ----------------------------------------------------------
+--                       ACTION EVENTS
+-- ----------------------------------------------------------
+
+function M:onRegisterActionEvents()
     local spec = ensureSpec(self)
     if not self:getIsActiveForInput(true) then
         return
@@ -721,7 +741,7 @@ function adsHandTools:onRegisterActionEvents()
     local _, eventId = self:addActionEvent(
         InputAction.ACTIVATE_HANDTOOL,
         self,
-        adsHandTools.onActionCallback,
+        M.onActionCallback,
         true,
         true,
         false,
@@ -738,7 +758,7 @@ function adsHandTools:onRegisterActionEvents()
     end
 end
 
-function adsHandTools:onActionCallback(actionName, inputValue)
+function M:onActionCallback(actionName, inputValue)
     local spec = ensureSpec(self)
     local isPressed = inputValue > 0
 
@@ -748,7 +768,6 @@ function adsHandTools:onActionCallback(actionName, inputValue)
 
     spec.activatePressed = isPressed
 
-    --- airBlower
     if not isPressed then
         if spec.toolKind == "airBlower" then
             if self.isServer then
@@ -777,7 +796,6 @@ function adsHandTools:onActionCallback(actionName, inputValue)
 
     local vehicle = getRaycastVehicle(self, getRaycastDistance())
 
-    --- greaseGun
     if vehicle ~= nil and spec.toolKind == "greaseGun" then
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
         if vehicleSpec ~= nil and vehicleSpec.isVehicleNeedLubricate and (tonumber(vehicleSpec.lubricationLevel) or 0) < 1.0 then
@@ -801,7 +819,6 @@ function adsHandTools:onActionCallback(actionName, inputValue)
         end
     end
 
-    --- jumperCables
     if vehicle ~= nil and spec.toolKind == "jumperCables" then
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
         if vehicleSpec ~= nil then
@@ -815,7 +832,6 @@ function adsHandTools:onActionCallback(actionName, inputValue)
         end
     end
 
-    --- airBlower
     if vehicle ~= nil and spec.toolKind == "airBlower" then
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
         local needsBlowOut = vehicleSpec ~= nil and vehicleSpec.isVehicleNeedBlowOut == true
@@ -839,7 +855,11 @@ function adsHandTools:onActionCallback(actionName, inputValue)
     end
 end
 
-function adsHandTools:handToolRaycastCallback(hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
+-- ==========================================================
+--                     RAYCAST CALLBACKS
+-- ==========================================================
+
+function M:handToolRaycastCallback(hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
     local spec = ensureSpec(self)
     local vehicle = g_currentMission.nodeToObject[hitActorId] or g_currentMission:getNodeObject(hitActorId)
 
@@ -867,10 +887,10 @@ function adsHandTools:handToolRaycastCallback(hitActorId, x, y, z, distance, nx,
 end
 
 -- ==========================================================
---                        UPDATE
+--                     UPDATE PROCESSING
 -- ==========================================================
 
-function adsHandTools:onUpdate(dt)
+function M:onUpdate(dt)
     local spec = ensureSpec(self)
     local isUsing = spec.activatePressed or (self.isServer and spec.serverUseActive)
     local isOperational = spec.isActive or (self.isServer and spec.serverUseActive)
@@ -995,4 +1015,73 @@ function adsHandTools:onUpdate(dt)
         resetDustEmitterPosition(self)
         return
     end
+end
+
+-- ==========================================================
+--                          CLEANUP
+-- ==========================================================
+
+function M:onDelete()
+    local spec = ensureSpec(self)
+
+    setToolSoundState(self, false)
+    setAirResistanceSoundState(self, false)
+
+    if spec.samples ~= nil then
+        if spec.samples.airBlower ~= nil then
+            g_soundManager:deleteSample(spec.samples.airBlower)
+        end
+
+        if spec.samples.airBlowerAirResistance ~= nil then
+            g_soundManager:deleteSample(spec.samples.airBlowerAirResistance)
+        end
+
+        if spec.samples.greaseGun ~= nil then
+            g_soundManager:deleteSample(spec.samples.greaseGun)
+        end
+
+        if spec.samples.jumperCablesConnect ~= nil then
+            g_soundManager:deleteSample(spec.samples.jumperCablesConnect)
+        end
+
+        if spec.samples.jumperCablesDisconnect ~= nil then
+            g_soundManager:deleteSample(spec.samples.jumperCablesDisconnect)
+        end
+
+        if spec.samples.jumperCablesSparks ~= nil then
+            g_soundManager:deleteSample(spec.samples.jumperCablesSparks)
+        end
+    end
+
+    if spec.dustParticleSystem ~= nil then
+        ParticleUtil.deleteParticleSystem(spec.dustParticleSystem)
+        spec.dustParticleSystem = nil
+    end
+end
+
+-- ==========================================================
+--                        REGISTRATION
+-- ==========================================================
+
+function M.prerequisitesPresent(specializations)
+    return true
+end
+
+function M.registerFunctions(handTool)
+    SpecializationUtil.registerFunction(handTool, "handToolRaycastCallback", M.handToolRaycastCallback)
+    SpecializationUtil.registerFunction(handTool, "setAirBlowerActiveServer", M.setAirBlowerActiveServer)
+    SpecializationUtil.registerFunction(handTool, "setAirBlowerTargetServer", M.setAirBlowerTargetServer)
+    SpecializationUtil.registerFunction(handTool, "tryUseGreaseGunServer", M.tryUseGreaseGunServer)
+    SpecializationUtil.registerFunction(handTool, "handleJumperCablesActionServer", M.handleJumperCablesActionServer)
+    SpecializationUtil.registerFunction(handTool, "applyJumperCablesState", M.applyJumperCablesState)
+end
+
+function M.registerEventListeners(handTool)
+    SpecializationUtil.registerEventListener(handTool, "onLoad", M)
+    SpecializationUtil.registerEventListener(handTool, "onPostLoad", M)
+    SpecializationUtil.registerEventListener(handTool, "onDelete", M)
+    SpecializationUtil.registerEventListener(handTool, "onUpdate", M)
+    SpecializationUtil.registerEventListener(handTool, "onHeldStart", M)
+    SpecializationUtil.registerEventListener(handTool, "onHeldEnd", M)
+    SpecializationUtil.registerEventListener(handTool, "onRegisterActionEvents", M)
 end
