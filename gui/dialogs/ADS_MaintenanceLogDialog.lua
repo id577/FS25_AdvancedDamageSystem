@@ -71,7 +71,7 @@ end
 
 function ADS_MaintenanceLogDialog.register()
     local dialog = ADS_MaintenanceLogDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_MaintenanceLogDialog.xml", "ADS_MaintenanceLogDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.xml", "ADS_MaintenanceLogDialog", dialog)
     ADS_MaintenanceLogDialog.INSTANCE = dialog
 end
 

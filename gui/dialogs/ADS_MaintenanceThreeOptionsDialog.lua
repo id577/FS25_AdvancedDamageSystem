@@ -16,7 +16,7 @@ end
 
 function ADS_MaintenanceThreeOptionsDialog.register()
     local dialog = ADS_MaintenanceThreeOptionsDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_MaintenanceThreeOptionsDialog.xml", "ADS_MaintenanceThreeOptionsDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_MaintenanceThreeOptionsDialog.xml", "ADS_MaintenanceThreeOptionsDialog", dialog)
     ADS_MaintenanceThreeOptionsDialog.INSTANCE = dialog
 end
 

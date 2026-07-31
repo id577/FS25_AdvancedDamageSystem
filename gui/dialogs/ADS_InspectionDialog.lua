@@ -251,7 +251,7 @@ end
 
 function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
     ADS_InspectionDialog.INSTANCE = dialog
 end
 

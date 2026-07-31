@@ -15,6 +15,6 @@
         <specialization
             name="adsHandTools"
             className="adsHandTools"
-            filename="scripts/ADS_HandTools.lua"/>
+            filename="scripts/handTools/ADS_HandTools.lua"/>
     </specializations>
 </handTools>

@@ -162,11 +162,11 @@ function AdvancedDamageSystem.sanitizeNumber(value, fallback, minValue, maxValue
     return sanitized
 end
 
-source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_Breakdowns.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_Consumptables.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
+source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Thermal.lua")
+source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Electrical.lua")
+source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Breakdowns.lua")
+source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Consumptables.lua")
+source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Maintenance.lua")
 
 AdvancedDamageSystem.FACTOR_STATS_ALIASES = {
     expiredServiceFactor = "sf",

@@ -6,7 +6,7 @@ local modDirectory = g_currentModDirectory
 
 function ADS_WelcomeDialog.register()
     local dialog = ADS_WelcomeDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_WelcomeDialog.xml", "ADS_WelcomeDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.xml", "ADS_WelcomeDialog", dialog)
     ADS_WelcomeDialog.INSTANCE = dialog
 end
 

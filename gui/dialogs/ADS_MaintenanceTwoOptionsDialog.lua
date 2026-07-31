@@ -16,7 +16,7 @@ end
 
 function ADS_MaintenanceTwoOptionsDialog.register()
     local dialog = ADS_MaintenanceTwoOptionsDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_MaintenanceTwoOptionsDialog.xml", "ADS_MaintenanceTwoOptionsDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_MaintenanceTwoOptionsDialog.xml", "ADS_MaintenanceTwoOptionsDialog", dialog)
     ADS_MaintenanceTwoOptionsDialog.INSTANCE = dialog
 end
 

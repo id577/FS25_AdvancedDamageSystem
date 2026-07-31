@@ -276,7 +276,7 @@ end
 
 function ADS_InGameMenuFrame.register()
     local frame = ADS_InGameMenuFrame.new()
-    local filename = ADS_InGameMenuFrame.MOD_DIR .. "gui/ADS_InGameMenuFrame.xml"
+    local filename = ADS_InGameMenuFrame.MOD_DIR .. "gui/pages/ADS_InGameMenuFrame.xml"
     g_gui:loadGui(filename, "adsInGameMenuFleetFrame", frame, false)
     return frame
 end

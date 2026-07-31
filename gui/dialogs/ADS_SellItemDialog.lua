@@ -32,7 +32,7 @@ end
 
 function ADS_SellItemDialog.register()
     local dialog = ADS_SellItemDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_SellItemDialog.xml", "ADS_SellItemDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_SellItemDialog.xml", "ADS_SellItemDialog", dialog)
     ADS_SellItemDialog.INSTANCE = dialog
 end
 

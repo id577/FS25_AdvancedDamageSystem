@@ -18,7 +18,7 @@ end
 function ADS_WorkshopDialog.register()
     log_dbg("Registering ADS_WorkshopDialog...")
     local dialog = ADS_WorkshopDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_WorkshopDialog.xml", "ADS_WorkshopDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_WorkshopDialog.xml", "ADS_WorkshopDialog", dialog)
     ADS_WorkshopDialog.INSTANCE = dialog
 end
 

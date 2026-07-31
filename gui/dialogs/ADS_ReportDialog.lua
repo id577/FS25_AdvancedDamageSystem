@@ -317,7 +317,7 @@ end
 
 function ADS_ReportDialog.register()
     local dialog = ADS_ReportDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/ADS_ReportDialog.xml", "ADS_ReportDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_ReportDialog.xml", "ADS_ReportDialog", dialog)
     ADS_ReportDialog.INSTANCE = dialog
 end
 
