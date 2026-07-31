@@ -247,8 +247,8 @@ function ADS_InGameSettings.applyPendingConfigSideEffects(oldConfig, newConfig)
             end
 
             if instantInspectionEnabled and currentState == states.INSPECTION then
-                if AdvancedDamageSystem.forceFinishService(vehicle) then
-                    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+                if ADS_Maintenance.forceFinishService(vehicle) then
+                    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
                 end
             end
         end
@@ -323,11 +323,7 @@ function ADS_InGameSettings.commitPendingConfig(current, pending)
         for _, vehicle in pairs(ADS_Main.vehicles) do
             if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
                 ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
-
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if vehicle.isServer and spec.adsDirtyFlag_electrical ~= nil then
-                    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_electrical)
-                end
+                ADS_Electrical.markDirty(vehicle)
             end
         end
     end

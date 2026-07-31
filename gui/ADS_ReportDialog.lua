@@ -329,7 +329,7 @@ end
 
 function ADS_ReportDialog.show(vehicle, logEntry)
 
-    if logEntry == nil or not AdvancedDamageSystem.getIsLogEntryHasReport(logEntry) then
+    if logEntry == nil or not ADS_Maintenance.getIsLogEntryHasReport(logEntry) then
         log_dbg("Invalid log entry")
         return
     end
@@ -343,7 +343,7 @@ function ADS_ReportDialog.show(vehicle, logEntry)
     dialog.maintenanceLog = spec.maintenanceLog or {}
     dialog.vehicle = vehicle
     dialog.lastReport = logEntry
-    dialog.isCompleteInspection = AdvancedDamageSystem.getIsCompleteReport(logEntry)
+    dialog.isCompleteInspection = ADS_Maintenance.getIsCompleteReport(logEntry)
 
     dialog.overallAssessmentData = {}
     dialog.systemConditionData = {}
@@ -787,19 +787,19 @@ function ADS_ReportDialog:updateScreen()
 
                 if breakdownData.isActive ~= false then
                     reportMetrics.visibleSelectableActiveBreakdownsCount = reportMetrics.visibleSelectableActiveBreakdownsCount + 1
-                elseif breakdownData.source == AdvancedDamageSystem.BREAKDOWN_SOURCES.POOR_PARTS then
+                elseif breakdownData.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
                     appendUniqueText(reportMetrics.inactivePoorPartsNames, inactivePoorPartsSeen, partText)
-                elseif breakdownData.source == AdvancedDamageSystem.BREAKDOWN_SOURCES.QUICK_FIX then
+                elseif breakdownData.source == ADS_Breakdowns.SOURCES.QUICK_FIX then
                     appendUniqueText(reportMetrics.inactiveQuickFixPartsNames, inactiveQuickFixSeen, partText)
                 end
 
                 local severityText = g_i18n:getText(stageData.severity)
                 local descriptionText = g_i18n:getText(stageData.description)
 
-                if breakdownData.isActive == false and breakdownData.source == AdvancedDamageSystem.BREAKDOWN_SOURCES.QUICK_FIX then
+                if breakdownData.isActive == false and breakdownData.source == ADS_Breakdowns.SOURCES.QUICK_FIX then
                     severityText = g_i18n:getText("ads_breakdowns_quick_fix_stage")
                     descriptionText = g_i18n:getText("ads_breakdowns_temporarily_repaired_description")
-                elseif breakdownData.isActive == false and breakdownData.source == AdvancedDamageSystem.BREAKDOWN_SOURCES.POOR_PARTS then
+                elseif breakdownData.isActive == false and breakdownData.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
                     severityText = g_i18n:getText("ads_breakdowns_defected_parts_stage")
                     descriptionText = g_i18n:getText("ads_breakdowns_defected_parts_detected_description")
                 end

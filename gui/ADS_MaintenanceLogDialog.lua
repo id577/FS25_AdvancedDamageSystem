@@ -98,7 +98,7 @@ function ADS_MaintenanceLogDialog:updateShowReportButtonState()
     end
 
     local entry = self:getSelectedLogEntry()
-    self.showReportButton.disabled = not (entry ~= nil and AdvancedDamageSystem.getIsLogEntryHasReport(entry))
+    self.showReportButton.disabled = not (entry ~= nil and ADS_Maintenance.getIsLogEntryHasReport(entry))
 end
 
 function ADS_MaintenanceLogDialog:rebuildVisibleLogData()
@@ -375,7 +375,7 @@ end
 
 function ADS_MaintenanceLogDialog:onClickShowReport()
     local entry = self:getSelectedLogEntry()
-    if entry ~= nil and AdvancedDamageSystem.getIsLogEntryHasReport(entry) then
+    if entry ~= nil and ADS_Maintenance.getIsLogEntryHasReport(entry) then
         ADS_ReportDialog.show(self.vehicle, entry)
         return
     end

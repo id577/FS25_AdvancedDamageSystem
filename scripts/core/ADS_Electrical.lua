@@ -1,7 +1,24 @@
 ADS_Electrical = ADS_Electrical or {}
 
+local M = ADS_Electrical
+
 -- ==========================================================
---                     HELPERS
+--                        CONSTANTS
+-- ==========================================================
+
+M.DEFAULTS = {
+    BATTERY_SOC = 1.0,
+    BATTERY_HEALTH = 1.0,
+    BATTERY_TEMPERATURE = 0,
+    BATTERY_VOLTAGE = 12.7,
+    ALTERNATOR_HEALTH = 1.0,
+    CURRENT = 0
+}
+
+M.SYNC_EPSILON = 0.01
+
+-- ==========================================================
+--                         HELPERS
 -- ==========================================================
 
 local function sanitizeNumber(value, fallback, minValue, maxValue)
@@ -24,8 +41,353 @@ local function sanitizeNumber(value, fallback, minValue, maxValue)
     return sanitized
 end
 
+local function canRaiseDirtyFlag(vehicle, spec)
+    return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_electrical ~= nil
+end
+
+local function syncFloatChanged(firstValue, secondValue, epsilon)
+    local first = sanitizeNumber(firstValue, 0)
+    local second = sanitizeNumber(secondValue, 0)
+    return math.abs(first - second) > (epsilon or 0)
+end
+
+local function createBatteryDebugData()
+    return {
+        soc = 1.0,
+        iAltAvail = 0,
+        iLoads = 0,
+        baseLoadA = 0,
+        lightsLoadA = 0,
+        cabFanA = 0,
+        winterHeaterA = 0,
+        peakPulseA = 0,
+        iNet = 0,
+        dAh = 0,
+        altFactor = 0
+    }
+end
+
+local function createExternalPowerDebugData()
+    return {
+        isValidConnection = false,
+        distance = 0
+    }
+end
+
+local function ensureBatteryDebugData(spec)
+    spec.debugData = spec.debugData or {}
+    spec.debugData.battery = spec.debugData.battery or createBatteryDebugData()
+    return spec.debugData.battery
+end
+
 -- ==========================================================
---                     MAIN
+--                    SCHEMA REGISTRATION
+-- ==========================================================
+
+function M.registerSavegameSchema(schemaSavegame, baseKey)
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batterySoc", "Battery State Of Charge")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batteryChargeAh", "Battery Absolute Charge")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batteryTempC", "Battery Temperature")
+end
+
+-- ==========================================================
+--                    STATE INITIALIZATION
+-- ==========================================================
+
+function M.initializeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+
+    spec.extraCurrentPeak = M.DEFAULTS.CURRENT
+    spec.batterySoc = M.DEFAULTS.BATTERY_SOC
+    spec.batteryChargeAh = nil
+    spec.batteryHealth = M.DEFAULTS.BATTERY_HEALTH
+    spec.batteryCapacityAh = electricalConfig.BATTERY_NOMINAL_CAPACITY or 1
+    spec.batteryTempC = M.DEFAULTS.BATTERY_TEMPERATURE
+    spec.batteryOpenCircuitVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
+    spec.rawBatteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
+    spec.batteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
+    spec.rawSystemVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
+    spec.systemVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
+    spec.alternatorHealth = M.DEFAULTS.ALTERNATOR_HEALTH
+    spec.iAltAvail = M.DEFAULTS.CURRENT
+    spec.iLoads = M.DEFAULTS.CURRENT
+    spec.externalPowerConnection = nil
+    spec._externalPowerSolveStamp = nil
+    spec.syncVoltageSagEffectTimer = nil
+    spec.debugData = spec.debugData or {}
+    spec.debugData.battery = createBatteryDebugData()
+    spec.debugData.externalPower = createExternalPowerDebugData()
+end
+
+function M.normalizeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+
+    spec.extraCurrentPeak = sanitizeNumber(spec.extraCurrentPeak, M.DEFAULTS.CURRENT, 0)
+    spec.batterySoc = sanitizeNumber(spec.batterySoc, M.DEFAULTS.BATTERY_SOC, 0, 1)
+    local batteryChargeAh = tonumber(spec.batteryChargeAh)
+    if AdvancedDamageSystem.isFiniteNumber(batteryChargeAh) then
+        spec.batteryChargeAh = sanitizeNumber(batteryChargeAh, 0, 0, 10000)
+    else
+        spec.batteryChargeAh = nil
+    end
+    spec.batteryHealth = sanitizeNumber(spec.batteryHealth, M.DEFAULTS.BATTERY_HEALTH, 0.0001)
+    spec.batteryCapacityAh = sanitizeNumber(
+        spec.batteryCapacityAh,
+        electricalConfig.BATTERY_NOMINAL_CAPACITY or 1,
+        1,
+        10000
+    )
+    spec.batteryTempC = sanitizeNumber(spec.batteryTempC, M.DEFAULTS.BATTERY_TEMPERATURE, -80, 85)
+    spec.batteryOpenCircuitVoltageV = sanitizeNumber(
+        spec.batteryOpenCircuitVoltageV,
+        M.DEFAULTS.BATTERY_VOLTAGE,
+        0,
+        30
+    )
+    spec.rawBatteryTerminalVoltageV = sanitizeNumber(
+        spec.rawBatteryTerminalVoltageV,
+        spec.batteryOpenCircuitVoltageV,
+        0,
+        30
+    )
+    spec.batteryTerminalVoltageV = sanitizeNumber(
+        spec.batteryTerminalVoltageV,
+        spec.rawBatteryTerminalVoltageV,
+        0,
+        30
+    )
+    spec.rawSystemVoltageV = sanitizeNumber(
+        spec.rawSystemVoltageV,
+        spec.rawBatteryTerminalVoltageV,
+        0,
+        30
+    )
+    spec.systemVoltageV = sanitizeNumber(spec.systemVoltageV, spec.rawSystemVoltageV, 0, 30)
+    spec.alternatorHealth = sanitizeNumber(spec.alternatorHealth, M.DEFAULTS.ALTERNATOR_HEALTH, 0.0001)
+    spec.iAltAvail = sanitizeNumber(spec.iAltAvail, M.DEFAULTS.CURRENT, 0, 10000)
+    spec.iLoads = sanitizeNumber(spec.iLoads, M.DEFAULTS.CURRENT, 0, 10000)
+    ensureBatteryDebugData(spec)
+    spec.debugData.externalPower = spec.debugData.externalPower or createExternalPowerDebugData()
+end
+
+function M.finalizeLoadedState(vehicle, restoreBatteryChargeFromSoc)
+    ensureBatteryDebugData(vehicle.spec_AdvancedDamageSystem)
+    if restoreBatteryChargeFromSoc then
+        M.rescaleBatteryChargeFromSoc(vehicle)
+        return true
+    end
+    return false
+end
+
+-- ----------------------------------------------------------
+--                     STATE MUTATION
+-- ----------------------------------------------------------
+
+function M.setBatteryHealth(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.batteryHealth = value
+end
+
+function M.setAlternatorHealth(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.alternatorHealth = value
+end
+
+function M.setExtraCurrentPeak(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.extraCurrentPeak = value
+end
+
+function M.setChargeState(vehicle, batterySoc, batteryChargeAh)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.batterySoc = batterySoc
+    spec.batteryChargeAh = batteryChargeAh
+end
+
+function M.rechargeBattery(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+    local nominalCapacityAh = math.max(spec.batteryCapacityAh or 0, 1)
+    local usableCapacityAh = math.max(
+        nominalCapacityAh * (electricalConfig.BATTERY_USABLE_CAPACITY_FACTOR or 1),
+        0.01
+    )
+    local effectiveCapacityAh = math.max(
+        usableCapacityAh * math.max(spec.batteryHealth or 0, 0.0001),
+        0.01
+    )
+    M.setChargeState(vehicle, M.DEFAULTS.BATTERY_SOC, effectiveCapacityAh)
+    return effectiveCapacityAh
+end
+
+function M.setFullyCharged(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+    local nominalCapacityAh = math.max(
+        tonumber(spec.batteryCapacityAh)
+            or tonumber(electricalConfig.BATTERY_NOMINAL_CAPACITY)
+            or 1,
+        1
+    )
+    local usableCapacityFactor = math.max(
+        tonumber(electricalConfig.BATTERY_USABLE_CAPACITY_FACTOR) or 1,
+        0.0001
+    )
+    local batteryHealth = math.clamp(tonumber(spec.batteryHealth) or 1, 0.0001, 1)
+    local effectiveCapacityAh = math.max(
+        nominalCapacityAh * usableCapacityFactor * batteryHealth,
+        0.01
+    )
+    local fullVoltage = tonumber(electricalConfig.OCV_FULL_V) or M.DEFAULTS.BATTERY_VOLTAGE
+
+    spec.batterySoc = M.DEFAULTS.BATTERY_SOC
+    spec.batteryChargeAh = effectiveCapacityAh
+    spec.batteryOpenCircuitVoltageV = fullVoltage
+    spec.rawBatteryTerminalVoltageV = fullVoltage
+    spec.batteryTerminalVoltageV = fullVoltage
+    spec.rawSystemVoltageV = fullVoltage
+    spec.systemVoltageV = fullVoltage
+    M.markDirty(vehicle)
+
+    return true, effectiveCapacityAh, batteryHealth
+end
+
+-- ==========================================================
+--                      SAVE AND LOAD
+-- ==========================================================
+
+function M.saveState(vehicle, xmlFile, key)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    xmlFile:setValue(key .. "#batterySoc", sanitizeNumber(spec.batterySoc, M.DEFAULTS.BATTERY_SOC, 0, 1))
+    local batteryChargeAh = tonumber(spec.batteryChargeAh)
+    if AdvancedDamageSystem.isFiniteNumber(batteryChargeAh) then
+        xmlFile:setValue(key .. "#batteryChargeAh", sanitizeNumber(batteryChargeAh, 0, 0, 10000))
+    end
+    xmlFile:setValue(key .. "#batteryTempC", sanitizeNumber(spec.batteryTempC, 20, -80, 85))
+end
+
+function M.loadState(vehicle, xmlFile, key)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.batterySoc = sanitizeNumber(
+        xmlFile:getValue(key .. "#batterySoc", spec.batterySoc),
+        M.DEFAULTS.BATTERY_SOC,
+        0,
+        1
+    )
+    local loadedBatteryChargeAh = xmlFile:getValue(key .. "#batteryChargeAh", spec.batteryChargeAh)
+    spec.batteryChargeAh = loadedBatteryChargeAh ~= nil
+        and sanitizeNumber(loadedBatteryChargeAh, 0, 0, 10000)
+        or nil
+    local restoreBatteryChargeFromSoc = false
+    if spec.batteryChargeAh ~= nil and spec.batteryChargeAh <= 0 and spec.batterySoc > 0 then
+        spec.batteryChargeAh = nil
+        restoreBatteryChargeFromSoc = true
+    end
+    spec.batteryTempC = sanitizeNumber(
+        xmlFile:getValue(key .. "#batteryTempC", spec.batteryTempC),
+        20,
+        -80,
+        85
+    )
+    M.normalizeState(vehicle)
+    return restoreBatteryChargeFromSoc
+end
+
+-- ==========================================================
+--                   NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                       INITIAL STREAM
+-- ----------------------------------------------------------
+
+function M.writeStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    streamWriteFloat32(streamId, sanitizeNumber(spec.batterySoc, M.DEFAULTS.BATTERY_SOC, 0, 1))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.batteryChargeAh, 0, 0, 10000))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.batteryTerminalVoltageV, M.DEFAULTS.BATTERY_VOLTAGE, 0, 30))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.systemVoltageV, M.DEFAULTS.BATTERY_VOLTAGE, 0, 30))
+end
+
+function M.readStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.batterySoc = sanitizeNumber(streamReadFloat32(streamId), M.DEFAULTS.BATTERY_SOC, 0, 1)
+    spec.batteryChargeAh = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 10000)
+    spec.batteryTerminalVoltageV = sanitizeNumber(
+        streamReadFloat32(streamId),
+        M.DEFAULTS.BATTERY_VOLTAGE,
+        0,
+        30
+    )
+    spec.rawBatteryTerminalVoltageV = spec.batteryTerminalVoltageV
+    spec.systemVoltageV = sanitizeNumber(streamReadFloat32(streamId), spec.batteryTerminalVoltageV, 0, 30)
+    spec.rawSystemVoltageV = spec.systemVoltageV
+end
+
+-- ----------------------------------------------------------
+--                       UPDATE STREAM
+-- ----------------------------------------------------------
+
+function M.writeUpdateStream(vehicle, streamId, dirtyMask)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_electrical) ~= 0) then
+        M.writeStream(vehicle, streamId)
+    end
+end
+
+function M.readUpdateStream(vehicle, streamId)
+    if streamReadBool(streamId) then
+        M.readStream(vehicle, streamId)
+    end
+end
+
+-- ==========================================================
+--                       DIRTY TRACKING
+-- ==========================================================
+
+function M.initializeSyncState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec._lastSyncElectrical_batterySoc = spec.batterySoc
+    spec._lastSyncElectrical_batteryChargeAh = spec.batteryChargeAh
+    spec._lastSyncElectrical_batteryTerminalVoltage = spec.batteryTerminalVoltageV
+    spec._lastSyncElectrical_systemVoltage = spec.systemVoltageV
+end
+
+function M.markDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if not canRaiseDirtyFlag(vehicle, spec) then
+        return false
+    end
+
+    if syncFloatChanged(spec._lastSyncElectrical_batterySoc, spec.batterySoc, M.SYNC_EPSILON)
+        or syncFloatChanged(
+            spec._lastSyncElectrical_batteryChargeAh,
+            spec.batteryChargeAh,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncElectrical_batteryTerminalVoltage,
+            spec.batteryTerminalVoltageV,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncElectrical_systemVoltage,
+            spec.systemVoltageV,
+            M.SYNC_EPSILON
+        ) then
+        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_electrical)
+        M.initializeSyncState(vehicle)
+        return true
+    end
+
+    return false
+end
+
+-- ==========================================================
+--                     ELECTRICAL MODEL
 -- ==========================================================
 
 local function getBatteryTempFactors(tempC)
@@ -167,17 +529,14 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
     end
     local C = ADS_Config.ELECTRICAL or {}
 
-   -- base load
     local isUEYStock = not isMotorStarted
         and AdvancedDamageSystem ~= nil
         and AdvancedDamageSystem.getUEYItem ~= nil
         and AdvancedDamageSystem.getUEYItem(vehicle) ~= nil
     local baseLoadA = isMotorStarted and 18 or (isUEYStock and 0 or C.IDLE_CURRENT_A or 0.5)
 
-    -- cab fan
     local cabFanA = isMotorStarted and 12 or 0
 
-    -- heater
     local winterHeaterA = 0
 
     if isMotorStarted and envTemp <= 15 then
@@ -185,7 +544,6 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
 
     end
 
-    -- lights (3 load levels by active main lights mask)
     local lightsLoadA = 0
     if vehicle.spec_lights ~= nil and vehicle.getLightsTypesMask ~= nil then
         local lightsSpec = vehicle.spec_lights
@@ -212,18 +570,15 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
         end
     end
 
-    -- starterCranking
     local crankingA = 0
     if spec.isCranking ~= nil and spec.isCranking then
         crankingA = ADS_Config.ELECTRICAL.BATTERY_CRANK_CURRENT_A * (0.8 + math.random() * 0.4)
     end
 
-    -- pulse
     local isPeakPulse = math.random() > 0.95
     local nominalPulse = isPeakPulse and (20 + spec.extraCurrentPeak) or (2 + spec.extraCurrentPeak)
     local pulseA = isMotorStarted and (nominalPulse * math.random()) or 0
 
-    -- total
     local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA
 
     if ADS_Config.DEBUG then
@@ -373,7 +728,11 @@ getBatteryChargeAcceptance = function(tempC, soc, health)
     return math.clamp(tempK * socK * healthK, 0.02, 1.0), tempK, socK, healthK
 end
 
-function ADS_Electrical.updateBatteryTemperatureC(vehicle, dtS, ambientC, engineC, iBatteryA, rintF)
+-- ==========================================================
+--                    BATTERY TEMPERATURE
+-- ==========================================================
+
+function M.updateBatteryTemperatureC(vehicle, dtS, ambientC, engineC, iBatteryA, rintF)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -385,17 +744,13 @@ function ADS_Electrical.updateBatteryTemperatureC(vehicle, dtS, ambientC, engine
     ambientC = sanitizeNumber(ambientC, cfg.AMBIENT_DEFAULT_C or 15, -80, 80)
     engineC = sanitizeNumber(engineC, ambientC, -80, 160)
 
-    -- thermal inertia (time constant, seconds)
     local tauS = math.max(cfg.BATTERY_THERMAL_TAU_S or 120, 1)
 
-    -- coupling coefficient to engine temperature contribution
     local kEngine = cfg.ENGINE_BAY_COUPLING or 0.30
     kEngine = math.clamp(kEngine, 0, 1)
 
-    -- coupling contribution in degrees C from engine temperature
     local couplingC = kEngine * engineC
 
-    -- effective target temp for battery (ambient + engine contribution)
     local targetC = ambientC + couplingC
 
     local tempC = spec.batteryTempC or ambientC
@@ -408,16 +763,13 @@ function ADS_Electrical.updateBatteryTemperatureC(vehicle, dtS, ambientC, engine
     local pJouleW = iA * iA * rInt
 
     local cTh = math.max(cfg.BATTERY_THERMAL_CAPACITY_J_PER_K or 18000, 100)
-    -- Move current self-heating into targetC (steady-state rise: dT = P / (C/tau) = P * tau / C)
     local targetJouleRiseC = (pJouleW * tauS) / cTh
     targetC = targetC + targetJouleRiseC
 
-    -- 1st-order lag: T = T + (T_target - T) * alpha
     local alpha = 1 - math.exp(-dtS / tauS)
     tempC = sanitizeNumber(tempC + (targetC - tempC) * alpha, ambientC, -80, 120)
     local dTJoule = targetJouleRiseC * alpha
 
-    -- safety clamp
     spec.batteryTempC = math.clamp(tempC, ambientC, 85)
 
     if ADS_Config.DEBUG and spec.debugData ~= nil and spec.debugData.battery ~= nil then
@@ -438,6 +790,10 @@ function ADS_Electrical.updateBatteryTemperatureC(vehicle, dtS, ambientC, engine
         dbg.dTJoule = dTJoule
     end
 end
+
+-- ==========================================================
+--                     BATTERY CONTEXT
+-- ==========================================================
 
 local function buildBatteryContext(vehicle, dtS)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -518,6 +874,10 @@ local function buildBatteryContext(vehicle, dtS)
         iAltAvail = iAltAvail
     }
 end
+
+-- ==========================================================
+--                EXTERNAL POWER CALCULATION
+-- ==========================================================
 
 local function orderExternalPowerContexts(ctxA, ctxB)
     if ctxA == nil or ctxB == nil then
@@ -695,16 +1055,6 @@ local function applyBatteryBalanceCurrent(consumerCtx, donorCtx, balanceCurrentA
     return consumerCtx, donorCtx
 end
 
-local function ensureBatteryDebugData(spec)
-    if spec.debugData == nil then
-        spec.debugData = {}
-    end
-    if spec.debugData.battery == nil then
-        spec.debugData.battery = {}
-    end
-    return spec.debugData.battery
-end
-
 local function resetExternalPowerDebug(spec)
     local dbg = ensureBatteryDebugData(spec)
     dbg.isValidConnection = false
@@ -869,7 +1219,7 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     local consumerBatteryA = math.abs(dAhConsumerTotal * 3600 / math.max(dtS, 0.0001))
     local donorBatteryA = math.abs(dAhDonorTotal * 3600 / math.max(dtS, 0.0001))
 
-    ADS_Electrical.updateBatteryTemperatureC(
+    M.updateBatteryTemperatureC(
         consumerCtx.vehicle,
         dtS,
         consumerCtx.environmentTemp,
@@ -877,7 +1227,7 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
         consumerBatteryA,
         consumerCtx.rintF
     )
-    ADS_Electrical.updateBatteryTemperatureC(
+    M.updateBatteryTemperatureC(
         donorCtx.vehicle,
         dtS,
         donorCtx.environmentTemp,
@@ -970,7 +1320,11 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     return consumerCtx, donorCtx, finalCompositeCtx
 end
 
-function ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
+-- ==========================================================
+--                       BATTERY STATE
+-- ==========================================================
+
+function M.rescaleBatteryChargeFromSoc(vehicle)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return
     end
@@ -997,7 +1351,11 @@ function ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
     spec.batteryChargeAh = math.clamp(soc * effectiveCapacityAh, 0, effectiveCapacityAh)
 end
 
-function ADS_Electrical:syncDeadBatteryEffect()
+-- ==========================================================
+--                   EFFECT SYNCHRONIZATION
+-- ==========================================================
+
+function M.syncDeadBatteryEffect(self)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then return end
 
@@ -1023,7 +1381,7 @@ function ADS_Electrical:syncDeadBatteryEffect()
     end
 end
 
-function ADS_Electrical:syncVoltageSagEffect(dt)
+function M.syncVoltageSagEffect(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not self.isServer then return end
 
@@ -1057,7 +1415,11 @@ function ADS_Electrical:syncVoltageSagEffect(dt)
     end
 end
 
-function ADS_Electrical:updateBatteryChargingModel(dt)
+-- ==========================================================
+--                    ELECTRICAL PROCESSING
+-- ==========================================================
+
+function M.updateBatteryChargingModel(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -1070,7 +1432,6 @@ function ADS_Electrical:updateBatteryChargingModel(dt)
 
     ensureBatteryDebugData(spec)
 
-    --- check for external connection
     local solveStamp = (g_currentMission ~= nil and g_currentMission.time) or g_time or 0
     if spec._externalPowerSolveStamp == solveStamp then
         return
@@ -1166,7 +1527,7 @@ function ADS_Electrical:updateBatteryChargingModel(dt)
     end
 
     local iBatteryA = math.abs(sanitizeNumber((ctx.iAltAvail or 0) - (ctx.iLoads or 0), 0, -10000, 10000))
-    ADS_Electrical.updateBatteryTemperatureC(
+    M.updateBatteryTemperatureC(
         self,
         dtS,
         ctx.environmentTemp,
@@ -1225,7 +1586,11 @@ function ADS_Electrical:updateBatteryChargingModel(dt)
     dbg.termIsCranking = isCranking and 1 or 0
 end
 
-function ADS_Electrical.isValidPowerPair(vehicleA, vehicleB)
+-- ==========================================================
+--                EXTERNAL POWER CONNECTION
+-- ==========================================================
+
+function M.isValidPowerPair(vehicleA, vehicleB)
     if vehicleA == nil or vehicleB == nil or vehicleA == vehicleB then
         return false, ''
     end
@@ -1276,7 +1641,7 @@ function ADS_Electrical.isValidPowerPair(vehicleA, vehicleB)
     return true
 end
 
-function ADS_Electrical:establishExternalPowerConnection(externalConnection)
+function M.establishExternalPowerConnection(self, externalConnection)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not self.isServer then
         return
@@ -1288,7 +1653,7 @@ function ADS_Electrical:establishExternalPowerConnection(externalConnection)
     end
 
     local otherSpec = otherVehicle ~= nil and otherVehicle.spec_AdvancedDamageSystem or nil
-    local isValid = ADS_Electrical.isValidPowerPair(self, otherVehicle)
+    local isValid = M.isValidPowerPair(self, otherVehicle)
 
     if isValid then
         spec.externalPowerConnection = otherVehicle
@@ -1305,7 +1670,7 @@ function ADS_Electrical:establishExternalPowerConnection(externalConnection)
     end
 end
 
-function ADS_Electrical:clearExternalPowerConnection(otherVehicle)
+function M.clearExternalPowerConnection(self, otherVehicle)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not self.isServer then
         return false
@@ -1340,4 +1705,20 @@ function ADS_Electrical:clearExternalPowerConnection(otherVehicle)
     end
 
     return true
+end
+
+-- ==========================================================
+--                         REGISTRATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                    VEHICLE FUNCTIONS
+-- ----------------------------------------------------------
+
+function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "updateBatteryChargingModel", M.updateBatteryChargingModel)
+    SpecializationUtil.registerFunction(vehicleType, "syncDeadBatteryEffect", M.syncDeadBatteryEffect)
+    SpecializationUtil.registerFunction(vehicleType, "syncVoltageSagEffect", M.syncVoltageSagEffect)
+    SpecializationUtil.registerFunction(vehicleType, "establishExternalPowerConnection", M.establishExternalPowerConnection)
+    SpecializationUtil.registerFunction(vehicleType, "clearExternalPowerConnection", M.clearExternalPowerConnection)
 end

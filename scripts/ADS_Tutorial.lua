@@ -173,7 +173,7 @@ function ADS_Tutorial:update(dt)
                         and breakdownDef.isSelectable == true
                         and breakdown ~= nil
                         and breakdown.isActive == false
-                        and breakdown.source == AdvancedDamageSystem.BREAKDOWN_SOURCES.POOR_PARTS then
+                        and breakdown.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
                         hasPoorPartsBreakdown = true
                         break
                     end

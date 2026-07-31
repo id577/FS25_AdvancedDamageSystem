@@ -1309,9 +1309,9 @@ function ADS_Hud:drawActiveVehicleHUD()
     end
 
     local function getBreakdownSourceLabel(source)
-        if source == AdvancedDamageSystem.BREAKDOWN_SOURCES.POOR_PARTS then
+        if source == ADS_Breakdowns.SOURCES.POOR_PARTS then
             return "PARTS"
-        elseif source == AdvancedDamageSystem.BREAKDOWN_SOURCES.QUICK_FIX then
+        elseif source == ADS_Breakdowns.SOURCES.QUICK_FIX then
             return "QFIX"
         end
         return "RAND"

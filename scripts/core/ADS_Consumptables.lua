@@ -1,21 +1,568 @@
 ADS_Consumptables = ADS_Consumptables or {}
 
+local M = ADS_Consumptables
+
 -- ==========================================================
---                  HELPER FUNCTIONS
+--                        CONSTANTS
 -- ==========================================================
 
-local function raiseFieldcareDirty(vehicle, spec)
-    if vehicle ~= nil
-        and vehicle.isServer
-        and spec ~= nil
-        and spec.adsDirtyFlag_fieldcare ~= nil
-        and vehicle.raiseDirtyFlags ~= nil then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
+M.DEFAULTS = {
+    LEVEL = 1.0,
+    CLOGGING = 0.0,
+    CONTAMINATION = 0.0
+}
+
+M.SYNC_EPSILON = 0.005
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function sanitizeNumber(value, fallback, minValue, maxValue)
+    if AdvancedDamageSystem ~= nil and AdvancedDamageSystem.sanitizeNumber ~= nil then
+        return AdvancedDamageSystem.sanitizeNumber(value, fallback, minValue, maxValue)
+    end
+
+    local sanitized = tonumber(value)
+    if type(sanitized) ~= "number" or sanitized ~= sanitized or sanitized == math.huge or sanitized == -math.huge then
+        sanitized = tonumber(fallback) or 0
+    end
+
+    if minValue ~= nil then
+        sanitized = math.max(sanitized, minValue)
+    end
+    if maxValue ~= nil then
+        sanitized = math.min(sanitized, maxValue)
+    end
+
+    return sanitized
+end
+
+
+local function canRaiseDirtyFlag(vehicle, spec)
+    return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_fieldcare ~= nil
+end
+
+local function syncFloatChanged(firstValue, secondValue, epsilon)
+    local first = sanitizeNumber(firstValue, 0)
+    local second = sanitizeNumber(secondValue, 0)
+    return math.abs(first - second) > (epsilon or 0)
+end
+
+local function createOilState()
+    return {
+        level = M.DEFAULTS.LEVEL,
+        quality = M.DEFAULTS.LEVEL,
+        contamination = M.DEFAULTS.CONTAMINATION
+    }
+end
+
+local function createAirIntakeDebugData()
+    return {
+        fieldFactor = 1.0,
+        dustFactor = 0.0,
+        debrisFactor = 0.0,
+        wetness = 0,
+        wetnessFactor = 1.0,
+        baseWetnessFactor = 1.0,
+        isOnField = false,
+        hasDust = false,
+        hasDebris = false,
+        totalMultiplier = 0.0
+    }
+end
+
+local function createAirFilterDebugData()
+    return {
+        isOnField = false,
+        hasDust = false,
+        hasDebris = false,
+        totalMultiplier = 0.0,
+        cloggingToAdd = 0.0,
+        cloggingToAddPerInterval = 0.0,
+        airFilterClogging = 0.0
+    }
+end
+
+local function createRadiatorDebugData()
+    return {
+        fieldFactor = 1.0,
+        dustFactor = 0.0,
+        debrisFactor = 0.0,
+        workFactor = 1.0,
+        wetness = 0,
+        wetnessFactor = 1.0,
+        baseWetnessFactor = 1.0,
+        isOnField = false,
+        hasDust = false,
+        hasDebris = false,
+        totalMultiplier = 0.0
+    }
+end
+
+local function createFieldInspectionState()
+    return {
+        isActive = false,
+        elapsedTime = 0,
+        duration = ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION,
+        startTime = 0,
+        targetNode = nil,
+        targetVehicle = nil,
+        wasSoundStarted = false
+    }
+end
+
+local function getIsTruck(vehicle)
+    if vehicle == nil or g_storeManager == nil or vehicle.configFileName == nil then
+        return false
+    end
+
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    local categoryName = storeItem ~= nil and tostring(storeItem.categoryName or "") or ""
+    return string.upper(categoryName) == "TRUCKS"
+end
+
+local function getIsVehicleNeedLubricate(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local workProcessSystem = spec ~= nil and spec.systems ~= nil and spec.systems.workprocess or nil
+    return type(workProcessSystem) == "table" and workProcessSystem.enabled ~= false
+end
+
+local function getIsVehicleNeedBlowOut(vehicle)
+    local vehicleType = vehicle.type ~= nil and vehicle.type.name or ""
+    return not getIsTruck(vehicle)
+        and vehicleType ~= "car"
+        and vehicleType ~= "carFillable"
+        and vehicleType ~= "motorbike"
+end
+
+local function ensureDebugData(spec)
+    spec.debugData = spec.debugData or {}
+    spec.debugData.engConsumptables = spec.debugData.engConsumptables or {}
+    spec.debugData.transmissionHydraulicConsumptables =
+        spec.debugData.transmissionHydraulicConsumptables or {}
+    spec.debugData.airIntake = spec.debugData.airIntake or createAirIntakeDebugData()
+    spec.debugData.airFilter = spec.debugData.airFilter or createAirFilterDebugData()
+    spec.debugData.radiator = spec.debugData.radiator or createRadiatorDebugData()
+end
+
+local function resetFieldInspectionState(inspection, completed)
+    inspection.isActive = false
+    inspection.elapsedTime = completed and inspection.duration or 0
+    inspection.startTime = 0
+    inspection.targetNode = nil
+    inspection.targetVehicle = nil
+    inspection.wasSoundStarted = false
+end
+
+-- ==========================================================
+--                    SCHEMA REGISTRATION
+-- ==========================================================
+
+function M.registerSavegameSchema(schemaSavegame, baseKey)
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#radiatorClogging", "Radiator clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#airIntakeClogging", "Air intake clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lubricationLevel", "Lubrication level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#motorOilLevel", "Motor oil level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#motorOilQuality", "Motor oil quality")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#motorOilContamination", "Motor oil contamination")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#oilFilterClogging", "Oil filter clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#airFilterClogging", "Air filter clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
+    schemaSavegame:register(
+        XMLValueType.INT,
+        baseKey .. "#lastLubricationProcessedDay",
+        "Last lubrication processed day"
+    )
+end
+
+-- ==========================================================
+--                    STATE INITIALIZATION
+-- ==========================================================
+
+function M.initializeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local currentDay = g_currentMission ~= nil
+        and g_currentMission.environment ~= nil
+        and g_currentMission.environment.currentDay
+        or 6
+
+    spec.engineLubricationLevel = M.DEFAULTS.LEVEL
+    spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
+    spec.motorOil = createOilState()
+    spec.oilFilterClogging = M.DEFAULTS.CLOGGING
+    spec.airFilterClogging = M.DEFAULTS.CLOGGING
+    spec.airIntakeClogging = M.DEFAULTS.CLOGGING
+    spec.radiatorClogging = M.DEFAULTS.CLOGGING
+    spec.lubricationLevel = M.DEFAULTS.LEVEL
+    spec.lastLubricationDay = nil
+    spec.lastLubricationProcessedDay = currentDay
+    spec.transmissionHydraulicLubricationLevel = M.DEFAULTS.LEVEL
+    spec.transmissionHydraulicOil = createOilState()
+    spec.transmissionHydraulicOilFilterClogging = M.DEFAULTS.CLOGGING
+    spec.isVehicleNeedLubricate = false
+    spec.isVehicleNeedBlowOut = false
+    spec.fieldInspection = createFieldInspectionState()
+    ensureDebugData(spec)
+end
+
+function M.normalizeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.motorOil = spec.motorOil or createOilState()
+    spec.motorOil.level = sanitizeNumber(spec.motorOil.level, M.DEFAULTS.LEVEL, 0, 1)
+    spec.motorOil.quality = sanitizeNumber(spec.motorOil.quality, M.DEFAULTS.LEVEL, 0, 1)
+    spec.motorOil.contamination = sanitizeNumber(
+        spec.motorOil.contamination,
+        M.DEFAULTS.CONTAMINATION,
+        0,
+        1
+    )
+    spec.oilFilterClogging = sanitizeNumber(spec.oilFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
+    spec.airFilterClogging = sanitizeNumber(spec.airFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
+    spec.airIntakeClogging = sanitizeNumber(spec.airIntakeClogging, M.DEFAULTS.CLOGGING, 0)
+    spec.radiatorClogging = sanitizeNumber(spec.radiatorClogging, M.DEFAULTS.CLOGGING, 0)
+    spec.engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, M.DEFAULTS.LEVEL, 0, 1)
+    spec.engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, M.DEFAULTS.LEVEL, 0.01, 1)
+    spec.lubricationLevel = sanitizeNumber(spec.lubricationLevel, M.DEFAULTS.LEVEL, 0, 1)
+    spec.transmissionHydraulicOil = spec.transmissionHydraulicOil or createOilState()
+    spec.transmissionHydraulicOil.level = sanitizeNumber(
+        spec.transmissionHydraulicOil.level,
+        M.DEFAULTS.LEVEL,
+        0,
+        1
+    )
+    spec.transmissionHydraulicOil.quality = sanitizeNumber(
+        spec.transmissionHydraulicOil.quality,
+        M.DEFAULTS.LEVEL,
+        0,
+        1
+    )
+    spec.transmissionHydraulicOil.contamination = sanitizeNumber(
+        spec.transmissionHydraulicOil.contamination,
+        M.DEFAULTS.CONTAMINATION,
+        0,
+        1
+    )
+    spec.transmissionHydraulicOilFilterClogging = sanitizeNumber(
+        spec.transmissionHydraulicOilFilterClogging,
+        M.DEFAULTS.CLOGGING,
+        0,
+        1
+    )
+    spec.transmissionHydraulicLubricationLevel = sanitizeNumber(
+        spec.transmissionHydraulicLubricationLevel,
+        M.DEFAULTS.LEVEL,
+        0.01,
+        1
+    )
+    spec.fieldInspection = spec.fieldInspection or createFieldInspectionState()
+    ensureDebugData(spec)
+end
+
+function M.finalizeLoadedState(vehicle)
+    M.normalizeState(vehicle)
+    M.updateCapabilities(vehicle)
+end
+
+-- ----------------------------------------------------------
+--                     STATE MUTATION
+-- ----------------------------------------------------------
+
+function M.updateCapabilities(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.isVehicleNeedLubricate = getIsVehicleNeedLubricate(vehicle)
+    spec.isVehicleNeedBlowOut = getIsVehicleNeedBlowOut(vehicle)
+end
+
+function M.restoreEngineConsumables(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    spec.motorOil = createOilState()
+    spec.oilFilterClogging = M.DEFAULTS.CLOGGING
+    spec.engineLubricationLevel = M.DEFAULTS.LEVEL
+    spec.airFilterClogging = M.DEFAULTS.CLOGGING
+    spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
+    return true
+end
+
+function M.restoreAfterService(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    spec.radiatorClogging = M.DEFAULTS.CLOGGING
+    spec.airIntakeClogging = M.DEFAULTS.CLOGGING
+    spec.lubricationLevel = M.DEFAULTS.LEVEL
+    M.restoreEngineConsumables(vehicle)
+    return true
+end
+
+function M.normalizeCloggingState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.radiatorClogging = math.clamp(tonumber(spec.radiatorClogging) or 0, 0.0, 1.0)
+    spec.airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
+
+    if vehicle.spec_washable ~= nil and vehicle.setDirtAmount ~= nil and vehicle.getDirtAmount ~= nil then
+        local currentDirtAmount = math.clamp(tonumber(vehicle:getDirtAmount()) or 0, 0.0, 1.0)
+        local requiredDirtAmount = math.max(spec.radiatorClogging or 0, spec.airIntakeClogging or 0)
+        if requiredDirtAmount > currentDirtAmount + 0.0001 then
+            vehicle:setDirtAmount(requiredDirtAmount)
+        end
+    end
+
+    M.raiseDirty(vehicle)
+end
+
+function M.cancelFieldVisualInspection(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local inspection = spec ~= nil and spec.fieldInspection or nil
+    if inspection == nil then
+        return false
+    end
+
+    resetFieldInspectionState(inspection, false)
+    if spec.samples ~= nil and spec.samples.inspection ~= nil then
+        g_soundManager:stopSample(spec.samples.inspection)
+    end
+    return true
+end
+
+function M.completeFieldVisualInspection(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local inspection = spec ~= nil and spec.fieldInspection or nil
+    if inspection == nil then
+        return false
+    end
+
+    resetFieldInspectionState(inspection, true)
+    return true
+end
+
+function M.advanceFieldVisualInspection(vehicle, dt)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local inspection = spec ~= nil and spec.fieldInspection or nil
+    if inspection == nil then
+        return nil, nil, false
+    end
+
+    inspection.elapsedTime = math.min(inspection.elapsedTime + dt, inspection.duration)
+    return inspection.elapsedTime, inspection.duration, inspection.elapsedTime >= inspection.duration
+end
+
+-- ==========================================================
+--                      SAVE AND LOAD
+-- ==========================================================
+
+function M.saveState(vehicle, xmlFile, key)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local motorOil = spec.motorOil or {}
+    xmlFile:setValue(key .. "#radiatorClogging", math.max(spec.radiatorClogging or 0, 0))
+    xmlFile:setValue(key .. "#airIntakeClogging", math.max(spec.airIntakeClogging or 0, 0))
+    xmlFile:setValue(key .. "#lubricationLevel", math.clamp(spec.lubricationLevel or 1.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#motorOilLevel", sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#motorOilQuality", sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
+    xmlFile:setValue(
+        key .. "#motorOilContamination",
+        sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0)
+    )
+    xmlFile:setValue(key .. "#oilFilterClogging", sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#airFilterClogging", sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#lastLubricationProcessedDay", spec.lastLubricationProcessedDay or 0)
+end
+
+function M.loadState(vehicle, xmlFile, key)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.radiatorClogging = math.max(xmlFile:getValue(key .. "#radiatorClogging", spec.radiatorClogging), 0)
+    spec.airIntakeClogging = math.max(xmlFile:getValue(key .. "#airIntakeClogging", spec.airIntakeClogging), 0)
+    spec.lubricationLevel = math.clamp(
+        xmlFile:getValue(key .. "#lubricationLevel", spec.lubricationLevel),
+        0.0,
+        1.0
+    )
+    spec.motorOil = spec.motorOil or createOilState()
+    spec.motorOil.level = sanitizeNumber(
+        xmlFile:getValue(key .. "#motorOilLevel", spec.motorOil.level),
+        1.0,
+        0.0,
+        1.0
+    )
+    spec.motorOil.quality = sanitizeNumber(
+        xmlFile:getValue(key .. "#motorOilQuality", spec.motorOil.quality),
+        1.0,
+        0.0,
+        1.0
+    )
+    spec.motorOil.contamination = sanitizeNumber(
+        xmlFile:getValue(key .. "#motorOilContamination", spec.motorOil.contamination),
+        0.0,
+        0.0,
+        1.0
+    )
+    spec.oilFilterClogging = sanitizeNumber(
+        xmlFile:getValue(key .. "#oilFilterClogging", spec.oilFilterClogging),
+        0.0,
+        0.0,
+        1.0
+    )
+    spec.airFilterClogging = sanitizeNumber(
+        xmlFile:getValue(key .. "#airFilterClogging", spec.airFilterClogging),
+        0.0,
+        0.0,
+        1.0
+    )
+    local derivedAirSupplyLevel = 1.0 - math.max(spec.airIntakeClogging, spec.airFilterClogging)
+    spec.engineAirSupplyLevel = sanitizeNumber(
+        xmlFile:getValue(key .. "#engineAirSupplyLevel", derivedAirSupplyLevel),
+        derivedAirSupplyLevel,
+        0.0,
+        1.0
+    )
+    spec.lastLubricationProcessedDay = xmlFile:getValue(
+        key .. "#lastLubricationProcessedDay",
+        g_currentMission ~= nil and g_currentMission.environment ~= nil
+            and g_currentMission.environment.currentDay
+            or spec.lastLubricationProcessedDay
+            or 0
+    )
+    M.normalizeState(vehicle)
+end
+
+-- ==========================================================
+--                   NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                       INITIAL STREAM
+-- ----------------------------------------------------------
+
+function M.writeStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local motorOil = spec.motorOil or {}
+    streamWriteFloat32(streamId, sanitizeNumber(spec.radiatorClogging, 0, 0))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.airIntakeClogging, 0, 0))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.lubricationLevel, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
+end
+
+function M.readStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.radiatorClogging = sanitizeNumber(streamReadFloat32(streamId), 0, 0)
+    spec.airIntakeClogging = sanitizeNumber(streamReadFloat32(streamId), 0, 0)
+    spec.lubricationLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    spec.motorOil = spec.motorOil or createOilState()
+    spec.motorOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    spec.motorOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    spec.motorOil.contamination = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    spec.oilFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    spec.airFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    spec.engineAirSupplyLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+end
+
+-- ----------------------------------------------------------
+--                       UPDATE STREAM
+-- ----------------------------------------------------------
+
+function M.writeUpdateStream(vehicle, streamId, dirtyMask)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_fieldcare) ~= 0) then
+        M.writeStream(vehicle, streamId)
+    end
+end
+
+function M.readUpdateStream(vehicle, streamId)
+    if streamReadBool(streamId) then
+        M.readStream(vehicle, streamId)
     end
 end
 
 -- ==========================================================
---                  ENGINE
+--                       DIRTY TRACKING
+-- ==========================================================
+
+function M.initializeSyncState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local motorOil = spec.motorOil or {}
+    spec._lastSyncFieldcare_radiatorClogging = spec.radiatorClogging
+    spec._lastSyncFieldcare_airIntakeClogging = spec.airIntakeClogging
+    spec._lastSyncFieldcare_lubricationLevel = spec.lubricationLevel
+    spec._lastSyncFieldcare_motorOilLevel = motorOil.level
+    spec._lastSyncFieldcare_motorOilQuality = motorOil.quality
+    spec._lastSyncFieldcare_motorOilContamination = motorOil.contamination
+    spec._lastSyncFieldcare_oilFilterClogging = spec.oilFilterClogging
+    spec._lastSyncFieldcare_airFilterClogging = spec.airFilterClogging
+    spec._lastSyncFieldcare_engineAirSupplyLevel = spec.engineAirSupplyLevel
+end
+
+function M.raiseDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if not canRaiseDirtyFlag(vehicle, spec) then
+        return false
+    end
+
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
+    return true
+end
+
+function M.markDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if not canRaiseDirtyFlag(vehicle, spec) then
+        return false
+    end
+
+    local motorOil = spec.motorOil or {}
+    if syncFloatChanged(spec._lastSyncFieldcare_radiatorClogging, spec.radiatorClogging, M.SYNC_EPSILON)
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_airIntakeClogging,
+            spec.airIntakeClogging,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_lubricationLevel,
+            spec.lubricationLevel,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(spec._lastSyncFieldcare_motorOilLevel, motorOil.level, M.SYNC_EPSILON)
+        or syncFloatChanged(spec._lastSyncFieldcare_motorOilQuality, motorOil.quality, M.SYNC_EPSILON)
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_motorOilContamination,
+            motorOil.contamination,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_oilFilterClogging,
+            spec.oilFilterClogging,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_airFilterClogging,
+            spec.airFilterClogging,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_engineAirSupplyLevel,
+            spec.engineAirSupplyLevel,
+            M.SYNC_EPSILON
+        ) then
+        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
+        M.initializeSyncState(vehicle)
+        return true
+    end
+
+    return false
+end
+
+-- ==========================================================
+--                         ENGINE
 -- ==========================================================
 
 local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
@@ -146,7 +693,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     filterDbg.airFilterClogging = airFilterClogging
 end
 
-function ADS_Consumptables:updateEngineConsumables(dt)
+function M.updateEngineConsumables(self, dt)
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
@@ -164,7 +711,7 @@ function ADS_Consumptables:updateEngineConsumables(dt)
 end
 
 -- ==========================================================
---                  HYDRAULIC & TRANSMISSION
+--                HYDRAULIC AND TRANSMISSION
 -- ==========================================================
 
 local function hasCVTTransmission(vehicle)
@@ -244,7 +791,7 @@ local function updateTransmissionHydraulicLubState(spec, motorLoad, transmission
     dbg.oilFilterClogging = spec.transmissionHydraulicOilFilterClogging
 end
 
-function ADS_Consumptables:updateTransmissionHydraulicConsumables(dt)
+function M.updateTransmissionHydraulicConsumables(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
@@ -258,10 +805,10 @@ function ADS_Consumptables:updateTransmissionHydraulicConsumables(dt)
 end
 
 -- ==========================================================
---                  RADIATOR CLOGGING
+--                   RADIATOR CLOGGING
 -- ==========================================================
 
-function ADS_Consumptables:updateRadiatorClogging(dt)
+function M.updateRadiatorClogging(self, dt)
     local C = ADS_Config.FIELD_CARE
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -273,23 +820,7 @@ function ADS_Consumptables:updateRadiatorClogging(dt)
         return
     end
 
-    if spec.debugData == nil then
-        spec.debugData = {}
-    end
-    if spec.debugData.radiator == nil then
-        spec.debugData.radiator = {
-            fieldFactor = 1.0,
-            dustFactor = 0.0,
-            debrisFactor = 0.0,
-            wetness = 0,
-            wetnessFactor = 1.0,
-            baseWetnessFactor = 1.0,
-            isOnField = false,
-            hasDust = false,
-            hasDebris = false,
-            totalMultiplier = 0.0
-        }
-    end
+    ensureDebugData(spec)
     local dbg = spec.debugData.radiator
 
     local dirtLevel = self:getDirtAmount()
@@ -339,7 +870,7 @@ function ADS_Consumptables:updateRadiatorClogging(dt)
     end
 end
 
-function ADS_Consumptables:cleanRadiatorAndAirIntake(dt)
+function M.cleanRadiatorAndAirIntake(self, dt)
     local C = ADS_Config.FIELD_CARE
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -353,21 +884,20 @@ function ADS_Consumptables:cleanRadiatorAndAirIntake(dt)
     spec.radiatorClogging = math.max(prevRadiatorClogging - cleaningDelta, 0)
     spec.airIntakeClogging = math.max(prevAirIntakeClogging - cleaningDelta, 0)
 
-    --- tutorial message
     if ADS_Config.TUTORIAL_MESSAGES ~= nil and ADS_Config.TUTORIAL_MESSAGES.RAD_OR_INTAKE_CLOGGED ~= nil and not ADS_Config.TUTORIAL_MESSAGES.RAD_OR_INTAKE_CLOGGED then
         ADS_Config.TUTORIAL_MESSAGES.RAD_OR_INTAKE_CLOGGED = true
     end
 
     if self.isServer then
-        raiseFieldcareDirty(self, spec)
+        M.raiseDirty(self)
     end
 end
 
 -- ==========================================================
---                  LUBRICATION
+--                       LUBRICATION
 -- ==========================================================
 
-function ADS_Consumptables:updateLubricationLevel(dt)
+function M.updateLubricationLevel(self, dt)
     local C = ADS_Config.FIELD_CARE
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not spec.isVehicleNeedLubricate then
@@ -389,7 +919,7 @@ function ADS_Consumptables:updateLubricationLevel(dt)
     end
 end
 
-function ADS_Consumptables:lubricateVehicle()
+function M.lubricateVehicle(self)
     local C = ADS_Config.FIELD_CARE
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -399,17 +929,20 @@ function ADS_Consumptables:lubricateVehicle()
     local prevLubricationLevel = tonumber(spec.lubricationLevel) or 0
     spec.lubricationLevel = math.min(prevLubricationLevel + 0.2, 1.0)
 
-    --- tutorial message
     if ADS_Config.TUTORIAL_MESSAGES ~= nil and ADS_Config.TUTORIAL_MESSAGES.NEEDS_LUBRICATION ~= nil and not ADS_Config.TUTORIAL_MESSAGES.NEEDS_LUBRICATION then
         ADS_Config.TUTORIAL_MESSAGES.NEEDS_LUBRICATION = true
     end
 
     if self.isServer then
-        raiseFieldcareDirty(self, spec)
+        M.raiseDirty(self)
     end
 end
 
-function ADS_Consumptables:startFieldVisualInspectionProcess()
+-- ==========================================================
+--                    FIELD INSPECTION
+-- ==========================================================
+
+function M.startFieldVisualInspectionProcess(self)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or self:getIsADSExcluded() then
         return false
@@ -458,4 +991,38 @@ function ADS_Consumptables:startFieldVisualInspectionProcess()
     end
 
     return true
+end
+
+-- ==========================================================
+--                         REGISTRATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                    VEHICLE FUNCTIONS
+-- ----------------------------------------------------------
+
+function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", M.updateEngineConsumables)
+    SpecializationUtil.registerFunction(
+        vehicleType,
+        "updateTransmissionHydraulicConsumables",
+        M.updateTransmissionHydraulicConsumables
+    )
+    SpecializationUtil.registerFunction(vehicleType, "updateRadiatorClogging", M.updateRadiatorClogging)
+    SpecializationUtil.registerFunction(vehicleType, "cleanRadiatorAndAirIntake", M.cleanRadiatorAndAirIntake)
+    SpecializationUtil.registerFunction(vehicleType, "updateLubricationLevel", M.updateLubricationLevel)
+    SpecializationUtil.registerFunction(vehicleType, "lubricateVehicle", M.lubricateVehicle)
+    SpecializationUtil.registerFunction(
+        vehicleType,
+        "startFieldVisualInspectionProcess",
+        M.startFieldVisualInspectionProcess
+    )
+end
+
+-- ----------------------------------------------------------
+--                  COMPATIBILITY ALIASES
+-- ----------------------------------------------------------
+
+function M.installCompatibilityAliases()
+    AdvancedDamageSystem.updateConsumables = M.restoreEngineConsumables
 end

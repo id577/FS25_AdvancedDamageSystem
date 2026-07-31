@@ -76,21 +76,7 @@ end
 local function adsCancelActiveInspection(reasonText)
     local vehicle = adsActiveInspectionVehicle
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
-        local spec = vehicle.spec_AdvancedDamageSystem
-        local inspection = spec.fieldInspection
-
-        if inspection ~= nil then
-            inspection.isActive = false
-            inspection.elapsedTime = 0
-            inspection.startTime = 0
-            inspection.targetNode = nil
-            inspection.targetVehicle = nil
-            inspection.wasSoundStarted = false
-        end
-
-        if spec.samples ~= nil and spec.samples.inspection ~= nil then
-            g_soundManager:stopSample(spec.samples.inspection)
-        end
+        ADS_Consumptables.cancelFieldVisualInspection(vehicle)
     end
 
     adsActiveInspectionVehicle = nil
@@ -110,17 +96,7 @@ local function adsCompleteActiveInspection()
         return
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local inspection = spec.fieldInspection
-
-    if inspection ~= nil then
-        inspection.isActive = false
-        inspection.elapsedTime = inspection.duration
-        inspection.startTime = 0
-        inspection.targetNode = nil
-        inspection.targetVehicle = nil
-        inspection.wasSoundStarted = false
-    end
+    ADS_Consumptables.completeFieldVisualInspection(vehicle)
 
     adsActiveInspectionVehicle = nil
     adsInspectionProgressPercent = -1
@@ -173,15 +149,19 @@ local function adsUpdateActiveInspection(inputComponent, dt)
         return
     end
 
-    inspection.elapsedTime = math.min(inspection.elapsedTime + dt, inspection.duration)
+    local elapsedTime, duration, isComplete = ADS_Consumptables.advanceFieldVisualInspection(vehicle, dt)
+    if elapsedTime == nil then
+        adsCancelActiveInspection()
+        return
+    end
 
-    local percent = math.floor((inspection.elapsedTime / math.max(inspection.duration, 1)) * 100)
+    local percent = math.floor((elapsedTime / math.max(duration, 1)) * 100)
     if percent ~= adsInspectionProgressPercent then
         adsInspectionProgressPercent = percent
         ADS_Hud.showNotification(string.format(g_i18n:getText("ads_field_inspection_progress"), percent), 250)
     end
 
-    if inspection.elapsedTime >= inspection.duration then
+    if isComplete then
         adsCompleteActiveInspection()
     end
 end

@@ -193,11 +193,7 @@ local function applyConfig(event)
         for _, vehicle in pairs(ADS_Main.vehicles) do
             if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
                 ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
-
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if vehicle.isServer and spec.adsDirtyFlag_electrical ~= nil then
-                    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_electrical)
-                end
+                ADS_Electrical.markDirty(vehicle)
             end
         end
     end

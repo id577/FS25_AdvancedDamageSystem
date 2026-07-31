@@ -307,10 +307,10 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     local stageText = ""
     local descriptionText = ""
 
-    if data.isActive == false and data.source == AdvancedDamageSystem.BREAKDOWN_SOURCES.QUICK_FIX then
+    if data.isActive == false and data.source == ADS_Breakdowns.SOURCES.QUICK_FIX then
         stageText = g_i18n:getText("ads_breakdowns_quick_fix_stage")
         descriptionText = g_i18n:getText("ads_breakdowns_temporarily_repaired_description")
-    elseif data.isActive == false and data.source == AdvancedDamageSystem.BREAKDOWN_SOURCES.POOR_PARTS then
+    elseif data.isActive == false and data.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
         stageText = g_i18n:getText("ads_breakdowns_defected_parts_stage")
         descriptionText = g_i18n:getText("ads_breakdowns_defected_parts_detected_description")
     else
@@ -360,7 +360,7 @@ function ADS_WorkshopDialog:onRowClick(button)
     local id = self.visibleBreakdowns[button.parent.indexInSection]
     local breakdown = self.activeBreakdowns[id]
     if breakdown then
-        breakdown.isSelectedForRepair = not breakdown.isSelectedForRepair
+        self.vehicle:setBreakdownSelectedForRepair(id, not breakdown.isSelectedForRepair)
         self:updateScreen()
     end
 end
@@ -378,7 +378,7 @@ function ADS_WorkshopDialog:onClickShowReport()
     local spec = self.vehicle.spec_AdvancedDamageSystem
     for i = #spec.maintenanceLog, 1, -1 do
         local entry = spec.maintenanceLog[i]
-        if AdvancedDamageSystem.getIsLogEntryHasReport(entry) then
+        if ADS_Maintenance.getIsLogEntryHasReport(entry) then
             ADS_ReportDialog.show(self.vehicle, entry)
             return
         end

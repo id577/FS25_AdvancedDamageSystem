@@ -142,9 +142,7 @@ function ADS_ConsoleCommandEvent:run(connection)
         if spec.adsDirtyFlag_wear ~= nil then
             self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_wear)
         end
-        if spec.adsDirtyFlag_breakdowns ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
+        ADS_Breakdowns.raiseDirty(self.vehicle)
         if spec.adsDirtyFlag_serviceProgress ~= nil then
             self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
         end

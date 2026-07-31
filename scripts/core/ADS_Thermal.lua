@@ -1,6 +1,22 @@
-
-
 ADS_Thermal = ADS_Thermal or {}
+
+local M = ADS_Thermal
+
+-- ==========================================================
+--                        CONSTANTS
+-- ==========================================================
+
+M.DEFAULTS = {
+    ENGINE_TEMPERATURE = -99,
+    TRANSMISSION_TEMPERATURE = -99,
+    THERMOSTAT_STATE = 0,
+    THERMOSTAT_HEALTH = 1,
+    OIL_COOLER_FLOW = 0,
+    RADIATOR_HEALTH = 1,
+    FAN_CLUTCH_HEALTH = 1
+}
+
+M.SYNC_EPSILON = 0.05
 
 -- ==========================================================
 --                     HELPERS
@@ -71,20 +87,325 @@ local function getSpeedCooling(vehicle)
     return 0
 end
 
+local function canRaiseDirtyFlag(vehicle, spec)
+    return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_thermal ~= nil
+end
+
+local function syncFloatChanged(firstValue, secondValue, epsilon)
+    local first = sanitizeNumber(firstValue, 0)
+    local second = sanitizeNumber(secondValue, 0)
+    return math.abs(first - second) > (epsilon or 0)
+end
+
+local function createEngineDebugData()
+    return {
+        totalHeat = 0,
+        totalCooling = 0,
+        radiatorCooling = 0,
+        speedCooling = 0,
+        convectionCooling = 0,
+        stiction = 0,
+        waxSpeed = 0,
+        kp = 0
+    }
+end
+
+local function createTransmissionDebugData()
+    return {
+        totalHeat = 0,
+        totalCooling = 0,
+        radiatorCooling = 0,
+        speedCooling = 0,
+        convectionCooling = 0,
+        loadFactor = 0,
+        slipFactor = 0,
+        pullFactor = 0,
+        wheelSlipFactor = 0,
+        accFactor = 0,
+        speedLimit = 0,
+        cvtSlipActive = 0,
+        cvtSlipLocked = 0,
+        extraTransmissionHeat = 0,
+        stiction = 0,
+        waxSpeed = 0,
+        kp = 0
+    }
+end
+
 -- ==========================================================
---                     MAIN
+--                    SCHEMA REGISTRATION
 -- ==========================================================
 
-function ADS_Thermal:updateThermalSystems(dt)
-    local motor = self:getMotor()
+function M.registerSavegameSchema(schemaSavegame, baseKey)
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineTemperature", "Engine Temperature")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#transmissionTemperature", "Transmission Temperature")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#thermostatState", "Engine Thermostat Position")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#oilCoolerFlow", "Transmission Thermostat Position")
+end
+
+-- ==========================================================
+--                    STATE INITIALIZATION
+-- ==========================================================
+
+function M.initializeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.extraEngineHeat = 0
+    spec.extraTransmissionHeat = 0
+    spec.engineTemperature = M.DEFAULTS.ENGINE_TEMPERATURE
+    spec.rawEngineTemperature = M.DEFAULTS.ENGINE_TEMPERATURE
+    spec._netTargetEngineTemp = nil
+    spec.radiatorHealth = M.DEFAULTS.RADIATOR_HEALTH
+    spec.fanClutchHealth = M.DEFAULTS.FAN_CLUTCH_HEALTH
+    spec.thermostatState = M.DEFAULTS.THERMOSTAT_STATE
+    spec.thermostatHealth = M.DEFAULTS.THERMOSTAT_HEALTH
+    spec.thermostatStuckedPosition = nil
+    spec.engTermPID = {
+        integral = 0,
+        lastError = 0
+    }
+    spec.transmissionTemperature = M.DEFAULTS.TRANSMISSION_TEMPERATURE
+    spec.rawTransmissionTemperature = M.DEFAULTS.TRANSMISSION_TEMPERATURE
+    spec._netTargetTransmissionTemp = nil
+    spec.oilCoolerFlow = M.DEFAULTS.OIL_COOLER_FLOW
+    spec.transmissionThermostatHealth = M.DEFAULTS.THERMOSTAT_HEALTH
+    spec.transmissionThermostatStuckedPosition = nil
+    spec.transTermPID = {
+        integral = 0,
+        lastError = 0
+    }
+    spec.debugData = spec.debugData or {}
+    spec.debugData.engineTemp = createEngineDebugData()
+    spec.debugData.transmissionTemp = createTransmissionDebugData()
+end
+
+function M.normalizeState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.engineTemperature = sanitizeNumber(spec.engineTemperature, M.DEFAULTS.ENGINE_TEMPERATURE, -99, 160)
+    spec.rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, spec.engineTemperature, -99, 160)
+    spec.transmissionTemperature = sanitizeNumber(
+        spec.transmissionTemperature,
+        spec.engineTemperature,
+        -99,
+        180
+    )
+    spec.rawTransmissionTemperature = sanitizeNumber(
+        spec.rawTransmissionTemperature,
+        spec.transmissionTemperature,
+        -99,
+        180
+    )
+    spec.thermostatState = sanitizeNumber(spec.thermostatState, M.DEFAULTS.THERMOSTAT_STATE, 0, 1)
+    spec.thermostatHealth = sanitizeNumber(spec.thermostatHealth, M.DEFAULTS.THERMOSTAT_HEALTH, 0, 1)
+    spec.oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, M.DEFAULTS.OIL_COOLER_FLOW, 0, 1)
+    spec.transmissionThermostatHealth = sanitizeNumber(
+        spec.transmissionThermostatHealth,
+        M.DEFAULTS.THERMOSTAT_HEALTH,
+        0,
+        1
+    )
+    spec.engTermPID = spec.engTermPID or { integral = 0, lastError = 0 }
+    spec.transTermPID = spec.transTermPID or { integral = 0, lastError = 0 }
+    spec.engTermPID.mechPos = spec.thermostatState
+    spec.transTermPID.mechPos = spec.oilCoolerFlow
+    spec.debugData = spec.debugData or {}
+    spec.debugData.engineTemp = spec.debugData.engineTemp or createEngineDebugData()
+    spec.debugData.transmissionTemp = spec.debugData.transmissionTemp or createTransmissionDebugData()
+end
+
+function M.finalizeLoadedState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    M.normalizeState(vehicle)
+    spec.rawEngineTemperature = spec.engineTemperature
+    spec.rawTransmissionTemperature = spec.transmissionTemperature
+end
+
+-- ----------------------------------------------------------
+--                     STATE MUTATION
+-- ----------------------------------------------------------
+
+function M.setExtraEngineHeat(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.extraEngineHeat = value
+end
+
+function M.setExtraTransmissionHeat(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.extraTransmissionHeat = value
+end
+
+function M.setThermostatHealth(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.thermostatHealth = value
+end
+
+function M.setRadiatorHealth(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.radiatorHealth = value
+end
+
+function M.setFanClutchHealth(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.fanClutchHealth = value
+end
+
+function M.setThermostatStuckPosition(vehicle, value)
+    vehicle.spec_AdvancedDamageSystem.thermostatStuckedPosition = value
+end
+
+-- ==========================================================
+--                      SAVE AND LOAD
+-- ==========================================================
+
+function M.saveState(vehicle, xmlFile, key)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    xmlFile:setValue(key .. "#engineTemperature", sanitizeNumber(spec.engineTemperature, 20, -80, 160))
+    xmlFile:setValue(
+        key .. "#transmissionTemperature",
+        sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
+    )
+    xmlFile:setValue(key .. "#thermostatState", sanitizeNumber(spec.thermostatState, 0, 0, 1))
+    xmlFile:setValue(key .. "#oilCoolerFlow", sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
+end
+
+function M.loadState(vehicle, xmlFile, key)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.engineTemperature = sanitizeNumber(
+        xmlFile:getValue(key .. "#engineTemperature", spec.engineTemperature),
+        20,
+        -80,
+        160
+    )
+    spec.transmissionTemperature = sanitizeNumber(
+        xmlFile:getValue(key .. "#transmissionTemperature", spec.transmissionTemperature),
+        spec.engineTemperature,
+        -80,
+        180
+    )
+    spec.thermostatState = sanitizeNumber(
+        xmlFile:getValue(key .. "#thermostatState", spec.thermostatState),
+        spec.thermostatState or 0,
+        0,
+        1
+    )
+    spec.oilCoolerFlow = sanitizeNumber(
+        xmlFile:getValue(key .. "#oilCoolerFlow", spec.oilCoolerFlow),
+        spec.oilCoolerFlow or 0,
+        0,
+        1
+    )
+    M.normalizeState(vehicle)
+end
+
+-- ==========================================================
+--                   NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                       INITIAL STREAM
+-- ----------------------------------------------------------
+
+function M.writeStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    streamWriteFloat32(streamId, sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.thermostatState, 0, 0, 1))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
+end
+
+function M.readStream(vehicle, streamId, initializeSmoothedTemperatures)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local engineTemperature = sanitizeNumber(streamReadFloat32(streamId), 20, -80, 160)
+    local transmissionTemperature = sanitizeNumber(streamReadFloat32(streamId), engineTemperature, -80, 180)
+    spec.rawEngineTemperature = engineTemperature
+    spec.rawTransmissionTemperature = transmissionTemperature
+    spec._netTargetEngineTemp = engineTemperature
+    spec._netTargetTransmissionTemp = transmissionTemperature
+    if initializeSmoothedTemperatures then
+        spec.engineTemperature = engineTemperature
+        spec.transmissionTemperature = transmissionTemperature
+    end
+    spec.thermostatState = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
+    spec.oilCoolerFlow = sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
+    if spec.engTermPID ~= nil then
+        spec.engTermPID.mechPos = spec.thermostatState
+    end
+    if spec.transTermPID ~= nil then
+        spec.transTermPID.mechPos = spec.oilCoolerFlow
+    end
+end
+
+-- ----------------------------------------------------------
+--                       UPDATE STREAM
+-- ----------------------------------------------------------
+
+function M.writeUpdateStream(vehicle, streamId, dirtyMask)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_thermal) ~= 0) then
+        M.writeStream(vehicle, streamId)
+    end
+end
+
+function M.readUpdateStream(vehicle, streamId)
+    if streamReadBool(streamId) then
+        M.readStream(vehicle, streamId, false)
+    end
+end
+
+-- ==========================================================
+--                       DIRTY TRACKING
+-- ==========================================================
+
+function M.initializeSyncState(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec._lastSyncThermal_rawEngineTemperature = spec.rawEngineTemperature
+    spec._lastSyncThermal_rawTransmissionTemperature = spec.rawTransmissionTemperature
+    spec._lastSyncThermal_thermostatState = spec.thermostatState
+    spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
+end
+
+function M.markDirty(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if not canRaiseDirtyFlag(vehicle, spec) then
+        return false
+    end
+
+    if syncFloatChanged(
+            spec._lastSyncThermal_rawEngineTemperature,
+            spec.rawEngineTemperature,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncThermal_rawTransmissionTemperature,
+            spec.rawTransmissionTemperature,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncThermal_thermostatState,
+            spec.thermostatState,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncThermal_transmissionThermostatState,
+            spec.oilCoolerFlow,
+            M.SYNC_EPSILON
+        ) then
+        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_thermal)
+        M.initializeSyncState(vehicle)
+        return true
+    end
+
+    return false
+end
+
+-- ==========================================================
+--                    THERMAL PROCESSING
+-- ==========================================================
+
+function M.updateThermalSystems(vehicle, dt)
+    local motor = vehicle:getMotor()
     if not motor then return end
 
-    local spec = self.spec_AdvancedDamageSystem
-    local vehicleHaveCVT = hasCVTTransmission(self)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local vehicleHaveCVT = hasCVTTransmission(vehicle)
 
-    local isMotorStarted = self:getIsMotorStarted()
-    local motorLoad = sanitizeNumber(spec.dynamicMotorLoad or self:getMotorLoadPercentage(), 0, 0, 1.5)
-    local motorRpm = sanitizeNumber(self:getMotorRpmPercentage(), 0, 0, 1.5)
+    local isMotorStarted = vehicle:getIsMotorStarted()
+    local motorLoad = sanitizeNumber(spec.dynamicMotorLoad or vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
+    local motorRpm = sanitizeNumber(vehicle:getMotorRpmPercentage(), 0, 0, 1.5)
     local dirt = sanitizeNumber(spec.radiatorClogging, 0, 0, 1)
     local eviromentTemp = 20
     if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil and g_currentMission.environment.weather.forecast ~= nil then
@@ -105,19 +426,19 @@ function ADS_Thermal:updateThermalSystems(dt)
     if spec.rawTransmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawTransmissionTemperature = eviromentTemp end
 
     if not spec.isElectricVehicle then
-        self:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
+        vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
     end
 
-    if vehicleHaveCVT and hasCVTAddon(self) then
-        spec.rawTransmissionTemperature = sanitizeNumber(self.spec_motorized.motorTemperature.value, spec.rawEngineTemperature, -80, 180)
+    if vehicleHaveCVT and hasCVTAddon(vehicle) then
+        spec.rawTransmissionTemperature = sanitizeNumber(vehicle.spec_motorized.motorTemperature.value, spec.rawEngineTemperature, -80, 180)
     else
-        self:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
+        vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
     end
 end
 
-function ADS_Thermal:getSmoothedTemperature(dt)
+function M.getSmoothedTemperature(vehicle, dt)
     local C = ADS_Config.THERMAL
-    local spec = self.spec_AdvancedDamageSystem
+    local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
         return
     end
@@ -208,15 +529,15 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
     return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
 end
 
-function ADS_Thermal:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
+function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
     local C = ADS_Config.THERMAL
     local heat, cooling = 0, 0
     local radiatorCooling, convectionCooling = 0, 0
     local speedCooling = 0
     local lubricationHeatFactor, lubricationExtraHeat = 0, 0
 
-    heat, lubricationHeatFactor, lubricationExtraHeat = getEngineHeat(self, spec, motorLoad, isMotorStarted)
-    cooling, radiatorCooling, convectionCooling, speedCooling = getEngineCooling(self, spec, eviromentTemp, dirt, isMotorStarted)
+    heat, lubricationHeatFactor, lubricationExtraHeat = getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
+    cooling, radiatorCooling, convectionCooling, speedCooling = getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
     spec.rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature + (heat - cooling) * (safeDt / 1000) * C.TEMPERATURE_CHANGE_SPEED, eviromentTemp, -80, 160)
@@ -226,7 +547,7 @@ function ADS_Thermal:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoa
 
     local rawEngineTemp = sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, eviromentTemp, -80, 160)
     if isMotorStarted and rawEngineTemp > C.ENGINE_THERMOSTAT_MIN_TEMP then
-        spec.thermostatState = ADS_Thermal.getNewTermostatState(dt, rawEngineTemp, C.PID_TARGET_TEMP, spec.engTermPID, spec.thermostatHealth, spec.year, spec.thermostatStuckedPosition, dbg)
+        spec.thermostatState = M.getNewTermostatState(dt, rawEngineTemp, C.PID_TARGET_TEMP, spec.engTermPID, spec.thermostatHealth, spec.year, spec.thermostatStuckedPosition, dbg)
     else
         spec.thermostatState = 0.0
         spec.engTermPID.integral = 0
@@ -279,7 +600,6 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         accFactor = math.clamp(5 * motorRpm * math.clamp(rotAcceleration / rotAccelerationLimit, 0.0, 1.0), 1.0, 2.0)
     end
 
-    -- slip effect from breakdown
     if isCVT and spec.activeEffects.CVT_SLIP_EFFECT ~= nil and spec.activeEffects.CVT_SLIP_EFFECT.value > 0 then
         cvtSlipActive = true
         local maxForwardSpeed = sanitizeNumber(motor:getMaximumForwardSpeed(), 1, 0.001, 1000)
@@ -294,7 +614,6 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         end
     end
 
-    -- wheel slip
     if spec.wheelSlipIntensity ~= nil and spec.wheelSlipIntensity > 0.05 then
         local wheelSlipIntensity = sanitizeNumber(spec.wheelSlipIntensity, 0, 0, 10)
         local avgTireGroundFrictionCoeff = sanitizeNumber(spec.avgTireGroundFrictionCoeff, 0, 0, 10)
@@ -328,7 +647,7 @@ local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMoto
     return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
 end
 
-function ADS_Thermal.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, debugData)
+function M.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, debugData)
     local C = ADS_Config.THERMAL
     local openTemp = sanitizeNumber(C.TRANS_OIL_COOLER_OPEN_TEMP, 65, -80, 180)
     local fullOpenTemp = math.max(sanitizeNumber(C.TRANS_OIL_COOLER_FULL_OPEN_TEMP, 80, -80, 180), openTemp + 0.001)
@@ -356,7 +675,7 @@ function ADS_Thermal.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPo
     return flow
 end
 
-function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, isCVT)
+function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, isCVT)
     local C = ADS_Config.THERMAL
     local heat, cooling = 0, 0
     local radiatorCooling, convectionCooling = 0, 0
@@ -370,15 +689,15 @@ function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, mo
 
     local dbg = spec.debugData.transmissionTemp
 
-    heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked = getTransmissionHeat(self, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
-    cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(self, spec, eviromentTemp, dirt, isMotorStarted)
+    heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
+    cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
     spec.rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature + (heat - cooling) * (safeDt / 1000) * C.TEMPERATURE_CHANGE_SPEED, eviromentTemp, -80, 180)
     spec.rawTransmissionTemperature = math.max(spec.rawTransmissionTemperature, eviromentTemp)
 
     local rawTransmissionTemp = sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, eviromentTemp, -80, 180)
-    spec.oilCoolerFlow = ADS_Thermal.getNewOilCoolerFlow(
+    spec.oilCoolerFlow = M.getNewOilCoolerFlow(
         dt,
         rawTransmissionTemp,
         spec.oilCoolerFlow,
@@ -408,10 +727,10 @@ function ADS_Thermal:updateTransmissionThermalModel(dt, spec, isMotorStarted, mo
 end
 
 -- ==========================================================
---                     TERMOSTAT
+--                       THERMOSTAT
 -- ==========================================================
 
-function ADS_Thermal.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostatHealth, year, stuckedPosition, debugData)
+function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostatHealth, year, stuckedPosition, debugData)
     if stuckedPosition ~= nil then
         return sanitizeNumber(stuckedPosition, 0, 0, 1)
     end
@@ -496,4 +815,51 @@ function ADS_Thermal.getNewTermostatState(dt, currentTemp, targetTemp, pidData, 
     end
 
     return math.clamp(math.floor(newPos / stiction) * stiction, 0.0, maxOpening)
+end
+
+-- ==========================================================
+--                    OVERWRITTEN FUNCTIONS
+-- ==========================================================
+
+function M.updateMotorTemperature(vehicle, superFunc, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or vehicle:getIsADSExcluded() or hasCVTAddon(vehicle) then
+        return superFunc(vehicle, dt)
+    end
+
+    local motorizedSpec = vehicle.spec_motorized
+    if motorizedSpec ~= nil then
+        motorizedSpec.motorTemperature.value = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
+    end
+end
+
+-- ==========================================================
+--                         REGISTRATION
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                    VEHICLE FUNCTIONS
+-- ----------------------------------------------------------
+
+function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "updateThermalSystems", M.updateThermalSystems)
+    SpecializationUtil.registerFunction(vehicleType, "updateEngineThermalModel", M.updateEngineThermalModel)
+    SpecializationUtil.registerFunction(vehicleType, "updateTransmissionThermalModel", M.updateTransmissionThermalModel)
+    SpecializationUtil.registerFunction(vehicleType, "getSmoothedTemperature", M.getSmoothedTemperature)
+end
+
+-- ----------------------------------------------------------
+--                  OVERWRITTEN FUNCTIONS
+-- ----------------------------------------------------------
+
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateMotorTemperature", M.updateMotorTemperature)
+end
+
+-- ----------------------------------------------------------
+--                  COMPATIBILITY ALIASES
+-- ----------------------------------------------------------
+
+function M.installCompatibilityAliases()
+    AdvancedDamageSystem.updateMotorTemperature = M.updateMotorTemperature
 end

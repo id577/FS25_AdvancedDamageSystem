@@ -225,6 +225,9 @@ end
 
 function ADS_Utils.deserializeBreakdowns(breakdownString)
     local breakdowns = {}
+    local randomSource = ADS_Breakdowns ~= nil and ADS_Breakdowns.SOURCES ~= nil
+        and ADS_Breakdowns.SOURCES.RANDOM
+        or 1
     if breakdownString == nil or breakdownString == "" then
         return breakdowns
     end
@@ -240,7 +243,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
                 isSelectedForRepair = (tonumber(isSelected) == 1),
                 isActive = (tonumber(isActive) == 1),
                 resumeTimer = math.max(tonumber(resumeTimer) or 0, 0),
-                source = tonumber(source) or AdvancedDamageSystem.BREAKDOWN_SOURCES.RANDOM
+                source = tonumber(source) or randomSource
             }
         else
             id, stage, timer, isVisible, isSelected, isActive, resumeTimer = string.match(part, "([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+)")
@@ -252,7 +255,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
                     isSelectedForRepair = (tonumber(isSelected) == 1),
                     isActive = (tonumber(isActive) == 1),
                     resumeTimer = math.max(tonumber(resumeTimer) or 0, 0),
-                    source = AdvancedDamageSystem.BREAKDOWN_SOURCES.RANDOM
+                    source = randomSource
                 }
             else
                 id, stage, timer, isVisible, isSelected = string.match(part, "([^,]+),([^,]+),([^,]+),([^,]+),([^,]+)")
@@ -264,7 +267,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
                         isSelectedForRepair = (tonumber(isSelected) == 1),
                         isActive = true,
                         resumeTimer = 0,
-                        source = AdvancedDamageSystem.BREAKDOWN_SOURCES.RANDOM
+                        source = randomSource
                     }
                 else
                     id, stage, timer = string.match(part, "([^,]+),([^,]+),([^,]+)")
@@ -276,7 +279,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
                             isSelectedForRepair = true,
                             isActive = true,
                             resumeTimer = 0,
-                            source = AdvancedDamageSystem.BREAKDOWN_SOURCES.RANDOM
+                            source = randomSource
                         }
                     end
                 end

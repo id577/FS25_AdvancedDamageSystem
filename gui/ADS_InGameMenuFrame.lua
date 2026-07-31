@@ -1311,7 +1311,7 @@ function ADS_InGameMenuFrame:onShowLastReport()
 
     for i = #spec.maintenanceLog, 1, -1 do
         local entry = spec.maintenanceLog[i]
-        if AdvancedDamageSystem.getIsLogEntryHasReport(entry) then
+        if ADS_Maintenance.getIsLogEntryHasReport(entry) then
             ADS_ReportDialog.show(vehicle, entry)
             return
         end

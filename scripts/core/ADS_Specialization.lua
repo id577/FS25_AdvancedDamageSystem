@@ -52,12 +52,6 @@ AdvancedDamageSystem = {
         [8] = "ads_spec_system_fuel"
     },
 
-    BREAKDOWN_SOURCES = {
-        RANDOM = 1,
-        POOR_PARTS = 2,
-        QUICK_FIX = 3
-    },
-
     WORKSHOP = {
     DEALER  = "ads_spec_workshop_dealer",
     MOBILE  = "ads_spec_workshop_mobile",
@@ -172,6 +166,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Breakdowns.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Consumptables.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
 
 AdvancedDamageSystem.FACTOR_STATS_ALIASES = {
     expiredServiceFactor = "sf",
@@ -574,7 +569,6 @@ local function raiseAllADSDirtyFlags(vehicle, spec)
         spec.adsDirtyFlag_electrical,
         spec.adsDirtyFlag_fieldcare,
         spec.adsDirtyFlag_wear,
-        spec.adsDirtyFlag_breakdowns,
         spec.adsDirtyFlag_serviceProgress
     }
 
@@ -583,6 +577,7 @@ local function raiseAllADSDirtyFlags(vehicle, spec)
             vehicle:raiseDirtyFlags(dirtyFlag)
         end
     end
+    ADS_Breakdowns.raiseDirty(vehicle)
 end
 
 function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
@@ -603,7 +598,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     spec.isExcludedByPlayer = requestedValue
 
     if self:getIsADSExcluded() then
-        spec.pendingSideNotifications = {}
+        ADS_Breakdowns.clearNotifications(self)
     end
 
     self:recalculateAndApplyEffects()
@@ -623,20 +618,6 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     return true
 end
 
-local function getIsVehicleNeedLubticate(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then
-        return false
-    end
-
-    local workProcessSystem = spec.systems ~= nil and spec.systems.workprocess or nil
-    if type(workProcessSystem) ~= "table" then
-        return false
-    end
-
-    return workProcessSystem.enabled ~= false
-end
-
 local function getIsTruck(vehicle)
     if vehicle == nil or g_storeManager == nil or vehicle.configFileName == nil then
         return false
@@ -645,16 +626,6 @@ local function getIsTruck(vehicle)
     local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
     local categoryName = storeItem ~= nil and tostring(storeItem.categoryName or "") or ""
     return string.upper(categoryName) == "TRUCKS"
-end
-
-local function getIsVehicleNeedBlowOut(vehicle)
-    local vtype = vehicle.type ~= nil and vehicle.type.name or ""
-
-    if getIsTruck(vehicle) or vtype == "car" or vtype == "carFillable" or vtype == "motorbike" then
-        return false
-    end
-
-    return true
 end
 
 local function computeSystemSyncHash(vehicle)
@@ -717,66 +688,10 @@ local function getSyncMotorLoad(vehicle)
     return tonumber(vehicle:getMotorLoadPercentage()) or 0
 end
 
-local function serializeBreakdownsForDirtyCheck(breakdownsTable)
-    local parts = {}
-
-    for id, breakdown in pairs(breakdownsTable or {}) do
-        local stage = math.max(math.floor(tonumber(breakdown.stage) or 1), 1)
-        local visible = breakdown.isVisible and 1 or 0
-        local selected = breakdown.isSelectedForRepair and 1 or 0
-        local active = breakdown.isActive ~= false and 1 or 0
-        local source = math.max(math.floor(tonumber(breakdown.source) or 0), 0)
-
-        table.insert(parts, string.format("%s,%d,%d,%d,%d,%d", id, stage, visible, selected, active, source))
-    end
-
-    table.sort(parts)
-
-    return table.concat(parts, ";")
-end
-
 local function syncFloatChanged(a, b, epsilon)
     local valueA = AdvancedDamageSystem.sanitizeNumber(a, 0)
     local valueB = AdvancedDamageSystem.sanitizeNumber(b, 0)
     return math.abs(valueA - valueB) > (epsilon or 0)
-end
-
-local function markStateDirty(vehicle, spec)
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_state) then
-        return false
-    end
-
-    if spec._lastSyncState_currentState ~= spec.currentState or
-       spec._lastSyncState_plannedState ~= spec.plannedState or
-       syncFloatChanged(spec._lastSyncState_maintenanceTimer, spec.maintenanceTimer, 1.0) then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_state)
-            spec._lastSyncState_currentState = spec.currentState
-            spec._lastSyncState_plannedState = spec.plannedState
-            spec._lastSyncState_maintenanceTimer = spec.maintenanceTimer
-            return true
-    end
-
-    return false
-end
-
-local function markServiceContextDirty(vehicle, spec)
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_serviceContext) then
-        return false
-    end
-
-    if spec._lastSyncServiceContext_optionOne ~= spec.serviceOptionOne or
-       spec._lastSyncServiceContext_optionTwo ~= spec.serviceOptionTwo or
-       spec._lastSyncServiceContext_optionThree ~= spec.serviceOptionThree or
-       spec._lastSyncServiceContext_workshopType ~= spec.workshopType then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-            spec._lastSyncServiceContext_optionOne = spec.serviceOptionOne
-            spec._lastSyncServiceContext_optionTwo = spec.serviceOptionTwo
-            spec._lastSyncServiceContext_optionThree = spec.serviceOptionThree
-            spec._lastSyncServiceContext_workshopType = spec.workshopType
-            return true
-    end
-
-    return false
 end
 
 local function markTelemetryDirty(vehicle, spec)
@@ -806,77 +721,6 @@ local function markTelemetryDirty(vehicle, spec)
     return false
 end
 
-local function markThermalDirty(vehicle, spec)
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_thermal) then
-        return false
-    end
-
-    if syncFloatChanged(spec._lastSyncThermal_rawEngineTemperature, spec.rawEngineTemperature, 0.05) or
-       syncFloatChanged(spec._lastSyncThermal_rawTransmissionTemperature, spec.rawTransmissionTemperature, 0.05) or
-       syncFloatChanged(spec._lastSyncThermal_thermostatState, spec.thermostatState, 0.05) or
-       syncFloatChanged(spec._lastSyncThermal_transmissionThermostatState, spec.oilCoolerFlow, 0.05) then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_thermal)
-            spec._lastSyncThermal_rawEngineTemperature = spec.rawEngineTemperature
-            spec._lastSyncThermal_rawTransmissionTemperature = spec.rawTransmissionTemperature
-            spec._lastSyncThermal_thermostatState = spec.thermostatState
-            spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
-            return true
-    end
-
-    return false
-end
-
-local function markElectricalDirty(vehicle, spec)
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_electrical) then
-        return false
-    end
-
-    if syncFloatChanged(spec._lastSyncElectrical_batterySoc, spec.batterySoc, 0.01) or
-       syncFloatChanged(spec._lastSyncElectrical_batteryChargeAh, spec.batteryChargeAh, 0.01) or
-       syncFloatChanged(spec._lastSyncElectrical_batteryTerminalVoltage, spec.batteryTerminalVoltageV, 0.01) or
-       syncFloatChanged(spec._lastSyncElectrical_systemVoltage, spec.systemVoltageV, 0.01) then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_electrical)
-            spec._lastSyncElectrical_batterySoc = spec.batterySoc
-            spec._lastSyncElectrical_batteryChargeAh = spec.batteryChargeAh
-            spec._lastSyncElectrical_batteryTerminalVoltage = spec.batteryTerminalVoltageV
-            spec._lastSyncElectrical_systemVoltage = spec.systemVoltageV
-            return true
-    end
-
-    return false
-end
-
-local function markFieldcareDirty(vehicle, spec)
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_fieldcare) then
-        return false
-    end
-
-    local motorOil = spec.motorOil or {}
-    if syncFloatChanged(spec._lastSyncFieldcare_radiatorClogging, spec.radiatorClogging, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_airIntakeClogging, spec.airIntakeClogging, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_lubricationLevel, spec.lubricationLevel, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_motorOilLevel, motorOil.level, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_motorOilQuality, motorOil.quality, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_motorOilContamination, motorOil.contamination, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_oilFilterClogging, spec.oilFilterClogging, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_airFilterClogging, spec.airFilterClogging, 0.005) or
-       syncFloatChanged(spec._lastSyncFieldcare_engineAirSupplyLevel, spec.engineAirSupplyLevel, 0.005) then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
-            spec._lastSyncFieldcare_radiatorClogging = spec.radiatorClogging
-            spec._lastSyncFieldcare_airIntakeClogging = spec.airIntakeClogging
-            spec._lastSyncFieldcare_lubricationLevel = spec.lubricationLevel
-            spec._lastSyncFieldcare_motorOilLevel = motorOil.level
-            spec._lastSyncFieldcare_motorOilQuality = motorOil.quality
-            spec._lastSyncFieldcare_motorOilContamination = motorOil.contamination
-            spec._lastSyncFieldcare_oilFilterClogging = spec.oilFilterClogging
-            spec._lastSyncFieldcare_airFilterClogging = spec.airFilterClogging
-            spec._lastSyncFieldcare_engineAirSupplyLevel = spec.engineAirSupplyLevel
-            return true
-    end
-
-    return false
-end
-
 local function markWearDirty(vehicle, spec)
     if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_wear) then
         return false
@@ -897,119 +741,16 @@ local function markWearDirty(vehicle, spec)
     return false
 end
 
-local function markBreakdownsDirty(vehicle, spec)
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_breakdowns) then
-        return false
-    end
-
-    local serializedBreakdowns = serializeBreakdownsForDirtyCheck(spec.activeBreakdowns)
-    if spec._lastSyncBreakdowns_serialized ~= serializedBreakdowns then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-            spec._lastSyncBreakdowns_serialized = serializedBreakdowns
-            return true
-    end
-
-    return false
-end
-
-local function markServiceProgressDirty(vehicle, spec)
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_serviceProgress) then
-        return false
-    end
-
-    if syncFloatChanged(spec._lastSyncServiceProgress_elapsed, spec.pendingProgressElapsedTime,500.0) or
-       spec._lastSyncServiceProgress_step ~= spec.pendingProgressStepIndex or
-       syncFloatChanged(spec._lastSyncServiceProgress_total, spec.pendingProgressTotalTime, 500.0) then
-            vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-            spec._lastSyncServiceProgress_elapsed = spec.pendingProgressElapsedTime
-            spec._lastSyncServiceProgress_step = spec.pendingProgressStepIndex
-            spec._lastSyncServiceProgress_total = spec.pendingProgressTotalTime
-            return true
-    end
-
-    return false
-end
-
-function AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
-        return false
-    end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local raised = false
-
-    if markStateDirty(vehicle, spec) then
-        raised = true
-    end
-    if markServiceContextDirty(vehicle, spec) then
-        raised = true
-    end
-    if markWearDirty(vehicle, spec) then
-        raised = true
-    end
-    if markBreakdownsDirty(vehicle, spec) then
-        raised = true
-    end
-    if markServiceProgressDirty(vehicle, spec) then
-        raised = true
-    end
-
-    return raised
-end
-
-function AdvancedDamageSystem.forceFinishService(vehicle)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
-        return false
-    end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec.currentState == AdvancedDamageSystem.STATUS.READY then
-        return false
-    end
-
-    local remainingMs = math.max(spec.maintenanceTimer or 0, 0)
-    local missionInfo = g_currentMission and g_currentMission.missionInfo or nil
-    local timeScale = (missionInfo and missionInfo.timeScale) or 1
-    if timeScale <= 0 then
-        timeScale = 1
-    end
-
-    local forceDt = math.max(math.ceil(remainingMs / timeScale) + 1, 1)
-
-    local previousWorkshopOpen = nil
-    if ADS_Main ~= nil then
-        previousWorkshopOpen = ADS_Main.isWorkshopOpen
-        ADS_Main.isWorkshopOpen = true
-    end
-
-    local ok, err = pcall(function()
-        vehicle:processService(forceDt)
-    end)
-
-    if ADS_Main ~= nil and previousWorkshopOpen ~= nil then
-        ADS_Main.isWorkshopOpen = previousWorkshopOpen
-    end
-
-    if not ok then
-        log_dbg(string.format("Failed to force-finish service for '%s': %s", vehicle:getFullName(), tostring(err)))
-        return false
-    end
-
-    if spec.currentState ~= AdvancedDamageSystem.STATUS.READY then
-        spec.pendingProgressElapsedTime = spec.pendingProgressTotalTime or 0
-        spec.maintenanceTimer = 0
-        vehicle:completeService()
-    end
-
-    return true
-end
-
 -- ==========================================================
 --                          REGISTRATION
 -- ==========================================================
 
 function AdvancedDamageSystem.initSpecialization()
     log_dbg("initSpecialization called.")
+    ADS_Breakdowns.installCompatibilityAliases()
+    ADS_Thermal.installCompatibilityAliases()
+    ADS_Consumptables.installCompatibilityAliases()
+    ADS_Maintenance.installCompatibilityAliases()
     local schema = Vehicle.xmlSchema
     local schemaSavegame = Vehicle.xmlSchemaSavegame
 
@@ -1029,87 +770,14 @@ function AdvancedDamageSystem.initSpecialization()
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#service", "Service Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#condition", "Condition Level")
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#breakdowns", "Active Breakdowns")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#state", "Current State")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#plannedState", "Planned State")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#maintenanceTimer", "Maintenance Timer")
+    ADS_Breakdowns.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#realOperatingTime", "Real Operating Time")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#engineTemperature", "Engine Temperature")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#transmissionTemperature", "Transmission Temperature")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#batterySoc", "Battery State Of Charge")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#batteryChargeAh", "Battery Absolute Charge")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#batteryTempC", "Battery Temperature")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#radiatorClogging", "Radiator clogging level")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#airIntakeClogging", "Air intake clogging level")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#lubricationLevel", "Lubrication level")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#motorOilLevel", "Motor oil level")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#motorOilQuality", "Motor oil quality")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#motorOilContamination", "Motor oil contamination")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#oilFilterClogging", "Oil filter clogging level")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#airFilterClogging", "Air filter clogging level")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
-    schemaSavegame:register(XMLValueType.INT,    baseKey .. "#lastLubricationProcessedDay", "Last lubrication processed day")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#thermostatState", "Engine Thermostat Position")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#oilCoolerFlow", "Transmission Thermostat Position")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#lastInspPwr", "Last Inspected Power")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#lastInspBrk", "Last Inspected Brake")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#lastInspYld", "Last Inspected Yield Reduction")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#serviceOptionOne", "Current Service Option One")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#serviceOptionTwo", "Current Service Option Two")
-    schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#serviceOptionThree", "Current Service Option Three")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#workshopType", "Workshop Type")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingSelectedBreakdowns", "Pending Selected Breakdowns")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#pendingServicePrice", "Pending Service Price")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingInspectionQueue", "Pending Inspection Queue")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairQueue", "Pending Repair Queue")
-    schemaSavegame:register(XMLValueType.INT,    baseKey .. "#pendingProgressStepIndex", "Pending Progress Step Index")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#pendingProgressTotalTime", "Pending Progress Total Time")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#pendingProgressElapsedTime", "Pending Progress Elapsed Time")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#pendingMaintenanceServiceStart", "Pending Maintenance Service Start")
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#pendingMaintenanceServiceTarget", "Pending Maintenance Service Target")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingPreventiveSystemStressStart", "Pending preventive per-system stress start values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingPreventiveSystemStressTarget", "Pending preventive per-system stress target values")
+    ADS_Electrical.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Consumptables.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#systemsState", "Systems state snapshot")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#factorStats", "Per-system accumulated factor stats")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingOverhaulSystemStart", "Pending overhaul per-system start values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingOverhaulSystemTarget", "Pending overhaul per-system target values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingOverhaulSystemStressStart", "Pending overhaul per-system stress start values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingOverhaulSystemStressTarget", "Pending overhaul per-system stress target values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairSystemStressStart", "Pending repair per-system stress start values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairSystemStressTarget", "Pending repair per-system stress target values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairSystemStressStartRatio", "Pending repair per-system stress start ratios")
-
-    local logKey = baseKey .. ".maintenanceLog.entry(?)"
-    schemaSavegame:register(XMLValueType.INT,    logKey .. "#id", "Entry ID")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#type", "Maintenance Type")
-    schemaSavegame:register(XMLValueType.FLOAT,  logKey .. "#price", "Price")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#date", "Date")
-    
-    schemaSavegame:register(XMLValueType.FLOAT,  logKey .. "#hours", "Operating Hours (OLD)")
-    schemaSavegame:register(XMLValueType.BOOL,   logKey .. "#aftermarket", "Is Aftermarket Parts (OLD)")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#breakdowns", "Selected Breakdowns List (OLD)")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#info", "Additional Info (OLD)")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#location", "Workshop Location")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#optionOne", "Option One")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#optionTwo", "Option Two")
-    schemaSavegame:register(XMLValueType.BOOL,   logKey .. "#optionThree", "Option Three")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#isVisible", "is Visible in Log")
-    schemaSavegame:register(XMLValueType.BOOL,   logKey .. "#isCompleted", "Is Completed")
-    schemaSavegame:register(XMLValueType.BOOL,   logKey .. "#isLegacyEntry", "Legacy Migrated Entry Flag")
-    local condKey = logKey .. ".conditionData"
-    schemaSavegame:register(XMLValueType.INT,    condKey .. "#year", "Vehicle Year")
-    schemaSavegame:register(XMLValueType.FLOAT,  condKey .. "#operatingHours", "Operating Hours")
-    schemaSavegame:register(XMLValueType.FLOAT,  condKey .. "#age", "Vehicle Age")
-    schemaSavegame:register(XMLValueType.FLOAT,  condKey .. "#condition", "Condition Level")
-    schemaSavegame:register(XMLValueType.FLOAT,  condKey .. "#service", "Service Level")
-    schemaSavegame:register(XMLValueType.STRING, condKey .. "#activeBreakdowns", "Active Breakdowns")
-    schemaSavegame:register(XMLValueType.STRING, condKey .. "#selectedBreakdowns", "Selected Breakdowns")
-    schemaSavegame:register(XMLValueType.STRING, condKey .. "#activeEffects", "Active Effects")
-    schemaSavegame:register(XMLValueType.STRING, condKey .. "#activeIndicators", "Active Indicators")
-    schemaSavegame:register(XMLValueType.FLOAT,  condKey .. "#reliability", "Reliability")
-    schemaSavegame:register(XMLValueType.FLOAT,  condKey .. "#maintainability", "Maintainability")
-    schemaSavegame:register(XMLValueType.STRING, condKey .. "#systems", "Per-system snapshot")
-    schemaSavegame:register(XMLValueType.FLOAT,  condKey .. "#batterySoc", "Battery State Of Charge")
+    ADS_Thermal.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Maintenance.registerSavegameSchema(schemaSavegame, baseKey)
     
     schema:setXMLSpecializationType()
 end
@@ -1130,21 +798,11 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
 end
 
 function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanMotorRun", ADS_Breakdowns.getCanMotorRun)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "startMotor", ADS_Breakdowns.startMotor)
+    ADS_Breakdowns.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateDamageAmount", AdvancedDamageSystem.updateDamageAmount)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setLightsTypesMask", ADS_Breakdowns.setLightsTypesMask)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", ADS_Breakdowns.getSpeedLimitOverwrite)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateVehiclePhysics", ADS_Breakdowns.updateVehiclePhysics)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsDischargeNodeActive", ADS_Breakdowns.getIsDischargeNodeActiveOverwrite)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateConsumers", ADS_Breakdowns.updateConsumersOverwrite)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "addCutterArea", ADS_Breakdowns.addCutterAreaOverwrite)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getDischargeNodeEmptyFactor", ADS_Breakdowns.getDischargeNodeEmptyFactorOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", AdvancedDamageSystem.getSellPrice)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateMotorTemperature", AdvancedDamageSystem.updateMotorTemperature)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setOperatingTime", AdvancedDamageSystem.setOperatingTime)
-
-    
+    ADS_Thermal.registerOverwrittenFunctions(vehicleType)
 end
 
 function AdvancedDamageSystem.registerFunctions(vehicleType)
@@ -1154,28 +812,8 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "setADSPlayerExcluded", AdvancedDamageSystem.setADSPlayerExcluded)
     SpecializationUtil.registerFunction(vehicleType, "getIsADSExcluded", AdvancedDamageSystem.getIsADSExcluded)
     
-    SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyEffects", AdvancedDamageSystem.recalculateAndApplyEffects)
-    SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", AdvancedDamageSystem.recalculateAndApplyIndicators)
+    ADS_Breakdowns.registerFunctions(vehicleType)
     
-    SpecializationUtil.registerFunction(vehicleType, "tryTriggerBreakdown", AdvancedDamageSystem.tryTriggerBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "getRandomBreakdownBySystem", AdvancedDamageSystem.getRandomBreakdownBySystem)
-    SpecializationUtil.registerFunction(vehicleType, "getRandomBreakdown", AdvancedDamageSystem.getRandomBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "addBreakdown", AdvancedDamageSystem.addBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "suspendBreakdown", AdvancedDamageSystem.suspendBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", AdvancedDamageSystem.removeBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "hasBreakdown", AdvancedDamageSystem.hasBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "hasSystemBreakdowns", AdvancedDamageSystem.hasSystemBreakdowns)
-    SpecializationUtil.registerFunction(vehicleType, "processBreakdowns", AdvancedDamageSystem.processBreakdowns)
-    SpecializationUtil.registerFunction(vehicleType, "changeBreakdownStage", AdvancedDamageSystem.changeBreakdownStage)
-    SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", AdvancedDamageSystem.getActiveBreakdowns)
-    SpecializationUtil.registerFunction(vehicleType, "hasEffect", AdvancedDamageSystem.hasEffect)
-    SpecializationUtil.registerFunction(vehicleType, "processGeneralWearBreakdown", AdvancedDamageSystem.processGeneralWearBreakdown)
-    
-    SpecializationUtil.registerFunction(vehicleType, "initService", AdvancedDamageSystem.initService)
-    SpecializationUtil.registerFunction(vehicleType, "processService", AdvancedDamageSystem.processService)
-    SpecializationUtil.registerFunction(vehicleType, "completeService", AdvancedDamageSystem.completeService)
-    SpecializationUtil.registerFunction(vehicleType, "cancelService", AdvancedDamageSystem.cancelService)
-
     SpecializationUtil.registerFunction(vehicleType, "getServiceLevel", AdvancedDamageSystem.getServiceLevel)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", AdvancedDamageSystem.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getSystemConditionLevel", AdvancedDamageSystem.getSystemConditionLevel)
@@ -1195,49 +833,19 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "updateWorkProcessSystem", AdvancedDamageSystem.updateWorkProcessSystem)
     SpecializationUtil.registerFunction(vehicleType, "applyInstantDamageToSystem", AdvancedDamageSystem.applyInstantDamageToSystem)
     
-    SpecializationUtil.registerFunction(vehicleType, "isUnderService", AdvancedDamageSystem.isUnderService)
     SpecializationUtil.registerFunction(vehicleType, "isUnderRoof", AdvancedDamageSystem.isUnderRoof)
     SpecializationUtil.registerFunction(vehicleType, "isUnderRoofRaycastCallback", AdvancedDamageSystem.isUnderRoofRaycastCallback)
-    SpecializationUtil.registerFunction(vehicleType, "getCurrentStatus", AdvancedDamageSystem.getCurrentStatus)
     
-    SpecializationUtil.registerFunction(vehicleType, "updateThermalSystems", ADS_Thermal.updateThermalSystems)
-    SpecializationUtil.registerFunction(vehicleType, "updateEngineThermalModel", ADS_Thermal.updateEngineThermalModel)
-    SpecializationUtil.registerFunction(vehicleType, "updateTransmissionThermalModel", ADS_Thermal.updateTransmissionThermalModel)
-    SpecializationUtil.registerFunction(vehicleType, "getSmoothedTemperature", ADS_Thermal.getSmoothedTemperature)
+    ADS_Thermal.registerFunctions(vehicleType)
      
-    SpecializationUtil.registerFunction(vehicleType, "updateBatteryChargingModel", ADS_Electrical.updateBatteryChargingModel)
-    SpecializationUtil.registerFunction(vehicleType, "syncDeadBatteryEffect", ADS_Electrical.syncDeadBatteryEffect)
-    SpecializationUtil.registerFunction(vehicleType, "syncVoltageSagEffect", ADS_Electrical.syncVoltageSagEffect)
-    SpecializationUtil.registerFunction(vehicleType, "establishExternalPowerConnection", ADS_Electrical.establishExternalPowerConnection)
-    SpecializationUtil.registerFunction(vehicleType, "clearExternalPowerConnection", ADS_Electrical.clearExternalPowerConnection)
+    ADS_Electrical.registerFunctions(vehicleType)
     
-    SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", ADS_Consumptables.updateEngineConsumables)
-    SpecializationUtil.registerFunction(vehicleType, "updateTransmissionHydraulicConsumables", ADS_Consumptables.updateTransmissionHydraulicConsumables)
-    SpecializationUtil.registerFunction(vehicleType, "updateRadiatorClogging", ADS_Consumptables.updateRadiatorClogging)
-    SpecializationUtil.registerFunction(vehicleType, "cleanRadiatorAndAirIntake", ADS_Consumptables.cleanRadiatorAndAirIntake)
-    SpecializationUtil.registerFunction(vehicleType, "updateLubricationLevel", ADS_Consumptables.updateLubricationLevel)
-    SpecializationUtil.registerFunction(vehicleType, "lubricateVehicle", ADS_Consumptables.lubricateVehicle)
-    SpecializationUtil.registerFunction(vehicleType, "startFieldVisualInspectionProcess", ADS_Consumptables.startFieldVisualInspectionProcess)
+    ADS_Consumptables.registerFunctions(vehicleType)
 
     SpecializationUtil.registerFunction(vehicleType, "resetAiWorkerCruiseControlState", AdvancedDamageSystem.resetAiWorkerCruiseControlState)
     SpecializationUtil.registerFunction(vehicleType, "getAiWorkerImplementSpeedLimit", AdvancedDamageSystem.getAiWorkerImplementSpeedLimit)
     SpecializationUtil.registerFunction(vehicleType, "updateAiWorkerCruiseControl", AdvancedDamageSystem.updateAiWorkerCruiseControl)
-    SpecializationUtil.registerFunction(vehicleType, "isWarrantyRepairCovered", AdvancedDamageSystem.isWarrantyRepairCovered)
-
-    SpecializationUtil.registerFunction(vehicleType, "getServicePrice", AdvancedDamageSystem.getServicePrice)
-    SpecializationUtil.registerFunction(vehicleType, "getServiceDuration", AdvancedDamageSystem.getServiceDuration)
-    SpecializationUtil.registerFunction(vehicleType, "getServiceFinishTime", AdvancedDamageSystem.getServiceFinishTime)
-    SpecializationUtil.registerFunction(vehicleType, "getBreakdownRepairPrice", AdvancedDamageSystem.getBreakdownRepairPrice)
-    
-    SpecializationUtil.registerFunction(vehicleType, "addEntryToMaintenanceLog", AdvancedDamageSystem.addEntryToMaintenanceLog)
-    SpecializationUtil.registerFunction(vehicleType, "getLastInspectedCondition", AdvancedDamageSystem.getLastInspectedCondition)
-    SpecializationUtil.registerFunction(vehicleType, "getLastInspectedService", AdvancedDamageSystem.getLastInspectedService)
-    SpecializationUtil.registerFunction(vehicleType, "getLastInspectionDate", AdvancedDamageSystem.getLastInspectionDate)
-    SpecializationUtil.registerFunction(vehicleType, "getLastMaintenanceDate", AdvancedDamageSystem.getLastMaintenanceDate)
-    SpecializationUtil.registerFunction(vehicleType, "getMaintenanceInterval", AdvancedDamageSystem.getMaintenanceInterval)
-    SpecializationUtil.registerFunction(vehicleType, "getHoursSinceLastMaintenance", AdvancedDamageSystem.getHoursSinceLastMaintenance)
-    SpecializationUtil.registerFunction(vehicleType, "getLastServiceOptions", AdvancedDamageSystem.getLastServiceOptions)
-    SpecializationUtil.registerFunction(vehicleType, "getOverhaulPerformedCount", AdvancedDamageSystem.getOverhaulPerformedCount)
+    ADS_Maintenance.registerFunctions(vehicleType)
     
 end
 
@@ -1252,16 +860,8 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     streamWriteBool(streamId, spec.isExcludedByPlayer == true)
     if self:getIsADSExcluded() then return end
 
-    -- [Group 1] State
-    streamWriteString(streamId, spec.currentState or "")
-    streamWriteString(streamId, spec.plannedState or "")
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.maintenanceTimer, 0, 0))
-
-    -- [Group 2] Service context
-    streamWriteString(streamId, spec.serviceOptionOne or "")
-    streamWriteString(streamId, spec.serviceOptionTwo or "")
-    streamWriteBool(streamId, spec.serviceOptionThree or false)
-    streamWriteString(streamId, spec.workshopType or "")
+    ADS_Maintenance.writeStateStream(self, streamId)
+    ADS_Maintenance.writeContextStream(self, streamId)
 
     -- [Group 3] Telemetry
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(self), 0, 0))
@@ -1270,50 +870,21 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(self:getMotorLoadPercentage(), 0, 0, 1.5))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 1.5))
 
-    -- [Group 4] Thermal
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.thermostatState, 0, 0, 1))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
+    ADS_Thermal.writeStream(self, streamId)
 
-    -- [Group 5] Electrical
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.batterySoc, 1.0, 0, 1))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.batteryChargeAh, 0, 0, 10000))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.batteryTerminalVoltageV, 12.7, 0, 30))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.systemVoltageV, 12.7, 0, 30))
+    ADS_Electrical.writeStream(self, streamId)
 
-    -- [Group 6] Consumpables
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.radiatorClogging, 0, 0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.airIntakeClogging, 0, 0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.lubricationLevel, 1.0, 0.0, 1.0))
-    local motorOil = spec.motorOil or {}
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
+    ADS_Consumptables.writeStream(self, streamId)
 
     -- [Group 7] Wear
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.serviceLevel, 1.0, 0.001))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.conditionLevel, 1.0, 0.001, 1.0))
     streamWriteString(streamId, ADS_Utils.serializeSystemsState(spec.systems))
 
-    -- [Group 8] Breakdowns
-    streamWriteString(streamId, ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}))
+    ADS_Breakdowns.writeStream(self, streamId)
 
-    -- [Group 9] Service progress
-    streamWriteInt32(streamId, spec.pendingProgressStepIndex or 0)
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0))
-
-    -- [Group 10] Maintenance log (variable-length: count + entries)
-    local logCount = spec.maintenanceLog and #spec.maintenanceLog or 0
-    streamWriteUInt16(streamId, logCount)
-    for i = 1, logCount do
-        local entry = spec.maintenanceLog[i]
-        streamWriteString(streamId, ADS_Utils.serializeMaintenanceLogEntry(entry))
-    end
+    ADS_Maintenance.writeProgressStream(self, streamId)
+    ADS_Maintenance.writeLogStream(self, streamId)
 
     -- [Group 11] Driver controls
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0))
@@ -1327,19 +898,8 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     if self:getIsADSExcluded() then return end
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
 
-    -- [Group 1] State
-    spec.currentState = streamReadString(streamId)
-    spec.plannedState = streamReadString(streamId)
-    spec.maintenanceTimer = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-
-    -- [Group 2] Service context
-    spec.serviceOptionOne = streamReadString(streamId)
-    spec.serviceOptionTwo = streamReadString(streamId)
-    spec.serviceOptionThree = streamReadBool(streamId)
-    spec.workshopType = streamReadString(streamId)
-    if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
-    if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
-    if spec.workshopType == "" then spec.workshopType = nil end
+    ADS_Maintenance.readStateStream(self, streamId)
+    ADS_Maintenance.readContextStream(self, streamId)
 
     -- [Group 3] Telemetry
     self:setOperatingTime(AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentOperatingTime, 0), true)
@@ -1357,43 +917,11 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
         self.spec_motorized.lastFuelUsage = syncFuelRaw
     end
 
-    -- [Group 4] Thermal
-    local syncRawEngTemp = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 20, -80, 160)
-    local syncRawTransTemp = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), syncRawEngTemp, -80, 180)
-    spec.rawEngineTemperature = syncRawEngTemp
-    spec.rawTransmissionTemperature = syncRawTransTemp
-    spec._netTargetEngineTemp = syncRawEngTemp
-    spec._netTargetTransmissionTemp = syncRawTransTemp
-    spec.engineTemperature = syncRawEngTemp
-    spec.transmissionTemperature = syncRawTransTemp
-    spec.thermostatState = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
-    if spec.engTermPID ~= nil then
-        spec.engTermPID.mechPos = spec.thermostatState
-    end
-    spec.oilCoolerFlow = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
-    if spec.transTermPID ~= nil then
-        spec.transTermPID.mechPos = spec.oilCoolerFlow
-    end
+    ADS_Thermal.readStream(self, streamId, true)
 
-    -- [Group 5] Electrical
-    spec.batterySoc = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0, 1)
-    spec.batteryChargeAh = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 10000)
-    spec.batteryTerminalVoltageV = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 12.7, 0, 30)
-    spec.rawBatteryTerminalVoltageV = spec.batteryTerminalVoltageV
-    spec.systemVoltageV = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), spec.batteryTerminalVoltageV, 0, 30)
-    spec.rawSystemVoltageV = spec.systemVoltageV
+    ADS_Electrical.readStream(self, streamId)
 
-    -- [Group 6] Consumpables
-    spec.radiatorClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-    spec.airIntakeClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-    spec.lubricationLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-    spec.motorOil = spec.motorOil or {}
-    spec.motorOil.level = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-    spec.motorOil.quality = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-    spec.motorOil.contamination = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-    spec.oilFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-    spec.airFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-    spec.engineAirSupplyLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    ADS_Consumptables.readStream(self, streamId)
 
     -- [Group 7] Wear
     spec.serviceLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.001)
@@ -1407,23 +935,10 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
         end
     end
 
-    -- [Group 8] Breakdowns
-    spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(streamReadString(streamId))
+    ADS_Breakdowns.readStream(self, streamId)
 
-    -- [Group 9] Service progress
-    spec.pendingProgressStepIndex = streamReadInt32(streamId)
-    spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-    spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-
-    -- [Group 10] Maintenance log (variable-length)
-    local logCount = streamReadUInt16(streamId)
-    spec.maintenanceLog = {}
-    for i = 1, logCount do
-        local entry = ADS_Utils.deserializeMaintenanceLogEntry(streamReadString(streamId))
-        if entry ~= nil then
-            table.insert(spec.maintenanceLog, entry)
-        end
-    end
+    ADS_Maintenance.readProgressStream(self, streamId)
+    ADS_Maintenance.readLogStream(self, streamId)
 
     -- [Group 11] Driver controls
     spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
@@ -1437,20 +952,8 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
     if spec == nil or self:getIsADSExcluded() then return end
 
     if not connection:getIsServer() then
-        -- [1] State
-        if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_state) ~= 0) then
-            streamWriteString(streamId, spec.currentState or "")
-            streamWriteString(streamId, spec.plannedState or "")
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.maintenanceTimer, 0, 0))
-        end
-
-        -- [2] Service context
-        if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_serviceContext) ~= 0) then
-            streamWriteString(streamId, spec.serviceOptionOne or "")
-            streamWriteString(streamId, spec.serviceOptionTwo or "")
-            streamWriteBool(streamId, spec.serviceOptionThree or false)
-            streamWriteString(streamId, spec.workshopType or "")
-        end
+        ADS_Maintenance.writeStateUpdateStream(self, streamId, dirtyMask)
+        ADS_Maintenance.writeContextUpdateStream(self, streamId, dirtyMask)
 
         -- [3] Telemetry
         if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_telemetry) ~= 0) then
@@ -1461,35 +964,11 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
             streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 1.5))
         end
 
-        -- [4] Thermal
-        if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_thermal) ~= 0) then
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.thermostatState, 0, 0, 1))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1))
-        end
+        ADS_Thermal.writeUpdateStream(self, streamId, dirtyMask)
 
-        -- [5] Electrical
-        if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_electrical) ~= 0) then
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.batterySoc, 1.0, 0, 1))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.batteryChargeAh, 0, 0, 10000))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.batteryTerminalVoltageV, 12.7, 0, 30))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.systemVoltageV, 12.7, 0, 30))
-        end
+        ADS_Electrical.writeUpdateStream(self, streamId, dirtyMask)
 
-        -- [6] Consumpables
-        if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_fieldcare) ~= 0) then
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.radiatorClogging, 0, 0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.airIntakeClogging, 0, 0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.lubricationLevel, 1.0, 0.0, 1.0))
-            local motorOil = spec.motorOil or {}
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
-        end
+        ADS_Consumptables.writeUpdateStream(self, streamId, dirtyMask)
 
         -- [7] Wear
         if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_wear) ~= 0) then
@@ -1498,17 +977,9 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
             streamWriteString(streamId, ADS_Utils.serializeSystemsState(spec.systems))
         end
 
-        -- [8] Breakdowns
-        if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_breakdowns) ~= 0) then
-            streamWriteString(streamId, ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}))
-        end
+        ADS_Breakdowns.writeUpdateStream(self, streamId, dirtyMask)
 
-        -- [9] Service progress
-        if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_serviceProgress) ~= 0) then
-            streamWriteInt32(streamId, spec.pendingProgressStepIndex or 0)
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0))
-            streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0))
-        end
+        ADS_Maintenance.writeProgressUpdateStream(self, streamId, dirtyMask)
     end
 end
 
@@ -1518,23 +989,8 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
 
     if connection:getIsServer() then
-        -- [1] State
-        if streamReadBool(streamId) then
-            spec.currentState = streamReadString(streamId)
-            spec.plannedState = streamReadString(streamId)
-            spec.maintenanceTimer = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-        end
-
-        -- [2] Service context
-        if streamReadBool(streamId) then
-            spec.serviceOptionOne = streamReadString(streamId)
-            spec.serviceOptionTwo = streamReadString(streamId)
-            spec.serviceOptionThree = streamReadBool(streamId)
-            spec.workshopType = streamReadString(streamId)
-            if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
-            if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
-            if spec.workshopType == "" then spec.workshopType = nil end
-        end
+        ADS_Maintenance.readStateUpdateStream(self, streamId)
+        ADS_Maintenance.readContextUpdateStream(self, streamId)
 
         -- [3] Telemetry
         if streamReadBool(streamId) then
@@ -1549,47 +1005,11 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
             spec.dynamicMotorLoad = spec._netDynamicMotorLoad
         end
 
-        -- [4] Thermal
-        if streamReadBool(streamId) then
-            local syncRawEngTemp = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 20, -80, 160)
-            local syncRawTransTemp = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), syncRawEngTemp, -80, 180)
-            spec.rawEngineTemperature = syncRawEngTemp
-            spec.rawTransmissionTemperature = syncRawTransTemp
-            spec._netTargetEngineTemp = syncRawEngTemp
-            spec._netTargetTransmissionTemp = syncRawTransTemp
-            spec.thermostatState = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
-            if spec.engTermPID ~= nil then
-                spec.engTermPID.mechPos = spec.thermostatState
-            end
-            spec.oilCoolerFlow = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1)
-            if spec.transTermPID ~= nil then
-                spec.transTermPID.mechPos = spec.oilCoolerFlow
-            end
-        end
+        ADS_Thermal.readUpdateStream(self, streamId)
 
-        -- [5] Electrical
-        if streamReadBool(streamId) then
-            spec.batterySoc = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0, 1)
-            spec.batteryChargeAh = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 10000)
-            spec.batteryTerminalVoltageV = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 12.7, 0, 30)
-            spec.rawBatteryTerminalVoltageV = spec.batteryTerminalVoltageV
-            spec.systemVoltageV = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), spec.batteryTerminalVoltageV, 0, 30)
-            spec.rawSystemVoltageV = spec.systemVoltageV
-        end
+        ADS_Electrical.readUpdateStream(self, streamId)
 
-        -- [6] Consumpables
-        if streamReadBool(streamId) then
-            spec.radiatorClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-            spec.airIntakeClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-            spec.lubricationLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-            spec.motorOil = spec.motorOil or {}
-            spec.motorOil.level = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-            spec.motorOil.quality = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-            spec.motorOil.contamination = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-            spec.oilFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-            spec.airFilterClogging = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
-            spec.engineAirSupplyLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-        end
+        ADS_Consumptables.readUpdateStream(self, streamId)
 
         -- [7] Wear
         if streamReadBool(streamId) then
@@ -1605,19 +1025,9 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
             end
         end
 
-        -- [8] Breakdowns
-        if streamReadBool(streamId) then
-            spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(streamReadString(streamId))
-            self:recalculateAndApplyEffects()
-            self:recalculateAndApplyIndicators()
-        end
+        ADS_Breakdowns.readUpdateStream(self, streamId)
 
-        -- [9] Service progress
-        if streamReadBool(streamId) then
-            spec.pendingProgressStepIndex = streamReadInt32(streamId)
-            spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-            spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-        end
+        ADS_Maintenance.readProgressUpdateStream(self, streamId)
     end
 end
 -- ============================================================
@@ -1663,113 +1073,17 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         if xmlFile.handle ~= nil then
             setXMLFloat(xmlFile.handle, key .. "#realOperatingTime", tonumber(realOperatingTime or currentOperatingTime) or 0)
         end
-        local breakdownString = ADS_Utils.serializeBreakdowns(spec.activeBreakdowns)
-        xmlFile:setValue(key .. "#breakdowns", breakdownString)
-        xmlFile:setValue(key .. "#state", spec.currentState or AdvancedDamageSystem.STATUS.READY)
-        xmlFile:setValue(key .. "#plannedState", spec.plannedState or AdvancedDamageSystem.STATUS.READY)
-        xmlFile:setValue(key .. "#maintenanceTimer", AdvancedDamageSystem.sanitizeNumber(spec.maintenanceTimer, 0, 0))
-        xmlFile:setValue(key .. "#engineTemperature", AdvancedDamageSystem.sanitizeNumber(spec.engineTemperature, 20, -80, 160))
-        xmlFile:setValue(key .. "#transmissionTemperature", AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180))
-        xmlFile:setValue(key .. "#batterySoc", AdvancedDamageSystem.sanitizeNumber(spec.batterySoc, 1.0, 0, 1))
-        local batteryChargeAh = tonumber(spec.batteryChargeAh)
-        if AdvancedDamageSystem.isFiniteNumber(batteryChargeAh) then
-            xmlFile:setValue(key .. "#batteryChargeAh", AdvancedDamageSystem.sanitizeNumber(batteryChargeAh, 0, 0, 10000))
-        end
-        xmlFile:setValue(key .. "#batteryTempC", AdvancedDamageSystem.sanitizeNumber(spec.batteryTempC, 20, -80, 85))
-        xmlFile:setValue(key .. "#radiatorClogging", math.max(spec.radiatorClogging or 0, 0))
-        xmlFile:setValue(key .. "#airIntakeClogging", math.max(spec.airIntakeClogging or 0, 0))
-        xmlFile:setValue(key .. "#lubricationLevel", math.clamp(spec.lubricationLevel or 1.0, 0.0, 1.0))
-        local motorOil = spec.motorOil or {}
-        xmlFile:setValue(key .. "#motorOilLevel", AdvancedDamageSystem.sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#motorOilQuality", AdvancedDamageSystem.sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#motorOilContamination", AdvancedDamageSystem.sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#oilFilterClogging", AdvancedDamageSystem.sanitizeNumber(spec.oilFilterClogging, 0.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#airFilterClogging", AdvancedDamageSystem.sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#engineAirSupplyLevel", AdvancedDamageSystem.sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#lastLubricationProcessedDay", spec.lastLubricationProcessedDay or 0)
-        xmlFile:setValue(key .. "#thermostatState", AdvancedDamageSystem.sanitizeNumber(spec.thermostatState, 0.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#oilCoolerFlow", AdvancedDamageSystem.sanitizeNumber(spec.oilCoolerFlow, 0.0, 0.0, 1.0))
-        xmlFile:setValue(key .. "#lastInspPwr", spec.lastInspectedPower or 1)
-        xmlFile:setValue(key .. "#lastInspBrk", spec.lastInspectedBrake or 1)
-        xmlFile:setValue(key .. "#lastInspYld", spec.lastInspectedYieldReduction or 1)
-        xmlFile:setValue(key .. "#serviceOptionOne", spec.serviceOptionOne or "")
-        xmlFile:setValue(key .. "#serviceOptionTwo", spec.serviceOptionTwo or "")
-        xmlFile:setValue(key .. "#serviceOptionThree", spec.serviceOptionThree or false)
-        xmlFile:setValue(key .. "#workshopType", spec.workshopType or "")
-        xmlFile:setValue(key .. "#pendingSelectedBreakdowns", table.concat(spec.pendingSelectedBreakdowns or {}, ","))
-        xmlFile:setValue(key .. "#pendingServicePrice", ADS_Utils.encodeOptionalFloat(spec.pendingServicePrice))
-        xmlFile:setValue(key .. "#pendingInspectionQueue", table.concat(spec.pendingInspectionQueue or {}, ","))
-        xmlFile:setValue(key .. "#pendingRepairQueue", table.concat(spec.pendingRepairQueue or {}, ","))
-        xmlFile:setValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex or 0)
-        xmlFile:setValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime or 0)
-        xmlFile:setValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime or 0)
-        xmlFile:setValue(key .. "#pendingMaintenanceServiceStart", ADS_Utils.encodeOptionalFloat(spec.pendingMaintenanceServiceStart))
-        xmlFile:setValue(key .. "#pendingMaintenanceServiceTarget", ADS_Utils.encodeOptionalFloat(spec.pendingMaintenanceServiceTarget))
-        xmlFile:setValue(key .. "#pendingPreventiveSystemStressStart", ADS_Utils.serializeNumericMap(spec.pendingPreventiveSystemStressStart))
-        xmlFile:setValue(key .. "#pendingPreventiveSystemStressTarget", ADS_Utils.serializeNumericMap(spec.pendingPreventiveSystemStressTarget))
+        ADS_Breakdowns.saveState(self, xmlFile, key)
+        ADS_Thermal.saveState(self, xmlFile, key)
+        ADS_Electrical.saveState(self, xmlFile, key)
+        ADS_Consumptables.saveState(self, xmlFile, key)
         xmlFile:setValue(key .. "#systemsState", ADS_Utils.serializeSystemsState(spec.systems))
         xmlFile:setValue(key .. "#factorStats", ADS_Utils.serializeNumericMap(flattenFactorStats(spec.factorStats)))
-        xmlFile:setValue(key .. "#pendingOverhaulSystemStart", ADS_Utils.serializeNumericMap(spec.pendingOverhaulSystemStart))
-        xmlFile:setValue(key .. "#pendingOverhaulSystemTarget", ADS_Utils.serializeNumericMap(spec.pendingOverhaulSystemTarget))
-        xmlFile:setValue(key .. "#pendingOverhaulSystemStressStart", ADS_Utils.serializeNumericMap(spec.pendingOverhaulSystemStressStart))
-        xmlFile:setValue(key .. "#pendingOverhaulSystemStressTarget", ADS_Utils.serializeNumericMap(spec.pendingOverhaulSystemStressTarget))
-        xmlFile:setValue(key .. "#pendingRepairSystemStressStart", ADS_Utils.serializeNumericMap(spec.pendingRepairSystemStressStart))
-        xmlFile:setValue(key .. "#pendingRepairSystemStressTarget", ADS_Utils.serializeNumericMap(spec.pendingRepairSystemStressTarget))
-        xmlFile:setValue(key .. "#pendingRepairSystemStressStartRatio", ADS_Utils.serializeNumericMap(spec.pendingRepairSystemStressStartRatio))
+        ADS_Maintenance.saveState(self, xmlFile, key)
 
-        if spec.maintenanceLog and #spec.maintenanceLog > 0 then
-            for i, entry in ipairs(spec.maintenanceLog) do
-                local entryKey = string.format("%s.maintenanceLog.entry(%d)", key, i - 1)
-                
-                xmlFile:setValue(entryKey .. "#id", entry.id or 0)
-                xmlFile:setValue(entryKey .. "#type", entry.type or "")
-                xmlFile:setValue(entryKey .. "#price", entry.price or 0)
-                xmlFile:setValue(entryKey .. "#date", ADS_Utils.serializeDate(entry.date)) 
-                xmlFile:setValue(entryKey .. "#location", entry.location or "UNKNOWN")
-                xmlFile:setValue(entryKey .. "#optionOne", entry.optionOne or "NONE")
-                xmlFile:setValue(entryKey .. "#optionTwo", entry.optionTwo or "NONE")
-                xmlFile:setValue(entryKey .. "#optionThree", entry.optionThree or false)
-                xmlFile:setValue(entryKey .. "#isVisible", tostring(ADS_Utils.normalizeBoolValue(entry.isVisible, true)))
-                xmlFile:setValue(entryKey .. "#isCompleted", ADS_Utils.normalizeBoolValue(entry.isCompleted, true))
-                xmlFile:setValue(entryKey .. "#isLegacyEntry", ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false))
-
-                if entry.conditionData then
-                    local condKey = entryKey .. ".conditionData"
-                    xmlFile:setValue(condKey .. "#year", entry.conditionData.year or 0)
-                    xmlFile:setValue(condKey .. "#operatingHours", entry.conditionData.operatingHours or 0)
-                    xmlFile:setValue(condKey .. "#age", entry.conditionData.age or 0)
-                    xmlFile:setValue(condKey .. "#condition", entry.conditionData.condition or 1)
-                    xmlFile:setValue(condKey .. "#service", entry.conditionData.service or 1)
-                    xmlFile:setValue(condKey .. "#reliability", entry.conditionData.reliability or 1)
-                    xmlFile:setValue(condKey .. "#maintainability", entry.conditionData.maintainability or 1)
-                    xmlFile:setValue(condKey .. "#systems", ADS_Utils.serializeSystemsState(ADS_Utils.createSystemsSnapshot(entry.conditionData.systems)))
-                    xmlFile:setValue(condKey .. "#batterySoc", entry.conditionData.batterySoc or 1)
-
-                    if entry.conditionData.activeBreakdowns then
-                        xmlFile:setValue(condKey .. "#activeBreakdowns", ADS_Utils.serializeBreakdowns(entry.conditionData.activeBreakdowns))
-                    end
-                    
-                    if entry.conditionData.selectedBreakdowns and #entry.conditionData.selectedBreakdowns > 0 then
-                        xmlFile:setValue(condKey .. "#selectedBreakdowns", table.concat(entry.conditionData.selectedBreakdowns, ","))
-                    end
-                    
-                    if entry.conditionData.activeEffects then
-                        xmlFile:setValue(condKey .. "#activeEffects", ADS_Utils.serializeEffectSnapshot(entry.conditionData.activeEffects))
-                    end
-                    
-                    if entry.conditionData.activeIndicators then
-                        local indKeys = {}
-                        for indId, _ in pairs(entry.conditionData.activeIndicators) do 
-                            table.insert(indKeys, tostring(indId)) 
-                        end
-                        xmlFile:setValue(condKey .. "#activeIndicators", table.concat(indKeys, ","))
-                    end
-                end
-            end
-        end
+        ADS_Maintenance.saveLog(self, xmlFile, key)
         
         log_dbg("Saved service:", spec.serviceLevel, "condition:", spec.conditionLevel)
-        log_dbg("Saved breakdowns string:", breakdownString)
     end
 end
 
@@ -1780,8 +1094,6 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.isExcludedByPlayer = false
     self.spec_AdvancedDamageSystem.isElectricVehicle = false
     self.spec_AdvancedDamageSystem.isTruck = getIsTruck(self)
-    self.spec_AdvancedDamageSystem.isVehicleNeedLubricate = false
-    self.spec_AdvancedDamageSystem.isVehicleNeedBlowOut = false
 
     self.spec_AdvancedDamageSystem.baseServiceLevel = 1.0
     self.spec_AdvancedDamageSystem.baseConditionLevel = 1.0
@@ -1817,55 +1129,18 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.factorStats = createEmptyFactorStats(self.spec_AdvancedDamageSystem.systems)
     ensureFactorStats(self.spec_AdvancedDamageSystem, self)
 
-    --- engine consumptables
-    self.spec_AdvancedDamageSystem.engineLubricationLevel = 1.0
-    self.spec_AdvancedDamageSystem.engineAirSupplyLevel = 1.0
-    self.spec_AdvancedDamageSystem.motorOil = {
-        level = 1.0,
-        quality = 1.0,
-        contamination = 0.0
-    }
-    self.spec_AdvancedDamageSystem.oilFilterClogging = 0.0
-    self.spec_AdvancedDamageSystem.airFilterClogging = 0.0
-    self.spec_AdvancedDamageSystem.airIntakeClogging = 0.0
-
-    self.spec_AdvancedDamageSystem.radiatorClogging = 0.0
-    self.spec_AdvancedDamageSystem.lubricationLevel = 1.0
-    self.spec_AdvancedDamageSystem.lastLubricationDay = nil
-    self.spec_AdvancedDamageSystem.lastLubricationProcessedDay = g_currentMission ~= nil
-        and g_currentMission.environment ~= nil
-        and g_currentMission.environment.currentDay
-        or 6
-
     self.spec_AdvancedDamageSystem.extraConditionWear = 0
     self.spec_AdvancedDamageSystem.extraServiceWear = 0
-    self.spec_AdvancedDamageSystem.extraBreakdownProbability = 0
-    self.spec_AdvancedDamageSystem.extraEngineHeat = 0
-    self.spec_AdvancedDamageSystem.extraTransmissionHeat = 0
-    self.spec_AdvancedDamageSystem.extraCurrentPeak = 0
-    
     self.spec_AdvancedDamageSystem.reliability = 1.0
     self.spec_AdvancedDamageSystem.maintainability = 1.0
     self.spec_AdvancedDamageSystem.year = 2000
 
-    self.spec_AdvancedDamageSystem.activeBreakdowns = {}
-    self.spec_AdvancedDamageSystem.activeEffects = {}
-    self.spec_AdvancedDamageSystem.activeIndicators = {}
-    self.spec_AdvancedDamageSystem.activeFunctions = {}
-    self.spec_AdvancedDamageSystem.originalFunctions = {}
-    self.spec_AdvancedDamageSystem.dynamicBreakdowns = {}
+    ADS_Breakdowns.initializeState(self)
 
-    self.spec_AdvancedDamageSystem.maintenanceLog = {}
-    self.spec_AdvancedDamageSystem.lastInspectedPower = 1
-    self.spec_AdvancedDamageSystem.lastInspectedBrake = 1
-    self.spec_AdvancedDamageSystem.lastInspectedYieldReduction = 1
-    
     self.spec_AdvancedDamageSystem.fuelUsage    = 0
     self.spec_AdvancedDamageSystem._fuelUsageRaw  = 0
     self.spec_AdvancedDamageSystem.lastBlinkingWarningMessage = ""
     self.spec_AdvancedDamageSystem.blinkingWarningTimer = 0
-    self.spec_AdvancedDamageSystem.pendingSideNotifications = {}
-
     self.spec_AdvancedDamageSystem.startButtonActionEvents = {}
     self.spec_AdvancedDamageSystem.startButtonDown = false
     self.spec_AdvancedDamageSystem.startButtonHeld = false
@@ -1875,47 +1150,9 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.throttleAdjustmentPressed = false
     self.spec_AdvancedDamageSystem.throttleAdjustmentModeActive = false
 
-    self.spec_AdvancedDamageSystem.batterySoc = 1.0
-    self.spec_AdvancedDamageSystem.batteryChargeAh = nil
-    self.spec_AdvancedDamageSystem.batteryHealth = 1.0
-    self.spec_AdvancedDamageSystem.batteryCapacityAh = ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY
-    self.spec_AdvancedDamageSystem.batteryTempC = 0
-    self.spec_AdvancedDamageSystem.batteryOpenCircuitVoltageV = 12.7
-    self.spec_AdvancedDamageSystem.rawBatteryTerminalVoltageV = 12.7
-    self.spec_AdvancedDamageSystem.batteryTerminalVoltageV = 12.7
-    self.spec_AdvancedDamageSystem.rawSystemVoltageV = 12.7
-    self.spec_AdvancedDamageSystem.systemVoltageV = 12.7
-    self.spec_AdvancedDamageSystem.alternatorHealth = 1.0
-    self.spec_AdvancedDamageSystem.iAltAvail = 0
-    self.spec_AdvancedDamageSystem.iLoads = 0
-    self.spec_AdvancedDamageSystem.externalPowerConnection = nil
-
-    self.spec_AdvancedDamageSystem.engineTemperature = -99
-    self.spec_AdvancedDamageSystem.rawEngineTemperature = -99
-    self.spec_AdvancedDamageSystem._netTargetEngineTemp = nil
     self.spec_AdvancedDamageSystem._smoothedMotorLoad = 0
     self.spec_AdvancedDamageSystem._netMotorLoad = 0
     self.spec_AdvancedDamageSystem._netDynamicMotorLoad = 0
-    self.spec_AdvancedDamageSystem.radiatorHealth = 1.0
-    self.spec_AdvancedDamageSystem.fanClutchHealth = 1.0
-    self.spec_AdvancedDamageSystem.thermostatState = 0.0
-    self.spec_AdvancedDamageSystem.thermostatHealth = 1.0
-    self.spec_AdvancedDamageSystem.thermostatStuckedPosition = nil
-    self.spec_AdvancedDamageSystem.engTermPID = {
-        integral = 0,
-        lastError = 0
-    }
-
-    self.spec_AdvancedDamageSystem.transmissionTemperature = -99
-    self.spec_AdvancedDamageSystem.rawTransmissionTemperature = -99
-    self.spec_AdvancedDamageSystem._netTargetTransmissionTemp = nil
-    self.spec_AdvancedDamageSystem.oilCoolerFlow = 0.0
-    self.spec_AdvancedDamageSystem.transmissionThermostatHealth = 1.0
-    self.spec_AdvancedDamageSystem.transmissionThermostatStuckedPosition = nil
-    self.spec_AdvancedDamageSystem.transTermPID = {
-        integral = 0,
-        lastError = 0
-    }
     self.spec_AdvancedDamageSystem.aiWorkerPid = {
         integral = 0,
         lastError = 0,
@@ -1931,31 +1168,6 @@ function AdvancedDamageSystem:onLoad(savegame)
             totalWearRate = 0
         },
         condition = 0,
-        airIntake = {
-            fieldFactor = 1.0,
-            dustFactor = 0.0,
-            debrisFactor = 0.0,
-            wetness = 0,
-            wetnessFactor = 1.0,
-            baseWetnessFactor = 1.0,
-            isOnField = false,
-            hasDust = false,
-            hasDebris = false,
-            totalMultiplier = 0.0
-        },
-        airFilter = {
-            isOnField = false,
-            hasDust = false,
-            hasDebris = false,
-            totalMultiplier = 0.0,
-            cloggingToAdd = 0.0,
-            cloggingToAddPerInterval = 0.0,
-            airFilterClogging = 0.0
-        },
-        externalPower = {
-            isValidConnection = false,
-            distance = 0
-        },
         drivetrain = {
         },
 
@@ -2095,65 +1307,6 @@ function AdvancedDamageSystem:onLoad(savegame)
             critBreakdownProbability = 0
         },
 
-        battery = {
-            soc = 1.0,
-            iAltAvail = 0,
-            iLoads = 0,
-            baseLoadA = 0,
-            lightsLoadA = 0,
-            cabFanA = 0,
-            winterHeaterA = 0,
-            peakPulseA = 0,
-            iNet = 0,
-            dAh = 0,
-            altFactor = 0
-        },
-
-        radiator = {
-            fieldFactor = 1.0,
-            dustFactor = 0.0,
-            debrisFactor = 0.0,
-            workFactor = 1.0,
-            wetness = 0,
-            wetnessFactor = 1.0,
-            baseWetnessFactor = 1.0,
-            isOnField = false,
-            hasDust = false,
-            hasDebris = false,
-            totalMultiplier = 0.0
-        },
-
-        engineTemp = {
-            totalHeat = 0, 
-            totalCooling = 0, 
-            radiatorCooling = 0, 
-            speedCooling = 0, 
-            convectionCooling = 0,
-            stiction = 0,
-            waxSpeed = 0,
-            kp = 0
-        },
-
-        transmissionTemp = {
-            totalHeat = 0, 
-            totalCooling = 0, 
-            radiatorCooling = 0, 
-            speedCooling = 0, 
-            convectionCooling = 0,
-            loadFactor = 0,
-            slipFactor = 0,
-            pullFactor = 0,
-            wheelSlipFactor = 0,
-            accFactor = 0,
-            speedLimit = 0,
-            cvtSlipActive = 0,
-            cvtSlipLocked = 0,
-            extraTransmissionHeat = 0,
-            stiction = 0,
-            waxSpeed = 0,
-            kp = 0
-        },
-
         aiWorker = {
             stress = 0,
             filteredStress = 0,
@@ -2169,6 +1322,9 @@ function AdvancedDamageSystem:onLoad(savegame)
             transStress = 0
         }
     }
+    ADS_Thermal.initializeState(self)
+    ADS_Electrical.initializeState(self)
+    ADS_Consumptables.initializeState(self)
 
     self.spec_AdvancedDamageSystem.isExcludedFromPTOSharpAngleFactor = false
     self.spec_AdvancedDamageSystem.isUnderRoof = true
@@ -2239,31 +1395,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     self.spec_AdvancedDamageSystem.updateVehicleStateTimerTwo = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_TWO
     self.spec_AdvancedDamageSystem.updateVehicleStateTimerThree = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_THREE
     self.spec_AdvancedDamageSystem.metaUpdateTimer = math.random() * ADS_Config.META_UPDATE_DELAY
-    self.spec_AdvancedDamageSystem.maintenanceTimer = 0
-    self.spec_AdvancedDamageSystem.currentState = AdvancedDamageSystem.STATUS.READY
-    self.spec_AdvancedDamageSystem.plannedState = AdvancedDamageSystem.STATUS.READY
-    self.spec_AdvancedDamageSystem.workshopType = AdvancedDamageSystem.WORKSHOP.DEALER
-    self.spec_AdvancedDamageSystem.serviceOptionOne = nil
-    self.spec_AdvancedDamageSystem.serviceOptionTwo = nil
-    self.spec_AdvancedDamageSystem.serviceOptionThree = false
-    self.spec_AdvancedDamageSystem.pendingSelectedBreakdowns = {}
-    self.spec_AdvancedDamageSystem.pendingServicePrice = nil
-    self.spec_AdvancedDamageSystem.pendingInspectionQueue = {}
-    self.spec_AdvancedDamageSystem.pendingRepairQueue = {}
-    self.spec_AdvancedDamageSystem.pendingProgressStepIndex = 0
-    self.spec_AdvancedDamageSystem.pendingProgressTotalTime = 0
-    self.spec_AdvancedDamageSystem.pendingProgressElapsedTime = 0
-    self.spec_AdvancedDamageSystem.pendingMaintenanceServiceStart = nil
-    self.spec_AdvancedDamageSystem.pendingMaintenanceServiceTarget = nil
-    self.spec_AdvancedDamageSystem.pendingPreventiveSystemStressStart = {}
-    self.spec_AdvancedDamageSystem.pendingPreventiveSystemStressTarget = {}
-    self.spec_AdvancedDamageSystem.pendingOverhaulSystemStart = {}
-    self.spec_AdvancedDamageSystem.pendingOverhaulSystemTarget = {}
-    self.spec_AdvancedDamageSystem.pendingOverhaulSystemStressStart = {}
-    self.spec_AdvancedDamageSystem.pendingOverhaulSystemStressTarget = {}
-    self.spec_AdvancedDamageSystem.pendingRepairSystemStressStart = {}
-    self.spec_AdvancedDamageSystem.pendingRepairSystemStressTarget = {}
-    self.spec_AdvancedDamageSystem.pendingRepairSystemStressStartRatio = {}
+    ADS_Maintenance.initializeState(self)
 
 
     -- Dirty flags for network differential sync
@@ -2346,10 +1478,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
             0.0,
             1.0
         )
-        spec.currentState = savegame.xmlFile:getValue(key .. "#state", spec.currentState)
-        spec.plannedState = savegame.xmlFile:getValue(key .. "#plannedState", spec.plannedState)
-        spec.maintenanceTimer = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#maintenanceTimer", spec.maintenanceTimer), spec.maintenanceTimer or 0, 0)
-        
         local loadedRealOperatingTime = nil
         if savegame.xmlFile:hasProperty(key .. "#realOperatingTime") then
             loadedRealOperatingTime = savegame.xmlFile:getValue(key .. "#realOperatingTime")
@@ -2363,103 +1491,13 @@ function AdvancedDamageSystem:onPostLoad(savegame)
             spec.realOperatingTime = currentOperatingTime
         end
 
-        -- Load Breakdowns
-        local breakdownString = savegame.xmlFile:getValue(key .. "#breakdowns", "")
-        if breakdownString and breakdownString ~= "" then
-            spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(breakdownString)
-        else
-            spec.activeBreakdowns = {}
-        end
+        ADS_Breakdowns.loadState(self, savegame.xmlFile, key)
 
         -- Load Simple Variables
-        spec.engineTemperature = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#engineTemperature", spec.engineTemperature), 20, -80, 160)
-        spec.transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#transmissionTemperature", spec.transmissionTemperature), spec.engineTemperature, -80, 180)
-        spec.batterySoc = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#batterySoc", spec.batterySoc), 1.0, 0, 1)
-        local loadedBatteryChargeAh = savegame.xmlFile:getValue(key .. "#batteryChargeAh", spec.batteryChargeAh)
-        spec.batteryChargeAh = loadedBatteryChargeAh ~= nil and AdvancedDamageSystem.sanitizeNumber(loadedBatteryChargeAh, 0, 0, 10000) or nil
-        if spec.batteryChargeAh ~= nil and spec.batteryChargeAh <= 0 and spec.batterySoc > 0 then
-            spec.batteryChargeAh = nil
-            restoreBatteryChargeFromSoc = true
-        end
-        spec.batteryTempC = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#batteryTempC", spec.batteryTempC), 20, -80, 85)
-        spec.radiatorClogging = math.max(savegame.xmlFile:getValue(key .. "#radiatorClogging", spec.radiatorClogging), 0)
-        spec.airIntakeClogging = math.max(savegame.xmlFile:getValue(key .. "#airIntakeClogging", spec.airIntakeClogging), 0)
-        spec.lubricationLevel = math.clamp(savegame.xmlFile:getValue(key .. "#lubricationLevel", spec.lubricationLevel), 0.0, 1.0)
-        spec.motorOil = spec.motorOil or {}
-        spec.motorOil.level = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#motorOilLevel", spec.motorOil.level), 1.0, 0.0, 1.0)
-        spec.motorOil.quality = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#motorOilQuality", spec.motorOil.quality), 1.0, 0.0, 1.0)
-        spec.motorOil.contamination = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#motorOilContamination", spec.motorOil.contamination), 0.0, 0.0, 1.0)
-        spec.oilFilterClogging = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#oilFilterClogging", spec.oilFilterClogging), 0.0, 0.0, 1.0)
-        spec.airFilterClogging = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#airFilterClogging", spec.airFilterClogging), 0.0, 0.0, 1.0)
-        local derivedAirSupplyLevel = 1.0 - math.max(spec.airIntakeClogging, spec.airFilterClogging)
-        spec.engineAirSupplyLevel = AdvancedDamageSystem.sanitizeNumber(
-            savegame.xmlFile:getValue(key .. "#engineAirSupplyLevel", derivedAirSupplyLevel),
-            derivedAirSupplyLevel,
-            0.0,
-            1.0
-        )
-        spec.lastLubricationProcessedDay = savegame.xmlFile:getValue(
-            key .. "#lastLubricationProcessedDay",
-            g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.currentDay or spec.lastLubricationProcessedDay or 0
-        )
-        spec.thermostatState = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#thermostatState", spec.thermostatState), spec.thermostatState or 0, 0.0, 1.0)
-        spec.oilCoolerFlow = AdvancedDamageSystem.sanitizeNumber(savegame.xmlFile:getValue(key .. "#oilCoolerFlow", spec.oilCoolerFlow), spec.oilCoolerFlow or 0, 0.0, 1.0)
-        if spec.engTermPID ~= nil then
-            spec.engTermPID.mechPos = spec.thermostatState
-        end
-        if spec.transTermPID ~= nil then
-            spec.transTermPID.mechPos = spec.oilCoolerFlow
-        end
-        spec.lastInspectedPower = savegame.xmlFile:getValue(key .. "#lastInspPwr", spec.lastInspectedPower)
-        spec.lastInspectedBrake = savegame.xmlFile:getValue(key .. "#lastInspBrk", spec.lastInspectedBrake)
-        spec.lastInspectedYieldReduction = savegame.xmlFile:getValue(key .. "#lastInspYld", spec.lastInspectedYieldReduction)
-        spec.serviceOptionOne = savegame.xmlFile:getValue(key .. "#serviceOptionOne", spec.serviceOptionOne)
-        spec.serviceOptionTwo = savegame.xmlFile:getValue(key .. "#serviceOptionTwo", spec.serviceOptionTwo)
-        if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
-        if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
-        spec.serviceOptionThree = savegame.xmlFile:getValue(key .. "#serviceOptionThree", spec.serviceOptionThree)
-        local loadedWorkshopType = savegame.xmlFile:getValue(key .. "#workshopType", "")
-        if loadedWorkshopType ~= nil and loadedWorkshopType ~= "" then
-            spec.workshopType = loadedWorkshopType
-        end
-        spec.pendingServicePrice = ADS_Utils.decodeOptionalFloat(savegame.xmlFile:getValue(key .. "#pendingServicePrice", spec.pendingServicePrice))
-        spec.pendingSelectedBreakdowns = {}
-        local pendingSelBdStr = savegame.xmlFile:getValue(key .. "#pendingSelectedBreakdowns", "")
-        if pendingSelBdStr ~= nil and pendingSelBdStr ~= "" then
-            for item in string.gmatch(pendingSelBdStr, "([^,]+)") do
-                table.insert(spec.pendingSelectedBreakdowns, item)
-            end
-        end
-        spec.pendingInspectionQueue = {}
-        local pendingInspectionQueueStr = savegame.xmlFile:getValue(key .. "#pendingInspectionQueue", "")
-        if pendingInspectionQueueStr ~= nil and pendingInspectionQueueStr ~= "" then
-            for item in string.gmatch(pendingInspectionQueueStr, "([^,]+)") do
-                table.insert(spec.pendingInspectionQueue, item)
-            end
-        end
-
-        spec.pendingRepairQueue = {}
-        local pendingRepairQueueStr = savegame.xmlFile:getValue(key .. "#pendingRepairQueue", "")
-        if pendingRepairQueueStr ~= nil and pendingRepairQueueStr ~= "" then
-            for item in string.gmatch(pendingRepairQueueStr, "([^,]+)") do
-                table.insert(spec.pendingRepairQueue, item)
-            end
-        end
-
-        spec.pendingProgressStepIndex = savegame.xmlFile:getValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex)
-        spec.pendingProgressTotalTime = savegame.xmlFile:getValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime)
-        spec.pendingProgressElapsedTime = savegame.xmlFile:getValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime)
-        spec.pendingMaintenanceServiceStart = ADS_Utils.decodeOptionalFloat(savegame.xmlFile:getValue(key .. "#pendingMaintenanceServiceStart", spec.pendingMaintenanceServiceStart))
-        spec.pendingMaintenanceServiceTarget = ADS_Utils.decodeOptionalFloat(savegame.xmlFile:getValue(key .. "#pendingMaintenanceServiceTarget", spec.pendingMaintenanceServiceTarget))
-        spec.pendingPreventiveSystemStressStart = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingPreventiveSystemStressStart", ""))
-        spec.pendingPreventiveSystemStressTarget = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingPreventiveSystemStressTarget", ""))
-        spec.pendingOverhaulSystemStart = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingOverhaulSystemStart", ""))
-        spec.pendingOverhaulSystemTarget = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingOverhaulSystemTarget", ""))
-        spec.pendingOverhaulSystemStressStart = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingOverhaulSystemStressStart", ""))
-        spec.pendingOverhaulSystemStressTarget = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingOverhaulSystemStressTarget", ""))
-        spec.pendingRepairSystemStressStart = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingRepairSystemStressStart", ""))
-        spec.pendingRepairSystemStressTarget = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingRepairSystemStressTarget", ""))
-        spec.pendingRepairSystemStressStartRatio = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#pendingRepairSystemStressStartRatio", ""))
+        ADS_Thermal.loadState(self, savegame.xmlFile, key)
+        restoreBatteryChargeFromSoc = ADS_Electrical.loadState(self, savegame.xmlFile, key)
+        ADS_Consumptables.loadState(self, savegame.xmlFile, key)
+        ADS_Maintenance.loadState(self, savegame.xmlFile, key)
         local loadedFactorStatsFlat = ADS_Utils.deserializeNumericMap(savegame.xmlFile:getValue(key .. "#factorStats", ""))
 
         local loadedSystemsStateRaw = ADS_Utils.deserializeSystemsState(savegame.xmlFile:getValue(key .. "#systemsState", ""))
@@ -2503,130 +1541,12 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         applyFlattenedFactorStats(spec, loadedFactorStatsFlat)
         ensureFactorStats(spec, self)
 
-        -- Load Maintenance Log
-        spec.maintenanceLog = {}
-        local i = 0
-        while true do
-            local entryKey = string.format("%s.maintenanceLog.entry(%d)", key, i)
-            if not savegame.xmlFile:hasProperty(entryKey) then
-                break
-            end
-
-            local entry = {
-                id = savegame.xmlFile:getValue(entryKey .. "#id"),
-                type = savegame.xmlFile:getValue(entryKey .. "#type"),
-                price = savegame.xmlFile:getValue(entryKey .. "#price"),
-                date = ADS_Utils.deserializeDate(savegame.xmlFile:getValue(entryKey .. "#date")),
-                conditionData = {}
-            }
-            local condKey = entryKey .. ".conditionData"
-            local hasConditionData = savegame.xmlFile:hasProperty(condKey)
-
-            if hasConditionData then
-                entry.location = savegame.xmlFile:getValue(entryKey .. "#location", "UNKNOWN")
-                entry.optionOne = savegame.xmlFile:getValue(entryKey .. "#optionOne", "NONE")
-                entry.optionTwo = savegame.xmlFile:getValue(entryKey .. "#optionTwo", "NONE")
-                entry.optionThree = savegame.xmlFile:getValue(entryKey .. "#optionThree", false)
-                entry.isVisible = ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(entryKey .. "#isVisible", true), true)
-                entry.isCompleted = ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(entryKey .. "#isCompleted", true), true)
-                entry.isLegacyEntry = ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(entryKey .. "#isLegacyEntry", false), false)
-
-                entry.conditionData.year = savegame.xmlFile:getValue(condKey .. "#year", 0)
-                entry.conditionData.operatingHours = savegame.xmlFile:getValue(condKey .. "#operatingHours", 0)
-                entry.conditionData.age = savegame.xmlFile:getValue(condKey .. "#age", 0)
-                entry.conditionData.condition = savegame.xmlFile:getValue(condKey .. "#condition", 1)
-                entry.conditionData.service = savegame.xmlFile:getValue(condKey .. "#service", 1)
-                entry.conditionData.reliability = savegame.xmlFile:getValue(condKey .. "#reliability", 1)
-                entry.conditionData.maintainability = savegame.xmlFile:getValue(condKey .. "#maintainability", 1)
-                entry.conditionData.systems = ADS_Utils.createSystemsSnapshot(ADS_Utils.deserializeSystemsState(savegame.xmlFile:getValue(condKey .. "#systems", "")))
-                entry.conditionData.batterySoc = savegame.xmlFile:getValue(condKey .. "#batterySoc", 1)
-
-                local bdStr = savegame.xmlFile:getValue(condKey .. "#activeBreakdowns", "")
-                entry.conditionData.activeBreakdowns = ADS_Utils.deserializeBreakdowns(bdStr) or {}
-
-                local selBdStr = savegame.xmlFile:getValue(condKey .. "#selectedBreakdowns", "")
-                entry.conditionData.selectedBreakdowns = ADS_Utils.parseCsvList(selBdStr)
-
-                entry.conditionData.activeEffects = ADS_Utils.deserializeEffectSnapshot(savegame.xmlFile:getValue(condKey .. "#activeEffects", ""))
-
-                entry.conditionData.activeIndicators = {}
-                local indicatorIds = ADS_Utils.parseCsvList(savegame.xmlFile:getValue(condKey .. "#activeIndicators", ""))
-                for _, indId in ipairs(indicatorIds) do
-                    entry.conditionData.activeIndicators[indId] = true
-                end
-            else
-                -- COMPAT(0.8.5.0): migrate legacy maintenance log entry format (hours/aftermarket/breakdowns/info).
-                -- Remove this migration branch after legacy save migration window is over.
-                local legacyAftermarket = ADS_Utils.normalizeBoolValue(savegame.xmlFile:getValue(entryKey .. "#aftermarket", false), false)
-                local legacyOperatingHours = ADS_Utils.normalizeNumberValue(savegame.xmlFile:getValue(entryKey .. "#hours", 0), 0)
-                local legacyBreakdowns = ADS_Utils.parseCsvList(savegame.xmlFile:getValue(entryKey .. "#breakdowns", ""))
-
-                local optionOne = "NONE"
-                local optionTwo = legacyAftermarket and AdvancedDamageSystem.PART_TYPES.AFTERMARKET or AdvancedDamageSystem.PART_TYPES.OEM
-                local optionThree = false
-
-                if entry.type == AdvancedDamageSystem.STATUS.INSPECTION then
-                    optionOne = AdvancedDamageSystem.INSPECTION_TYPES.STANDARD
-                    optionTwo = "NONE"
-                elseif entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE then
-                    optionOne = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
-                elseif entry.type == AdvancedDamageSystem.STATUS.REPAIR then
-                    optionOne = AdvancedDamageSystem.REPAIR_TYPES.MEDIUM
-                elseif entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-                    optionOne = AdvancedDamageSystem.OVERHAUL_TYPES.STANDARD
-                else
-                    optionTwo = "NONE"
-                end
-
-                entry.location = "UNKNOWN"
-                entry.optionOne = optionOne
-                entry.optionTwo = optionTwo
-                entry.optionThree = optionThree
-                entry.isVisible = true
-                entry.isCompleted = true
-                entry.isLegacyEntry = true
-
-                entry.conditionData.year = spec.year or 0
-                entry.conditionData.operatingHours = legacyOperatingHours
-                entry.conditionData.age = self.age or 0
-                entry.conditionData.condition = 1
-                entry.conditionData.service = 1
-                entry.conditionData.systems = {}
-                entry.conditionData.batterySoc = 1
-                entry.conditionData.activeBreakdowns = {}
-                entry.conditionData.selectedBreakdowns = legacyBreakdowns
-                entry.conditionData.activeEffects = {}
-                entry.conditionData.activeIndicators = {}
-                entry.conditionData.reliability = spec.reliability or 1
-                entry.conditionData.maintainability = spec.maintainability or 1
-            end
-
-            table.insert(spec.maintenanceLog, entry)
-            i = i + 1
-        end
+        ADS_Maintenance.loadLog(self, savegame.xmlFile, key)
 
         -- Fill defaults
         if spec.serviceLevel == nil then spec.serviceLevel = spec.baseServiceLevel end
         if spec.conditionLevel == nil then spec.conditionLevel = spec.baseConditionLevel end
-        if spec.maintenanceTimer == nil then spec.maintenanceTimer = 0 end
-        if spec.currentState == nil then spec.currentState = AdvancedDamageSystem.STATUS.READY end
-        if spec.plannedState == nil then spec.plannedState = AdvancedDamageSystem.STATUS.READY end
-        if spec.serviceOptionThree == nil then spec.serviceOptionThree = false end
-        if spec.pendingSelectedBreakdowns == nil then spec.pendingSelectedBreakdowns = {} end
-        if spec.pendingInspectionQueue == nil then spec.pendingInspectionQueue = {} end
-        if spec.pendingRepairQueue == nil then spec.pendingRepairQueue = {} end
-        if spec.pendingProgressStepIndex == nil then spec.pendingProgressStepIndex = 0 end
-        if spec.pendingProgressTotalTime == nil then spec.pendingProgressTotalTime = 0 end
-        if spec.pendingProgressElapsedTime == nil then spec.pendingProgressElapsedTime = 0 end
-        if spec.pendingPreventiveSystemStressStart == nil then spec.pendingPreventiveSystemStressStart = {} end
-        if spec.pendingPreventiveSystemStressTarget == nil then spec.pendingPreventiveSystemStressTarget = {} end
-        if spec.pendingOverhaulSystemStart == nil then spec.pendingOverhaulSystemStart = {} end
-        if spec.pendingOverhaulSystemTarget == nil then spec.pendingOverhaulSystemTarget = {} end
-        if spec.pendingOverhaulSystemStressStart == nil then spec.pendingOverhaulSystemStressStart = {} end
-        if spec.pendingOverhaulSystemStressTarget == nil then spec.pendingOverhaulSystemStressTarget = {} end
-        if spec.pendingRepairSystemStressStart == nil then spec.pendingRepairSystemStressStart = {} end
-        if spec.pendingRepairSystemStressTarget == nil then spec.pendingRepairSystemStressTarget = {} end
-        if spec.pendingRepairSystemStressStartRatio == nil then spec.pendingRepairSystemStressStartRatio = {} end
+        ADS_Maintenance.normalizeState(self)
         if spec.aiWorkerPid == nil then
             spec.aiWorkerPid = {
                 integral = 0,
@@ -2648,16 +1568,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     end
 
     spec.isUnderRoof = self:isUnderRoof()
-
-    spec.fieldInspection = spec.fieldInspection or {
-        isActive = false,
-        elapsedTime = 0,
-        duration = ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION,
-        startTime = 0,
-        targetNode = nil,
-        targetVehicle = nil,
-        wasSoundStarted = false
-    }
 
     -- Sounds Loading
     local xmlSoundFile = loadXMLFile("ads_sounds", AdvancedDamageSystem.modDirectory .. "sounds/ads_sounds.xml")
@@ -2696,8 +1606,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         log_dbg("ERROR: AdvancedDamageSystem - Could not load ads_sounds.xml")
     end
 
-    spec.rawEngineTemperature = spec.engineTemperature
-    spec.rawTransmissionTemperature = spec.transmissionTemperature
+    ADS_Thermal.finalizeLoadedState(self)
 
     spec.isElectricVehicle = getIsElectricVehicle(self)
     spec.hydraulicsMoveAlphaCache = {}
@@ -2786,64 +1695,32 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     local vtype = self.type.name
     spec.isExcludedFromPTOSharpAngleFactor = PTO_SHARP_ANGLE_EXCLUDED_TYPES[vtype] == true
     enableOrDisableSystems(self)
-    spec.isVehicleNeedLubricate = getIsVehicleNeedLubticate(self)
-    spec.isVehicleNeedBlowOut = getIsVehicleNeedBlowOut(self)
+    ADS_Consumptables.finalizeLoadedState(self)
     resetIsMovingRecursive(self, {})
 
     --- for deneral wear and tear calculations
     spec._prevConditionLevel = self:getConditionLevel()
 
     --- for dirty-flag comparison
-    --- [1] state
-    spec._lastSyncState_currentState = spec.currentState
-    spec._lastSyncState_plannedState = spec.plannedState
-    spec._lastSyncState_maintenanceTimer = spec.maintenanceTimer
-    --- [2] service context
-    spec._lastSyncServiceContext_optionOne = spec.serviceOptionOne
-    spec._lastSyncServiceContext_optionTwo = spec.serviceOptionTwo
-    spec._lastSyncServiceContext_optionThree = spec.serviceOptionThree
-    spec._lastSyncServiceContext_workshopType = spec.workshopType
     --- [3] telemetry
     spec._lastSyncTelemetry_operatingTime = getSyncOperatingTime(self)
     spec._lastSyncTelemetry_realOperatingTime = spec.realOperatingTime
     spec._lastSyncTelemetry_fuelUsageRaw = spec._fuelUsageRaw
     spec._lastSyncTelemetry_motorLoad  = getSyncMotorLoad(self)
     spec._lastSyncTelemetry_dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
-    --- [4] thermal
-    spec._lastSyncThermal_rawEngineTemperature = spec.rawEngineTemperature
-    spec._lastSyncThermal_rawTransmissionTemperature = spec.rawTransmissionTemperature
-    spec._lastSyncThermal_thermostatState = spec.thermostatState
-    spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
-    --- [5] electrical
-    spec._lastSyncElectrical_batterySoc = spec.batterySoc
-    spec._lastSyncElectrical_batteryChargeAh = spec.batteryChargeAh
-    spec._lastSyncElectrical_batteryTerminalVoltage = spec.batteryTerminalVoltageV
-    spec._lastSyncElectrical_systemVoltage = spec.systemVoltageV
-    --- [6] consumpables
-    spec._lastSyncFieldcare_radiatorClogging = spec.radiatorClogging
-    spec._lastSyncFieldcare_airIntakeClogging = spec.airIntakeClogging
-    spec._lastSyncFieldcare_lubricationLevel = spec.lubricationLevel
-    spec._lastSyncFieldcare_motorOilLevel = spec.motorOil.level
-    spec._lastSyncFieldcare_motorOilQuality = spec.motorOil.quality
-    spec._lastSyncFieldcare_motorOilContamination = spec.motorOil.contamination
-    spec._lastSyncFieldcare_oilFilterClogging = spec.oilFilterClogging
-    spec._lastSyncFieldcare_airFilterClogging = spec.airFilterClogging
-    spec._lastSyncFieldcare_engineAirSupplyLevel = spec.engineAirSupplyLevel
+    ADS_Thermal.initializeSyncState(self)
+    ADS_Electrical.initializeSyncState(self)
+    ADS_Consumptables.initializeSyncState(self)
     --- [7] wear
     spec._lastSyncWear_serviceLevel = spec.serviceLevel
     spec._lastSyncWear_conditionLevel = spec.conditionLevel
     spec._lastSyncWear_systemsHash = computeSystemSyncHash(self)
-    --- [8] breakdowns
-    spec._lastSyncBreakdowns_serialized = ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {})
-    --- [9] service
-    spec._lastSyncServiceProgress_elapsed = spec.pendingProgressElapsedTime
-    spec._lastSyncServiceProgress_step = spec.pendingProgressStepIndex
-    spec._lastSyncServiceProgress_total = spec.pendingProgressTotalTime
+    ADS_Breakdowns.initializeSyncState(self)
+    ADS_Maintenance.initializeSyncState(self)
 
     self:recalculateAndApplyEffects()
 
-    if restoreBatteryChargeFromSoc then
-        ADS_Electrical.rescaleBatteryChargeFromSoc(self)
+    if ADS_Electrical.finalizeLoadedState(self, restoreBatteryChargeFromSoc) then
         log_dbg(" -> Restored inconsistent battery charge from saved SOC.")
     end
 end
@@ -3107,30 +1984,6 @@ local function scaleUsedVehicleCondition(referenceCondition, wearScale)
     return math.clamp(1 - referenceWear * wearScale, 0.2, 1.0)
 end
 
-local function resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
-    vehicle:removeBreakdown()
-
-    local operatingHours = math.max(tonumber(referenceOperatingHours) or 0, 0)
-    if operatingHours <= 0 then
-        return 0
-    end
-
-    local chance = operatingHours / 100
-    chance = math.clamp(
-        chance * ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL,
-        0,
-        ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX
-    )
-
-    if math.random() < chance then
-        local breakdownId = vehicle:getRandomBreakdown()
-        if breakdownId ~= nil then
-            vehicle:addBreakdown(breakdownId)
-        end
-    end
-
-    return chance
-end
 
 local function initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdowns)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -3165,7 +2018,7 @@ local function initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdow
             local defaultSystemWear = math.max(tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01, 0.000001)
             local configuredSystemWear = math.max(tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR) or defaultSystemWear, 0.000001)
             local lifespanRatio = defaultSystemWear / configuredSystemWear
-            resetInitialUsedVehicleBreakdowns(vehicle, operatingHours / lifespanRatio)
+            ADS_Breakdowns.resetInitialUsedVehicleBreakdowns(vehicle, operatingHours / lifespanRatio)
         else
             vehicle:removeBreakdown()
         end
@@ -3507,32 +2360,10 @@ local function setUEYBatteryFullyCharged(vehicle, reason)
         return false
     end
 
-    local electricalConfig = ADS_Config.ELECTRICAL or {}
-    local nominalCapacityAh = math.max(
-        tonumber(spec.batteryCapacityAh)
-            or tonumber(electricalConfig.BATTERY_NOMINAL_CAPACITY)
-            or 1,
-        1
-    )
-    local usableCapacityFactor = math.max(
-        tonumber(electricalConfig.BATTERY_USABLE_CAPACITY_FACTOR) or 1,
-        0.0001
-    )
-    local batteryHealth = math.clamp(tonumber(spec.batteryHealth) or 1, 0.0001, 1)
-    local effectiveCapacityAh = math.max(
-        nominalCapacityAh * usableCapacityFactor * batteryHealth,
-        0.01
-    )
-    local fullVoltage = tonumber(electricalConfig.OCV_FULL_V) or 12.7
-
-    spec.batterySoc = 1.0
-    spec.batteryChargeAh = effectiveCapacityAh
-    spec.batteryOpenCircuitVoltageV = fullVoltage
-    spec.rawBatteryTerminalVoltageV = fullVoltage
-    spec.batteryTerminalVoltageV = fullVoltage
-    spec.rawSystemVoltageV = fullVoltage
-    spec.systemVoltageV = fullVoltage
-    markElectricalDirty(vehicle, spec)
+    local success, effectiveCapacityAh, batteryHealth = ADS_Electrical.setFullyCharged(vehicle)
+    if not success then
+        return false
+    end
 
     log_dbg(string.format(
         "[UEY] Battery charged '%s': reason=%s soc=%.4f chargeAh=%.4f effectiveCapacityAh=%.4f health=%.4f",
@@ -3552,27 +2383,14 @@ local function resetUEYServiceBaseline(vehicle, reason)
         return false
     end
 
-    spec.maintenanceLog = {}
-    spec.lastLogEntry = nil
-    vehicle:addEntryToMaintenanceLog(
-        AdvancedDamageSystem.STATUS.INSPECTION,
-        AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
-        "NONE",
-        false,
-        0
-    )
-
-    local initialEntry = spec.maintenanceLog[#spec.maintenanceLog]
+    local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
     if initialEntry == nil then
         return false
     end
 
-    initialEntry.isVisible = false
-    initialEntry.isCompleted = true
-    spec.lastLogEntry = initialEntry
     spec.ueyServiceBaselineVersion = UEY_SERVICE_BASELINE_VERSION
 
-    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
     ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
 
     local hoursSinceMaintenance = vehicle:getHoursSinceLastMaintenance()
@@ -3598,24 +2416,10 @@ local function resetRedTapeServiceBaseline(vehicle)
         return false
     end
 
-    spec.maintenanceLog = {}
-    spec.lastLogEntry = nil
-    vehicle:addEntryToMaintenanceLog(
-        AdvancedDamageSystem.STATUS.INSPECTION,
-        AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
-        "NONE",
-        false,
-        0
-    )
-
-    local initialEntry = spec.maintenanceLog[#spec.maintenanceLog]
+    local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
     if initialEntry == nil then
         return false
     end
-
-    initialEntry.isVisible = false
-    initialEntry.isCompleted = true
-    spec.lastLogEntry = initialEntry
 
     if vehicle.getIsSynchronized ~= nil and vehicle:getIsSynchronized() then
         ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
@@ -3721,7 +2525,7 @@ function AdvancedDamageSystem.initializeRedTapeVehicle(vehicle, scheme, allowLoa
     resetRedTapeServiceBaseline(vehicle)
 
     markTelemetryDirty(vehicle, spec)
-    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
 
     log_dbg(string.format(
         "[RedTape] Initialized '%s': scheme=%s lifespan=%.1fh range=%.3f-%.3fh actualHours=%.3f referenceHours=%.3f targetCondition=%.4f actualCondition=%.4f.",
@@ -3819,7 +2623,7 @@ local function initializeUEYVehicle(vehicle, item)
     local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
     spec.serviceLevel = math.clamp(1 - damage, 0.001, 1.0)
     vehicle:setDamageAmount(0.0, true)
-    local breakdownChance = resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
+    local breakdownChance = ADS_Breakdowns.resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
     setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
     resetUEYServiceBaseline(vehicle, "INITIALIZATION")
 
@@ -3871,7 +2675,7 @@ local function initializeUEYVehicle(vehicle, item)
     item.price = newPrice
     item.minPrice = newMinPrice
 
-    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
     ADS_UEYItemSyncEvent.sendToClients(vehicle, item)
 
     log_dbg(string.format(
@@ -4055,9 +2859,7 @@ local function registerVehicle(vehicle)
                     end
 
                     --- if first mod load and vehicle has no maintenance log, add initial entry with current condition and service levels
-                    if (spec.maintenanceLog == nil or #spec.maintenanceLog == 0) then
-                        vehicle:addEntryToMaintenanceLog(AdvancedDamageSystem.STATUS.INSPECTION, AdvancedDamageSystem.INSPECTION_TYPES.STANDARD, "NONE", false, 0)
-                    end
+                    ADS_Maintenance.ensureBaselineLogEntry(vehicle)
             end
 
             local factorStats = ensureFactorStats(spec, vehicle)
@@ -4074,173 +2876,9 @@ local function registerVehicle(vehicle)
     end
 end
 
-local function syncColdEngineEffect(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then return end
 
-    if vehicle.isServer then
-        local engTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
-        local breakdownId = 'COLD_ENGINE'
 
-        if engTemp <= -10 and not vehicle:hasBreakdown(breakdownId) then
-            vehicle:addBreakdown(breakdownId)
-        elseif engTemp > -10 and vehicle:hasBreakdown(breakdownId) then
-            vehicle:removeBreakdown(breakdownId)
-        end
-    end
-end
 
-local function syncOverheatProtection(vehicle, dt)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then return end
-    local rawEngineTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, 20, -80, 160)
-    local rawTransmissionTemp = nil
-    if hasCVTTransmission(vehicle) and not hasCVTAddon(vehicle) then
-        rawTransmissionTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, 20, -80, 180)
-    end
-
-    local function isTransmissionOverheating(threshold)
-        return rawTransmissionTemp ~= nil and rawTransmissionTemp > threshold
-    end
-
-    if vehicle.isServer and spec.year >= 2000 then
-        local overheatProtectionId = 'OVERHEAT_PROTECTION'
-        local overheatProtection = vehicle:getActiveBreakdowns()[overheatProtectionId]
-        if overheatProtection and not isTransmissionOverheating(100) and rawEngineTemp < 100 then
-            vehicle:removeBreakdown(overheatProtectionId)
-        end
-        if vehicle:getIsMotorStarted() then
-            if (isTransmissionOverheating(105) or rawEngineTemp > 105) and not overheatProtection then
-                vehicle:addBreakdown(overheatProtectionId, 1)
-                if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                    g_soundManager:playSample(spec.samples.alarm)
-                end
-            elseif overheatProtection then
-                if vehicle:getCruiseControlState() ~= 0 then
-                    vehicle:setCruiseControlState(0, true)
-                end
-                if (isTransmissionOverheating(125) or rawEngineTemp > 125) and overheatProtection.stage < 4 then
-                    vehicle:changeBreakdownStage(overheatProtectionId)
-                    if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                        g_soundManager:playSample(spec.samples.alarm)
-                    end
-                elseif (isTransmissionOverheating(115) or rawEngineTemp > 115) and overheatProtection.stage < 3 then
-                    vehicle:changeBreakdownStage(overheatProtectionId)
-                    if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                        g_soundManager:playSample(spec.samples.alarm)
-                    end
-                elseif (isTransmissionOverheating(110) or rawEngineTemp > 110) and overheatProtection.stage < 2 then
-                    vehicle:changeBreakdownStage(overheatProtectionId)
-                    if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                        g_soundManager:playSample(spec.samples.alarm)
-                    end
-                end
-            end
-        end
-    else
-        if vehicle.isServer then
-            local engineFailedEffect = spec.activeEffects.ENGINE_FAILURE
-            if rawEngineTemp > 125 and not engineFailedEffect then
-                if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, 3) then
-                    vehicle:addBreakdown('ENGINE_JAM')
-                end
-            end
-        end
-    end
-end
-
-local function syncInsufficientAirSupplyEffect(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isServer then return end
-
-    local breakdownId = 'INSUFFICIENT_AIR_SUPPLY'
-    local shouldBeStage = 0
-    local threshold = ADS_Config.CORE.ENGINE_FACTOR_DATA.AIR_SUPPLY_THRESHOLD
-
-    local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
-    if engineAirSupplyLevel < threshold then
-        if engineAirSupplyLevel <= threshold / 3 then
-            shouldBeStage = 3
-        elseif engineAirSupplyLevel <= threshold * 2 / 3 then
-            shouldBeStage = 2
-        else
-            shouldBeStage = 1
-        end
-        if not vehicle:hasBreakdown(breakdownId) then
-            vehicle:addBreakdown(breakdownId, shouldBeStage)
-        else
-            local currentStage = vehicle:getActiveBreakdowns()[breakdownId].stage
-            if currentStage ~= shouldBeStage then
-                vehicle:changeBreakdownStage(breakdownId, shouldBeStage)
-            end
-        end
-    else
-        if vehicle:hasBreakdown(breakdownId) then
-            vehicle:removeBreakdown(breakdownId)
-        end
-    end
-end
-
-local function syncDisableAiWorkers(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isServer then
-        return
-    end
-
-    if spec.activeEffects ~= nil and next(spec.activeEffects) ~= nil then
-        for _, effectData in pairs(spec.activeEffects) do
-            if effectData ~= nil and effectData.extraData ~= nil and effectData.extraData.disableAi then
-                local isCriticalOverload = effectData.extraData.criticalOverload == true
-                local shouldDisableAi = not isCriticalOverload
-                    or (ADS_Config.CORE.AI_DISABLE_ON_CRITICAL_OVERLOAD
-                        and (vehicle.propertyState ~= 4 or ADS_Config.CORE.CONTRACT_VEHICLE_PROTECTION))
-
-                if shouldDisableAi then
-                    local autoDriveActive = vehicle.ad ~= nil
-                        and vehicle.ad.stateModule ~= nil
-                        and vehicle.ad.stateModule.isActive ~= nil
-                        and vehicle.ad.stateModule:isActive()
-
-                    if autoDriveActive and vehicle.stopAutoDrive ~= nil then
-                        vehicle.ad.isStoppingWithError = true
-
-                        if vehicle.ad.stateModule.setLoopsDone ~= nil then
-                            vehicle.ad.stateModule:setLoopsDone(0)
-                        end
-
-                        vehicle:stopAutoDrive()
-                    end
-
-                    if vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil then
-                        vehicle:stopCurrentAIJob(AIMessageErrorVehicleBroken.new())
-                    end
-
-                    return
-                end
-            end
-        end
-    end
-end
-
-local function hasEnteredPlayerInVehicleChain(rootVehicle)
-    if rootVehicle == nil then
-        return false
-    end
-
-    if rootVehicle.getIsEntered ~= nil and rootVehicle:getIsEntered() then
-        return true
-    end
-
-    if rootVehicle.getChildVehicles ~= nil then
-        for _, childVehicle in ipairs(rootVehicle:getChildVehicles()) do
-            if childVehicle ~= nil and childVehicle.getIsEntered ~= nil and childVehicle:getIsEntered() then
-                return true
-            end
-        end
-    end
-
-    return false
-end
 
 local function syncBlinkingWarning(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -4324,32 +2962,6 @@ local function syncBlinkingWarning(vehicle, dt)
     end
 end
 
-local function syncSideNotifications(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isClient then
-        return
-    end
-
-    if ADS_Config.CORE ~= nil and ADS_Config.CORE.ENABLE_WARNING_MESSAGES == false then
-        return
-    end
-
-    if spec.pendingSideNotifications == nil or next(spec.pendingSideNotifications) == nil then
-        return
-    end
-
-    if vehicle:getOwnerFarmId() ~= g_currentMission:getFarmId()
-            or g_currentMission.hud == nil
-            or g_currentMission.hud.addSideNotification == nil then
-        return
-    end
-
-    for _, notificationText in ipairs(spec.pendingSideNotifications) do
-        g_currentMission.hud:addSideNotification(ADS_Breakdowns.COLORS.WARNING, vehicle:getFullName() .. ": " .. notificationText)
-    end
-
-    spec.pendingSideNotifications = {}
-end
 
 local function syncFuelConsumption(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -4375,168 +2987,7 @@ local function syncFuelConsumption(vehicle)
     end
 end
 
-local function syncCVTaddonBreakdown(vehicle)
-    if not hasCVTAddon(vehicle) then return end
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isServer then return end
 
-    local breakdownId = 'CVT_ADDON_MALFUNCTION'
-    local spec_CVTaddon = vehicle.spec_CVTaddon
-    if spec_CVTaddon ~= nil then
-        local shouldHaveBreakdown = spec_CVTaddon.CVTdamage > 60.0
-        local shouldBeStage = 1
-        if spec_CVTaddon.CVTdamage > 90.0 then
-            shouldBeStage = 4
-        elseif spec_CVTaddon.CVTdamage > 80.0 then
-            shouldBeStage = 3
-        elseif spec_CVTaddon.CVTdamage > 70.0 then
-            shouldBeStage = 2
-        end
-
-        if shouldHaveBreakdown and not vehicle:hasBreakdown(breakdownId) then
-            vehicle:addBreakdown(breakdownId, shouldBeStage)
-        elseif not shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
-            vehicle:removeBreakdown(breakdownId)
-        elseif shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
-            local currentStage = vehicle:getActiveBreakdowns()[breakdownId].stage
-            if currentStage ~= shouldBeStage then
-                vehicle:changeBreakdownStage(breakdownId, shouldBeStage)
-            end
-        end
-    else
-        if vehicle:hasBreakdown(breakdownId) then
-            vehicle:removeBreakdown(breakdownId)
-        end
-    end
-end
-
-local function syncOverloadWarning(vehicle, dt)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isServer then return end
-    local period = 60000
-    local wearScale = ADS_Config.CORE.BASE_SYSTEMS_WEAR / ADS_Config.CORE.DEFAULT_SYSTEM_WEAR
-    local avgStressWarningThreshold = ADS_Config.CORE.AVG_STRESS_WARNING_THRESHOLD * ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
-    local avgStressCriticalThreshold = ADS_Config.CORE.AVG_STRESS_CRITICAL_THRESHOLD * ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
-    local sampleDurationMs = math.max(tonumber(dt) or 0, 1)
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
-
-    local factorStats = ensureFactorStats(spec, vehicle)
-    local stressMultipliers = ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS or {}
-    local globalStressMultiplier = math.max(tonumber(ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.0)
-
-    local overloadFactorAliasesBySystem = {
-        engine = { "mlf", "hmf", "lf" },
-        transmission = { "pof", "htf", "lf", "wsf", "hotf" }
-    }
-
-    local shouldStage = 0
-    local maxAvgStress = 0
-    for systemName, systemData in pairs(factorStats) do
-        if type(systemData) == "table" then
-            local systemStressMultiplier = tonumber(stressMultipliers[systemName]) or 1.0
-            local selectedAliases = overloadFactorAliasesBySystem[tostring(systemName)]
-            local currentStress = 0
-
-            if type(selectedAliases) == "table" then
-                for _, alias in ipairs(selectedAliases) do
-                    currentStress = currentStress + math.max(tonumber(systemData[alias]) or 0, 0)
-                end
-                currentStress = currentStress * systemStressMultiplier * globalStressMultiplier
-            end
-
-            if not isMotorStarted then
-                systemData._prevStress = currentStress
-                systemData._avgStress = 0
-                systemData._avgStressSamples = {}
-
-                if ADS_Config.DEBUG and spec.debugData ~= nil and spec.debugData[systemName] ~= nil then
-                    spec.debugData[systemName]._avgStress = 0
-                end
-            else
-            local previousStress = tonumber(systemData._prevStress)
-            if previousStress == nil then
-                previousStress = currentStress
-            end
-
-            local deltaStress = math.max(currentStress - previousStress, 0)
-            local sampleRatePerHour = deltaStress * (60 * 60 * 1000) / sampleDurationMs
-            systemData._prevStress = currentStress
-
-            if type(systemData._avgStressSamples) ~= "table" then
-                systemData._avgStressSamples = {}
-            end
-
-            local samples = systemData._avgStressSamples
-            if sampleRatePerHour > 0 or #samples > 0 then
-                table.insert(samples, {
-                    durationMs = sampleDurationMs,
-                    ratePerHour = sampleRatePerHour
-                })
-            end
-
-            local totalSamplesDurationMs = 0
-            local weightedSum = 0
-            for _, sample in ipairs(samples) do
-                local durationMs = math.max(tonumber(sample.durationMs) or 0, 0)
-                local ratePerHour = tonumber(sample.ratePerHour) or 0
-                totalSamplesDurationMs = totalSamplesDurationMs + durationMs
-                weightedSum = weightedSum + ratePerHour * durationMs
-            end
-
-            while #samples > 0 and totalSamplesDurationMs > period do
-                local oldest = samples[1]
-                local oldestDurationMs = math.max(tonumber(oldest.durationMs) or 0, 0)
-                local overflowMs = totalSamplesDurationMs - period
-
-                if oldestDurationMs <= overflowMs then
-                    totalSamplesDurationMs = totalSamplesDurationMs - oldestDurationMs
-                    weightedSum = weightedSum - (tonumber(oldest.ratePerHour) or 0) * oldestDurationMs
-                    table.remove(samples, 1)
-                else
-                    oldest.durationMs = oldestDurationMs - overflowMs
-                    totalSamplesDurationMs = totalSamplesDurationMs - overflowMs
-                    weightedSum = weightedSum - (tonumber(oldest.ratePerHour) or 0) * overflowMs
-                end
-            end
-
-            if weightedSum <= 0 or totalSamplesDurationMs <= 0 then
-                systemData._avgStress = 0
-                systemData._avgStressSamples = {}
-                samples = systemData._avgStressSamples
-            else
-                systemData._avgStress = math.max(weightedSum / period, 0)
-                if systemData._avgStress > maxAvgStress then maxAvgStress = systemData._avgStress end
-            end
-
-            if ADS_Config.DEBUG and spec.debugData ~= nil and spec.debugData[systemName] ~= nil then
-                spec.debugData[systemName]._avgStress = systemData._avgStress
-            end
-
-            local affectsOverloadBreakdown = type(selectedAliases) == "table" and #selectedAliases > 0
-            if affectsOverloadBreakdown then
-                if systemData._avgStress > avgStressCriticalThreshold then
-                    shouldStage = 2
-                elseif systemData._avgStress > avgStressWarningThreshold and shouldStage == 0 then
-                    shouldStage = 1
-                end
-            end
-            end
-        end
-    end
-    local breakdownId = "STRESS_OVERLOAD"
-    local activeBreakdowns = spec.activeBreakdowns or {}
-    local currentBreakdown = activeBreakdowns[breakdownId]
-
-    if shouldStage > 0 then
-        if currentBreakdown == nil then
-            vehicle:addBreakdown(breakdownId, shouldStage)
-        elseif currentBreakdown.stage < shouldStage then
-            vehicle:changeBreakdownStage(breakdownId, shouldStage)
-        end
-    elseif currentBreakdown ~= nil and maxAvgStress < avgStressWarningThreshold * 0.5 then
-        vehicle:removeBreakdown(breakdownId)
-    end
-end
 
 local function syncTutorialMessages(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -4603,31 +3054,31 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     getSmoothedMotorLoad(self, updateDt)
 
     --- Checking for cold engine effect
-    syncColdEngineEffect(self)
+    ADS_Breakdowns.syncColdEngineEffect(self)
 
     --- Checking for dead alternator or dead battery
     self:syncVoltageSagEffect(updateDt)
 
     --- Checking for airintake clogging
-    syncInsufficientAirSupplyEffect(self)
+    ADS_Breakdowns.syncInsufficientAirSupplyEffect(self)
 
     --- Checking for dead battery if motor is off
     self:syncDeadBatteryEffect()
     
     --- Overheat protection for vehcile > 2000 year and engine failure from overheating for < 2000
-    syncOverheatProtection(self, updateDt)
+    ADS_Breakdowns.syncOverheatProtection(self, updateDt)
 
     --- CVT addon breakdown sync
-    syncCVTaddonBreakdown(self)
+    ADS_Breakdowns.syncCVTaddonBreakdown(self)
     
     --- Blinking warning for currently controlled vehicle
     syncBlinkingWarning(self, updateDt)
 
     --- Side notifications for vehicles without players at the moment of the effect event
-    syncSideNotifications(self)
+    ADS_Breakdowns.syncSideNotifications(self)
 
     --- Disable AI workers for critical effects
-    syncDisableAiWorkers(self)
+    ADS_Breakdowns.syncDisableAiWorkers(self)
 
     --- syncing tutorial messages
     syncTutorialMessages(self, updateDt)
@@ -4645,12 +3096,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
         self:updateThermalSystems(updateDt)
     end
 
-    --- Random and permanent effects from breakdowns. Skip if spec.activeEffects is empty
-    if spec ~= nil and spec.activeFunctions ~= nil and next(spec.activeFunctions) ~= nil then
-        for _ , func in pairs(spec.activeFunctions) do
-            func(self, updateDt)
-        end
-    end
+    ADS_Breakdowns.updateActiveFunctions(self, updateDt)
 end
 
 function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
@@ -4712,20 +3158,20 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         -- lubtication level
         self:updateLubricationLevel(dt)
         --- Overload warnings / rolling avg stress
-        syncOverloadWarning(self, dt)
+        ADS_Breakdowns.syncOverloadWarning(self, dt)
     end
 
     -- Raise dirty flags for changed data
     if self.isServer then
-        markStateDirty(self, spec)
-        markServiceContextDirty(self, spec)
+        ADS_Maintenance.markStateDirty(self)
+        ADS_Maintenance.markContextDirty(self)
         markTelemetryDirty(self, spec)
-        markThermalDirty(self, spec)
-        markElectricalDirty(self, spec)
-        markFieldcareDirty(self, spec)
+        ADS_Thermal.markDirty(self)
+        ADS_Electrical.markDirty(self)
+        ADS_Consumptables.markDirty(self)
         markWearDirty(self, spec)
-        markBreakdownsDirty(self, spec)
-        markServiceProgressDirty(self, spec)
+        ADS_Breakdowns.markDirty(self)
+        ADS_Maintenance.markProgressDirty(self)
     end
 end
 
@@ -7180,2052 +5626,6 @@ function AdvancedDamageSystem:updateWorkProcessSystem(dt)
     })
 end
 
--- ==========================================================
---                       BREAKDOWNS
--- ==========================================================
-
-local function buildGeneralWearBreakdown(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if not spec then
-        return
-    end
-
-    local generalWearBreakdown = {
-        system = 'vehicle',
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
-        isCanProgress = function(vehicle)
-            return false
-        end,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_permanent",
-                description = "ads_breakdowns_general_wear_stage1_description",
-                detectionChance = 0.0,
-                progressMultiplier = 0.0,
-                repairPrice = 0.0,
-                effects = {},
-                indicators = {}
-            }
-        }
-    }
-
-    local effects = generalWearBreakdown.stages[1].effects
-    local systems = AdvancedDamageSystem.SYSTEMS
-
-    for _, systemData in pairs(spec.systems) do
-        local systemName = systemData.name
-        local systemCondition = vehicle:getSystemConditionLevel(systemName)
-        local effect = nil
-        local isLateStage = systemCondition <= ADS_Config.CORE.GENERAL_WEAR_LATE_STAGE_THRESHOLD
-        
-        if systemData.enabled and systemCondition <= ADS_Config.CORE.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
-            
-            --- ENGINE
-            if systemName == systems.ENGINE then
-
-                --- early stage
-                effect = {
-                    id = "ENGINE_TORQUE_MODIFIER",
-                    value = function() 
-                        local baseEffect = -0.30
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "sum"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-            --- TRANSMISSION
-            elseif systemName == systems.TRANSMISSION then
-                local motor = vehicle:getMotor()
-                if not motor then return false end
-                
-                local isManual = motor.minForwardGearRatio == nil
-                local isPowerShift = motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
-                local isCvt = motor.minForwardGearRatio ~= nil
-
-                --- early stage
-                if isManual and hasCVTAddon(vehicle) then
-                    effect = {
-                        id = "TRANSMISSION_SLIP_EFFECT", 
-                        value = function ()
-                            local baseEffect = 0.30
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return baseEffect * multiplier
-                        end, 
-                        extraData = {accumulatedMod = 0.0}, 
-                        aggregation = "max"
-                    }
-                    if effect ~= nil then table.insert(effects, effect) end
-
-                elseif isPowerShift and hasCVTAddon(vehicle) then
-                    effect = { 
-                        id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", 
-                        value = function ()
-                            local baseEffect = 0.30
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return baseEffect * multiplier
-                        end,
-                        extraData = {timer = 0, status = "IDLE", duration = 1000, backup = 0}, 
-                        aggregation = "max"
-                    }
-                    if effect ~= nil then table.insert(effects, effect) end
-
-                elseif isCvt and not hasCVTAddon(vehicle) then
-                    effect = { 
-                        id = "CVT_MAX_RATIO_MODIFIER", 
-                        value = function ()
-                            local baseEffect = 0.30
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return baseEffect * multiplier
-                        end,
-                        aggregation = "max" 
-                    }
-                    if effect ~= nil then table.insert(effects, effect) end
-                end
-
-            --- HYDRAULIC
-            elseif systemName == systems.HYDRAULICS then
-                effect = {
-                    id = "HYDRAULIC_SPEED_MODIFIER", 
-                    value = function ()
-                        local baseEffect = -0.30
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "min"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-            
-            --- FUEL
-            elseif systemName == systems.FUEL then
-
-                --- ealry stage
-                effect = {
-                    id = "FUEL_CONSUMPTION_MODIFIER", 
-                    value = function ()
-                        local baseEffect = 0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end, 
-                    aggregation = "sum" 
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-            --- CHASSIS
-            elseif systemName == systems.CHASSIS then
-                
-                --- early stage
-                effect = {
-                    id = "BRAKE_FORCE_MODIFIER", 
-                    value = function ()
-                        local baseEffect = -0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,  
-                    aggregation = "min",  
-                    extraData = {timer = 0, soundPlayed = false}
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-                --- late stage
-                effect = {
-                    id = "STEERING_SENSITIVITY_MODIFIER", 
-                    value = function ()
-                        local baseEffect = 0.30
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,   
-                    aggregation = "max" 
-                }
-                if isLateStage and effect ~= nil then table.insert(effects, effect) end
-
-            --- COOLING
-            elseif systemName == systems.COOLING then
-                
-                --- early stage
-                effect = {
-                    id = "RADIATOR_HEALTH_MODIFIER", 
-                    value = function ()
-                        local baseEffect = -0.20
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,  
-                    aggregation = "min",  
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-            --- ELECTRICAL
-            elseif systemName == systems.ELECTRICAL then
-
-                --- early stage
-                effect = {
-                    id = "ALTERNATOR_HEALTH_MODIFIER", 
-                    value = function ()
-                        local baseEffect = -0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,   
-                    aggregation = "min"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-                effect = {
-                    id = "BATTERY_HEALTH_MODIFIER", 
-                    value = function ()
-                        local baseEffect = -0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,  
-                    aggregation = "min"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-                --- late stage
-                effect = {
-                        id = "ENGINE_HARD_START_MODIFIER",
-                        value = function ()
-                        local baseEffect = 6
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return math.max(baseEffect * multiplier, 2)
-                        end,  
-                        aggregation = "max",
-                        extraData = {timer = 0, status = 'IDLE'}
-                }
-                if isLateStage and effect ~= nil and effect.value() >= 2 then table.insert(effects, effect) end
-
-            --- WORKPORCESS
-            elseif systemName == systems.WORKPROCESS then
-
-                --- early stage
-                effect = {
-                    id = "YIELD_REDUCTION_MODIFIER", 
-                    value = function ()
-                        local baseEffect = -0.20
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "sum"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-            end 
-        end
-    end
-
-    return generalWearBreakdown
-end
-
-local function getBreakdownDefinition(vehicle, breakdownId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec ~= nil and spec.dynamicBreakdowns ~= nil and spec.dynamicBreakdowns[breakdownId] ~= nil then
-        return spec.dynamicBreakdowns[breakdownId]
-    end
-    return ADS_Breakdowns.BreakdownRegistry[breakdownId]
-end
-
-function AdvancedDamageSystem:tryTriggerBreakdown(dt)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or dt == 0 then
-        return
-    end
-
-    local probabilityData = ADS_Config.CORE.BREAKDOWN_PROBABILITIES
-    local conditionEffectiveFloor = ADS_Config.CORE.CONDITION_EFFECTIVE_FLOOR or 0.15
-
-    for systemName, systemData in pairs(spec.systems) do
-        if systemData.name == AdvancedDamageSystem.SYSTEMS.TRANSMISSION and hasCVTAddon(self) then
-            -- skip transmission breakdowns if CVT addon is present
-        else
-            local systemCondition = math.max(systemData.condition or 1.0, 0.001)
-            local effectiveCondition = math.max(systemCondition, conditionEffectiveFloor)
-            local systemStress = math.max(systemData.stress or 0.0, 0.0)
-            local stressThreshold = probabilityData.STRESS_THRESHOLD
-            local hourlyProb = 0.0
-
-            local stressRatio = math.max(systemStress / effectiveCondition, 0.0)
-            if stressRatio >= stressThreshold then
-                local failureChancePerFrame = AdvancedDamageSystem.calculateBreakdownProbability(stressRatio, probabilityData, dt)
-                hourlyProb = 1 - (1 - failureChancePerFrame) ^ (3600000 / dt)
-
-                local random = math.random()
-                if random < failureChancePerFrame or systemStress >= effectiveCondition then
-                    local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, systemData.name)
-                    if systemKey == nil or systemKey == "" then
-                        systemKey = string.lower(tostring(systemData.name or ""))
-                    end
-
-                    local breakdownId = self:getRandomBreakdownBySystem(systemKey)
-                    if breakdownId ~= nil then
-                        local registryEntry = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-                        if registryEntry ~= nil and registryEntry.stages ~= nil and #registryEntry.stages > 0 then
-                            local criticalOutcomeChance = ADS_Utils.getCriticalFailureChance(systemCondition)
-                            if math.random() < criticalOutcomeChance then
-                                self:addBreakdown(breakdownId, #registryEntry.stages)
-                            else
-                                local stage = 1
-                                if systemCondition <= ADS_Config.CORE.GENERAL_WEAR_LATE_STAGE_THRESHOLD then
-                                    stage = 3
-                                elseif systemCondition <= ADS_Config.CORE.GENERAL_WEAR_EARLY_STAGE_THRESHOLD then
-                                    stage = 2
-                                end
-                                self:addBreakdown(breakdownId, stage)
-                            end
-                        end
-                    else
-                        local activeBreakdowns = self:getActiveBreakdowns()
-                        local lowestStage = math.huge
-                        local lowerStageBreakdownId = nil
-                        local targetStage = nil
-
-                        for activeBreakdownId, breakdownData in pairs(activeBreakdowns) do
-                            if type(breakdownData) == "table" and breakdownData.isActive ~= false then
-                                local registryEntry = getBreakdownDefinition(self, activeBreakdownId)
-                                if registryEntry ~= nil and registryEntry.stages ~= nil and #registryEntry.stages > 0 then
-                                    local breakdownSystem = registryEntry.system
-                                    if type(breakdownSystem) == "string" and AdvancedDamageSystem.SYSTEMS[breakdownSystem] ~= nil then
-                                        breakdownSystem = AdvancedDamageSystem.SYSTEMS[breakdownSystem]
-                                    end
-
-                                    local breakdownSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, breakdownSystem)
-                                    if breakdownSystemKey == nil or breakdownSystemKey == "" then
-                                        breakdownSystemKey = string.lower(tostring(breakdownSystem or ""))
-                                    end
-
-                                    local currentStage = math.max(math.floor(tonumber(breakdownData.stage) or 1), 1)
-                                    local maxStage = #registryEntry.stages
-
-                                    if breakdownSystemKey == systemKey and currentStage < maxStage and currentStage < lowestStage then
-                                        lowestStage = currentStage
-                                        lowerStageBreakdownId = activeBreakdownId
-                                        targetStage = currentStage + 1
-                                    end
-                                end
-                            end
-                        end
-
-                        if lowerStageBreakdownId ~= nil and targetStage ~= nil then
-                            self:changeBreakdownStage(lowerStageBreakdownId, targetStage)
-                            log_dbg(string.format(
-                                "Increased stage of existing breakdown [%s] to stage %d for system=%s",
-                                tostring(lowerStageBreakdownId),
-                                tonumber(targetStage) or 0,
-                                tostring(systemKey)
-                            ))
-                        end
-                    end
-
-                    systemData.stress = systemStress * ADS_Config.CORE.STRESS_COOLDOWN
-                    systemStress = math.max(systemData.stress or 0.0, 0.0)
-
-                    local cooledStressRatio = math.max(systemStress / effectiveCondition, 0.0)
-                    if cooledStressRatio >= stressThreshold then
-                        local cooledFailureChancePerFrame = AdvancedDamageSystem.calculateBreakdownProbability(cooledStressRatio, probabilityData, dt)
-                        hourlyProb = 1 - (1 - cooledFailureChancePerFrame) ^ (3600000 / dt)
-                    else
-                        hourlyProb = 0.0
-                    end
-                end
-            end
-
-            if ADS_Config.DEBUG and spec.debugData[systemName] ~= nil then
-                local criticalChance = math.clamp((1 - systemCondition) ^ probabilityData.CRITICAL_DEGREE, probabilityData.CRITICAL_MIN, probabilityData.CRITICAL_MAX)
-                spec.debugData[systemName].breakdownProbability = hourlyProb
-                spec.debugData[systemName].critBreakdownProbability = criticalChance
-            end
-        end
-    end
-end
-
-function AdvancedDamageSystem:getRandomBreakdown()
-    if not self.spec_AdvancedDamageSystem then
-        return nil
-    end
-
-    local activeBreakdowns = self:getActiveBreakdowns()
-    local applicableBreakdowns = {}
-    local totalProbability = 0
-
-    for id, breakdownData in pairs(ADS_Breakdowns.BreakdownRegistry) do
-        if not activeBreakdowns[id] and breakdownData.isSelectable then
-            local isApplicable = true
-            if breakdownData.isApplicable ~= nil then
-                isApplicable = breakdownData.isApplicable(self)
-            end
-
-            if isApplicable then
-                local probability = 1.0 
-                if breakdownData.probability ~= nil then
-                    probability = breakdownData.probability(self)
-                end
-
-                if probability > 0 then
-                    table.insert(applicableBreakdowns, {id = id, probability = probability})
-                    totalProbability = totalProbability + probability
-                end
-            end
-        end
-    end
-
-    if #applicableBreakdowns == 0 or totalProbability <= 0 then
-        return nil
-    end
-
-    local randomNumber = math.random() * totalProbability
-
-    local cumulativeProbability = 0
-    for _, breakdown in ipairs(applicableBreakdowns) do
-        cumulativeProbability = cumulativeProbability + breakdown.probability
-        if randomNumber <= cumulativeProbability then
-            return breakdown.id
-        end
-    end
-    return nil
-end
-
-function AdvancedDamageSystem:getRandomBreakdownBySystem(systemName)
-    if not self.spec_AdvancedDamageSystem then
-        return nil
-    end
-
-    local spec = self.spec_AdvancedDamageSystem
-
-    if systemName == nil then
-        return nil
-    end
-
-    local targetSystem = systemName
-    if type(targetSystem) == "string" and AdvancedDamageSystem.SYSTEMS[targetSystem] ~= nil then
-        targetSystem = AdvancedDamageSystem.SYSTEMS[targetSystem]
-    end
-
-    local targetSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, targetSystem)
-    if targetSystemKey == nil or targetSystemKey == "" then
-        targetSystemKey = string.lower(tostring(targetSystem))
-    end
-    local targetSystemData = spec.systems[targetSystemKey]
-    if type(targetSystemData) ~= "table" then
-        return nil
-    end
-
-    local activeBreakdowns = self:getActiveBreakdowns()
-    local applicableBreakdowns = {}
-    local totalProbability = 0
-
-    for id, breakdownData in pairs(ADS_Breakdowns.BreakdownRegistry) do
-        local breakdownSystem = breakdownData.system
-        if type(breakdownSystem) == "string" and AdvancedDamageSystem.SYSTEMS[breakdownSystem] ~= nil then
-            breakdownSystem = AdvancedDamageSystem.SYSTEMS[breakdownSystem]
-        end
-
-        local breakdownSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, breakdownSystem)
-        if breakdownSystemKey == nil or breakdownSystemKey == "" then
-            breakdownSystemKey = string.lower(tostring(breakdownSystem or ""))
-        end
-
-        if not activeBreakdowns[id] and breakdownData.isSelectable and breakdownSystemKey == targetSystemKey then
-            local isApplicable = true
-            if breakdownData.isApplicable ~= nil then
-                isApplicable = breakdownData.isApplicable(self)
-            end
-
-            if isApplicable then
-                local probability = 1.0 
-                if breakdownData.probability ~= nil then
-                    probability = breakdownData.probability(self)
-                end
-
-                if probability > 0 then
-                    table.insert(applicableBreakdowns, {id = id, probability = probability})
-                    totalProbability = totalProbability + probability
-                    log_dbg(string.format(
-                        "Breakdown candidate [%s] system=%s weight=%.6f",
-                        tostring(id),
-                        tostring(targetSystemKey),
-                        tonumber(probability) or 0
-                    ))
-                end
-            end
-        end
-    end
-
-    if #applicableBreakdowns == 0 or totalProbability <= 0 then
-        log_dbg(string.format(
-            "Breakdown selection skipped for system=%s candidates=%d totalWeight=%.6f",
-            tostring(targetSystemKey),
-            #applicableBreakdowns,
-            tonumber(totalProbability) or 0
-        ))
-        return nil
-    end
-
-    local randomNumber = math.random() * totalProbability
-    log_dbg(string.format(
-        "Breakdown selection random system=%s random=%.6f totalWeight=%.6f",
-        tostring(targetSystemKey),
-        tonumber(randomNumber) or 0,
-        tonumber(totalProbability) or 0
-    ))
-
-    local cumulativeProbability = 0
-    for _, breakdown in ipairs(applicableBreakdowns) do
-        cumulativeProbability = cumulativeProbability + breakdown.probability
-        log_dbg(string.format(
-            "Breakdown roll [%s] cumulative=%.6f threshold=%.6f",
-            tostring(breakdown.id),
-            tonumber(cumulativeProbability) or 0,
-            tonumber(randomNumber) or 0
-        ))
-        if randomNumber <= cumulativeProbability then
-            log_dbg(string.format(
-                "Breakdown selected [%s] system=%s random=%.6f cumulative=%.6f",
-                tostring(breakdown.id),
-                tostring(targetSystemKey),
-                tonumber(randomNumber) or 0,
-                tonumber(cumulativeProbability) or 0
-            ))
-            return breakdown.id
-        end
-    end
-
-    log_dbg(string.format(
-        "Breakdown selection fell through system=%s random=%.6f totalWeight=%.6f",
-        tostring(targetSystemKey),
-        tonumber(randomNumber) or 0,
-        tonumber(totalProbability) or 0
-    ))
-    return nil
-end
-
-function AdvancedDamageSystem:addBreakdown(breakdownId, stageOrOptions)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec then return end
-
-    local options
-    if type(stageOrOptions) == "table" then
-        options = stageOrOptions
-    else
-        options = {
-            stage = stageOrOptions,
-            isActive = true,
-        }
-    end
-
-    local activeBreakdowns = self:getActiveBreakdowns()
-    local breakdownRegistry = ADS_Breakdowns ~= nil and ADS_Breakdowns.BreakdownRegistry or nil
-    if breakdownRegistry == nil then
-        log_dbg("addBreakdown skipped: BreakdownRegistry is nil for id:", tostring(breakdownId))
-        return
-    end
-    
-    local activeBreakdownsCount = 0
-    for _, breakdownData in pairs(activeBreakdowns) do
-        if type(breakdownData) == "table" and breakdownData.isActive ~= false then
-            activeBreakdownsCount = activeBreakdownsCount + 1
-        end
-    end
-
-    local registryEntry = breakdownRegistry[breakdownId]
-    if registryEntry == nil then
-        log_dbg("addBreakdown skipped: unknown breakdown id:", tostring(breakdownId))
-        return
-    end
-
-    if activeBreakdownsCount >= ADS_Config.CORE.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE and registryEntry.isSelectable then
-        return nil 
-    end
-
-    if self:hasBreakdown(breakdownId) then
-        return
-    end
-
-    local currentIsActive = false
-    if options.isActive == nil then
-        currentIsActive = true
-    else
-        currentIsActive = options.isActive
-    end
-
-    local resumeTimer = math.max(tonumber(options.resumeTimer) or 0, 0)
-    if not currentIsActive and resumeTimer <= 0 then
-        local serviceScale = ADS_Config.CORE.DEFAULT_SERVICE_WEAR / ADS_Config.CORE.BASE_SERVICE_WEAR
-        resumeTimer = ADS_Config.CORE.REPEAT_BREAKDOWN_TIME * serviceScale * (math.random() + 0.5)
-    end
-
-    spec.activeBreakdowns[breakdownId] = {
-        stage = math.max(math.floor(tonumber(options.stage) or 1), 1),
-        progressTimer = math.max(tonumber(options.progressTimer) or 0, 0),
-        isVisible = ADS_Utils.normalizeBoolValue(options.isVisible, false),
-        isSelectedForRepair = ADS_Utils.normalizeBoolValue(options.isSelectedForRepair, true),
-        isActive = currentIsActive,
-        resumeTimer = resumeTimer,
-        source = options.source or AdvancedDamageSystem.BREAKDOWN_SOURCES.RANDOM
-    }
-    
-    self:recalculateAndApplyEffects()
-
-    if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-        self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-    end
-end
-
-function AdvancedDamageSystem:suspendBreakdown(breakdownId, resumeTimer)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns then
-        return
-    end
-
-    local breakdown = spec.activeBreakdowns[breakdownId]
-    if breakdown == nil then
-        return
-    end
-
-    breakdown.isActive = false
-    breakdown.resumeTimer = math.max(tonumber(resumeTimer) or 0, 0)
-    breakdown.source = AdvancedDamageSystem.BREAKDOWN_SOURCES.QUICK_FIX
-
-    self:recalculateAndApplyEffects()
-
-    if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-        self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-    end
-end
-
-function AdvancedDamageSystem:removeBreakdown(...)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
-        return
-    end
-    
-    local idsToRemove = {...}
-
-    if #idsToRemove == 0 then
-        spec.activeBreakdowns = {}
-        self:recalculateAndApplyEffects()
-        if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-            self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
-        return
-    end
-
-    local removedCount = 0
-    for _, id in ipairs(idsToRemove) do
-        if spec.activeBreakdowns[id] then
-            spec.activeBreakdowns[id] = nil
-            removedCount = removedCount + 1
-        end
-    end
-    
-    if removedCount > 0 then
-        self:recalculateAndApplyEffects()
-        if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-            self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
-    else
-    end
-end
-
-function AdvancedDamageSystem:hasBreakdown(breakdownId)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
-        return false
-    end
-
-    if breakdownId == nil then
-        for activeBreakdownId, _ in pairs(spec.activeBreakdowns) do
-            local breakdownDef = ADS_Breakdowns.BreakdownRegistry[activeBreakdownId]
-            if breakdownDef ~= nil and breakdownDef.isSelectable == true then
-                return true
-            end
-        end
-
-        return false
-    end
-
-    return spec.activeBreakdowns[breakdownId] ~= nil
-end
-
-function AdvancedDamageSystem:hasEffect(effectId)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeEffects or next(spec.activeEffects) == nil then
-        return false
-    end
-
-    if effectId == nil then
-        return next(spec.activeEffects) ~= nil
-    end
-
-    return spec.activeEffects[effectId] ~= nil
-end
-
-function AdvancedDamageSystem:hasSystemBreakdowns(system)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
-        return false
-    end
-
-    local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, system)
-    if systemKey == nil or systemKey == "" then
-        systemKey = type(system) == "string" and string.lower(system) or ""
-    end
-
-    if systemKey == "" then
-        return false
-    end
-
-    for breakdownId, _ in pairs(spec.activeBreakdowns) do
-        local registryBreakdown = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-        if registryBreakdown ~= nil then
-            local breakdownSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, registryBreakdown.system)
-            if breakdownSystemKey == systemKey then
-                return true
-            end
-        end
-    end
-
-    return false
-end
-
-function AdvancedDamageSystem:changeBreakdownStage(breakdownId, targetStageOrReverse)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil or spec.activeBreakdowns[breakdownId] == nil then
-        return
-    end
-    
-    local registryBreakdown = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    local breakdown = spec.activeBreakdowns[breakdownId]
-    if registryBreakdown == nil or registryBreakdown.stages == nil or #registryBreakdown.stages == 0 then
-        return
-    end
-
-    local currentStage = math.max(math.floor(tonumber(breakdown.stage) or 1), 1)
-    local targetStage = currentStage + 1
-
-    if type(targetStageOrReverse) == "boolean" then
-        if targetStageOrReverse then
-            targetStage = currentStage - 1
-        end
-    elseif type(targetStageOrReverse) == "number" then
-        targetStage = math.floor(targetStageOrReverse)
-    end
-
-    targetStage = math.min(math.max(targetStage, 1), #registryBreakdown.stages)
-
-    if targetStage ~= currentStage then
-        breakdown.stage = targetStage
-        self:recalculateAndApplyEffects()
-
-        -- Sync breakdown stage change
-        if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-            self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
-    end
-end
-
-function AdvancedDamageSystem:processBreakdowns(dt)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
-        return
-    end
-
-    local C = ADS_Config.CORE
-    local effectsNeedRecalculation = false
-
-    for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = ADS_Breakdowns.BreakdownRegistry[id]
-
-        if registryEntry then
-            breakdown.isActive = breakdown.isActive ~= false
-            breakdown.resumeTimer = math.max(tonumber(breakdown.resumeTimer) or 0, 0)
-
-            if not breakdown.isActive then
-                if breakdown.resumeTimer > 0 then
-                    breakdown.resumeTimer = math.max(breakdown.resumeTimer - dt, 0)
-                end
-
-                if breakdown.resumeTimer <= 0 then
-                    breakdown.resumeTimer = 0
-                    breakdown.isActive = true
-                    effectsNeedRecalculation = true
-                end
-            elseif registryEntry.stages[breakdown.stage] then
-                local stageData = registryEntry.stages[breakdown.stage]
-                
-                if stageData.progressMultiplier and stageData.progressMultiplier > 0 then
-                    
-                    local canProgress = true
-                    if registryEntry.isCanProgress ~= nil then
-                        canProgress = registryEntry.isCanProgress(self)
-                    end
-
-                    if canProgress then
-                        breakdown.progressTimer = breakdown.progressTimer or 0
-                        breakdown.progressTimer = breakdown.progressTimer + dt
-                        
-                        local serviceScale = C.DEFAULT_SERVICE_WEAR / C.BASE_SERVICE_WEAR
-                        local stageDuration = C.BASE_BREAKDOWN_PROGRESS_TIME * stageData.progressMultiplier * serviceScale
-
-                        if breakdown.progressTimer >= stageDuration then
-                            local maxStages = #registryEntry.stages
-                            
-                            if breakdown.stage < maxStages then
-                                breakdown.stage = breakdown.stage + 1
-                                breakdown.progressTimer = 0
-                                effectsNeedRecalculation = true
-
-                                if breakdown.stage == maxStages and registryEntry.stages[breakdown.stage].detectionChance > 0 then
-                                    breakdown.isVisible = true
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    if effectsNeedRecalculation then
-        self:recalculateAndApplyEffects()
-
-        -- Sync breakdown stage progression
-        if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-            self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
-    end
-end
-
-function AdvancedDamageSystem:processGeneralWearBreakdown()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not self.isServer then
-        return
-    end
-
-    local generalWearId = "GENERAL_WEAR"
-
-    if not ADS_Config.CORE.GENERAL_WEAR_ENABLED then
-        if self:hasBreakdown(generalWearId) then
-            self:removeBreakdown(generalWearId)
-        end
-        return
-    end
-
-    local isGeneralWearShouldBe = false
-    local needToRecalculate = math.abs(self:getConditionLevel() - spec._prevConditionLevel) > ADS_Config.CORE.BASE_SYSTEMS_WEAR / 5
-    
-    for _, systemData in pairs(spec.systems) do
-        if systemData.enabled and systemData.condition <= ADS_Config.CORE.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
-            isGeneralWearShouldBe = true
-        end
-    end
-    if isGeneralWearShouldBe and not self:hasBreakdown(generalWearId) then
-        self:addBreakdown(generalWearId)
-        spec._prevConditionLevel = self:getConditionLevel()
-        return
-    elseif not isGeneralWearShouldBe and self:hasBreakdown(generalWearId) then
-        self:removeBreakdown(generalWearId)
-        spec._prevConditionLevel = self:getConditionLevel()
-        return
-    end
-
-    if needToRecalculate and isGeneralWearShouldBe then
-        if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-            self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
-        self:recalculateAndApplyEffects()
-        spec._prevConditionLevel = self:getConditionLevel()
-    end
-end
-
-function AdvancedDamageSystem:recalculateAndApplyEffects()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec then return end
-
-    if self:getIsADSExcluded() then
-        spec.dynamicBreakdowns.GENERAL_WEAR = nil
-        local previouslyActiveEffects = spec.activeEffects or {}
-        spec.activeEffects = {}
-
-        for effectId, applicator in pairs(ADS_Breakdowns.EffectApplicators) do
-            if previouslyActiveEffects[effectId] ~= nil and applicator.remove then
-                applicator.remove(self, applicator)
-            end
-        end
-
-        self:recalculateAndApplyIndicators()
-        return
-    end
-
-    if self:hasBreakdown("GENERAL_WEAR") then
-        spec.dynamicBreakdowns.GENERAL_WEAR = buildGeneralWearBreakdown(self)
-    else
-        spec.dynamicBreakdowns.GENERAL_WEAR = nil
-    end
-
-    local previouslyActiveEffects = spec.activeEffects or {}
-    local aggregatedEffects = {}
-    local unknownBreakdownIds = {}
-
-    for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = getBreakdownDefinition(self, id)
-
-        if registryEntry == nil then
-            table.insert(unknownBreakdownIds, id)
-        elseif breakdown.isActive ~= false and registryEntry.stages[breakdown.stage] then
-            local stageData = registryEntry.stages[breakdown.stage]
-
-            if stageData.effects then
-                for _, effectData in ipairs(stageData.effects) do
-                    local effectId = effectData.id
-                    local strategy = effectData.aggregation or "sum"
-
-                    local newValue
-                    if type(effectData.value) == 'function' then
-                        newValue = effectData.value(self)
-                    else
-                        newValue = effectData.value
-                    end
-
-                    local existingEffect = aggregatedEffects[effectId]
-
-                    if existingEffect == nil then
-                        local newEffect = ADS_Utils.deepCopy(effectData)
-                        newEffect.value = newValue
-                        aggregatedEffects[effectId] = newEffect
-                    else
-                        if strategy == "sum" then
-                            if math.abs(newValue) > math.abs(existingEffect.value) then
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-                            existingEffect.value = existingEffect.value + newValue
-
-                        elseif strategy == "multiply" then
-                            if math.abs(newValue - 1) > math.abs(existingEffect.value - 1) then
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-                            existingEffect.value = existingEffect.value * newValue
-
-                        elseif strategy == "min" then
-                            if newValue < existingEffect.value then
-                                existingEffect.value = newValue
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-
-                        elseif strategy == "max" then
-                            if newValue > existingEffect.value then
-                                existingEffect.value = newValue
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-
-                        elseif strategy == "boolean_or" then
-                            local wasActive = existingEffect.value ~= nil and existingEffect.value ~= false and existingEffect.value ~= 0
-                            local isActive = newValue ~= nil and newValue ~= false and newValue ~= 0
-                            existingEffect.value = existingEffect.value or newValue
-
-                            if isActive then
-                                if effectId == "ENGINE_FAILURE" then
-                                    local newExtraData = ADS_Utils.deepCopy(effectData.extraData)
-
-                                    if existingEffect.extraData == nil then
-                                        existingEffect.extraData = newExtraData
-                                    elseif newExtraData ~= nil then
-                                        local existingStarter = existingEffect.extraData.starter == true
-                                        local newStarter = newExtraData.starter == true
-
-                                        if existingStarter and not newStarter then
-                                            -- Non-starter failures should win over starter-driven causes.
-                                            existingEffect.extraData = newExtraData
-                                        else
-                                            existingEffect.extraData.starter = existingStarter or newStarter
-
-                                            if existingEffect.extraData.message == nil and newExtraData.message ~= nil then
-                                                existingEffect.extraData.message = newExtraData.message
-                                            end
-                                            if existingEffect.extraData.reason == nil and newExtraData.reason ~= nil then
-                                                existingEffect.extraData.reason = newExtraData.reason
-                                            end
-                                            if newExtraData.disableAi == true then
-                                                existingEffect.extraData.disableAi = true
-                                            end
-                                        end
-                                    end
-                                elseif isActive and not wasActive then
-                                    existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                                end
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    -- Remove unknown breakdowns safely after iteration completes
-    if #unknownBreakdownIds > 0 then
-        for _, unknownId in ipairs(unknownBreakdownIds) do
-            spec.activeBreakdowns[unknownId] = nil
-        end
-        if self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-            self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
-    end
-
-    spec.activeEffects = aggregatedEffects
-
-    for effectId, applicator in pairs(ADS_Breakdowns.EffectApplicators) do
-        local isCurrentlyActive = spec.activeEffects[effectId] ~= nil
-        local wasPreviouslyActive = previouslyActiveEffects[effectId] ~= nil
-
-        if isCurrentlyActive then
-            if applicator.apply then
-                applicator.apply(self, spec.activeEffects[effectId], applicator)
-            end
-
-            if self.isClient and not wasPreviouslyActive then
-                local currentEffect = spec.activeEffects[effectId]
-                local rootVehicle = self.rootVehicle or self
-                local hasEnteredPlayer = hasEnteredPlayerInVehicleChain(rootVehicle)
-
-                if currentEffect ~= nil
-                        and currentEffect.extraData ~= nil
-                        and currentEffect.extraData.message ~= nil
-                        and not hasEnteredPlayer then
-                    spec.pendingSideNotifications = spec.pendingSideNotifications or {}
-                    table.insert(spec.pendingSideNotifications, g_i18n:getText(currentEffect.extraData.message))
-                end
-            end
-        elseif wasPreviouslyActive then
-            if applicator.remove then
-                applicator.remove(self, applicator)
-            end
-        end
-    end
-    
-    self:recalculateAndApplyIndicators()
-end
-
-function AdvancedDamageSystem:recalculateAndApplyIndicators()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec then return end
-
-    spec.activeIndicators = {} 
-    if self:getIsADSExcluded() then return end
-
-    local aggregatedIndicatorData = {} 
-
-    for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = ADS_Breakdowns.BreakdownRegistry[id]
-        if registryEntry and registryEntry.stages[breakdown.stage] then
-            local stageData = registryEntry.stages[breakdown.stage]
-
-            if stageData.indicators then
-                for _, indicatorDef in ipairs(stageData.indicators) do
-                    local id = indicatorDef.id
-                    
-                    if aggregatedIndicatorData[id] == nil then
-                        aggregatedIndicatorData[id] = {
-                            color = indicatorDef.color,
-                            switchOnConditions = {},
-                            switchOffConditions = {}
-                        }
-                    end
-
-                    local currentData = aggregatedIndicatorData[id]
-
-                    local newPriority = ADS_Breakdowns.COLOR_PRIORITY[indicatorDef.color] or 0
-                    local existingPriority = ADS_Breakdowns.COLOR_PRIORITY[currentData.color] or 0
-                    
-                    if newPriority > existingPriority then
-                        currentData.color = indicatorDef.color
-                    end
-
-                    if indicatorDef.switchOn then
-                        table.insert(currentData.switchOnConditions, indicatorDef.switchOn)
-                    end
-                    if indicatorDef.switchOff then
-                        table.insert(currentData.switchOffConditions, indicatorDef.switchOff)
-                    end
-                end
-            end
-        end
-    end
-
-    for id, data in pairs(aggregatedIndicatorData) do
-        local finalIndicator = {
-            color = data.color,
-            isActive = false,
-        }
-
-        finalIndicator.switchOn = function(vehicle)
-            for _, condition in ipairs(data.switchOnConditions) do
-                local result = false
-                if type(condition) == 'function' then
-                    result = condition(vehicle)
-                elseif type(condition) == 'boolean' then
-                    result = condition
-                end
-                
-                if result then
-                    return true
-                end
-            end
-            return false
-        end
-
-        finalIndicator.switchOff = function(vehicle)
-            for _, condition in ipairs(data.switchOffConditions) do
-                local result = false
-                if type(condition) == 'function' then
-                    result = condition(vehicle)
-                elseif type(condition) == 'boolean' then
-                    result = condition
-                end
-                
-                if result then
-                    return true
-                end
-            end
-            return false
-        end
-
-        spec.activeIndicators[id] = finalIndicator
-    end
-end
-
--- ==========================================================
---                       MAINTENANCE    
--- ==========================================================
-
-local function isBreakdownSelectedForPlayerRepair(breakdownId, breakdown, optionOne)
-    local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    if breakdownDef == nil or breakdownDef.isSelectable ~= true then
-        return false
-    end
-
-    local isSelectedForQuickFix = breakdown.isSelectedForRepair and breakdown.isVisible and (optionOne == AdvancedDamageSystem.REPAIR_TYPES.LOW and breakdown.isActive)
-    local isSelectedForStandartRepair = breakdown.isSelectedForRepair and breakdown.isVisible and (optionOne == AdvancedDamageSystem.REPAIR_TYPES.MEDIUM or optionOne == AdvancedDamageSystem.REPAIR_TYPES.HIGH)
-    return isSelectedForStandartRepair or isSelectedForQuickFix
-end
-
-local function getIsSelectableBreakdown(breakdownId)
-    local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    if breakdownDef == nil or breakdownDef.isSelectable ~= true then
-        return false
-    end
-    return true
-end
-
-local function resetPendingServiceProgress(spec)
-    spec.pendingSelectedBreakdowns = {}
-    spec.pendingServicePrice = nil
-    spec.pendingInspectionQueue = {}
-    spec.pendingRepairQueue = {}
-    spec.pendingProgressStepIndex = 0
-    spec.pendingProgressTotalTime = 0
-    spec.pendingProgressElapsedTime = 0
-    spec.pendingMaintenanceServiceStart = nil
-    spec.pendingMaintenanceServiceTarget = nil
-    spec.pendingPreventiveSystemStressStart = {}
-    spec.pendingPreventiveSystemStressTarget = {}
-    spec.pendingOverhaulSystemStart = {}
-    spec.pendingOverhaulSystemTarget = {}
-    spec.pendingOverhaulSystemStressStart = {}
-    spec.pendingOverhaulSystemStressTarget = {}
-    spec.pendingRepairSystemStressStart = {}
-    spec.pendingRepairSystemStressTarget = {}
-    spec.pendingRepairSystemStressStartRatio = {}
-end
-
-local function applyPendingSystemStressInterpolation(spec, startMap, targetMap, ratio)
-    if spec == nil or spec.systems == nil then
-        return
-    end
-
-    if startMap == nil or targetMap == nil then
-        return
-    end
-
-    for systemKey, startStress in pairs(startMap) do
-        local systemData = spec.systems[systemKey]
-        local targetStress = targetMap[systemKey]
-        if systemData ~= nil and targetStress ~= nil then
-            local interpolatedStress = startStress + (targetStress - startStress) * ratio
-            systemData.stress = math.max(interpolatedStress, 0)
-        end
-    end
-end
-
-local function applyPendingPreventiveStressInterpolation(spec, ratio)
-    applyPendingSystemStressInterpolation(spec, spec.pendingPreventiveSystemStressStart, spec.pendingPreventiveSystemStressTarget, ratio)
-end
-
-local function applyPendingOverhaulStressInterpolation(spec, ratio)
-    applyPendingSystemStressInterpolation(spec, spec.pendingOverhaulSystemStressStart, spec.pendingOverhaulSystemStressTarget, ratio)
-end
-
-local function markRepairStressReduction(spec, systemKey, optionOne)
-    if spec == nil or spec.systems == nil or systemKey == nil or systemKey == "" then
-        return
-    end
-
-    local systemData = spec.systems[systemKey]
-    if systemData == nil then
-        return
-    end
-
-    local optionOneKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.REPAIR_TYPES, optionOne)
-
-    spec.pendingRepairSystemStressStart = spec.pendingRepairSystemStressStart or {}
-    spec.pendingRepairSystemStressTarget = spec.pendingRepairSystemStressTarget or {}
-    spec.pendingRepairSystemStressStartRatio = spec.pendingRepairSystemStressStartRatio or {}
-
-    if spec.pendingRepairSystemStressTarget[systemKey] == nil then
-        spec.pendingRepairSystemStressStart[systemKey] = math.max(tonumber(systemData.stress) or 0, 0)
-        spec.pendingRepairSystemStressTarget[systemKey] = math.max(ADS_Config.MAINTENANCE.REPAIR_REMAINING_STRESS_RATIO[optionOneKey] * systemData.stress * (0.9 + math.random() * 0.2), 0)
-        local totalTime = math.max(tonumber(spec.pendingProgressTotalTime) or 0, 0.0001)
-        spec.pendingRepairSystemStressStartRatio[systemKey] = math.min(math.max((tonumber(spec.pendingProgressElapsedTime) or 0) / totalTime, 0), 1)
-    end
-end
-
-local function applyPendingRepairStressInterpolation(spec, ratio)
-    if spec == nil or spec.systems == nil then
-        return
-    end
-
-    if spec.pendingRepairSystemStressStart == nil
-        or spec.pendingRepairSystemStressTarget == nil
-        or spec.pendingRepairSystemStressStartRatio == nil then
-        return
-    end
-
-    for systemKey, startStress in pairs(spec.pendingRepairSystemStressStart) do
-        local systemData = spec.systems[systemKey]
-        local targetStress = spec.pendingRepairSystemStressTarget[systemKey]
-        local startRatio = tonumber(spec.pendingRepairSystemStressStartRatio[systemKey]) or 0
-        if systemData ~= nil and targetStress ~= nil then
-            local localRatio = 1
-            if startRatio < 1 then
-                localRatio = math.min(math.max((ratio - startRatio) / (1 - startRatio), 0), 1)
-            end
-            local interpolatedStress = startStress + (targetStress - startStress) * localRatio
-            systemData.stress = math.max(interpolatedStress, 0)
-        end
-    end
-end
-
-local function collectPreventiveMaintenanceStressTargets(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or type(spec.systems) ~= "table" then
-        return {}, {}
-    end
-
-    local config = ADS_Config.MAINTENANCE or {}
-    local systemsCount = math.max(math.floor(tonumber(config.MAINTENANCE_PREVENTIVE_SYSTEMS_COUNT) or 0), 0)
-    if systemsCount <= 0 then
-        return {}, {}
-    end
-
-    local targetMultiplier = math.clamp(tonumber(config.MAINTENANCE_PREVENTIVE_STRESS_REMOVE_MULTIPLIER) or 0, 0, 1)
-    local candidates = {}
-
-    for systemKey, systemData in pairs(spec.systems) do
-        if type(systemData) == "table" and systemData.enabled ~= false then
-            local condition = math.clamp(tonumber(systemData.condition) or spec.conditionLevel or 1.0, 0.001, 1.0)
-            local currentStress = math.max(tonumber(systemData.stress) or 0, 0)
-            local targetStress = math.min(currentStress, condition * targetMultiplier)
-            local removableStress = currentStress - targetStress
-            if removableStress > 0.0001 then
-                table.insert(candidates, {
-                    systemKey = systemKey,
-                    startStress = currentStress,
-                    targetStress = targetStress,
-                    mtbf = ADS_Utils.getEstimatedMTBF(condition, currentStress),
-                    removableStress = removableStress
-                })
-            end
-        end
-    end
-
-    table.sort(candidates, function(a, b)
-        if a.mtbf ~= b.mtbf then
-            return a.mtbf < b.mtbf
-        end
-        if a.removableStress ~= b.removableStress then
-            return a.removableStress > b.removableStress
-        end
-        return tostring(a.systemKey) < tostring(b.systemKey)
-    end)
-
-    local startMap = {}
-    local targetMap = {}
-    local selectedCount = math.min(systemsCount, #candidates)
-    for i = 1, selectedCount do
-        local candidate = candidates[i]
-        startMap[candidate.systemKey] = candidate.startStress
-        targetMap[candidate.systemKey] = candidate.targetStress
-    end
-
-    return startMap, targetMap
-end
-
-function AdvancedDamageSystem:initService(type, workshopType, optionOne, optionTwo, optionThree)
-    local spec = self.spec_AdvancedDamageSystem
-    local states = AdvancedDamageSystem.STATUS
-    local vehicleState = self:getCurrentStatus()
-    local C = ADS_Config.MAINTENANCE
-    local selectedBreakdowns = {}
-    local totalTimeMs = 0
-    local repairPrice = nil
-
-    if vehicleState ~= states.READY or (spec.maintenanceTimer or 0) ~= 0 then
-        return
-    end
-
-    if ADS_Main ~= nil
-        and ADS_Main.isWorkshopTypeOpen ~= nil
-        and not ADS_Main:isWorkshopTypeOpen(workshopType) then
-        return
-    end
-
-    if self.spec_enterable ~= nil and self.spec_enterable.setIsTabbable ~= nil and C.PARK_VEHICLE then
-        self.spec_enterable:setIsTabbable(false)
-    end
-
-    if type == states.OVERHAUL
-        and optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL
-        and ADS_Utils.getEffectiveSystemWeight(self, optionTwo, AdvancedDamageSystem.SYSTEMS) <= 0 then
-        log_dbg(string.format("Skipping partial overhaul for %s: invalid or disabled target system '%s'", self:getFullName(), tostring(optionTwo)))
-        return
-    end
-
-    if self:getIsOperating() then
-        self:stopMotor()
-    end
-
-    spec.currentState = type
-    spec.plannedState = states.READY
-    spec.workshopType = workshopType
-    spec.serviceOptionOne = optionOne
-    spec.serviceOptionTwo = optionTwo
-    spec.serviceOptionThree = optionThree
-    resetPendingServiceProgress(spec)
-
-    -- INSPECTION
-    if type == states.INSPECTION or type == states.MAINTENANCE then
-        if type == states.INSPECTION then
-            if C.INSTANT_INSPECTION and optionOne == AdvancedDamageSystem.INSPECTION_TYPES.VISUAL then
-                optionOne = AdvancedDamageSystem.INSPECTION_TYPES.STANDARD
-                spec.serviceOptionOne = optionOne
-            end
-
-            local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
-            if C.INSTANT_INSPECTION then
-                totalTimeMs = 1000
-            else
-                totalTimeMs = C.INSPECTION_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.INSPECTION_TIME_MULTIPLIERS[key]
-            end
-        end
-
-        for id, breakdown in pairs(self:getActiveBreakdowns()) do
-            if breakdown ~= nil and not breakdown.isVisible then
-                table.insert(spec.pendingInspectionQueue, id)
-            end
-        end
-    end
-
-    -- MAINTENANCE
-    if type == states.MAINTENANCE then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, optionOne)
-        totalTimeMs = C.MAINTENANCE_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.MAINTENANCE_TIME_MULTIPLIERS[key]
-        spec.pendingMaintenanceServiceStart = spec.serviceLevel
-        spec.pendingMaintenanceServiceTarget = math.max(spec.pendingMaintenanceServiceStart, C.MAINTENANCE_SERVICE_RESTORE_MULTIPLIERS[key])
-        spec.pendingPreventiveSystemStressStart = {}
-        spec.pendingPreventiveSystemStressTarget = {}
-
-        if key == "PREVENTIVE" then
-            spec.pendingPreventiveSystemStressStart, spec.pendingPreventiveSystemStressTarget = collectPreventiveMaintenanceStressTargets(self)
-        end
-
-        if self:hasBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES") then
-            self:removeBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES")
-        end
-
-    -- REPAIR
-    elseif type == states.REPAIR then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.REPAIR_TYPES, optionOne)
-        local idsToRepair = {}
-        for id, breakdown in pairs(self:getActiveBreakdowns()) do
-            if isBreakdownSelectedForPlayerRepair(id, breakdown, optionOne) then
-                table.insert(idsToRepair, id)
-            end
-        end
-
-        selectedBreakdowns = idsToRepair
-        spec.pendingRepairQueue = ADS_Utils.shallowCopy(idsToRepair)
-        totalTimeMs = C.REPAIR_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.REPAIR_TIME_MULTIPLIERS[key] * #idsToRepair
-        repairPrice = self:getServicePrice(type, optionOne, optionTwo, optionThree)
-
-    -- OVERHAUL
-    elseif type == states.OVERHAUL then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, optionOne)
-        totalTimeMs = C.OVERHAUL_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.OVERHAUL_TIME_MULTIPLIERS[key]
-        local targetOverhaulSystemKey = nil
-        if optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL then 
-            local systemWeight = ADS_Utils.getEffectiveSystemWeight(self, optionTwo, AdvancedDamageSystem.SYSTEMS)
-            totalTimeMs = totalTimeMs * systemWeight
-            targetOverhaulSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, optionTwo)
-            if (targetOverhaulSystemKey == nil or targetOverhaulSystemKey == "") and type(optionTwo) == "string" then
-                targetOverhaulSystemKey = string.lower(optionTwo)
-            end
-        end
-
-        if next(spec.activeBreakdowns) ~= nil then
-            local idsToRepair = {}
-            for id, _ in pairs(spec.activeBreakdowns) do
-                if ADS_Breakdowns.BreakdownRegistry[id] and ADS_Breakdowns.BreakdownRegistry[id].isSelectable then
-                    local breakdownSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, ADS_Breakdowns.BreakdownRegistry[id].system)
-                    if optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL or targetOverhaulSystemKey == breakdownSystemKey then
-                        table.insert(idsToRepair, id)
-                    end
-                end
-            end
-            selectedBreakdowns = idsToRepair
-        end
-
-        local overhaulPerformedCount = self:getOverhaulPerformedCount()
-        local minRestore = C.OVERHAUL_MIN_CONDITION_RESTORE_MULTIPLIERS[key] - C.OVERHAUL_MIN_CONDITION_RESTORE_MULTIPLIERS[key] * C.RE_OVERHAUL_FACTOR * overhaulPerformedCount
-        local maxRestore = C.OVERHAUL_MAX_CONDITION_RESTORE_MULTIPLIERS[key] - C.OVERHAUL_MAX_CONDITION_RESTORE_MULTIPLIERS[key] * C.RE_OVERHAUL_FACTOR * overhaulPerformedCount
-        spec.pendingOverhaulSystemStart = {}
-        spec.pendingOverhaulSystemTarget = {}
-        spec.pendingOverhaulSystemStressStart = {}
-        spec.pendingOverhaulSystemStressTarget = {}
-
-        for systemKey, systemData in pairs(spec.systems) do
-            if optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL or systemKey == targetOverhaulSystemKey or optionTwo == systemData.name then
-                local startCondition = math.clamp(tonumber(systemData.condition) or spec.conditionLevel or 1.0, 0.001, 1.0)
-                local startStress = math.max(tonumber(systemData.stress) or 0, 0)
-                local restoreAmount = math.min((minRestore + math.random() * (maxRestore - minRestore)) * spec.maintainability, spec.baseConditionLevel)
-                local desiredSystemTarget = math.max(restoreAmount, C.OVERHAUL_MIN_CONDITION_RESTORE_MULTIPLIERS[key])
-                local targetCondition = math.max(startCondition, desiredSystemTarget)
-                spec.pendingOverhaulSystemStart[systemKey] = startCondition
-                spec.pendingOverhaulSystemTarget[systemKey] = targetCondition
-                spec.pendingOverhaulSystemStressStart[systemKey] = startStress
-                spec.pendingOverhaulSystemStressTarget[systemKey] = 0
-            end
-        end
-
-        if optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL and next(spec.pendingOverhaulSystemTarget) == nil then
-            log_dbg(string.format("Skipping partial overhaul for %s: no valid system targets resolved for '%s'", self:getFullName(), tostring(optionTwo)))
-            spec.currentState = states.READY
-            spec.plannedState = states.READY
-            spec.workshopType = workshopType
-            spec.serviceOptionOne = nil
-            spec.serviceOptionTwo = nil
-            spec.serviceOptionThree = false
-            resetPendingServiceProgress(spec)
-            if self.spec_enterable ~= nil and self.spec_enterable.setIsTabbable ~= nil and C.PARK_VEHICLE then
-                self.spec_enterable:setIsTabbable(true)
-            end
-            return
-        end
-
-        self:updateConditionLevel()
-    end
-
-    spec.pendingSelectedBreakdowns = {}
-
-    spec.pendingServicePrice = repairPrice
-
-    if totalTimeMs > 0 then
-        local adjustedTotalTimeMs = totalTimeMs / spec.maintainability
-        spec.maintenanceTimer = adjustedTotalTimeMs
-        spec.pendingProgressTotalTime = adjustedTotalTimeMs
-        spec.pendingProgressElapsedTime = 0
-        spec.pendingProgressStepIndex = 0
-        log_dbg(string.format('%s initiated for %s, will take %.2f seconds (%.2f seconds after reliability adjustment). Next planned state: %s', spec.currentState, self:getFullName(), totalTimeMs / 1000, spec.maintenanceTimer / 1000, spec.plannedState))
-    else
-        spec.currentState = states.READY
-        resetPendingServiceProgress(spec)
-    end
-
-    if self.isServer and spec.adsDirtyFlag_state ~= nil then
-        self:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        self:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        self:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-    end
-end
-
-function AdvancedDamageSystem:processService(dt)
-    local spec = self.spec_AdvancedDamageSystem
-    local states = AdvancedDamageSystem.STATUS
-    local vehicleState = self:getCurrentStatus()
-    local C = ADS_Config.MAINTENANCE
-
-    if vehicleState == states.READY
-        or (ADS_Main ~= nil
-            and ADS_Main.isWorkshopTypeOpen ~= nil
-            and not ADS_Main:isWorkshopTypeOpen(spec.workshopType)) then
-        return
-    end
-
-    -- timer progress
-    local timeScale = getSafeMissionTimeScale()
-    local prevTimer = spec.maintenanceTimer or 0
-    spec.maintenanceTimer = (spec.maintenanceTimer or 0) - dt * timeScale
-    local progressed = math.max(prevTimer - math.max(spec.maintenanceTimer, 0), 0)
-
-    if spec.pendingProgressTotalTime > 0 then
-        spec.pendingProgressElapsedTime = math.min((spec.pendingProgressElapsedTime or 0) + progressed, spec.pendingProgressTotalTime)
-    end
-
-    local serviceType = spec.currentState
-    local optionOne = spec.serviceOptionOne
-    local optionTwo = spec.serviceOptionTwo
-    local optionTwoKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo) or AdvancedDamageSystem.PART_TYPES.OEM
-
-    -- inspection effect
-    if serviceType == states.INSPECTION or serviceType == states.MAINTENANCE then
-        local steps = #spec.pendingInspectionQueue
-        local breakdownsRevealed = false
-        if steps > 0 and spec.pendingProgressTotalTime > 0 then
-            local targetStep = math.min(steps, math.floor((spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime) * steps))
-            while spec.pendingProgressStepIndex < targetStep do
-                spec.pendingProgressStepIndex = spec.pendingProgressStepIndex + 1
-                local breakdownId = spec.pendingInspectionQueue[spec.pendingProgressStepIndex]
-                local breakdown = self:getActiveBreakdowns()[breakdownId]
-                if breakdown ~= nil and not breakdown.isVisible then
-                    local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-                    if breakdownDef ~= nil and breakdownDef.stages ~= nil and breakdownDef.stages[breakdown.stage] ~= nil then
-                        local inspectionDetectionMul = 1.0
-                        if serviceType == states.INSPECTION then
-                            local optionOneKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
-                            inspectionDetectionMul = C.INSPECTION_DETECTION_CHANCE_MULTIPLIERS[optionOneKey] or 1.0
-                        end
-                        local chance = (breakdownDef.stages[breakdown.stage].detectionChance * inspectionDetectionMul) or 0
-                        if math.random() < chance then
-                            if breakdown.isActive or optionOne == AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE then
-                                breakdown.isVisible = true
-                                breakdownsRevealed = true
-                                table.insert(spec.pendingSelectedBreakdowns, breakdownId)
-                            end
-                        end
-                    end
-                end
-            end
-        end
-        -- Sync newly-revealed breakdowns
-        if breakdownsRevealed and self.isServer and spec.adsDirtyFlag_breakdowns ~= nil then
-            self:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        end
-
-    -- repair effect
-    elseif serviceType == states.REPAIR then
-        local steps = #spec.pendingRepairQueue
-        if steps > 0 and spec.pendingProgressTotalTime > 0 then
-            local targetStep = math.min(steps, math.floor((spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime) * steps))
-            while spec.pendingProgressStepIndex < targetStep do
-                spec.pendingProgressStepIndex = spec.pendingProgressStepIndex + 1
-                local breakdownId = spec.pendingRepairQueue[spec.pendingProgressStepIndex]
-                if breakdownId ~= nil and self:getActiveBreakdowns()[breakdownId] ~= nil then
-                    table.insert(spec.pendingSelectedBreakdowns, breakdownId)
-
-                    local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-                    local systemName = breakdownDef ~= nil and breakdownDef.system or nil
-                    local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, systemName)
-                    local systemData = (systemKey ~= nil and systemKey ~= "" and spec.systems ~= nil) and spec.systems[systemKey] or nil
-        
-                    if optionOne == AdvancedDamageSystem.REPAIR_TYPES.LOW then
-                        local random = math.random()
-                        local serviceScale = ADS_Config.CORE.DEFAULT_SERVICE_WEAR / ADS_Config.CORE.BASE_SERVICE_WEAR
-                        self:suspendBreakdown(breakdownId, ADS_Config.CORE.REPEAT_BREAKDOWN_TIME * serviceScale* (random + 0.5))
-                    else
-                        local stage = self:getActiveBreakdowns()[breakdownId].stage
-                        self:removeBreakdown(breakdownId)
-                        if systemData ~= nil then
-                            markRepairStressReduction(spec, systemKey, optionOne)
-                        else
-                            log_dbg(string.format("Repair effect skipped: missing system mapping for breakdown '%s' (system='%s')", tostring(breakdownId), tostring(systemName)))
-                        end
-                        --- roll for defected parts
-                        if optionTwo ~= AdvancedDamageSystem.PART_TYPES.PREMIUM then
-                            local defectChance = C.PARTS_BREAKDOWN_CHANCES[optionTwoKey]
-                            if math.random() < defectChance then
-                                local serviceScale = ADS_Config.CORE.DEFAULT_SERVICE_WEAR / ADS_Config.CORE.BASE_SERVICE_WEAR
-                                self:addBreakdown(breakdownId, {
-                                    stage = stage,
-                                    isVisible = false,
-                                    isSelectedForRepair = true,
-                                    isActive = false,
-                                    resumeTimer =  ADS_Config.CORE.REPEAT_BREAKDOWN_TIME * serviceScale * (math.random() + 0.5),
-                                    progressTimer = 0,
-                                    source = AdvancedDamageSystem.BREAKDOWN_SOURCES.POOR_PARTS
-                                })
-                            end
-                        end
-                    end
-                    
-                end
-            end
-        end
-
-        if spec.pendingProgressTotalTime > 0 then
-            local ratio = math.min(math.max(spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime, 0), 1)
-            applyPendingRepairStressInterpolation(spec, ratio)
-        end
-        self:updateConditionLevel()
-    end
-
-    if serviceType == states.MAINTENANCE and spec.pendingMaintenanceServiceStart ~= nil and spec.pendingMaintenanceServiceTarget ~= nil and spec.pendingProgressTotalTime > 0 then
-        local ratio = math.min(math.max(spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime, 0), 1)
-        local interpolatedService = spec.pendingMaintenanceServiceStart + (spec.pendingMaintenanceServiceTarget - spec.pendingMaintenanceServiceStart) * ratio
-        spec.serviceLevel = math.max(spec.pendingMaintenanceServiceStart, interpolatedService)
-        applyPendingPreventiveStressInterpolation(spec, ratio)
-    
-    --- overhaul
-    elseif serviceType == states.OVERHAUL and spec.pendingProgressTotalTime > 0 then
-        local ratio = math.min(math.max(spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime, 0), 1)
-        local hasPerSystemTargets = spec.pendingOverhaulSystemStart ~= nil and next(spec.pendingOverhaulSystemStart) ~= nil and spec.pendingOverhaulSystemTarget ~= nil and next(spec.pendingOverhaulSystemTarget) ~= nil
-        if hasPerSystemTargets then
-            for systemKey, startCondition in pairs(spec.pendingOverhaulSystemStart) do
-                local systemData = spec.systems[systemKey]
-                local targetCondition = spec.pendingOverhaulSystemTarget[systemKey]
-                if systemData ~= nil and targetCondition ~= nil then
-                    local interpolatedCondition = startCondition + (targetCondition - startCondition) * ratio
-                    systemData.condition = math.max(startCondition, interpolatedCondition)
-                end
-            end
-            applyPendingOverhaulStressInterpolation(spec, ratio)
-            self:updateConditionLevel()
-        end
-    end
-
-    -- work done
-    if (spec.maintenanceTimer or 0) <= 0 then
-        spec.maintenanceTimer = 0
-        if serviceType == states.MAINTENANCE and math.random() < C.PARTS_BREAKDOWN_CHANCES[optionTwoKey] then
-            self:addBreakdown('MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES', 1)
-            log_dbg("Added breakdown 'MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES' due to poor quality consumables chance.")
-        end
-        self:completeService()
-    end
-end
-
--- Resets engine consumables after a completed service.
-function AdvancedDamageSystem.updateConsumables(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return
-    end
-
-    spec.motorOil = {
-        level = 1.0,
-        quality = 1.0,
-        contamination = 0.0
-    }
-    spec.oilFilterClogging = 0.0
-    spec.engineLubricationLevel = 1.0
-    spec.airFilterClogging = 0.0
-    spec.engineAirSupplyLevel = 1.0
-end
-
-function AdvancedDamageSystem:completeService()
-    local spec = self.spec_AdvancedDamageSystem
-    local states = AdvancedDamageSystem.STATUS
-    local serviceType = spec.currentState
-    local optionOne = spec.serviceOptionOne
-    local optionTwo = spec.serviceOptionTwo
-    local optionThree = spec.serviceOptionThree
-    local isMobileWorkshop = spec.workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
-    local selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
-    local plannedRepairCandidateIds = {}
-
-    if serviceType ~= states.INSPECTION then
-        local nominalCapacityAh = math.max(spec.batteryCapacityAh or 0, 1)
-        local usableCapacityAh = math.max(
-            nominalCapacityAh * ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR,
-            0.01
-        )
-        local effectiveCapacityAh = math.max(usableCapacityAh * math.max(spec.batteryHealth or 0, 0.0001), 0.01)
-        spec.batterySoc = 1.0
-        spec.batteryChargeAh = effectiveCapacityAh
-    end
-
-    --- charge battery
-    if serviceType == states.MAINTENANCE and spec.pendingMaintenanceServiceTarget ~= nil then
-        local maintenanceStart = spec.pendingMaintenanceServiceStart or spec.serviceLevel
-        spec.serviceLevel = math.max(maintenanceStart, spec.pendingMaintenanceServiceTarget)
-        for systemKey, targetStress in pairs(spec.pendingPreventiveSystemStressTarget or {}) do
-            local systemData = spec.systems[systemKey]
-            if systemData ~= nil then
-                systemData.stress = math.max(tonumber(targetStress) or 0, 0)
-            end
-        end
-    end
-
-    if serviceType == states.OVERHAUL then
-        local hasPerSystemTargets = spec.pendingOverhaulSystemTarget ~= nil and next(spec.pendingOverhaulSystemTarget) ~= nil
-        if hasPerSystemTargets then
-            for systemKey, targetCondition in pairs(spec.pendingOverhaulSystemTarget) do
-                local systemData = spec.systems[systemKey]
-                if systemData ~= nil then
-                    systemData.condition = math.clamp(tonumber(targetCondition) or systemData.condition or 1.0, 0.001, 1.0)
-                    systemData.stress = 0
-                end
-            end
-            self:updateConditionLevel()
-        end
-        
-        spec.serviceLevel = optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL and 1.0 or spec.serviceLevel
-
-        local idsToRepair = {}
-        for id, _ in pairs(spec.activeBreakdowns) do
-            if ADS_Breakdowns.BreakdownRegistry[id] and ADS_Breakdowns.BreakdownRegistry[id].isSelectable then
-                if optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL or optionTwo == ADS_Breakdowns.BreakdownRegistry[id].system then
-                    table.insert(idsToRepair, id)
-                end
-            end
-        end
-
-        selectedBreakdowns = idsToRepair
-        if #idsToRepair > 0 then
-            self:removeBreakdown(table.unpack(idsToRepair))
-        end
-    elseif serviceType == states.REPAIR then
-        for systemKey, targetStress in pairs(spec.pendingRepairSystemStressTarget or {}) do
-            local systemData = spec.systems[systemKey]
-            if systemData ~= nil then
-                systemData.stress = math.max(tonumber(targetStress) or 0, 0)
-            end
-        end
-        self:updateConditionLevel()
-
-        if optionThree == true then
-            spec.plannedState = states.MAINTENANCE
-        end
-    end
-
-    if serviceType == states.INSPECTION or serviceType == states.MAINTENANCE then
-        local needRepair = #selectedBreakdowns > 0
-        for _, breakdownId in ipairs(selectedBreakdowns) do
-            table.insert(plannedRepairCandidateIds, breakdownId)
-        end
-
-        for breakdownId, breakdown in pairs(self:getActiveBreakdowns()) do
-            if breakdown.isVisible and breakdown.isSelectedForRepair then
-                needRepair = true
-                table.insert(plannedRepairCandidateIds, breakdownId)
-            end
-        end
-
-        if optionThree and needRepair then
-            -- Planned repair should have a concrete queue. Ensure discovered/selected visible
-            -- breakdowns are marked for repair before the next service starts.
-            for _, breakdownId in ipairs(plannedRepairCandidateIds) do
-                local breakdown = self:getActiveBreakdowns()[breakdownId]
-                if breakdown ~= nil and breakdown.isVisible then
-                    breakdown.isSelectedForRepair = true
-                end
-            end
-            spec.plannedState = states.REPAIR
-        end
-    end
-
-    spec.pendingSelectedBreakdowns = selectedBreakdowns
-    self:recalculateAndApplyEffects()
-    self:addEntryToMaintenanceLog(serviceType, optionOne, optionTwo, optionThree, spec.pendingServicePrice, true)
-
-    local lastEntry = spec.maintenanceLog and spec.maintenanceLog[#spec.maintenanceLog]
-    if lastEntry ~= nil then
-        lastEntry.isVisible = true
-    end
-
-    -- unpark vehicle
-    if self.spec_enterable ~= nil and self.spec_enterable.setIsTabbable ~= nil then 
-        self.spec_enterable:setIsTabbable(true)
-    end
-
-    -- clean vehicle
-    if serviceType ~= states.INSPECTION then
-        if not isMobileWorkshop then
-            self:setDirtAmount(0)
-        end
-        spec.radiatorClogging = 0
-        spec.airIntakeClogging = 0
-        spec.lubricationLevel = 1.0
-        AdvancedDamageSystem.updateConsumables(self)
-    end
-
-    local function resetVehicleRepaintWear(vehicle)
-        if vehicle == nil or vehicle.spec_wearable == nil then
-            return
-        end
-
-        local specWearable = vehicle.spec_wearable
-        if specWearable.wearableNodes == nil then
-            return
-        end
-
-        for _, nodeData in ipairs(specWearable.wearableNodes) do
-            vehicle:setNodeWearAmount(nodeData, 0, true)
-        end
-    end
-
-    -- repaint vehicle
-    if serviceType == states.OVERHAUL and optionThree == true then
-        resetVehicleRepaintWear(self)
-    end
-
-    -- cvt addon repair
-    if serviceType == states.REPAIR or serviceType == states.OVERHAUL and spec.pendingSelectedBreakdowns.CVT_ADDON_MALFUNCTION ~= nil then
-        local systemData = spec.systems.transmission
-        if systemData.stress > 0.25 then
-            spec.systems.transmission.stress = 0.25
-        end
-    end
-
-    local maintenanceCompletedText = self:getFullName() .. ": " .. g_i18n:getText(serviceType) .. " " .. g_i18n:getText("ads_spec_maintenance_complete_notification")
-
-    if serviceType == states.INSPECTION or serviceType == states.MAINTENANCE then
-        local activeBreakdowns = self:getActiveBreakdowns()
-        local activeBreakdownsCount = 0
-        for _, value in pairs(activeBreakdowns) do
-            if value.isVisible then
-                activeBreakdownsCount = activeBreakdownsCount + 1
-            end
-        end
-        if activeBreakdownsCount == 0 then
-            maintenanceCompletedText = maintenanceCompletedText .. ". " .. g_i18n:getText("ads_spec_inspection_no_issues_detected_notification")
-        else
-            maintenanceCompletedText = maintenanceCompletedText .. ". " .. string.format(g_i18n:getText("ads_spec_inspection_issues_detected_notification"), activeBreakdownsCount)
-        end
-    end
-
-    -- Host-side notification: only if host owns the vehicle (clients get it via ADS_VehicleChangeStatusEvent)
-    if g_currentMission.hud ~= nil and g_currentMission.hud.addSideNotification ~= nil
-            and self:getOwnerFarmId() == g_currentMission:getFarmId() then
-        g_currentMission.hud:addSideNotification({1, 1, 1, 1}, maintenanceCompletedText)
-    end
-
-    if g_currentMission:getFarmId() == self.ownerFarmId and ADS_Main.samples ~= nil and ADS_Main.samples.maintenanceCompleted2D ~= nil then
-        g_soundManager:playSample(ADS_Main.samples.maintenanceCompleted2D)
-    end
-
-
-    -- Sync maintenance log to all clients via dedicated event
-    if self.isServer then
-        local lastEntry = spec.maintenanceLog and spec.maintenanceLog[#spec.maintenanceLog]
-        if lastEntry ~= nil then
-            ADS_LogEntrySyncEvent.sendToClients(self, lastEntry)
-        end
-    end
-
-    spec.maintenanceTimer = 0
-    resetPendingServiceProgress(spec)
-    spec.serviceOptionOne = nil
-    spec.serviceOptionTwo = nil
-    spec.serviceOptionThree = false
-
-    if self.isServer and spec.adsDirtyFlag_state ~= nil then
-        self:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        self:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        self:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-    end
-
-    if spec.plannedState ~= states.READY then
-        local nextWork = spec.plannedState
-        spec.plannedState = states.READY
-        spec.currentState = states.READY
-
-        local nextOptionOne, nextOptionTwo, nextOptionThree
-
-        if nextWork == states.REPAIR then
-            nextOptionOne = AdvancedDamageSystem.REPAIR_TYPES.MEDIUM
-            nextOptionTwo = AdvancedDamageSystem.PART_TYPES.OEM
-            nextOptionThree = false
-        elseif nextWork == states.MAINTENANCE then
-            nextOptionOne = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
-            nextOptionTwo = AdvancedDamageSystem.PART_TYPES.OEM
-            nextOptionThree = false
-        end
-
-        if nextWork == states.REPAIR then
-            local repairQueueCount = 0
-            for breakdownId, breakdown in pairs(self:getActiveBreakdowns()) do
-                if isBreakdownSelectedForPlayerRepair(breakdownId, breakdown, AdvancedDamageSystem.REPAIR_TYPES.MEDIUM) then
-                    repairQueueCount = repairQueueCount + 1
-                end
-            end
-
-            if repairQueueCount == 0 then
-                log_dbg("Planned REPAIR skipped: no visible selected breakdowns to repair.")
-                ADS_VehicleChangeStatusEvent.send(self, maintenanceCompletedText)
-                return
-            end
-        end
-
-        local price = self:getServicePrice(nextWork, nextOptionOne, nextOptionTwo, nextOptionThree)
-
-        if g_currentMission:getMoney() >= price then
-            self:initService(nextWork, spec.workshopType, nextOptionOne, nextOptionTwo, nextOptionThree)
-            local started = spec.currentState == nextWork and (spec.maintenanceTimer or 0) > 0
-
-            if started then
-                if price > 0 then
-                    g_currentMission:addMoney(-1 * price, self:getOwnerFarmId(), MoneyType.VEHICLE_RUNNING_COSTS, true, true)
-                end
-                local nextServiceText = string.format("%s: %s", self:getFullName(), string.format(g_i18n:getText('ads_spec_next_planned_service_notification'), g_i18n:getText(nextWork)))
-                if g_currentMission.hud ~= nil and g_currentMission.hud.addSideNotification ~= nil
-                        and self:getOwnerFarmId() == g_currentMission:getFarmId() then
-                    g_currentMission.hud:addSideNotification({1, 1, 1, 1}, nextServiceText)
-                end
-                ADS_VehicleChangeStatusEvent.send(self, maintenanceCompletedText)
-            else
-                log_dbg("Planned service was requested but did not start. State:", tostring(spec.currentState), "Timer:", tostring(spec.maintenanceTimer))
-                ADS_VehicleChangeStatusEvent.send(self, maintenanceCompletedText)
-            end
-        else
-            local notEnoughMoneyText = string.format("%s: %s", self:getFullName(), string.format(g_i18n:getText('ads_spec_next_planned_service_not_enouth_money_notification'), g_i18n:getText(nextWork)))
-            if g_currentMission.hud ~= nil and g_currentMission.hud.addSideNotification ~= nil
-                    and self:getOwnerFarmId() == g_currentMission:getFarmId() then
-                g_currentMission.hud:addSideNotification({1, 1, 1, 1}, notEnoughMoneyText)
-            end
-            ADS_VehicleChangeStatusEvent.send(self, maintenanceCompletedText)
-        end
-    else
-        spec.currentState = states.READY
-        ADS_VehicleChangeStatusEvent.send(self, maintenanceCompletedText)
-    end
-end
-
-function AdvancedDamageSystem:cancelService()
-    local spec = self.spec_AdvancedDamageSystem
-    local states = AdvancedDamageSystem.STATUS
-    local serviceType = spec.currentState
-
-    if serviceType == states.READY then
-        return
-    end
-
-    local optionOne = spec.serviceOptionOne
-    local optionTwo = spec.serviceOptionTwo
-    local optionThree = spec.serviceOptionThree
-    local selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
-
-    spec.pendingSelectedBreakdowns = selectedBreakdowns
-    self:recalculateAndApplyEffects()
-    self:addEntryToMaintenanceLog(serviceType, optionOne, optionTwo, optionThree, spec.pendingServicePrice, false)
-
-    local lastEntry = spec.maintenanceLog and spec.maintenanceLog[#spec.maintenanceLog]
-    if lastEntry ~= nil then
-        lastEntry.isVisible = true
-    end
-
-    if self.spec_enterable ~= nil and self.spec_enterable.setIsTabbable ~= nil then
-        self.spec_enterable:setIsTabbable(true)
-    end
-
-    local cancelText = string.format("%s: %s %s", self:getFullName(), g_i18n:getText(serviceType), g_i18n:getText("ads_spec_maintenance_cancelled_notification"))
-    -- Host-side notification: only if host owns the vehicle (clients get it via ADS_VehicleChangeStatusEvent)
-    if g_currentMission.hud ~= nil and g_currentMission.hud.addSideNotification ~= nil
-            and self:getOwnerFarmId() == g_currentMission:getFarmId() then
-        g_currentMission.hud:addSideNotification({1, 1, 1, 1}, cancelText)
-    end
-
-    -- Sync maintenance log to all clients via dedicated event
-    if self.isServer then
-        local lastEntry = spec.maintenanceLog and spec.maintenanceLog[#spec.maintenanceLog]
-        if lastEntry ~= nil then
-            ADS_LogEntrySyncEvent.sendToClients(self, lastEntry)
-        end
-    end
-
-    spec.maintenanceTimer = 0
-    spec.plannedState = states.READY
-    spec.currentState = states.READY
-    resetPendingServiceProgress(spec)
-    spec.serviceOptionOne = nil
-    spec.serviceOptionTwo = nil
-    spec.serviceOptionThree = false
-
-    if self.isServer and spec.adsDirtyFlag_state ~= nil then
-        self:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        self:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        self:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-    end
-
-    ADS_VehicleChangeStatusEvent.send(self, cancelText)
-end
-
-function AdvancedDamageSystem:addEntryToMaintenanceLog(maintenanceType, optionOne, optionTwo, optionThree, price, isCompleted)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec then return end
-
-    local entryId = (#spec.maintenanceLog or 0) + 1
-    local env = g_currentMission.environment
-    local selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
-    local systemsSnapshot = ADS_Utils.createSystemsSnapshot(spec.systems)
-    local realHours = ((spec.realOperatingTime or 0) / (60 * 60 * 1000))
-    if realHours <= 0 then
-        realHours = self:getFormattedOperatingTime() or 0
-    end
-
-    local entry = {
-        id = entryId,                     
-        type = maintenanceType,
-        price = price ~= nil and price or self:getServicePrice(maintenanceType, optionOne, optionTwo, optionThree),
-        location = spec.workshopType,
-        date = { 
-            day = env.currentDayInPeriod or 1, 
-            month = env.currentPeriod, 
-            year = env.currentYear 
-        },
-
-        optionOne = optionOne,
-        optionTwo = optionTwo or "NONE",
-        optionThree = optionThree,
-        isVisible = false,
-        isCompleted = isCompleted ~= false,
-        isLegacyEntry = false,
-
-        conditionData = {
-            year = spec.year,
-            operatingHours = realHours,
-            age = self.age or 0,
-            condition = self:getConditionLevel(),
-            service = self:getServiceLevel(),
-            systems = systemsSnapshot,
-            batterySoc = tonumber(spec.batterySoc) or 1,
-            activeBreakdowns = ADS_Utils.deepCopy(self:getActiveBreakdowns()),
-            selectedBreakdowns = selectedBreakdowns,
-            activeEffects = ADS_Utils.shallowCopy(spec.activeEffects),
-            activeIndicators = ADS_Utils.shallowCopy(spec.activeIndicators),
-            reliability = spec.reliability,
-            maintainability = spec.maintainability,
-        }
-    }
-
-    table.insert(spec.maintenanceLog, entry)
-    spec.lastLogEntry = entry
-end
-
-
 local function getVehicleReinitializationBlockReason(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if vehicle == nil or spec == nil or vehicle.isDeleted == true then
@@ -9275,42 +5675,20 @@ function AdvancedDamageSystem.reinitializeVehicle(vehicle)
         return false, nil, "INITIALIZATION_FAILED"
     end
 
-    spec.currentState = AdvancedDamageSystem.STATUS.READY
-    spec.plannedState = AdvancedDamageSystem.STATUS.READY
-    spec.maintenanceTimer = 0
-    spec.workshopType = AdvancedDamageSystem.WORKSHOP.DEALER
-    spec.serviceOptionOne = nil
-    spec.serviceOptionTwo = nil
-    spec.serviceOptionThree = false
-    resetPendingServiceProgress(spec)
+    ADS_Maintenance.resetServiceState(vehicle)
     resetFactorStatsForVehicle(vehicle)
 
     if vehicle.spec_enterable ~= nil and vehicle.spec_enterable.setIsTabbable ~= nil then
         vehicle.spec_enterable:setIsTabbable(true)
     end
 
-    spec.maintenanceLog = {}
-    spec.lastLogEntry = nil
-    vehicle:addEntryToMaintenanceLog(
-        AdvancedDamageSystem.STATUS.INSPECTION,
-        AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
-        "NONE",
-        false,
-        0
-    )
-
-    local initialEntry = spec.maintenanceLog[#spec.maintenanceLog]
-    if initialEntry ~= nil then
-        initialEntry.isVisible = false
-        initialEntry.isCompleted = true
-        spec.lastLogEntry = initialEntry
-    end
+    local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
 
     vehicle:updateConditionLevel()
     spec._prevConditionLevel = spec.conditionLevel
     vehicle:recalculateAndApplyEffects()
     vehicle:recalculateAndApplyIndicators()
-    AdvancedDamageSystem.raiseServiceLifecycleDirtyFlags(vehicle)
+    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
 
     if initialEntry ~= nil then
         ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
@@ -9387,18 +5765,6 @@ function AdvancedDamageSystem.getSellPrice(self, superFunc)
 	else
 		return superFunc(self)
 	end
-end
-
-function AdvancedDamageSystem.updateMotorTemperature(self, superFunc, dt)
-    local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or self:getIsADSExcluded() or hasCVTAddon(self) then
-        return superFunc(self, dt)
-    else
-        local spec_motorized = self.spec_motorized
-        if spec_motorized ~= nil then
-            self.spec_motorized.motorTemperature.value = AdvancedDamageSystem.sanitizeNumber(spec.engineTemperature, 20, -80, 160)
-        end
-    end
 end
 
 -- ==========================================================
@@ -9526,204 +5892,6 @@ function AdvancedDamageSystem:isUnderRoof()
     return isIndoorMask
 end
 
-function AdvancedDamageSystem:isUnderService()
-    return self.spec_AdvancedDamageSystem.currentState ~= AdvancedDamageSystem.STATUS.READY
-end
-
-function AdvancedDamageSystem:getCurrentStatus()
-    return self.spec_AdvancedDamageSystem.currentState
-end
-
-function AdvancedDamageSystem:setNewStatus(status)
-    self.spec_AdvancedDamageSystem.currentState = status
-    ADS_VehicleChangeStatusEvent.send(self)
-end
-
-function AdvancedDamageSystem:getActiveBreakdowns()
-    return self.spec_AdvancedDamageSystem.activeBreakdowns
-end
-
-function AdvancedDamageSystem.getIsLogEntryHasReport(entry)
-    local isVisible = ADS_Utils.normalizeBoolValue(entry.isVisible, true)
-    local isCompleted = ADS_Utils.normalizeBoolValue(entry.isCompleted, true)
-    local isLegacyEntry = ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false)
-
-    return (entry.type ~= AdvancedDamageSystem.STATUS.REPAIR 
-    and entry.optionOne ~= AdvancedDamageSystem.INSPECTION_TYPES.VISUAL 
-    and entry.optionOne ~= "NONE" 
-    and isCompleted
-    and not isLegacyEntry)
-end
-
-function AdvancedDamageSystem.getIsCompleteReport(entry)
-    return entry.optionOne == AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE or entry.type == AdvancedDamageSystem.STATUS.OVERHAUL
-end
-
-function AdvancedDamageSystem:getLastInspectedCondition()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return 0
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if AdvancedDamageSystem.getIsLogEntryHasReport(entry) then
-            return entry.conditionData.condition, AdvancedDamageSystem.getIsCompleteReport(entry)
-        end
-    end
-    return 1.0
-end
-
-function AdvancedDamageSystem:getLastInspectedService()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return 0
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if AdvancedDamageSystem.getIsLogEntryHasReport(entry) then
-            return entry.conditionData.service, AdvancedDamageSystem.getIsCompleteReport(entry)
-        end
-    end
-    return 1.0
-end
-
-function AdvancedDamageSystem:getLastInspectionDate()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return 0
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if AdvancedDamageSystem.getIsLogEntryHasReport(entry) then
-            return entry.date
-        end
-    end
-end
-
-function AdvancedDamageSystem:getLastMaintenanceDate()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return 0
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE or entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-            return entry.date
-        end
-    end
-end
-
-function AdvancedDamageSystem:getLastInspectionOperatingHours()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return 0
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if AdvancedDamageSystem.getIsLogEntryHasReport(entry) then
-            return entry.conditionData.operatingHours
-        end
-    end
-    return 0
-end
-
-function AdvancedDamageSystem:getLastMaintenanceOperatingHours()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return 0
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE or entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-            return entry.conditionData.operatingHours
-        end
-    end
-    return 0
-end
-
-function AdvancedDamageSystem:getMaintenanceInterval()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec then return 0 end
-    local lastMaintenanceType = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE then
-            lastMaintenanceType = entry.optionOne
-            break
-        end
-    end
-
-    local maintenanceIndex = ADS_Utils.getNameByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, lastMaintenanceType)
-    local restoreCoeff = ADS_Config.MAINTENANCE.MAINTENANCE_SERVICE_RESTORE_MULTIPLIERS[maintenanceIndex]
-    
-    local gameTimeCoeff = 1.0
-    if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
-        gameTimeCoeff = getSafeMissionTimeScale()
-    end
-
-    local interval = (spec.baseServiceLevel * restoreCoeff / ADS_Config.CORE.BASE_SERVICE_WEAR / 2) * spec.reliability * gameTimeCoeff
-    return interval
-end
-
-function AdvancedDamageSystem:getHoursSinceLastMaintenance()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec then return 0 end
-
-    local gameTimeCoeff = 1.0
-    if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
-        gameTimeCoeff = getSafeMissionTimeScale()
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        local isMaintenance = entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE
-        local isFullOverhaul = entry.type == AdvancedDamageSystem.STATUS.OVERHAUL
-            and entry.optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL
-
-        if isMaintenance or isFullOverhaul then
-            return math.max(((spec.realOperatingTime / (60 * 60 * 1000)) - (entry.conditionData.operatingHours or 0)) * gameTimeCoeff, 0)
-        elseif entry.id == 1 then
-            local serviceLevelAtStart = entry.conditionData.service or 0
-            local serviceHoursAtInspection = entry.conditionData.operatingHours or 0
-            local maintenanceStartRealHours = serviceHoursAtInspection - (spec.baseServiceLevel - serviceLevelAtStart) / (ADS_Config.CORE.BASE_SERVICE_WEAR / spec.reliability)
-            local currentRealHours = (spec.realOperatingTime or 0) / (60 * 60 * 1000)
-            return math.max((currentRealHours - maintenanceStartRealHours) * gameTimeCoeff, 0)
-        end
-    end
-    return 0
-end
-
-function AdvancedDamageSystem:getLastServiceOptions()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return AdvancedDamageSystem.INSPECTION_TYPES.STANDARD, "NONE", false
-    else
-        local lastEntry = spec.maintenanceLog[#spec.maintenanceLog]
-        return lastEntry.optionOne, lastEntry.optionTwo, lastEntry.optionThree
-    end
-end
-
-function AdvancedDamageSystem:getOverhaulPerformedCount()
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.maintenanceLog or #spec.maintenanceLog == 0 then
-        return 0
-    end
-    local count = 0
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.OVERHAUL  then
-            count = count + 1
-        end
-    end
-    return count
-end
 
 function AdvancedDamageSystem.getBrandReliability(vehicle, storeItem)
     local year = 2005
@@ -9775,300 +5943,6 @@ function AdvancedDamageSystem.getBrandReliability(vehicle, storeItem)
     else
         return 1.0, 1.0
     end
-end
-
-function AdvancedDamageSystem.calculateBreakdownProbability(level, p, dt)
-    local threshold = math.clamp(tonumber(ADS_Config.CORE.BREAKDOWN_PROBABILITIES.STRESS_THRESHOLD) or 1.0, 0.0, 0.999)
-    local clampedLevel = math.max(tonumber(level) or 0, 0.0)
-    local normalizedLevel = math.clamp((clampedLevel - threshold) / math.max(1 - threshold, 0.001), 0.0, 1.0)
-
-    local calculatedMtbf = p.MAX_MTBF + (p.MIN_MTBF - p.MAX_MTBF) * normalizedLevel ^ (math.max(p.DEGREE - p.DEGREE * normalizedLevel, 0.1))
-    local mtbfInMinutes = math.max(calculatedMtbf, p.MIN_MTBF)
-    local mtbfInMillis = mtbfInMinutes * 60 * 1000
-
-    if mtbfInMillis <= 0 then
-        return 1.0
-    end
-
-    return 1 - math.exp(-dt / mtbfInMillis)
-end
-
-function AdvancedDamageSystem:isWarrantyRepairCovered(repairType, partType)
-    local C = ADS_Config.MAINTENANCE
-    if C == nil or not C.WARRANTY_ENABLED then
-        return false
-    end
-
-    if self.propertyState ~= 2 then
-        return false
-    end
-
-    local resolvedPartType = partType or AdvancedDamageSystem.PART_TYPES.OEM
-    local resolverRepairType = repairType or AdvancedDamageSystem.REPAIR_TYPES.MEDIUM
-    if resolvedPartType ~= AdvancedDamageSystem.PART_TYPES.OEM or resolverRepairType ~= AdvancedDamageSystem.REPAIR_TYPES.MEDIUM then
-        return false
-    end
-
-    local operatingHours = self.getFormattedOperatingTime ~= nil and tonumber(self:getFormattedOperatingTime()) or 0
-    local ageMonths = tonumber(self.age) or 0
-
-    local lifespanScale = ADS_Config.CORE.DEFAULT_SYSTEM_WEAR / ADS_Config.CORE.BASE_SYSTEMS_WEAR
-    if operatingHours >= ((C.WARRANTY_MAX_OPERATING_HOURS * lifespanScale) or 20) or ageMonths >= (C.WARRANTY_MAX_AGE_MONTHS or 12) then
-        return false
-    end
-
-    return true
-end
-
-function AdvancedDamageSystem:getServicePrice(maintenanceType, optionOne, optionTwo, optionThree, workshopTypeOverride, allBreakdowns)
-    local price = self:getPrice()
-    local spec = self.spec_AdvancedDamageSystem
-    local ageFactor = math.min(math.max(math.log10(self.age), 1), 2)
-    local C = ADS_Config.MAINTENANCE
-
-    if not maintenanceType then maintenanceType = spec.currentState end
-
-    if maintenanceType == AdvancedDamageSystem.STATUS.READY then
-        return 0
-    end
-
-    local workshopType = workshopTypeOverride or spec.workshopType
-    local workshopKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, workshopType)
-    local ownWorkshopDiscount = ADS_Config.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1.0
-
-    -- inspection
-    if maintenanceType == AdvancedDamageSystem.STATUS.INSPECTION then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
-        local inspectionPrice = math.ceil(math.max((C.GLOBAL_SERVICE_PRICE_MULTIPLIER * C.INSPECTION_PRICE_MULTIPLIERS[key] * price * 0.001 * ownWorkshopDiscount / 10) / spec.maintainability, 2)) * 10
-        local inspectionPriceLimits = C.INSPECTION_PRICE_LIMITS ~= nil and C.INSPECTION_PRICE_LIMITS[key] or nil
-        if inspectionPriceLimits ~= nil then
-            inspectionPrice = math.clamp(inspectionPrice, inspectionPriceLimits.min or inspectionPrice, inspectionPriceLimits.max or inspectionPrice)
-        end
-        log_dbg(string.format("Calculated inspection price: %.2f (base price: %.2f, multiplier: %.4f, own workshop discount: %.2f, maintainability: %.2f)", inspectionPrice, price, C.INSPECTION_PRICE_MULTIPLIERS[key] * C.GLOBAL_SERVICE_PRICE_MULTIPLIER * 0.0005, ownWorkshopDiscount, spec.maintainability))
-        return inspectionPrice
-        
-    -- maintenance
-    elseif maintenanceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, optionOne)
-        local optionTwoKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo) or AdvancedDamageSystem.PART_TYPES.OEM
-        local maintenancePrice = math.ceil(math.max((C.GLOBAL_SERVICE_PRICE_MULTIPLIER * C.MAINTENANCE_PRICE_MULTIPLIERS[key] * C.PARTS_PRICE_MULTIPLIERS[optionTwoKey] * ownWorkshopDiscount * price * ageFactor * 0.01 / 10) / spec.maintainability, 2)) * 10
-        log_dbg(string.format("Calculated maintenance price: %.2f (base price: %.2f, multiplier: %.2f, own workshop discount: %.2f, age factor: %.2f, maintainability: %.2f)", maintenancePrice, price, C.MAINTENANCE_PRICE_MULTIPLIERS[key] * C.GLOBAL_SERVICE_PRICE_MULTIPLIER * C.PARTS_PRICE_MULTIPLIERS[optionTwoKey], ownWorkshopDiscount, ageFactor, spec.maintainability))
-        return  maintenancePrice
-
-    -- overhaul
-    elseif maintenanceType == AdvancedDamageSystem.STATUS.OVERHAUL then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, optionOne)
-        local overhaulPrice = 0
-
-        if optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL then
-            local systemWeight = ADS_Utils.getEffectiveSystemWeight(self, optionTwo, AdvancedDamageSystem.SYSTEMS)
-            if systemWeight <= 0 then
-                return 0
-            end
-            overhaulPrice = (price * C.OVERHAUL_PRICE_MULTIPLIERS[key] * C.GLOBAL_SERVICE_PRICE_MULTIPLIER * systemWeight * ownWorkshopDiscount ) / spec.maintainability
-        else
-            overhaulPrice = (price * C.OVERHAUL_PRICE_MULTIPLIERS[key] * C.GLOBAL_SERVICE_PRICE_MULTIPLIER * ownWorkshopDiscount ) / spec.maintainability
-        end
-        if optionThree then
-            overhaulPrice = overhaulPrice + Wearable.calculateRepaintPrice(self:getSellPrice(), self:getWearTotalAmount()) * 0.25
-        end
-        overhaulPrice = math.max(overhaulPrice, 100)
-        overhaulPrice = math.min(overhaulPrice, price * (C.OVERHAUL_MAX_PRICE_RATIO or 1.0))
-        log_dbg(string.format("Calculated overhaul price: %.2f (base price: %.2f, multiplier: %.2f, own workshop discount: %.2f, maintainability: %.2f)", overhaulPrice, price, C.OVERHAUL_PRICE_MULTIPLIERS[key] * C.GLOBAL_SERVICE_PRICE_MULTIPLIER, ownWorkshopDiscount, spec.maintainability))
-        return overhaulPrice
-    
-    -- repair
-    elseif maintenanceType == AdvancedDamageSystem.STATUS.REPAIR then
-        if self:isWarrantyRepairCovered(optionOne, optionTwo) then
-            return 0
-        end
-
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.REPAIR_TYPES, optionOne)
-        local optionTwoKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo) or AdvancedDamageSystem.PART_TYPES.OEM
-        local repairPrice = 0
-        local activeBreakdowns = self:getActiveBreakdowns()
-        
-        for id, breakdown in pairs(activeBreakdowns) do
-            if isBreakdownSelectedForPlayerRepair(id, breakdown, optionOne) or (allBreakdowns and getIsSelectableBreakdown(id)) then
-                local registryEntry = ADS_Breakdowns.BreakdownRegistry[id]
-                if registryEntry ~= nil then
-                    repairPrice = repairPrice + registryEntry.stages[breakdown.stage].repairPrice * C.GLOBAL_SERVICE_PRICE_MULTIPLIER * C.PARTS_PRICE_MULTIPLIERS[optionTwoKey] * C.REPAIR_PRICE_MULTIPLIERS[key] * ownWorkshopDiscount * (price / 100) * ageFactor
-                end
-            end
-        end
-        repairPrice = repairPrice * (1 / spec.maintainability)
-        return repairPrice
-    end
-    return 0
-end
-
-function AdvancedDamageSystem:getBreakdownRepairPrice(breakdownId, breakdownStage, partType)
-    local C = ADS_Config.MAINTENANCE
-    local spec = self.spec_AdvancedDamageSystem
-    local registryEntry = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    if registryEntry == nil then return 0 end
-
-    local stageData = registryEntry.stages[breakdownStage]
-    if stageData == nil then return 0 end
-
-    if self:isWarrantyRepairCovered(AdvancedDamageSystem.REPAIR_TYPES.MEDIUM, partType) then
-        return 0
-    end
-
-    local price = stageData.repairPrice or 0
-    local vehiclePrice = self:getPrice()
-    local ageFactor = math.min(math.max(math.log10(self.age), 1), 2)
-
-    local workshopKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, spec.workshopType)
-    local ownWorkshopDiscount = ADS_Config.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1.0
-
-    return price * C.GLOBAL_SERVICE_PRICE_MULTIPLIER * (vehiclePrice / 100) * ageFactor * ownWorkshopDiscount / spec.maintainability
-end
-
-function AdvancedDamageSystem:getServiceDuration(maintenanceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
-    local spec = self.spec_AdvancedDamageSystem
-    local C = ADS_Config.MAINTENANCE
-    local workshopType = workshopTypeOverride or spec.workshopType
-
-    if not maintenanceType then maintenanceType = spec.currentState end
-
-    if maintenanceType == AdvancedDamageSystem.STATUS.READY then
-        return 0
-    end
-
-    local workDurationHours = 0
-
-    if spec.currentState ~= AdvancedDamageSystem.STATUS.READY and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
-        workDurationHours = spec.maintenanceTimer / 3600000
-    else
-        local totalDurationMs = 0
-        -- inspection
-        if maintenanceType == AdvancedDamageSystem.STATUS.INSPECTION then
-            if C.INSTANT_INSPECTION and optionOne == AdvancedDamageSystem.INSPECTION_TYPES.VISUAL then
-                optionOne = AdvancedDamageSystem.INSPECTION_TYPES.STANDARD
-            end
-            local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
-            if C.INSTANT_INSPECTION then
-                totalDurationMs = 1000
-            else
-                totalDurationMs = C.INSPECTION_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.INSPECTION_TIME_MULTIPLIERS[key] / spec.maintainability
-            end
-        -- maintenance
-        elseif maintenanceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
-            local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, optionOne)
-            totalDurationMs = C.MAINTENANCE_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.MAINTENANCE_TIME_MULTIPLIERS[key] / spec.maintainability
-        -- overhaul
-        elseif maintenanceType == AdvancedDamageSystem.STATUS.OVERHAUL then
-            local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, optionOne)
-            totalDurationMs = C.OVERHAUL_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.OVERHAUL_TIME_MULTIPLIERS[key] / spec.maintainability
-            if optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL then
-                 local systemWeight = ADS_Utils.getEffectiveSystemWeight(self, optionTwo, AdvancedDamageSystem.SYSTEMS)
-                 if systemWeight <= 0 then
-                    return 0
-                 end
-                 totalDurationMs = totalDurationMs * systemWeight
-            end
-            if optionThree then
-                totalDurationMs = totalDurationMs + C.REPAINT_TIME
-            end
-        -- repair
-        elseif maintenanceType == AdvancedDamageSystem.STATUS.REPAIR then
-            local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.REPAIR_TYPES, optionOne)
-            local repairCount = 0
-            local breakdowns = self:getActiveBreakdowns()
-
-            if breakdowns ~= nil and next(breakdowns) ~= nil then
-                for id, breakdown in pairs(breakdowns) do
-                    if isBreakdownSelectedForPlayerRepair(id, breakdown, optionOne) then
-                        repairCount = repairCount + 1
-                    end
-                end
-            end
-            totalDurationMs = C.REPAIR_TIME * C.GLOBAL_SERVICE_TIME_MULTIPLIER * C.REPAIR_TIME_MULTIPLIERS[key] * repairCount / spec.maintainability
-        end
-        workDurationHours = totalDurationMs / 3600000
-    end
-
-    if workDurationHours <= 0 then
-        return 0
-    end
-
-    local totalElapsedHours
-
-    if ADS_Main ~= nil
-        and ADS_Main.isWorkshopTypeAlwaysAvailable ~= nil
-        and ADS_Main:isWorkshopTypeAlwaysAvailable(workshopType) then
-        totalElapsedHours = workDurationHours
-    else
-        local WORKSHOP_HOURS = ADS_Config.WORKSHOP
-        local currentHour = (g_currentMission.environment.dayTime / 3600000) % 24
-
-        totalElapsedHours = 0
-        local timeRemaining = workDurationHours
-
-        local workStartTimeToday = math.max(currentHour, WORKSHOP_HOURS.OPEN_HOUR)
-
-        if workStartTimeToday >= WORKSHOP_HOURS.CLOSE_HOUR then
-            local hoursUntilNextOpen = (24 - currentHour) + WORKSHOP_HOURS.OPEN_HOUR
-            totalElapsedHours = totalElapsedHours + hoursUntilNextOpen
-            currentHour = WORKSHOP_HOURS.OPEN_HOUR
-        elseif currentHour < WORKSHOP_HOURS.OPEN_HOUR then
-            local hoursUntilOpen = WORKSHOP_HOURS.OPEN_HOUR - currentHour
-            totalElapsedHours = totalElapsedHours + hoursUntilOpen
-            currentHour = WORKSHOP_HOURS.OPEN_HOUR
-        end
-
-        while timeRemaining > 0 do
-            local remainingWorkHoursToday = WORKSHOP_HOURS.CLOSE_HOUR - currentHour
-
-            if timeRemaining <= remainingWorkHoursToday then
-                totalElapsedHours = totalElapsedHours + timeRemaining
-                timeRemaining = 0
-            else
-                totalElapsedHours = totalElapsedHours + remainingWorkHoursToday
-                timeRemaining = timeRemaining - remainingWorkHoursToday
-
-                local overnightBreak = (24 - WORKSHOP_HOURS.CLOSE_HOUR) + WORKSHOP_HOURS.OPEN_HOUR
-                totalElapsedHours = totalElapsedHours + overnightBreak
-
-                currentHour = WORKSHOP_HOURS.OPEN_HOUR
-            end
-        end
-    end
-
-    return totalElapsedHours
-end
-
-function AdvancedDamageSystem:getServiceFinishTime(maintenanceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
-    local spec = self.spec_AdvancedDamageSystem
-
-    if not maintenanceType then maintenanceType = spec.currentState end
-    local savedOptionOne, savedOptionTwo, savedOptionThree = self:getLastServiceOptions()
-    if not optionOne then optionOne = savedOptionOne end
-    if not optionTwo then optionTwo = savedOptionTwo end
-    if not optionThree then optionThree = savedOptionThree end
-
-    if maintenanceType == AdvancedDamageSystem.STATUS.READY then
-        return 0
-    end
-
-    local totalCalendarDuration = AdvancedDamageSystem.getServiceDuration(self, maintenanceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
-
-    if totalCalendarDuration <= 0 then
-        local currentTime = (g_currentMission.environment.dayTime / 3600000) % 24
-        return currentTime, 0
-    end
-
-    local currentDayTime = g_currentMission.environment.dayTime / 3600000
-    local finishDayTimeAbsolute = currentDayTime + totalCalendarDuration
-
-    local currentDay = math.floor(currentDayTime / 24)
-    local finishDay = math.floor(finishDayTimeAbsolute / 24)
-    
-    local finishTimeOfDay = finishDayTimeAbsolute % 24
-    local daysToAdd = finishDay - currentDay
-    
-    return finishTimeOfDay, daysToAdd
 end
 
 -- ==========================================================
@@ -10362,21 +6236,7 @@ local function syncConsoleCloggingState(vehicle, spec, parent, key)
         return false
     end
 
-    spec.radiatorClogging = math.clamp(tonumber(spec.radiatorClogging) or 0, 0.0, 1.0)
-    spec.airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
-
-    if vehicle.spec_washable ~= nil and vehicle.setDirtAmount ~= nil and vehicle.getDirtAmount ~= nil then
-        local currentDirtAmount = math.clamp(tonumber(vehicle:getDirtAmount()) or 0, 0.0, 1.0)
-        local requiredDirtAmount = math.max(spec.radiatorClogging or 0, spec.airIntakeClogging or 0)
-        if requiredDirtAmount > currentDirtAmount + 0.0001 then
-            vehicle:setDirtAmount(requiredDirtAmount)
-        end
-    end
-
-    if vehicle.isServer and spec.adsDirtyFlag_fieldcare ~= nil then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
-    end
-
+    ADS_Consumptables.normalizeCloggingState(vehicle)
     return true
 end
 
@@ -10569,155 +6429,9 @@ function AdvancedDamageSystem.ConsoleCommands:printSpecVar(rawArgs)
     end
 end
 
-function AdvancedDamageSystem.ConsoleCommands:listBreakdowns()
-    print("--- Available Breakdowns ---")
-    
-    local breakdownIds = {}
-    for id, data in pairs(ADS_Breakdowns.BreakdownRegistry) do
-        table.insert(breakdownIds, string.format(" - %s (%s)", id, data.part or data.system or "No name"))
-    end
 
-    if #breakdownIds > 0 then
-        table.sort(breakdownIds)
-        print(table.concat(breakdownIds, "\n"))
-    else
-        print("  No breakdowns found in the registry.")
-    end
-    print("----------------------------")
-end
 
-function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("addBreakdown", rawArgs, rawArgTwo, vehicle) end
-        return
-    end
-    local args = parseArguments(rawArgs, rawArgTwo)
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
 
-    if not args or not args[1] then
-        local randomId = vehicle:getRandomBreakdown()
-        if randomId then
-            vehicle:addBreakdown(randomId, 1)
-            print(string.format("ADS: Added random breakdown '%s' to '%s'.", randomId, vehicle:getFullName()))
-        end
-        return
-    end
-
-    local breakdownId = string.upper(args[1])
-    local stage = tonumber(args[2]) or 1
-
-    local registryEntry = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    if not registryEntry then
-        print(string.format("ADS Error: Breakdown with ID '%s' not found.", breakdownId))
-        self:listBreakdowns()
-        return
-    end
-    
-    local maxStages = #registryEntry.stages
-    if stage < 1 or stage > maxStages then
-        print(string.format("ADS Error: Invalid stage '%d' for breakdown '%s'. Valid stages are 1 to %d.", stage, breakdownId, maxStages))
-        return
-    end
-
-    if registryEntry.isApplicable ~= nil and not registryEntry.isApplicable(vehicle) then
-        print(string.format("ADS Error: Breakdown with ID '%s' not applicable to %s", breakdownId, vehicle:getFullName()))
-        return
-    end
-    
-    vehicle:addBreakdown(breakdownId, stage)
-    print(string.format("ADS: Added breakdown '%s' at stage %d to '%s'.", breakdownId, stage, vehicle:getFullName()))
-end
-
-function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("removeBreakdown", rawArgs, nil, vehicle) end
-        return
-    end
-    local args = parseArguments(rawArgs)
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-
-    if args and args[1] then
-        local breakdownId = string.upper(args[1])
-        vehicle:removeBreakdown(breakdownId)
-    else
-        vehicle:removeBreakdown() 
-    end
-end
-
-function AdvancedDamageSystem.ConsoleCommands:changeBreakdownStage(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("changeBreakdownStage", rawArgs, nil, vehicle) end
-        return
-    end
-    local args = parseArguments(rawArgs)
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local advancedCount = 0
-
-    local function parseStageArg(rawValue)
-        if rawValue == nil then
-            return nil
-        end
-
-        local lowered = string.lower(tostring(rawValue))
-        if lowered == "true" or lowered == "reverse" or lowered == "down" or lowered == "prev" then
-            return true
-        end
-
-        local numeric = tonumber(rawValue)
-        if numeric ~= nil then
-            return numeric
-        end
-
-        return nil
-    end
-
-    if not args or not args[1] then
-        if next(spec.activeBreakdowns) == nil then
-            print("ADS: No active breakdowns to advance.")
-            return
-        end
-
-        for id, breakdown in pairs(vehicle:getActiveBreakdowns()) do
-            local previousStage = breakdown.stage
-            vehicle:changeBreakdownStage(id)
-            if breakdown.stage ~= previousStage then
-                print(string.format("ADS: Changed breakdown '%s' from stage %d to stage %d.", id, previousStage, breakdown.stage))
-                advancedCount = advancedCount + 1
-            else
-                print(string.format("ADS: Breakdown '%s' stage unchanged (%d).", id, breakdown.stage))
-            end
-        end
-    else
-        local breakdownId = string.upper(args[1])
-        local foundBreakdown = spec.activeBreakdowns[breakdownId]
-
-        if not foundBreakdown then
-            print(string.format("ADS Error: Active breakdown with ID '%s' not found on this vehicle.", breakdownId))
-            return
-        end
-
-        local previousStage = foundBreakdown.stage
-        vehicle:changeBreakdownStage(breakdownId, parseStageArg(args[2]))
-        if foundBreakdown.stage ~= previousStage then
-            print(string.format("ADS: Changed breakdown '%s' from stage %d to stage %d.", breakdownId, previousStage, foundBreakdown.stage))
-            advancedCount = advancedCount + 1
-        else
-            print(string.format("ADS: Breakdown '%s' stage unchanged (%d).", breakdownId, foundBreakdown.stage))
-        end
-    end
-
-    if advancedCount > 0 then
-        print(string.format("ADS: Recalculated effects for '%s'.", vehicle:getFullName()))
-    end
-end
 
 function AdvancedDamageSystem.ConsoleCommands:setSystemCondition(rawArgs, rawArgTwo)
     if not g_currentMission:getIsServer() then
@@ -10949,61 +6663,6 @@ function AdvancedDamageSystem.ConsoleCommands:setSystemStressMultiplier(rawArgs,
     end
 end
 
-function AdvancedDamageSystem.ConsoleCommands:setService(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setService", rawArgs, nil, vehicle) end
-        return
-    end
-    local args = parseArguments(rawArgs)
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-    
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local value = 1.0
-
-    if args and args[1] then
-        local parsedValue = tonumber(args[1])
-        if parsedValue == nil or parsedValue < 0 or parsedValue > 1 then
-            print("ADS Error: Invalid value. Please provide a number between 0.0 and 1.0.")
-            return
-        end
-        value = parsedValue
-    end
-    
-    spec.serviceLevel = value
-
-    local interval = vehicle:getMaintenanceInterval()
-    local currentHours = spec.realOperatingTime / (60 * 60 * 1000) or vehicle:getFormattedOperatingTime() or 0
-    local serviceExpiredThreshold = math.clamp(tonumber(ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) or 0.5, 0, 0.9999)
-    local activeServiceRange = math.max(1 - serviceExpiredThreshold, 0.0001)
-    local hoursSinceService = ((1 - value) / activeServiceRange) * interval
-    local targetOpHours = currentHours - hoursSinceService
-    local found = false
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE or entry.id == 1 then
-            entry.conditionData.operatingHours = targetOpHours
-            entry.conditionData.service = value
-            if vehicle.isServer then
-                ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
-            end
-            found = true
-            break
-        end
-    end
-    if not found and vehicle.isServer then
-        vehicle:addEntryToMaintenanceLog(AdvancedDamageSystem.STATUS.INSPECTION, AdvancedDamageSystem.INSPECTION_TYPES.STANDARD, "NONE", false, 0)
-        local entry = spec.maintenanceLog[#spec.maintenanceLog]
-        if entry then
-            entry.conditionData.operatingHours = targetOpHours
-            entry.conditionData.service = value
-            entry.isVisible = false
-        end
-    end
-
-    print(string.format("ADS: Set Service level for '%s' to %.2f.", vehicle:getFullName(), value))
-end
 
 function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     if not g_currentMission:getIsServer() then
@@ -11020,29 +6679,9 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     vehicle:removeBreakdown()
 
     local currentHours = vehicle:getFormattedOperatingTime()
-    local found = false
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE or entry.id == 1 then
-            entry.conditionData.operatingHours = currentHours
-            entry.conditionData.condition = 1.0
-            entry.conditionData.service = 1.0
-            if vehicle.isServer then
-                ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
-            end
-            found = true
-            break
-        end
-    end
-    if not found and vehicle.isServer then
-        vehicle:addEntryToMaintenanceLog(AdvancedDamageSystem.STATUS.INSPECTION, AdvancedDamageSystem.INSPECTION_TYPES.STANDARD, "NONE", false, 0)
-        local entry = spec.maintenanceLog[#spec.maintenanceLog]
-        if entry then
-            entry.conditionData.operatingHours = currentHours
-            entry.conditionData.condition = 1.0
-            entry.conditionData.service = 1.0
-            entry.isVisible = false
-        end
+    local entry, wasCreated = ADS_Maintenance.resetLogCondition(vehicle, currentHours)
+    if vehicle.isServer and entry ~= nil and not wasCreated then
+        ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
     end
 
     print(string.format("ADS: Fully reset state for '%s'.", vehicle:getFullName()))
@@ -11085,274 +6724,6 @@ function AdvancedDamageSystem.ConsoleCommands:reinitializeVehicle()
     ))
 end
 
-function AdvancedDamageSystem.ConsoleCommands:startMaintance(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("startMaintance", rawArgs, rawArgTwo, vehicle) end
-        return
-    end
-    local args = parseArguments(rawArgs, rawArgTwo)
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec.currentState ~= AdvancedDamageSystem.STATUS.READY then
-        print(string.format("ADS Error: Vehicle '%s' is already under service (%s).", vehicle:getFullName(), spec.currentState))
-        return
-    end
-
-    if not args or not args[1] then
-        print("ADS Error: Missing argument. Usage: ads_startService <type> [count]")
-        print("Available types: inspection, maintenance, repair, overhaul")
-        return
-    end
-
-    local maintenanceType = string.lower(args[1])
-    local isValidType = false
-
-    for stateName, state in pairs(AdvancedDamageSystem.STATUS) do
-        if string.lower(stateName) == maintenanceType then
-            isValidType = true
-            maintenanceType = state
-            break
-        end
-    end
-    
-    if not isValidType or maintenanceType == AdvancedDamageSystem.STATUS.READY then
-        print("ADS Error: Invalid maintenance type '"..maintenanceType.."'")
-        print("Available types: inspection, maintenance, repair, overhaul")
-        return
-    end
-
-    local breakdownCount = tonumber(args[2]) or 1
-    local optionOne, optionTwo, optionThree
-
-    if maintenanceType == AdvancedDamageSystem.STATUS.INSPECTION then
-        optionOne = AdvancedDamageSystem.INSPECTION_TYPES.STANDARD
-        optionTwo = "NONE"
-        optionThree = false
-    elseif maintenanceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
-        optionOne = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
-        optionTwo = AdvancedDamageSystem.PART_TYPES.OEM
-        optionThree = false
-    elseif maintenanceType == AdvancedDamageSystem.STATUS.REPAIR then
-        optionOne = AdvancedDamageSystem.REPAIR_TYPES.MEDIUM
-        optionTwo = AdvancedDamageSystem.PART_TYPES.OEM
-        optionThree = false
-
-        local visibleRepairableCount = 0
-        local selected = 0
-        for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns()) do
-            local isRepairable = breakdown ~= nil and breakdown.isVisible == true
-            if isRepairable then
-                visibleRepairableCount = visibleRepairableCount + 1
-            end
-
-            if selected < breakdownCount and isRepairable then
-                breakdown.isSelectedForRepair = true
-                selected = selected + 1
-            else
-                breakdown.isSelectedForRepair = false
-            end
-        end
-
-        if visibleRepairableCount == 0 then
-            print(string.format("ADS Error: Vehicle '%s' has no visible breakdowns for repair.", vehicle:getFullName()))
-            return
-        end
-
-        if selected == 0 then
-            print(string.format("ADS Error: No breakdowns selected for repair on '%s'.", vehicle:getFullName()))
-            return
-        end
-    elseif maintenanceType == AdvancedDamageSystem.STATUS.OVERHAUL then
-        optionOne = AdvancedDamageSystem.OVERHAUL_TYPES.STANDARD
-        optionTwo = "NONE"
-        optionThree = false
-    end
-
-    vehicle:initService(maintenanceType, AdvancedDamageSystem.WORKSHOP.OWN, optionOne, optionTwo, optionThree)
-
-    if spec.currentState == maintenanceType and (spec.maintenanceTimer or 0) > 0 then
-        local finishTime, days = vehicle:getServiceFinishTime()
-        print(string.format("ADS: Started '%s' for '%s'. Remaining time: %.1f sec. Finishes in %d day(s) at %.2f.", maintenanceType, vehicle:getFullName(), spec.maintenanceTimer / 1000, days or 0, finishTime or 0))
-    else
-        print(string.format("ADS Error: Failed to start '%s' for '%s'.", maintenanceType, vehicle:getFullName()))
-    end
-end
-
-function AdvancedDamageSystem.ConsoleCommands:finishMaintance()
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("finishMaintance", nil, nil, vehicle) end
-        return
-    end
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec.currentState == AdvancedDamageSystem.STATUS.READY then
-        print(string.format("ADS: Vehicle '%s' is not under service.", vehicle:getFullName()))
-        return
-    end
-
-    local currentState = spec.currentState
-    local remainingMs = math.max(spec.maintenanceTimer or 0, 0)
-    local missionInfo = g_currentMission and g_currentMission.missionInfo or nil
-    local timeScale = (missionInfo and missionInfo.timeScale) or 1
-    if timeScale <= 0 then
-        timeScale = 1
-    end
-    local forceDt = math.max(math.ceil(remainingMs / timeScale) + 1, 1)
-
-    local previousWorkshopOpen = nil
-    if ADS_Main ~= nil then
-        previousWorkshopOpen = ADS_Main.isWorkshopOpen
-        ADS_Main.isWorkshopOpen = true
-    end
-
-    local ok, err = pcall(function()
-        vehicle:processService(forceDt)
-    end)
-
-    if ADS_Main ~= nil and previousWorkshopOpen ~= nil then
-        ADS_Main.isWorkshopOpen = previousWorkshopOpen
-    end
-
-    if not ok then
-        print(string.format("ADS Error: Failed to force-finish service for '%s': %s", vehicle:getFullName(), tostring(err)))
-        return
-    end
-
-    if spec.currentState ~= AdvancedDamageSystem.STATUS.READY then
-        -- Fallback for rare edge-cases where processService didn't finalize.
-        spec.pendingProgressElapsedTime = spec.pendingProgressTotalTime or 0
-        spec.maintenanceTimer = 0
-        vehicle:completeService()
-    end
-
-    print(string.format("ADS: Service '%s' force-finished for '%s'.", currentState, vehicle:getFullName()))
-end
-
-function AdvancedDamageSystem.ConsoleCommands:getServiceState()
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local progressPercent = 0
-    if (spec.pendingProgressTotalTime or 0) > 0 then
-        progressPercent = math.floor(math.max(0, math.min((spec.pendingProgressElapsedTime or 0) / spec.pendingProgressTotalTime, 1)) * 100)
-    end
-
-    local selectedForRepairCount = 0
-    local activeBreakdownsCount = 0
-    for _, breakdown in pairs(spec.activeBreakdowns or {}) do
-        activeBreakdownsCount = activeBreakdownsCount + 1
-        if breakdown ~= nil and breakdown.isSelectedForRepair then
-            selectedForRepairCount = selectedForRepairCount + 1
-        end
-    end
-
-    print("--- ADS Service State ---")
-    print(string.format("Vehicle: %s", vehicle:getFullName()))
-    print(string.format("State: current=%s planned=%s workshop=%s", tostring(spec.currentState), tostring(spec.plannedState), tostring(spec.workshopType)))
-    print(string.format("Timer: maintenanceTimer=%.0fms elapsed=%.0fms total=%.0fms progress=%d%% stepIndex=%d",
-        spec.maintenanceTimer or 0, spec.pendingProgressElapsedTime or 0, spec.pendingProgressTotalTime or 0, progressPercent, spec.pendingProgressStepIndex or 0))
-    print(string.format("Options: optionOne=%s optionTwo=%s optionThree=%s price=%s",
-        tostring(spec.serviceOptionOne), tostring(spec.serviceOptionTwo), tostring(spec.serviceOptionThree), tostring(spec.pendingServicePrice)))
-    local pendingOverhaulSystemsCount = 0
-    for _, _ in pairs(spec.pendingOverhaulSystemTarget or {}) do
-        pendingOverhaulSystemsCount = pendingOverhaulSystemsCount + 1
-    end
-
-    print(string.format("Targets: serviceStart=%s serviceTarget=%s overhaulSystems=%d",
-        tostring(spec.pendingMaintenanceServiceStart), tostring(spec.pendingMaintenanceServiceTarget), pendingOverhaulSystemsCount))
-    print(string.format("Levels: service=%.4f condition=%.4f", spec.serviceLevel or 0, spec.conditionLevel or 0))
-    print(string.format("Queues: selected=%d inspection=%d repair=%d", #(spec.pendingSelectedBreakdowns or {}), #(spec.pendingInspectionQueue or {}), #(spec.pendingRepairQueue or {})))
-    print(string.format("Breakdowns: active=%d selectedForRepair=%d", activeBreakdownsCount, selectedForRepairCount))
-
-    if #(spec.pendingSelectedBreakdowns or {}) > 0 then
-        print("pendingSelectedBreakdowns: " .. table.concat(spec.pendingSelectedBreakdowns, ", "))
-    end
-    if #(spec.pendingInspectionQueue or {}) > 0 then
-        print("pendingInspectionQueue: " .. table.concat(spec.pendingInspectionQueue, ", "))
-    end
-    if #(spec.pendingRepairQueue or {}) > 0 then
-        print("pendingRepairQueue: " .. table.concat(spec.pendingRepairQueue, ", "))
-    end
-end
-
-function AdvancedDamageSystem.ConsoleCommands:showServiceLog(rawArgs)
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local log = spec.maintenanceLog or {}
-    local args = parseArguments(rawArgs)
-
-    if #log == 0 then
-        print("ADS: Service log is empty.")
-        return
-    end
-
-    local function formatDate(date)
-        if date == nil then
-            return "n/a"
-        end
-        return string.format("%02d/%02d/%04d", date.day or 0, date.month or 0, date.year or 0)
-    end
-
-    local function formatList(value)
-        if value == nil or #value == 0 then
-            return "-"
-        end
-        return table.concat(value, ", ")
-    end
-
-    local function printLogEntry(index, entry, verbose)
-        local cond = entry.conditionData or {}
-        local selectedBreakdowns = cond.selectedBreakdowns or {}
-        local activeBreakdownsCount = 0
-        for _, _ in pairs(cond.activeBreakdowns or {}) do
-            activeBreakdownsCount = activeBreakdownsCount + 1
-        end
-
-        print(string.format("[%d] id=%s type=%s date=%s price=%s visible=%s completed=%s",
-            index, tostring(entry.id), tostring(entry.type), formatDate(entry.date), tostring(entry.price), tostring(entry.isVisible), tostring(entry.isCompleted ~= false)))
-        print(string.format("    options: one=%s two=%s three=%s location=%s",
-            tostring(entry.optionOne), tostring(entry.optionTwo), tostring(entry.optionThree), tostring(entry.location)))
-
-        if verbose then
-            print(string.format("    conditionData: year=%s opHours=%s age=%s condition=%s service=%s reliability=%s maintainability=%s",
-                tostring(cond.year), tostring(cond.operatingHours), tostring(cond.age), tostring(cond.condition), tostring(cond.service), tostring(cond.reliability), tostring(cond.maintainability)))
-            local systemsCount = 0
-            for _, _ in pairs(cond.systems or {}) do
-                systemsCount = systemsCount + 1
-            end
-            print(string.format("    conditionData: batterySoc=%s systems=%d",
-                tostring(cond.batterySoc), systemsCount))
-            print(string.format("    conditionData: activeBreakdowns=%d selectedBreakdowns=%d", activeBreakdownsCount, #selectedBreakdowns))
-            print("    selectedBreakdowns: " .. formatList(selectedBreakdowns))
-        end
-    end
-
-    if args ~= nil and args[1] ~= nil then
-        local index = tonumber(args[1])
-        if index == nil or index < 1 or index > #log then
-            print(string.format("ADS Error: Invalid log index '%s'. Valid range: 1..%d", tostring(args[1]), #log))
-            return
-        end
-
-        print(string.format("--- ADS Service Log Entry %d/%d ---", index, #log))
-        printLogEntry(index, log[index], true)
-        return
-    end
-
-    print(string.format("--- ADS Service Log (%d entries) ---", #log))
-    for i, entry in ipairs(log) do
-        printLogEntry(i, entry, false)
-    end
-end
 
 function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     local args = parseArguments(rawArgs)
@@ -11929,21 +7300,13 @@ function AdvancedDamageSystem.ConsoleCommands:debug()
     end
 end
 
-addConsoleCommand("ads_listBreakdowns", "Lists all available breakdown IDs.", "listBreakdowns", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_addBreakdown", "Adds a breakdown. Usage: ads_addBreakdown [id] [stage]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_advanceBreakdown", "Advances a breakdown to the next stage. Usage: ads_advanceBreakdown [id]", "changeBreakdownStage", AdvancedDamageSystem.ConsoleCommands)
+ADS_Breakdowns.registerConsoleCommands(AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setCondition", "Sets condition for all enabled systems. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setSystemCondition", "Sets system condition. Usage: ads_setSystemCondition [system] [0.0-1.0]", "setSystemCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setSystemStress", "Sets system stress. Usage: ads_setSystemStress [system] [>=0.0]", "setSystemStress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setSystemStressMultiplier", "Sets stress accumulation multiplier. Usage: ads_setSystemStressMultiplier [>=0.0] [system]", "setSystemStressMultiplier", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_setService", "Sets vehicle service. Usage: ads_setService [0.0-1.0]", "setService", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Reinitializes ADS condition, breakdowns and maintenance log from vanilla resale price logic.", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_finishService", "Instantly finishes current service.", "finishMaintance", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_showServiceLog", "Shows service log. Usage: ads_showServiceLog [index]", "showServiceLog", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setDirtAmount", "Sets vehicle dirt amount. Usage: ads_setDirtAmount [0.0-1.0]", "setDirtAmount", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFuelLevel [0.0-1.0 or 0..100]", "setFuelLevel", AdvancedDamageSystem.ConsoleCommands)
@@ -11957,6 +7320,7 @@ addConsoleCommand("ads_debug", "Enbales/disabled ADS debug", "debug", AdvancedDa
 addConsoleCommand("ads_setConfigVar", "Sets ADS_Config variable. Usage: ads_setConfigVar <path> <value>", "setConfigVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current vehicle. Usage: ads_setSpecVar <path> <value>", "setSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)
+ADS_Maintenance.registerConsoleCommands(AdvancedDamageSystem.ConsoleCommands)
 
 
 
