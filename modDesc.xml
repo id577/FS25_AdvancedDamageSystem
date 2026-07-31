@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="108">
     <author>id577, Squallqt</author>
-    <version>0.9.2.7</version>
+    <version>0.9.2.8</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -11,6 +11,15 @@
         <en><![CDATA[Advanced Damage System adds a deep vehicle wear, failure, diagnostics, maintenance, and repair system to Farming Simulator 25. Instead of relying on a single generic condition value, each machine is built around multiple individual systems with their own condition, wear factors, stress accumulation, and risk of failure. Vehicle behaviour and the nature of breakdowns depend on operating conditions, load, temperature, and service quality.
 
 The mod includes a temperature model for key systems, advanced battery and alternator simulation, realistic breakdown logic, expanded workshop workflows, service reports, maintenance history, and pre-shift inspections. As a result, vehicle management becomes a strategic part of gameplay: service takes time, poor operation increases the risk of failures, and neglecting machine condition can disrupt critical field work. A responsible farmer who looks after equipment, services it on time, and avoids unnecessary abuse will keep the fleet reliable and avoid serious problems during the season.
+
+Changelog 0.9.2.8:
+- Added options to disable stopping AI and AutoDrive under critical overload, and to protect contract vehicles separately from overload and overheating
+- Reduced stationary steering wear on soil and snow compared with asphalt
+- Fixed ADS vehicle registration and processing on servers with more than 10 farms
+- Added UEY integration: sale vehicles are initialized by ADS, operating hours respect the lifespan setting, and ADS calculates prices using UEY price variance and bargaining values
+- Used UEY vehicles can now have random breakdowns and an age-based ADS condition profile; older model years receive more operating hours and worse condition
+- UEY inventory must be regenerated to apply these changes
+- Added a global ADS profile for new savegames and an option to recalculate all vehicle conditions from the selected lifespan, current settings, and operating hours
 
 Changelog 0.9.2.7:
 - Reassigned Full Throttle to `W + Ctrl`, preventing conflicts with the clutch and other driving controls
@@ -124,6 +133,15 @@ Changelog 0.9.0.0:
 
 Der Mod umfasst ein Temperaturmodell für wichtige Systeme, eine erweiterte Batterie- und Lichtmaschinensimulation, realistische Ausfalllogik, erweiterte Werkstattabläufe, Serviceberichte, Wartungshistorie und Vorschicht-Inspektionen. Dadurch wird Fahrzeugmanagement zu einem strategischen Teil des Gameplays: Wartung kostet Zeit, falscher Einsatz erhöht das Ausfallrisiko, und vernachlässigter Maschinenzustand kann wichtige Feldarbeiten gefährden. Ein verantwortungsvoller Landwirt, der seine Technik pflegt, rechtzeitig wartet und unnötige Überlastung vermeidet, hält seinen Fuhrpark zuverlässig und vermeidet ernsthafte Probleme in der Saison.
 
+Changelog 0.9.2.8:
+- Optionen hinzugefügt, um das Anhalten von KI und AutoDrive bei kritischer Überlastung zu deaktivieren und Vertragsfahrzeuge separat vor Überlastung und Überhitzung zu schützen
+- Verschleiß beim Lenken im Stand auf Erde und Schnee gegenüber Asphalt reduziert
+- Registrierung und Verarbeitung von ADS-Fahrzeugen auf Servern mit mehr als 10 Höfen behoben
+- UEY-Integration hinzugefügt: Verkaufsfahrzeuge werden von ADS initialisiert, Betriebsstunden berücksichtigen die Lebensdauer-Einstellung und Preise werden von ADS anhand der UEY-Preisabweichung und Verhandlungsspanne berechnet
+- Gebrauchte UEY-Fahrzeuge können nun zufällige Pannen und ein altersabhängiges ADS-Zustandsprofil erhalten; ältere Baujahre haben mehr Betriebsstunden und einen schlechteren Zustand
+- Das UEY-Inventar muss neu erstellt werden, damit diese Änderungen wirksam werden
+- Ein globales ADS-Profil für neue Spielstände und eine Option zur Neuberechnung aller Fahrzeugzustände anhand der gewählten Lebensdauer, aktuellen Einstellungen und Betriebsstunden hinzugefügt
+
 Changelog 0.9.2.7:
 - Vollgas auf `W + Strg` neu belegt, um Konflikte mit der Kupplung und anderen Fahrsteuerungen zu vermeiden
 - Faktoren für schwere Anhänger und Bremslast überarbeitet: Traktoren verwenden 10 PS pro Tonne Anhängelast, Lkw 6 PS pro Tonne Gesamtzuggewicht
@@ -234,6 +252,15 @@ Changelog 0.9.0.0:
         <fr><![CDATA[Advanced Damage System ajoute à Farming Simulator 25 un système approfondi d'usure, de pannes, de diagnostic, d'entretien et de réparation des véhicules. Au lieu de reposer sur une seule valeur générale d'état, chaque machine est composée de plusieurs systèmes distincts ayant leur propre état, leurs propres facteurs d'usure, leur accumulation de stress et leur risque de panne. Le comportement de la machine et la nature des défaillances dépendent des conditions d'utilisation, de la charge, de la température et de la qualité de l'entretien.
 
 Le mod comprend un modèle thermique pour les systèmes clés, une simulation avancée de la batterie et de l'alternateur, une logique de pannes réaliste, des procédures d'atelier étendues, des rapports d'intervention, un historique d'entretien et des inspections avant prise de poste. La gestion du matériel devient ainsi une dimension stratégique du gameplay : l'entretien prend du temps, une mauvaise utilisation augmente le risque de panne, et négliger l'état des machines peut compromettre des travaux de campagne essentiels. Un agriculteur consciencieux qui surveille son matériel, l'entretient à temps et évite les mauvais traitements inutiles conservera une flotte fiable et évitera de graves problèmes en saison.
+
+Changelog 0.9.2.8:
+- Ajout d'options permettant de désactiver l'arrêt de l'IA et d'AutoDrive en cas de surcharge critique, et de protéger séparément les véhicules de contrat contre la surcharge et la surchauffe
+- Réduction de l'usure due au braquage à l'arrêt sur la terre et la neige par rapport à l'asphalte
+- Correction de l'enregistrement et du traitement des véhicules ADS sur les serveurs comptant plus de 10 fermes
+- Ajout de l'intégration UEY : les véhicules en vente sont initialisés par ADS, les heures de fonctionnement tiennent compte du réglage de durée de vie et ADS calcule les prix selon la variation de prix et la marge de négociation d'UEY
+- Les véhicules UEY d'occasion peuvent désormais avoir des pannes aléatoires et un profil d'état ADS lié à leur âge ; les anciens millésimes ont davantage d'heures de fonctionnement et un état plus dégradé
+- L'inventaire UEY doit être recréé pour appliquer ces changements
+- Ajout d'un profil ADS global pour les nouvelles sauvegardes et d'une option permettant de recalculer l'état de tous les véhicules selon la durée de vie choisie, les réglages actuels et les heures de fonctionnement
 
 Changelog 0.9.2.7:
 - Plein gaz réassigné à `W + Ctrl` afin d'éviter les conflits avec l'embrayage et les autres commandes de conduite
