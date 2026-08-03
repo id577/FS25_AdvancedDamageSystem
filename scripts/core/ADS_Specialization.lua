@@ -238,15 +238,15 @@ end
 --                      MODULE LOADING
 -- ==========================================================
 
-source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Thermal.lua")
-source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Electrical.lua")
-source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Breakdowns.lua")
-source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Consumptables.lua")
-source(g_currentModDirectory .. "scripts/core/mechanics/ADS_AIWorker.lua")
-source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Maintenance.lua")
-source(g_currentModDirectory .. "scripts/core/mechanics/ADS_Wear.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Breakdowns.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Consumptables.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Wear.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
-source(g_currentModDirectory .. "scripts/integrations/ADS_UsedVehicles.lua")
+source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
 
 -- ==========================================================
 --                     GENERAL HELPERS
@@ -1415,4 +1415,4 @@ end
 --                      CONSOLE COMMANDS
 -- ==========================================================
 
-source(g_currentModDirectory .. "scripts/debug/ADS_ConsoleCommands.lua")
+source(g_currentModDirectory .. "scripts/ADS_ConsoleCommands.lua")

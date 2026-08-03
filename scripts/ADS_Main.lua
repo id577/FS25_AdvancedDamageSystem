@@ -12,15 +12,15 @@ local modName = g_currentModName
 --                         SHARED
 -- ----------------------------------------------------------
 
-source(modDirectory .. "scripts/shared/ADS_Config.lua")
-source(modDirectory .. "scripts/shared/ADS_Utils.lua")
+source(modDirectory .. "scripts/ADS_Config.lua")
+source(modDirectory .. "scripts/ADS_Utils.lua")
 
 -- ----------------------------------------------------------
 --                         GAMEPLAY AND INTEGRATIONS
 -- ----------------------------------------------------------
 
-source(modDirectory .. "scripts/integrations/ADS_Leasing.lua")
-source(modDirectory .. "scripts/gameplay/ADS_Tutorial.lua")
+source(modDirectory .. "scripts/ADS_Leasing.lua")
+source(modDirectory .. "scripts/ADS_Tutorial.lua")
 
 -- ----------------------------------------------------------
 --                         GUI
@@ -41,30 +41,30 @@ source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
 --                         INPUT AND HUD
 -- ----------------------------------------------------------
 
-source(modDirectory .. "scripts/input/ADS_ThrottleControl.lua")
+source(modDirectory .. "scripts/ADS_ThrottleControl.lua")
 source(modDirectory .. "gui/hud/ADS_Hud.lua")
-source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
+source(modDirectory .. "scripts/ADS_PlayerInput.lua")
 
 -- ----------------------------------------------------------
 --                         NETWORK EVENTS
 -- ----------------------------------------------------------
 
-source(modDirectory .. "scripts/network/events/ADS_VehicleChangeStatusEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_WorkshopChangeStatusEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_ServiceRequestEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_CancelServiceEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_SettingsSyncEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_EffectSyncEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_LogEntrySyncEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_ConsoleCommandEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_ReinitializeVehiclesEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_VehicleExclusionEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_UEYItemSyncEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_StartButtonEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_FullThrottleEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_AcceleratorPedalLimitEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_HandToolSyncEvent.lua")
-source(modDirectory .. "scripts/network/events/ADS_JumperCablesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_VehicleChangeStatusEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkshopChangeStatusEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ServiceRequestEvent.lua")
+source(modDirectory .. "scripts/events/ADS_CancelServiceEvent.lua")
+source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_LogEntrySyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ConsoleCommandEvent.lua")
+source(modDirectory .. "scripts/events/ADS_ReinitializeVehiclesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_VehicleExclusionEvent.lua")
+source(modDirectory .. "scripts/events/ADS_UEYItemSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_StartButtonEvent.lua")
+source(modDirectory .. "scripts/events/ADS_FullThrottleEvent.lua")
+source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
+source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
 
 -- ==========================================================
 --                         HELPERS
