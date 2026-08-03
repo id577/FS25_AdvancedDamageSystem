@@ -1,12 +1,30 @@
-ADS_Tutorial = {}
-ADS_Tutorial.modDirectory = g_currentModDirectory
-ADS_Tutorial.vehicle = nil
-ADS_Tutorial.timer = 0
-ADS_Tutorial.messageDowntime = 3000
+ADS_Tutorial = ADS_Tutorial or {}
 
-local downtimeAfterMessage = 60000
+local M = ADS_Tutorial
 
-function ADS_Tutorial:showMessage(text, doPause, downtime)
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+M.INITIAL_MESSAGE_DOWNTIME = 3000
+M.DOWNTIME_AFTER_MESSAGE = 60000
+
+-- ==========================================================
+--                         STATE INITIALIZATION
+-- ==========================================================
+
+local function initializeState()
+    M.modDirectory = g_currentModDirectory
+    M.vehicle = nil
+    M.timer = 0
+    M.messageDowntime = M.INITIAL_MESSAGE_DOWNTIME
+end
+
+-- ==========================================================
+--                         MESSAGE DISPLAY
+-- ==========================================================
+
+function M:showMessage(text, doPause, downtime)
     local mission = g_currentMission
     if mission == nil then
         return
@@ -40,7 +58,11 @@ function ADS_Tutorial:showMessage(text, doPause, downtime)
     self.messageDowntime = downtime
 end
 
-function ADS_Tutorial:getADSVehicle()
+-- ==========================================================
+--                         VEHICLE TRACKING
+-- ==========================================================
+
+function M:getADSVehicle()
     self.vehicle = nil
     self.isCurrentVehicleUEYItem = false
 
@@ -64,7 +86,11 @@ function ADS_Tutorial:getADSVehicle()
     end
 end
 
-function ADS_Tutorial:update(dt)
+-- ==========================================================
+--                         TUTORIAL UPDATE
+-- ==========================================================
+
+function M:update(dt)
     local mission = g_currentMission
     local isSingleplayer = mission ~= nil
         and mission.missionDynamicInfo ~= nil
@@ -87,27 +113,27 @@ function ADS_Tutorial:update(dt)
 
     self:getADSVehicle()
 
-    -- A UEY lot remains an ADS vehicle during a test drive, but tutorial
-    -- messages must not be consumed or displayed for stock that is still for
-    -- sale. Normal tutorial processing resumes after leaving/purchasing it.
     if self.isCurrentVehicleUEYItem then
         return
     end
 
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
 
-
     local messagedData = ADS_Config.TUTORIAL_MESSAGES
-    
+
     if self.messageDowntime <= 0 then
 
-        --- GLOBAL MESSAGES
+        -- ----------------------------------------------------------
+        --                         GLOBAL MESSAGES
+        -- ----------------------------------------------------------
         if not messagedData.WELCOME then
             self:showMessage(g_i18n:getText("ads_tutorial_welcome_message"), false, 5000)
             messagedData.WELCOME = true
         end
 
-        --- VEHICLE MESSAGES
+        -- ----------------------------------------------------------
+        --                         VEHICLE MESSAGES
+        -- ----------------------------------------------------------
         if self.vehicle ~= nil and spec ~= nil then
             local vehicle = self.vehicle
             local isMotorStarted = vehicle:getIsMotorStarted()
@@ -186,9 +212,9 @@ function ADS_Tutorial:update(dt)
 
             local serviceInterval = vehicle:getHoursSinceLastMaintenance() / vehicle:getMaintenanceInterval()
 
-            -- ==========================================================
-            -- STATE and STATUS
-            -- ==========================================================
+            -- ----------------------------------------------------------
+            --                         STATE AND STATUS
+            -- ----------------------------------------------------------
             if not messagedData.AGE_DEGRADATION and vehicle:getConditionLevel() < 0.66 then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_age_degradation_message"), vehicle:getFullName()),
@@ -197,12 +223,11 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.AGE_DEGRADATION = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            -- ==========================================================
-            -- SERVICE
-            -- ==========================================================
-            --- service due soon
+            -- ----------------------------------------------------------
+            --                         SERVICE
+            -- ----------------------------------------------------------
             elseif not messagedData.SERVICE_DUE_SOON and (serviceInterval >= 0.9 and serviceInterval < 1.0) then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_service_due_soon_message"), vehicle:getFullName()),
@@ -211,9 +236,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.SERVICE_DUE_SOON = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- service interval expired
             elseif not messagedData.SERVICE_INTERVAL_EXPIRED and serviceInterval >= 1.01 then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_service_interval_expired_message"), vehicle:getFullName()),
@@ -222,9 +246,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.SERVICE_INTERVAL_EXPIRED = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- needs repair
             elseif not messagedData.NEEDS_REPAIR and isMotorStarted and vehicle:hasBreakdown() then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_repair_message"), vehicle:getFullName()),
@@ -233,7 +256,7 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.NEEDS_REPAIR = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.NEEDS_OVERHAUL and vehicle:getConditionLevel() < 0.19 then
                 ADS_Hud.showNotification(
@@ -243,7 +266,7 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.NEEDS_OVERHAUL = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.NEEDS_PREVENTIVE
                 and isMotorStarted
@@ -255,9 +278,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.NEEDS_PREVENTIVE = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- poor consumables
             elseif not messagedData.POOR_CONSUMABLES and vehicle:hasBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES") then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_poor_consumables_message"), vehicle:getFullName()),
@@ -266,9 +288,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.POOR_CONSUMABLES = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- poor parts
             elseif not messagedData.POOR_PARTS and hasPoorPartsBreakdown then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_poor_parts_message"), vehicle:getFullName()),
@@ -277,9 +298,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.POOR_PARTS = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- idle and downtime
             elseif not messagedData.IDLE_AND_DOWNTIME and isMotorStarted and spec.fuelState.idleTimer > 30 then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_idle_and_downtime_message"),
@@ -288,9 +308,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.IDLE_AND_DOWNTIME = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- hot weather
             elseif not messagedData.HOT_WEATHER
                 and (engineSystemEnabled or coolingSystemEnabled)
                 and g_currentMission ~= nil
@@ -307,9 +326,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.HOT_WEATHER = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- wet weather
             elseif not messagedData.WET_WEATHER
                 and (electricalSystemEnabled or workprocessSystemEnabled)
                 and (
@@ -325,11 +343,11 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.WET_WEATHER = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            -- ==========================================================
-            -- FIELD CARE
-            -- ==========================================================
+            -- ----------------------------------------------------------
+            --                         FIELD CARE
+            -- ----------------------------------------------------------
             elseif not messagedData.RAD_OR_INTAKE_CLOGGED
                 and (engineSystemEnabled or coolingSystemEnabled)
                 and spec.isVehicleNeedBlowOut
@@ -341,11 +359,9 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.RAD_OR_INTAKE_CLOGGED = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- needs lubrication
             elseif not messagedData.NEEDS_LUBRICATION and workprocessSystemEnabled and spec.isVehicleNeedLubricate and spec.lubricationLevel <= 0.8 then
-                -- self:showMessage(string.format(g_i18n:getText("ads_tutorial_needs_lubrication"), vehicle:getFullName()), true)
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_lubrication_message"), vehicle:getFullName()),
                     0,
@@ -353,12 +369,11 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.NEEDS_LUBRICATION = true
-                self.messageDowntime = downtimeAfterMessage
-            
-            -- ==========================================================
-            -- ENGINE
-            -- ==========================================================
-            --- throttle control
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
+            --                         ENGINE
+            -- ----------------------------------------------------------
             elseif not messagedData.THROTTLE_CONTROL
                 and engineSystemEnabled
                 and isMotorStarted
@@ -372,9 +387,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.THROTTLE_CONTROL = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- engine overheat
             elseif not messagedData.ENGINE_OVERHEAT and engineSystemEnabled and isMotorStarted and spec.engineTemperature > 100 and not spec.isElectricVehicle then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_engine_overheat_message"),
@@ -384,9 +398,8 @@ function ADS_Tutorial:update(dt)
                 )
                 messagedData.ENGINE_OVERHEAT = true
                 messagedData.CVT_OVERHEAT = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- cold engine
             elseif not messagedData.COLD_ENGINE and engineSystemEnabled and spec.engineTemperature < 40 and isMotorStarted and speed < 1 and not spec.isElectricVehicle then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_cold_engine_message"),
@@ -395,9 +408,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.COLD_ENGINE = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- overload indicator
             elseif not messagedData.OVERLOAD_INDICATOR and isMotorStarted and vehicle:hasBreakdown('STRESS_OVERLOAD') then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_overload_indicator_message"), vehicle:getFullName()),
@@ -406,9 +418,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.OVERLOAD_INDICATOR = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- engine overload
             elseif not messagedData.ENGINE_OVERLOAD and engineSystemEnabled and isMotorStarted and spec.dynamicMotorLoad >= 1.15 and not spec.isElectricVehicle then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_engine_overload_message"),
@@ -417,23 +428,21 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.ENGINE_OVERLOAD = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- lugging
             elseif not messagedData.LUGGING and transmissionSystemEnabled and spec.luggingTutorialTimer ~= nil and spec.luggingTutorialTimer >= 5000 and not spec.isElectricVehicle then
-                ADS_Hud.showNotification(  
+                ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_lugging_message"),
                     0,
                     g_i18n:getText("ads_tutorial_lugging_title"),
                     true
                 )
                 messagedData.LUGGING = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            -- ==========================================================
-            -- TRANSMISSION
-            -- ==========================================================
-            --- cvt overheat
+            -- ----------------------------------------------------------
+            --                         TRANSMISSION
+            -- ----------------------------------------------------------
             elseif not messagedData.CVT_OVERHEAT and transmissionSystemEnabled and isMotorStarted
                 and vehicle:getMotor() ~= nil and vehicle:getMotor().minForwardGearRatio ~= nil
                 and spec.transmissionTemperature > 100 and not spec.isElectricVehicle then
@@ -445,9 +454,8 @@ function ADS_Tutorial:update(dt)
                 )
                 messagedData.CVT_OVERHEAT = true
                 messagedData.ENGINE_OVERHEAT = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- heavy trailer
             elseif not messagedData.HEAVY_TRAILER and transmissionSystemEnabled and isMotorStarted and speed > 5 and (hasHeavyTrailerForTractor or hasHeavyTrailerForTruck) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_heavy_trailer_message"),
@@ -456,9 +464,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.HEAVY_TRAILER = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- wheel slip
             elseif not messagedData.WHEEL_SLIP and transmissionSystemEnabled and isMotorStarted and spec.wheelSlipIntensity ~= nil and spec.wheelSlipIntensity > 0.9 and spec.wheelSlipTutorialTimer ~= nil and spec.wheelSlipTutorialTimer >= 3000 then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_wheel_slip_message"),
@@ -467,12 +474,11 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.WHEEL_SLIP = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            -- ==========================================================
-            -- CHASSIS
-            -- ==========================================================
-            --- chassis vibration
+            -- ----------------------------------------------------------
+            --                         CHASSIS
+            -- ----------------------------------------------------------
             elseif not messagedData.CHASSIS_VIBRATION and chassisSystemEnabled and isMotorStarted and speed > 40 and vehicle:getIsOnField() then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_chassis_vibration_message"), vehicle:getFullName()),
@@ -481,9 +487,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.CHASSIS_VIBRATION = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- steering
             elseif not messagedData.STEERING
                 and chassisSystemEnabled
                 and isMotorStarted
@@ -498,12 +503,11 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.STEERING = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            -- ==========================================================
-            -- ELECTRICAL
-            -- ========================================================== 
-            --- cranking`
+            -- ----------------------------------------------------------
+            --                         ELECTRICAL
+            -- ----------------------------------------------------------
             elseif not messagedData.CRANKING
                 and electricalSystemEnabled
                 and not spec.isElectricVehicle
@@ -517,9 +521,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.CRANKING = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- battery low
             elseif not messagedData.BATTERY_LOW
                 and electricalSystemEnabled
                 and not isMotorStarted
@@ -533,9 +536,8 @@ function ADS_Tutorial:update(dt)
                 )
                 messagedData.BATTERY_LOW = true
                 messagedData.HARD_START = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- hard start
             elseif not messagedData.HARD_START
                 and (engineSystemEnabled or electricalSystemEnabled or fuelSystemEnabled)
                 and vehicle:hasEffect("ENGINE_HARD_START_MODIFIER")
@@ -547,9 +549,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.HARD_START = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- critical failure
             elseif not messagedData.CRITICAL_FAILURE
                 and (engineSystemEnabled or coolingSystemEnabled or electricalSystemEnabled or fuelSystemEnabled)
                 and vehicle:hasEffect("ENGINE_FAILURE") then
@@ -560,12 +561,11 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.CRITICAL_FAILURE = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            -- ==========================================================
-            -- FUEL
-            -- ==========================================================
-            --- low fuel
+            -- ----------------------------------------------------------
+            --                         FUEL
+            -- ----------------------------------------------------------
             elseif not messagedData.LOW_FUEL
                 and fuelSystemEnabled
                 and isMotorStarted
@@ -579,9 +579,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.LOW_FUEL = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- idle deposit
             elseif not messagedData.IDLE_DEPOSIT
                 and fuelSystemEnabled
                 and isMotorStarted
@@ -595,12 +594,11 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.IDLE_DEPOSIT = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            -- ==========================================================
-            -- HYDRAULIC
-            -- ========================================================== 
-            --- heavy lift
+            -- ----------------------------------------------------------
+            --                         HYDRAULICS
+            -- ----------------------------------------------------------
             elseif not messagedData.HEAVY_LIFT and hydraulicsSystemEnabled and isMotorStarted and heavyLiftMassRatio > heavyLiftThreshold then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_heavy_lift_message"), vehicle:getFullName()),
@@ -609,9 +607,8 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.HEAVY_LIFT = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            --- pto sharp angle
             elseif not messagedData.PTO_SHARP_ANGLE
                 and hydraulicsSystemEnabled
                 and isMotorStarted
@@ -626,11 +623,16 @@ function ADS_Tutorial:update(dt)
                     true
                 )
                 messagedData.PTO_SHARP_ANGLE = true
-                self.messageDowntime = downtimeAfterMessage
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
             end
         end
     end
 
 end
 
-addModEventListener(ADS_Tutorial)
+-- ==========================================================
+--                         BOOTSTRAP
+-- ==========================================================
+
+initializeState()
+addModEventListener(M)

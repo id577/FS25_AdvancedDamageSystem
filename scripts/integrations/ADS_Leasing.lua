@@ -1,4 +1,10 @@
-ADS_Leasing = {}
+ADS_Leasing = ADS_Leasing or {}
+
+local M = ADS_Leasing
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
 
 local function getNumber(value, fallback)
     local numericValue = tonumber(value)
@@ -9,26 +15,21 @@ local function getNumber(value, fallback)
     return numericValue
 end
 
-function ADS_Leasing.hasExtendedLeasing()
+-- ==========================================================
+--                         VEHICLE CLASSIFICATION
+-- ==========================================================
+
+function M.hasExtendedLeasing()
     return g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ExtendedLeasing"] == true
 end
 
-function ADS_Leasing.preLoad(_mission)
-    SellVehicleEvent.run = Utils.overwrittenFunction(SellVehicleEvent.run, ADS_Leasing.onSellVehicleEventRun)
-    ShopController.sell = Utils.overwrittenFunction(ShopController.sell, ADS_Leasing.onShopControllerSell)
-end
-
-function ADS_Leasing.init()
-    Mission00.load = Utils.prependedFunction(Mission00.load, ADS_Leasing.preLoad)
-end
-
-function ADS_Leasing.isADSVehicle(vehicle)
+function M.isADSVehicle(vehicle)
     return vehicle ~= nil
         and vehicle.spec_AdvancedDamageSystem ~= nil
         and not vehicle:getIsADSExcluded()
 end
 
-function ADS_Leasing.isLeasedVehicle(vehicle)
+function M.isLeasedVehicle(vehicle)
     if vehicle == nil then
         return false
     end
@@ -37,14 +38,18 @@ function ADS_Leasing.isLeasedVehicle(vehicle)
     return vehicle.propertyState == leasedState
 end
 
-function ADS_Leasing.isSupportedVehicle(vehicle)
-    return ADS_Leasing.isADSVehicle(vehicle) and ADS_Leasing.isLeasedVehicle(vehicle)
+function M.isSupportedVehicle(vehicle)
+    return M.isADSVehicle(vehicle) and M.isLeasedVehicle(vehicle)
 end
 
-function ADS_Leasing.getReturnBreakdown(vehicle)
+-- ==========================================================
+--                         RETURN CALCULATION
+-- ==========================================================
+
+function M.getReturnBreakdown(vehicle)
     local emptyResult = {
         vehicle = vehicle,
-        hasExtendedLeasing = ADS_Leasing.hasExtendedLeasing(),
+        hasExtendedLeasing = M.hasExtendedLeasing(),
         raw = {
             depositReturn = 0,
             overdueMaintenance = 0,
@@ -73,12 +78,12 @@ function ADS_Leasing.getReturnBreakdown(vehicle)
         }
     }
 
-    if not ADS_Leasing.isADSVehicle(vehicle) then
+    if not M.isADSVehicle(vehicle) then
         return emptyResult
     end
 
     local ads = AdvancedDamageSystem
-    local hasExtendedLeasing = ADS_Leasing.hasExtendedLeasing()
+    local hasExtendedLeasing = M.hasExtendedLeasing()
     local vehiclePrice = getNumber(vehicle.getPrice ~= nil and vehicle:getPrice(), 0)
     local depositReturn = MathUtil.round(vehiclePrice * EconomyManager.DEFAULT_LEASING_DEPOSIT_FACTOR, 0)
     local dirtAmount = math.min(getNumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount(), 0), 1)
@@ -146,11 +151,15 @@ function ADS_Leasing.getReturnBreakdown(vehicle)
     return emptyResult
 end
 
-function ADS_Leasing.onShopControllerSell(self, overwrittenFunc, storeItem, concreteItem)
+-- ==========================================================
+--                         SHOP INTEGRATION
+-- ==========================================================
+
+function M.onShopControllerSell(self, overwrittenFunc, storeItem, concreteItem)
     local vehicle = concreteItem
     local isConcreteVehicle = vehicle ~= nil and vehicle ~= ShopDisplayItem.NO_CONCRETE_ITEM
 
-    if not isConcreteVehicle or not ADS_Leasing.isSupportedVehicle(vehicle) then
+    if not isConcreteVehicle or not M.isSupportedVehicle(vehicle) then
         overwrittenFunc(self, storeItem, concreteItem)
         return
     end
@@ -159,10 +168,10 @@ function ADS_Leasing.onShopControllerSell(self, overwrittenFunc, storeItem, conc
     self.currentSellStoreItem = storeItem
     self.currentSellItem = concreteItem
 
-    ADS_SellItemDialog.show(vehicle, storeItem, ADS_Leasing.onShopControllerSellDialogCallback, self)
+    ADS_SellItemDialog.show(vehicle, storeItem, M.onShopControllerSellDialogCallback, self)
 end
 
-function ADS_Leasing.onShopControllerSellDialogCallback(self, yes)
+function M.onShopControllerSellDialogCallback(self, yes)
     if self == nil then
         return
     end
@@ -170,13 +179,17 @@ function ADS_Leasing.onShopControllerSellDialogCallback(self, yes)
     self:onSellCallback(yes)
 end
 
-function ADS_Leasing.onSellVehicleEventRun(self, overwrittenFunc, connection)
+-- ==========================================================
+--                         NETWORK CHARGES
+-- ==========================================================
+
+function M.onSellVehicleEventRun(self, overwrittenFunc, connection)
     local vehicle = self.vehicle
     local ownerFarmId = vehicle ~= nil and vehicle:getOwnerFarmId() or FarmManager.SPECTATOR_FARM_ID
     local hasPermission = vehicle ~= nil
         and g_currentMission:getHasPlayerPermission(Farm.PERMISSION.SELL_VEHICLE, connection, ownerFarmId)
     local isVehicleInUse = vehicle ~= nil and vehicle:getIsInUse(connection)
-    local shouldApplyCharges = ADS_Leasing.isSupportedVehicle(vehicle)
+    local shouldApplyCharges = M.isSupportedVehicle(vehicle)
         and hasPermission
         and not isVehicleInUse
 
@@ -191,7 +204,7 @@ function ADS_Leasing.onSellVehicleEventRun(self, overwrittenFunc, connection)
         return
     end
 
-    local breakdown = ADS_Leasing.getReturnBreakdown(vehicle)
+    local breakdown = M.getReturnBreakdown(vehicle)
     if breakdown == nil or breakdown.charge == nil then
         return
     end
@@ -212,4 +225,21 @@ function ADS_Leasing.onSellVehicleEventRun(self, overwrittenFunc, connection)
     end
 end
 
-ADS_Leasing.init()
+-- ==========================================================
+--                         HOOK REGISTRATION
+-- ==========================================================
+
+function M.preLoad(_mission)
+    SellVehicleEvent.run = Utils.overwrittenFunction(SellVehicleEvent.run, M.onSellVehicleEventRun)
+    ShopController.sell = Utils.overwrittenFunction(ShopController.sell, M.onShopControllerSell)
+end
+
+function M.init()
+    Mission00.load = Utils.prependedFunction(Mission00.load, M.preLoad)
+end
+
+-- ==========================================================
+--                         BOOTSTRAP
+-- ==========================================================
+
+M.init()

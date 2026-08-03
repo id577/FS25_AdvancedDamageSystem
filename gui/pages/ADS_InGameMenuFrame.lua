@@ -1,15 +1,24 @@
-ADS_InGameMenuFrame = {}
-ADS_InGameMenuFrame.MOD_DIR = g_currentModDirectory
-ADS_InGameMenuFrame.PAGE_NAME = "pageADSFleet"
-ADS_InGameMenuFrame.REFRESH_INTERVAL_MS = 1000
-ADS_InGameMenuFrame.SCREEN_EDGE_SLIDER_MARGIN_X = 0
-ADS_InGameMenuFrame.SUB_CATEGORY = {
+ADS_InGameMenuFrame = ADS_InGameMenuFrame or {}
+
+local M = ADS_InGameMenuFrame
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+M.MOD_DIR = g_currentModDirectory
+M.PAGE_NAME = "pageADSFleet"
+M.REFRESH_INTERVAL_MS = 1000
+M.SCREEN_EDGE_SLIDER_MARGIN_X = 0
+
+M.SUB_CATEGORY = {
     ACTIVE = 1,
     SERVICE = 2,
     OTHER = 3,
     SETTINGS = 4
 }
-ADS_InGameMenuFrame.SORT_COLUMN = {
+
+M.SORT_COLUMN = {
     VEHICLE = "vehicle",
     VEHICLE_TYPE = "vehicleType",
     AGE = "age",
@@ -23,11 +32,19 @@ ADS_InGameMenuFrame.SORT_COLUMN = {
     PRICE = "price"
 }
 
-local ADS_InGameMenuFrame_mt = Class(ADS_InGameMenuFrame, TabbedMenuFrameElement)
+local M_mt = Class(M, TabbedMenuFrameElement)
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                         GENERAL
+-- ----------------------------------------------------------
 
 local function log_dbg(...)
     if ADS_Config ~= nil and ADS_Config.DEBUG then
-        local args = {...}
+        local args = { ... }
         for i = 1, #args do
             args[i] = tostring(args[i])
         end
@@ -112,6 +129,35 @@ end
 local function formatVehicleOperatingHours(vehicle)
     return string.format("%s %s", getVehicleOperatingHoursValue(vehicle), g_i18n:getText("ads_ws_hours_unit"))
 end
+
+local function canDisplayOwnedVehicle(mission, vehicle, currentFarmId)
+    if vehicle == nil
+        or vehicle.getSellPrice == nil
+        or vehicle.getPrice == nil
+        or vehicle.price == nil
+        or vehicle.getFullName == nil then
+        return false
+    end
+
+    local hasAccess = mission ~= nil and mission.accessHandler ~= nil and mission.accessHandler:canPlayerAccess(vehicle)
+    local ownerFarmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or vehicle.ownerFarmId
+    local showInVehiclesOverview = false
+
+    if vehicle.getShowInVehiclesOverview ~= nil then
+        showInVehiclesOverview = vehicle:getShowInVehiclesOverview()
+    else
+        showInVehiclesOverview = vehicle.showInVehicleOverview == true
+            and (vehicle.propertyState == VehiclePropertyState.OWNED or vehicle.propertyState == VehiclePropertyState.LEASED)
+    end
+
+    return hasAccess
+        and ownerFarmId == currentFarmId
+        and showInVehiclesOverview
+end
+
+-- ----------------------------------------------------------
+--                         ROW BUILDERS
+-- ----------------------------------------------------------
 
 local function buildVehicleRow(vehicle)
     local conditionValue, isCompleteInspection = vehicle:getLastInspectedCondition()
@@ -249,40 +295,60 @@ local function buildOtherVehicleRow(vehicle)
     }
 end
 
-local function canDisplayOwnedVehicle(mission, vehicle, currentFarmId)
-    if vehicle == nil
-        or vehicle.getSellPrice == nil
-        or vehicle.getPrice == nil
-        or vehicle.price == nil
-        or vehicle.getFullName == nil then
-        return false
+-- ----------------------------------------------------------
+--                         UI STATE
+-- ----------------------------------------------------------
+
+local function selectSubCategory(frame, subCategory)
+    if frame.subCategoryPaging ~= nil then
+        frame.subCategoryPaging:setState(subCategory, true)
     end
 
-    local hasAccess = mission ~= nil and mission.accessHandler ~= nil and mission.accessHandler:canPlayerAccess(vehicle)
-    local ownerFarmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or vehicle.ownerFarmId
-    local showInVehiclesOverview = false
-
-    if vehicle.getShowInVehiclesOverview ~= nil then
-        showInVehiclesOverview = vehicle:getShowInVehiclesOverview()
-    else
-        showInVehiclesOverview = vehicle.showInVehicleOverview == true
-            and (vehicle.propertyState == VehiclePropertyState.OWNED or vehicle.propertyState == VehiclePropertyState.LEASED)
-    end
-
-    return hasAccess
-        and ownerFarmId == currentFarmId
-        and showInVehiclesOverview
+    frame:updateSubCategoryPages(subCategory)
 end
 
-function ADS_InGameMenuFrame.register()
-    local frame = ADS_InGameMenuFrame.new()
-    local filename = ADS_InGameMenuFrame.MOD_DIR .. "gui/pages/ADS_InGameMenuFrame.xml"
+local function selectSortColumnWithSound(frame, column)
+    frame:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
+    frame:selectSortColumn(column)
+end
+
+local function restoreListSelection(list, rows, selectedVehicleId, currentIndex)
+    if list == nil then
+        return currentIndex or 1
+    end
+
+    list:reloadData()
+    if #rows == 0 then
+        return 1
+    end
+
+    local selectedIndex = 1
+    if selectedVehicleId ~= nil then
+        for index, row in ipairs(rows) do
+            if row.vehicle ~= nil and row.vehicle.uniqueId == selectedVehicleId then
+                selectedIndex = index
+                break
+            end
+        end
+    end
+
+    list:setSelectedItem(1, selectedIndex, false, false)
+    return selectedIndex
+end
+
+-- ==========================================================
+--                         REGISTRATION AND CONSTRUCTION
+-- ==========================================================
+
+function M.register()
+    local frame = M.new()
+    local filename = M.MOD_DIR .. "gui/pages/ADS_InGameMenuFrame.xml"
     g_gui:loadGui(filename, "adsInGameMenuFleetFrame", frame, false)
     return frame
 end
 
-function ADS_InGameMenuFrame.new(target, customMt)
-    local self = TabbedMenuFrameElement.new(target, customMt or ADS_InGameMenuFrame_mt)
+function M.new(target, customMt)
+    local self = TabbedMenuFrameElement.new(target, customMt or M_mt)
 
     self.hasCustomMenuButtons = true
     self.rows = {}
@@ -293,15 +359,19 @@ function ADS_InGameMenuFrame.new(target, customMt)
     self.selectedRowIndex = 1
     self.selectedServiceRowIndex = 1
     self.selectedOtherRowIndex = 1
-    self.subCategoryState = ADS_InGameMenuFrame.SUB_CATEGORY.ACTIVE
-    self.sortColumn = ADS_InGameMenuFrame.SORT_COLUMN.VEHICLE
+    self.subCategoryState = M.SUB_CATEGORY.ACTIVE
+    self.sortColumn = M.SORT_COLUMN.VEHICLE
     self.sortingAsc = true
     self.elementCache = {}
 
     return self
 end
 
-function ADS_InGameMenuFrame:setTemplates()
+-- ==========================================================
+--                         INITIALIZATION
+-- ==========================================================
+
+function M:setTemplates()
     if self.attributesLayout == nil then
         return
     end
@@ -317,7 +387,7 @@ function ADS_InGameMenuFrame:setTemplates()
     end
 end
 
-function ADS_InGameMenuFrame:updateBalanceDisplay()
+function M:updateBalanceDisplay()
     if self.balanceElement == nil then
         return
     end
@@ -338,8 +408,8 @@ function ADS_InGameMenuFrame:updateBalanceDisplay()
     end
 end
 
-function ADS_InGameMenuFrame:initialize()
-    ADS_InGameMenuFrame:superClass().initialize(self)
+function M:initialize()
+    M:superClass().initialize(self)
 
     self.backButtonInfo = {
         inputAction = InputAction.MENU_BACK
@@ -436,17 +506,17 @@ function ADS_InGameMenuFrame:initialize()
     end
 
     self.sortIconMap = {
-        [ADS_InGameMenuFrame.SORT_COLUMN.VEHICLE] = {asc = self.iconVehicleAscending, desc = self.iconVehicleDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.VEHICLE_TYPE] = {asc = self.iconTypeAscending, desc = self.iconTypeDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.AGE] = {asc = self.iconAgeAscending, desc = self.iconAgeDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.WORKING_HOURS] = {asc = self.iconHoursAscending, desc = self.iconHoursDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.CONDITION] = {asc = self.iconConditionAscending, desc = self.iconConditionDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.INTERVAL] = {asc = self.iconIntervalAscending, desc = self.iconIntervalDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.LAST_INSPECTION] = {asc = self.iconInspectionAscending, desc = self.iconInspectionDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.LAST_MAINTENANCE] = {asc = self.iconMaintenanceAscending, desc = self.iconMaintenanceDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.COST] = {asc = self.iconCostAscending, desc = self.iconCostDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.LEASING_PRICE] = {asc = self.iconLeasingAscending, desc = self.iconLeasingDescending},
-        [ADS_InGameMenuFrame.SORT_COLUMN.PRICE] = {asc = self.iconPriceAscending, desc = self.iconPriceDescending}
+        [M.SORT_COLUMN.VEHICLE] = {asc = self.iconVehicleAscending, desc = self.iconVehicleDescending},
+        [M.SORT_COLUMN.VEHICLE_TYPE] = {asc = self.iconTypeAscending, desc = self.iconTypeDescending},
+        [M.SORT_COLUMN.AGE] = {asc = self.iconAgeAscending, desc = self.iconAgeDescending},
+        [M.SORT_COLUMN.WORKING_HOURS] = {asc = self.iconHoursAscending, desc = self.iconHoursDescending},
+        [M.SORT_COLUMN.CONDITION] = {asc = self.iconConditionAscending, desc = self.iconConditionDescending},
+        [M.SORT_COLUMN.INTERVAL] = {asc = self.iconIntervalAscending, desc = self.iconIntervalDescending},
+        [M.SORT_COLUMN.LAST_INSPECTION] = {asc = self.iconInspectionAscending, desc = self.iconInspectionDescending},
+        [M.SORT_COLUMN.LAST_MAINTENANCE] = {asc = self.iconMaintenanceAscending, desc = self.iconMaintenanceDescending},
+        [M.SORT_COLUMN.COST] = {asc = self.iconCostAscending, desc = self.iconCostDescending},
+        [M.SORT_COLUMN.LEASING_PRICE] = {asc = self.iconLeasingAscending, desc = self.iconLeasingDescending},
+        [M.SORT_COLUMN.PRICE] = {asc = self.iconPriceAscending, desc = self.iconPriceDescending}
     }
 
     self:setTemplates()
@@ -457,15 +527,19 @@ function ADS_InGameMenuFrame:initialize()
     self:reloadRows()
 end
 
-function ADS_InGameMenuFrame:getCurrentSubCategory()
+-- ==========================================================
+--                         SUBCATEGORY NAVIGATION
+-- ==========================================================
+
+function M:getCurrentSubCategory()
     if self.subCategoryPaging ~= nil and self.subCategoryPaging.getState ~= nil then
         return self.subCategoryPaging:getState()
     end
 
-    return self.subCategoryState or ADS_InGameMenuFrame.SUB_CATEGORY.ACTIVE
+    return self.subCategoryState or M.SUB_CATEGORY.ACTIVE
 end
 
-function ADS_InGameMenuFrame:updateSubCategoryPages(subCategoryIndex)
+function M:updateSubCategoryPages(subCategoryIndex)
     if subCategoryIndex ~= nil then
         self.subCategoryState = subCategoryIndex
     end
@@ -478,7 +552,7 @@ function ADS_InGameMenuFrame:updateSubCategoryPages(subCategoryIndex)
         end
     end
 
-    if state == ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS and ADS_SettingsPage ~= nil then
+    if state == M.SUB_CATEGORY.SETTINGS and ADS_SettingsPage ~= nil then
         ADS_SettingsPage:activateEmbeddedSettingsPage(self)
     end
 
@@ -489,13 +563,13 @@ function ADS_InGameMenuFrame:updateSubCategoryPages(subCategoryIndex)
     self:setMenuButtonInfoDirty()
 end
 
-function ADS_InGameMenuFrame:updateDetailBoxVisibility()
+function M:updateDetailBoxVisibility()
     if self.detailBox ~= nil then
-        self.detailBox:setVisible(self:getCurrentSubCategory() ~= ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS and self.selectedVehicleId ~= nil)
+        self.detailBox:setVisible(self:getCurrentSubCategory() ~= M.SUB_CATEGORY.SETTINGS and self.selectedVehicleId ~= nil)
     end
 end
 
-function ADS_InGameMenuFrame:updateScreenEdgeSliders()
+function M:updateScreenEdgeSliders()
     local sliderBoxes = {
         self.activeTableSliderBox,
         self.serviceTableSliderBox,
@@ -505,7 +579,7 @@ function ADS_InGameMenuFrame:updateScreenEdgeSliders()
 
     for _, sliderBox in ipairs(sliderBoxes) do
         if sliderBox ~= nil and sliderBox.absSize ~= nil and sliderBox.absSize[1] ~= nil and sliderBox.absSize[2] ~= nil then
-            local x = 1 - sliderBox.absSize[1] - ADS_InGameMenuFrame.SCREEN_EDGE_SLIDER_MARGIN_X
+            local x = 1 - sliderBox.absSize[1] - M.SCREEN_EDGE_SLIDER_MARGIN_X
             local y = 0.5 - sliderBox.absSize[2] * 0.5
 
             sliderBox:setAbsolutePosition(x, y)
@@ -517,7 +591,11 @@ function ADS_InGameMenuFrame:updateScreenEdgeSliders()
     end
 end
 
-function ADS_InGameMenuFrame:onFrameOpen()
+-- ==========================================================
+--                         FRAME LIFECYCLE
+-- ==========================================================
+
+function M:onFrameOpen()
     if self.subCategoryBox ~= nil and self.subCategoryPaging ~= nil and self.subCategoryTabs ~= nil then
         local texts = {}
         for index, tab in ipairs(self.subCategoryTabs) do
@@ -539,14 +617,14 @@ function ADS_InGameMenuFrame:onFrameOpen()
         self.itemDetailsMap:setIngameMap(g_currentMission.hud:getIngameMap())
     end
 
-    ADS_InGameMenuFrame:superClass().onFrameOpen(self)
+    M:superClass().onFrameOpen(self)
     self.refreshTimerMs = 0
     self:updateBalanceDisplay()
     self:reloadRows()
     self:updateScreenEdgeSliders()
 end
 
-function ADS_InGameMenuFrame:onFrameClose()
+function M:onFrameClose()
     if self.vehicleList ~= nil then
         self.vehicleList.selectedIndex = 1
     end
@@ -562,20 +640,39 @@ function ADS_InGameMenuFrame:onFrameClose()
         ADS_SettingsPage:onFrameClose()
         ADS_SettingsPage.embeddedPage = nil
     end
-    ADS_InGameMenuFrame:superClass().onFrameClose(self)
+    M:superClass().onFrameClose(self)
 end
 
-function ADS_InGameMenuFrame:getSelectedVehicle()
+function M:update(dt)
+    M:superClass().update(self, dt)
+    self:updateScreenEdgeSliders()
+
+    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SETTINGS then
+        return
+    end
+
+    self.refreshTimerMs = self.refreshTimerMs - dt
+    if self.refreshTimerMs <= 0 then
+        self.refreshTimerMs = M.REFRESH_INTERVAL_MS
+        self:reloadRows()
+    end
+end
+
+-- ==========================================================
+--                         SELECTION AND ACTION BUTTONS
+-- ==========================================================
+
+function M:getSelectedVehicle()
     local state = self:getCurrentSubCategory()
-    if state == ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS then
+    if state == M.SUB_CATEGORY.SETTINGS then
         return nil
     end
 
     local row = nil
 
-    if state == ADS_InGameMenuFrame.SUB_CATEGORY.SERVICE then
+    if state == M.SUB_CATEGORY.SERVICE then
         row = self.serviceRows[self.selectedServiceRowIndex]
-    elseif state == ADS_InGameMenuFrame.SUB_CATEGORY.OTHER then
+    elseif state == M.SUB_CATEGORY.OTHER then
         row = self.otherRows[self.selectedOtherRowIndex]
     else
         row = self.rows[self.selectedRowIndex]
@@ -584,9 +681,9 @@ function ADS_InGameMenuFrame:getSelectedVehicle()
     return row ~= nil and row.vehicle or nil
 end
 
-function ADS_InGameMenuFrame:updateActionButtons()
+function M:updateActionButtons()
     local currentSection = self:getCurrentSubCategory()
-    if currentSection == ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS then
+    if currentSection == M.SUB_CATEGORY.SETTINGS then
         self:setMenuButtonInfo({
             self.backButtonInfo,
             self.prevPageButtonInfo,
@@ -596,10 +693,10 @@ function ADS_InGameMenuFrame:updateActionButtons()
         return
     end
 
-    local isVehicleSection = currentSection == ADS_InGameMenuFrame.SUB_CATEGORY.ACTIVE
-        or currentSection == ADS_InGameMenuFrame.SUB_CATEGORY.OTHER
-    local isADSSection = currentSection == ADS_InGameMenuFrame.SUB_CATEGORY.ACTIVE
-        or currentSection == ADS_InGameMenuFrame.SUB_CATEGORY.SERVICE
+    local isVehicleSection = currentSection == M.SUB_CATEGORY.ACTIVE
+        or currentSection == M.SUB_CATEGORY.OTHER
+    local isADSSection = currentSection == M.SUB_CATEGORY.ACTIVE
+        or currentSection == M.SUB_CATEGORY.SERVICE
     local vehicle = self:getSelectedVehicle()
     local hasVehicle = isVehicleSection and vehicle ~= nil
     local hasADSVehicle = isADSSection and vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
@@ -630,22 +727,11 @@ function ADS_InGameMenuFrame:updateActionButtons()
     self:setMenuButtonInfoDirty()
 end
 
-function ADS_InGameMenuFrame:update(dt)
-    ADS_InGameMenuFrame:superClass().update(self, dt)
-    self:updateScreenEdgeSliders()
+-- ==========================================================
+--                         DETAIL PANEL
+-- ==========================================================
 
-    if self:getCurrentSubCategory() == ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS then
-        return
-    end
-
-    self.refreshTimerMs = self.refreshTimerMs - dt
-    if self.refreshTimerMs <= 0 then
-        self.refreshTimerMs = ADS_InGameMenuFrame.REFRESH_INTERVAL_MS
-        self:reloadRows()
-    end
-end
-
-function ADS_InGameMenuFrame:clearDetailElements()
+function M:clearDetailElements()
     for _, element in pairs(self.elementCache) do
         if element ~= nil then
             element:delete()
@@ -655,7 +741,7 @@ function ADS_InGameMenuFrame:clearDetailElements()
     self.elementCache = {}
 end
 
-function ADS_InGameMenuFrame:updateDetailsPanel(vehicle)
+function M:updateDetailsPanel(vehicle)
     self:clearDetailElements()
 
     if self.detailBox ~= nil then
@@ -718,8 +804,8 @@ function ADS_InGameMenuFrame:updateDetailsPanel(vehicle)
     self.attributesLayout:invalidateLayout()
 end
 
-function ADS_InGameMenuFrame:updateDetailsForCurrentSection()
-    if self:getCurrentSubCategory() == ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS then
+function M:updateDetailsForCurrentSection()
+    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SETTINGS then
         self.selectedVehicleId = nil
         self:updateDetailsPanel(nil)
         return
@@ -727,9 +813,9 @@ function ADS_InGameMenuFrame:updateDetailsForCurrentSection()
 
     local row = nil
 
-    if self:getCurrentSubCategory() == ADS_InGameMenuFrame.SUB_CATEGORY.SERVICE then
+    if self:getCurrentSubCategory() == M.SUB_CATEGORY.SERVICE then
         row = self.serviceRows[self.selectedServiceRowIndex]
-    elseif self:getCurrentSubCategory() == ADS_InGameMenuFrame.SUB_CATEGORY.OTHER then
+    elseif self:getCurrentSubCategory() == M.SUB_CATEGORY.OTHER then
         row = self.otherRows[self.selectedOtherRowIndex]
     else
         row = self.rows[self.selectedRowIndex]
@@ -744,7 +830,7 @@ function ADS_InGameMenuFrame:updateDetailsForCurrentSection()
     end
 end
 
-function ADS_InGameMenuFrame:updateEmptyStates()
+function M:updateEmptyStates()
     local activeHasItems = #self.rows > 0
     local serviceHasItems = #self.serviceRows > 0
     local otherHasItems = #self.otherRows > 0
@@ -798,40 +884,44 @@ function ADS_InGameMenuFrame:updateEmptyStates()
     end
 end
 
-function ADS_InGameMenuFrame:getSortValue(row)
+-- ==========================================================
+--                         SORTING AND ROW DATA
+-- ==========================================================
+
+function M:getSortValue(row)
     if row == nil then
         return nil
     end
 
     local col = self.sortColumn
-    if col == ADS_InGameMenuFrame.SORT_COLUMN.VEHICLE then
+    if col == M.SORT_COLUMN.VEHICLE then
         return safeLower(row.vehicleName)
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.VEHICLE_TYPE then
+    elseif col == M.SORT_COLUMN.VEHICLE_TYPE then
         return safeLower(row.vehicleType)
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.AGE then
+    elseif col == M.SORT_COLUMN.AGE then
         return row.ageValue or 0
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.WORKING_HOURS then
+    elseif col == M.SORT_COLUMN.WORKING_HOURS then
         return row.workingHoursValue or 0
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.CONDITION then
+    elseif col == M.SORT_COLUMN.CONDITION then
         return row.conditionValue or 0
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.INTERVAL then
+    elseif col == M.SORT_COLUMN.INTERVAL then
         return row.intervalValue or 0
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.LAST_INSPECTION then
+    elseif col == M.SORT_COLUMN.LAST_INSPECTION then
         return row.lastInspectionValue or -1
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.LAST_MAINTENANCE then
+    elseif col == M.SORT_COLUMN.LAST_MAINTENANCE then
         return row.lastMaintenanceValue or -1
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.COST then
+    elseif col == M.SORT_COLUMN.COST then
         return row.costValue or 0
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.LEASING_PRICE then
+    elseif col == M.SORT_COLUMN.LEASING_PRICE then
         return row.leasingPriceValue or 0
-    elseif col == ADS_InGameMenuFrame.SORT_COLUMN.PRICE then
+    elseif col == M.SORT_COLUMN.PRICE then
         return row.priceValue or 0
     end
 
     return safeLower(row.vehicleName)
 end
 
-function ADS_InGameMenuFrame:sortRows()
+function M:sortRows()
     table.sort(self.rows, function(a, b)
         local va = self:getSortValue(a)
         local vb = self:getSortValue(b)
@@ -847,7 +937,7 @@ function ADS_InGameMenuFrame:sortRows()
     end)
 end
 
-function ADS_InGameMenuFrame:updateSortIcons()
+function M:updateSortIcons()
     if self.sortIconMap == nil then
         return
     end
@@ -863,7 +953,7 @@ function ADS_InGameMenuFrame:updateSortIcons()
     end
 end
 
-function ADS_InGameMenuFrame:selectSortColumn(column)
+function M:selectSortColumn(column)
     if self.sortColumn == column then
         self.sortingAsc = not self.sortingAsc
     else
@@ -875,7 +965,7 @@ function ADS_InGameMenuFrame:selectSortColumn(column)
     self:reloadRows()
 end
 
-function ADS_InGameMenuFrame:reloadRows()
+function M:reloadRows()
     self.rows = {}
     self.serviceRows = {}
     self.otherRows = {}
@@ -931,82 +1021,42 @@ function ADS_InGameMenuFrame:reloadRows()
         return va > vb
     end)
 
-    if self.vehicleList ~= nil then
-        self.vehicleList:reloadData()
-
-        if #self.rows > 0 then
-            local selectedIndex = 1
-            if self.selectedVehicleId ~= nil then
-                for index, row in ipairs(self.rows) do
-                    if row.vehicle ~= nil and row.vehicle.uniqueId == self.selectedVehicleId then
-                        selectedIndex = index
-                        break
-                    end
-                end
-            end
-
-            self.selectedRowIndex = selectedIndex
-            self.vehicleList:setSelectedItem(1, selectedIndex, false, false)
-        else
-            self.selectedRowIndex = 1
-        end
-    end
-
-    if self.serviceVehicleList ~= nil then
-        self.serviceVehicleList:reloadData()
-
-        if #self.serviceRows > 0 then
-            local selectedIndex = 1
-            if self.selectedVehicleId ~= nil then
-                for index, row in ipairs(self.serviceRows) do
-                    if row.vehicle ~= nil and row.vehicle.uniqueId == self.selectedVehicleId then
-                        selectedIndex = index
-                        break
-                    end
-                end
-            end
-
-            self.selectedServiceRowIndex = selectedIndex
-            self.serviceVehicleList:setSelectedItem(1, selectedIndex, false, false)
-        else
-            self.selectedServiceRowIndex = 1
-        end
-    end
-    if self.otherVehicleList ~= nil then
-        self.otherVehicleList:reloadData()
-
-        if #self.otherRows > 0 then
-            local selectedIndex = 1
-            if self.selectedVehicleId ~= nil then
-                for index, row in ipairs(self.otherRows) do
-                    if row.vehicle ~= nil and row.vehicle.uniqueId == self.selectedVehicleId then
-                        selectedIndex = index
-                        break
-                    end
-                end
-            end
-
-            self.selectedOtherRowIndex = selectedIndex
-            self.otherVehicleList:setSelectedItem(1, selectedIndex, false, false)
-        else
-            self.selectedOtherRowIndex = 1
-        end
-    end
-
+    self.selectedRowIndex = restoreListSelection(
+        self.vehicleList,
+        self.rows,
+        self.selectedVehicleId,
+        self.selectedRowIndex
+    )
+    self.selectedServiceRowIndex = restoreListSelection(
+        self.serviceVehicleList,
+        self.serviceRows,
+        self.selectedVehicleId,
+        self.selectedServiceRowIndex
+    )
+    self.selectedOtherRowIndex = restoreListSelection(
+        self.otherVehicleList,
+        self.otherRows,
+        self.selectedVehicleId,
+        self.selectedOtherRowIndex
+    )
     self:updateEmptyStates()
     self:updateDetailsForCurrentSection()
     self:updateActionButtons()
 end
 
-function ADS_InGameMenuFrame:getNumberOfSections(_list)
+-- ==========================================================
+--                         LIST DATA SOURCE
+-- ==========================================================
+
+function M:getNumberOfSections(_list)
     return 1
 end
 
-function ADS_InGameMenuFrame:getTitleForSectionHeader(_list, _section)
+function M:getTitleForSectionHeader(_list, _section)
     return ""
 end
 
-function ADS_InGameMenuFrame:getNumberOfItemsInSection(_list, _section)
+function M:getNumberOfItemsInSection(_list, _section)
     if _list == self.serviceVehicleList then
         return #self.serviceRows
     elseif _list == self.otherVehicleList then
@@ -1016,7 +1066,7 @@ function ADS_InGameMenuFrame:getNumberOfItemsInSection(_list, _section)
     return #self.rows
 end
 
-function ADS_InGameMenuFrame:populateCellForItemInSection(_list, _section, index, cell)
+function M:populateCellForItemInSection(_list, _section, index, cell)
     local row = nil
     if _list == self.serviceVehicleList then
         row = self.serviceRows[index]
@@ -1121,7 +1171,7 @@ function ADS_InGameMenuFrame:populateCellForItemInSection(_list, _section, index
     end
 end
 
-function ADS_InGameMenuFrame:onListSelectionChanged(_list, _section, index)
+function M:onListSelectionChanged(_list, _section, index)
     local row = nil
 
     if _list == self.serviceVehicleList then
@@ -1146,94 +1196,83 @@ function ADS_InGameMenuFrame:onListSelectionChanged(_list, _section, index)
     self:updateActionButtons()
 end
 
-function ADS_InGameMenuFrame:onClickVehicleHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.VEHICLE)
+-- ==========================================================
+--                         UI CALLBACKS
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                         SUBCATEGORIES
+-- ----------------------------------------------------------
+
+function M:onClickActiveSection()
+    selectSubCategory(self, M.SUB_CATEGORY.ACTIVE)
 end
 
-function ADS_InGameMenuFrame:onClickActiveSection()
-    if self.subCategoryPaging ~= nil then
-        self.subCategoryPaging:setState(ADS_InGameMenuFrame.SUB_CATEGORY.ACTIVE, true)
-    end
-
-    self:updateSubCategoryPages(ADS_InGameMenuFrame.SUB_CATEGORY.ACTIVE)
+function M:onClickServiceSection()
+    selectSubCategory(self, M.SUB_CATEGORY.SERVICE)
 end
 
-function ADS_InGameMenuFrame:onClickServiceSection()
-    if self.subCategoryPaging ~= nil then
-        self.subCategoryPaging:setState(ADS_InGameMenuFrame.SUB_CATEGORY.SERVICE, true)
-    end
-
-    self:updateSubCategoryPages(ADS_InGameMenuFrame.SUB_CATEGORY.SERVICE)
+function M:onClickOtherSection()
+    selectSubCategory(self, M.SUB_CATEGORY.OTHER)
 end
 
-function ADS_InGameMenuFrame:onClickOtherSection()
-    if self.subCategoryPaging ~= nil then
-        self.subCategoryPaging:setState(ADS_InGameMenuFrame.SUB_CATEGORY.OTHER, true)
-    end
-
-    self:updateSubCategoryPages(ADS_InGameMenuFrame.SUB_CATEGORY.OTHER)
+function M:onClickSettingsSection()
+    selectSubCategory(self, M.SUB_CATEGORY.SETTINGS)
 end
 
-function ADS_InGameMenuFrame:onClickSettingsSection()
-    if self.subCategoryPaging ~= nil then
-        self.subCategoryPaging:setState(ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS, true)
-    end
+-- ----------------------------------------------------------
+--                         SORTING
+-- ----------------------------------------------------------
 
-    self:updateSubCategoryPages(ADS_InGameMenuFrame.SUB_CATEGORY.SETTINGS)
+function M:onClickVehicleHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.VEHICLE)
 end
 
-function ADS_InGameMenuFrame:onClickTypeHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.VEHICLE_TYPE)
+function M:onClickTypeHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.VEHICLE_TYPE)
 end
 
-function ADS_InGameMenuFrame:onClickAgeHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.AGE)
+function M:onClickAgeHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.AGE)
 end
 
-function ADS_InGameMenuFrame:onClickWorkingHoursHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.WORKING_HOURS)
+function M:onClickWorkingHoursHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.WORKING_HOURS)
 end
 
-function ADS_InGameMenuFrame:onClickConditionHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.CONDITION)
+function M:onClickConditionHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.CONDITION)
 end
 
-function ADS_InGameMenuFrame:onClickIntervalHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.INTERVAL)
+function M:onClickIntervalHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.INTERVAL)
 end
 
-function ADS_InGameMenuFrame:onClickLastInspectionHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.LAST_INSPECTION)
+function M:onClickLastInspectionHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.LAST_INSPECTION)
 end
 
-function ADS_InGameMenuFrame:onClickLastMaintenanceHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.LAST_MAINTENANCE)
+function M:onClickLastMaintenanceHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.LAST_MAINTENANCE)
 end
 
-function ADS_InGameMenuFrame:onClickCostHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.COST)
+function M:onClickCostHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.COST)
 end
 
-function ADS_InGameMenuFrame:onClickLeasingPriceHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.LEASING_PRICE)
+function M:onClickLeasingPriceHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.LEASING_PRICE)
 end
 
-function ADS_InGameMenuFrame:onClickPriceHeader(element)
-    self:playSample(GuiSoundPlayer.SOUND_SAMPLES.CLICK)
-    self:selectSortColumn(ADS_InGameMenuFrame.SORT_COLUMN.PRICE)
+function M:onClickPriceHeader(_element)
+    selectSortColumnWithSound(self, M.SORT_COLUMN.PRICE)
 end
 
-function ADS_InGameMenuFrame:onVehicleViewOnMap()
+-- ----------------------------------------------------------
+--                         VEHICLE ACTIONS
+-- ----------------------------------------------------------
+
+function M:onVehicleViewOnMap()
     local row = self.rows[self.selectedRowIndex]
     local vehicle = row ~= nil and row.vehicle or nil
     local hotspot = vehicle ~= nil and vehicle.getMapHotspot ~= nil and vehicle:getMapHotspot() or nil
@@ -1245,7 +1284,7 @@ function ADS_InGameMenuFrame:onVehicleViewOnMap()
     end
 end
 
-function ADS_InGameMenuFrame:onTryEnterVehicle()
+function M:onTryEnterVehicle()
     local vehicle = self:getSelectedVehicle()
     if vehicle ~= nil and vehicle.getIsEnterableFromMenu ~= nil and vehicle:getIsEnterableFromMenu() then
         g_gui:showGui("")
@@ -1253,7 +1292,7 @@ function ADS_InGameMenuFrame:onTryEnterVehicle()
     end
 end
 
-function ADS_InGameMenuFrame:onSellSelectedVehicle()
+function M:onSellSelectedVehicle()
     local vehicle = self:getSelectedVehicle()
     if vehicle == nil then
         return
@@ -1275,7 +1314,7 @@ function ADS_InGameMenuFrame:onSellSelectedVehicle()
     g_shopController:sell(storeItem, vehicle)
 end
 
-function ADS_InGameMenuFrame:onADSSellDialogCallback(yes)
+function M:onADSSellDialogCallback(yes)
     if not yes then
         return
     end
@@ -1288,7 +1327,7 @@ function ADS_InGameMenuFrame:onADSSellDialogCallback(yes)
     g_client:getServerConnection():sendEvent(SellVehicleEvent.new(vehicle, 1, true))
 end
 
-function ADS_InGameMenuFrame:onShowMaintenanceLog()
+function M:onShowMaintenanceLog()
     local vehicle = self:getSelectedVehicle()
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -1302,7 +1341,7 @@ function ADS_InGameMenuFrame:onShowMaintenanceLog()
     end
 end
 
-function ADS_InGameMenuFrame:onShowLastReport()
+function M:onShowLastReport()
     local vehicle = self:getSelectedVehicle()
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then

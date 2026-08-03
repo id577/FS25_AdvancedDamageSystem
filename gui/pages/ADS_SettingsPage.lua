@@ -1,9 +1,28 @@
-ADS_SettingsPage = {}
+ADS_SettingsPage = ADS_SettingsPage or {}
 ADS_InGameSettings = ADS_SettingsPage
-ADS_InGameSettings.name = g_currentModName
-ADS_InGameSettings.modDirectory = g_currentModDirectory
 
-ADS_InGameSettings.steps = {}
+local M = ADS_InGameSettings
+
+-- ==========================================================
+--                         STATE INITIALIZATION
+-- ==========================================================
+
+local function initializeState()
+    M.name = g_currentModName
+    M.modDirectory = g_currentModDirectory
+    M.steps = {}
+    M.pendingConfig = nil
+    M.ads_hasPendingSettingsChange = false
+    M.embeddedPage = nil
+end
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                         CONFIGURATION
+-- ----------------------------------------------------------
 
 local function formatAh(val)
     local text = string.format("%.2f", val)
@@ -69,12 +88,16 @@ local function buildPendingConfigFromAdsConfig()
 end
 
 local function getPendingConfig()
-    if ADS_InGameSettings.pendingConfig == nil then
-        ADS_InGameSettings.pendingConfig = buildPendingConfigFromAdsConfig()
+    if M.pendingConfig == nil then
+        M.pendingConfig = buildPendingConfigFromAdsConfig()
     end
 
-    return ADS_InGameSettings.pendingConfig
+    return M.pendingConfig
 end
+
+-- ----------------------------------------------------------
+--                         GUI
+-- ----------------------------------------------------------
 
 local function getSettingsProfile(defaultProfileName)
     return g_gui:getProfile(defaultProfileName)
@@ -114,7 +137,7 @@ local function addDisabledLockToSettingsRow(rowElement, optionElement, tooltip)
     local lockButton = ButtonElement.new()
     lockButton.name = "iconDisabled"
     lockButton:loadProfile(getSettingsProfile("fs25_settingsMultiTextOptionLocked"), true)
-    lockButton.target = ADS_InGameSettings
+    lockButton.target = M
     lockButton:setCallback("onClickCallback", "onClickSettingsLockedIcon")
     lockButton:setCallback("onFocusCallback", "onFocusSettingsLockedIcon")
 
@@ -172,18 +195,20 @@ local function getVanillaSettingsButtonTemplate()
     return nil
 end
 
-function ADS_InGameSettings:onClickSettingsLockedIcon()
-end
-
-function ADS_InGameSettings:onFocusSettingsLockedIcon(icon)
-    local page = ADS_InGameSettings.embeddedPage
-    if page ~= nil and page.settingsLayout ~= nil and page.settingsLayout.scrollToMakeElementVisible ~= nil then
-        page.settingsLayout:scrollToMakeElementVisible(icon)
+local function deleteElementById(page, elementId)
+    local root = page.settingsPage or page.settingsLayout or page
+    local element = root ~= nil and root:getDescendantById(elementId) or nil
+    if element ~= nil then
+        element:delete()
     end
 end
 
+-- ----------------------------------------------------------
+--                         PAGE STATE
+-- ----------------------------------------------------------
+
 local function getCurrentSettingsPage()
-    local embeddedPage = ADS_InGameSettings.embeddedPage
+    local embeddedPage = M.embeddedPage
     if embeddedPage ~= nil
         and embeddedPage.getCurrentSubCategory ~= nil
         and ADS_InGameMenuFrame ~= nil
@@ -211,11 +236,50 @@ end
 local function refreshCurrentSettingsPage()
     local currentPage = getCurrentSettingsPage()
     if currentPage ~= nil then
-        ADS_InGameSettings:updateADSSettings(currentPage)
+        M:updateADSSettings(currentPage)
     end
 end
 
-function ADS_InGameSettings.applyPendingConfigSideEffects(oldConfig, newConfig)
+local function setIndex(element, valueList, targetValue)
+    local bestIndex = 1
+    local bestDiff = math.huge
+
+    for i, v in ipairs(valueList) do
+        local diff = math.abs((tonumber(v) or 0) - (tonumber(targetValue) or 0))
+        if diff < bestDiff then
+            bestDiff = diff
+            bestIndex = i
+        end
+    end
+
+    element:setState(bestIndex)
+end
+
+local function setPendingValue(key, value)
+    getPendingConfig()[key] = value
+    M.ads_hasPendingSettingsChange = true
+    refreshCurrentSettingsPage()
+end
+
+-- ----------------------------------------------------------
+--                         OPTION DATA
+-- ----------------------------------------------------------
+
+local function createSteps(startVal, count, stepSize, formatter)
+    local data = { values = {}, texts = {} }
+    for i = 0, count - 1 do
+        local val = startVal + (i * stepSize)
+        table.insert(data.values, val)
+        table.insert(data.texts, formatter and formatter(val) or tostring(val))
+    end
+    return data
+end
+
+-- ==========================================================
+--                         CONFIGURATION SESSION
+-- ==========================================================
+
+function M.applyPendingConfigSideEffects(oldConfig, newConfig)
     if g_currentMission == nil or not g_currentMission:getIsServer() then
         return
     end
@@ -255,12 +319,12 @@ function ADS_InGameSettings.applyPendingConfigSideEffects(oldConfig, newConfig)
     end
 end
 
-function ADS_InGameSettings.commitPendingConfig(current, pending)
+function M.commitPendingConfig(current, pending)
     if pending == nil or current == nil then
         return
     end
 
-    ADS_InGameSettings.applyPendingConfigSideEffects(current, pending)
+    M.applyPendingConfigSideEffects(current, pending)
 
     local batteryFactorChanged = valuesDiffer(pending.batteryUsableCapacityFactor, current.batteryUsableCapacityFactor)
     local workshopChanged =
@@ -345,94 +409,138 @@ function ADS_InGameSettings.commitPendingConfig(current, pending)
     end
 end
 
-function ADS_InGameSettings.beginSettingsSession()
-    ADS_InGameSettings.pendingConfig = buildPendingConfigFromAdsConfig()
-    ADS_InGameSettings.ads_hasPendingSettingsChange = false
+function M.beginSettingsSession()
+    M.pendingConfig = buildPendingConfigFromAdsConfig()
+    M.ads_hasPendingSettingsChange = false
 
     if isCurrentMissionMultiplayer() then
         ADS_Config.TUTORIAL_MODE = false
-        ADS_InGameSettings.pendingConfig.tutorialMode = false
+        M.pendingConfig.tutorialMode = false
     end
 
 end
 
-function ADS_InGameSettings:initializeSettingsPageControls(targetPage)
+function M:onFrameClose()
+    if not M.ads_hasPendingSettingsChange then
+        M.pendingConfig = nil
+        return
+    end
+
+    local pending = M.pendingConfig
+    local current = buildPendingConfigFromAdsConfig()
+
+    M.pendingConfig = nil
+    M.ads_hasPendingSettingsChange = false
+
+    if pending == nil then
+        return
+    end
+
+    local anyChanged = false
+    for key, oldValue in pairs(current) do
+        if valuesDiffer(pending[key], oldValue) then
+            anyChanged = true
+            break
+        end
+    end
+
+    if not anyChanged then
+        return
+    end
+
+    M.commitPendingConfig(current, pending)
+end
+
+-- ==========================================================
+--                         PAGE LIFECYCLE
+-- ==========================================================
+
+function M:onClickSettingsLockedIcon()
+end
+
+function M:onFocusSettingsLockedIcon(icon)
+    local page = M.embeddedPage
+    if page ~= nil and page.settingsLayout ~= nil and page.settingsLayout.scrollToMakeElementVisible ~= nil then
+        page.settingsLayout:scrollToMakeElementVisible(icon)
+    end
+end
+
+function M:initializeSettingsPageControls(targetPage)
     local page = targetPage
     if page == nil or page.ads_initSettingsMenuDone then
         return
     end
 
-    local function deleteElementById(elementId)
-        local root = page.settingsPage or page.settingsLayout or page
-        local element = root ~= nil and root:getDescendantById(elementId) or nil
-        if element ~= nil then
-            element:delete()
-        end
-    end
-
-    ADS_InGameSettings:generateAllSteps()
+    M:generateAllSteps()
     page.ads_settingsRowIsEven = false
 
-    -- General
-    page.ads_tutorialMode = ADS_InGameSettings:addBinaryOption(
+    -- ----------------------------------------------------------
+    --                         GENERAL
+    -- ----------------------------------------------------------
+
+    page.ads_tutorialMode = M:addBinaryOption(
         page,
         "onTutorialModeChanged",
         g_i18n:getText("ads_tutorialMode_label"),
         g_i18n:getText("ads_tutorialMode_tooltip")
     )
-    page.ads_tutorialResetTips = ADS_InGameSettings:addButtonOption(
+    page.ads_tutorialResetTips = M:addButtonOption(
         page,
         "onResetTutorialTipsClicked",
         g_i18n:getText("ads_tutorialResetTips_label"),
         g_i18n:getText("ads_tutorialResetTips_text"),
         g_i18n:getText("ads_tutorialResetTips_tooltip")
     )
-    page.ads_warningMessages = ADS_InGameSettings:addBinaryOption(
+    page.ads_warningMessages = M:addBinaryOption(
         page,
         "onWarningMessagesChanged",
         g_i18n:getText("ads_warningMessages_label"),
         g_i18n:getText("ads_warningMessages_tooltip")
     )
-    page.ads_debugMode = ADS_InGameSettings:addBinaryOption(
+    page.ads_debugMode = M:addBinaryOption(
         page,
         "onDebugModeChanged",
         g_i18n:getText("ads_debugMode_label"),
         g_i18n:getText("ads_debugMode_tooltip")
     )
 
-    ADS_InGameSettings:addSectionHeader(page, g_i18n:getText("ads_settings_section_service_wear"))
+    -- ----------------------------------------------------------
+    --                         SERVICE AND WEAR
+    -- ----------------------------------------------------------
 
-    page.ads_serviceWear = ADS_InGameSettings:addMultiTextOption(
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_service_wear"))
+
+    page.ads_serviceWear = M:addMultiTextOption(
         page, "onServiceWearChanged",
-        ADS_InGameSettings.steps.serviceWear.texts,
+        M.steps.serviceWear.texts,
         g_i18n:getText("ads_serviceInterval_label"),
         g_i18n:getText("ads_serviceInterval_tooltip")
     )
-    page.ads_conditionWear = ADS_InGameSettings:addMultiTextOption(
+    page.ads_conditionWear = M:addMultiTextOption(
         page, "onConditionWearChanged",
-        ADS_InGameSettings.steps.conditionWear.texts,
+        M.steps.conditionWear.texts,
         g_i18n:getText("ads_vehicleLifespan_label"),
         g_i18n:getText("ads_vehicleLifespan_tooltip")
     )
-    page.ads_systemStressRate = ADS_InGameSettings:addMultiTextOption(
+    page.ads_systemStressRate = M:addMultiTextOption(
         page, "onSystemStressRateChanged",
-        ADS_InGameSettings.steps.systemStressRate.texts,
+        M.steps.systemStressRate.texts,
         g_i18n:getText("ads_systemStressRate_label"),
         g_i18n:getText("ads_systemStressRate_tooltip")
     )
-    page.ads_downtimeWear = ADS_InGameSettings:addMultiTextOption(
+    page.ads_downtimeWear = M:addMultiTextOption(
         page, "onDowntimeWearChanged",
-        ADS_InGameSettings.steps.downtimeWear.texts,
+        M.steps.downtimeWear.texts,
         g_i18n:getText("ads_downtimeWear_label"),
         g_i18n:getText("ads_downtimeWear_tooltip")
     )
-    page.ads_generalWearEnabled = ADS_InGameSettings:addBinaryOption(
+    page.ads_generalWearEnabled = M:addBinaryOption(
         page,
         "onGeneralWearEnabledChanged",
         g_i18n:getText("ads_generalWearEnabled_label"),
         g_i18n:getText("ads_generalWearEnabled_tooltip")
     )
-    page.ads_reinitializeVehicles = ADS_InGameSettings:addButtonOption(
+    page.ads_reinitializeVehicles = M:addButtonOption(
         page,
         "onReinitializeVehiclesClicked",
         g_i18n:getText("ads_reinitializeVehicles_label"),
@@ -440,228 +548,237 @@ function ADS_InGameSettings:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_reinitializeVehicles_tooltip")
     )
 
-    ADS_InGameSettings:addSectionHeader(page, g_i18n:getText("ads_ws_header_title"))
+    -- ----------------------------------------------------------
+    --                         WORKSHOP
+    -- ----------------------------------------------------------
 
-    -- Instant Inspection (Binary)
-    page.ads_instantInspection = ADS_InGameSettings:addBinaryOption(
+    M:addSectionHeader(page, g_i18n:getText("ads_ws_header_title"))
+
+    page.ads_instantInspection = M:addBinaryOption(
         page,
         "onInstantInspectionChanged",
         g_i18n:getText("ads_instantInspection_label"),
         g_i18n:getText("ads_instantInspection_tooltip")
     )
 
-    -- Park Vehicle (Binary)
-    page.ads_parkVehicle = ADS_InGameSettings:addBinaryOption(
+    page.ads_parkVehicle = M:addBinaryOption(
         page,
         "onParkVehicleChanged",
         g_i18n:getText("ads_parkVehicle_label"),
         g_i18n:getText("ads_parkVehicle_tooltip")
     )
 
-    -- Warranty Coverage (Binary)
-    page.ads_warrantyEnabled = ADS_InGameSettings:addBinaryOption(
+    page.ads_warrantyEnabled = M:addBinaryOption(
         page,
         "onWarrantyEnabledChanged",
         g_i18n:getText("ads_warrantyEnabled_label"),
         g_i18n:getText("ads_warrantyEnabled_tooltip")
     )
 
-    -- Maintenance Price
-    page.ads_maintenancePrice = ADS_InGameSettings:addMultiTextOption(
+    page.ads_maintenancePrice = M:addMultiTextOption(
         page,
         "onMaintenancePriceChanged",
-        ADS_InGameSettings.steps.maintPrice.texts,
+        M.steps.maintPrice.texts,
         g_i18n:getText("ads_maintenancePrice_label"),
         g_i18n:getText("ads_maintenancePrice_tooltip")
     )
 
-    -- Maintenance Duration
-    page.ads_maintenanceDuration = ADS_InGameSettings:addMultiTextOption(
+    page.ads_maintenanceDuration = M:addMultiTextOption(
         page,
         "onMaintenanceDurationChanged",
-        ADS_InGameSettings.steps.maintDuration.texts,
+        M.steps.maintDuration.texts,
         g_i18n:getText("ads_maintenanceDuration_label"),
         g_i18n:getText("ads_maintenanceDuration_tooltip")
     )
 
-    -- Mobile Workshop Restrictions (Binary)
-    page.ads_mobileWorkshopRestrictions = ADS_InGameSettings:addBinaryOption(
+    page.ads_mobileWorkshopRestrictions = M:addBinaryOption(
         page,
         "onMobileWorkshopRestrictionsChanged",
         g_i18n:getText("ads_mobileWorkshopRestrictions_label"),
         g_i18n:getText("ads_mobileWorkshopRestrictions_tooltip")
     )
 
-    -- Dealer Workshop Available (Binary)
-    page.ads_dealerWorkshopAvailable = ADS_InGameSettings:addBinaryOption(
+    page.ads_dealerWorkshopAvailable = M:addBinaryOption(
         page,
         "onDealerWorkshopAvailableChanged",
         g_i18n:getText("ads_dealerWorkshopAvailable_label"),
         g_i18n:getText("ads_dealerWorkshopAvailable_tooltip")
     )
 
-    -- Mobile Workshop Available (Binary)
-    page.ads_mobileWorkshopAvailable = ADS_InGameSettings:addBinaryOption(
+    page.ads_mobileWorkshopAvailable = M:addBinaryOption(
         page,
         "onMobileWorkshopAvailableChanged",
         g_i18n:getText("ads_mobileWorkshopAvailable_label"),
         g_i18n:getText("ads_mobileWorkshopAvailable_tooltip")
     )
 
-    -- Own Workshop Available (Binary)
-    page.ads_ownWorkshopAvailable = ADS_InGameSettings:addBinaryOption(
+    page.ads_ownWorkshopAvailable = M:addBinaryOption(
         page,
         "onOwnWorkshopAvailableChanged",
         g_i18n:getText("ads_ownWorkshopAvailable_label"),
         g_i18n:getText("ads_ownWorkshopAvailable_tooltip")
     )
 
-    -- Workshop Open Hour
-    page.ads_workshopOpenHour = ADS_InGameSettings:addMultiTextOption(
+    page.ads_workshopOpenHour = M:addMultiTextOption(
         page,
         "onWorkshopOpenHourChanged",
-        ADS_InGameSettings.steps.hours.texts,
+        M.steps.hours.texts,
         g_i18n:getText("ads_workshopOpenHour_label"),
         g_i18n:getText("ads_workshopOpenHour_tooltip")
     )
 
-    -- Workshop Close Hour
-    page.ads_workshopCloseHour = ADS_InGameSettings:addMultiTextOption(
+    page.ads_workshopCloseHour = M:addMultiTextOption(
         page,
         "onWorkshopCloseHourChanged",
-        ADS_InGameSettings.steps.hours.texts,
+        M.steps.hours.texts,
         g_i18n:getText("ads_workshopCloseHour_label"),
         g_i18n:getText("ads_workshopCloseHour_tooltip")
     )
 
-    ADS_InGameSettings:addSectionHeader(page, g_i18n:getText("ads_settings_section_thermal_model"))
+    -- ----------------------------------------------------------
+    --                         THERMAL MODEL
+    -- ----------------------------------------------------------
 
-    page.ads_thermalSensitivity = ADS_InGameSettings:addMultiTextOption(
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_thermal_model"))
+
+    page.ads_thermalSensitivity = M:addMultiTextOption(
         page, "onThermalSensitivityChanged",
-        ADS_InGameSettings.steps.thermalSensitivity.texts,
+        M.steps.thermalSensitivity.texts,
         g_i18n:getText("ads_thermalSensitivity_label"),
         g_i18n:getText("ads_thermalSensitivity_tooltip")
     )
-    page.ads_temperatureChangeSpeed = ADS_InGameSettings:addMultiTextOption(
+    page.ads_temperatureChangeSpeed = M:addMultiTextOption(
         page,
         "onTemperatureChangeSpeedChanged",
-        ADS_InGameSettings.steps.temperatureChangeSpeed.texts,
+        M.steps.temperatureChangeSpeed.texts,
         g_i18n:getText("ads_temperatureChangeSpeed_label"),
         g_i18n:getText("ads_temperatureChangeSpeed_tooltip")
     )
-    page.ads_radiatorDirtInfluence = ADS_InGameSettings:addMultiTextOption(
+    page.ads_radiatorDirtInfluence = M:addMultiTextOption(
         page,
         "onRadiatorDirtInfluenceChanged",
-        ADS_InGameSettings.steps.radiatorDirtInfluence.texts,
+        M.steps.radiatorDirtInfluence.texts,
         g_i18n:getText("ads_radiatorDirtInfluence_label"),
         g_i18n:getText("ads_radiatorDirtInfluence_tooltip")
     )
-    page.ads_warmingBoostPower = ADS_InGameSettings:addMultiTextOption(
+    page.ads_warmingBoostPower = M:addMultiTextOption(
         page,
         "onWarmingBoostPowerChanged",
-        ADS_InGameSettings.steps.thermalPower.texts,
+        M.steps.thermalPower.texts,
         g_i18n:getText("ads_warmingBoostPower_label"),
         g_i18n:getText("ads_warmingBoostPower_tooltip")
     )
-    page.ads_coolingSlowdownPower = ADS_InGameSettings:addMultiTextOption(
+    page.ads_coolingSlowdownPower = M:addMultiTextOption(
         page,
         "onCoolingSlowdownPowerChanged",
-        ADS_InGameSettings.steps.thermalPower.texts,
+        M.steps.thermalPower.texts,
         g_i18n:getText("ads_coolingSlowdownPower_label"),
         g_i18n:getText("ads_coolingSlowdownPower_tooltip")
     )
 
-    ADS_InGameSettings:addSectionHeader(page, g_i18n:getText("ads_settings_section_battery_alternator"))
+    -- ----------------------------------------------------------
+    --                         ELECTRICAL MODEL
+    -- ----------------------------------------------------------
 
-    page.ads_batteryCapacity = ADS_InGameSettings:addMultiTextOption(
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_battery_alternator"))
+
+    page.ads_batteryCapacity = M:addMultiTextOption(
         page, "onBatteryCapacityChanged",
-        ADS_InGameSettings.steps.batteryCapacity.texts,
+        M.steps.batteryCapacity.texts,
         g_i18n:getText("ads_batteryCapacity_label"),
         g_i18n:getText("ads_batteryCapacity_tooltip")
     )
-    page.ads_alternatorMaxOutput = ADS_InGameSettings:addMultiTextOption(
+    page.ads_alternatorMaxOutput = M:addMultiTextOption(
         page,
         "onAlternatorMaxOutputChanged",
-        ADS_InGameSettings.steps.alternatorMaxOutput.texts,
+        M.steps.alternatorMaxOutput.texts,
         g_i18n:getText("ads_alternatorMaxOutput_label"),
         g_i18n:getText("ads_alternatorMaxOutput_tooltip")
     )
-    page.ads_idleCurrent = ADS_InGameSettings:addMultiTextOption(
+    page.ads_idleCurrent = M:addMultiTextOption(
         page,
         "onIdleCurrentChanged",
-        ADS_InGameSettings.steps.idleCurrent.texts,
+        M.steps.idleCurrent.texts,
         g_i18n:getText("ads_idleCurrent_label"),
         g_i18n:getText("ads_idleCurrent_tooltip")
     )
 
-    ADS_InGameSettings:addSectionHeader(page, g_i18n:getText("ads_settings_section_preshift_maintenance"))
+    -- ----------------------------------------------------------
+    --                         FIELD CARE
+    -- ----------------------------------------------------------
 
-    page.ads_cloggingSpeed = ADS_InGameSettings:addMultiTextOption(
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_preshift_maintenance"))
+
+    page.ads_cloggingSpeed = M:addMultiTextOption(
         page,
         "onCloggingSpeedChanged",
-        ADS_InGameSettings.steps.cloggingSpeed.texts,
+        M.steps.cloggingSpeed.texts,
         g_i18n:getText("ads_cloggingSpeed_label"),
         g_i18n:getText("ads_cloggingSpeed_tooltip")
     )
-    page.ads_fieldInspectionDuration = ADS_InGameSettings:addMultiTextOption(
+    page.ads_fieldInspectionDuration = M:addMultiTextOption(
         page,
         "onFieldInspectionDurationChanged",
-        ADS_InGameSettings.steps.fieldInspectionDuration.texts,
+        M.steps.fieldInspectionDuration.texts,
         g_i18n:getText("ads_fieldInspectionDuration_label"),
         g_i18n:getText("ads_fieldInspectionDuration_tooltip")
     )
-    page.ads_lubricationReducePerDay = ADS_InGameSettings:addMultiTextOption(
+    page.ads_lubricationReducePerDay = M:addMultiTextOption(
         page,
         "onLubricationReducePerDayChanged",
-        ADS_InGameSettings.steps.lubricationReducePerDay.texts,
+        M.steps.lubricationReducePerDay.texts,
         g_i18n:getText("ads_lubricationReducePerDay_label"),
         g_i18n:getText("ads_lubricationReducePerDay_tooltip")
     )
 
-    ADS_InGameSettings:addSectionHeader(page, g_i18n:getText("ads_settings_section_other"))
+    -- ----------------------------------------------------------
+    --                         AI AND OTHER
+    -- ----------------------------------------------------------
 
-    page.ads_aiOverloadAndOverheatControl = ADS_InGameSettings:addBinaryOption(
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_other"))
+
+    page.ads_aiOverloadAndOverheatControl = M:addBinaryOption(
         page,
         "onAiOverloadAndOverheatControlChanged",
         g_i18n:getText("ads_aiOverloadAndOverheatControl_label"),
         g_i18n:getText("ads_aiOverloadAndOverheatControl_tooltip")
     )
-    page.ads_aiDisableOnCriticalOverload = ADS_InGameSettings:addBinaryOption(
+    page.ads_aiDisableOnCriticalOverload = M:addBinaryOption(
         page,
         "onAiDisableOnCriticalOverloadChanged",
         g_i18n:getText("ads_aiDisableOnCriticalOverload_label"),
         g_i18n:getText("ads_aiDisableOnCriticalOverload_tooltip")
     )
-    page.ads_contractVehicleProtection = ADS_InGameSettings:addBinaryOption(
+    page.ads_contractVehicleProtection = M:addBinaryOption(
         page,
         "onContractVehicleProtectionChanged",
         g_i18n:getText("ads_contractVehicleProtection_label"),
         g_i18n:getText("ads_contractVehicleProtection_tooltip")
     )
-    page.ads_aiWorkerTargetStress = ADS_InGameSettings:addMultiTextOption(
+    page.ads_aiWorkerTargetStress = M:addMultiTextOption(
         page,
         "onAiWorkerTargetStressChanged",
-        ADS_InGameSettings.steps.aiWorkerTargetStress.texts,
+        M.steps.aiWorkerTargetStress.texts,
         g_i18n:getText("ads_aiWorkerTargetStress_label"),
         g_i18n:getText("ads_aiWorkerTargetStress_tooltip")
     )
-    page.ads_aiWorkerMinSpeed = ADS_InGameSettings:addMultiTextOption(
+    page.ads_aiWorkerMinSpeed = M:addMultiTextOption(
         page,
         "onAiWorkerMinSpeedChanged",
-        ADS_InGameSettings.steps.aiWorkerMinSpeed.texts,
+        M.steps.aiWorkerMinSpeed.texts,
         g_i18n:getText("ads_aiWorkerMinSpeed_label"),
         g_i18n:getText("ads_aiWorkerMinSpeed_tooltip")
     )
 
-    deleteElementById("subTitlePrefab")
-    deleteElementById("binaryPrefab")
-    deleteElementById("multiPrefab")
+    deleteElementById(page, "subTitlePrefab")
+    deleteElementById(page, "binaryPrefab")
+    deleteElementById(page, "multiPrefab")
 
     page.settingsLayout:invalidateLayout()
     page.ads_initSettingsMenuDone = true
 end
 
-function ADS_InGameSettings:activateEmbeddedSettingsPage(page)
+function M:activateEmbeddedSettingsPage(page)
     if page == nil then
         return
     end
@@ -670,7 +787,7 @@ function ADS_InGameSettings:activateEmbeddedSettingsPage(page)
     page.ads_useFleetMenuStyle = true
 
     if self.pendingConfig == nil then
-        ADS_InGameSettings.beginSettingsSession()
+        M.beginSettingsSession()
     end
 
     self:updateADSPageVisibility(page)
@@ -683,12 +800,12 @@ function ADS_InGameSettings:activateEmbeddedSettingsPage(page)
     if page.settingsSlider ~= nil and page.settingsSlider.setDataElement ~= nil then
         page.settingsSlider:setDataElement(page.settingsLayout)
     end
-    ADS_InGameSettings.registerEmbeddedFocus(page)
+    M.registerEmbeddedFocus(page)
     self:updateADSPageVisibility(page)
     self:updateADSSettings(page)
 end
 
-function ADS_InGameSettings.registerEmbeddedFocus(page)
+function M.registerEmbeddedFocus(page)
     if page == nil
         or page.ads_settingsFocusLoaded
         or page.settingsLayout == nil
@@ -714,7 +831,7 @@ function ADS_InGameSettings.registerEmbeddedFocus(page)
     page.ads_settingsFocusLoaded = true
 end
 
-function ADS_InGameSettings:updateADSPageVisibility(targetPage)
+function M:updateADSPageVisibility(targetPage)
     local page = targetPage
     if page == nil then
         return
@@ -736,43 +853,11 @@ function ADS_InGameSettings:updateADSPageVisibility(targetPage)
     end
 end
 
-function ADS_InGameSettings:onFrameClose()
-    if not ADS_InGameSettings.ads_hasPendingSettingsChange then
-        ADS_InGameSettings.pendingConfig = nil
-        return
-    end
-
-    local pending = ADS_InGameSettings.pendingConfig
-    local current = buildPendingConfigFromAdsConfig()
-
-    ADS_InGameSettings.pendingConfig = nil
-    ADS_InGameSettings.ads_hasPendingSettingsChange = false
-
-    if pending == nil then
-        return
-    end
-
-    local anyChanged = false
-    for key, oldValue in pairs(current) do
-        if valuesDiffer(pending[key], oldValue) then
-            anyChanged = true
-            break
-        end
-    end
-
-    if not anyChanged then
-        return
-    end
-
-    ADS_InGameSettings.commitPendingConfig(current, pending)
-end
-
-
-function ADS_InGameSettings:updateADSSettings(currentPage)
+function M:updateADSSettings(currentPage)
     if currentPage == nil or not currentPage.ads_initSettingsMenuDone then return end
 
-    local steps = ADS_InGameSettings.steps
-    local pending = ADS_InGameSettings.pendingConfig or buildPendingConfigFromAdsConfig()
+    local steps = M.steps
+    local pending = M.pendingConfig or buildPendingConfigFromAdsConfig()
     local isMultiplayer = isCurrentMissionMultiplayer()
     local tutorialOption = currentPage.ads_tutorialMode
     local tutorialContainer = tutorialOption ~= nil and tutorialOption.parent or nil
@@ -788,21 +873,6 @@ function ADS_InGameSettings:updateADSSettings(currentPage)
     end
     if tutorialResetContainer ~= nil then
         tutorialResetContainer:setVisible(not isMultiplayer)
-    end
-
-    local function setIndex(element, valueList, targetValue)
-        local bestIndex = 1
-        local bestDiff = math.huge
-
-        for i, v in ipairs(valueList) do
-            local diff = math.abs((tonumber(v) or 0) - (tonumber(targetValue) or 0))
-            if diff < bestDiff then
-                bestDiff = diff
-                bestIndex = i
-            end
-        end
-
-        element:setState(bestIndex)
     end
 
     setIndex(currentPage.ads_systemStressRate, steps.systemStressRate.values, pending.systemStressGlobalMultiplier)
@@ -824,7 +894,6 @@ function ADS_InGameSettings:updateADSSettings(currentPage)
     setIndex(currentPage.ads_lubricationReducePerDay, steps.lubricationReducePerDay.values, pending.lubricationReducePerDay)
     setIndex(currentPage.ads_aiWorkerTargetStress, steps.aiWorkerTargetStress.values, pending.aiWorkerTargetStress)
     setIndex(currentPage.ads_aiWorkerMinSpeed, steps.aiWorkerMinSpeed.values, pending.aiWorkerMinSpeed)
-    
     if tutorialOption ~= nil then
         tutorialOption:setIsChecked(pending.tutorialMode, false, false)
     end
@@ -841,7 +910,6 @@ function ADS_InGameSettings:updateADSSettings(currentPage)
     currentPage.ads_ownWorkshopAvailable:setIsChecked(pending.ownAlwaysAvailable, false, false)
     currentPage.ads_mobileWorkshopRestrictions:setIsChecked(pending.mobileWorkshopRestrictionsEnabled, false, false)
     currentPage.ads_debugMode:setIsChecked(pending.debugMode, false, false)
-    
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -851,7 +919,6 @@ function ADS_InGameSettings:updateADSSettings(currentPage)
     currentPage.ads_workshopOpenHour:setDisabled(areAllWorkshopAlwaysAvailableOptionsOff)
     currentPage.ads_workshopCloseHour:setDisabled(areAllWorkshopAlwaysAvailableOptionsOff)
 
-    -- MP permission: only server host or dedicated-server admin can change settings.
     local canChangeSettings = canChangeADSSettings()
     local disableAll = not canChangeSettings
 
@@ -892,7 +959,6 @@ function ADS_InGameSettings:updateADSSettings(currentPage)
     currentPage.ads_warningMessages:setDisabled(disableAll)
     currentPage.ads_debugMode:setDisabled(disableAll)
 
-    -- Workshop hour controls are disabled while all workshop 24/7 options are off.
     if disableAll or areAllWorkshopAlwaysAvailableOptionsOff then
         currentPage.ads_workshopOpenHour:setDisabled(true)
         currentPage.ads_workshopCloseHour:setDisabled(true)
@@ -903,24 +969,29 @@ function ADS_InGameSettings:updateADSSettings(currentPage)
     end
 end
 
--- --- Callback Handlers --- --
-function ADS_InGameSettings:onServiceWearChanged(state)
-    getPendingConfig().baseServiceWear = ADS_InGameSettings.steps.serviceWear.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+-- ==========================================================
+--                         SETTINGS CALLBACKS
+-- ==========================================================
+
+-- ----------------------------------------------------------
+--                         GENERAL AND WEAR
+-- ----------------------------------------------------------
+
+function M:onServiceWearChanged(state)
+    setPendingValue("baseServiceWear", M.steps.serviceWear.values[state])
 end
 
-function ADS_InGameSettings:onTutorialModeChanged(state, optionElement)
+function M:onTutorialModeChanged(state, optionElement)
     local pending = getPendingConfig()
     local newValue = false
 
     if not isCurrentMissionMultiplayer() then
         if optionElement ~= nil and optionElement.getIsChecked ~= nil then
             newValue = optionElement:getIsChecked()
-        elseif ADS_InGameSettings.embeddedPage ~= nil
-            and ADS_InGameSettings.embeddedPage.ads_tutorialMode ~= nil
-            and ADS_InGameSettings.embeddedPage.ads_tutorialMode.getIsChecked ~= nil then
-            newValue = ADS_InGameSettings.embeddedPage.ads_tutorialMode:getIsChecked()
+        elseif M.embeddedPage ~= nil
+            and M.embeddedPage.ads_tutorialMode ~= nil
+            and M.embeddedPage.ads_tutorialMode.getIsChecked ~= nil then
+            newValue = M.embeddedPage.ads_tutorialMode:getIsChecked()
         elseif BinaryOptionElement ~= nil and state == BinaryOptionElement.STATE_RIGHT then
             newValue = true
         elseif type(state) == "boolean" then
@@ -929,11 +1000,11 @@ function ADS_InGameSettings:onTutorialModeChanged(state, optionElement)
     end
 
     pending.tutorialMode = newValue
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
+    M.ads_hasPendingSettingsChange = true
     refreshCurrentSettingsPage()
 end
 
-function ADS_InGameSettings:onResetTutorialTipsClicked()
+function M:onResetTutorialTipsClicked()
     if isCurrentMissionMultiplayer() then
         return
     end
@@ -945,25 +1016,19 @@ function ADS_InGameSettings:onResetTutorialTipsClicked()
     end, nil, g_i18n:getText("ads_tutorialResetConfirm_message"), g_i18n:getText("ads_tutorialResetConfirm_title"))
 end
 
-function ADS_InGameSettings:onConditionWearChanged(state)
-    getPendingConfig().baseSystemsWear = ADS_InGameSettings.steps.conditionWear.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onConditionWearChanged(state)
+    setPendingValue("baseSystemsWear", M.steps.conditionWear.values[state])
 end
 
-function ADS_InGameSettings:onDowntimeWearChanged(state)
-    getPendingConfig().downtimeMultiplier = ADS_InGameSettings.steps.downtimeWear.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onDowntimeWearChanged(state)
+    setPendingValue("downtimeMultiplier", M.steps.downtimeWear.values[state])
 end
 
-function ADS_InGameSettings:onGeneralWearEnabledChanged(state)
-    getPendingConfig().generalWearEnabled = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onGeneralWearEnabledChanged(state)
+    setPendingValue("generalWearEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
+function M.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
     local message = string.format(
         g_i18n:getText("ads_reinitializeVehicles_result"),
         tonumber(reinitializedCount) or 0,
@@ -978,7 +1043,7 @@ function ADS_InGameSettings.showReinitializeVehiclesResult(reinitializedCount, b
     end
 end
 
-function ADS_InGameSettings:onReinitializeVehiclesClicked()
+function M:onReinitializeVehiclesClicked()
     if not canChangeADSSettings() then
         return
     end
@@ -988,79 +1053,63 @@ function ADS_InGameSettings:onReinitializeVehiclesClicked()
             return
         end
 
-        -- Apply pending lifespan/wear settings before condition is recalculated.
-        ADS_InGameSettings:onFrameClose()
-        ADS_InGameSettings.beginSettingsSession()
+        M:onFrameClose()
+        M.beginSettingsSession()
 
         if g_currentMission:getIsServer() then
             local reinitializedCount, busyCount, skippedCount = AdvancedDamageSystem.reinitializeAllVehicles()
-            ADS_InGameSettings.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
+            M.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
         else
             ADS_ReinitializeVehiclesEvent.sendToServer()
         end
     end, nil, g_i18n:getText("ads_reinitializeVehiclesConfirm_message"), g_i18n:getText("ads_reinitializeVehiclesConfirm_title"))
 end
 
-function ADS_InGameSettings:onInstantInspectionChanged(state)
-    getPendingConfig().instantInspection = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+-- ----------------------------------------------------------
+--                         MAINTENANCE AND WORKSHOP
+-- ----------------------------------------------------------
+
+function M:onInstantInspectionChanged(state)
+    setPendingValue("instantInspection", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onParkVehicleChanged(state)
-    getPendingConfig().parkVehicle = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onParkVehicleChanged(state)
+    setPendingValue("parkVehicle", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onWarrantyEnabledChanged(state)
-    getPendingConfig().warrantyEnabled = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onWarrantyEnabledChanged(state)
+    setPendingValue("warrantyEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onMaintenancePriceChanged(state)
-    getPendingConfig().globalPriceMultiplier = ADS_InGameSettings.steps.maintPrice.values[state] / 100
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onMaintenancePriceChanged(state)
+    setPendingValue("globalPriceMultiplier", M.steps.maintPrice.values[state] / 100)
 end
 
-function ADS_InGameSettings:onMaintenanceDurationChanged(state)
-    getPendingConfig().globalTimeMultiplier = ADS_InGameSettings.steps.maintDuration.values[state] / 100
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onMaintenanceDurationChanged(state)
+    setPendingValue("globalTimeMultiplier", M.steps.maintDuration.values[state] / 100)
 end
 
-function ADS_InGameSettings:onDealerWorkshopAvailableChanged(state)
-    getPendingConfig().dealerAlwaysAvailable = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onDealerWorkshopAvailableChanged(state)
+    setPendingValue("dealerAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onMobileWorkshopAvailableChanged(state)
-    getPendingConfig().mobileAlwaysAvailable = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onMobileWorkshopAvailableChanged(state)
+    setPendingValue("mobileAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onOwnWorkshopAvailableChanged(state)
-    getPendingConfig().ownAlwaysAvailable = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onOwnWorkshopAvailableChanged(state)
+    setPendingValue("ownAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onMobileWorkshopRestrictionsChanged(state)
-    getPendingConfig().mobileWorkshopRestrictionsEnabled = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onMobileWorkshopRestrictionsChanged(state)
+    setPendingValue("mobileWorkshopRestrictionsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onWorkshopOpenHourChanged(state)
+function M:onWorkshopOpenHourChanged(state)
     local pending = getPendingConfig()
-    local newOpen = ADS_InGameSettings.steps.hours.values[state]
+    local newOpen = M.steps.hours.values[state]
     local currentClose = pending.closeHour
 
-    -- Keep open/close hours from overlapping.
     if newOpen >= currentClose then
         currentClose = newOpen + 1
         if currentClose > 23 then
@@ -1071,16 +1120,15 @@ function ADS_InGameSettings:onWorkshopOpenHourChanged(state)
     end
 
     pending.openHour = newOpen
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
+    M.ads_hasPendingSettingsChange = true
     refreshCurrentSettingsPage()
 end
 
-function ADS_InGameSettings:onWorkshopCloseHourChanged(state)
+function M:onWorkshopCloseHourChanged(state)
     local pending = getPendingConfig()
-    local newClose = ADS_InGameSettings.steps.hours.values[state]
+    local newClose = M.steps.hours.values[state]
     local currentOpen = pending.openHour
 
-    -- Keep open/close hours from overlapping.
     if currentOpen >= newClose then
         currentOpen = newClose - 1
         if currentOpen < 0 then
@@ -1091,132 +1139,104 @@ function ADS_InGameSettings:onWorkshopCloseHourChanged(state)
     end
 
     pending.closeHour = newClose
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
+    M.ads_hasPendingSettingsChange = true
     refreshCurrentSettingsPage()
 end
 
+-- ----------------------------------------------------------
+--                         SYSTEM MODELS AND FIELD CARE
+-- ----------------------------------------------------------
 
-function ADS_InGameSettings:onSystemStressRateChanged(state)
-    getPendingConfig().systemStressGlobalMultiplier = ADS_InGameSettings.steps.systemStressRate.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onSystemStressRateChanged(state)
+    setPendingValue("systemStressGlobalMultiplier", M.steps.systemStressRate.values[state])
 end
 
-function ADS_InGameSettings:onBatteryCapacityChanged(state)
-    getPendingConfig().batteryUsableCapacityFactor = ADS_InGameSettings.steps.batteryCapacity.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onBatteryCapacityChanged(state)
+    setPendingValue("batteryUsableCapacityFactor", M.steps.batteryCapacity.values[state])
 end
 
-function ADS_InGameSettings:onAlternatorMaxOutputChanged(state)
-    getPendingConfig().alternatorMaxOutput = ADS_InGameSettings.steps.alternatorMaxOutput.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onAlternatorMaxOutputChanged(state)
+    setPendingValue("alternatorMaxOutput", M.steps.alternatorMaxOutput.values[state])
 end
 
-function ADS_InGameSettings:onIdleCurrentChanged(state)
-    getPendingConfig().idleCurrentA = ADS_InGameSettings.steps.idleCurrent.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onIdleCurrentChanged(state)
+    setPendingValue("idleCurrentA", M.steps.idleCurrent.values[state])
 end
 
-
-function ADS_InGameSettings:onThermalSensitivityChanged(state)
-    local val = ADS_InGameSettings.steps.thermalSensitivity.values[state]
+function M:onThermalSensitivityChanged(state)
+    local val = M.steps.thermalSensitivity.values[state]
     local pending = getPendingConfig()
     pending.engineMaxHeat = val
     pending.transMaxHeat = val
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
+    M.ads_hasPendingSettingsChange = true
     refreshCurrentSettingsPage()
 end
 
-function ADS_InGameSettings:onTemperatureChangeSpeedChanged(state)
-    getPendingConfig().temperatureChangeSpeed = ADS_InGameSettings.steps.temperatureChangeSpeed.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onTemperatureChangeSpeedChanged(state)
+    setPendingValue("temperatureChangeSpeed", M.steps.temperatureChangeSpeed.values[state])
 end
 
-function ADS_InGameSettings:onRadiatorDirtInfluenceChanged(state)
-    getPendingConfig().maxDirtInfluence = ADS_InGameSettings.steps.radiatorDirtInfluence.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onRadiatorDirtInfluenceChanged(state)
+    setPendingValue("maxDirtInfluence", M.steps.radiatorDirtInfluence.values[state])
 end
 
-function ADS_InGameSettings:onWarmingBoostPowerChanged(state)
-    getPendingConfig().warmingBoostPower = ADS_InGameSettings.steps.thermalPower.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onWarmingBoostPowerChanged(state)
+    setPendingValue("warmingBoostPower", M.steps.thermalPower.values[state])
 end
 
-function ADS_InGameSettings:onCoolingSlowdownPowerChanged(state)
-    getPendingConfig().coolingSlowdownPower = ADS_InGameSettings.steps.thermalPower.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onCoolingSlowdownPowerChanged(state)
+    setPendingValue("coolingSlowdownPower", M.steps.thermalPower.values[state])
 end
 
-function ADS_InGameSettings:onCloggingSpeedChanged(state)
-    getPendingConfig().cloggingSpeed = ADS_InGameSettings.steps.cloggingSpeed.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onCloggingSpeedChanged(state)
+    setPendingValue("cloggingSpeed", M.steps.cloggingSpeed.values[state])
 end
 
-function ADS_InGameSettings:onFieldInspectionDurationChanged(state)
-    getPendingConfig().fieldInspectionDuration = ADS_InGameSettings.steps.fieldInspectionDuration.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onFieldInspectionDurationChanged(state)
+    setPendingValue("fieldInspectionDuration", M.steps.fieldInspectionDuration.values[state])
 end
 
-function ADS_InGameSettings:onLubricationReducePerDayChanged(state)
-    getPendingConfig().lubricationReducePerDay = ADS_InGameSettings.steps.lubricationReducePerDay.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onLubricationReducePerDayChanged(state)
+    setPendingValue("lubricationReducePerDay", M.steps.lubricationReducePerDay.values[state])
 end
 
-function ADS_InGameSettings:onAiOverloadAndOverheatControlChanged(state)
-    getPendingConfig().aiOverloadControl = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+-- ----------------------------------------------------------
+--                         AI AND DIAGNOSTICS
+-- ----------------------------------------------------------
+
+function M:onAiOverloadAndOverheatControlChanged(state)
+    setPendingValue("aiOverloadControl", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onAiDisableOnCriticalOverloadChanged(state)
-    getPendingConfig().aiDisableOnCriticalOverload = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onAiDisableOnCriticalOverloadChanged(state)
+    setPendingValue("aiDisableOnCriticalOverload", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onContractVehicleProtectionChanged(state)
-    getPendingConfig().contractVehicleProtection = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onContractVehicleProtectionChanged(state)
+    setPendingValue("contractVehicleProtection", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onAiWorkerTargetStressChanged(state)
-    getPendingConfig().aiWorkerTargetStress = ADS_InGameSettings.steps.aiWorkerTargetStress.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onAiWorkerTargetStressChanged(state)
+    setPendingValue("aiWorkerTargetStress", M.steps.aiWorkerTargetStress.values[state])
 end
 
-function ADS_InGameSettings:onAiWorkerMinSpeedChanged(state)
-    getPendingConfig().aiWorkerMinSpeed = ADS_InGameSettings.steps.aiWorkerMinSpeed.values[state]
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onAiWorkerMinSpeedChanged(state)
+    setPendingValue("aiWorkerMinSpeed", M.steps.aiWorkerMinSpeed.values[state])
 end
 
-function ADS_InGameSettings:onWarningMessagesChanged(state)
-    getPendingConfig().enableWarningMessages = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onWarningMessagesChanged(state)
+    setPendingValue("enableWarningMessages", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function ADS_InGameSettings:onDebugModeChanged(state)
-    getPendingConfig().debugMode = (state == BinaryOptionElement.STATE_RIGHT)
-    ADS_InGameSettings.ads_hasPendingSettingsChange = true
-    refreshCurrentSettingsPage()
+function M:onDebugModeChanged(state)
+    setPendingValue("debugMode", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
+-- ==========================================================
+--                         UI ELEMENT FACTORIES
+-- ==========================================================
 
--- --- UI Helper Methods --- --
-function ADS_InGameSettings:addSectionHeader(inGameMenuSettingsFrame, titleText)
+function M:addSectionHeader(inGameMenuSettingsFrame, titleText)
     local textElement = TextElement.new()
     local textElementProfile = getSettingsProfile("fs25_settingsSectionHeader")
     textElement.name = "sectionHeader"
@@ -1226,7 +1246,7 @@ function ADS_InGameSettings:addSectionHeader(inGameMenuSettingsFrame, titleText)
     textElement:onGuiSetupFinished()
 end
 
-function ADS_InGameSettings:addMultiTextOption(inGameMenuSettingsFrame, onClickCallback, texts, title, tooltip)
+function M:addMultiTextOption(inGameMenuSettingsFrame, onClickCallback, texts, title, tooltip)
     local bitMap = BitmapElement.new()
     local bitMapProfile = getSettingsProfile("fs25_multiTextOptionContainer")
     bitMap:loadProfile(bitMapProfile, true)
@@ -1236,7 +1256,7 @@ function ADS_InGameSettings:addMultiTextOption(inGameMenuSettingsFrame, onClickC
     local multiTextOptionProfile = getSettingsProfile("fs25_settingsMultiTextOption")
     multiTextOption:loadProfile(multiTextOptionProfile, true)
     multiTextOption.updateChildrenState = true
-    multiTextOption.target = ADS_InGameSettings
+    multiTextOption.target = M
     multiTextOption:setCallback("onClickCallback", onClickCallback)
     multiTextOption:setTexts(texts)
 
@@ -1267,7 +1287,7 @@ function ADS_InGameSettings:addMultiTextOption(inGameMenuSettingsFrame, onClickC
     return multiTextOption
 end
 
-function ADS_InGameSettings:addBinaryOption(inGameMenuSettingsFrame, onClickCallback, title, tooltip)
+function M:addBinaryOption(inGameMenuSettingsFrame, onClickCallback, title, tooltip)
     local bitMap = BitmapElement.new()
     local bitMapProfile = getSettingsProfile("fs25_multiTextOptionContainer")
     bitMap:loadProfile(bitMapProfile, true)
@@ -1277,7 +1297,7 @@ function ADS_InGameSettings:addBinaryOption(inGameMenuSettingsFrame, onClickCall
     binaryOption.useYesNoTexts = true
     local binaryOptionProfile = getSettingsProfile("fs25_settingsBinaryOption")
     binaryOption:loadProfile(binaryOptionProfile, true)
-    binaryOption.target = ADS_InGameSettings
+    binaryOption.target = M
     binaryOption:setCallback("onClickCallback", onClickCallback)
 
     local binaryOptionTitle = TextElement.new()
@@ -1306,7 +1326,7 @@ function ADS_InGameSettings:addBinaryOption(inGameMenuSettingsFrame, onClickCall
     return binaryOption
 end
 
-function ADS_InGameSettings:addButtonOption(inGameMenuSettingsFrame, onClickCallback, title, text, tooltip)
+function M:addButtonOption(inGameMenuSettingsFrame, onClickCallback, title, text, tooltip)
     local template = getVanillaSettingsButtonTemplate()
     local bitMap
     local clonedTemplate = template ~= nil and template.clone ~= nil
@@ -1341,7 +1361,7 @@ function ADS_InGameSettings:addButtonOption(inGameMenuSettingsFrame, onClickCall
 
     button:applyProfile("ads_settingsButton")
     applyButtonBackgroundProfile(button)
-    button.target = ADS_InGameSettings
+    button.target = M
     button:setCallback("onClickCallback", onClickCallback)
     button:setText(text)
     button.id = nil
@@ -1384,22 +1404,13 @@ function ADS_InGameSettings:addButtonOption(inGameMenuSettingsFrame, onClickCall
     return button
 end
 
+-- ==========================================================
+--                         OPTION DATA GENERATION
+-- ==========================================================
 
--- --- Data Generation --- --
-function ADS_InGameSettings:generateAllSteps()
+function M:generateAllSteps()
     if self.steps.generated then return end
 
-    local function createSteps(startVal, count, stepSize, formatter)
-        local data = { values = {}, texts = {} }
-        for i = 0, count - 1 do
-            local val = startVal + (i * stepSize)
-            table.insert(data.values, val)
-            table.insert(data.texts, formatter and formatter(val) or tostring(val))
-        end
-        return data
-    end
-
-    -- Service Interval
     do
         local data = { values = {}, texts = {} }
 
@@ -1420,8 +1431,6 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.serviceWear = data
     end
 
-    -- Vehicle Lifespan:
-    -- 0.001 = 1000h, 0.030 = ~33h
     do
         local data = { values = {}, texts = {} }
 
@@ -1443,7 +1452,6 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.conditionWear = data
     end
 
-    -- Downtime Wear: Off, then 1% to 10%
     do
         local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_off")} }
         for percent = 1, 10 do
@@ -1454,7 +1462,6 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.downtimeWear = data
     end
 
-    -- System Stress Rate: 10% to 300%, then 350% to 1000% by 50%
     do
         local data = createSteps(0.1, 30, 0.1, function(v)
             return string.format("%.0f%%", v * 100)
@@ -1468,7 +1475,6 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.systemStressRate = data
     end
 
-    -- Battery Capacity in Ah (stored as usable capacity factor)
     do
         local nominalCapacity = tonumber(ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY) or 150
         local data = { values = {}, texts = {} }
@@ -1486,12 +1492,10 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.batteryCapacity = data
     end
 
-    -- Alternator Max Output: 100 A to 300 A.
     self.steps.alternatorMaxOutput = createSteps(100, 5, 50, function(v)
         return string.format("%d A", v)
     end)
 
-    -- Idle Current: none, then 0.1 A to 2.0 A.
     do
         local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_none")} }
         for tenths = 1, 20 do
@@ -1502,22 +1506,18 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.idleCurrent = data
     end
 
-    -- Maint Price: 10% to 300%
     self.steps.maintPrice = createSteps(10, 30, 10, function(v)
         return string.format("%.0f%%", v)
     end)
 
-    -- Maint Duration: 10% to 300%
     self.steps.maintDuration = createSteps(10, 30, 10, function(v)
         return string.format("%.0f%%", v)
     end)
 
-    -- Hours: 00:00 to 23:00
     self.steps.hours = createSteps(0, 24, 1, function(v)
         return string.format("%02d:00", v)
     end)
 
-    -- Thermal Sensitivity:
     self.steps.thermalSensitivity = {
         values = {0.9, 1.0, 1.05, 1.1},
         texts  = {
@@ -1528,12 +1528,10 @@ function ADS_InGameSettings:generateAllSteps()
         }
     }
 
-    -- Overall thermal model speed: 0.5x to 2.0x.
     self.steps.temperatureChangeSpeed = createSteps(0.5, 16, 0.1, function(v)
         return string.format("%.1fx", v)
     end)
 
-    -- Radiator Dirt Influence: Off, then 10% to 50%.
     do
         local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_off")} }
         for percent = 10, 50, 10 do
@@ -1543,7 +1541,6 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.radiatorDirtInfluence = data
     end
 
-    -- Thermal artificial scaling: Off, then 2x to 20x.
     do
         local data = { values = {1.0}, texts = {g_i18n:getText("ads_option_off")} }
         for multiplier = 2, 20 do
@@ -1553,17 +1550,14 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.thermalPower = data
     end
 
-    -- Clogging Speed: 10% to 300%
     self.steps.cloggingSpeed = createSteps(0.1, 30, 0.1, function(v)
         return string.format("%.0f%%", v * 100)
     end)
 
-    -- Field Inspection Duration: 1 s to 30 s.
     self.steps.fieldInspectionDuration = createSteps(1000, 30, 1000, function(v)
         return string.format("%d s", v / 1000)
     end)
 
-    -- Lubrication Drying: Off, then 10% to 100% per day.
     do
         local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_off")} }
         for percent = 10, 100, 10 do
@@ -1573,7 +1567,6 @@ function ADS_InGameSettings:generateAllSteps()
         self.steps.lubricationReducePerDay = data
     end
 
-    -- AI speed response target stress. Lower values react earlier and more aggressively.
     self.steps.aiWorkerTargetStress = {
         values = {0.4, 0.3, 0.2, 0.1},
         texts = {
@@ -1584,7 +1577,6 @@ function ADS_InGameSettings:generateAllSteps()
         }
     }
 
-    -- AI minimum cruise speed: 3 km/h to 10 km/h.
     self.steps.aiWorkerMinSpeed = createSteps(3, 8, 1, function(v)
         return string.format("%d km/h", v)
     end)
@@ -1592,10 +1584,19 @@ function ADS_InGameSettings:generateAllSteps()
     self.steps.generated = true
 end
 
+-- ==========================================================
+--                         STATE RESET
+-- ==========================================================
 
-function ADS_InGameSettings.reset()
-    ADS_InGameSettings.steps = {}
-    ADS_InGameSettings.pendingConfig = nil
-    ADS_InGameSettings.ads_hasPendingSettingsChange = false
-    ADS_InGameSettings.embeddedPage = nil
+function M.reset()
+    M.steps = {}
+    M.pendingConfig = nil
+    M.ads_hasPendingSettingsChange = false
+    M.embeddedPage = nil
 end
+
+-- ==========================================================
+--                         BOOTSTRAP
+-- ==========================================================
+
+initializeState()

@@ -1,15 +1,30 @@
+ADS_PlayerInput = ADS_PlayerInput or {}
+
+local M = ADS_PlayerInput
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+M.INSPECTION_HOLD_THRESHOLD = 600
+M.INSPECTION_MAX_DISTANCE = 6.0
+
+-- ==========================================================
+--                         STATE
+-- ==========================================================
+
 local adsInspectionVehicle = nil
 local adsInspectionActionId = nil
 local adsInspectionHoldVehicle = nil
 local adsInspectionHoldTime = 0
-local adsInspectionHoldThreshold = 600
 local adsInspectionHoldTriggered = false
 local adsInspectionConsumeUntilRelease = false
-
 local adsActiveInspectionVehicle = nil
 local adsInspectionProgressPercent = -1
-local adsInspectionMaxDistance = 6.0
 
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
 
 local function adsResetInspectionHoldState()
     adsInspectionHoldVehicle = nil
@@ -46,6 +61,10 @@ local function adsActivateCurrentObject()
     end
 end
 
+-- ==========================================================
+--                         VEHICLE TARGETING
+-- ==========================================================
+
 local function adsGetInspectionVehicleFromTargeter(player)
     local object = nil
 
@@ -72,6 +91,10 @@ local function adsGetInspectionVehicleFromTargeter(player)
 
     return object
 end
+
+-- ==========================================================
+--                         INSPECTION LIFECYCLE
+-- ==========================================================
 
 local function adsCancelActiveInspection(reasonText)
     local vehicle = adsActiveInspectionVehicle
@@ -144,7 +167,7 @@ local function adsUpdateActiveInspection(inputComponent, dt)
     end
 
     local distance = vehicle:getDistanceToNode(player.rootNode)
-    if distance == nil or distance > adsInspectionMaxDistance then
+    if distance == nil or distance > M.INSPECTION_MAX_DISTANCE then
         adsCancelActiveInspection(g_i18n:getText("ads_field_inspection_cancelled"))
         return
     end
@@ -165,6 +188,10 @@ local function adsUpdateActiveInspection(inputComponent, dt)
         adsCompleteActiveInspection()
     end
 end
+
+-- ==========================================================
+--                         INPUT CALLBACKS
+-- ==========================================================
 
 local function adsOnInputFieldInspection(inputComponent, actionName, inputValue, callbackState, isAnalog)
     if inputValue == 0 then
@@ -203,7 +230,7 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
 
     adsInspectionHoldTime = adsInspectionHoldTime + g_currentDt
 
-    if adsInspectionHoldTime >= adsInspectionHoldThreshold then
+    if adsInspectionHoldTime >= M.INSPECTION_HOLD_THRESHOLD then
         adsInspectionHoldTriggered = true
         adsInspectionConsumeUntilRelease = true
 
@@ -287,5 +314,19 @@ local function adsOnPlayerInputComponentRegisterActionEvents(inputComponent)
     g_inputBinding:endActionEventsModification()
 end
 
-PlayerInputComponent.update = Utils.overwrittenFunction(PlayerInputComponent.update, adsOnPlayerInputComponentUpdate)
-PlayerInputComponent.registerActionEvents = Utils.appendedFunction(PlayerInputComponent.registerActionEvents, adsOnPlayerInputComponentRegisterActionEvents)
+-- ==========================================================
+--                         HOOK REGISTRATION
+-- ==========================================================
+
+local function installHooks()
+    PlayerInputComponent.update = Utils.overwrittenFunction(
+        PlayerInputComponent.update,
+        adsOnPlayerInputComponentUpdate
+    )
+    PlayerInputComponent.registerActionEvents = Utils.appendedFunction(
+        PlayerInputComponent.registerActionEvents,
+        adsOnPlayerInputComponentRegisterActionEvents
+    )
+end
+
+installHooks()
