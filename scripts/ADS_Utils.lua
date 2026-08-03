@@ -733,6 +733,23 @@ function ADS_Utils.getSystemNameByKey(systems, systemKey)
     return tostring(systemKey)
 end
 
+function ADS_Utils.getOrderedSystemKeys(systems)
+    local orderedKeys = {}
+    if type(systems) ~= "table" then
+        return orderedKeys
+    end
+
+    for systemKey, _ in pairs(systems) do
+        table.insert(orderedKeys, systemKey)
+    end
+
+    table.sort(orderedKeys, function(firstKey, secondKey)
+        return tostring(firstKey) < tostring(secondKey)
+    end)
+
+    return orderedKeys
+end
+
 function ADS_Utils.serializeSystemsState(systems)
     local entries = {}
     if systems == nil then

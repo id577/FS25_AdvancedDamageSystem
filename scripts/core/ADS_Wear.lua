@@ -190,25 +190,48 @@ local function getTransmissionNameFromXML(vehicle)
         return nil
     end
 
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.isTransmissionNameResolved then
+        return spec.cachedTransmissionName
+    end
+
     local motorConfigIndex = 1
     if vehicle.configurations ~= nil and vehicle.configurations.motor ~= nil then
         motorConfigIndex = math.max(tonumber(vehicle.configurations.motor) or 1, 1)
     end
 
-    if vehicle.xmlFile ~= nil and vehicle.xmlFile.getValue ~= nil then
+    local name = nil
+    local storeItem = g_storeManager ~= nil and vehicle.configFileName ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
+    if storeItem ~= nil and storeItem.specs ~= nil and type(storeItem.specs.transmission) == "table" then
+        name = storeItem.specs.transmission[motorConfigIndex] or storeItem.specs.transmission[1]
+    end
+
+    if name == nil and vehicle.xmlFile ~= nil and vehicle.xmlFile.getValue ~= nil and vehicle.xmlFile.hasProperty ~= nil then
         local key = string.format("vehicle.motorized.motorConfigurations.motorConfiguration(%d).transmission#name", motorConfigIndex - 1)
-        local name = vehicle.xmlFile:getValue(key)
-        if name ~= nil then
-            return tostring(name)
+        if vehicle.xmlFile:hasProperty(key) then
+            name = vehicle.xmlFile:getValue(key)
         end
     end
 
-    local storeItem = g_storeManager ~= nil and vehicle.configFileName ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
-    if storeItem ~= nil and storeItem.specs ~= nil and type(storeItem.specs.transmission) == "table" then
-        return storeItem.specs.transmission[motorConfigIndex] or storeItem.specs.transmission[1]
+    if name ~= nil then
+        name = tostring(name)
     end
 
-    return nil
+    if spec ~= nil then
+        spec.cachedTransmissionName = name
+        spec.isTransmissionNameResolved = true
+    end
+
+    return name
+end
+
+local function cacheTransmissionType(vehicle, transmissionType)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec ~= nil then
+        spec.cachedTransmissionType = transmissionType
+    end
+
+    return transmissionType
 end
 
 local function getTransmissionType(vehicle)
@@ -217,9 +240,14 @@ local function getTransmissionType(vehicle)
         return transmissionTypes.UNKNOWN
     end
 
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.cachedTransmissionType ~= nil then
+        return spec.cachedTransmissionType
+    end
+
     local motor = vehicle:getMotor()
     if motor == nil then
-        return transmissionTypes.UNKNOWN
+        return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN)
     end
 
     local transmissionName = getTransmissionNameFromXML(vehicle)
@@ -228,39 +256,39 @@ local function getTransmissionType(vehicle)
         if string.find(normalizedName, "manual", 1, true) ~= nil
             and (string.find(normalizedName, "powershift", 1, true) ~= nil
             or string.find(normalizedName, "power shift", 1, true) ~= nil) then
-            return transmissionTypes.MANUAL_POWERSHIFT
+            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT)
         elseif string.find(normalizedName, "powershift", 1, true) ~= nil
             or string.find(normalizedName, "power shift", 1, true) ~= nil then
-            return transmissionTypes.POWERSHIFT
+            return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT)
         elseif string.find(normalizedName, "variable", 1, true) ~= nil
             or string.find(normalizedName, "cvt", 1, true) ~= nil then
-            return transmissionTypes.VARIABLE
+            return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE)
         elseif string.find(normalizedName, "automatic", 1, true) ~= nil
             or string.find(normalizedName, "auto", 1, true) ~= nil then
-            return transmissionTypes.AUTOMATIC
+            return cacheTransmissionType(vehicle, transmissionTypes.AUTOMATIC)
         elseif string.find(normalizedName, "manual", 1, true) ~= nil then
-            return transmissionTypes.MANUAL
+            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL)
         end
     end
 
     if motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
         or motor.groupType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT then
         if motor.forwardGears ~= nil or motor.backwardGears ~= nil then
-            return transmissionTypes.MANUAL_POWERSHIFT
+            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT)
         end
 
-        return transmissionTypes.POWERSHIFT
+        return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT)
     end
 
     if motor.minForwardGearRatio ~= nil then
-        return transmissionTypes.VARIABLE
+        return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE)
     end
 
     if motor.forwardGears ~= nil or motor.backwardGears ~= nil then
-        return transmissionTypes.MANUAL
+        return cacheTransmissionType(vehicle, transmissionTypes.MANUAL)
     end
 
-    return transmissionTypes.UNKNOWN
+    return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN)
 end
 
 local function hasCVTAddon(vehicle)
@@ -468,6 +496,9 @@ function M.initializeState(vehicle)
     spec.conditionLevel = spec.baseConditionLevel
     spec._prevConditionLevel = 0
     spec._allowAdsOperatingTimeWrite = false
+    spec.cachedTransmissionName = nil
+    spec.cachedTransmissionType = nil
+    spec.isTransmissionNameResolved = false
 
     spec.systems = createDefaultSystems()
     spec.factorStats = createEmptyFactorStats(spec.systems)
@@ -828,6 +859,14 @@ local function getExpiredServiceFactor(serviceLevel, serviceMultiplier)
     return 0.0
 end
 
+local function applyDowntimeWearRate(spec, wearRate)
+    if spec.isUnderRoof then
+        return wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
+    end
+
+    return wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
+end
+
 function M.updateServiceLevel(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local wearRate = ADS_Config.WEAR.BASE_SERVICE_WEAR
@@ -835,11 +874,7 @@ function M.updateServiceLevel(self, dt)
     if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
         wearRate = wearRate * (1 + spec.extraServiceWear)
     else
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     wearRate = wearRate / spec.reliability
@@ -978,6 +1013,84 @@ end
 --                        ENGINE WEAR
 -- ==========================================================
 
+local function calculateEngineLubricationFactor(dynamicMotorLoad, lubricationLevel, C)
+    if lubricationLevel >= C.MOTOR_LUBRICATION_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, C.MOTOR_LUBRICATION_THRESHOLD, true)
+    return dynamicMotorLoad * factor * (C.MOTOR_LUBRICATION_MULTIPLIER or 0)
+end
+
+local function calculateEngineLoadFactor(dynamicMotorLoad, C)
+    if dynamicMotorLoad <= C.MOTOR_OVERLOADED_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(dynamicMotorLoad, C.MOTOR_OVERLOADED_THRESHOLD, false, C.MOTOR_OVERLOADED_MAX_EFFECT)
+    return factor * (C.MOTOR_OVERLOADED_MULTIPLIER or 0)
+end
+
+local function calculateEngineLuggingFactor(vehicle, dynamicMotorLoad, rpmLoad, C)
+    if dynamicMotorLoad <= C.LUGGING_MOTORLOAD_THRESHOLD or rpmLoad >= C.LUGGING_RPM_THRESHOLD or vehicle:getLastSpeed() <= 0.5 then
+        return 0
+    end
+
+    local maxDiff = 0.6
+    local minDiff = math.clamp(C.LUGGING_MOTORLOAD_THRESHOLD - C.LUGGING_RPM_THRESHOLD, 0, maxDiff)
+    local currentDiff = math.clamp(dynamicMotorLoad - rpmLoad, 0.0, 1.0)
+    local factor = ADS_Utils.calculateQuadraticMultiplier(currentDiff, minDiff, false, maxDiff)
+    local aiMultiplier = vehicle:getIsAIActive() and 0.5 or 1.0
+
+    return factor * (C.LUGGING_MULTIPLIER or 0) * aiMultiplier
+end
+
+local function calculateEngineAirSupplyFactor(dynamicMotorLoad, airSupplyLevel, C)
+    if airSupplyLevel >= C.AIR_SUPPLY_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(airSupplyLevel, C.AIR_SUPPLY_THRESHOLD, true)
+    return dynamicMotorLoad * factor * (C.AIR_SUPPLY_MULTIPLIER or 0)
+end
+
+local function calculateEngineColdMotorFactor(vehicle, spec, rpmLoad, C)
+    local isActive = (spec.engineTemperature or -99) < C.COLD_MOTOR_TEMP_THRESHOLD
+        and rpmLoad > C.COLD_MOTOR_RPM_THRESHOLD
+        and not spec.isElectricVehicle
+        and not vehicle:getIsAIActive()
+
+    if not isActive then
+        return 0, false
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.COLD_MOTOR_TEMP_THRESHOLD, true)
+    local motorLoadInfluence = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, C.COLD_MOTOR_RPM_THRESHOLD, false)
+    factor = factor * (C.COLD_MOTOR_MULTIPLIER or 0) * motorLoadInfluence
+
+    return math.min(factor, C.COLD_MOTOR_MULTIPLIER or factor), true
+end
+
+local function calculateEngineHotMotorFactor(spec, motorLoad, C)
+    if (spec.engineTemperature or -99) <= C.OVERHEAT_MOTOR_THRESHOLD or motorLoad <= 0.3 or spec.isElectricVehicle then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.OVERHEAT_MOTOR_THRESHOLD, false, 120)
+    local motorLoadInfluence = ADS_Utils.calculateQuadraticMultiplier(motorLoad, 0.3, false)
+    factor = factor * (C.OVERHEAT_MOTOR_MULTIPLIER or C.OVERHEAT_MOTOR_MULTIPLIER or 0) * motorLoadInfluence
+
+    return math.min(factor, C.OVERHEAT_MOTOR_MULTIPLIER or factor)
+end
+
+local function applyEngineIdlingWearRate(vehicle, motorLoad, wearRate, C)
+    if motorLoad < C.MOTOR_IDLING_THRESHOLD and vehicle:getLastSpeed() < 0.003 then
+        return wearRate * C.MOTOR_IDLING_MULTIPLIER
+    end
+
+    return wearRate
+end
+
 function M.updateEngineSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local spec_motorized = self.spec_motorized
@@ -1002,60 +1115,21 @@ function M.updateEngineSystem(self, dt)
         local maxRpm = spec_motorized.motor.maxRpm
         local rpmLoad = lastRpm / maxRpm
 
-        if engineLubricationLevel < C.MOTOR_LUBRICATION_THRESHOLD then
-            motorLubricationFactor = ADS_Utils.calculateQuadraticMultiplier(engineLubricationLevel, C.MOTOR_LUBRICATION_THRESHOLD, true)
-            motorLubricationFactor = dynamicMotorLoad * motorLubricationFactor * (C.MOTOR_LUBRICATION_MULTIPLIER or 0)
-            wearRate = wearRate + motorLubricationFactor
-        end
-
-        if dynamicMotorLoad > C.MOTOR_OVERLOADED_THRESHOLD then
-            motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(dynamicMotorLoad, C.MOTOR_OVERLOADED_THRESHOLD, false, C.MOTOR_OVERLOADED_MAX_EFFECT)
-            motorLoadFactor = motorLoadFactor * (C.MOTOR_OVERLOADED_MULTIPLIER or 0)
-            wearRate = wearRate + motorLoadFactor
-        end
-
-        if dynamicMotorLoad > C.LUGGING_MOTORLOAD_THRESHOLD and rpmLoad < C.LUGGING_RPM_THRESHOLD and self:getLastSpeed() > 0.5 then
-            local maxDiff = 0.6
-            local minDiff = math.clamp(C.LUGGING_MOTORLOAD_THRESHOLD - C.LUGGING_RPM_THRESHOLD, 0, maxDiff)
-            local currentDiff = math.clamp(dynamicMotorLoad - rpmLoad, 0.0, 1.0)
-            luggingFactor = ADS_Utils.calculateQuadraticMultiplier(currentDiff, minDiff, false, maxDiff)
-            local aiMultiplier = self:getIsAIActive() and 0.5 or 1.0
-            luggingFactor = luggingFactor * (C.LUGGING_MULTIPLIER or 0) * aiMultiplier
-            wearRate = wearRate + luggingFactor
-        end
-
         local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
-        if engineAirSupplyLevel < C.AIR_SUPPLY_THRESHOLD then
-            airSupplyFactor = ADS_Utils.calculateQuadraticMultiplier(engineAirSupplyLevel, C.AIR_SUPPLY_THRESHOLD, true)
-            airSupplyFactor = dynamicMotorLoad * airSupplyFactor * (C.AIR_SUPPLY_MULTIPLIER or 0)
-            wearRate = wearRate + airSupplyFactor
+        motorLubricationFactor = calculateEngineLubricationFactor(dynamicMotorLoad, engineLubricationLevel, C)
+        motorLoadFactor = calculateEngineLoadFactor(dynamicMotorLoad, C)
+        luggingFactor = calculateEngineLuggingFactor(self, dynamicMotorLoad, rpmLoad, C)
+        airSupplyFactor = calculateEngineAirSupplyFactor(dynamicMotorLoad, engineAirSupplyLevel, C)
+        local isColdMotorFactorActive
+        coldMotorFactor, isColdMotorFactorActive = calculateEngineColdMotorFactor(self, spec, rpmLoad, C)
+        if not isColdMotorFactorActive then
+            hotMotorFactor = calculateEngineHotMotorFactor(spec, motorLoad, C)
         end
 
-        if (spec.engineTemperature or -99) < C.COLD_MOTOR_TEMP_THRESHOLD and rpmLoad > C.COLD_MOTOR_RPM_THRESHOLD and not spec.isElectricVehicle and not self:getIsAIActive() then
-            coldMotorFactor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.COLD_MOTOR_TEMP_THRESHOLD, true)
-            local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, C.COLD_MOTOR_RPM_THRESHOLD, false)
-            coldMotorFactor = coldMotorFactor * (C.COLD_MOTOR_MULTIPLIER or 0) * motorLoadInf
-            coldMotorFactor = math.min(coldMotorFactor, C.COLD_MOTOR_MULTIPLIER or coldMotorFactor)
-            wearRate = wearRate + coldMotorFactor
-
-        elseif (spec.engineTemperature or -99) > C.OVERHEAT_MOTOR_THRESHOLD and motorLoad > 0.3 and not spec.isElectricVehicle then
-            hotMotorFactor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.OVERHEAT_MOTOR_THRESHOLD, false, 120)
-            local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(motorLoad, 0.3, false)
-            hotMotorFactor = hotMotorFactor * (C.OVERHEAT_MOTOR_MULTIPLIER or C.OVERHEAT_MOTOR_MULTIPLIER or 0) * motorLoadInf
-            hotMotorFactor = math.min(hotMotorFactor, C.OVERHEAT_MOTOR_MULTIPLIER or hotMotorFactor)
-            wearRate = wearRate + hotMotorFactor
-        end
-
-        if motorLoad < C.MOTOR_IDLING_THRESHOLD and self:getLastSpeed() < 0.003 then
-            wearRate = wearRate * C.MOTOR_IDLING_MULTIPLIER
-        end
-
+        wearRate = wearRate + motorLubricationFactor + motorLoadFactor + luggingFactor + airSupplyFactor + coldMotorFactor + hotMotorFactor
+        wearRate = applyEngineIdlingWearRate(self, motorLoad, wearRate, C)
     else
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
@@ -1077,10 +1151,164 @@ end
 --                        TRANSMISSION WEAR
 -- ==========================================================
 
+local function updateCVTAddonTransmissionState(vehicle, spec, systemData, systemKey)
+    local spec_CVTaddon = vehicle.spec_CVTaddon
+
+    if vehicle.spec_RealisticDamageSystem == nil then
+        vehicle.spec_RealisticDamageSystem = {}
+    end
+
+    local currentCVTdamage = math.clamp(tonumber(spec_CVTaddon.CVTdamage) or 0, 0, 100)
+    local prevCVTdamage = math.clamp(tonumber(spec._prevCVTdamage) or currentCVTdamage, 0, 100)
+    local cvtDamageDelta = math.max(currentCVTdamage - prevCVTdamage, 0)
+    local normalizedDelta = cvtDamageDelta / 100
+    local systemStressMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey] or 1.0
+    local globalStressMultiplier = math.max(tonumber(ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.001)
+    local divisor = math.max(systemStressMultiplier * globalStressMultiplier, 0.001)
+    local currentCondition = math.clamp(tonumber(systemData.condition) or 1.0, 0.001, 1.0)
+    local conditionToRemove = normalizedDelta / divisor
+    local newCondition = math.clamp(currentCondition - conditionToRemove, 0.001, 1.0)
+    local currentStress = systemData.stress or 0
+    local newStress = math.clamp(currentStress + normalizedDelta, 0, newCondition)
+    local previousStress = math.clamp(tonumber(systemData.stress) or 0, 0, math.max(currentCondition, 0.001))
+
+    systemData.condition = newCondition
+    systemData.stress = newStress
+    spec_CVTaddon.CVTdamage = newStress / math.max(newCondition, 0.001) * 100
+    spec._prevCVTdamage = spec_CVTaddon.CVTdamage
+    spec._prevStress = newStress
+
+    local factorStats = ensureFactorStats(spec, vehicle)
+    local systemStats = factorStats[systemKey]
+    if type(systemStats) == "table" then
+        systemStats.total = (tonumber(systemStats.total) or 0) + conditionToRemove
+        systemStats.stress = (tonumber(systemStats.stress) or 0) + math.max(newStress - previousStress, 0)
+    end
+end
+
+local function updateTransmissionPullOverloadTimer(systemData, dynamicMotorLoad, dt, C)
+    local targetTimer = 0
+    if dynamicMotorLoad >= C.PULL_OVERLOAD_THRESHOLD then
+        local timerMax = tonumber(C.PULL_OVERLOAD_TIMER_MAX_EFFECT) or 90
+        local timerMid = tonumber(C.PULL_OVERLOAD_TIMER_THRESHOLD) or 60
+        local timerMin = math.max(timerMid - (timerMax - timerMid), 0)
+        local loadMaxForTimer = 1.15
+        local loadRange = math.max(loadMaxForTimer - C.PULL_OVERLOAD_THRESHOLD, 0.001)
+        local loadRatio = math.clamp((dynamicMotorLoad - C.PULL_OVERLOAD_THRESHOLD) / loadRange, 0.0, 1.0)
+        targetTimer = timerMin + (timerMax - timerMin) * loadRatio
+    end
+
+    systemData.pullOverloadTimerMax = targetTimer
+    systemData.pullOverloadTimerMin = dynamicMotorLoad < C.PULL_OVERLOAD_THRESHOLD and 0 or targetTimer
+
+    if systemData.pullOverloadTimer < targetTimer then
+        systemData.pullOverloadTimer = math.min(systemData.pullOverloadTimer + dt / 1000, targetTimer)
+    elseif systemData.pullOverloadTimer > targetTimer then
+        systemData.pullOverloadTimer = math.max(systemData.pullOverloadTimer - dt / 1000, targetTimer)
+    end
+end
+
+local function calculateTransmissionPullOverloadFactor(systemData, dynamicMotorLoad, speed, C)
+    if speed <= 0.5 or systemData.pullOverloadTimer <= 0 then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(systemData.pullOverloadTimer, 0, false, C.PULL_OVERLOAD_TIMER_MAX_EFFECT)
+    return math.clamp(factor * dynamicMotorLoad * C.PULL_OVERLOAD_MULTIPLIER, 0, C.PULL_OVERLOAD_MULTIPLIER * 5)
+end
+
+local function calculateTransmissionLuggingFactor(vehicle, spec, dynamicMotorLoad, rpmLoad, speed, dt, C)
+    if dynamicMotorLoad > C.LUGGING_MOTORLOAD_THRESHOLD and rpmLoad < C.LUGGING_RPM_THRESHOLD and speed > 0.5 then
+        local maxDiff = 0.6
+        local minDiff = math.clamp(C.LUGGING_MOTORLOAD_THRESHOLD - C.LUGGING_RPM_THRESHOLD, 0, maxDiff)
+        local currentDiff = math.clamp(dynamicMotorLoad - rpmLoad, 0.0, 1.0)
+        local factor = ADS_Utils.calculateQuadraticMultiplier(currentDiff, minDiff, false, maxDiff)
+        local aiMultiplier = vehicle:getIsAIActive() and 0.5 or 1.0
+        spec.luggingTutorialTimer = math.min((spec.luggingTutorialTimer or 0) + dt, 5000)
+
+        return factor * C.LUGGING_MULTIPLIER * aiMultiplier
+    end
+
+    spec.luggingTutorialTimer = math.max((spec.luggingTutorialTimer or 0) - dt, 0)
+    return 0
+end
+
+
+local function calculateTransmissionHeavyTrailerFactor(motorLoad, speed, trailerMass, hpMassRatio, ratioThreshold, fullEffectRatio, C)
+    if trailerMass <= 0.1 or hpMassRatio >= ratioThreshold or motorLoad <= C.HEAVY_TRAILER_MOTORLOAD_THRESHOLD or speed <= 0.5 then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(hpMassRatio, ratioThreshold, true, fullEffectRatio)
+    local loadRange = math.max(1.0 - C.HEAVY_TRAILER_MOTORLOAD_THRESHOLD, 0.001)
+    local loadRatio = math.clamp((motorLoad - C.HEAVY_TRAILER_MOTORLOAD_THRESHOLD) / loadRange, 0, 1.0)
+    factor = math.max(factor * C.HEAVY_TRAILER_MULTIPLIER * loadRatio, 0)
+
+    return math.min(factor, C.HEAVY_TRAILER_MULTIPLIER or factor)
+end
+
+local function calculateTransmissionWheelSlipFactor(spec, motorLoad, speed, dt, C)
+    if spec.wheelSlipIntensity > C.WHEEL_SLIP_THRESHOLD and speed < 20 and motorLoad > 0.5 then
+        local groundFrictionCoef = spec.avgTireGroundFrictionCoeff
+        local factor = ADS_Utils.calculateQuadraticMultiplier(spec.wheelSlipIntensity, C.WHEEL_SLIP_THRESHOLD, false)
+        factor = math.max(factor * (C.WHEEL_SLIP_MULTIPLIER or 0) * (groundFrictionCoef ^ 2) * motorLoad, 0)
+        spec.wheelSlipTutorialTimer = math.min((spec.wheelSlipTutorialTimer or 0) + dt, 3000)
+
+        return factor
+    end
+
+    spec.wheelSlipTutorialTimer = math.max((spec.wheelSlipTutorialTimer or 0) - dt, 0)
+    return 0
+end
+
+local function calculateColdTransmissionFactor(vehicle, spec, rpmLoad, C)
+    local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
+    local isActive = transmissionTemperature < C.COLD_TRANSMISSION_THRESHOLD
+        and rpmLoad > 0.75
+        and not spec.isElectricVehicle
+        and not vehicle:getIsAIActive()
+
+    if not isActive then
+        return 0, false
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemperature, C.COLD_TRANSMISSION_THRESHOLD, true)
+    local motorLoadInfluence = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.5, false)
+    factor = factor * C.COLD_TRANSMISSION_MULTIPLIER * motorLoadInfluence
+
+    return math.min(factor, C.COLD_TRANSMISSION_MULTIPLIER or factor), true
+end
+
+local function calculateHotTransmissionFactor(spec, motorLoad, rpmLoad, C)
+    local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
+    if transmissionTemperature <= C.OVERHEAT_TRANSMISSION_THRESHOLD or motorLoad <= 0.3 or spec.isElectricVehicle then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemperature, C.OVERHEAT_TRANSMISSION_THRESHOLD, false, 120)
+    local motorLoadInfluence = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.5, false)
+    factor = factor * C.OVERHEAT_TRANSMISSION_MAX_MULTIPLIER * motorLoadInfluence
+
+    return math.min(factor, C.OVERHEAT_TRANSMISSION_MAX_MULTIPLIER or factor)
+end
+
+local function applyTransmissionIdlingWearRate(motorLoad, speed, wearRate, C)
+    if motorLoad < ADS_Config.WEAR.ENGINE_FACTOR_DATA.MOTOR_IDLING_THRESHOLD and speed < 0.003 then
+        return wearRate * C.TRANSMISSION_IDLING_MULTIPLIER
+    end
+
+    return wearRate
+end
+
+local function syncCVTAddonTransmissionStress(vehicle, systemData)
+    if hasCVTAddon(vehicle) then
+        vehicle.spec_CVTaddon.CVTdamage = systemData.stress / math.max(systemData.condition, 0.001) * 100
+    end
+end
+
 function M.updateTransmissionSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local spec_motorized = self.spec_motorized
-    local spec_wheels = self.spec_wheels
     local C = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
     local systemData = spec.systems.transmission
     systemData.pullOverloadTimer = tonumber(systemData.pullOverloadTimer) or 0
@@ -1106,51 +1334,10 @@ function M.updateTransmissionSystem(self, dt)
     end
 
     if hasCVTAddon(self) and self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
-        local spec_CVTaddon = self.spec_CVTaddon
-
-        if self.spec_RealisticDamageSystem == nil then
-            self.spec_RealisticDamageSystem = {}
-        end
-
-        local currentCVTdamage = math.clamp(tonumber(spec_CVTaddon.CVTdamage) or 0, 0, 100)
-        local prevCVTdamage = math.clamp(tonumber(spec._prevCVTdamage) or currentCVTdamage, 0, 100)
-        local prevStress = math.max(tonumber(spec._prevStress) or 0, 0)
-
-        local cvtDamageDelta = math.max(currentCVTdamage - prevCVTdamage, 0)
-        local normalizedCVTdamage = currentCVTdamage / 100
-        local normalizedDelta = cvtDamageDelta / 100
-
-        local systemStressMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey] or 1.0
-        local globalStressMultiplier = math.max(tonumber(ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.001)
-        local divisor = math.max(systemStressMultiplier * globalStressMultiplier, 0.001)
-
-        local currentCondition = math.clamp(tonumber(systemData.condition) or 1.0, 0.001, 1.0)
-        local conditionToRemove = normalizedDelta / divisor
-        local newCondition = math.clamp(currentCondition - conditionToRemove, 0.001, 1.0)
-
-        local currentStress = systemData.stress or 0
-        local newStress = math.clamp(currentStress + normalizedDelta, 0, newCondition)
-        local previousStress = math.clamp(tonumber(systemData.stress) or 0, 0, math.max(currentCondition, 0.001))
-
-        systemData.condition = newCondition
-        systemData.stress = newStress
-
-        spec_CVTaddon.CVTdamage = newStress / math.max(newCondition, 0.001) * 100
-        spec._prevCVTdamage = spec_CVTaddon.CVTdamage
-        spec._prevStress = newStress
-
-        local factorStats = ensureFactorStats(spec, self)
-        local systemStats = factorStats[systemKey]
-        if type(systemStats) == "table" then
-            systemStats.total = (tonumber(systemStats.total) or 0) + conditionToRemove
-            systemStats.stress = (tonumber(systemStats.stress) or 0) + math.max(newStress - previousStress, 0)
-        end
-
+        updateCVTAddonTransmissionState(self, spec, systemData, systemKey)
         local motorLoad = self:getMotorLoadPercentage()
         local speed = self:getLastSpeed()
-        if motorLoad < ADS_Config.WEAR.ENGINE_FACTOR_DATA.MOTOR_IDLING_THRESHOLD and speed < 0.003 then
-            wearRate = wearRate * C.TRANSMISSION_IDLING_MULTIPLIER
-        end
+        wearRate = applyTransmissionIdlingWearRate(motorLoad, speed, wearRate, C)
 
     elseif self.getIsMotorStarted ~= nil and self:getIsMotorStarted() and not spec.isElectricVehicle then
         local motorLoad = self:getMotorLoadPercentage()
@@ -1160,99 +1347,27 @@ function M.updateTransmissionSystem(self, dt)
         local rpmLoad = lastRpm / maxRpm
         local speed = self:getLastSpeed()
 
-        local pullOverloadTargetTimer = 0
-        if dynamicMotorLoad >= C.PULL_OVERLOAD_THRESHOLD then
-            local timerMax = tonumber(C.PULL_OVERLOAD_TIMER_MAX_EFFECT) or 90
-            local timerMid = tonumber(C.PULL_OVERLOAD_TIMER_THRESHOLD) or 60
-            local timerMin = math.max(timerMid - (timerMax - timerMid), 0)
-            local loadMaxForTimer = 1.15
-            local loadRange = math.max(loadMaxForTimer - C.PULL_OVERLOAD_THRESHOLD, 0.001)
-            local loadRatio = math.clamp((dynamicMotorLoad - C.PULL_OVERLOAD_THRESHOLD) / loadRange, 0.0, 1.0)
-            pullOverloadTargetTimer = timerMin + (timerMax - timerMin) * loadRatio
-        end
-
-        systemData.pullOverloadTimerMax = pullOverloadTargetTimer
-        systemData.pullOverloadTimerMin = dynamicMotorLoad < C.PULL_OVERLOAD_THRESHOLD and 0 or pullOverloadTargetTimer
-
-        if systemData.pullOverloadTimer < pullOverloadTargetTimer then
-            systemData.pullOverloadTimer = math.min(systemData.pullOverloadTimer + dt / 1000, pullOverloadTargetTimer)
-        elseif systemData.pullOverloadTimer > pullOverloadTargetTimer then
-            systemData.pullOverloadTimer = math.max(systemData.pullOverloadTimer - dt / 1000, pullOverloadTargetTimer)
-        end
-
-        if speed > 0.5 and systemData.pullOverloadTimer > 0 then
-            pullOverloadFactor = ADS_Utils.calculateQuadraticMultiplier(systemData.pullOverloadTimer, 0, false, C.PULL_OVERLOAD_TIMER_MAX_EFFECT)
-            pullOverloadFactor = math.clamp(pullOverloadFactor * dynamicMotorLoad * C.PULL_OVERLOAD_MULTIPLIER, 0, C.PULL_OVERLOAD_MULTIPLIER * 5)
-            wearRate = wearRate + pullOverloadFactor
-        end
-
-        if dynamicMotorLoad > C.LUGGING_MOTORLOAD_THRESHOLD and rpmLoad < C.LUGGING_RPM_THRESHOLD and speed > 0.5 then
-            local maxDiff = 0.6
-            local minDiff = math.clamp(C.LUGGING_MOTORLOAD_THRESHOLD - C.LUGGING_RPM_THRESHOLD, 0, maxDiff)
-            local currentDiff = math.clamp(dynamicMotorLoad - rpmLoad, 0.0, 1.0)
-            luggingFactor = ADS_Utils.calculateQuadraticMultiplier(currentDiff, minDiff, false, maxDiff)
-            local aiMultiplier = self:getIsAIActive() and 0.5 or 1.0
-            luggingFactor = luggingFactor * C.LUGGING_MULTIPLIER * aiMultiplier
-            wearRate = wearRate + luggingFactor
-            spec.luggingTutorialTimer = math.min((spec.luggingTutorialTimer or 0) + dt, 5000)
-        else
-             spec.luggingTutorialTimer = math.max((spec.luggingTutorialTimer or 0) - dt, 0)
-        end
-
-        if trailerMass > 0.1 and hpMassRatio < heavyTrailerRatioThreshold and motorLoad > C.HEAVY_TRAILER_MOTORLOAD_THRESHOLD and speed > 0.5 then
-            heavyTrailerFactor = ADS_Utils.calculateQuadraticMultiplier(hpMassRatio, heavyTrailerRatioThreshold, true, heavyTrailerFullEffectRatio)
-            local loadRange = math.max(1.0 - C.HEAVY_TRAILER_MOTORLOAD_THRESHOLD, 0.001)
-            local loadRatio = math.clamp((motorLoad - C.HEAVY_TRAILER_MOTORLOAD_THRESHOLD) / loadRange, 0, 1.0)
-            heavyTrailerFactor = math.max(heavyTrailerFactor * C.HEAVY_TRAILER_MULTIPLIER * loadRatio, 0)
-            heavyTrailerFactor = math.min(heavyTrailerFactor, C.HEAVY_TRAILER_MULTIPLIER or heavyTrailerFactor)
-            wearRate = wearRate + heavyTrailerFactor
-        end
-
-        if spec.wheelSlipIntensity > C.WHEEL_SLIP_THRESHOLD and speed < 20 and motorLoad > 0.5 then
-            local groundFrictionCoef = spec.avgTireGroundFrictionCoeff
-            wheelSlipFactor = ADS_Utils.calculateQuadraticMultiplier(spec.wheelSlipIntensity, C.WHEEL_SLIP_THRESHOLD, false)
-            wheelSlipFactor = math.max(wheelSlipFactor * (C.WHEEL_SLIP_MULTIPLIER or 0) * (groundFrictionCoef ^ 2) * motorLoad, 0)
-            wearRate = wearRate + wheelSlipFactor
-            spec.wheelSlipTutorialTimer = math.min((spec.wheelSlipTutorialTimer or 0) + dt, 3000)
-        else
-             spec.wheelSlipTutorialTimer = math.max((spec.wheelSlipTutorialTimer or 0) - dt, 0)
-        end
+        updateTransmissionPullOverloadTimer(systemData, dynamicMotorLoad, dt, C)
+        pullOverloadFactor = calculateTransmissionPullOverloadFactor(systemData, dynamicMotorLoad, speed, C)
+        luggingFactor = calculateTransmissionLuggingFactor(self, spec, dynamicMotorLoad, rpmLoad, speed, dt, C)
+        heavyTrailerFactor = calculateTransmissionHeavyTrailerFactor(motorLoad, speed, trailerMass, hpMassRatio, heavyTrailerRatioThreshold, heavyTrailerFullEffectRatio, C)
+        wheelSlipFactor = calculateTransmissionWheelSlipFactor(spec, motorLoad, speed, dt, C)
 
         if vehicleHaveCVT then
-            local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
-            if transmissionTemperature < C.COLD_TRANSMISSION_THRESHOLD and rpmLoad > 0.75 and not spec.isElectricVehicle and not self:getIsAIActive() then
-                coldTransFactor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemperature, C.COLD_TRANSMISSION_THRESHOLD, true)
-                local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.5, false)
-                coldTransFactor = coldTransFactor * C.COLD_TRANSMISSION_MULTIPLIER * motorLoadInf
-                coldTransFactor = math.min(coldTransFactor, C.COLD_TRANSMISSION_MULTIPLIER or coldTransFactor)
-                wearRate = wearRate + coldTransFactor
-
-            elseif transmissionTemperature > C.OVERHEAT_TRANSMISSION_THRESHOLD and motorLoad > 0.3 and not spec.isElectricVehicle then
-                hotTransFactor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemperature, C.OVERHEAT_TRANSMISSION_THRESHOLD, false, 120)
-                local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.5, false)
-                hotTransFactor = hotTransFactor * C.OVERHEAT_TRANSMISSION_MAX_MULTIPLIER * motorLoadInf
-                hotTransFactor = math.min(hotTransFactor, C.OVERHEAT_TRANSMISSION_MAX_MULTIPLIER or hotTransFactor)
-                wearRate = wearRate + hotTransFactor
+            local isColdTransmissionFactorActive
+            coldTransFactor, isColdTransmissionFactorActive = calculateColdTransmissionFactor(self, spec, rpmLoad, C)
+            if not isColdTransmissionFactorActive then
+                hotTransFactor = calculateHotTransmissionFactor(spec, motorLoad, rpmLoad, C)
             end
         end
 
-        if motorLoad < ADS_Config.WEAR.ENGINE_FACTOR_DATA.MOTOR_IDLING_THRESHOLD and speed < 0.003 then
-            wearRate = wearRate * C.TRANSMISSION_IDLING_MULTIPLIER
-        end
-
+        wearRate = wearRate + pullOverloadFactor + luggingFactor + heavyTrailerFactor + wheelSlipFactor + coldTransFactor + hotTransFactor
+        wearRate = applyTransmissionIdlingWearRate(motorLoad, speed, wearRate, C)
         expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
         wearRate = wearRate + expiredServiceFactor
     else
-        if hasCVTAddon(self) then
-            local spec_CVTaddon = self.spec_CVTaddon
-            spec_CVTaddon.CVTdamage = systemData.stress / math.max(systemData.condition, 0.001) * 100
-        end
-
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        syncCVTAddonTransmissionStress(self, systemData)
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
@@ -1276,6 +1391,103 @@ end
 --                        HYDRAULICS WEAR
 -- ==========================================================
 
+local function updateHydraulicsOperatingTimer(systemData, isMotorStarted, isImplementOperating, dt)
+    if isMotorStarted and isImplementOperating then
+        systemData.operatingTimer = math.min(systemData.operatingTimer + dt, 30000)
+    elseif not isImplementOperating then
+        systemData.operatingTimer = math.max(systemData.operatingTimer - dt / 3, 0)
+    end
+end
+
+local function calculateHydraulicsOperatingFactor(spec, systemData, vehicleMass, C)
+    if not spec.isImplementOperating then
+        return 0, 0
+    end
+
+    local massRatio = vehicleMass > 0 and (spec.operatingMass / vehicleMass) or 0
+    if massRatio <= C.OPERATING_FACTOR_THRESHOLD then
+        return 0, massRatio
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(massRatio, C.OPERATING_FACTOR_THRESHOLD, false)
+    factor = math.min(factor * (C.OPERATING_FACTOR_MULTIPLIER or 0), C.OPERATING_FACTOR_MULTIPLIER)
+    factor = factor * math.max(systemData.operatingTimer / 10000, 1)
+
+    return factor, massRatio
+end
+
+local function calculateHydraulicsColdOilFactor(spec, operatingMassRatio, C)
+    if not spec.isImplementOperating or (spec.engineTemperature or 0) >= C.COLD_OIL_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.COLD_OIL_THRESHOLD, true)
+    factor = factor * (C.COLD_OIL_MULTIPLIER or 0) * (1 + ADS_Utils.calculateQuadraticMultiplier(operatingMassRatio, 0, false))
+
+    return math.min(factor, (C.COLD_OIL_MULTIPLIER or 0) * 2)
+end
+
+local function calculateHydraulicsHeavyLiftFactor(spec, vehicleMass, C)
+    local massRatio = vehicleMass > 0 and (spec.liftedMass / vehicleMass) or 0
+    if massRatio <= (C.HEAVY_LIFT_FACTOR_THRESHOLD or 0) then
+        return 0, massRatio
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(massRatio, C.HEAVY_LIFT_FACTOR_THRESHOLD, false)
+    factor = factor * (C.HEAVY_LIFT_FACTOR_MULTIPLIER or 0)
+
+    return math.min(factor, C.HEAVY_LIFT_FACTOR_MULTIPLIER or factor), massRatio
+end
+
+local function calculateHydraulicsVibrationFactor(spec, vibState, heavyLiftMassRatio, C)
+    local vibThreshold = tonumber(C.VIB_FACTOR_THRESHOLD) or 0.12
+    if not spec.isImplementLifted or (tonumber(vibState.smoothed or 0) or 0) <= vibThreshold then
+        return 0
+    end
+
+    local vibMaxSignal = tonumber(C.VIB_FACTOR_MAX_SIGNAL) or 0.22
+    local vibMaxForCurve = math.max(vibMaxSignal, vibThreshold + 0.001)
+    local liftRatioPivot = tonumber(C.HEAVY_LIFT_FACTOR_THRESHOLD) or 0.6
+    local liftRatioInfluence = 1.0
+    if heavyLiftMassRatio > liftRatioPivot then
+        liftRatioInfluence = 1.0 + ADS_Utils.calculateQuadraticMultiplier(heavyLiftMassRatio, liftRatioPivot, false, 1.0)
+    elseif heavyLiftMassRatio < liftRatioPivot then
+        liftRatioInfluence = 1.0 - 0.5 * ADS_Utils.calculateQuadraticMultiplier(heavyLiftMassRatio, liftRatioPivot, true, 0.0)
+    end
+
+    local vibFieldMultiplier = tonumber(vibState.fieldMultiplier or 1) or 1
+    local vibMultiplier = (tonumber(C.VIB_FACTOR_MULTIPLIER) or 4.0) * vibFieldMultiplier * liftRatioInfluence
+    local factor = ADS_Utils.calculateQuadraticMultiplier(tonumber(vibState.smoothed or 0) or 0, vibThreshold, false, vibMaxForCurve)
+    factor = factor * vibMultiplier
+
+    return math.min(factor, vibMultiplier)
+end
+
+local function calculateHydraulicsPTOSharpAngleFactor(spec, C)
+    local ptoAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
+    if not spec.isPtoActive then
+        return 0, ptoAngleDeg
+    end
+
+    local sharpAngleThreshold = C.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
+    if sharpAngleThreshold <= (2 * math.pi + 0.001) then
+        sharpAngleThreshold = math.deg(sharpAngleThreshold)
+    end
+
+    if spec.hasConnectedPto ~= true or ptoAngleDeg <= sharpAngleThreshold or spec.isExcludedFromPTOSharpAngleFactor then
+        return 0, ptoAngleDeg
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(ptoAngleDeg, sharpAngleThreshold, false, 50)
+    factor = factor * (C.PTO_SHARP_ANGLE_FACTOR_MULTIPLIER or 0)
+
+    return math.min(factor, C.PTO_SHARP_ANGLE_FACTOR_MULTIPLIER or factor), ptoAngleDeg
+end
+
+local function applyHydraulicsIdlingWearRate(wearRate, C)
+    return wearRate * C.HYDRAULICS_IDLING_MULTIPLIER
+end
+
 function M.updateHydraulicsSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.hydraulics.name)
@@ -1298,84 +1510,26 @@ function M.updateHydraulicsSystem(self, dt)
         return
     end
 
-    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
-        if spec.isImplementLifted or spec.isImplementOperating or spec.isPtoActive then
-            if spec.isImplementOperating then
-                systemData.operatingTimer = math.min(systemData.operatingTimer + dt, 30000)
-                operatingMassRatio = vehicleMass > 0 and (spec.operatingMass / vehicleMass) or 0
-                if operatingMassRatio > C.OPERATING_FACTOR_THRESHOLD then
-                    operatingFactor = ADS_Utils.calculateQuadraticMultiplier(operatingMassRatio, C.OPERATING_FACTOR_THRESHOLD, false)
-                    operatingFactor = math.min(operatingFactor * (C.OPERATING_FACTOR_MULTIPLIER or 0), C.OPERATING_FACTOR_MULTIPLIER) * math.max(systemData.operatingTimer / 10000, 1)
-                    wearRate = wearRate + operatingFactor
-                end
-                if (spec.engineTemperature or 0) < C.COLD_OIL_THRESHOLD then
-                    coldOilFactor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.COLD_OIL_THRESHOLD, true)
-                    coldOilFactor = coldOilFactor * (C.COLD_OIL_MULTIPLIER or 0) * (1 + ADS_Utils.calculateQuadraticMultiplier(operatingMassRatio, 0, false))
-                    coldOilFactor = math.min(coldOilFactor, (C.COLD_OIL_MULTIPLIER or 0) * 2)
-                    wearRate = wearRate + coldOilFactor
-                end
-            end
+    local isMotorStarted = self.getIsMotorStarted ~= nil and self:getIsMotorStarted()
+    updateHydraulicsOperatingTimer(systemData, isMotorStarted, spec.isImplementOperating, dt)
 
-            heavyLiftMassRatio = vehicleMass > 0 and (spec.liftedMass / vehicleMass) or 0
-            if heavyLiftMassRatio > (C.HEAVY_LIFT_FACTOR_THRESHOLD or 0) then
-                heavyLiftFactor = ADS_Utils.calculateQuadraticMultiplier(heavyLiftMassRatio, C.HEAVY_LIFT_FACTOR_THRESHOLD, false)
-                heavyLiftFactor = heavyLiftFactor * (C.HEAVY_LIFT_FACTOR_MULTIPLIER or 0)
-                heavyLiftFactor = math.min(heavyLiftFactor, C.HEAVY_LIFT_FACTOR_MULTIPLIER or heavyLiftFactor)
-                wearRate = wearRate + heavyLiftFactor
-            end
-
-            local vibThreshold = tonumber(C.VIB_FACTOR_THRESHOLD) or 0.12
-            if spec.isImplementLifted and (tonumber(vibState.smoothed or 0) or 0) > vibThreshold then
-                local vibMaxSignal = tonumber(C.VIB_FACTOR_MAX_SIGNAL) or 0.22
-                local vibMaxForCurve = math.max(vibMaxSignal, vibThreshold + 0.001)
-                local liftRatioPivot = tonumber(C.HEAVY_LIFT_FACTOR_THRESHOLD) or 0.6
-                local liftRatioInfluence = 1.0
-                if heavyLiftMassRatio > liftRatioPivot then
-                    liftRatioInfluence = 1.0 + ADS_Utils.calculateQuadraticMultiplier(heavyLiftMassRatio, liftRatioPivot, false, 1.0)
-                elseif heavyLiftMassRatio < liftRatioPivot then
-                    liftRatioInfluence = 1.0 - 0.5 * ADS_Utils.calculateQuadraticMultiplier(heavyLiftMassRatio, liftRatioPivot, true, 0.0)
-                end
-                local vibMultiplier = (tonumber(C.VIB_FACTOR_MULTIPLIER) or 4.0) * vibFieldMultiplier * liftRatioInfluence
-                vibFactor = ADS_Utils.calculateQuadraticMultiplier(tonumber(vibState.smoothed or 0) or 0, vibThreshold, false, vibMaxForCurve)
-                vibFactor = vibFactor * vibMultiplier
-                vibFactor = math.min(vibFactor, vibMultiplier)
-                wearRate = wearRate + vibFactor
-            end
-
-            if spec.isPtoActive then
-                local ptoAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
-                local hasConnectedPto = spec.hasConnectedPto == true
-                ptoSharpAngleDeg = ptoAngleDeg
-                local sharpAngleThreshold = C.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
-                if sharpAngleThreshold <= (2 * math.pi + 0.001) then
-                    sharpAngleThreshold = math.deg(sharpAngleThreshold)
-                end
-
-                if hasConnectedPto and ptoAngleDeg > sharpAngleThreshold and not spec.isExcludedFromPTOSharpAngleFactor then
-                    sharpAngleFactor = ADS_Utils.calculateQuadraticMultiplier(ptoAngleDeg, sharpAngleThreshold, false, 50)
-                    sharpAngleFactor = sharpAngleFactor * (C.PTO_SHARP_ANGLE_FACTOR_MULTIPLIER or 0)
-                    sharpAngleFactor = math.min(sharpAngleFactor, C.PTO_SHARP_ANGLE_FACTOR_MULTIPLIER or sharpAngleFactor)
-                    wearRate = wearRate + sharpAngleFactor
-                end
-            end
-
+    if isMotorStarted then
+        local hasHydraulicsActivity = spec.isImplementLifted or spec.isImplementOperating or spec.isPtoActive
+        if hasHydraulicsActivity then
+            operatingFactor, operatingMassRatio = calculateHydraulicsOperatingFactor(spec, systemData, vehicleMass, C)
+            coldOilFactor = calculateHydraulicsColdOilFactor(spec, operatingMassRatio, C)
+            heavyLiftFactor, heavyLiftMassRatio = calculateHydraulicsHeavyLiftFactor(spec, vehicleMass, C)
+            vibFactor = calculateHydraulicsVibrationFactor(spec, vibState, heavyLiftMassRatio, C)
+            sharpAngleFactor, ptoSharpAngleDeg = calculateHydraulicsPTOSharpAngleFactor(spec, C)
+            wearRate = wearRate + operatingFactor + coldOilFactor + heavyLiftFactor + vibFactor + sharpAngleFactor
         else
-            wearRate = wearRate * C.HYDRAULICS_IDLING_MULTIPLIER
+            wearRate = applyHydraulicsIdlingWearRate(wearRate, C)
         end
 
         expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
         wearRate = wearRate + expiredServiceFactor
-
     else
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
-    end
-
-    if not spec.isImplementOperating then
-        systemData.operatingTimer = math.max(systemData.operatingTimer - dt / 3, 0)
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
@@ -1399,6 +1553,48 @@ end
 --                        COOLING WEAR
 -- ==========================================================
 
+local function calculateHighCoolingFactor(spec, C)
+    if spec.thermostatState <= 0.0 or spec.thermostatState <= C.HIGH_COOLING_FACTOR_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(spec.thermostatState, C.HIGH_COOLING_FACTOR_THRESHOLD, false)
+    factor = factor * (C.HIGH_COOLING_FACTOR_MULTIPLIER or 0)
+
+    return math.min(factor, C.HIGH_COOLING_FACTOR_MULTIPLIER or factor)
+end
+
+local function calculateCoolingOverheatFactor(spec, C)
+    if (spec.engineTemperature or -99) <= C.OVERHEAT_FACTOR_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.OVERHEAT_FACTOR_THRESHOLD, false, 120)
+    factor = factor * (C.OVERHEAT_FACTOR_MULTIPLIER or 0)
+
+    return math.min(factor, C.OVERHEAT_FACTOR_MULTIPLIER or factor)
+end
+
+local function calculateCoolingColdShockFactor(vehicle, spec, rpmLoad, C)
+    if (spec.engineTemperature or -99) >= C.COLD_SHOCK_FACTOR_THRESHOLD or rpmLoad <= 0.75 or vehicle:getIsAIActive() then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.COLD_SHOCK_FACTOR_THRESHOLD, true)
+    local motorLoadInfluence = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.75, false)
+    factor = factor * (C.COLD_SHOCK_FACTOR_MULTIPLIER or 0) * motorLoadInfluence
+
+    return math.min(factor, C.COLD_SHOCK_FACTOR_MULTIPLIER or factor)
+end
+
+local function applyCoolingIdlingWearRate(spec, wearRate, overheatFactor, coldShockFactor, C)
+    if spec.thermostatState == 0 and overheatFactor == 0 and coldShockFactor == 0 then
+        return wearRate * C.COOLING_IDLING_MULTIPLIER
+    end
+
+    return wearRate
+end
+
 function M.updateCoolingSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local spec_motorized = self.spec_motorized
@@ -1418,42 +1614,15 @@ function M.updateCoolingSystem(self, dt)
         local maxRpm = spec_motorized.motor.maxRpm
         local rpmLoad = lastRpm / maxRpm
 
-        if spec.thermostatState > 0.0 then
-            if spec.thermostatState > C.HIGH_COOLING_FACTOR_THRESHOLD then
-                highCoolingFactor = ADS_Utils.calculateQuadraticMultiplier(spec.thermostatState, C.HIGH_COOLING_FACTOR_THRESHOLD, false)
-                highCoolingFactor = highCoolingFactor * (C.HIGH_COOLING_FACTOR_MULTIPLIER or 0)
-                highCoolingFactor = math.min(highCoolingFactor, C.HIGH_COOLING_FACTOR_MULTIPLIER or highCoolingFactor)
-                wearRate = wearRate + highCoolingFactor
-            end
-        end
-
-        if (spec.engineTemperature or -99) > C.OVERHEAT_FACTOR_THRESHOLD then
-            overheatFactor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.OVERHEAT_FACTOR_THRESHOLD, false, 120)
-            overheatFactor = overheatFactor * (C.OVERHEAT_FACTOR_MULTIPLIER or 0)
-            overheatFactor = math.min(overheatFactor, C.OVERHEAT_FACTOR_MULTIPLIER or overheatFactor)
-            wearRate = wearRate + overheatFactor
-        end
-
-        if (spec.engineTemperature or -99) < C.COLD_SHOCK_FACTOR_THRESHOLD and rpmLoad > 0.75 and not self:getIsAIActive() then
-            coldShockFactor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.COLD_SHOCK_FACTOR_THRESHOLD, true)
-            local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(rpmLoad, 0.75, false)
-            coldShockFactor = coldShockFactor * (C.COLD_SHOCK_FACTOR_MULTIPLIER or 0) * motorLoadInf
-            coldShockFactor = math.min(coldShockFactor, C.COLD_SHOCK_FACTOR_MULTIPLIER or coldShockFactor)
-            wearRate = wearRate + coldShockFactor
-        end
-
-        if spec.thermostatState == 0 and overheatFactor == 0 and coldShockFactor == 0 then
-            wearRate = wearRate * C.COOLING_IDLING_MULTIPLIER
-        end
-
+        highCoolingFactor = calculateHighCoolingFactor(spec, C)
+        overheatFactor = calculateCoolingOverheatFactor(spec, C)
+        coldShockFactor = calculateCoolingColdShockFactor(self, spec, rpmLoad, C)
+        wearRate = wearRate + highCoolingFactor + overheatFactor + coldShockFactor
+        wearRate = applyCoolingIdlingWearRate(spec, wearRate, overheatFactor, coldShockFactor, C)
         expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
         wearRate = wearRate + expiredServiceFactor
     else
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
@@ -1467,6 +1636,89 @@ end
 -- ==========================================================
 --                        ELECTRICAL WEAR
 -- ==========================================================
+
+local function calculateElectricalLightsFactor(vehicle, C)
+    if vehicle.spec_lights == nil or vehicle.getLightsTypesMask == nil then
+        return 0
+    end
+
+    local lightsSpec = vehicle.spec_lights
+    local lightsMask = tonumber(vehicle:getLightsTypesMask()) or 0
+    local maxLightStateMask = tonumber(lightsSpec.maxLightStateMask) or 0
+    local activeMainLightsMask = lightsMask
+
+    if maxLightStateMask > 0 and bitAND ~= nil then
+        activeMainLightsMask = bitAND(lightsMask, maxLightStateMask)
+    end
+
+    return activeMainLightsMask > 0 and (C.LIGHTS_FACTOR_MULTIPLIER or 0) or 0
+end
+
+local function calculateElectricalWeatherExposureFactor(spec, C)
+    if spec.isUnderRoof then
+        return 0
+    end
+
+    local weatherType = ADS_Main.currentWeather
+    if weatherType == WeatherType.RAIN then
+        return C.RAIN_FACTOR_MULTIPLIER or 0
+    elseif weatherType == WeatherType.SNOW then
+        return C.SNOW_FACTOR_MULTIPLIER or 0
+    elseif weatherType == WeatherType.HAIL then
+        return C.HAIL_FACTOR_MULTIPLIER or C.HALL_FACTOR_MULTIPLIER or 0
+    end
+
+    return 0
+end
+
+local function updateElectricalCrankingFactor(spec, systemData, dt, C)
+    systemData.crankingTimer = systemData.crankingTimer or 0
+    if not spec.isElectricVehicle and spec.isCranking then
+        systemData.crankingTimer = math.min(systemData.crankingTimer + dt, 10000)
+        if systemData.crankingTimer > 3500 then
+            return C.CRANKING_STRESS_MULTIPLIER
+        end
+    else
+        systemData.crankingTimer = math.max(systemData.crankingTimer - dt / 100, 0)
+    end
+
+    return 0
+end
+
+local function calculateElectricalOverheatFactor(spec, C)
+    if (spec.engineTemperature or -99) <= C.OVERHEAT_FACTOR_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.OVERHEAT_FACTOR_THRESHOLD, false, 120)
+    factor = factor * (C.OVERHEAT_FACTOR_MULTIPLIER or 0)
+
+    return math.min(factor, C.OVERHEAT_FACTOR_MULTIPLIER or factor)
+end
+
+local function calculateElectricalVibrationFactor(vibState, C)
+    local vibThreshold = tonumber(C.VIB_FACTOR_THRESHOLD) or 0.12
+    if (tonumber(vibState.smoothed or 0) or 0) <= vibThreshold then
+        return 0
+    end
+
+    local vibMaxSignal = tonumber(C.VIB_FACTOR_MAX_SIGNAL) or 0.22
+    local vibMaxForCurve = math.max(vibMaxSignal, vibThreshold + 0.001)
+    local vibFieldMultiplier = tonumber(vibState.fieldMultiplier or 1) or 1
+    local vibMultiplier = (tonumber(C.VIB_FACTOR_MULTIPLIER) or 4.0) * vibFieldMultiplier
+    local factor = ADS_Utils.calculateQuadraticMultiplier(tonumber(vibState.smoothed or 0) or 0, vibThreshold, false, vibMaxForCurve)
+    factor = factor * vibMultiplier
+
+    return math.min(factor, vibMultiplier)
+end
+
+local function applyElectricalDowntimeWearRate(spec, wearRate, lightsFactor, crankingStressFactor)
+    if lightsFactor == 0 and crankingStressFactor == 0 then
+        return applyDowntimeWearRate(spec, wearRate)
+    end
+
+    return wearRate
+end
 
 function M.updateElectricalSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
@@ -1485,75 +1737,18 @@ function M.updateElectricalSystem(self, dt)
         return
     end
 
-    local isOutdoor = not spec.isUnderRoof
-
-    if self.spec_lights ~= nil and self.getLightsTypesMask ~= nil then
-        local lightsSpec = self.spec_lights
-        local lightsMask = tonumber(self:getLightsTypesMask()) or 0
-        local maxLightStateMask = tonumber(lightsSpec.maxLightStateMask) or 0
-        local activeMainLightsMask = lightsMask
-
-        if maxLightStateMask > 0 and bitAND ~= nil then
-            activeMainLightsMask = bitAND(lightsMask, maxLightStateMask)
-        end
-
-        if activeMainLightsMask > 0 then
-            lightsFactor = C.LIGHTS_FACTOR_MULTIPLIER or 0
-            wearRate = wearRate + lightsFactor
-        end
-    end
-
-    if isOutdoor then
-        local weatherType = ADS_Main.currentWeather
-        if weatherType == WeatherType.RAIN then
-            weatherExposureFactor = C.RAIN_FACTOR_MULTIPLIER or 0
-        elseif weatherType == WeatherType.SNOW then
-            weatherExposureFactor = C.SNOW_FACTOR_MULTIPLIER or 0
-        elseif weatherType == WeatherType.HAIL then
-            weatherExposureFactor = C.HAIL_FACTOR_MULTIPLIER or C.HALL_FACTOR_MULTIPLIER or 0
-        end
-        wearRate = wearRate + weatherExposureFactor
-    end
-
-    systemData.crankingTimer = systemData.crankingTimer or 0
-    if not spec.isElectricVehicle and spec.isCranking then
-        systemData.crankingTimer = math.min(systemData.crankingTimer + dt, 10000)
-        if systemData.crankingTimer > 3500 then
-            crankingStressFactor = C.CRANKING_STRESS_MULTIPLIER
-            wearRate = wearRate + crankingStressFactor
-        end
-    else
-        systemData.crankingTimer = math.max(systemData.crankingTimer - dt / 100, 0)
-    end
+    lightsFactor = calculateElectricalLightsFactor(self, C)
+    weatherExposureFactor = calculateElectricalWeatherExposureFactor(spec, C)
+    crankingStressFactor = updateElectricalCrankingFactor(spec, systemData, dt, C)
+    wearRate = wearRate + lightsFactor + weatherExposureFactor + crankingStressFactor
 
     if self:getIsMotorStarted() and not spec.isElectricVehicle then
         expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-        wearRate = wearRate + expiredServiceFactor
-
-        if (spec.engineTemperature or -99) > C.OVERHEAT_FACTOR_THRESHOLD then
-            overheatFactor = ADS_Utils.calculateQuadraticMultiplier(spec.engineTemperature, C.OVERHEAT_FACTOR_THRESHOLD, false, 120)
-            overheatFactor = overheatFactor * (C.OVERHEAT_FACTOR_MULTIPLIER or 0)
-            overheatFactor = math.min(overheatFactor, C.OVERHEAT_FACTOR_MULTIPLIER or overheatFactor)
-            wearRate = wearRate + overheatFactor
-        end
-
-        local vibThreshold = tonumber(C.VIB_FACTOR_THRESHOLD) or 0.12
-        if (tonumber(vibState.smoothed or 0) or 0) > vibThreshold then
-            local vibMaxSignal = tonumber(C.VIB_FACTOR_MAX_SIGNAL) or 0.22
-            local vibMaxForCurve = math.max(vibMaxSignal, vibThreshold + 0.001)
-            local vibMultiplier = (tonumber(C.VIB_FACTOR_MULTIPLIER) or 4.0) * vibFieldMultiplier
-            vibFactor = ADS_Utils.calculateQuadraticMultiplier(tonumber(vibState.smoothed or 0) or 0, vibThreshold, false, vibMaxForCurve)
-            vibFactor = vibFactor * vibMultiplier
-            vibFactor = math.min(vibFactor, vibMultiplier)
-            wearRate = wearRate + vibFactor
-        end
-
-    elseif lightsFactor == 0 and crankingStressFactor == 0 then
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        overheatFactor = calculateElectricalOverheatFactor(spec, C)
+        vibFactor = calculateElectricalVibrationFactor(vibState, C)
+        wearRate = wearRate + expiredServiceFactor + overheatFactor + vibFactor
+    else
+        wearRate = applyElectricalDowntimeWearRate(spec, wearRate, lightsFactor, crankingStressFactor)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
@@ -1573,6 +1768,54 @@ end
 -- ==========================================================
 --                        CHASSIS WEAR
 -- ==========================================================
+
+local function calculateChassisVibrationFactor(vibState, C)
+    local vibThreshold = tonumber(C.VIB_FACTOR_THRESHOLD) or 0.12
+    if (tonumber(vibState.smoothed or 0) or 0) <= vibThreshold then
+        return 0
+    end
+
+    local vibMaxSignal = tonumber(C.VIB_FACTOR_MAX_SIGNAL) or 0.22
+    local vibMaxForCurve = math.max(vibMaxSignal, vibThreshold + 0.001)
+    local vibFieldMultiplier = tonumber(vibState.fieldMultiplier or 1) or 1
+    local vibMultiplier = (tonumber(C.VIB_FACTOR_MULTIPLIER) or 4.0) * vibFieldMultiplier
+    local factor = ADS_Utils.calculateQuadraticMultiplier(tonumber(vibState.smoothed or 0) or 0, vibThreshold, false, vibMaxForCurve)
+    factor = factor * vibMultiplier
+
+    return math.min(factor, vibMultiplier)
+end
+
+local function calculateChassisBrakeMassFactor(brakeState, speed, trailerMass, hpBrakeMassRatio, ratioThreshold, fullEffectRatio, brakePedal, C)
+    local speedThreshold = tonumber(C.BRAKE_MASS_SPEED_THRESHOLD) or 2.0
+    if trailerMass <= 0.1 or not brakeState.isBraking or speed <= speedThreshold or hpBrakeMassRatio >= ratioThreshold then
+        return 0
+    end
+
+    local ratioFactor = ADS_Utils.calculateQuadraticMultiplier(hpBrakeMassRatio, ratioThreshold, true, fullEffectRatio)
+    local multiplier = tonumber(C.BRAKE_MASS_FACTOR_MULTIPLIER) or 6.0
+    local factor = ratioFactor * brakePedal * multiplier
+
+    return math.min(factor, tonumber(C.BRAKE_MASS_FACTOR_MULTIPLIER) or factor)
+end
+
+local function calculateChassisSteerLoadFactor(steerState, speed, groundContact, isMoving, steerRateFactor, groundFrictionFactor, C)
+    local speedThreshold = tonumber(C.STEER_LOAD_SPEED_THRESHOLD) or 4.0
+    if speedThreshold <= 0 or not steerState.isLowSpeedActive or groundContact <= 0 or not isMoving then
+        return 0, 0
+    end
+
+    local lowSpeedFactor = ADS_Utils.calculateQuadraticMultiplier(math.clamp(speed, 0, speedThreshold), speedThreshold, true)
+    if lowSpeedFactor <= 0 then
+        return 0, lowSpeedFactor
+    end
+
+    local factor = lowSpeedFactor * steerRateFactor * (tonumber(C.STEER_LOAD_FACTOR_MULTIPLIER) or 5.0) * groundFrictionFactor
+    return factor, lowSpeedFactor
+end
+
+local function applyChassisIdlingWearRate(wearRate, C)
+    return wearRate * C.CHASSIS_IDLING_MULTIPLIER
+end
 
 function M.updateChassisSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
@@ -1619,50 +1862,22 @@ function M.updateChassisSystem(self, dt)
 
     if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
         if speed > 0.003 then
-            local vibThreshold = tonumber(C.VIB_FACTOR_THRESHOLD) or 0.12
-            if (tonumber(vibState.smoothed or 0) or 0) > vibThreshold then
-                local vibMaxSignal = tonumber(C.VIB_FACTOR_MAX_SIGNAL) or 0.22
-                local vibMaxForCurve = math.max(vibMaxSignal, vibThreshold + 0.001)
-                local vibMultiplier = (tonumber(C.VIB_FACTOR_MULTIPLIER) or 4.0) * vibFieldMultiplier
-                vibFactor = ADS_Utils.calculateQuadraticMultiplier(tonumber(vibState.smoothed or 0) or 0, vibThreshold, false, vibMaxForCurve)
-                vibFactor = vibFactor * vibMultiplier
-                vibFactor = math.min(vibFactor, vibMultiplier)
-                wearRate = wearRate + vibFactor
-            end
-
-            if trailerMass > 0.1 and brakeState.isBraking and speed > (tonumber(C.BRAKE_MASS_SPEED_THRESHOLD) or 2.0) then
-                if hpBrakeMassRatio < brakeMassRatioThreshold then
-                    local ratioFactor = ADS_Utils.calculateQuadraticMultiplier(hpBrakeMassRatio, brakeMassRatioThreshold, true, brakeMassFullEffectRatio)
-                    local brakeInputFactor = brakePedal
-                    brakeMassFactor = ratioFactor * brakeInputFactor * (tonumber(C.BRAKE_MASS_FACTOR_MULTIPLIER) or 6.0)
-                    brakeMassFactor = math.min(brakeMassFactor, tonumber(C.BRAKE_MASS_FACTOR_MULTIPLIER) or brakeMassFactor)
-                    wearRate = wearRate + brakeMassFactor
-                end
-            end
-
+            vibFactor = calculateChassisVibrationFactor(vibState, C)
+            brakeMassFactor = calculateChassisBrakeMassFactor(brakeState, speed, trailerMass, hpBrakeMassRatio, brakeMassRatioThreshold, brakeMassFullEffectRatio, brakePedal, C)
+            wearRate = wearRate + vibFactor + brakeMassFactor
         else
-            wearRate = wearRate * C.CHASSIS_IDLING_MULTIPLIER
+            wearRate = applyChassisIdlingWearRate(wearRate, C)
         end
 
-        local steerSpeedThreshold = tonumber(C.STEER_LOAD_SPEED_THRESHOLD) or 4.0
-        if steerSpeedThreshold > 0 and steerState.isLowSpeedActive and steerGroundContact > 0 and steerMoving then
-            steerLowSpeedFactor = ADS_Utils.calculateQuadraticMultiplier(math.clamp(speed, 0, steerSpeedThreshold), steerSpeedThreshold, true)
-            if steerLowSpeedFactor > 0 then
-                steerLoadFactor = steerLowSpeedFactor * steerRateFactor * (tonumber(C.STEER_LOAD_FACTOR_MULTIPLIER) or 5.0) * steerGroundFrictionFactor
-                wearRate = wearRate + steerLoadFactor
-            end
-        end
+        steerLoadFactor, steerLowSpeedFactor = calculateChassisSteerLoadFactor(steerState, speed, steerGroundContact, steerMoving, steerRateFactor, steerGroundFrictionFactor, C)
+        wearRate = wearRate + steerLoadFactor
 
         if not spec.isElectricVehicle then
             expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
             wearRate = wearRate + expiredServiceFactor
         end
     else
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
@@ -1694,6 +1909,55 @@ end
 --                        FUEL SYSTEM WEAR
 -- ==========================================================
 
+local function calculateLowFuelStarvationFactor(fuelLevel, motorLoad, C)
+    if fuelLevel >= C.LOW_FUEL_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(fuelLevel, C.LOW_FUEL_THRESHOLD, true)
+    local motorLoadInfluence = 1 + ADS_Utils.calculateQuadraticMultiplier(motorLoad, 0.70, false)
+
+    return factor * motorLoadInfluence * C.LOW_FUEL_FACTOR_MULTIPLIER
+end
+
+local function calculateColdFuelFactor(fuelTemperature, motorLoad, C)
+    if fuelTemperature >= C.COLD_FUEL_THRESHOLD or motorLoad <= 0.5 then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(fuelTemperature, C.COLD_FUEL_THRESHOLD, true)
+    local motorLoadInfluence = ADS_Utils.calculateQuadraticMultiplier(motorLoad, 0.50, false)
+    factor = factor * motorLoadInfluence * C.COLD_FUEL_FACTOR_MULTIPLIER
+
+    return math.min(factor, C.COLD_FUEL_FACTOR_MULTIPLIER or factor)
+end
+
+local function calculateIdleDepositFactor(fuelState, C)
+    local idleTimer = math.max(tonumber(fuelState.idleTimer) or 0, 0)
+    if idleTimer < C.IDLE_DEPOSIT_FACTOR_TIMER_THRESHOLD then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(
+        idleTimer,
+        C.IDLE_DEPOSIT_FACTOR_TIMER_THRESHOLD,
+        false,
+        C.IDLE_DEPOSIT_FACTOR_MAX_TIMER
+    )
+
+    return factor * C.IDLE_DEPOSIT_FACTOR_MULTIPLIER
+end
+
+local function calculateHighPressureFactor(currentFuelUsageRatio, C)
+    local threshold = tonumber(C.HIGH_PRESSURE_FACTOR_THRESHOLD) or 0.8
+    if currentFuelUsageRatio <= threshold then
+        return 0
+    end
+
+    local factor = ADS_Utils.calculateQuadraticMultiplier(currentFuelUsageRatio, threshold, false)
+    return math.min(factor * C.HIGH_PRESSURE_FACTOR_MULTIPLIER, C.HIGH_PRESSURE_FACTOR_MULTIPLIER)
+end
+
 function M.updateFuelSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.fuel.name)
@@ -1714,50 +1978,16 @@ function M.updateFuelSystem(self, dt)
         local motorLoad = self:getMotorLoadPercentage()
         fuelLevel = tonumber(fuelState.level or 0) or 0
         currentFuelUsageRatio = tonumber(fuelState.currentUsageRatio or 0) or 0
-
-        if fuelLevel < C.LOW_FUEL_THRESHOLD then
-            lowFuelStarvationFactor = ADS_Utils.calculateQuadraticMultiplier(fuelLevel, C.LOW_FUEL_THRESHOLD, true)
-            local motorLoadInf = 1 + ADS_Utils.calculateQuadraticMultiplier(motorLoad, 0.70, false)
-            lowFuelStarvationFactor = lowFuelStarvationFactor * motorLoadInf * C.LOW_FUEL_FACTOR_MULTIPLIER
-            wearRate = wearRate + lowFuelStarvationFactor
-        end
-
         fuelTemperature = tonumber(fuelState.temperature or 0) or 0
-        if fuelTemperature < C.COLD_FUEL_THRESHOLD and motorLoad > 0.5 then
-            coldFuelFactor = ADS_Utils.calculateQuadraticMultiplier(fuelTemperature, C.COLD_FUEL_THRESHOLD, true)
-            local motorLoadInf = ADS_Utils.calculateQuadraticMultiplier(motorLoad, 0.50, false)
-            coldFuelFactor = coldFuelFactor * motorLoadInf * C.COLD_FUEL_FACTOR_MULTIPLIER
-            coldFuelFactor = math.min(coldFuelFactor, C.COLD_FUEL_FACTOR_MULTIPLIER or coldFuelFactor)
-            wearRate = wearRate + coldFuelFactor
-        end
-
-        local idleTimer = math.max(tonumber(fuelState.idleTimer) or 0, 0)
-        if idleTimer >= C.IDLE_DEPOSIT_FACTOR_TIMER_THRESHOLD then
-            idleDepositFactor = ADS_Utils.calculateQuadraticMultiplier(
-                idleTimer,
-                C.IDLE_DEPOSIT_FACTOR_TIMER_THRESHOLD,
-                false,
-                C.IDLE_DEPOSIT_FACTOR_MAX_TIMER
-            )
-            idleDepositFactor = idleDepositFactor * C.IDLE_DEPOSIT_FACTOR_MULTIPLIER
-            wearRate = wearRate + idleDepositFactor
-        end
-
-        local highPressureThreshold = tonumber(C.HIGH_PRESSURE_FACTOR_THRESHOLD) or 0.8
-        if currentFuelUsageRatio > highPressureThreshold then
-            highPressureFactor = ADS_Utils.calculateQuadraticMultiplier(currentFuelUsageRatio, highPressureThreshold, false)
-            highPressureFactor = math.min(highPressureFactor * C.HIGH_PRESSURE_FACTOR_MULTIPLIER, C.HIGH_PRESSURE_FACTOR_MULTIPLIER)
-            wearRate = wearRate + highPressureFactor
-        end
-
+        lowFuelStarvationFactor = calculateLowFuelStarvationFactor(fuelLevel, motorLoad, C)
+        coldFuelFactor = calculateColdFuelFactor(fuelTemperature, motorLoad, C)
+        idleDepositFactor = calculateIdleDepositFactor(fuelState, C)
+        highPressureFactor = calculateHighPressureFactor(currentFuelUsageRatio, C)
+        wearRate = wearRate + lowFuelStarvationFactor + coldFuelFactor + idleDepositFactor + highPressureFactor
         expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
         wearRate = wearRate + expiredServiceFactor
     else
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
@@ -1776,6 +2006,33 @@ end
 -- ==========================================================
 --                        WORK PROCESS WEAR
 -- ==========================================================
+
+local function applyWorkProcessIdlingWearRate(isTurnedOn, wearRate, C)
+    if not isTurnedOn then
+        return wearRate * C.WORKPROCESSS_IDLING_MULTIPLIER
+    end
+
+    return wearRate
+end
+
+local function calculateWetCropFactor(isTurnedOn, isWetWeather, isHarvestingInProcess, C)
+    if isTurnedOn and isWetWeather and isHarvestingInProcess then
+        return C.WET_CROP_FACTOR_MULTIPLIER
+    end
+
+    return 0
+end
+
+local function calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)
+    if not isTurnedOn or not spec.isVehicleNeedLubricate then
+        return 0
+    end
+
+    local lubricationLevel = math.clamp(tonumber(spec.lubricationLevel) or 1.0, 0.0, 1.0)
+    local factor = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, 1.0, true, 0.0)
+
+    return factor * (C.LUBRICATION_FACTOR_MULTIPLIER or 0)
+end
 
 function M.updateWorkProcessSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
@@ -1799,30 +2056,13 @@ function M.updateWorkProcessSystem(self, dt)
     local isHarvestingInProcess = spec.isHarvesting == true
 
     if isMotorStarted and not spec.isElectricVehicle then
-        if not isTurnedOn then
-            wearRate = wearRate * C.WORKPROCESSS_IDLING_MULTIPLIER
-        end
-
-        if isTurnedOn and isWetWeather and isHarvestingInProcess then
-            wetCropFactor = C.WET_CROP_FACTOR_MULTIPLIER
-            wearRate = wearRate + wetCropFactor
-        end
-
-        if isTurnedOn and spec.isVehicleNeedLubricate then
-            local lubricationLevel = math.clamp(tonumber(spec.lubricationLevel) or 1.0, 0.0, 1.0)
-            lubricationFactor = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, 1.0, true, 0.0)
-            lubricationFactor = lubricationFactor * (C.LUBRICATION_FACTOR_MULTIPLIER or 0)
-            wearRate = wearRate + lubricationFactor
-        end
-
+        wearRate = applyWorkProcessIdlingWearRate(isTurnedOn, wearRate, C)
+        wetCropFactor = calculateWetCropFactor(isTurnedOn, isWetWeather, isHarvestingInProcess, C)
+        lubricationFactor = calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)
         expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-        wearRate = wearRate + expiredServiceFactor
+        wearRate = wearRate + wetCropFactor + lubricationFactor + expiredServiceFactor
     else
-        if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
-        else
-            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-        end
+        wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {

@@ -39,8 +39,8 @@ function ADS_SettingsSyncEvent.new()
     self.mobileWorkshopRestrictionsEnabled = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED
     self.openHour                  = ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR
     self.closeHour                 = ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR
-    self.engineMaxHeat             = ADS_Config.THERMAL.ENGINE_MAX_HEAT
-    self.transMaxHeat              = ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT
+    self.engineMaxHeat             = ADS_Config.THERMAL.ENGINE.MAX_HEAT
+    self.transMaxHeat              = ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT
     self.temperatureChangeSpeed    = ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED
     self.maxDirtInfluence          = ADS_Config.THERMAL.MAX_DIRT_INFLUENCE
     self.warmingBoostPower         = ADS_Config.THERMAL.WARMING_BOOST_POWER
@@ -167,8 +167,8 @@ local function applyConfig(event)
     ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = event.mobileWorkshopRestrictionsEnabled
     ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR                           = event.openHour
     ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR                          = event.closeHour
-    ADS_Config.THERMAL.ENGINE_MAX_HEAT                      = event.engineMaxHeat
-    ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT                       = event.transMaxHeat
+    ADS_Config.THERMAL.ENGINE.MAX_HEAT                      = event.engineMaxHeat
+    ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT            = event.transMaxHeat
     ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED             = math.clamp(event.temperatureChangeSpeed, 0.5, 2.0)
     ADS_Config.THERMAL.MAX_DIRT_INFLUENCE                   = event.maxDirtInfluence
     ADS_Config.THERMAL.WARMING_BOOST_POWER                  = event.warmingBoostPower

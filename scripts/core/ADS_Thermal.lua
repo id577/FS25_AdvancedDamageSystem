@@ -48,23 +48,23 @@ local function hasCVTTransmission(vehicle)
 end
 
 local function getTransmissionHeatRange(vehicle)
-    local C = ADS_Config.THERMAL
+    local C = ADS_Config.THERMAL.TRANSMISSION
     local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
     local transmissionType = AdvancedDamageSystem.getTransmissionType ~= nil
         and AdvancedDamageSystem.getTransmissionType(vehicle)
         or transmissionTypes.UNKNOWN
 
     if transmissionType == transmissionTypes.VARIABLE or transmissionType == transmissionTypes.CVT then
-        return C.TRANS_CVT_MIN_HEAT, C.TRANS_CVT_MAX_HEAT, transmissionType
+        return C.CVT_MIN_HEAT, C.CVT_MAX_HEAT, transmissionType
     end
 
     if transmissionType == transmissionTypes.POWERSHIFT
         or transmissionType == transmissionTypes.MANUAL_POWERSHIFT
         or transmissionType == transmissionTypes.AUTOMATIC then
-        return C.TRANS_PS_MIN_HEAT, C.TRANS_PS_MAX_HEAT, transmissionType
+        return C.POWERSHIFT_MIN_HEAT, C.POWERSHIFT_MAX_HEAT, transmissionType
     end
 
-    return C.TRANS_MANUAL_MIN_HEAT, C.TRANS_MANUAL_MAX_HEAT, transmissionType
+    return C.MANUAL_MIN_HEAT, C.MANUAL_MAX_HEAT, transmissionType
 end
 
 local function hasCVTAddon(vehicle)
@@ -113,6 +113,13 @@ end
 local function createTransmissionDebugData()
     return {
         totalHeat = 0,
+        transmissionHeat = 0,
+        hydraulicHeat = 0,
+        hydraulicSteeringHeat = 0,
+        hydraulicHoldHeat = 0,
+        hydraulicMovementHeat = 0,
+        hydraulicHoldMassRatio = 0,
+        hydraulicMovementMassRatio = 0,
         totalCooling = 0,
         radiatorCooling = 0,
         speedCooling = 0,
@@ -474,23 +481,35 @@ end
 -- ==========================================================
 
 local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
-    local C = ADS_Config.THERMAL
+    local thermalConfig = ADS_Config.THERMAL
+    local C = thermalConfig.ENGINE
     if isMotorStarted == false then
         return 0, 0, 0
     end
 
-    local engineMaxHeat = C.ENGINE_MAX_HEAT + sanitizeNumber(spec.extraEngineHeat, 0, -C.ENGINE_MAX_HEAT, 1000)
+    local engineMaxHeat = C.MAX_HEAT + sanitizeNumber(spec.extraEngineHeat, 0, -C.MAX_HEAT, 1000)
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160)
-    local warmBoost = rawEngineTemperature < ADS_Config.WEAR.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
+    local warmBoost = rawEngineTemperature < C.WARMING_BOOST_THRESHOLD
+        and thermalConfig.WARMING_BOOST_POWER
+        or 1.0
 
-    local heat = (C.ENGINE_MIN_HEAT + math.clamp(motorLoad, 0.1, 1.0) * (engineMaxHeat - C.ENGINE_MIN_HEAT)) * warmBoost
+    local heat = (C.MIN_HEAT
+        + math.clamp(motorLoad, C.LOAD_FACTOR_MIN, C.LOAD_FACTOR_MAX) * (engineMaxHeat - C.MIN_HEAT))
+        * warmBoost
     local lubricationHeatFactor = 0
     local lubricationExtraHeat = 0
     local engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, 1.0, 0.0, 1.0)
 
-    if engineLubricationLevel < C.ENGINE_BAD_LUBRICATION_THRESHOLD then
-        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(engineLubricationLevel, C.ENGINE_BAD_LUBRICATION_THRESHOLD, true)
-        lubricationExtraHeat = heat * math.clamp(motorLoad, 0.0, 1.0) * lubricationHeatFactor * C.ENGINE_BAD_LUBRICATION_EXTRA_HEAT
+    if engineLubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
+        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
+            engineLubricationLevel,
+            C.BAD_LUBRICATION_THRESHOLD,
+            true
+        )
+        lubricationExtraHeat = heat
+            * math.clamp(motorLoad, 0.0, C.LOAD_FACTOR_MAX)
+            * lubricationHeatFactor
+            * C.BAD_LUBRICATION_EXTRA_HEAT
         heat = heat + lubricationExtraHeat
     end
 
@@ -498,15 +517,16 @@ local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
 end
 
 local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
-    local C = ADS_Config.THERMAL
+    local thermalConfig = ADS_Config.THERMAL
+    local C = thermalConfig.ENGINE
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)
     local deltaTemp = math.max(0, rawEngineTemperature - eviromentTemp)
-    local convectionCooling = C.CONVECTION_FACTOR * (deltaTemp ^ C.DELTATEMP_FACTOR_DEGREE)
+    local convectionCooling = thermalConfig.CONVECTION_FACTOR * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
     local speedCooling = getSpeedCooling(vehicle)
 
     if isMotorStarted == false then
         if (spec.engineTemperature or -99) < C.PID_TARGET_TEMP then
-            return convectionCooling / C.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
+            return convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
         else
             return convectionCooling, 0, convectionCooling, speedCooling
         end
@@ -524,13 +544,17 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
 
     local radiatorHealth = sanitizeNumber(spec.radiatorHealth, 1.0, 0, 1)
     local thermostatState = sanitizeNumber(spec.thermostatState, 0, 0, 1)
-    local dirtRadiatorMaxCooling = (C.ENGINE_RADIATOR_MAX_COOLING * radiatorHealth) * (1 - C.MAX_DIRT_INFLUENCE * (dirt ^ 3)) * brokenFanModifier
-    local radiatorCooling = math.max(dirtRadiatorMaxCooling * thermostatState, C.ENGINE_RADIATOR_MIN_COOLING) * (deltaTemp ^ C.DELTATEMP_FACTOR_DEGREE)
+    local dirtRadiatorMaxCooling = (C.RADIATOR_MAX_COOLING * radiatorHealth)
+        * (1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3))
+        * brokenFanModifier
+    local radiatorCooling = math.max(dirtRadiatorMaxCooling * thermostatState, C.RADIATOR_MIN_COOLING)
+        * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
     return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
 end
 
 function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
-    local C = ADS_Config.THERMAL
+    local thermalConfig = ADS_Config.THERMAL
+    local C = thermalConfig.ENGINE
     local heat, cooling = 0, 0
     local radiatorCooling, convectionCooling = 0, 0
     local speedCooling = 0
@@ -540,13 +564,18 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
     cooling, radiatorCooling, convectionCooling, speedCooling = getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
-    spec.rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature + (heat - cooling) * (safeDt / 1000) * C.TEMPERATURE_CHANGE_SPEED, eviromentTemp, -80, 160)
+    spec.rawEngineTemperature = sanitizeNumber(
+        spec.rawEngineTemperature + (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED,
+        eviromentTemp,
+        -80,
+        160
+    )
     spec.rawEngineTemperature = math.max(spec.rawEngineTemperature, eviromentTemp)
 
     local dbg = spec.debugData.engineTemp
 
     local rawEngineTemp = sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, eviromentTemp, -80, 160)
-    if isMotorStarted and rawEngineTemp > C.ENGINE_THERMOSTAT_MIN_TEMP then
+    if isMotorStarted and rawEngineTemp > C.THERMOSTAT_MIN_TEMP then
         spec.thermostatState = M.getNewTermostatState(dt, rawEngineTemp, C.PID_TARGET_TEMP, spec.engTermPID, spec.thermostatHealth, spec.year, spec.thermostatStuckedPosition, dbg)
     else
         spec.thermostatState = 0.0
@@ -574,16 +603,17 @@ end
 -- ==========================================================
 
 local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
-    local C = ADS_Config.THERMAL
+    local thermalConfig = ADS_Config.THERMAL
+    local C = thermalConfig.TRANSMISSION
     local motor = vehicle:getMotor()
     local minHeat, maxHeat = getTransmissionHeatRange(vehicle)
 
     local externalTorque = sanitizeNumber(motor.motorExternalTorque, 0, -1000000, 1000000)
     local peakMotorTorque = sanitizeNumber(motor.peakMotorTorque, 1, 0.001, 1000000)
-    local loadFactor = math.clamp(motorLoad - externalTorque / peakMotorTorque, minHeat, 1.1)
-    local slipFactor = 1.0
-    local wheelSlipFactor = 1.0
-    local accFactor = 1.0
+    local loadFactor = math.clamp(motorLoad - externalTorque / peakMotorTorque, minHeat, C.LOAD_FACTOR_MAX)
+    local slipFactor = C.SLIP_FACTOR
+    local wheelSlipFactor = C.WHEEL_SLIP_FACTOR
+    local accFactor = C.ACCELERATION_FACTOR
     local cvtSlipActive = false
     local cvtSlipLocked = false
 
@@ -597,7 +627,13 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     if accelerationAxis > 0 or cruiseControlAxis > 0 then
         local rotAcceleration = sanitizeNumber(motor.motorRotAccelerationSmoothed, 0, -1000000, 1000000)
         local rotAccelerationLimit = sanitizeNumber(motor.motorRotationAccelerationLimit, 1, 0.001, 1000000)
-        accFactor = math.clamp(5 * motorRpm * math.clamp(rotAcceleration / rotAccelerationLimit, 0.0, 1.0), 1.0, 2.0)
+        accFactor = math.clamp(
+            C.ACCELERATION_HEAT_MULTIPLIER
+                * motorRpm
+                * math.clamp(rotAcceleration / rotAccelerationLimit, 0.0, 1.0),
+            C.ACCELERATION_FACTOR,
+            C.ACCELERATION_FACTOR_MAX
+        )
     end
 
     if isCVT and spec.activeEffects.CVT_SLIP_EFFECT ~= nil and spec.activeEffects.CVT_SLIP_EFFECT.value > 0 then
@@ -607,50 +643,118 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         local minGearRatio, maxGearRatio = motor:getMinMaxGearRatio()
         minGearRatio = sanitizeNumber(minGearRatio, 1, 0.001, 1000000)
         local gearRatio = sanitizeNumber(motor.gearRatio, minGearRatio, 0.01, 1000000)
-        local isSliping = (1 - minGearRatio / gearRatio <= 0.02) and curSpeed < 0.8
+        local isSliping = (1 - minGearRatio / gearRatio <= C.CVT_SLIP_LOCK_RATIO_THRESHOLD)
+            and curSpeed < C.CVT_SLIP_MAX_SPEED_RATIO
         if isSliping then
             cvtSlipLocked = true
-            slipFactor = slipFactor * 2.0
+            slipFactor = slipFactor * C.CVT_SLIP_FACTOR
         end
     end
 
-    if spec.wheelSlipIntensity ~= nil and spec.wheelSlipIntensity > 0.05 then
+    if spec.wheelSlipIntensity ~= nil and spec.wheelSlipIntensity > C.WHEEL_SLIP_THRESHOLD then
         local wheelSlipIntensity = sanitizeNumber(spec.wheelSlipIntensity, 0, 0, 10)
         local avgTireGroundFrictionCoeff = sanitizeNumber(spec.avgTireGroundFrictionCoeff, 0, 0, 10)
-        wheelSlipFactor = math.min(wheelSlipFactor + (wheelSlipIntensity / 2) * (avgTireGroundFrictionCoeff ^ 2), 1.4)
+        wheelSlipFactor = math.min(
+            wheelSlipFactor
+                + (wheelSlipIntensity / C.WHEEL_SLIP_INTENSITY_DIVISOR)
+                * (avgTireGroundFrictionCoeff ^ 2),
+            C.WHEEL_SLIP_FACTOR_MAX
+        )
     end
 
     maxHeat = maxHeat + sanitizeNumber(spec.extraTransmissionHeat, 0, -maxHeat, 1000)
     local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180)
-    local warmBoost = rawTransmissionTemperature < ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
+    local warmBoost = rawTransmissionTemperature < C.WARMING_BOOST_THRESHOLD
+        and thermalConfig.WARMING_BOOST_POWER
+        or 1.0
     local heat = minHeat + (maxHeat - minHeat) * loadFactor * slipFactor * accFactor * wheelSlipFactor * warmBoost
 
     return heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked
 end
 
+local function getHydraulicHeat(vehicle, spec, isMotorStarted)
+    local C = ADS_Config.THERMAL.HYDRAULIC
+    local steeringHeat = 0
+    local holdHeat = 0
+    local movementHeat = 0
+    local holdMassRatio = 0
+    local movementMassRatio = 0
+
+    local hydraulicSystem = spec.systems ~= nil and spec.systems.hydraulics or nil
+    if not isMotorStarted or hydraulicSystem == nil or hydraulicSystem.enabled == false then
+        return 0, steeringHeat, holdHeat, movementHeat, holdMassRatio, movementMassRatio
+    end
+
+    local steerState = spec.chassisSteerState or {}
+    if steerState.isMoving == true then
+        steeringHeat = C.STEERING_HEAT
+    end
+
+    local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
+    local wearConfig = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA
+    local heavyMassRatioThreshold = sanitizeNumber(wearConfig.HEAVY_LIFT_FACTOR_THRESHOLD, 0.6, 0, 1000)
+    local fullEffectMassRatio = math.max(
+        sanitizeNumber(C.HEAVY_MASS_RATIO_FULL_EFFECT, 1.0, 0, 1000),
+        heavyMassRatioThreshold + 0.001
+    )
+
+    local function getMassScaledHeat(massRatio, minHeat, maxHeat)
+        local massFactor = ADS_Utils.calculateQuadraticMultiplier(
+            massRatio,
+            heavyMassRatioThreshold,
+            false,
+            fullEffectMassRatio
+        )
+        return minHeat + (maxHeat - minHeat) * math.clamp(massFactor, 0, 1)
+    end
+
+    if spec.isImplementOperating == true then
+        movementMassRatio = vehicleMass > 0
+            and math.max(sanitizeNumber(spec.operatingMass, 0, 0) / vehicleMass, 0)
+            or 0
+        movementHeat = getMassScaledHeat(movementMassRatio, C.MOVEMENT_HEAT_MIN, C.MOVEMENT_HEAT_MAX)
+    elseif spec.isImplementLifted == true then
+        holdMassRatio = vehicleMass > 0
+            and math.max(sanitizeNumber(spec.liftedMass, 0, 0) / vehicleMass, 0)
+            or 0
+        holdHeat = getMassScaledHeat(holdMassRatio, C.HOLD_HEAT_MIN, C.HOLD_HEAT_MAX)
+    end
+
+    return steeringHeat + holdHeat + movementHeat,
+        steeringHeat,
+        holdHeat,
+        movementHeat,
+        holdMassRatio,
+        movementMassRatio
+end
+
 local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
-    local C = ADS_Config.THERMAL
+    local thermalConfig = ADS_Config.THERMAL
+    local C = thermalConfig.TRANSMISSION
     local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, eviromentTemp, -80, 180)
     local deltaTemp = math.max(0, rawTransmissionTemperature - eviromentTemp)
-    local convectionCooling = C.CONVECTION_FACTOR * (deltaTemp ^ C.DELTATEMP_FACTOR_DEGREE)
+    local convectionCooling = thermalConfig.CONVECTION_FACTOR * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
     local speedCooling = getSpeedCooling(vehicle)
 
     if isMotorStarted == false then
-        return convectionCooling / C.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
+        return convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
     end
 
     local oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, 0, 0, 1)
-    local minimumCoolerFlow = sanitizeNumber(C.TRANS_OIL_COOLER_MIN_FLOW, 0, 0, 1)
+    local minimumCoolerFlow = sanitizeNumber(C.OIL_COOLER_MIN_FLOW, 0, 0, 1)
     local effectiveCoolerFlow = minimumCoolerFlow + (1 - minimumCoolerFlow) * oilCoolerFlow
-    local dirtRadiatorMaxCooling = C.TRANS_RADIATOR_MAX_COOLING * (1 - C.MAX_DIRT_INFLUENCE * (dirt ^ 3))
-    local radiatorCooling = dirtRadiatorMaxCooling * effectiveCoolerFlow * (deltaTemp ^ C.DELTATEMP_FACTOR_DEGREE)
+    local dirtRadiatorMaxCooling = C.RADIATOR_MAX_COOLING
+        * (1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3))
+    local radiatorCooling = dirtRadiatorMaxCooling
+        * effectiveCoolerFlow
+        * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
     return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
 end
 
 function M.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, debugData)
-    local C = ADS_Config.THERMAL
-    local openTemp = sanitizeNumber(C.TRANS_OIL_COOLER_OPEN_TEMP, 65, -80, 180)
-    local fullOpenTemp = math.max(sanitizeNumber(C.TRANS_OIL_COOLER_FULL_OPEN_TEMP, 80, -80, 180), openTemp + 0.001)
+    local C = ADS_Config.THERMAL.TRANSMISSION
+    local openTemp = sanitizeNumber(C.OIL_COOLER_OPEN_TEMP, 65, -80, 180)
+    local fullOpenTemp = math.max(sanitizeNumber(C.OIL_COOLER_FULL_OPEN_TEMP, 80, -80, 180), openTemp + 0.001)
     local dtSeconds = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0)
     local desiredFlow = math.clamp((sanitizeNumber(currentTemp, openTemp, -80, 180) - openTemp) / (fullOpenTemp - openTemp), 0, 1)
     local flow = sanitizeNumber(currentFlow, 0, 0, 1)
@@ -659,10 +763,10 @@ function M.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, de
     if stuckedPosition ~= nil then
         flow = sanitizeNumber(stuckedPosition, 0, 0, 1)
     elseif desiredFlow > flow then
-        flowRate = math.max(sanitizeNumber(C.TRANS_OIL_COOLER_OPEN_SPEED, 0, 0), 0)
+        flowRate = math.max(sanitizeNumber(C.OIL_COOLER_OPEN_SPEED, 0, 0), 0)
         flow = math.min(flow + flowRate * dtSeconds, desiredFlow)
     elseif desiredFlow < flow then
-        flowRate = math.max(sanitizeNumber(C.TRANS_OIL_COOLER_CLOSE_SPEED, 0, 0), 0)
+        flowRate = math.max(sanitizeNumber(C.OIL_COOLER_CLOSE_SPEED, 0, 0), 0)
         flow = math.max(flow - flowRate * dtSeconds, desiredFlow)
     end
 
@@ -676,24 +780,42 @@ function M.getNewOilCoolerFlow(dt, currentTemp, currentFlow, stuckedPosition, de
 end
 
 function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, isCVT)
-    local C = ADS_Config.THERMAL
-    local heat, cooling = 0, 0
+    local thermalConfig = ADS_Config.THERMAL
+    local transmissionHeat, hydraulicHeat, heat, cooling = 0, 0, 0, 0
     local radiatorCooling, convectionCooling = 0, 0
     local speedCooling = 0
     local loadFactor = 0
-    local slipFactor = 1.0
-    local wheelSlipFactor = 1.0
-    local accFactor = 1.0
+    local transmissionConfig = thermalConfig.TRANSMISSION
+    local slipFactor = transmissionConfig.SLIP_FACTOR
+    local wheelSlipFactor = transmissionConfig.WHEEL_SLIP_FACTOR
+    local accFactor = transmissionConfig.ACCELERATION_FACTOR
     local cvtSlipActive = false
     local cvtSlipLocked = false
+    local hydraulicSteeringHeat = 0
+    local hydraulicHoldHeat = 0
+    local hydraulicMovementHeat = 0
+    local hydraulicHoldMassRatio = 0
+    local hydraulicMovementMassRatio = 0
 
     local dbg = spec.debugData.transmissionTemp
 
-    heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
+    transmissionHeat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
+    hydraulicHeat,
+        hydraulicSteeringHeat,
+        hydraulicHoldHeat,
+        hydraulicMovementHeat,
+        hydraulicHoldMassRatio,
+        hydraulicMovementMassRatio = getHydraulicHeat(vehicle, spec, isMotorStarted)
+    heat = transmissionHeat + hydraulicHeat
     cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
-    spec.rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature + (heat - cooling) * (safeDt / 1000) * C.TEMPERATURE_CHANGE_SPEED, eviromentTemp, -80, 180)
+    spec.rawTransmissionTemperature = sanitizeNumber(
+        spec.rawTransmissionTemperature + (heat - cooling) * (safeDt / 1000) * thermalConfig.TEMPERATURE_CHANGE_SPEED,
+        eviromentTemp,
+        -80,
+        180
+    )
     spec.rawTransmissionTemperature = math.max(spec.rawTransmissionTemperature, eviromentTemp)
 
     local rawTransmissionTemp = sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, eviromentTemp, -80, 180)
@@ -707,6 +829,13 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
 
     if dbg then
         dbg.totalHeat = heat
+        dbg.transmissionHeat = transmissionHeat
+        dbg.hydraulicHeat = hydraulicHeat
+        dbg.hydraulicSteeringHeat = hydraulicSteeringHeat
+        dbg.hydraulicHoldHeat = hydraulicHoldHeat
+        dbg.hydraulicMovementHeat = hydraulicMovementHeat
+        dbg.hydraulicHoldMassRatio = hydraulicHoldMassRatio
+        dbg.hydraulicMovementMassRatio = hydraulicMovementMassRatio
         dbg.totalCooling = cooling
         dbg.radiatorCooling = radiatorCooling
         dbg.speedCooling = speedCooling
@@ -735,7 +864,7 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
         return sanitizeNumber(stuckedPosition, 0, 0, 1)
     end
 
-    local C = ADS_Config.THERMAL
+    local C = ADS_Config.THERMAL.ENGINE
     local dtSeconds = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0.001)
     currentTemp = sanitizeNumber(currentTemp, targetTemp or 80, -80, 180)
     targetTemp = sanitizeNumber(targetTemp, 80, -80, 180)
@@ -788,7 +917,9 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
     targetPos = math.clamp(targetPos, 0.0, maxOpening)
 
     local baseSpeed = isMechanical and C.MECHANIC_THERMOSTAT_MIN_WAX_SPEED or C.ELECTRONIC_THERMOSTAT_MIN_WAX_SPEED
-    local yearFactor = isMechanical and (year - 1950) * 0.0005 or (year - 2000) * 0.0016
+    local yearFactor = isMechanical
+        and (year - C.MECHANIC_THERMOSTAT_MIN_YEAR) * 0.0005
+        or (year - C.THERMOSTAT_TYPE_YEAR_DIVIDER) * 0.0016
 
     local waxSpeed = math.clamp(baseSpeed + yearFactor, C.MECHANIC_THERMOSTAT_MIN_WAX_SPEED, C.ELECTRONIC_THERMOSTAT_MAX_WAX_SPEED)
     waxSpeed = waxSpeed * math.max(0.2, thermostatHealth)
@@ -804,8 +935,16 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
     local newPos = math.clamp(currentMechPos + delta, 0.0, maxOpening)
     pidData.mechPos = newPos
 
-    local baseStiction = isMechanical and (0.1 - (year - 1950) * 0.0016) or (0.05 - (year - 2000) * 0.0016)
-    local stiction = math.clamp(baseStiction, 0.01, 0.1)
+    local baseStiction = isMechanical
+        and (C.MECHANIC_THERMOSTAT_MAX_STICTION
+            - (year - C.MECHANIC_THERMOSTAT_MIN_YEAR) * 0.0016)
+        or (C.ELECTRONIC_THERMOSTAT_MAX_STICTION
+            - (year - C.THERMOSTAT_TYPE_YEAR_DIVIDER) * 0.0016)
+    local stiction = math.clamp(
+        baseStiction,
+        C.ELECTRONIC_THERMOSTAT_MIN_STICTION,
+        C.MECHANIC_THERMOSTAT_MAX_STICTION
+    )
 
     stiction = stiction * (2 - math.max(0.5, thermostatHealth))
 

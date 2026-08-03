@@ -68,8 +68,8 @@ local function buildPendingConfigFromAdsConfig()
         openHour = ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR,
         closeHour = ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR,
 
-        engineMaxHeat = ADS_Config.THERMAL.ENGINE_MAX_HEAT,
-        transMaxHeat = ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT,
+        engineMaxHeat = ADS_Config.THERMAL.ENGINE.MAX_HEAT,
+        transMaxHeat = ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT,
         temperatureChangeSpeed = ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED,
         maxDirtInfluence = ADS_Config.THERMAL.MAX_DIRT_INFLUENCE,
         warmingBoostPower = ADS_Config.THERMAL.WARMING_BOOST_POWER,
@@ -366,8 +366,8 @@ function M.commitPendingConfig(current, pending)
     ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR = pending.openHour
     ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR = pending.closeHour
 
-    ADS_Config.THERMAL.ENGINE_MAX_HEAT = pending.engineMaxHeat
-    ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT = pending.transMaxHeat
+    ADS_Config.THERMAL.ENGINE.MAX_HEAT = pending.engineMaxHeat
+    ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT = pending.transMaxHeat
     ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED = pending.temperatureChangeSpeed
     ADS_Config.THERMAL.MAX_DIRT_INFLUENCE = pending.maxDirtInfluence
     ADS_Config.THERMAL.WARMING_BOOST_POWER = pending.warmingBoostPower

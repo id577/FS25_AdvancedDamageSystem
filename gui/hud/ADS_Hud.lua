@@ -1748,13 +1748,15 @@ function ADS_Hud:drawActiveVehicleHUD()
     local transmissionTempLines = {}
     if showTransmissionSection then
         addLine(transmissionTempLines, string.format(
-            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f(l/s/a/ws: %.2f/%.2f/%.2f/%.2f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt slip: a/l=%d/%d eh=%.3f",
+            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f (tr/hyd: %.3f/%.3f; l/s/a/ws: %.2f/%.2f/%.2f/%.2f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt slip: a/l=%d/%d eh=%.3f",
             spec.transmissionTemperature,
             spec.rawTransmissionTemperature or spec.transmissionTemperature,
             spec.oilCoolerFlow,
             spec.debugData.transmissionTemp.oilCoolerDesiredFlow or 0,
             spec.debugData.transmissionTemp.oilCoolerFlowRate or 0,
             spec.debugData.transmissionTemp.totalHeat or 0,
+            spec.debugData.transmissionTemp.transmissionHeat or 0,
+            spec.debugData.transmissionTemp.hydraulicHeat or 0,
             spec.debugData.transmissionTemp.loadFactor or 0,
             spec.debugData.transmissionTemp.slipFactor or 0,
             spec.debugData.transmissionTemp.accFactor or 0,
@@ -1767,6 +1769,14 @@ function ADS_Hud:drawActiveVehicleHUD()
             spec.debugData.transmissionTemp.cvtSlipLocked or 0,
             spec.debugData.transmissionTemp.extraTransmissionHeat or 0
         ), getTempColor(spec.transmissionTemperature), 0.95)
+        addLine(transmissionTempLines, string.format(
+            "Hyd heat: steer/hold/move: %.3f/%.3f/%.3f | mass hold/move: %.3f/%.3f",
+            spec.debugData.transmissionTemp.hydraulicSteeringHeat or 0,
+            spec.debugData.transmissionTemp.hydraulicHoldHeat or 0,
+            spec.debugData.transmissionTemp.hydraulicMovementHeat or 0,
+            spec.debugData.transmissionTemp.hydraulicHoldMassRatio or 0,
+            spec.debugData.transmissionTemp.hydraulicMovementMassRatio or 0
+        ), {0.75, 0.90, 1.0, 1}, 0.90)
     end
 
     local availableTorque = motor:getMotorAvailableTorque() or 0

@@ -550,52 +550,82 @@ ADS_Config = {
 
         TAU = 5000,
 
-        ENGINE_MAX_HEAT = 1.05,
-        ENGINE_MIN_HEAT = 0.4,
-        ENGINE_BAD_LUBRICATION_THRESHOLD = 0.75,
-        ENGINE_BAD_LUBRICATION_EXTRA_HEAT = 0.35,
-        ENGINE_THERMOSTAT_MIN_TEMP = 80,
-        ENGINE_RADIATOR_MIN_COOLING = 0.0005,
-        ENGINE_RADIATOR_MAX_COOLING = 0.005,
-
-        TRANS_CVT_MAX_HEAT = 1.05,
-        TRANS_CVT_MIN_HEAT = 0.20,
-        TRANS_MANUAL_MAX_HEAT = 0.75,
-        TRANS_MANUAL_MIN_HEAT = 0.05,
-        TRANS_PS_MAX_HEAT = 0.85,
-        TRANS_PS_MIN_HEAT = 0.10,
-        TRANS_RADIATOR_MAX_COOLING = 0.005,
-        TRANS_OIL_COOLER_OPEN_TEMP = 65,
-        TRANS_OIL_COOLER_FULL_OPEN_TEMP = 80,
-        TRANS_OIL_COOLER_MIN_FLOW = 0.08,
-        TRANS_OIL_COOLER_OPEN_SPEED = 0.024,
-        TRANS_OIL_COOLER_CLOSE_SPEED = 0.012,
-
-        PID_TARGET_TEMP = 90,
-        PID_KP_MAX = 0.4,
-        PID_KP_MIN = 0.1,
-        PID_KI = 0.02,
-        PID_KD = 1.8,
-        PID_MAX_INTEGRAL = 200,
-
         COOLING_SLOWDOWN_THRESHOLD = 90,
         COOLING_SLOWDOWN_POWER = 12,
-        WARMING_BOOST_THRESHOLD = 50,
         WARMING_BOOST_POWER = 2.0,
 
-        THERMOSTAT_TYPE_YEAR_DIVIDER = 2000,
-        MECHANIC_THERMOSTAT_MIN_YEAR = 1950,
-        ELECTRONIC_THERMOSTAT_MAX_YEAR = 2025,
+        ENGINE = {
+            MAX_HEAT = 1.05,
+            MIN_HEAT = 0.4,
+            LOAD_FACTOR_MIN = 0.1,
+            LOAD_FACTOR_MAX = 1.0,
+            WARMING_BOOST_THRESHOLD = 50,
+            BAD_LUBRICATION_THRESHOLD = 0.75,
+            BAD_LUBRICATION_EXTRA_HEAT = 0.35,
+            THERMOSTAT_MIN_TEMP = 80,
+            RADIATOR_MIN_COOLING = 0.0005,
+            RADIATOR_MAX_COOLING = 0.005,
 
-        MECHANIC_THERMOSTAT_MIN_WAX_SPEED = 0.025,
-        MECHANIC_THERMOSTAT_MAX_WAX_SPEED = 0.05,
-        MECHANIC_THERMOSTAT_MIN_STICTION = 0.02,
-        MECHANIC_THERMOSTAT_MAX_STICTION = 0.1,
+            PID_TARGET_TEMP = 90,
+            PID_KP_MAX = 0.4,
+            PID_KP_MIN = 0.1,
+            PID_KI = 0.02,
+            PID_KD = 1.8,
+            PID_MAX_INTEGRAL = 200,
 
-        ELECTRONIC_THERMOSTAT_MIN_WAX_SPEED = 0.05,
-        ELECTRONIC_THERMOSTAT_MAX_WAX_SPEED = 0.10,
-        ELECTRONIC_THERMOSTAT_MIN_STICTION = 0.01,
-        ELECTRONIC_THERMOSTAT_MAX_STICTION = 0.05
+            THERMOSTAT_TYPE_YEAR_DIVIDER = 2000,
+            MECHANIC_THERMOSTAT_MIN_YEAR = 1950,
+            ELECTRONIC_THERMOSTAT_MAX_YEAR = 2025,
+
+            MECHANIC_THERMOSTAT_MIN_WAX_SPEED = 0.025,
+            MECHANIC_THERMOSTAT_MAX_WAX_SPEED = 0.05,
+            MECHANIC_THERMOSTAT_MIN_STICTION = 0.02,
+            MECHANIC_THERMOSTAT_MAX_STICTION = 0.1,
+
+            ELECTRONIC_THERMOSTAT_MIN_WAX_SPEED = 0.05,
+            ELECTRONIC_THERMOSTAT_MAX_WAX_SPEED = 0.10,
+            ELECTRONIC_THERMOSTAT_MIN_STICTION = 0.01,
+            ELECTRONIC_THERMOSTAT_MAX_STICTION = 0.05
+        },
+
+        TRANSMISSION = {
+            CVT_MAX_HEAT = 1.05,
+            CVT_MIN_HEAT = 0.20,
+            MANUAL_MAX_HEAT = 0.75,
+            MANUAL_MIN_HEAT = 0.05,
+            POWERSHIFT_MAX_HEAT = 0.85,
+            POWERSHIFT_MIN_HEAT = 0.10,
+
+            LOAD_FACTOR_MAX = 1.1,
+            WARMING_BOOST_THRESHOLD = 45,
+            SLIP_FACTOR = 1.0,
+            WHEEL_SLIP_FACTOR = 1.0,
+            ACCELERATION_FACTOR = 1.0,
+            ACCELERATION_HEAT_MULTIPLIER = 5.0,
+            ACCELERATION_FACTOR_MAX = 2.0,
+            CVT_SLIP_FACTOR = 2.0,
+            CVT_SLIP_LOCK_RATIO_THRESHOLD = 0.02,
+            CVT_SLIP_MAX_SPEED_RATIO = 0.8,
+            WHEEL_SLIP_THRESHOLD = 0.05,
+            WHEEL_SLIP_INTENSITY_DIVISOR = 2.0,
+            WHEEL_SLIP_FACTOR_MAX = 1.4,
+
+            RADIATOR_MAX_COOLING = 0.005,
+            OIL_COOLER_OPEN_TEMP = 65,
+            OIL_COOLER_FULL_OPEN_TEMP = 80,
+            OIL_COOLER_MIN_FLOW = 0.08,
+            OIL_COOLER_OPEN_SPEED = 0.024,
+            OIL_COOLER_CLOSE_SPEED = 0.012
+        },
+
+        HYDRAULIC = {
+            STEERING_HEAT = 0.10,
+            HOLD_HEAT_MIN = 0.05,
+            HOLD_HEAT_MAX = 0.25,
+            MOVEMENT_HEAT_MIN = 0.50,
+            MOVEMENT_HEAT_MAX = 0.75,
+            HEAVY_MASS_RATIO_FULL_EFFECT = 1.0
+        }
     },
 
 -- ==========================================================
@@ -777,13 +807,13 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
     setXMLFloat(xmlFile, root .. ".OPEN_HOUR",              ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR)
     setXMLFloat(xmlFile, root .. ".CLOSE_HOUR",             ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR)
 
-    setXMLFloat(xmlFile, root .. ".ENGINE_MAX_HEAT",        ADS_Config.THERMAL.ENGINE_MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_CVT_MAX_HEAT",    ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_CVT_MIN_HEAT",    ADS_Config.THERMAL.TRANS_CVT_MIN_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MAX_HEAT", ADS_Config.THERMAL.TRANS_MANUAL_MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MIN_HEAT", ADS_Config.THERMAL.TRANS_MANUAL_MIN_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_PS_MAX_HEAT",     ADS_Config.THERMAL.TRANS_PS_MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_PS_MIN_HEAT",     ADS_Config.THERMAL.TRANS_PS_MIN_HEAT)
+    setXMLFloat(xmlFile, root .. ".ENGINE_MAX_HEAT",        ADS_Config.THERMAL.ENGINE.MAX_HEAT)
+    setXMLFloat(xmlFile, root .. ".TRANS_CVT_MAX_HEAT",    ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT)
+    setXMLFloat(xmlFile, root .. ".TRANS_CVT_MIN_HEAT",    ADS_Config.THERMAL.TRANSMISSION.CVT_MIN_HEAT)
+    setXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MAX_HEAT", ADS_Config.THERMAL.TRANSMISSION.MANUAL_MAX_HEAT)
+    setXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MIN_HEAT", ADS_Config.THERMAL.TRANSMISSION.MANUAL_MIN_HEAT)
+    setXMLFloat(xmlFile, root .. ".TRANS_PS_MAX_HEAT",     ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MAX_HEAT)
+    setXMLFloat(xmlFile, root .. ".TRANS_PS_MIN_HEAT",     ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MIN_HEAT)
     setXMLFloat(xmlFile, root .. ".TEMPERATURE_CHANGE_SPEED", ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED)
     setXMLFloat(xmlFile, root .. ".MAX_DIRT_INFLUENCE",     ADS_Config.THERMAL.MAX_DIRT_INFLUENCE)
     setXMLFloat(xmlFile, root .. ".WARMING_BOOST_POWER",    ADS_Config.THERMAL.WARMING_BOOST_POWER)
@@ -985,27 +1015,27 @@ function ADS_Config.loadFromXMLFile()
     if v ~= nil then ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR = v end
 
     v = getXMLFloat(xmlFile, root .. ".ENGINE_MAX_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.ENGINE_MAX_HEAT = v end
+    if v ~= nil then ADS_Config.THERMAL.ENGINE.MAX_HEAT = v end
 
     v = getXMLFloat(xmlFile, root .. ".TRANS_CVT_MAX_HEAT")
     if v == nil then v = getXMLFloat(xmlFile, root .. ".TRANS_MAX_HEAT") end
-    if v ~= nil then ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT = v end
+    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT = v end
 
     v = getXMLFloat(xmlFile, root .. ".TRANS_CVT_MIN_HEAT")
     if v == nil then v = getXMLFloat(xmlFile, root .. ".TRANS_MIN_HEAT") end
-    if v ~= nil then ADS_Config.THERMAL.TRANS_CVT_MIN_HEAT = v end
+    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.CVT_MIN_HEAT = v end
 
     v = getXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MAX_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANS_MANUAL_MAX_HEAT = v end
+    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.MANUAL_MAX_HEAT = v end
 
     v = getXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MIN_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANS_MANUAL_MIN_HEAT = v end
+    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.MANUAL_MIN_HEAT = v end
 
     v = getXMLFloat(xmlFile, root .. ".TRANS_PS_MAX_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANS_PS_MAX_HEAT = v end
+    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MAX_HEAT = v end
 
     v = getXMLFloat(xmlFile, root .. ".TRANS_PS_MIN_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANS_PS_MIN_HEAT = v end
+    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MIN_HEAT = v end
 
     v = getXMLFloat(xmlFile, root .. ".TEMPERATURE_CHANGE_SPEED")
     if v ~= nil then ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED = math.clamp(v, 0.5, 2.0) end
