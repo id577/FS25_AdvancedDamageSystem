@@ -67,6 +67,23 @@ local function getTransmissionHeatRange(vehicle)
     return C.MANUAL_MIN_HEAT, C.MANUAL_MAX_HEAT, transmissionType
 end
 
+local function getTransmissionBadLubricationExtraHeat(transmissionType)
+    local C = ADS_Config.THERMAL.TRANSMISSION
+    local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
+
+    if transmissionType == transmissionTypes.MANUAL_POWERSHIFT then
+        return C.MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+    elseif transmissionType == transmissionTypes.AUTOMATIC then
+        return C.AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT
+    elseif transmissionType == transmissionTypes.POWERSHIFT then
+        return C.POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+    elseif transmissionType == transmissionTypes.VARIABLE or transmissionType == transmissionTypes.CVT then
+        return C.CVT_BAD_LUBRICATION_EXTRA_HEAT
+    end
+
+    return C.MANUAL_BAD_LUBRICATION_EXTRA_HEAT
+end
+
 local function hasCVTAddon(vehicle)
     local spec_CVTaddon = vehicle.spec_CVTaddon
     local cvtAddonConfig = spec_CVTaddon ~= nil and (tonumber(spec_CVTaddon.CVTconfig) or 0) or 0
@@ -132,6 +149,11 @@ local function createTransmissionDebugData()
         speedLimit = 0,
         cvtSlipActive = 0,
         cvtSlipLocked = 0,
+        transmissionLubricationHeatFactor = 0,
+        transmissionLubricationExtraHeat = 0,
+        transmissionBadLubricationExtraHeat = 0,
+        hydraulicLubricationHeatFactor = 0,
+        hydraulicLubricationExtraHeat = 0,
         extraTransmissionHeat = 0,
         stiction = 0,
         waxSpeed = 0,
@@ -606,7 +628,8 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     local thermalConfig = ADS_Config.THERMAL
     local C = thermalConfig.TRANSMISSION
     local motor = vehicle:getMotor()
-    local minHeat, maxHeat = getTransmissionHeatRange(vehicle)
+    local minHeat, maxHeat, transmissionType = getTransmissionHeatRange(vehicle)
+    local badLubricationExtraHeat = getTransmissionBadLubricationExtraHeat(transmissionType)
 
     local externalTorque = sanitizeNumber(motor.motorExternalTorque, 0, -1000000, 1000000)
     local peakMotorTorque = sanitizeNumber(motor.peakMotorTorque, 1, 0.001, 1000000)
@@ -616,9 +639,20 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     local accFactor = C.ACCELERATION_FACTOR
     local cvtSlipActive = false
     local cvtSlipLocked = false
+    local lubricationHeatFactor = 0
+    local lubricationExtraHeat = 0
 
     if isMotorStarted == false then
-        return 0, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked
+        return 0,
+            loadFactor,
+            slipFactor,
+            wheelSlipFactor,
+            accFactor,
+            cvtSlipActive,
+            cvtSlipLocked,
+            lubricationHeatFactor,
+            lubricationExtraHeat,
+            badLubricationExtraHeat
     end
 
     local accelerationAxis = vehicle.getAccelerationAxis ~= nil and sanitizeNumber(vehicle:getAccelerationAxis(), 0, -1, 1) or 0
@@ -669,7 +703,30 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         or 1.0
     local heat = minHeat + (maxHeat - minHeat) * loadFactor * slipFactor * accFactor * wheelSlipFactor * warmBoost
 
-    return heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked
+    local lubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1.0, 0.0, 1.0)
+    if lubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
+        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
+            lubricationLevel,
+            C.BAD_LUBRICATION_THRESHOLD,
+            true
+        )
+        lubricationExtraHeat = heat
+            * math.clamp(motorLoad, 0.0, 1.0)
+            * lubricationHeatFactor
+            * badLubricationExtraHeat
+        heat = heat + lubricationExtraHeat
+    end
+
+    return heat,
+        loadFactor,
+        slipFactor,
+        wheelSlipFactor,
+        accFactor,
+        cvtSlipActive,
+        cvtSlipLocked,
+        lubricationHeatFactor,
+        lubricationExtraHeat,
+        badLubricationExtraHeat
 end
 
 local function getHydraulicHeat(vehicle, spec, isMotorStarted)
@@ -679,10 +736,19 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
     local movementHeat = 0
     local holdMassRatio = 0
     local movementMassRatio = 0
+    local lubricationHeatFactor = 0
+    local lubricationExtraHeat = 0
 
     local hydraulicSystem = spec.systems ~= nil and spec.systems.hydraulics or nil
     if not isMotorStarted or hydraulicSystem == nil or hydraulicSystem.enabled == false then
-        return 0, steeringHeat, holdHeat, movementHeat, holdMassRatio, movementMassRatio
+        return 0,
+            steeringHeat,
+            holdHeat,
+            movementHeat,
+            holdMassRatio,
+            movementMassRatio,
+            lubricationHeatFactor,
+            lubricationExtraHeat
     end
 
     local steerState = spec.chassisSteerState or {}
@@ -720,12 +786,26 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
         holdHeat = getMassScaledHeat(holdMassRatio, C.HOLD_HEAT_MIN, C.HOLD_HEAT_MAX)
     end
 
-    return steeringHeat + holdHeat + movementHeat,
+    local heat = steeringHeat + holdHeat + movementHeat
+    local lubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1.0, 0.0, 1.0)
+    if heat > 0 and lubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
+        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
+            lubricationLevel,
+            C.BAD_LUBRICATION_THRESHOLD,
+            true
+        )
+        lubricationExtraHeat = heat * lubricationHeatFactor * C.BAD_LUBRICATION_EXTRA_HEAT
+        heat = heat + lubricationExtraHeat
+    end
+
+    return heat,
         steeringHeat,
         holdHeat,
         movementHeat,
         holdMassRatio,
-        movementMassRatio
+        movementMassRatio,
+        lubricationHeatFactor,
+        lubricationExtraHeat
 end
 
 local function getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
@@ -796,16 +876,32 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
     local hydraulicMovementHeat = 0
     local hydraulicHoldMassRatio = 0
     local hydraulicMovementMassRatio = 0
+    local transmissionLubricationHeatFactor = 0
+    local transmissionLubricationExtraHeat = 0
+    local transmissionBadLubricationExtraHeat = 0
+    local hydraulicLubricationHeatFactor = 0
+    local hydraulicLubricationExtraHeat = 0
 
     local dbg = spec.debugData.transmissionTemp
 
-    transmissionHeat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
+    transmissionHeat,
+        loadFactor,
+        slipFactor,
+        wheelSlipFactor,
+        accFactor,
+        cvtSlipActive,
+        cvtSlipLocked,
+        transmissionLubricationHeatFactor,
+        transmissionLubricationExtraHeat,
+        transmissionBadLubricationExtraHeat = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
     hydraulicHeat,
         hydraulicSteeringHeat,
         hydraulicHoldHeat,
         hydraulicMovementHeat,
         hydraulicHoldMassRatio,
-        hydraulicMovementMassRatio = getHydraulicHeat(vehicle, spec, isMotorStarted)
+        hydraulicMovementMassRatio,
+        hydraulicLubricationHeatFactor,
+        hydraulicLubricationExtraHeat = getHydraulicHeat(vehicle, spec, isMotorStarted)
     heat = transmissionHeat + hydraulicHeat
     cooling, radiatorCooling, convectionCooling, speedCooling = getTransmissionCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
@@ -846,6 +942,11 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         dbg.accFactor = accFactor
         dbg.cvtSlipActive = cvtSlipActive and 1 or 0
         dbg.cvtSlipLocked = cvtSlipLocked and 1 or 0
+        dbg.transmissionLubricationHeatFactor = transmissionLubricationHeatFactor
+        dbg.transmissionLubricationExtraHeat = transmissionLubricationExtraHeat
+        dbg.transmissionBadLubricationExtraHeat = transmissionBadLubricationExtraHeat
+        dbg.hydraulicLubricationHeatFactor = hydraulicLubricationHeatFactor
+        dbg.hydraulicLubricationExtraHeat = hydraulicLubricationExtraHeat
         dbg.extraTransmissionHeat = spec.extraTransmissionHeat or 0
         dbg.kp = 0
         dbg.stiction = 0

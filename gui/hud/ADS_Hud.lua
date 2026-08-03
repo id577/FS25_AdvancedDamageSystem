@@ -1489,7 +1489,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         engineDbg.hotMotorFactor or 0
     ) * bcw
     local transmissionMaxFactor = math.max(
-        transmissionDbg.expiredServiceFactor or 0,
+        transmissionDbg.transmissionLubricationFactor or 0,
         transmissionDbg.pullOverloadFactor or 0,
         transmissionDbg.heavyTrailerFactor or 0,
         transmissionDbg.luggingFactor or 0,
@@ -1498,7 +1498,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         transmissionDbg.hotTransFactor or 0
     ) * bcw
     local hydraulicsMaxFactor = math.max(
-        hydraulicsDbg.expiredServiceFactor or 0,
+        hydraulicsDbg.hydraulicLubricationFactor or 0,
         hydraulicsDbg.heavyLiftFactor or 0,
         hydraulicsDbg.operatingFactor or 0,
         hydraulicsDbg.vibFactor or 0,
@@ -1611,7 +1611,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     })
 
     local transmissionLines = buildSystemLines("transmission", transmissionDbg, transmissionMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = transmissionDbg.expiredServiceFactor or 0 },
+        { shortName = "tlf", statKey = "tlf", value = transmissionDbg.transmissionLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%% c/m: %.3f/%.1f", asPercent(transmissionDbg.transmissionHydraulicLubricationLevel or spec.transmissionHydraulicLubricationLevel or 0), transmissionDbg.lubricationCurveFactor or 0, transmissionDbg.lubricationMultiplier or 0) },
         { shortName = "pof", statKey = "pof", value = transmissionDbg.pullOverloadFactor or 0, extraInfo = string.format("%.1f->%.1f", transmissionDbg.pullOverloadTimer or 0, transmissionDbg.pullOverloadTimerMin or 0) },
         { shortName = "htf", statKey = "htf", value = transmissionDbg.heavyTrailerFactor or 0, extraInfo = string.format("hp/%s: %.1f", transmissionDbg.heavyTrailerMassBasis or "trailer", transmissionDbg.heavyTrailerMassRatio or 0) },
         { shortName = "lf", statKey = "lf", value = transmissionDbg.luggingFactor or 0 },
@@ -1621,7 +1621,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     })
 
     local hydraulicsLines = buildSystemLines("hydraulics", hydraulicsDbg, hydraulicsMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = hydraulicsDbg.expiredServiceFactor or 0 },
+        { shortName = "hylf", statKey = "hylf", value = hydraulicsDbg.hydraulicLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%% c/m: %.3f/%.1f", asPercent(hydraulicsDbg.transmissionHydraulicLubricationLevel or spec.transmissionHydraulicLubricationLevel or 0), hydraulicsDbg.lubricationCurveFactor or 0, hydraulicsDbg.lubricationMultiplier or 0) },
         { shortName = "hlf", statKey = "hlf", value = hydraulicsDbg.heavyLiftFactor or 0, extraInfo = string.format("mr: %.2f", asPercent(hydraulicsDbg.heavyLiftMassRatio or 0)) },
         { shortName = "of", statKey = "of", value = hydraulicsDbg.operatingFactor or 0, extraInfo = string.format("om: %.2f t: %ds", hydraulicsDbg.operatingMassRatio or 0, math.floor(((hydraulicsDbg.operatingTimer or 0) / 1000) + 0.0001)) },
         { shortName = "vf", statKey = "vf", value = hydraulicsDbg.vibFactor or 0, extraInfo = string.format("r/s: %.2f / %.2f", asPercent(hydraulicsDbg.vibRaw or 0), asPercent(hydraulicsDbg.vibSignal or 0)) },
@@ -1693,9 +1693,11 @@ function ADS_Hud:drawActiveVehicleHUD()
     end
 
     local engConsumptablesDbg = (spec.debugData or {}).engConsumptables or {}
+    local transHydConsumptablesDbg = (spec.debugData or {}).transmissionHydraulicConsumptables or {}
     local airIntakeDbg = (spec.debugData or {}).airIntake or {}
     local airFilterDbg = (spec.debugData or {}).airFilter or {}
     local motorOil = spec.motorOil or {}
+    local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
     local serviceActiveRange = math.max(1.0 - (tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5), 0.0001)
     local consumablesProgressPerHour = math.max(tonumber(ADS_Config.WEAR.BASE_SERVICE_WEAR) or 0, 0) / serviceActiveRange
     local function perHourPercent(perIntervalValue)
@@ -1720,6 +1722,20 @@ function ADS_Hud:drawActiveVehicleHUD()
         (tonumber(spec.airFilterClogging) or 0) * 100,
         perHourPercent(airFilterDbg.cloggingToAddPerInterval)
     ), {0.72, 0.95, 0.72, 1}, 0.95)
+
+    local transmissionHydraulicLubLines = {}
+    addLine(transmissionHydraulicLubLines, string.format(
+        "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | ctm: %.1f%% (+%.2f%%/h) | fc: %.1f%% (+%.2f%%/h)",
+        (tonumber(spec.transmissionHydraulicLubricationLevel) or 0) * 100,
+        (tonumber(transmissionHydraulicOil.level) or 0) * 100,
+        perHourPercent(transHydConsumptablesDbg.levelToReducePerInterval),
+        (tonumber(transmissionHydraulicOil.quality) or 0) * 100,
+        perHourPercent(transHydConsumptablesDbg.qualityToReducePerInterval),
+        (tonumber(transmissionHydraulicOil.contamination) or 0) * 100,
+        perHourPercent(transHydConsumptablesDbg.passedByFilterPerInterval),
+        (tonumber(spec.transmissionHydraulicOilFilterClogging) or 0) * 100,
+        perHourPercent(transHydConsumptablesDbg.filterContaminationPerInterval)
+    ), {0.72, 0.90, 1.0, 1}, 0.95)
 
     local engineTempLines = {}
     addLine(engineTempLines, string.format(
@@ -1748,7 +1764,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local transmissionTempLines = {}
     if showTransmissionSection then
         addLine(transmissionTempLines, string.format(
-            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f (tr/hyd: %.3f/%.3f; l/s/a/ws: %.2f/%.2f/%.2f/%.2f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt slip: a/l=%d/%d eh=%.3f",
+            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f (tr/hyd: %.3f/%.3f; l/s/a/ws: %.2f/%.2f/%.2f/%.2f; hyd s/h/m: %.3f/%.3f/%.3f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt slip: a/l=%d/%d eh=%.3f",
             spec.transmissionTemperature,
             spec.rawTransmissionTemperature or spec.transmissionTemperature,
             spec.oilCoolerFlow,
@@ -1761,6 +1777,9 @@ function ADS_Hud:drawActiveVehicleHUD()
             spec.debugData.transmissionTemp.slipFactor or 0,
             spec.debugData.transmissionTemp.accFactor or 0,
             spec.debugData.transmissionTemp.wheelSlipFactor or 0,
+            spec.debugData.transmissionTemp.hydraulicSteeringHeat or 0,
+            spec.debugData.transmissionTemp.hydraulicHoldHeat or 0,
+            spec.debugData.transmissionTemp.hydraulicMovementHeat or 0,
             spec.debugData.transmissionTemp.totalCooling or 0,
             spec.debugData.transmissionTemp.radiatorCooling or 0,
             spec.debugData.transmissionTemp.speedCooling or 0,
@@ -1770,12 +1789,15 @@ function ADS_Hud:drawActiveVehicleHUD()
             spec.debugData.transmissionTemp.extraTransmissionHeat or 0
         ), getTempColor(spec.transmissionTemperature), 0.95)
         addLine(transmissionTempLines, string.format(
-            "Hyd heat: steer/hold/move: %.3f/%.3f/%.3f | mass hold/move: %.3f/%.3f",
-            spec.debugData.transmissionTemp.hydraulicSteeringHeat or 0,
-            spec.debugData.transmissionTemp.hydraulicHoldHeat or 0,
-            spec.debugData.transmissionTemp.hydraulicMovementHeat or 0,
+            "Hyd mass hold/move: %.3f/%.3f | lub tr/hyd factor: %.3f/%.3f | extra heat: %.3f/%.3f | max: %.0f%%/%.0f%%",
             spec.debugData.transmissionTemp.hydraulicHoldMassRatio or 0,
-            spec.debugData.transmissionTemp.hydraulicMovementMassRatio or 0
+            spec.debugData.transmissionTemp.hydraulicMovementMassRatio or 0,
+            spec.debugData.transmissionTemp.transmissionLubricationHeatFactor or 0,
+            spec.debugData.transmissionTemp.hydraulicLubricationHeatFactor or 0,
+            spec.debugData.transmissionTemp.transmissionLubricationExtraHeat or 0,
+            spec.debugData.transmissionTemp.hydraulicLubricationExtraHeat or 0,
+            (spec.debugData.transmissionTemp.transmissionBadLubricationExtraHeat or 0) * 100,
+            (tonumber(ADS_Config.THERMAL.HYDRAULIC.BAD_LUBRICATION_EXTRA_HEAT) or 0) * 100
         ), {0.75, 0.90, 1.0, 1}, 0.90)
     end
 
@@ -2019,6 +2041,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local overviewSection = {title = "Overall", lines = overviewLines}
     local sections = {
         {title = "Engine Lub", lines = engineLubLines},
+        {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines},
         {title = "Engine Temp", lines = engineTempLines}
     }
     local implementLines = {}
@@ -2053,7 +2076,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     end
 
     if showTransmissionSection then
-        table.insert(sections, {title = string.format("Transmission Temp (%s)", transmissionType), lines = transmissionTempLines})
+        table.insert(sections, {title = string.format("Tran Temp (%s)", transmissionType), lines = transmissionTempLines})
     end
 
     table.insert(sections, {title = "Drivetrain", lines = drivetrainLines})

@@ -9,6 +9,8 @@ local M = ADS_Wear
 M.FACTOR_STATS_ALIASES = {
     expiredServiceFactor = "sf",
     motorLubricationFactor = "molf",
+    transmissionLubricationFactor = "tlf",
+    hydraulicLubricationFactor = "hylf",
     motorLoadFactor = "mlf",
     airSupplyFactor = "asf",
     coldMotorFactor = "cmf",
@@ -359,7 +361,7 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
+            transmissionLubricationFactor = 0,
             pullOverloadFactor = 0,
             heavyTrailerFactor = 0,
             heavyTrailerMassRatio = 0,
@@ -376,7 +378,7 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
+            hydraulicLubricationFactor = 0,
             heavyLiftFactor = 0,
             heavyLiftMassRatio = 0,
             operatingFactor = 0,
@@ -1022,6 +1024,41 @@ local function calculateEngineLubricationFactor(dynamicMotorLoad, lubricationLev
     return dynamicMotorLoad * factor * (C.MOTOR_LUBRICATION_MULTIPLIER or 0)
 end
 
+local function getTransmissionHydraulicLubricationMultiplier(vehicle, C)
+    local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
+
+    if hasCVTAddon(vehicle) then
+        return C.CVT_LUBRICATION_MULTIPLIER or 0
+    end
+
+    local transmissionType = getTransmissionType(vehicle)
+
+    if transmissionType == transmissionTypes.MANUAL then
+        return C.MANUAL_LUBRICATION_MULTIPLIER or 0
+    elseif transmissionType == transmissionTypes.MANUAL_POWERSHIFT then
+        return C.MANUAL_POWERSHIFT_LUBRICATION_MULTIPLIER or 0
+    elseif transmissionType == transmissionTypes.AUTOMATIC then
+        return C.AUTOMATIC_LUBRICATION_MULTIPLIER or 0
+    elseif transmissionType == transmissionTypes.POWERSHIFT then
+        return C.POWERSHIFT_LUBRICATION_MULTIPLIER or 0
+    elseif transmissionType == transmissionTypes.VARIABLE or transmissionType == transmissionTypes.CVT then
+        return C.CVT_LUBRICATION_MULTIPLIER or 0
+    end
+
+    return C.DEFAULT_LUBRICATION_MULTIPLIER or 0
+end
+
+local function calculateTransmissionHydraulicLubricationFactor(vehicle, dynamicMotorLoad, lubricationLevel, C)
+    local multiplier = getTransmissionHydraulicLubricationMultiplier(vehicle, C)
+    if lubricationLevel >= C.LUBRICATION_THRESHOLD then
+        return 0, 0, multiplier
+    end
+
+    local curveFactor = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, C.LUBRICATION_THRESHOLD, true)
+    local lubricationFactor = math.max(tonumber(dynamicMotorLoad) or 0, 0) * curveFactor * multiplier
+    return lubricationFactor, curveFactor, multiplier
+end
+
 local function calculateEngineLoadFactor(dynamicMotorLoad, C)
     if dynamicMotorLoad <= C.MOTOR_OVERLOADED_THRESHOLD then
         return 0
@@ -1313,8 +1350,11 @@ function M.updateTransmissionSystem(self, dt)
     local systemData = spec.systems.transmission
     systemData.pullOverloadTimer = tonumber(systemData.pullOverloadTimer) or 0
     local vehicleHaveCVT = hasCVTTransmission(self)
-    local expiredServiceFactor, pullOverloadFactor, luggingFactor, heavyTrailerFactor, wheelSlipFactor,  coldTransFactor, hotTransFactor = 0, 0, 0, 0, 0, 0, 0
+    local transmissionLubricationFactor, lubricationCurveFactor, lubricationMultiplier = 0, 0, 0
+    local pullOverloadFactor, luggingFactor, heavyTrailerFactor, wheelSlipFactor, coldTransFactor, hotTransFactor = 0, 0, 0, 0, 0, 0
     local wearRate = 1.0
+    local currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or 0, 0)
+    local lubricationLevel = math.clamp(tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0, 0.0, 1.0)
     local brakeState = spec.chassisBrakeState or {}
     local isTruck = spec.isTruck == true
     local trailerMass = math.max(tonumber(brakeState.trailerMass or 0) or 0, 0)
@@ -1336,12 +1376,21 @@ function M.updateTransmissionSystem(self, dt)
     if hasCVTAddon(self) and self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
         updateCVTAddonTransmissionState(self, spec, systemData, systemKey)
         local motorLoad = self:getMotorLoadPercentage()
+        currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or motorLoad or 0, 0)
         local speed = self:getLastSpeed()
         wearRate = applyTransmissionIdlingWearRate(motorLoad, speed, wearRate, C)
+        transmissionLubricationFactor, lubricationCurveFactor, lubricationMultiplier = calculateTransmissionHydraulicLubricationFactor(
+            self,
+            currentDynamicMotorLoad,
+            lubricationLevel,
+            C
+        )
+        wearRate = wearRate + transmissionLubricationFactor
 
     elseif self.getIsMotorStarted ~= nil and self:getIsMotorStarted() and not spec.isElectricVehicle then
         local motorLoad = self:getMotorLoadPercentage()
-        local dynamicMotorLoad = spec.dynamicMotorLoad
+        local dynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or motorLoad or 0, 0)
+        currentDynamicMotorLoad = dynamicMotorLoad
         local lastRpm = spec_motorized.motor:getLastModulatedMotorRpm()
         local maxRpm = spec_motorized.motor.maxRpm
         local rpmLoad = lastRpm / maxRpm
@@ -1363,15 +1412,25 @@ function M.updateTransmissionSystem(self, dt)
 
         wearRate = wearRate + pullOverloadFactor + luggingFactor + heavyTrailerFactor + wheelSlipFactor + coldTransFactor + hotTransFactor
         wearRate = applyTransmissionIdlingWearRate(motorLoad, speed, wearRate, C)
-        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-        wearRate = wearRate + expiredServiceFactor
+        transmissionLubricationFactor, lubricationCurveFactor, lubricationMultiplier = calculateTransmissionHydraulicLubricationFactor(
+            self,
+            dynamicMotorLoad,
+            lubricationLevel,
+            C
+        )
+        wearRate = wearRate + transmissionLubricationFactor
     else
+        lubricationMultiplier = getTransmissionHydraulicLubricationMultiplier(self, C)
         syncCVTAddonTransmissionStress(self, systemData)
         wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
-        expiredServiceFactor = expiredServiceFactor,
+        transmissionLubricationFactor = transmissionLubricationFactor,
+        transmissionHydraulicLubricationLevel = lubricationLevel,
+        lubricationCurveFactor = lubricationCurveFactor,
+        lubricationMultiplier = lubricationMultiplier,
+        dynamicMotorLoad = currentDynamicMotorLoad,
         pullOverloadFactor = pullOverloadFactor,
         pullOverloadTimer = systemData.pullOverloadTimer,
         pullOverloadTimerMin = systemData.pullOverloadTimerMin,
@@ -1492,15 +1551,17 @@ function M.updateHydraulicsSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.hydraulics.name)
     local systemData = spec.systems.hydraulics
-    local expiredServiceFactor = 0
     local C = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA
     local heavyLiftFactor, operatingFactor, coldOilFactor, sharpAngleFactor, vibFactor = 0, 0, 0, 0, 0
+    local hydraulicLubricationFactor, lubricationCurveFactor, lubricationMultiplier = 0, 0, 0
     local ptoSharpAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
     local vibState = spec.chassisVibState or {}
     local vibSignal = tonumber(vibState.signal or 0) or 0
     local vibRaw = tonumber(vibState.raw or 0) or 0
     local vibFieldMultiplier = tonumber(vibState.fieldMultiplier or 1) or 1
     local wearRate = 1.0
+    local currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or 0, 0)
+    local lubricationLevel = math.clamp(tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0, 0.0, 1.0)
     local vehicleMass = self.getTotalMass ~= nil and (self:getTotalMass(true) or 0) or 0
     local heavyLiftMassRatio, operatingMassRatio = 0, 0
 
@@ -1514,6 +1575,8 @@ function M.updateHydraulicsSystem(self, dt)
     updateHydraulicsOperatingTimer(systemData, isMotorStarted, spec.isImplementOperating, dt)
 
     if isMotorStarted then
+        local motorLoad = self.getMotorLoadPercentage ~= nil and self:getMotorLoadPercentage() or 0
+        currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or motorLoad or 0, 0)
         local hasHydraulicsActivity = spec.isImplementLifted or spec.isImplementOperating or spec.isPtoActive
         if hasHydraulicsActivity then
             operatingFactor, operatingMassRatio = calculateHydraulicsOperatingFactor(spec, systemData, vehicleMass, C)
@@ -1526,14 +1589,24 @@ function M.updateHydraulicsSystem(self, dt)
             wearRate = applyHydraulicsIdlingWearRate(wearRate, C)
         end
 
-        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-        wearRate = wearRate + expiredServiceFactor
+        hydraulicLubricationFactor, lubricationCurveFactor, lubricationMultiplier = calculateTransmissionHydraulicLubricationFactor(
+            self,
+            currentDynamicMotorLoad,
+            lubricationLevel,
+            C
+        )
+        wearRate = wearRate + hydraulicLubricationFactor
     else
+        lubricationMultiplier = getTransmissionHydraulicLubricationMultiplier(self, C)
         wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
-        expiredServiceFactor = expiredServiceFactor,
+        hydraulicLubricationFactor = hydraulicLubricationFactor,
+        transmissionHydraulicLubricationLevel = lubricationLevel,
+        lubricationCurveFactor = lubricationCurveFactor,
+        lubricationMultiplier = lubricationMultiplier,
+        dynamicMotorLoad = currentDynamicMotorLoad,
         heavyLiftFactor = heavyLiftFactor,
         heavyLiftMassRatio = heavyLiftMassRatio,
         operatingFactor = operatingFactor,
