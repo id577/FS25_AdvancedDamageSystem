@@ -819,12 +819,12 @@ function M:evaluateWorkshopState()
         return self.isWorkshopOpen
     end
     local currentDayHour = g_currentMission.environment.dayTime / (60 * 60 * 1000)
-    return (currentDayHour >= ADS_Config.WORKSHOP.OPEN_HOUR
-        and currentDayHour < ADS_Config.WORKSHOP.CLOSE_HOUR)
+    return (currentDayHour >= ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR
+        and currentDayHour < ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR)
 end
 
 function M:isWorkshopTypeAlwaysAvailable(workshopType)
-    local workshopConfig = ADS_Config.WORKSHOP
+    local workshopConfig = ADS_Config.MAINTENANCE.WORKSHOP
 
     if workshopType == AdvancedDamageSystem.WORKSHOP.DEALER then
         return workshopConfig.DEALER_ALWAYS_AVAILABLE == true
@@ -880,11 +880,11 @@ function M:update(dt)
     end
 
     self.workshopCheckTimer = self.workshopCheckTimer + dt
-    if self.workshopFirstEval == nil or self.workshopCheckTimer >= ADS_Config.CORE_UPDATE_DELAY then
+    if self.workshopFirstEval == nil or self.workshopCheckTimer >= ADS_Config.MAIN.UPDATE_DELAY then
         self.workshopFirstEval = true
         self:forceWorkshopUpdate()
-        if self.workshopCheckTimer >= ADS_Config.CORE_UPDATE_DELAY then
-            self.workshopCheckTimer = self.workshopCheckTimer % ADS_Config.CORE_UPDATE_DELAY
+        if self.workshopCheckTimer >= ADS_Config.MAIN.UPDATE_DELAY then
+            self.workshopCheckTimer = self.workshopCheckTimer % ADS_Config.MAIN.UPDATE_DELAY
         end
     end
 
@@ -896,7 +896,7 @@ function M:update(dt)
 
     self.updateAlphaTimer = self.updateAlphaTimer + dt
 
-    local timePerVehicle = ADS_Config.CORE_UPDATE_DELAY / self.numVehicles
+    local timePerVehicle = ADS_Config.MAIN.UPDATE_DELAY / self.numVehicles
     local vehiclesToUpdate = math.floor(self.updateAlphaTimer / timePerVehicle)
 
     if vehiclesToUpdate < 1 then
@@ -913,20 +913,20 @@ function M:update(dt)
         end
 
         if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
-            vehicle:adsUpdate(ADS_Config.CORE_UPDATE_DELAY, self.isWorkshopOpen)
+            vehicle:adsUpdate(ADS_Config.MAIN.UPDATE_DELAY, self.isWorkshopOpen)
 
             local spec = vehicle.spec_AdvancedDamageSystem
-            spec.metaUpdateTimer = spec.metaUpdateTimer + ADS_Config.CORE_UPDATE_DELAY
-            if spec.metaUpdateTimer > ADS_Config.META_UPDATE_DELAY then
+            spec.metaUpdateTimer = spec.metaUpdateTimer + ADS_Config.MAIN.UPDATE_DELAY
+            if spec.metaUpdateTimer > ADS_Config.MAIN.META_UPDATE_DELAY then
 
                 if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil then
                     M.currentWeather = g_currentMission.environment.weather:getCurrentWeatherType()
                     if M.currentWeather == WeatherType.RAIN then
-                        M.currentWeatherFactor = ADS_Config.CORE.RAIN_FACTOR or 1.0
+                        M.currentWeatherFactor = ADS_Config.MAIN.RAIN_FACTOR or 1.0
                     elseif M.currentWeather == WeatherType.SNOW then
-                        M.currentWeatherFactor = ADS_Config.CORE.SNOW_FACTOR or 1.0
+                        M.currentWeatherFactor = ADS_Config.MAIN.SNOW_FACTOR or 1.0
                     elseif M.currentWeather == WeatherType.HAIL then
-                        M.currentWeatherFactor = ADS_Config.CORE.HALL_FACTOR or 1.0
+                        M.currentWeatherFactor = ADS_Config.MAIN.HALL_FACTOR or 1.0
                     else
                         M.currentWeatherFactor = 1.0
                     end
@@ -936,7 +936,7 @@ function M:update(dt)
                     spec.isUnderRoof = vehicle:isUnderRoof()
                 end
 
-                spec.metaUpdateTimer = spec.metaUpdateTimer - ADS_Config.META_UPDATE_DELAY
+                spec.metaUpdateTimer = spec.metaUpdateTimer - ADS_Config.MAIN.META_UPDATE_DELAY
             end
         end
     end

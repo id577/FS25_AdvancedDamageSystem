@@ -1002,7 +1002,7 @@ function M.isWarrantyRepairCovered(vehicle, repairType, partType)
         and tonumber(vehicle:getFormattedOperatingTime())
         or 0
     local ageMonths = tonumber(vehicle.age) or 0
-    local lifespanScale = ADS_Config.CORE.DEFAULT_SYSTEM_WEAR / ADS_Config.CORE.BASE_SYSTEMS_WEAR
+    local lifespanScale = ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR / ADS_Config.WEAR.BASE_SYSTEMS_WEAR
 
     if operatingHours >= ((config.WARRANTY_MAX_OPERATING_HOURS * lifespanScale) or 20)
         or ageMonths >= (config.WARRANTY_MAX_AGE_MONTHS or 12) then
@@ -1029,7 +1029,7 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
 
     local workshopType = workshopTypeOverride or spec.workshopType
     local workshopKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, workshopType)
-    local workshopMultiplier = ADS_Config.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
+    local workshopMultiplier = ADS_Config.MAINTENANCE.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
 
     if serviceType == AdvancedDamageSystem.STATUS.INSPECTION then
         local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
@@ -1164,7 +1164,7 @@ function M.getBreakdownRepairPrice(vehicle, breakdownId, breakdownStage, partTyp
     local vehiclePrice = vehicle:getPrice()
     local ageFactor = math.min(math.max(math.log10(vehicle.age), 1), 2)
     local workshopKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, spec.workshopType)
-    local workshopMultiplier = ADS_Config.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
+    local workshopMultiplier = ADS_Config.MAINTENANCE.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
 
     return price
         * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
@@ -1265,7 +1265,7 @@ function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, option
         return workDurationHours
     end
 
-    local workshopHours = ADS_Config.WORKSHOP
+    local workshopHours = ADS_Config.MAINTENANCE.WORKSHOP
     local currentHour = (g_currentMission.environment.dayTime / 3600000) % 24
     local totalElapsedHours = 0
     local timeRemaining = workDurationHours
@@ -1720,11 +1720,11 @@ function M.processService(vehicle, dt)
                         or nil
 
                     if optionOne == AdvancedDamageSystem.REPAIR_TYPES.LOW then
-                        local serviceScale = ADS_Config.CORE.DEFAULT_SERVICE_WEAR
-                            / ADS_Config.CORE.BASE_SERVICE_WEAR
+                        local serviceScale = ADS_Config.WEAR.DEFAULT_SERVICE_WEAR
+                            / ADS_Config.WEAR.BASE_SERVICE_WEAR
                         vehicle:suspendBreakdown(
                             breakdownId,
-                            ADS_Config.CORE.REPEAT_BREAKDOWN_TIME
+                            ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME
                                 * serviceScale
                                 * (math.random() + 0.5)
                         )
@@ -1744,14 +1744,14 @@ function M.processService(vehicle, dt)
                         if optionTwo ~= AdvancedDamageSystem.PART_TYPES.PREMIUM then
                             local defectChance = config.PARTS_BREAKDOWN_CHANCES[optionTwoKey]
                             if math.random() < defectChance then
-                                local serviceScale = ADS_Config.CORE.DEFAULT_SERVICE_WEAR
-                                    / ADS_Config.CORE.BASE_SERVICE_WEAR
+                                local serviceScale = ADS_Config.WEAR.DEFAULT_SERVICE_WEAR
+                                    / ADS_Config.WEAR.BASE_SERVICE_WEAR
                                 vehicle:addBreakdown(breakdownId, {
                                     stage = stage,
                                     isVisible = false,
                                     isSelectedForRepair = true,
                                     isActive = false,
-                                    resumeTimer = ADS_Config.CORE.REPEAT_BREAKDOWN_TIME
+                                    resumeTimer = ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME
                                         * serviceScale
                                         * (math.random() + 0.5),
                                     progressTimer = 0,
@@ -2410,7 +2410,7 @@ function M.getMaintenanceInterval(vehicle)
 
     return spec.baseServiceLevel
         * restoreCoefficient
-        / ADS_Config.CORE.BASE_SERVICE_WEAR
+        / ADS_Config.WEAR.BASE_SERVICE_WEAR
         / 2
         * spec.reliability
         * gameTimeCoefficient
@@ -2444,7 +2444,7 @@ function M.getHoursSinceLastMaintenance(vehicle)
             local serviceHoursAtInspection = entry.conditionData.operatingHours or 0
             local maintenanceStartRealHours = serviceHoursAtInspection
                 - (spec.baseServiceLevel - serviceLevelAtStart)
-                / (ADS_Config.CORE.BASE_SERVICE_WEAR / spec.reliability)
+                / (ADS_Config.WEAR.BASE_SERVICE_WEAR / spec.reliability)
             local currentRealHours = (spec.realOperatingTime or 0) / (60 * 60 * 1000)
             return math.max(
                 (currentRealHours - maintenanceStartRealHours) * gameTimeCoefficient,

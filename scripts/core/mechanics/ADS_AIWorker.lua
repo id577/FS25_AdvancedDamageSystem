@@ -198,12 +198,12 @@ function M.updateAiWorkerCruiseControl(vehicle, dt)
         return
     end
 
-    if vehicle.propertyState == 4 and not ADS_Config.CORE.CONTRACT_VEHICLE_PROTECTION then
+    if vehicle.propertyState == 4 and not ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION then
         vehicle:resetAiWorkerCruiseControlState()
         return
     end
 
-    local config = ADS_Config.CORE and ADS_Config.CORE.AI_WORKER_PID
+    local config = ADS_Config.AI_WORKER and ADS_Config.AI_WORKER.PID
     if config == nil then
         return
     end
@@ -226,7 +226,7 @@ function M.updateAiWorkerCruiseControl(vehicle, dt)
         return
     end
 
-    local dtMs = math.max(dt or ADS_Config.ON_UPDATE_DELAY, 1)
+    local dtMs = math.max(dt or ADS_Config.SPECIALIZATION.UPDATE_DELAY, 1)
     local dtSeconds = math.max(dtMs / 1000, 0.05)
     local motorLoad = math.max(spec.dynamicMotorLoad or vehicle:getMotorLoadPercentage() or 0, 0)
     local rawEngineTemperature = AdvancedDamageSystem.sanitizeNumber(

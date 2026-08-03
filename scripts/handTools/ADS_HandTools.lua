@@ -17,7 +17,7 @@ local SPEC_NAME = "spec_" .. g_currentModName .. ".adsHandTools"
 -- ----------------------------------------------------------
 
 local function getRaycastDistance()
-    local fieldCare = ADS_Config ~= nil and ADS_Config.FIELD_CARE or nil
+    local fieldCare = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
     return (fieldCare ~= nil and fieldCare.RAYCAST_DISTANCE) or 1.5
 end
 

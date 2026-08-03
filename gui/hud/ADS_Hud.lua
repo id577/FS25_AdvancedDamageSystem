@@ -907,8 +907,8 @@ function ADS_Hud:drawDashboard()
 
             local vehicleHasCVT = hasCVTTransmission(vehicle)
             local isNotHeated =
-            (spec.engineTemperature < ADS_Config.CORE.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD) or
-            (vehicleHasCVT and not hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
+            (spec.engineTemperature < ADS_Config.WEAR.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD) or
+            (vehicleHasCVT and not hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
             (vehicleHasCVT and hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
 
             if hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and isNotHeated then targetColor = colors.COOL
@@ -1016,7 +1016,7 @@ function ADS_Hud:drawDashboard()
     end
 
     local motorLoadTextColor = {1, 1, 1, 1}
-    if motorLoad > ADS_Config.CORE.ENGINE_FACTOR_DATA.MOTOR_OVERLOADED_THRESHOLD then
+    if motorLoad > ADS_Config.WEAR.ENGINE_FACTOR_DATA.MOTOR_OVERLOADED_THRESHOLD then
         motorLoadTextColor = colors.WARNING
     end
 
@@ -1380,7 +1380,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         ), {0.75, 1, 0.85, 1}, 0.95)
     end
 
-    local bcw = ADS_Config.CORE.BASE_SYSTEMS_WEAR
+    local bcw = ADS_Config.WEAR.BASE_SYSTEMS_WEAR
 
     local function asPercent(value)
         return (value or 0) * 100
@@ -1429,7 +1429,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local batteryDbg = spec.debugData.battery or {}
 
     local overviewLines = {}
-    local serviceWearRate = serviceDbg.totalWearRate or ADS_Config.CORE.BASE_SERVICE_WEAR or 0
+    local serviceWearRate = serviceDbg.totalWearRate or ADS_Config.WEAR.BASE_SERVICE_WEAR or 0
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
     local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
     local radiatorClogging = tonumber(spec.radiatorClogging or 0) or 0
@@ -1569,7 +1569,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local function buildSystemLines(systemKey, dbg, maxFactor, factorEntries)
         local lines = {}
-        local systemStressMultiplier = tonumber(ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey]) or 1
+        local systemStressMultiplier = tonumber(ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey]) or 1
         addLine(lines, string.format(
             "C: %.1f (-%.2f)",
             asPercent(getSystemCondition(systemKey)),
@@ -1696,8 +1696,8 @@ function ADS_Hud:drawActiveVehicleHUD()
     local airIntakeDbg = (spec.debugData or {}).airIntake or {}
     local airFilterDbg = (spec.debugData or {}).airFilter or {}
     local motorOil = spec.motorOil or {}
-    local serviceActiveRange = math.max(1.0 - (tonumber(ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) or 0.5), 0.0001)
-    local consumablesProgressPerHour = math.max(tonumber(ADS_Config.CORE.BASE_SERVICE_WEAR) or 0, 0) / serviceActiveRange
+    local serviceActiveRange = math.max(1.0 - (tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5), 0.0001)
+    local consumablesProgressPerHour = math.max(tonumber(ADS_Config.WEAR.BASE_SERVICE_WEAR) or 0, 0) / serviceActiveRange
     local function perHourPercent(perIntervalValue)
         return math.max(tonumber(perIntervalValue) or 0, 0) * consumablesProgressPerHour * 100
     end
@@ -2390,7 +2390,7 @@ function ADS_Hud:drawFactorStatsVehicleHUD(vehicle, spec, panel, activeHeaderSiz
             usedSystems[systemKey] = true
             local lines = {}
             local dbg = type(spec.debugData) == "table" and spec.debugData[systemKey] or nil
-            local systemStressMultiplier = tonumber(ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey]) or 1
+            local systemStressMultiplier = tonumber(ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey]) or 1
             addLine(lines, string.format(
                 "total: %.3f%% | stress: %.3f%%",
                 toPct(stats.total),

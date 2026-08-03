@@ -233,7 +233,7 @@ local function getStressLabel(stress, condition)
     local safeCondition = math.max(tonumber(condition) or 0, 0.001)
     local normalizedStress = math.max(math.min((tonumber(stress) or 0.0) / safeCondition, 1.0), 0.0)
 
-    if normalizedStress < ADS_Config.CORE.BREAKDOWN_PROBABILITIES.STRESS_THRESHOLD then
+    if normalizedStress < ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.STRESS_THRESHOLD then
         return getTextOrFallback("ads_report_stress_absent", "Absent")
     elseif normalizedStress < 0.4 then
         return getTextOrFallback("ads_report_stress_low", "Low")
@@ -421,7 +421,7 @@ function ADS_ReportDialog:updateScreen()
     -- currentMTBF calculation
     local systems = self.lastReport.conditionData.systems or {}
     local lowestCondition = 1.0
-    local minMTBF = ADS_Config.CORE.BREAKDOWN_PROBABILITIES.MAX_MTBF
+    local minMTBF = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.MAX_MTBF
     local totalCurrentSystemCondition = 0.0
     local enabledSystemsCount = 0
     for _, systemData in pairs(systems) do
@@ -446,7 +446,7 @@ function ADS_ReportDialog:updateScreen()
     
     -- wear rate
     local reportReliability = math.max(tonumber(self.lastReport.conditionData.reliability or spec.reliability) or 1.0, 0.001)
-    local nominalWearRate = ADS_Config.CORE.BASE_SYSTEMS_WEAR / reportReliability
+    local nominalWearRate = ADS_Config.WEAR.BASE_SYSTEMS_WEAR / reportReliability
     local wearRate = nominalWearRate
     local startOperatingTime = 0.0
     local startCondition = 1.0
@@ -886,15 +886,15 @@ function ADS_ReportDialog:populateOverallAssessmentCell(index, cell)
     end
 
     local spec = self.vehicle.spec_AdvancedDamageSystem
-    local maxMtbf = ADS_Config.CORE.BREAKDOWN_PROBABILITIES.MAX_MTBF / 60
-    local minMtbf = ADS_Config.CORE.BREAKDOWN_PROBABILITIES.MIN_MTBF / 60
+    local maxMtbf = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.MAX_MTBF / 60
+    local minMtbf = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.MIN_MTBF / 60
     local diffMtbf = maxMtbf - minMtbf
-    local minCrit = ADS_Config.CORE.BREAKDOWN_PROBABILITIES.CRITICAL_MIN
-    local maxCrit = ADS_Config.CORE.BREAKDOWN_PROBABILITIES.CRITICAL_MAX
+    local minCrit = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.CRITICAL_MIN
+    local maxCrit = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.CRITICAL_MAX
     local critDiff = maxCrit - minCrit
     local reportReliability = math.max(tonumber(self.lastReport.conditionData.reliability or spec.reliability) or 1.0, 0.001)
-    local rel = 1 / (ADS_Config.CORE.BASE_SYSTEMS_WEAR / reportReliability)
-    local nominalWearRate = ADS_Config.CORE.BASE_SYSTEMS_WEAR / reportReliability
+    local rel = 1 / (ADS_Config.WEAR.BASE_SYSTEMS_WEAR / reportReliability)
+    local nominalWearRate = ADS_Config.WEAR.BASE_SYSTEMS_WEAR / reportReliability
 
     local assessmentConfig = {
         ads_report_overall_assessment_condition =  {inverted = false, ideal = 0.8, high = 0.6, mid = 0.4, low = 0.2, stdVisible = true, isPercent = true},

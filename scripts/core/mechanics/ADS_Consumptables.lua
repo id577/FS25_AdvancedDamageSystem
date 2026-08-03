@@ -104,7 +104,7 @@ local function createFieldInspectionState()
     return {
         isActive = false,
         elapsedTime = 0,
-        duration = ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION,
+        duration = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION,
         startTime = 0,
         targetNode = nil,
         targetVehicle = nil,
@@ -566,7 +566,7 @@ end
 -- ==========================================================
 
 local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
-    local C = ADS_Config.CONSUMABLES
+    local C = ADS_Config.CONSUMPTABLES
 
     spec.motorOil = spec.motorOil or { level = 1.0, quality = 1.0 , contamination = 0.0}
     spec.oilFilterClogging = spec.oilFilterClogging or 0.0
@@ -628,7 +628,7 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
 end
 
 local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
-    local C = ADS_Config.CONSUMABLES
+    local C = ADS_Config.CONSUMPTABLES
     local safeDtMultiplier = math.max(tonumber(dtMultiplier) or 0, 0)
     local safeSpeed = math.max(tonumber(speed) or 0, 0)
     local airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
@@ -694,7 +694,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
 end
 
 function M.updateEngineConsumables(self, dt)
-    local C = ADS_Config.CONSUMABLES
+    local C = ADS_Config.CONSUMPTABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
@@ -704,7 +704,7 @@ function M.updateEngineConsumables(self, dt)
     local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
     local speed = self:getLastSpeed() or 0
    
-    local dtMultiplier = ADS_Config.CORE.BASE_SERVICE_WEAR / (1 - ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) / (60 * 60 * 1000) * dt
+    local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) / (60 * 60 * 1000) * dt
 
     updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     updateAirSupplyState(self, spec, speed, dtMultiplier)
@@ -720,7 +720,7 @@ local function hasCVTTransmission(vehicle)
 end
 
 local function updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
-    local C = ADS_Config.CONSUMABLES
+    local C = ADS_Config.CONSUMPTABLES
 
     spec.transmissionHydraulicOil = spec.transmissionHydraulicOil or { level = 1.0, quality = 1.0, contamination = 0.0 }
     spec.transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging or 0.0
@@ -799,7 +799,7 @@ function M.updateTransmissionHydraulicConsumables(self, dt)
 
     local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
     local transmissionTemp = spec.transmissionTemperature or 0
-    local dtMultiplier = ADS_Config.CORE.BASE_SERVICE_WEAR / (1 - ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) / (60 * 60 * 1000) * dt
+    local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) / (60 * 60 * 1000) * dt
 
     updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, hasCVTTransmission(self), dtMultiplier)
 end
@@ -809,7 +809,7 @@ end
 -- ==========================================================
 
 function M.updateRadiatorClogging(self, dt)
-    local C = ADS_Config.FIELD_CARE
+    local C = ADS_Config.CONSUMPTABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -857,7 +857,7 @@ function M.updateRadiatorClogging(self, dt)
             return
         end
 
-        local dirtDuration = ((washableSpec.dirtDuration or 0) / 4) * (ADS_Config.CORE.BASE_SERVICE_WEAR * 10)
+        local dirtDuration = ((washableSpec.dirtDuration or 0) / 4) * (ADS_Config.WEAR.BASE_SERVICE_WEAR * 10)
         local totalMultiplier = wetnessFactor * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
         dbg.totalMultiplier = totalMultiplier
 
@@ -871,7 +871,7 @@ function M.updateRadiatorClogging(self, dt)
 end
 
 function M.cleanRadiatorAndAirIntake(self, dt)
-    local C = ADS_Config.FIELD_CARE
+    local C = ADS_Config.CONSUMPTABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -884,8 +884,8 @@ function M.cleanRadiatorAndAirIntake(self, dt)
     spec.radiatorClogging = math.max(prevRadiatorClogging - cleaningDelta, 0)
     spec.airIntakeClogging = math.max(prevAirIntakeClogging - cleaningDelta, 0)
 
-    if ADS_Config.TUTORIAL_MESSAGES ~= nil and ADS_Config.TUTORIAL_MESSAGES.RAD_OR_INTAKE_CLOGGED ~= nil and not ADS_Config.TUTORIAL_MESSAGES.RAD_OR_INTAKE_CLOGGED then
-        ADS_Config.TUTORIAL_MESSAGES.RAD_OR_INTAKE_CLOGGED = true
+    if ADS_Config.TUTORIAL.MESSAGES ~= nil and ADS_Config.TUTORIAL.MESSAGES.RAD_OR_INTAKE_CLOGGED ~= nil and not ADS_Config.TUTORIAL.MESSAGES.RAD_OR_INTAKE_CLOGGED then
+        ADS_Config.TUTORIAL.MESSAGES.RAD_OR_INTAKE_CLOGGED = true
     end
 
     if self.isServer then
@@ -898,7 +898,7 @@ end
 -- ==========================================================
 
 function M.updateLubricationLevel(self, dt)
-    local C = ADS_Config.FIELD_CARE
+    local C = ADS_Config.CONSUMPTABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not spec.isVehicleNeedLubricate then
         return
@@ -920,7 +920,7 @@ function M.updateLubricationLevel(self, dt)
 end
 
 function M.lubricateVehicle(self)
-    local C = ADS_Config.FIELD_CARE
+    local C = ADS_Config.CONSUMPTABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -929,8 +929,8 @@ function M.lubricateVehicle(self)
     local prevLubricationLevel = tonumber(spec.lubricationLevel) or 0
     spec.lubricationLevel = math.min(prevLubricationLevel + 0.2, 1.0)
 
-    if ADS_Config.TUTORIAL_MESSAGES ~= nil and ADS_Config.TUTORIAL_MESSAGES.NEEDS_LUBRICATION ~= nil and not ADS_Config.TUTORIAL_MESSAGES.NEEDS_LUBRICATION then
-        ADS_Config.TUTORIAL_MESSAGES.NEEDS_LUBRICATION = true
+    if ADS_Config.TUTORIAL.MESSAGES ~= nil and ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION ~= nil and not ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION then
+        ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION = true
     end
 
     if self.isServer then
@@ -970,7 +970,7 @@ function M.startFieldVisualInspectionProcess(self)
 
     inspection.isActive = true
     inspection.elapsedTime = 0
-    inspection.duration = ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION
+    inspection.duration = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION
     inspection.startTime = g_time
     inspection.targetVehicle = self
     inspection.wasSoundStarted = false

@@ -546,7 +546,7 @@ function AdvancedDamageSystem.ConsoleCommands:setSystemStressMultiplier(rawArgs,
     if not vehicle then return end
 
     local spec = vehicle.spec_AdvancedDamageSystem
-    local multipliers = ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS
+    local multipliers = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS
 
     if multipliers == nil then
         print("ADS Error: SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS is missing in config.")
@@ -1432,7 +1432,7 @@ function AdvancedDamageSystem.ConsoleCommands:setService(rawArgs)
         or vehicle:getFormattedOperatingTime()
         or 0
     local expiredThreshold = math.clamp(
-        tonumber(ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) or 0.5,
+        tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5,
         0,
         0.9999
     )

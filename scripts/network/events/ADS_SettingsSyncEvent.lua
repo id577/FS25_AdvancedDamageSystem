@@ -17,28 +17,28 @@ end
 function ADS_SettingsSyncEvent.new()
     local self = ADS_SettingsSyncEvent.emptyNew()
 
-    self.baseServiceWear           = ADS_Config.CORE.BASE_SERVICE_WEAR
-    self.baseSystemsWear           = ADS_Config.CORE.BASE_SYSTEMS_WEAR
-    self.downtimeMultiplier        = ADS_Config.CORE.DOWNTIME_MULTIPLIER
-    self.generalWearEnabled        = ADS_Config.CORE.GENERAL_WEAR_ENABLED
-    self.enableWarningMessages     = ADS_Config.CORE.ENABLE_WARNING_MESSAGES
-    self.systemStressGlobalMultiplier = ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER
-    self.aiOverloadControl         = ADS_Config.CORE.AI_OVERLOAD_AND_OVERHEAT_CONTROL
-    self.aiDisableOnCriticalOverload = ADS_Config.CORE.AI_DISABLE_ON_CRITICAL_OVERLOAD
-    self.contractVehicleProtection = ADS_Config.CORE.CONTRACT_VEHICLE_PROTECTION
-    self.aiWorkerTargetStress      = ADS_Config.CORE.AI_WORKER_PID.TARGET_STRESS
-    self.aiWorkerMinSpeed          = ADS_Config.CORE.AI_WORKER_PID.MIN_SPEED
+    self.baseServiceWear           = ADS_Config.WEAR.BASE_SERVICE_WEAR
+    self.baseSystemsWear           = ADS_Config.WEAR.BASE_SYSTEMS_WEAR
+    self.downtimeMultiplier        = ADS_Config.WEAR.DOWNTIME_MULTIPLIER
+    self.generalWearEnabled        = ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED
+    self.enableWarningMessages     = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES
+    self.systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER
+    self.aiOverloadControl         = ADS_Config.AI_WORKER.ENABLED
+    self.aiDisableOnCriticalOverload = ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD
+    self.contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION
+    self.aiWorkerTargetStress      = ADS_Config.AI_WORKER.PID.TARGET_STRESS
+    self.aiWorkerMinSpeed          = ADS_Config.AI_WORKER.PID.MIN_SPEED
     self.instantInspection         = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
     self.parkVehicle               = ADS_Config.MAINTENANCE.PARK_VEHICLE
     self.warrantyEnabled           = ADS_Config.MAINTENANCE.WARRANTY_ENABLED
     self.globalPriceMultiplier     = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER
     self.globalTimeMultiplier      = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER
-    self.dealerAlwaysAvailable     = ADS_Config.WORKSHOP.DEALER_ALWAYS_AVAILABLE
-    self.mobileAlwaysAvailable     = ADS_Config.WORKSHOP.MOBILE_ALWAYS_AVAILABLE
-    self.ownAlwaysAvailable        = ADS_Config.WORKSHOP.OWN_ALWAYS_AVAILABLE
-    self.mobileWorkshopRestrictionsEnabled = ADS_Config.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED
-    self.openHour                  = ADS_Config.WORKSHOP.OPEN_HOUR
-    self.closeHour                 = ADS_Config.WORKSHOP.CLOSE_HOUR
+    self.dealerAlwaysAvailable     = ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE
+    self.mobileAlwaysAvailable     = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE
+    self.ownAlwaysAvailable        = ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE
+    self.mobileWorkshopRestrictionsEnabled = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED
+    self.openHour                  = ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR
+    self.closeHour                 = ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR
     self.engineMaxHeat             = ADS_Config.THERMAL.ENGINE_MAX_HEAT
     self.transMaxHeat              = ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT
     self.temperatureChangeSpeed    = ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED
@@ -48,9 +48,9 @@ function ADS_SettingsSyncEvent.new()
     self.batteryUsableCapacityFactor = ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR
     self.alternatorMaxOutput       = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT
     self.idleCurrentA              = ADS_Config.ELECTRICAL.IDLE_CURRENT_A
-    self.cloggingSpeed             = ADS_Config.FIELD_CARE.CLOGGING_SPEED
-    self.fieldInspectionDuration   = ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION
-    self.lubricationReducePerDay   = ADS_Config.FIELD_CARE.LUBRICATION_REDUCE_PER_DAY
+    self.cloggingSpeed             = ADS_Config.CONSUMPTABLES.CLOGGING_SPEED
+    self.fieldInspectionDuration   = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION
+    self.lubricationReducePerDay   = ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY
     self.debugMode                 = ADS_Config.DEBUG
 
     return self
@@ -145,28 +145,28 @@ local function applyConfig(event)
         instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
     }
 
-    ADS_Config.CORE.BASE_SERVICE_WEAR                      = event.baseServiceWear
-    ADS_Config.CORE.BASE_SYSTEMS_WEAR                      = event.baseSystemsWear
-    ADS_Config.CORE.DOWNTIME_MULTIPLIER                    = event.downtimeMultiplier
-    ADS_Config.CORE.GENERAL_WEAR_ENABLED                   = event.generalWearEnabled
-    ADS_Config.CORE.ENABLE_WARNING_MESSAGES                = event.enableWarningMessages
-    ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER        = event.systemStressGlobalMultiplier
-    ADS_Config.CORE.AI_OVERLOAD_AND_OVERHEAT_CONTROL       = event.aiOverloadControl
-    ADS_Config.CORE.AI_DISABLE_ON_CRITICAL_OVERLOAD        = event.aiDisableOnCriticalOverload
-    ADS_Config.CORE.CONTRACT_VEHICLE_PROTECTION            = event.contractVehicleProtection
-    ADS_Config.CORE.AI_WORKER_PID.TARGET_STRESS            = event.aiWorkerTargetStress
-    ADS_Config.CORE.AI_WORKER_PID.MIN_SPEED                = event.aiWorkerMinSpeed
+    ADS_Config.WEAR.BASE_SERVICE_WEAR                      = event.baseServiceWear
+    ADS_Config.WEAR.BASE_SYSTEMS_WEAR                      = event.baseSystemsWear
+    ADS_Config.WEAR.DOWNTIME_MULTIPLIER                    = event.downtimeMultiplier
+    ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED                   = event.generalWearEnabled
+    ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES                = event.enableWarningMessages
+    ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER        = event.systemStressGlobalMultiplier
+    ADS_Config.AI_WORKER.ENABLED       = event.aiOverloadControl
+    ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD        = event.aiDisableOnCriticalOverload
+    ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION            = event.contractVehicleProtection
+    ADS_Config.AI_WORKER.PID.TARGET_STRESS            = event.aiWorkerTargetStress
+    ADS_Config.AI_WORKER.PID.MIN_SPEED                = event.aiWorkerMinSpeed
     ADS_Config.MAINTENANCE.INSTANT_INSPECTION               = event.instantInspection
     ADS_Config.MAINTENANCE.PARK_VEHICLE                     = event.parkVehicle
     ADS_Config.MAINTENANCE.WARRANTY_ENABLED                 = event.warrantyEnabled
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER  = event.globalPriceMultiplier
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER   = event.globalTimeMultiplier
-    ADS_Config.WORKSHOP.DEALER_ALWAYS_AVAILABLE             = event.dealerAlwaysAvailable
-    ADS_Config.WORKSHOP.MOBILE_ALWAYS_AVAILABLE             = event.mobileAlwaysAvailable
-    ADS_Config.WORKSHOP.OWN_ALWAYS_AVAILABLE                = event.ownAlwaysAvailable
-    ADS_Config.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = event.mobileWorkshopRestrictionsEnabled
-    ADS_Config.WORKSHOP.OPEN_HOUR                           = event.openHour
-    ADS_Config.WORKSHOP.CLOSE_HOUR                          = event.closeHour
+    ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE             = event.dealerAlwaysAvailable
+    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE             = event.mobileAlwaysAvailable
+    ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE                = event.ownAlwaysAvailable
+    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = event.mobileWorkshopRestrictionsEnabled
+    ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR                           = event.openHour
+    ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR                          = event.closeHour
     ADS_Config.THERMAL.ENGINE_MAX_HEAT                      = event.engineMaxHeat
     ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT                       = event.transMaxHeat
     ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED             = math.clamp(event.temperatureChangeSpeed, 0.5, 2.0)
@@ -176,9 +176,9 @@ local function applyConfig(event)
     ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR    = event.batteryUsableCapacityFactor
     ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT                    = event.alternatorMaxOutput
     ADS_Config.ELECTRICAL.IDLE_CURRENT_A                    = event.idleCurrentA
-    ADS_Config.FIELD_CARE.CLOGGING_SPEED                    = event.cloggingSpeed
-    ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION         = event.fieldInspectionDuration
-    ADS_Config.FIELD_CARE.LUBRICATION_REDUCE_PER_DAY        = event.lubricationReducePerDay
+    ADS_Config.CONSUMPTABLES.CLOGGING_SPEED                    = event.cloggingSpeed
+    ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION         = event.fieldInspectionDuration
+    ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY        = event.lubricationReducePerDay
     ADS_Config.DEBUG                                        = event.debugMode
 
     local newConfig = {

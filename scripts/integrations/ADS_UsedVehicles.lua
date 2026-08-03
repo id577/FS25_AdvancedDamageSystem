@@ -214,11 +214,11 @@ end
 
 local function getADSLifespanScale()
     local defaultSystemWear = math.max(
-        tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01,
+        tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR) or 0.01,
         0.000001
     )
     local configuredSystemWear = math.max(
-        tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR) or defaultSystemWear,
+        tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR) or defaultSystemWear,
         0.000001
     )
     return defaultSystemWear / configuredSystemWear

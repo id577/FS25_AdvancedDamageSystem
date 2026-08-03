@@ -44,7 +44,7 @@ function M:showMessage(text, doPause, downtime)
         end
 
         if disableTutorial then
-            ADS_Config.TUTORIAL_MODE = false
+            ADS_Config.TUTORIAL.MODE = false
         end
 
         if doPause then
@@ -96,7 +96,7 @@ function M:update(dt)
         and mission.missionDynamicInfo ~= nil
         and not mission.missionDynamicInfo.isMultiplayer
 
-    if not ADS_Config.TUTORIAL_MODE or not isSingleplayer or g_localPlayer == nil then
+    if not ADS_Config.TUTORIAL.MODE or not isSingleplayer or g_localPlayer == nil then
         self.vehicle = nil
         self.timer = 0
         return
@@ -105,11 +105,11 @@ function M:update(dt)
     self.timer = self.timer + dt
     self.messageDowntime = math.max(self.messageDowntime - dt, 0)
 
-    if self.timer < ADS_Config.TUTORIAL_UPDATE_DELAY then
+    if self.timer < ADS_Config.TUTORIAL.UPDATE_DELAY then
         return
     end
 
-    self.timer = self.timer % ADS_Config.TUTORIAL_UPDATE_DELAY
+    self.timer = self.timer % ADS_Config.TUTORIAL.UPDATE_DELAY
 
     self:getADSVehicle()
 
@@ -119,7 +119,7 @@ function M:update(dt)
 
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
 
-    local messagedData = ADS_Config.TUTORIAL_MESSAGES
+    local messagedData = ADS_Config.TUTORIAL.MESSAGES
 
     if self.messageDowntime <= 0 then
 
@@ -153,11 +153,11 @@ function M:update(dt)
             local workprocessSystemEnabled = isSystemEnabled("workprocess")
             local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
             local heavyLiftMassRatio = vehicleMass > 0 and (spec.liftedMass / vehicleMass) or 0
-            local heavyLiftThreshold = ADS_Config.CORE.HYDRAULICS_FACTOR_DATA.HEAVY_LIFT_FACTOR_THRESHOLD or 0
+            local heavyLiftThreshold = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA.HEAVY_LIFT_FACTOR_THRESHOLD or 0
             local ptoAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
             local hasConnectedPto = spec.hasConnectedPto == true
-            local sharpAngleThreshold = ADS_Config.CORE.HYDRAULICS_FACTOR_DATA.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
-            local transmissionConfig = ADS_Config.CORE.TRANSMISSION_FACTOR_DATA
+            local sharpAngleThreshold = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
+            local transmissionConfig = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
             local chassisBrakeState = spec.chassisBrakeState or {}
             local isTruck = spec.isTruck == true
             local heavyTrailerMass = math.max(tonumber(chassisBrakeState.trailerMass or 0) or 0, 0)
@@ -571,7 +571,7 @@ function M:update(dt)
                 and isMotorStarted
                 and not spec.isElectricVehicle
                 and spec.fuelState ~= nil
-                and (tonumber(spec.fuelState.level or 0) or 0) < (ADS_Config.CORE.FUEL_FACTOR_DATA.LOW_FUEL_THRESHOLD or 0.20) then
+                and (tonumber(spec.fuelState.level or 0) or 0) < (ADS_Config.WEAR.FUEL_FACTOR_DATA.LOW_FUEL_THRESHOLD or 0.20) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_low_fuel_message"),
                     0,

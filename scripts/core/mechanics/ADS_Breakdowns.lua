@@ -3225,7 +3225,7 @@ wrapBreakdownApplicabilityByEnabledSystem()
 
 function M.calculateBreakdownProbability(level, probabilityData, dt)
     local threshold = math.clamp(
-        tonumber(ADS_Config.CORE.BREAKDOWN_PROBABILITIES.STRESS_THRESHOLD) or 1.0,
+        tonumber(ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.STRESS_THRESHOLD) or 1.0,
         0.0,
         0.999
     )
@@ -3258,9 +3258,9 @@ function M.resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
 
     local chance = operatingHours / 100
     chance = math.clamp(
-        chance * ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL,
+        chance * ADS_Config.BREAKDOWNS.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL,
         0,
-        ADS_Config.CORE.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX
+        ADS_Config.BREAKDOWNS.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX
     )
 
     if math.random() < chance then
@@ -3354,7 +3354,7 @@ function M.syncInsufficientAirSupplyEffect(vehicle)
 
     local breakdownId = 'INSUFFICIENT_AIR_SUPPLY'
     local shouldBeStage = 0
-    local threshold = ADS_Config.CORE.ENGINE_FACTOR_DATA.AIR_SUPPLY_THRESHOLD
+    local threshold = ADS_Config.WEAR.ENGINE_FACTOR_DATA.AIR_SUPPLY_THRESHOLD
 
     local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
     if engineAirSupplyLevel < threshold then
@@ -3419,15 +3419,15 @@ function M.syncOverloadWarning(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return end
     local period = 60000
-    local wearScale = ADS_Config.CORE.BASE_SYSTEMS_WEAR / ADS_Config.CORE.DEFAULT_SYSTEM_WEAR
-    local avgStressWarningThreshold = ADS_Config.CORE.AVG_STRESS_WARNING_THRESHOLD * ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
-    local avgStressCriticalThreshold = ADS_Config.CORE.AVG_STRESS_CRITICAL_THRESHOLD * ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
+    local wearScale = ADS_Config.WEAR.BASE_SYSTEMS_WEAR / ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR
+    local avgStressWarningThreshold = ADS_Config.BREAKDOWNS.AVG_STRESS_WARNING_THRESHOLD * ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
+    local avgStressCriticalThreshold = ADS_Config.BREAKDOWNS.AVG_STRESS_CRITICAL_THRESHOLD * ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
     local sampleDurationMs = math.max(tonumber(dt) or 0, 1)
     local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
 
     local factorStats = ensureFactorStats(spec, vehicle)
-    local stressMultipliers = ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS or {}
-    local globalStressMultiplier = math.max(tonumber(ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.0)
+    local stressMultipliers = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS or {}
+    local globalStressMultiplier = math.max(tonumber(ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.0)
 
     local overloadFactorAliasesBySystem = {
         engine = { "mlf", "hmf", "lf" },
@@ -3585,9 +3585,9 @@ local function buildGeneralWearBreakdown(vehicle)
         local systemName = systemData.name
         local systemCondition = vehicle:getSystemConditionLevel(systemName)
         local effect = nil
-        local isLateStage = systemCondition <= ADS_Config.CORE.GENERAL_WEAR_LATE_STAGE_THRESHOLD
+        local isLateStage = systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_LATE_STAGE_THRESHOLD
 
-        if systemData.enabled and systemCondition <= ADS_Config.CORE.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
+        if systemData.enabled and systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
 
             if systemName == systems.ENGINE then
 
@@ -3793,8 +3793,8 @@ function M.tryTriggerBreakdown(self, dt)
         return
     end
 
-    local probabilityData = ADS_Config.CORE.BREAKDOWN_PROBABILITIES
-    local conditionEffectiveFloor = ADS_Config.CORE.CONDITION_EFFECTIVE_FLOOR or 0.15
+    local probabilityData = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES
+    local conditionEffectiveFloor = ADS_Config.WEAR.CONDITION_EFFECTIVE_FLOOR or 0.15
 
     for systemName, systemData in pairs(spec.systems) do
         if systemData.name == AdvancedDamageSystem.SYSTEMS.TRANSMISSION and hasCVTAddon(self) then
@@ -3825,9 +3825,9 @@ function M.tryTriggerBreakdown(self, dt)
                                 self:addBreakdown(breakdownId, #registryEntry.stages)
                             else
                                 local stage = 1
-                                if systemCondition <= ADS_Config.CORE.GENERAL_WEAR_LATE_STAGE_THRESHOLD then
+                                if systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_LATE_STAGE_THRESHOLD then
                                     stage = 3
-                                elseif systemCondition <= ADS_Config.CORE.GENERAL_WEAR_EARLY_STAGE_THRESHOLD then
+                                elseif systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_EARLY_STAGE_THRESHOLD then
                                     stage = 2
                                 end
                                 self:addBreakdown(breakdownId, stage)
@@ -3876,7 +3876,7 @@ function M.tryTriggerBreakdown(self, dt)
                         end
                     end
 
-                    systemData.stress = systemStress * ADS_Config.CORE.STRESS_COOLDOWN
+                    systemData.stress = systemStress * ADS_Config.BREAKDOWNS.STRESS_COOLDOWN
                     systemStress = math.max(systemData.stress or 0.0, 0.0)
 
                     local cooledStressRatio = math.max(systemStress / effectiveCondition, 0.0)
@@ -4092,7 +4092,7 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
         return
     end
 
-    if activeBreakdownsCount >= ADS_Config.CORE.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE and registryEntry.isSelectable then
+    if activeBreakdownsCount >= ADS_Config.BREAKDOWNS.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE and registryEntry.isSelectable then
         return nil
     end
 
@@ -4109,8 +4109,8 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
 
     local resumeTimer = math.max(tonumber(options.resumeTimer) or 0, 0)
     if not currentIsActive and resumeTimer <= 0 then
-        local serviceScale = ADS_Config.CORE.DEFAULT_SERVICE_WEAR / ADS_Config.CORE.BASE_SERVICE_WEAR
-        resumeTimer = ADS_Config.CORE.REPEAT_BREAKDOWN_TIME * serviceScale * (math.random() + 0.5)
+        local serviceScale = ADS_Config.WEAR.DEFAULT_SERVICE_WEAR / ADS_Config.WEAR.BASE_SERVICE_WEAR
+        resumeTimer = ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME * serviceScale * (math.random() + 0.5)
     end
 
     spec.activeBreakdowns[breakdownId] = {
@@ -4278,7 +4278,7 @@ function M.processBreakdowns(self, dt)
         return
     end
 
-    local C = ADS_Config.CORE
+    local C = ADS_Config.WEAR
     local effectsNeedRecalculation = false
 
     for id, breakdown in pairs(self:getActiveBreakdowns()) do
@@ -4348,7 +4348,7 @@ function M.processGeneralWearBreakdown(self)
 
     local generalWearId = "GENERAL_WEAR"
 
-    if not ADS_Config.CORE.GENERAL_WEAR_ENABLED then
+    if not ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED then
         if self:hasBreakdown(generalWearId) then
             self:removeBreakdown(generalWearId)
         end
@@ -4356,10 +4356,10 @@ function M.processGeneralWearBreakdown(self)
     end
 
     local isGeneralWearShouldBe = false
-    local needToRecalculate = math.abs(self:getConditionLevel() - spec._prevConditionLevel) > ADS_Config.CORE.BASE_SYSTEMS_WEAR / 5
+    local needToRecalculate = math.abs(self:getConditionLevel() - spec._prevConditionLevel) > ADS_Config.WEAR.BASE_SYSTEMS_WEAR / 5
 
     for _, systemData in pairs(spec.systems) do
-        if systemData.enabled and systemData.condition <= ADS_Config.CORE.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
+        if systemData.enabled and systemData.condition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
             isGeneralWearShouldBe = true
         end
     end
@@ -4645,8 +4645,8 @@ function M.syncDisableAiWorkers(vehicle)
             if effectData ~= nil and effectData.extraData ~= nil and effectData.extraData.disableAi then
                 local isCriticalOverload = effectData.extraData.criticalOverload == true
                 local shouldDisableAi = not isCriticalOverload
-                    or (ADS_Config.CORE.AI_DISABLE_ON_CRITICAL_OVERLOAD
-                        and (vehicle.propertyState ~= 4 or ADS_Config.CORE.CONTRACT_VEHICLE_PROTECTION))
+                    or (ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD
+                        and (vehicle.propertyState ~= 4 or ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION))
 
                 if shouldDisableAi then
                     local autoDriveActive = vehicle.ad ~= nil
@@ -4681,7 +4681,7 @@ function M.syncSideNotifications(vehicle)
         return
     end
 
-    if ADS_Config.CORE ~= nil and ADS_Config.CORE.ENABLE_WARNING_MESSAGES == false then
+    if ADS_Config.SPECIALIZATION ~= nil and ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES == false then
         return
     end
 

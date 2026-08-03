@@ -481,7 +481,7 @@ local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
 
     local engineMaxHeat = C.ENGINE_MAX_HEAT + sanitizeNumber(spec.extraEngineHeat, 0, -C.ENGINE_MAX_HEAT, 1000)
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160)
-    local warmBoost = rawEngineTemperature < ADS_Config.CORE.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
+    local warmBoost = rawEngineTemperature < ADS_Config.WEAR.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
 
     local heat = (C.ENGINE_MIN_HEAT + math.clamp(motorLoad, 0.1, 1.0) * (engineMaxHeat - C.ENGINE_MIN_HEAT)) * warmBoost
     local lubricationHeatFactor = 0
@@ -622,7 +622,7 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
 
     maxHeat = maxHeat + sanitizeNumber(spec.extraTransmissionHeat, 0, -maxHeat, 1000)
     local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180)
-    local warmBoost = rawTransmissionTemperature < ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
+    local warmBoost = rawTransmissionTemperature < ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD and C.WARMING_BOOST_POWER or 1.0
     local heat = minHeat + (maxHeat - minHeat) * loadFactor * slipFactor * accFactor * wheelSlipFactor * warmBoost
 
     return heat, loadFactor, slipFactor, wheelSlipFactor, accFactor, cvtSlipActive, cvtSlipLocked

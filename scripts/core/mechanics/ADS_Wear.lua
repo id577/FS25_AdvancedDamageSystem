@@ -509,8 +509,8 @@ local function getConditionLevelFromSellPrice(vehicle)
 end
 
 local function getUsedVehicleInitializationWearScale()
-    local defaultSystemWear = tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01
-    local configuredSystemWear = tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR)
+    local defaultSystemWear = tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR) or 0.01
+    local configuredSystemWear = tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR)
 
     if defaultSystemWear <= 0 then
         return 1.0
@@ -558,8 +558,8 @@ function M.initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdowns)
         local operatingTime = vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or 0
         if operatingTime > 0 then
             local operatingHours = vehicle.getFormattedOperatingTime ~= nil and tonumber(vehicle:getFormattedOperatingTime()) or 0
-            local defaultSystemWear = math.max(tonumber(ADS_Config.CORE.DEFAULT_SYSTEM_WEAR) or 0.01, 0.000001)
-            local configuredSystemWear = math.max(tonumber(ADS_Config.CORE.BASE_SYSTEMS_WEAR) or defaultSystemWear, 0.000001)
+            local defaultSystemWear = math.max(tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR) or 0.01, 0.000001)
+            local configuredSystemWear = math.max(tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR) or defaultSystemWear, 0.000001)
             local lifespanRatio = defaultSystemWear / configuredSystemWear
             ADS_Breakdowns.resetInitialUsedVehicleBreakdowns(vehicle, operatingHours / lifespanRatio)
         else
@@ -770,7 +770,7 @@ local function resolveSystemKey(spec, systemName)
     end
 
     local loweredSystemName = string.lower(systemName)
-    local weights = ADS_Config ~= nil and ADS_Config.CORE ~= nil and ADS_Config.CORE.SYSTEM_WEIGHTS or nil
+    local weights = ADS_Config ~= nil and ADS_Config.WEAR ~= nil and ADS_Config.WEAR.SYSTEM_WEIGHTS or nil
     if type(weights) == "table" then
         for weightedKey, _ in pairs(weights) do
             if string.lower(tostring(weightedKey)) == loweredSystemName and spec.systems[weightedKey] ~= nil then
@@ -815,9 +815,9 @@ local function getExpiredServiceFactor(serviceLevel, serviceMultiplier)
         return 0.0
     end
 
-    if serviceLevel < ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD then
+    if serviceLevel < ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD then
         local severity = math.clamp(
-            (ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD - serviceLevel) / ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD,
+            (ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD - serviceLevel) / ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD,
             0.0,
             1.0
         )
@@ -830,15 +830,15 @@ end
 
 function M.updateServiceLevel(self, dt)
     local spec = self.spec_AdvancedDamageSystem
-    local wearRate = ADS_Config.CORE.BASE_SERVICE_WEAR
+    local wearRate = ADS_Config.WEAR.BASE_SERVICE_WEAR
 
     if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
         wearRate = wearRate * (1 + spec.extraServiceWear)
     else
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -864,7 +864,7 @@ function M.updateConditionLevel(self)
     local spec = self.spec_AdvancedDamageSystem
     local weightedCondition = 0
     local totalEnabledWeight = 0
-    local systemWeights = ADS_Config.CORE.SYSTEM_WEIGHTS or {}
+    local systemWeights = ADS_Config.WEAR.SYSTEM_WEIGHTS or {}
 
     for systemName, systemData in pairs(spec.systems) do
         if systemData.enabled ~= false then
@@ -899,10 +899,10 @@ function M.updateSystemConditionAndStress(self, dt, systemName, wearRate, debugF
     wearRate = tonumber(wearRate) or baseWearRate
     wearRate = wearRate * (1 + spec.extraConditionWear) / reliability
 
-    local stressMultipliers = ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS or {}
+    local stressMultipliers = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS or {}
     local systemStressMultiplier = stressMultipliers[systemName] or 1.0
-    local globalStressMultiplier = math.max(tonumber(ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.0)
-    local dtMultiplier = ADS_Config.CORE.BASE_SYSTEMS_WEAR / (60 * 60 * 1000) * dt
+    local globalStressMultiplier = math.max(tonumber(ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.0)
+    local dtMultiplier = ADS_Config.WEAR.BASE_SYSTEMS_WEAR / (60 * 60 * 1000) * dt
 
     local conditionToRemove = wearRate * dtMultiplier
     local newCondition = (systemData.condition or 1.0) - conditionToRemove
@@ -962,8 +962,8 @@ function M.applyInstantDamageToSystem(self, system, damageAmount)
 
     local dmg = math.max(tonumber(damageAmount) or 0, 0)
     spec.systems[systemKey].condition = math.clamp((spec.systems[systemKey].condition or 1.0) - dmg, 0.001, 1.0)
-    local stressToAdd = dmg * (ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey] or 1)
-    local stressCap = math.max(spec.systems[systemKey].condition or 0, ADS_Config.CORE.CONDITION_EFFECTIVE_FLOOR or 0)
+    local stressToAdd = dmg * (ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey] or 1)
+    local stressCap = math.max(spec.systems[systemKey].condition or 0, ADS_Config.WEAR.CONDITION_EFFECTIVE_FLOOR or 0)
     spec.systems[systemKey].stress = math.clamp((spec.systems[systemKey].stress or 0) + stressToAdd, 0, stressCap)
 
     local factorStats = ensureFactorStats(spec, self)
@@ -981,7 +981,7 @@ end
 function M.updateEngineSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local spec_motorized = self.spec_motorized
-    local C = ADS_Config.CORE.ENGINE_FACTOR_DATA
+    local C = ADS_Config.WEAR.ENGINE_FACTOR_DATA
     local motorLoadFactor, luggingFactor, motorLubricationFactor, coldMotorFactor, hotMotorFactor, airSupplyFactor = 0, 0, 0, 0, 0, 0
     local baseWearRate = 1.0
     local wearRate = baseWearRate
@@ -1052,9 +1052,9 @@ function M.updateEngineSystem(self, dt)
 
     else
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -1081,7 +1081,7 @@ function M.updateTransmissionSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local spec_motorized = self.spec_motorized
     local spec_wheels = self.spec_wheels
-    local C = ADS_Config.CORE.TRANSMISSION_FACTOR_DATA
+    local C = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
     local systemData = spec.systems.transmission
     systemData.pullOverloadTimer = tonumber(systemData.pullOverloadTimer) or 0
     local vehicleHaveCVT = hasCVTTransmission(self)
@@ -1120,8 +1120,8 @@ function M.updateTransmissionSystem(self, dt)
         local normalizedCVTdamage = currentCVTdamage / 100
         local normalizedDelta = cvtDamageDelta / 100
 
-        local systemStressMultiplier = ADS_Config.CORE.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey] or 1.0
-        local globalStressMultiplier = math.max(tonumber(ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.001)
+        local systemStressMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey] or 1.0
+        local globalStressMultiplier = math.max(tonumber(ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.001)
         local divisor = math.max(systemStressMultiplier * globalStressMultiplier, 0.001)
 
         local currentCondition = math.clamp(tonumber(systemData.condition) or 1.0, 0.001, 1.0)
@@ -1148,7 +1148,7 @@ function M.updateTransmissionSystem(self, dt)
 
         local motorLoad = self:getMotorLoadPercentage()
         local speed = self:getLastSpeed()
-        if motorLoad < ADS_Config.CORE.ENGINE_FACTOR_DATA.MOTOR_IDLING_THRESHOLD and speed < 0.003 then
+        if motorLoad < ADS_Config.WEAR.ENGINE_FACTOR_DATA.MOTOR_IDLING_THRESHOLD and speed < 0.003 then
             wearRate = wearRate * C.TRANSMISSION_IDLING_MULTIPLIER
         end
 
@@ -1236,11 +1236,11 @@ function M.updateTransmissionSystem(self, dt)
             end
         end
 
-        if motorLoad < ADS_Config.CORE.ENGINE_FACTOR_DATA.MOTOR_IDLING_THRESHOLD and speed < 0.003 then
+        if motorLoad < ADS_Config.WEAR.ENGINE_FACTOR_DATA.MOTOR_IDLING_THRESHOLD and speed < 0.003 then
             wearRate = wearRate * C.TRANSMISSION_IDLING_MULTIPLIER
         end
 
-        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER or ADS_Config.CORE.ENGINE_FACTOR_DATA.SERVICE_EXPIRED_MULTIPLIER)
+        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
         wearRate = wearRate + expiredServiceFactor
     else
         if hasCVTAddon(self) then
@@ -1249,9 +1249,9 @@ function M.updateTransmissionSystem(self, dt)
         end
 
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -1281,7 +1281,7 @@ function M.updateHydraulicsSystem(self, dt)
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.hydraulics.name)
     local systemData = spec.systems.hydraulics
     local expiredServiceFactor = 0
-    local C = ADS_Config.CORE.HYDRAULICS_FACTOR_DATA
+    local C = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA
     local heavyLiftFactor, operatingFactor, coldOilFactor, sharpAngleFactor, vibFactor = 0, 0, 0, 0, 0
     local ptoSharpAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
     local vibState = spec.chassisVibState or {}
@@ -1368,9 +1368,9 @@ function M.updateHydraulicsSystem(self, dt)
 
     else
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -1405,7 +1405,7 @@ function M.updateCoolingSystem(self, dt)
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.cooling.name)
     local systemData = spec.systems.cooling
     local expiredServiceFactor = 0
-    local C = ADS_Config.CORE.COOLING_FACTOR_DATA
+    local C = ADS_Config.WEAR.COOLING_FACTOR_DATA
     local highCoolingFactor, overheatFactor, coldShockFactor = 0, 0, 0
     local wearRate = 1.0
 
@@ -1450,9 +1450,9 @@ function M.updateCoolingSystem(self, dt)
         wearRate = wearRate + expiredServiceFactor
     else
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -1478,7 +1478,7 @@ function M.updateElectricalSystem(self, dt)
     local vibRaw = tonumber(vibState.raw or 0) or 0
     local vibFieldMultiplier = tonumber(vibState.fieldMultiplier or 1) or 1
     local expiredServiceFactor, weatherExposureFactor, lightsFactor, overheatFactor, crankingStressFactor, vibFactor = 0, 0, 0, 0, 0, 0
-    local C = ADS_Config.CORE.ELECTRICAL_FACTOR_DATA
+    local C = ADS_Config.WEAR.ELECTRICAL_FACTOR_DATA
     local wearRate = 1.0
 
     if not systemData.enabled then
@@ -1550,9 +1550,9 @@ function M.updateElectricalSystem(self, dt)
 
     elseif lightsFactor == 0 and crankingStressFactor == 0 then
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -1602,7 +1602,7 @@ function M.updateChassisSystem(self, dt)
         and (tonumber(brakeState.hpGrossMassRatio or 100) or 100)
         or (tonumber(brakeState.hpTrailerMassRatio or brakeState.hpMassRatio or 100) or 100)
     local brakePedal = tonumber(brakeState.pedal or 0) or 0
-    local C = ADS_Config.CORE.CHASSIS_FACTOR_DATA
+    local C = ADS_Config.WEAR.CHASSIS_FACTOR_DATA
     local brakeMassRatioThreshold = isTruck
         and (tonumber(C.BRAKE_MASS_TRUCK_RATIO_THRESHOLD) or 6.0)
         or (tonumber(C.BRAKE_MASS_RATIO_THRESHOLD) or 10.0)
@@ -1659,9 +1659,9 @@ function M.updateChassisSystem(self, dt)
         end
     else
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -1702,7 +1702,7 @@ function M.updateFuelSystem(self, dt)
     local lowFuelStarvationFactor, coldFuelFactor = 0, 0
     local expiredServiceFactor, fuelLevel, fuelTemperature, idleDepositFactor, highPressureFactor = 0, 0, 0, 0, 0
     local currentFuelUsageRatio = 0
-    local C = ADS_Config.CORE.FUEL_FACTOR_DATA
+    local C = ADS_Config.WEAR.FUEL_FACTOR_DATA
     local wearRate = 1.0
     local fuelState = spec.fuelState or {}
 
@@ -1754,9 +1754,9 @@ function M.updateFuelSystem(self, dt)
         wearRate = wearRate + expiredServiceFactor
     else
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -1783,7 +1783,7 @@ function M.updateWorkProcessSystem(self, dt)
     local systemData = ensureSystemData(spec, systemKey)
     local expiredServiceFactor = 0
     local wetCropFactor, lubricationFactor = 0, 0
-    local C = ADS_Config.CORE.WORKPROCESS_FACTOR_DATA
+    local C = ADS_Config.WEAR.WORKPROCESS_FACTOR_DATA
     local wearRate = 1.0
 
     if not systemData.enabled then
@@ -1819,9 +1819,9 @@ function M.updateWorkProcessSystem(self, dt)
         wearRate = wearRate + expiredServiceFactor
     else
         if spec.isUnderRoof then
-            wearRate = wearRate * ADS_Config.CORE.UNDER_ROOF_DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
         else
-            wearRate = wearRate * ADS_Config.CORE.DOWNTIME_MULTIPLIER
+            wearRate = wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
         end
     end
 
@@ -2025,17 +2025,17 @@ function M.getBrandReliability(vehicle, storeItem)
     end
 
     local yearFactor = 0
-    if year < ADS_Config.CORE.RELIABILITY_YEAR_FACTOR_THRESHOLD then
-        yearFactor = math.max(ADS_Config.CORE.RELIABILITY_YEAR_FACTOR_THRESHOLD - year, 0) * ADS_Config.CORE.RELIABILITY_YEAR_FACTOR
+    if year < ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR_THRESHOLD then
+        yearFactor = math.max(ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR_THRESHOLD - year, 0) * ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR
     end
 
-    local modelData = ADS_Config.BRANDS[name]
+    local modelData = ADS_Config.WEAR.BRANDS[name]
 
     if modelData ~= nil then
         return modelData[1], modelData[2]
     end
 
-    local brandData = ADS_Config.BRANDS[brandName]
+    local brandData = ADS_Config.WEAR.BRANDS[brandName]
 
     if brandData ~= nil then
         return brandData[1], brandData[2] + yearFactor

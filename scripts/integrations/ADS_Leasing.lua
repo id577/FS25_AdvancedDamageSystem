@@ -88,8 +88,8 @@ function M.getReturnBreakdown(vehicle)
     local depositReturn = MathUtil.round(vehiclePrice * EconomyManager.DEFAULT_LEASING_DEPOSIT_FACTOR, 0)
     local dirtAmount = math.min(getNumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount(), 0), 1)
     local washingCost = depositReturn * 0.3 * dirtAmount
-    local serviceLevel = getNumber(vehicle.getServiceLevel ~= nil and vehicle:getServiceLevel(), ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD)
-    local serviceExpiredThreshold = math.max(getNumber(ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD, 0), 0.0001)
+    local serviceLevel = getNumber(vehicle.getServiceLevel ~= nil and vehicle:getServiceLevel(), ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD)
+    local serviceExpiredThreshold = math.max(getNumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD, 0), 0.0001)
     local overdueMaintenanceRatio = math.max(serviceExpiredThreshold - serviceLevel, 0) * (1 / serviceExpiredThreshold)
     local overdueMaintenanceCost = overdueMaintenanceRatio * getNumber(
         vehicle.getServicePrice ~= nil and vehicle:getServicePrice(

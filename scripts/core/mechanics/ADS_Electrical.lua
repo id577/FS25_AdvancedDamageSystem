@@ -1631,7 +1631,7 @@ function M.isValidPowerPair(vehicleA, vehicleB)
     local dy = by - ay
     local dz = bz - az
     
-    local fieldCare = ADS_Config ~= nil and ADS_Config.FIELD_CARE or nil
+    local fieldCare = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
     local maxConnectionDistance = (fieldCare ~= nil and fieldCare.JUMPER_CABLES_MAX_CONNECTION_DISTANCE) or 12.0
 
     if MathUtil.vector3Length(dx, dy, dz) > maxConnectionDistance then

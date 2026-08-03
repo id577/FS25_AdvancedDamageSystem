@@ -722,8 +722,8 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.wheelSlipTutorialTimer = 0
     spec.luggingTutorialTimer = 0
 
-    spec.onUpdateTimer = ADS_Config.ON_UPDATE_DELAY
-    spec.metaUpdateTimer = math.random() * ADS_Config.META_UPDATE_DELAY
+    spec.onUpdateTimer = ADS_Config.SPECIALIZATION.UPDATE_DELAY
+    spec.metaUpdateTimer = math.random() * ADS_Config.MAIN.META_UPDATE_DELAY
     ADS_Maintenance.initializeState(self)
 
     initializeDirtyFlags(self)
@@ -1143,7 +1143,7 @@ local function syncBlinkingWarning(vehicle, dt)
         return
     end
 
-    if ADS_Config.CORE ~= nil and ADS_Config.CORE.ENABLE_WARNING_MESSAGES == false then
+    if ADS_Config.SPECIALIZATION ~= nil and ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES == false then
         return
     end
 
@@ -1183,16 +1183,16 @@ local function syncBlinkingWarning(vehicle, dt)
             end
 
             if spec.engineTemperature > -90 then
-                if spec.engineTemperature <= ADS_Config.CORE.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and rpmLoad > 0.75 then
+                if spec.engineTemperature <= ADS_Config.WEAR.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and rpmLoad > 0.75 then
                     candidateMessage = 'ads_spec_cold_engine_message'
-                elseif spec.engineTemperature >= ADS_Config.CORE.ENGINE_FACTOR_DATA.OVERHEAT_MOTOR_THRESHOLD + 5 and motorLoad > 0.3 then
+                elseif spec.engineTemperature >= ADS_Config.WEAR.ENGINE_FACTOR_DATA.OVERHEAT_MOTOR_THRESHOLD + 5 and motorLoad > 0.3 then
                     candidateMessage = 'ads_spec_overheat_engine_message'
                 end
             end
 
             if candidateMessage == nil and hasCVTTransmission(vehicle) then
                 local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
-                if transmissionTemperature >= ADS_Config.CORE.TRANSMISSION_FACTOR_DATA.OVERHEAT_TRANSMISSION_THRESHOLD + 5 and rpmLoad > 0.75 then
+                if transmissionTemperature >= ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.OVERHEAT_TRANSMISSION_THRESHOLD + 5 and rpmLoad > 0.75 then
                     candidateMessage = 'ads_spec_overheat_transmission_message'
                 end
             end
@@ -1243,10 +1243,10 @@ end
 
 local function syncTutorialMessages(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isClient or not ADS_Config.TUTORIAL_ENABLED then
+    if spec == nil or not vehicle.isClient or not ADS_Config.TUTORIAL.MODE then
         return
     end
-    local messageData = ADS_Config.TUTORIAL_MESSAGES or {}
+    local messageData = ADS_Config.TUTORIAL.MESSAGES or {}
     if spec.activeEffects ~= nil and spec.activeEffects.ENGINE_HARD_START_MODIFIER ~= nil then
         if vehicle:getIsMotorStarted() and not messageData.HARD_START then
             messageData.HARD_START = true
@@ -1290,7 +1290,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
     ADS_ThrottleControl.update(self)
 
-    local updateDelay = ADS_Config.ON_UPDATE_DELAY
+    local updateDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
     spec.onUpdateTimer = spec.onUpdateTimer + dt
 
     if spec.onUpdateTimer < updateDelay then
@@ -1332,7 +1332,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
         self:setDamageAmount(0.0, true)
     end
 
-    if ADS_Config.CORE.AI_OVERLOAD_AND_OVERHEAT_CONTROL then
+    if ADS_Config.AI_WORKER.ENABLED then
         self:updateAiWorkerCruiseControl(updateDt)
     end
 

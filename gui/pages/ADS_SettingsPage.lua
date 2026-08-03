@@ -41,19 +41,19 @@ end
 
 local function buildPendingConfigFromAdsConfig()
     return {
-        tutorialMode = ADS_Config.TUTORIAL_MODE,
+        tutorialMode = ADS_Config.TUTORIAL.MODE,
 
-        baseServiceWear = ADS_Config.CORE.BASE_SERVICE_WEAR,
-        baseSystemsWear = ADS_Config.CORE.BASE_SYSTEMS_WEAR,
-        downtimeMultiplier = ADS_Config.CORE.DOWNTIME_MULTIPLIER,
-        generalWearEnabled = ADS_Config.CORE.GENERAL_WEAR_ENABLED,
-        enableWarningMessages = ADS_Config.CORE.ENABLE_WARNING_MESSAGES,
-        systemStressGlobalMultiplier = ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
-        aiOverloadControl = ADS_Config.CORE.AI_OVERLOAD_AND_OVERHEAT_CONTROL,
-        aiDisableOnCriticalOverload = ADS_Config.CORE.AI_DISABLE_ON_CRITICAL_OVERLOAD,
-        contractVehicleProtection = ADS_Config.CORE.CONTRACT_VEHICLE_PROTECTION,
-        aiWorkerTargetStress = ADS_Config.CORE.AI_WORKER_PID.TARGET_STRESS,
-        aiWorkerMinSpeed = ADS_Config.CORE.AI_WORKER_PID.MIN_SPEED,
+        baseServiceWear = ADS_Config.WEAR.BASE_SERVICE_WEAR,
+        baseSystemsWear = ADS_Config.WEAR.BASE_SYSTEMS_WEAR,
+        downtimeMultiplier = ADS_Config.WEAR.DOWNTIME_MULTIPLIER,
+        generalWearEnabled = ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED,
+        enableWarningMessages = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES,
+        systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
+        aiOverloadControl = ADS_Config.AI_WORKER.ENABLED,
+        aiDisableOnCriticalOverload = ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD,
+        contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION,
+        aiWorkerTargetStress = ADS_Config.AI_WORKER.PID.TARGET_STRESS,
+        aiWorkerMinSpeed = ADS_Config.AI_WORKER.PID.MIN_SPEED,
 
         instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION,
         parkVehicle = ADS_Config.MAINTENANCE.PARK_VEHICLE,
@@ -61,12 +61,12 @@ local function buildPendingConfigFromAdsConfig()
         globalPriceMultiplier = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
         globalTimeMultiplier = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER,
 
-        dealerAlwaysAvailable = ADS_Config.WORKSHOP.DEALER_ALWAYS_AVAILABLE,
-        mobileAlwaysAvailable = ADS_Config.WORKSHOP.MOBILE_ALWAYS_AVAILABLE,
-        ownAlwaysAvailable = ADS_Config.WORKSHOP.OWN_ALWAYS_AVAILABLE,
-        mobileWorkshopRestrictionsEnabled = ADS_Config.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED,
-        openHour = ADS_Config.WORKSHOP.OPEN_HOUR,
-        closeHour = ADS_Config.WORKSHOP.CLOSE_HOUR,
+        dealerAlwaysAvailable = ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE,
+        mobileAlwaysAvailable = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE,
+        ownAlwaysAvailable = ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE,
+        mobileWorkshopRestrictionsEnabled = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED,
+        openHour = ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR,
+        closeHour = ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR,
 
         engineMaxHeat = ADS_Config.THERMAL.ENGINE_MAX_HEAT,
         transMaxHeat = ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT,
@@ -79,9 +79,9 @@ local function buildPendingConfigFromAdsConfig()
         alternatorMaxOutput = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT,
         idleCurrentA = ADS_Config.ELECTRICAL.IDLE_CURRENT_A,
 
-        cloggingSpeed = ADS_Config.FIELD_CARE.CLOGGING_SPEED,
-        fieldInspectionDuration = ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION,
-        lubricationReducePerDay = ADS_Config.FIELD_CARE.LUBRICATION_REDUCE_PER_DAY,
+        cloggingSpeed = ADS_Config.CONSUMPTABLES.CLOGGING_SPEED,
+        fieldInspectionDuration = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION,
+        lubricationReducePerDay = ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY,
 
         debugMode = ADS_Config.DEBUG
     }
@@ -339,19 +339,19 @@ function M.commitPendingConfig(current, pending)
         pending.tutorialMode = false
     end
 
-    ADS_Config.TUTORIAL_MODE = pending.tutorialMode
+    ADS_Config.TUTORIAL.MODE = pending.tutorialMode
 
-    ADS_Config.CORE.BASE_SERVICE_WEAR = pending.baseServiceWear
-    ADS_Config.CORE.BASE_SYSTEMS_WEAR = pending.baseSystemsWear
-    ADS_Config.CORE.DOWNTIME_MULTIPLIER = pending.downtimeMultiplier
-    ADS_Config.CORE.GENERAL_WEAR_ENABLED = pending.generalWearEnabled
-    ADS_Config.CORE.ENABLE_WARNING_MESSAGES = pending.enableWarningMessages
-    ADS_Config.CORE.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
-    ADS_Config.CORE.AI_OVERLOAD_AND_OVERHEAT_CONTROL = pending.aiOverloadControl
-    ADS_Config.CORE.AI_DISABLE_ON_CRITICAL_OVERLOAD = pending.aiDisableOnCriticalOverload
-    ADS_Config.CORE.CONTRACT_VEHICLE_PROTECTION = pending.contractVehicleProtection
-    ADS_Config.CORE.AI_WORKER_PID.TARGET_STRESS = pending.aiWorkerTargetStress
-    ADS_Config.CORE.AI_WORKER_PID.MIN_SPEED = pending.aiWorkerMinSpeed
+    ADS_Config.WEAR.BASE_SERVICE_WEAR = pending.baseServiceWear
+    ADS_Config.WEAR.BASE_SYSTEMS_WEAR = pending.baseSystemsWear
+    ADS_Config.WEAR.DOWNTIME_MULTIPLIER = pending.downtimeMultiplier
+    ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED = pending.generalWearEnabled
+    ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = pending.enableWarningMessages
+    ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
+    ADS_Config.AI_WORKER.ENABLED = pending.aiOverloadControl
+    ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD = pending.aiDisableOnCriticalOverload
+    ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION = pending.contractVehicleProtection
+    ADS_Config.AI_WORKER.PID.TARGET_STRESS = pending.aiWorkerTargetStress
+    ADS_Config.AI_WORKER.PID.MIN_SPEED = pending.aiWorkerMinSpeed
 
     ADS_Config.MAINTENANCE.INSTANT_INSPECTION = pending.instantInspection
     ADS_Config.MAINTENANCE.PARK_VEHICLE = pending.parkVehicle
@@ -359,12 +359,12 @@ function M.commitPendingConfig(current, pending)
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER = pending.globalPriceMultiplier
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER = pending.globalTimeMultiplier
 
-    ADS_Config.WORKSHOP.DEALER_ALWAYS_AVAILABLE = pending.dealerAlwaysAvailable
-    ADS_Config.WORKSHOP.MOBILE_ALWAYS_AVAILABLE = pending.mobileAlwaysAvailable
-    ADS_Config.WORKSHOP.OWN_ALWAYS_AVAILABLE = pending.ownAlwaysAvailable
-    ADS_Config.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = pending.mobileWorkshopRestrictionsEnabled
-    ADS_Config.WORKSHOP.OPEN_HOUR = pending.openHour
-    ADS_Config.WORKSHOP.CLOSE_HOUR = pending.closeHour
+    ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE = pending.dealerAlwaysAvailable
+    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE = pending.mobileAlwaysAvailable
+    ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE = pending.ownAlwaysAvailable
+    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = pending.mobileWorkshopRestrictionsEnabled
+    ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR = pending.openHour
+    ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR = pending.closeHour
 
     ADS_Config.THERMAL.ENGINE_MAX_HEAT = pending.engineMaxHeat
     ADS_Config.THERMAL.TRANS_CVT_MAX_HEAT = pending.transMaxHeat
@@ -377,9 +377,9 @@ function M.commitPendingConfig(current, pending)
     ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT = pending.alternatorMaxOutput
     ADS_Config.ELECTRICAL.IDLE_CURRENT_A = pending.idleCurrentA
 
-    ADS_Config.FIELD_CARE.CLOGGING_SPEED = pending.cloggingSpeed
-    ADS_Config.FIELD_CARE.VISUAL_INSPECTION_DURATION = pending.fieldInspectionDuration
-    ADS_Config.FIELD_CARE.LUBRICATION_REDUCE_PER_DAY = pending.lubricationReducePerDay
+    ADS_Config.CONSUMPTABLES.CLOGGING_SPEED = pending.cloggingSpeed
+    ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION = pending.fieldInspectionDuration
+    ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY = pending.lubricationReducePerDay
 
     ADS_Config.DEBUG = pending.debugMode
 
@@ -414,7 +414,7 @@ function M.beginSettingsSession()
     M.ads_hasPendingSettingsChange = false
 
     if isCurrentMissionMultiplayer() then
-        ADS_Config.TUTORIAL_MODE = false
+        ADS_Config.TUTORIAL.MODE = false
         M.pendingConfig.tutorialMode = false
     end
 

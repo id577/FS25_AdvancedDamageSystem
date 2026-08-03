@@ -135,9 +135,9 @@ function M.initializeState(vehicle)
     spec._avgSpeedSamples = nil
     spec._avgAbsDiffAccSamples = nil
 
-    spec.updateVehicleStateTimerOne = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_ONE
-    spec.updateVehicleStateTimerTwo = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_TWO
-    spec.updateVehicleStateTimerThree = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_THREE
+    spec.updateVehicleStateTimerOne = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_ONE
+    spec.updateVehicleStateTimerTwo = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO
+    spec.updateVehicleStateTimerThree = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_THREE
 end
 
 function M.finalizeLoadedState(vehicle)
@@ -884,7 +884,7 @@ local function updateChassisVibState(vehicle, dt)
         vibAvgDensityType = countDensityType > 0 and (sumDensityType / countDensityType) or 0
         vibSpeedFactor = math.clamp(speed, 0.0, 50.0) / 50.0
         if vehicle.getIsOnField ~= nil and vehicle:getIsOnField() then
-            vibFieldMultiplier = tonumber(ADS_Config.CORE.CHASSIS_FACTOR_DATA.VIB_FIELD_MULTIPLIER) or 1.3
+            vibFieldMultiplier = tonumber(ADS_Config.WEAR.CHASSIS_FACTOR_DATA.VIB_FIELD_MULTIPLIER) or 1.3
         end
     end
 
@@ -913,7 +913,7 @@ local function updateChassisSteeringState(vehicle, dt)
     end
 
     local speed = tonumber(vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0) or 0
-    local C = ADS_Config.CORE.CHASSIS_FACTOR_DATA
+    local C = ADS_Config.WEAR.CHASSIS_FACTOR_DATA
     local steerSpeedThreshold = tonumber(C.STEER_LOAD_SPEED_THRESHOLD) or 4.0
     local steeringPosition = 0
 
@@ -1013,7 +1013,7 @@ local function updateChassisBrakingState(vehicle)
         isBrakingByAxis = movingDirection ~= 0 and axisForward ~= 0 and math.sign(movingDirection) ~= math.sign(axisForward)
     end
 
-    local brakePedalThreshold = tonumber(ADS_Config.CORE.CHASSIS_FACTOR_DATA.BRAKE_PEDAL_THRESHOLD) or 0.15
+    local brakePedalThreshold = tonumber(ADS_Config.WEAR.CHASSIS_FACTOR_DATA.BRAKE_PEDAL_THRESHOLD) or 0.15
     local brakePedal = math.clamp(brakePedalRaw, 0, 1)
     local isBraking = isBrakingByAxis or brakePedal > brakePedalThreshold
 
@@ -1157,14 +1157,14 @@ local function updateFuelState(vehicle, dt)
 
         fuelState.temperature = math.max(AdvancedDamageSystem.sanitizeNumber(spec.engineTemperature, environmentTemp, -80, 160) / 3.6, environmentTemp)
 
-        local idleSpeedThreshold = tonumber(ADS_Config.CORE.FUEL_FACTOR_DATA.IDLE_DEPOSIT_SPEED_THRESHOLD) or 0.5
-        local idleLoadThreshold = tonumber(ADS_Config.CORE.FUEL_FACTOR_DATA.IDLE_DEPOSIT_LOAD_THRESHOLD) or 0.3
+        local idleSpeedThreshold = tonumber(ADS_Config.WEAR.FUEL_FACTOR_DATA.IDLE_DEPOSIT_SPEED_THRESHOLD) or 0.5
+        local idleLoadThreshold = tonumber(ADS_Config.WEAR.FUEL_FACTOR_DATA.IDLE_DEPOSIT_LOAD_THRESHOLD) or 0.3
         local motorLoad = vehicle.getMotorLoadPercentage ~= nil and (vehicle:getMotorLoadPercentage() or 0) or 0
         local idleTimer = math.max(tonumber(fuelState.idleTimer) or 0, 0)
         local isIdle = (vehicle:getLastSpeed() or 0) <= idleSpeedThreshold and motorLoad <= idleLoadThreshold
 
         if isIdle then
-            idleTimer = math.min(idleTimer + (dt / 1000), ADS_Config.CORE.FUEL_FACTOR_DATA.IDLE_DEPOSIT_FACTOR_MAX_TIMER)
+            idleTimer = math.min(idleTimer + (dt / 1000), ADS_Config.WEAR.FUEL_FACTOR_DATA.IDLE_DEPOSIT_FACTOR_MAX_TIMER)
         else
             idleTimer = 0
         end
@@ -1184,9 +1184,9 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if not vehicle.isServer or spec == nil or vehicle:getIsADSExcluded() then return end
 
-    local delayOne = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_ONE
-    local delayTwo = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_TWO
-    local delayThree = ADS_Config.UPDATE_VEHICLE_STATE_DELAY_THREE
+    local delayOne = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_ONE
+    local delayTwo = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO
+    local delayThree = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_THREE
 
     spec.updateVehicleStateTimerOne = spec.updateVehicleStateTimerOne + dt
     spec.updateVehicleStateTimerTwo = spec.updateVehicleStateTimerTwo + dt
@@ -1268,7 +1268,7 @@ function M.isUnderRoof(vehicle)
 
     local movementVehicle = vehicle.rootVehicle or vehicle
     local speed = movementVehicle.getLastSpeed ~= nil and math.abs(tonumber(movementVehicle:getLastSpeed(true)) or 0) or 0
-    local stationarySpeedLimit = tonumber(ADS_Config.ROOF_STATIONARY_SPEED_LIMIT) or 0.5
+    local stationarySpeedLimit = tonumber(ADS_Config.VEHICLE_STATE.ROOF_STATIONARY_SPEED_LIMIT) or 0.5
     local isStationary = speed <= stationarySpeedLimit
 
     if not isStationary then
@@ -1285,7 +1285,7 @@ function M.isUnderRoof(vehicle)
     end
 
     local now = (mission ~= nil and mission.time) or g_time or 0
-    local raycastInterval = tonumber(ADS_Config.ROOF_RAYCAST_INTERVAL) or 5000
+    local raycastInterval = tonumber(ADS_Config.VEHICLE_STATE.ROOF_RAYCAST_INTERVAL) or 5000
     local lastRaycastTime = tonumber(spec.roofLastRaycastTime)
     local needsRaycast = spec.roofWasStationary ~= true
         or lastRaycastTime == nil
@@ -1301,12 +1301,12 @@ function M.isUnderRoof(vehicle)
         local roofMask = CollisionFlag.STATIC_OBJECT + CollisionFlag.BUILDING
         raycastClosest(
             x,
-            y + (tonumber(ADS_Config.ROOF_RAYCAST_START_OFFSET) or 1),
+            y + (tonumber(ADS_Config.VEHICLE_STATE.ROOF_RAYCAST_START_OFFSET) or 1),
             z,
             0,
             1,
             0,
-            tonumber(ADS_Config.ROOF_RAYCAST_DISTANCE) or 40,
+            tonumber(ADS_Config.VEHICLE_STATE.ROOF_RAYCAST_DISTANCE) or 40,
             "isUnderRoofRaycastCallback",
             vehicle,
             roofMask

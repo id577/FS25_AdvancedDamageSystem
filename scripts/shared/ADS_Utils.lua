@@ -32,7 +32,7 @@ function ADS_Utils.calculateQuadraticMultiplier(level, threshold, lessIsWorse, c
 end
 
 function ADS_Utils.getEstimatedMTBF(systemCondition, systemStress)
-    local probabilityData = ADS_Config.CORE.BREAKDOWN_PROBABILITIES
+    local probabilityData = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES
     if type(systemStress) == "table" then
         probabilityData = systemStress
         systemStress = nil
@@ -48,7 +48,7 @@ function ADS_Utils.getEstimatedMTBF(systemCondition, systemStress)
 
     local stress = math.max(systemStress, 0.0)
     local stressThreshold = probabilityData.STRESS_THRESHOLD or 0.0
-    local effectiveCondition = math.max(condition, ADS_Config.CORE.CONDITION_EFFECTIVE_FLOOR or 0.15)
+    local effectiveCondition = math.max(condition, ADS_Config.WEAR.CONDITION_EFFECTIVE_FLOOR or 0.15)
     if stress / effectiveCondition < stressThreshold then
         return math.huge
     end
@@ -62,7 +62,7 @@ function ADS_Utils.getEstimatedMTBF(systemCondition, systemStress)
 end
 
 function ADS_Utils.getCriticalFailureChance(condition)
-    local probability = ADS_Config.CORE.BREAKDOWN_PROBABILITIES
+    local probability = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES
     return math.clamp((1 - condition) ^ probability.CRITICAL_DEGREE, probability.CRITICAL_MIN, probability.CRITICAL_MAX)
 end
 
@@ -363,7 +363,7 @@ function ADS_Utils.formatCondition(condition, isCompleteInspection)
 end
 
 function ADS_Utils.getServiceIntervalRemainingRatio(service)
-    local threshold = math.clamp(tonumber(ADS_Config.CORE.SERVICE_EXPIRED_THRESHOLD) or 0.5, 0.0, 0.9999)
+    local threshold = math.clamp(tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5, 0.0, 0.9999)
     local activeRange = math.max(1.0 - threshold, 0.0001)
     return math.clamp(((tonumber(service) or 0.0) - threshold) / activeRange, 0.0, 1.0)
 end
@@ -424,7 +424,7 @@ end
 
 function ADS_Utils.getFormattedServiceIntervalText(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    local interval = ((spec.baseServiceLevel / ADS_Config.CORE.BASE_SERVICE_WEAR) / 2) * spec.reliability
+    local interval = ((spec.baseServiceLevel / ADS_Config.WEAR.BASE_SERVICE_WEAR) / 2) * spec.reliability
     local roundedInterval = math.floor(interval * 2 + 0.5) / 2
     if roundedInterval % 1 == 0 then
         return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.0f", roundedInterval))
@@ -874,7 +874,7 @@ function ADS_Utils.getEffectiveSystemWeight(vehicle, systemName, systems)
         return 0
     end
 
-    local systemWeights = ADS_Config ~= nil and ADS_Config.CORE ~= nil and ADS_Config.CORE.SYSTEM_WEIGHTS or nil
+    local systemWeights = ADS_Config ~= nil and ADS_Config.WEAR ~= nil and ADS_Config.WEAR.SYSTEM_WEIGHTS or nil
     if type(systemWeights) ~= "table" then
         return 0
     end

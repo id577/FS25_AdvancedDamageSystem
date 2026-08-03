@@ -88,7 +88,7 @@ local function getMobileWorkshopAvailability(dialog)
         return true
     end
 
-    if not ADS_Config.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED then
+    if not ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED then
         return true
     end
 
@@ -103,7 +103,7 @@ local function getMobileWorkshopAvailability(dialog)
         optionKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, dialog.selectedOptionOne)
     end
 
-    local limits = ADS_Config.WORKSHOP.MOBILE_WORKSHOP_SERVICES_BY_MAINTAINABILITY
+    local limits = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_SERVICES_BY_MAINTAINABILITY
     local requiredMaintainability = limits ~= nil and serviceKey ~= nil and optionKey ~= nil and limits[serviceKey] ~= nil and limits[serviceKey][optionKey] or 0
     local currentMaintainability = spec.maintainability or 0
 
