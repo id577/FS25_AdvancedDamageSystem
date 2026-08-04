@@ -1313,6 +1313,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     self:syncVoltageSagEffect(updateDt)
 
     ADS_Breakdowns.syncInsufficientAirSupplyEffect(self)
+    ADS_Breakdowns.syncInsufficientFuelSupplyEffect(self)
 
     self:syncDeadBatteryEffect()
 
@@ -1384,6 +1385,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
 
         self:updateEngineConsumables(dt)
         self:updateTransmissionHydraulicConsumables(dt)
+        self:updateFuelFilterConsumable(dt)
         self:updateServiceLevel(dt)
         self:updateEngineSystem(dt)
         self:updateTransmissionSystem(dt)

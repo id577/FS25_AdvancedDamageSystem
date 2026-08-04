@@ -97,6 +97,21 @@ local function createAirFilterDebugData()
     }
 end
 
+local function createFuelFilterDebugData()
+    return {
+        currentFuelUsageRatio = 0.0,
+        consumptionFactor = 0.0,
+        fuelSystemCondition = 1.0,
+        systemWearFactor = 0.0,
+        consumptionInfluence = 0.0,
+        wearInfluence = 0.0,
+        totalMultiplier = 1.0,
+        cloggingToAdd = 0.0,
+        cloggingToAddPerInterval = 0.0,
+        fuelFilterClogging = 0.0
+    }
+end
+
 local function createRadiatorDebugData()
     return {
         fieldFactor = 1.0,
@@ -156,6 +171,7 @@ local function ensureDebugData(spec)
         spec.debugData.transmissionHydraulicConsumptables or {}
     spec.debugData.airIntake = spec.debugData.airIntake or createAirIntakeDebugData()
     spec.debugData.airFilter = spec.debugData.airFilter or createAirFilterDebugData()
+    spec.debugData.fuelFilter = spec.debugData.fuelFilter or createFuelFilterDebugData()
     spec.debugData.radiator = spec.debugData.radiator or createRadiatorDebugData()
 end
 
@@ -186,6 +202,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#transmissionHydraulicOilFilterClogging", "Transmission and hydraulic oil filter clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#airFilterClogging", "Air filter clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#fuelFilterClogging", "Fuel filter clogging level")
     schemaSavegame:register(
         XMLValueType.INT,
         baseKey .. "#lastLubricationProcessedDay",
@@ -209,6 +226,7 @@ function M.initializeState(vehicle)
     spec.motorOil = createOilState()
     spec.oilFilterClogging = M.DEFAULTS.CLOGGING
     spec.airFilterClogging = M.DEFAULTS.CLOGGING
+    spec.fuelFilterClogging = M.DEFAULTS.CLOGGING
     spec.airIntakeClogging = M.DEFAULTS.CLOGGING
     spec.radiatorClogging = M.DEFAULTS.CLOGGING
     spec.lubricationLevel = M.DEFAULTS.LEVEL
@@ -236,6 +254,7 @@ function M.normalizeState(vehicle)
     )
     spec.oilFilterClogging = sanitizeNumber(spec.oilFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
     spec.airFilterClogging = sanitizeNumber(spec.airFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
+    spec.fuelFilterClogging = sanitizeNumber(spec.fuelFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
     spec.airIntakeClogging = sanitizeNumber(spec.airIntakeClogging, M.DEFAULTS.CLOGGING, 0)
     spec.radiatorClogging = sanitizeNumber(spec.radiatorClogging, M.DEFAULTS.CLOGGING, 0)
     spec.engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, M.DEFAULTS.LEVEL, 0, 1)
@@ -318,6 +337,16 @@ function M.restoreTransmissionHydraulicConsumables(vehicle)
     return true
 end
 
+function M.restoreFuelFilter(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    spec.fuelFilterClogging = M.DEFAULTS.CLOGGING
+    return true
+end
+
 function M.restoreAfterService(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -329,6 +358,7 @@ function M.restoreAfterService(vehicle)
     spec.lubricationLevel = M.DEFAULTS.LEVEL
     M.restoreEngineConsumables(vehicle)
     M.restoreTransmissionHydraulicConsumables(vehicle)
+    M.restoreFuelFilter(vehicle)
     if M.raiseDirty(vehicle) then
         M.initializeSyncState(vehicle)
     end
@@ -423,6 +453,7 @@ function M.saveState(vehicle, xmlFile, key)
     )
     xmlFile:setValue(key .. "#airFilterClogging", sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#fuelFilterClogging", sanitizeNumber(spec.fuelFilterClogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(key .. "#lastLubricationProcessedDay", spec.lastLubricationProcessedDay or 0)
 end
 
@@ -504,6 +535,12 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    spec.fuelFilterClogging = sanitizeNumber(
+        xmlFile:getValue(key .. "#fuelFilterClogging", spec.fuelFilterClogging),
+        0.0,
+        0.0,
+        1.0
+    )
     spec.lastLubricationProcessedDay = xmlFile:getValue(
         key .. "#lastLubricationProcessedDay",
         g_currentMission ~= nil and g_currentMission.environment ~= nil
@@ -539,6 +576,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.contamination, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.transmissionHydraulicOilFilterClogging, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.fuelFilterClogging, 0.0, 0.0, 1.0))
 end
 
 function M.readStream(vehicle, streamId)
@@ -558,6 +596,7 @@ function M.readStream(vehicle, streamId)
     spec.transmissionHydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     spec.transmissionHydraulicOil.contamination = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.transmissionHydraulicOilFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    spec.fuelFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     updateDerivedOilState(spec)
 end
 
@@ -599,6 +638,7 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncFieldcare_transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
     spec._lastSyncFieldcare_transmissionHydraulicOilContamination = transmissionHydraulicOil.contamination
     spec._lastSyncFieldcare_transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging
+    spec._lastSyncFieldcare_fuelFilterClogging = spec.fuelFilterClogging
 end
 
 function M.raiseDirty(vehicle)
@@ -670,6 +710,11 @@ function M.markDirty(vehicle)
         or syncFloatChanged(
             spec._lastSyncFieldcare_transmissionHydraulicOilFilterClogging,
             spec.transmissionHydraulicOilFilterClogging,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_fuelFilterClogging,
+            spec.fuelFilterClogging,
             M.SYNC_EPSILON
         ) then
         vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
@@ -920,6 +965,62 @@ function M.updateTransmissionHydraulicConsumables(self, dt)
 end
 
 -- ==========================================================
+--                       FUEL FILTER
+-- ==========================================================
+
+function M.updateFuelFilterConsumable(self, dt)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+        return
+    end
+
+    local C = ADS_Config.CONSUMPTABLES
+    local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR
+        / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD)
+        / (60 * 60 * 1000)
+        * dt
+    local currentFuelUsageRatio = math.clamp(
+        tonumber(spec.fuelState ~= nil and spec.fuelState.currentUsageRatio or 0) or 0,
+        0.0,
+        1.0
+    )
+    local fuelSystemCondition = math.clamp(
+        tonumber(spec.systems ~= nil and spec.systems.fuel ~= nil and spec.systems.fuel.condition or 1.0) or 1.0,
+        0.0,
+        1.0
+    )
+    local consumptionFactor = ADS_Utils.calculateQuadraticMultiplier(
+        currentFuelUsageRatio,
+        0.0,
+        false,
+        1.0
+    )
+    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(fuelSystemCondition, 0.66, true)
+    local consumptionInfluence = consumptionFactor * (C.FUEL_FILTER_CONSUMPTION_FACTOR or 0)
+    local wearInfluence = systemWearFactor * (C.FUEL_FILTER_SYSTEM_WEAR_FACTOR or 0)
+    local totalMultiplier = 1.0 + consumptionInfluence + wearInfluence
+    local cloggingToAdd = (C.FUEL_FILTER_CLOGGING_RATE or 0) * totalMultiplier * dtMultiplier
+
+    spec.fuelFilterClogging = math.min(
+        math.clamp(tonumber(spec.fuelFilterClogging) or 0, 0.0, 1.0) + cloggingToAdd,
+        1.0
+    )
+
+    ensureDebugData(spec)
+    local dbg = spec.debugData.fuelFilter
+    dbg.currentFuelUsageRatio = currentFuelUsageRatio
+    dbg.consumptionFactor = consumptionFactor
+    dbg.fuelSystemCondition = fuelSystemCondition
+    dbg.systemWearFactor = systemWearFactor
+    dbg.consumptionInfluence = consumptionInfluence
+    dbg.wearInfluence = wearInfluence
+    dbg.totalMultiplier = totalMultiplier
+    dbg.cloggingToAdd = cloggingToAdd
+    dbg.cloggingToAddPerInterval = dtMultiplier > 0 and cloggingToAdd / dtMultiplier or 0
+    dbg.fuelFilterClogging = spec.fuelFilterClogging
+end
+
+-- ==========================================================
 --                   RADIATOR CLOGGING
 -- ==========================================================
 
@@ -1123,6 +1224,7 @@ function M.registerFunctions(vehicleType)
         "updateTransmissionHydraulicConsumables",
         M.updateTransmissionHydraulicConsumables
     )
+    SpecializationUtil.registerFunction(vehicleType, "updateFuelFilterConsumable", M.updateFuelFilterConsumable)
     SpecializationUtil.registerFunction(vehicleType, "updateRadiatorClogging", M.updateRadiatorClogging)
     SpecializationUtil.registerFunction(vehicleType, "cleanRadiatorAndAirIntake", M.cleanRadiatorAndAirIntake)
     SpecializationUtil.registerFunction(vehicleType, "updateLubricationLevel", M.updateLubricationLevel)

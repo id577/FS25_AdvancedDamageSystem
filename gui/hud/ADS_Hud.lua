@@ -1526,7 +1526,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         chassisDbg.brakeMassFactor or 0
     ) * bcw
     local fuelMaxFactor = math.max(
-        fuelDbg.expiredServiceFactor or 0,
+        fuelDbg.fuelFilterFactor or 0,
         fuelDbg.lowFuelStarvationFactor or 0,
         fuelDbg.coldFuelFactor or 0,
         fuelDbg.idleDepositFactor or 0,
@@ -1653,7 +1653,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     })
 
     local fuelLines = buildSystemLines("fuel", fuelDbg, fuelMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = fuelDbg.expiredServiceFactor or 0 },
+        { shortName = "fff", statKey = "fff", value = fuelDbg.fuelFilterFactor or 0, extraInfo = string.format("clg: %.1f%% q: %.3f", asPercent(fuelDbg.fuelFilterClogging or 0), fuelDbg.fuelFilterCurveFactor or 0) },
         { shortName = "lff", statKey = "lff", value = fuelDbg.lowFuelStarvationFactor or 0, extraInfo = string.format("lvl: %.2f", asPercent(fuelDbg.fuelLevel or 0)) },
         { shortName = "cff", statKey = "cff", value = fuelDbg.coldFuelFactor or 0, extraInfo = string.format("ft: %.1f C", fuelDbg.fuelTemperature or 0) },
         { shortName = "idf", statKey = "idf", value = fuelDbg.idleDepositFactor or 0, extraInfo = string.format("t: %.0fs", fuelDbg.idleTimer or 0) },
@@ -1694,6 +1694,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local engConsumptablesDbg = (spec.debugData or {}).engConsumptables or {}
     local transHydConsumptablesDbg = (spec.debugData or {}).transmissionHydraulicConsumptables or {}
+    local fuelFilterDbg = (spec.debugData or {}).fuelFilter or {}
     local airIntakeDbg = (spec.debugData or {}).airIntake or {}
     local airFilterDbg = (spec.debugData or {}).airFilter or {}
     local motorOil = spec.motorOil or {}
@@ -1736,6 +1737,20 @@ function ADS_Hud:drawActiveVehicleHUD()
         (tonumber(spec.transmissionHydraulicOilFilterClogging) or 0) * 100,
         perHourPercent(transHydConsumptablesDbg.filterContaminationPerInterval)
     ), {0.72, 0.90, 1.0, 1}, 0.95)
+
+    local fuelFilterLines = {}
+    addLine(fuelFilterLines, string.format(
+        "clg: %.1f%% (+%.2f%%/h) | cons: %.1f%% (q: %.3f, inf: %.3f) | sys: %.1f%% (q: %.3f, inf: %.3f) | m: %.3f",
+        (tonumber(spec.fuelFilterClogging) or 0) * 100,
+        perHourPercent(fuelFilterDbg.cloggingToAddPerInterval),
+        (tonumber(fuelFilterDbg.currentFuelUsageRatio) or 0) * 100,
+        tonumber(fuelFilterDbg.consumptionFactor) or 0,
+        tonumber(fuelFilterDbg.consumptionInfluence) or 0,
+        (tonumber(fuelFilterDbg.fuelSystemCondition) or 0) * 100,
+        tonumber(fuelFilterDbg.systemWearFactor) or 0,
+        tonumber(fuelFilterDbg.wearInfluence) or 0,
+        tonumber(fuelFilterDbg.totalMultiplier) or 1
+    ), {1.0, 0.86, 0.55, 1}, 0.95)
 
     local engineTempLines = {}
     addLine(engineTempLines, string.format(
@@ -2042,6 +2057,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local sections = {
         {title = "Engine Lub", lines = engineLubLines},
         {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines},
+        {title = "Fuel Filter", lines = fuelFilterLines},
         {title = "Engine Temp", lines = engineTempLines}
     }
     local implementLines = {}

@@ -771,6 +771,60 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
+    INSUFFICIENT_FUEL_SUPPLY = {
+        system = systems.FUEL,
+        part = parts.FUEL_FILTER,
+        isSelectable = false,
+        isApplicable = function(vehicle)
+            return not getIsElectricVehicle(vehicle)
+        end,
+        probability = function(vehicle)
+            return 0.0
+        end,
+        isCanProgress = function(vehicle)
+            return false
+        end,
+        stages = {
+            {
+                severity = "ads_breakdowns_severity_minor",
+                description = "",
+                detectionChance = 0.0,
+                progressMultiplier = 0.0,
+                repairPrice = 0.0,
+                effects = {
+                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.06, aggregation = "sum" },
+                    { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0 } }
+                },
+                indicators = {}
+            },
+            {
+                severity = "ads_breakdowns_severity_moderate",
+                description = "",
+                detectionChance = 0.0,
+                progressMultiplier = 0.0,
+                repairPrice = 0.0,
+                effects = {
+                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
+                    { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1600, rpmBackup = 0 } }
+                },
+                indicators = {}
+            },
+            {
+                severity = "ads_breakdowns_severity_major",
+                description = "",
+                detectionChance = 0.0,
+                progressMultiplier = 0.0,
+                repairPrice = 0.0,
+                effects = {
+                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.24, aggregation = "sum" },
+                    { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0 } },
+                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" }
+                },
+                indicators = {}
+            }
+        }
+    },
+
     STRESS_OVERLOAD = {
         part = parts.VEHICLE,
         isSelectable = false,
@@ -2747,7 +2801,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"}, {"hpf", "idf", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"}, {"hpf", "idf", "fff"})
         end,
         stages = {
             {
@@ -2908,7 +2962,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"idf"}, {"cff", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"idf"}, {"cff"})
         end,
         stages = {
             {
@@ -2967,7 +3021,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"}, {"sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"})
         end,
         stages = {
             {
@@ -3377,6 +3431,48 @@ function M.syncInsufficientAirSupplyEffect(vehicle)
         if vehicle:hasBreakdown(breakdownId) then
             vehicle:removeBreakdown(breakdownId)
         end
+    end
+end
+
+function M.syncInsufficientFuelSupplyEffect(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or not vehicle.isServer then return end
+
+    local breakdownId = "INSUFFICIENT_FUEL_SUPPLY"
+    local threshold = math.clamp(
+        tonumber(ADS_Config.WEAR.FUEL_FACTOR_DATA.FUEL_FILTER_FACTOR_THRESHOLD) or 0.5,
+        0.0,
+        1.0
+    )
+    local fuelFilterClogging = math.clamp(tonumber(spec.fuelFilterClogging) or 0, 0.0, 1.0)
+    local shouldBeStage = 0
+
+    if fuelFilterClogging >= threshold then
+        local stageStep = (1.0 - threshold) / 3.0
+        if fuelFilterClogging >= threshold + stageStep * 2.0 then
+            shouldBeStage = 3
+        elseif fuelFilterClogging >= threshold + stageStep then
+            shouldBeStage = 2
+        else
+            shouldBeStage = 1
+        end
+    end
+
+    if shouldBeStage == 0 then
+        if vehicle:hasBreakdown(breakdownId) then
+            vehicle:removeBreakdown(breakdownId)
+        end
+        return
+    end
+
+    if not vehicle:hasBreakdown(breakdownId) then
+        vehicle:addBreakdown(breakdownId, shouldBeStage)
+        return
+    end
+
+    local activeBreakdown = vehicle:getActiveBreakdowns()[breakdownId]
+    if activeBreakdown ~= nil and activeBreakdown.stage ~= shouldBeStage then
+        vehicle:changeBreakdownStage(breakdownId, shouldBeStage)
     end
 end
 

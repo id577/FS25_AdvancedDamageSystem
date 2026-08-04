@@ -41,6 +41,7 @@ M.FACTOR_STATS_ALIASES = {
     coldFuelFactor = "cff",
     idleDepositFactor = "idf",
     highPressureFactor = "hpf",
+    fuelFilterFactor = "fff",
     wetCropFactor = "wcf",
     lubricationFactor = "lubf",
     instantDamageFactor = "idfg"
@@ -468,7 +469,9 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
+            fuelFilterFactor = 0,
+            fuelFilterCurveFactor = 0,
+            fuelFilterClogging = 0,
             lowFuelStarvationFactor = 0,
             coldFuelFactor = 0,
             idleDepositFactor = 0,
@@ -2031,13 +2034,23 @@ local function calculateHighPressureFactor(currentFuelUsageRatio, C)
     return math.min(factor * C.HIGH_PRESSURE_FACTOR_MULTIPLIER, C.HIGH_PRESSURE_FACTOR_MULTIPLIER)
 end
 
+local function calculateFuelFilterFactor(fuelFilterClogging, C)
+    local threshold = tonumber(C.FUEL_FILTER_FACTOR_THRESHOLD) or 0.5
+    local multiplier = math.max(tonumber(C.FUEL_FILTER_FACTOR_MULTIPLIER) or 0, 0)
+    local clogging = math.clamp(tonumber(fuelFilterClogging) or 0, 0.0, 1.0)
+    local curveFactor = ADS_Utils.calculateQuadraticMultiplier(clogging, threshold, false, 1.0)
+    return math.min(curveFactor * multiplier, multiplier), curveFactor
+end
+
 function M.updateFuelSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.fuel.name)
     local systemData = spec.systems.fuel
     if systemData == nil then return end
     local lowFuelStarvationFactor, coldFuelFactor = 0, 0
-    local expiredServiceFactor, fuelLevel, fuelTemperature, idleDepositFactor, highPressureFactor = 0, 0, 0, 0, 0
+    local fuelFilterFactor, fuelFilterCurveFactor = 0, 0
+    local fuelLevel, fuelTemperature, idleDepositFactor, highPressureFactor = 0, 0, 0, 0
+    local fuelFilterClogging = math.clamp(tonumber(spec.fuelFilterClogging) or 0, 0.0, 1.0)
     local currentFuelUsageRatio = 0
     local C = ADS_Config.WEAR.FUEL_FACTOR_DATA
     local wearRate = 1.0
@@ -2056,15 +2069,21 @@ function M.updateFuelSystem(self, dt)
         coldFuelFactor = calculateColdFuelFactor(fuelTemperature, motorLoad, C)
         idleDepositFactor = calculateIdleDepositFactor(fuelState, C)
         highPressureFactor = calculateHighPressureFactor(currentFuelUsageRatio, C)
-        wearRate = wearRate + lowFuelStarvationFactor + coldFuelFactor + idleDepositFactor + highPressureFactor
-        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-        wearRate = wearRate + expiredServiceFactor
+        fuelFilterFactor, fuelFilterCurveFactor = calculateFuelFilterFactor(fuelFilterClogging, C)
+        wearRate = wearRate
+            + lowFuelStarvationFactor
+            + coldFuelFactor
+            + idleDepositFactor
+            + highPressureFactor
+            + fuelFilterFactor
     else
         wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
-        expiredServiceFactor = expiredServiceFactor,
+        fuelFilterFactor = fuelFilterFactor,
+        fuelFilterCurveFactor = fuelFilterCurveFactor,
+        fuelFilterClogging = fuelFilterClogging,
         lowFuelStarvationFactor = lowFuelStarvationFactor,
         coldFuelFactor = coldFuelFactor,
         idleDepositFactor = idleDepositFactor,
