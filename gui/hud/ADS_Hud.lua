@@ -1506,7 +1506,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         hydraulicsDbg.sharpAngleFactor or 0
     ) * bcw
     local coolingMaxFactor = math.max(
-        coolingDbg.expiredServiceFactor or 0,
+        coolingDbg.coolantQualityFactor or 0,
         coolingDbg.highCoolingFactor or 0,
         coolingDbg.overheatFactor or 0,
         coolingDbg.coldShockFactor or 0
@@ -1629,7 +1629,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     })
 
     local coolingLines = buildSystemLines("cooling", coolingDbg, coolingMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = coolingDbg.expiredServiceFactor or 0 },
+        { shortName = "cqf", statKey = "cqf", value = coolingDbg.coolantQualityFactor or 0, extraInfo = string.format("qlt: %.1f%% q: %.3f", asPercent(coolingDbg.coolantQuality or 1), coolingDbg.coolantQualityCurveFactor or 0) },
         { shortName = "hcf", statKey = "hcf", value = coolingDbg.highCoolingFactor or 0, extraInfo = string.format("ts: %.1f", asPercent(spec.thermostatState or 0)) },
         { shortName = "ohf", statKey = "ohf", value = coolingDbg.overheatFactor or 0 },
         { shortName = "csf", statKey = "csf", value = coolingDbg.coldShockFactor or 0 }
@@ -1693,11 +1693,13 @@ function ADS_Hud:drawActiveVehicleHUD()
     local engConsumptablesDbg = (spec.debugData or {}).engConsumptables or {}
     local transHydConsumptablesDbg = (spec.debugData or {}).transmissionHydraulicConsumptables or {}
     local fuelFilterDbg = (spec.debugData or {}).fuelFilter or {}
+    local coolantDbg = (spec.debugData or {}).coolant or {}
     local batteryConsumableDbg = (spec.debugData or {}).batteryConsumable or {}
     local airIntakeDbg = (spec.debugData or {}).airIntake or {}
     local airFilterDbg = (spec.debugData or {}).airFilter or {}
     local motorOil = spec.motorOil or {}
     local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
+    local coolant = spec.coolant or {}
     local serviceActiveRange = math.max(1.0 - (tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5), 0.0001)
     local consumablesProgressPerHour = math.max(tonumber(ADS_Config.WEAR.BASE_SERVICE_WEAR) or 0, 0) / serviceActiveRange
     local function perHourPercent(perIntervalValue)
@@ -1751,6 +1753,22 @@ function ADS_Hud:drawActiveVehicleHUD()
         tonumber(fuelFilterDbg.totalMultiplier) or 1
     ), {1.0, 0.86, 0.55, 1}, 0.95)
 
+    local coolantLines = {}
+    addLine(coolantLines, string.format(
+        "lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | boil: %.1fC (q: %.3f, inf: %.3f) | sys: %.1f%% (q: %.3f, inf: %.3f, m: %.3f)",
+        (tonumber(coolant.level) or 0) * 100,
+        perHourPercent(coolantDbg.levelToReducePerInterval),
+        (tonumber(coolant.quality) or 0) * 100,
+        perHourPercent(coolantDbg.qualityToReducePerInterval),
+        tonumber(coolantDbg.engineTemperature) or 0,
+        tonumber(coolantDbg.boilCurve) or 0,
+        tonumber(coolantDbg.boilInfluence) or 0,
+        (tonumber(coolantDbg.coolingSystemCondition) or 0) * 100,
+        tonumber(coolantDbg.systemWearFactor) or 0,
+        tonumber(coolantDbg.wearInfluence) or 0,
+        tonumber(coolantDbg.qualityMultiplier) or 1
+    ), {0.55, 0.90, 1.0, 1}, 0.95)
+
     local batteryConsumableLines = {}
     addLine(batteryConsumableLines, string.format(
         "health: %.1f%% (-%.3f%%/h) | mode: %s | base: %.3f | soc: %.1f%% (q: %.3f, m: %.3f) | temp: %.1fC (q: %.3f, inf: %.3f) | vib r/s: %.3f/%.3f (q: %.3f, field: %.2f, inf: %.3f) | m: %.3f",
@@ -1774,7 +1792,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local engineTempLines = {}
     addLine(engineTempLines, string.format(
-        "T: %.1fC (raw: %.1fC) | ts: %.3f | k/s/w: %.2f/%.3f/%.3f | h/c: %.3f/%.3f | lub: %.3f/%.3f | r/s/c: %.3f/%.3f/%.3f",
+        "T: %.1fC (raw: %.1fC) | ts: %.3f | k/s/w: %.2f/%.3f/%.3f | h/c: %.3f/%.3f | lub: %.3f/%.3f | coolant q/l: %.3f/%.3f red: %.3f/%.3f eff: %.3f | r/s/c: %.3f/%.3f/%.3f",
         spec.engineTemperature,
         spec.rawEngineTemperature or spec.engineTemperature or -99,
         spec.thermostatState,
@@ -1785,6 +1803,11 @@ function ADS_Hud:drawActiveVehicleHUD()
         spec.debugData.engineTemp.totalCooling,
         spec.debugData.engineTemp.lubricationHeatFactor or 0,
         spec.debugData.engineTemp.lubricationExtraHeat or 0,
+        spec.debugData.engineTemp.coolantQualityFactor or 0,
+        spec.debugData.engineTemp.coolantLevelFactor or 0,
+        spec.debugData.engineTemp.coolantQualityCoolingReduction or 0,
+        spec.debugData.engineTemp.coolantLevelCoolingReduction or 0,
+        spec.debugData.engineTemp.coolantCoolingMultiplier or 1,
         spec.debugData.engineTemp.radiatorCooling,
         spec.debugData.engineTemp.speedCooling,
         spec.debugData.engineTemp.convectionCooling
@@ -2078,7 +2101,9 @@ function ADS_Hud:drawActiveVehicleHUD()
         {title = "Engine Lub", lines = engineLubLines},
         {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines},
         {title = "Fuel Filter", lines = fuelFilterLines},
+        {title = "Coolant", lines = coolantLines},
         {title = "Battery Wear", lines = batteryConsumableLines},
+        {title = "", lines = {}, showTitle = false},
         {title = "Engine Temp", lines = engineTempLines}
     }
     local implementLines = {}

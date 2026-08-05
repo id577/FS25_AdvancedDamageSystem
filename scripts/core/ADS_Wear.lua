@@ -26,6 +26,7 @@ M.FACTOR_STATS_ALIASES = {
     coldOilFactor = "cof",
     sharpAngleFactor = "saf",
     highCoolingFactor = "hcf",
+    coolantQualityFactor = "cqf",
     overheatFactor = "ohf",
     coldShockFactor = "csf",
 
@@ -398,7 +399,9 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
+            coolantQualityFactor = 0,
+            coolantQualityCurveFactor = 0,
+            coolantQuality = 1,
             highCoolingFactor = 0,
             overheatFactor = 0,
             coldShockFactor = 0,
@@ -1670,14 +1673,27 @@ local function applyCoolingIdlingWearRate(spec, wearRate, overheatFactor, coldSh
     return wearRate
 end
 
+local function calculateCoolantQualityFactor(coolantQuality, C)
+    local threshold = tonumber(C.COOLANT_QUALITY_FACTOR_THRESHOLD) or 0.5
+    local multiplier = math.max(tonumber(C.COOLANT_QUALITY_FACTOR_MULTIPLIER) or 0, 0)
+    local quality = math.clamp(tonumber(coolantQuality) or 1.0, 0.0, 1.0)
+    local curveFactor = ADS_Utils.calculateQuadraticMultiplier(quality, threshold, true, 0.0)
+    return math.min(curveFactor * multiplier, multiplier), curveFactor
+end
+
 function M.updateCoolingSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local spec_motorized = self.spec_motorized
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.cooling.name)
     local systemData = spec.systems.cooling
-    local expiredServiceFactor = 0
     local C = ADS_Config.WEAR.COOLING_FACTOR_DATA
     local highCoolingFactor, overheatFactor, coldShockFactor = 0, 0, 0
+    local coolantQualityFactor, coolantQualityCurveFactor = 0, 0
+    local coolantQuality = math.clamp(
+        tonumber(spec.coolant ~= nil and spec.coolant.quality or 1.0) or 1.0,
+        0.0,
+        1.0
+    )
     local wearRate = 1.0
 
     if not systemData.enabled then
@@ -1692,16 +1708,21 @@ function M.updateCoolingSystem(self, dt)
         highCoolingFactor = calculateHighCoolingFactor(spec, C)
         overheatFactor = calculateCoolingOverheatFactor(spec, C)
         coldShockFactor = calculateCoolingColdShockFactor(self, spec, rpmLoad, C)
+        coolantQualityFactor, coolantQualityCurveFactor = calculateCoolantQualityFactor(
+            coolantQuality,
+            C
+        )
         wearRate = wearRate + highCoolingFactor + overheatFactor + coldShockFactor
         wearRate = applyCoolingIdlingWearRate(spec, wearRate, overheatFactor, coldShockFactor, C)
-        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-        wearRate = wearRate + expiredServiceFactor
+        wearRate = wearRate + coolantQualityFactor
     else
         wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
-        expiredServiceFactor = expiredServiceFactor,
+        coolantQualityFactor = coolantQualityFactor,
+        coolantQualityCurveFactor = coolantQualityCurveFactor,
+        coolantQuality = coolantQuality,
         highCoolingFactor = highCoolingFactor,
         overheatFactor = overheatFactor,
         coldShockFactor = coldShockFactor

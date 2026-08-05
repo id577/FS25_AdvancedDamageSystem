@@ -2511,7 +2511,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"csf", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"csf", "cqf"})
         end,
         stages = {
             {
@@ -2649,7 +2649,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return not getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"ohf", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"ohf", "cqf"})
         end,
         stages = {
             {

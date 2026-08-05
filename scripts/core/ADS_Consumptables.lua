@@ -58,6 +58,13 @@ local function createOilState()
     }
 end
 
+local function createCoolantState()
+    return {
+        level = M.DEFAULTS.LEVEL,
+        quality = M.DEFAULTS.LEVEL
+    }
+end
+
 local function calculateOilLubricationLevel(oilState)
     local oil = oilState or {}
     local level = sanitizeNumber(oil.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
@@ -110,6 +117,25 @@ local function createFuelFilterDebugData()
         cloggingToAdd = 0.0,
         cloggingToAddPerInterval = 0.0,
         fuelFilterClogging = 0.0
+    }
+end
+
+local function createCoolantDebugData()
+    return {
+        level = M.DEFAULTS.LEVEL,
+        quality = M.DEFAULTS.LEVEL,
+        coolingSystemCondition = 1.0,
+        systemWearFactor = 0.0,
+        wearInfluence = 0.0,
+        qualityMultiplier = 1.0,
+        engineTemperature = 0.0,
+        boilCurve = 0.0,
+        boilInfluence = 0.0,
+        levelLossRate = 0.0,
+        levelToReduce = 0.0,
+        qualityToReduce = 0.0,
+        levelToReducePerInterval = 0.0,
+        qualityToReducePerInterval = 0.0
     }
 end
 
@@ -196,6 +222,7 @@ local function ensureDebugData(spec)
     spec.debugData.airIntake = spec.debugData.airIntake or createAirIntakeDebugData()
     spec.debugData.airFilter = spec.debugData.airFilter or createAirFilterDebugData()
     spec.debugData.fuelFilter = spec.debugData.fuelFilter or createFuelFilterDebugData()
+    spec.debugData.coolant = spec.debugData.coolant or createCoolantDebugData()
     spec.debugData.batteryConsumable =
         spec.debugData.batteryConsumable or createBatteryConsumableDebugData()
     spec.debugData.radiator = spec.debugData.radiator or createRadiatorDebugData()
@@ -229,6 +256,8 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#airFilterClogging", "Air filter clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#fuelFilterClogging", "Fuel filter clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#coolantLevel", "Coolant level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#coolantQuality", "Coolant quality")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batteryHealth", "Battery health")
     schemaSavegame:register(
         XMLValueType.INT,
@@ -254,6 +283,7 @@ function M.initializeState(vehicle)
     spec.oilFilterClogging = M.DEFAULTS.CLOGGING
     spec.airFilterClogging = M.DEFAULTS.CLOGGING
     spec.fuelFilterClogging = M.DEFAULTS.CLOGGING
+    spec.coolant = createCoolantState()
     spec.batteryHealth = M.DEFAULTS.BATTERY_HEALTH
     spec.airIntakeClogging = M.DEFAULTS.CLOGGING
     spec.radiatorClogging = M.DEFAULTS.CLOGGING
@@ -283,6 +313,9 @@ function M.normalizeState(vehicle)
     spec.oilFilterClogging = sanitizeNumber(spec.oilFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
     spec.airFilterClogging = sanitizeNumber(spec.airFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
     spec.fuelFilterClogging = sanitizeNumber(spec.fuelFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
+    spec.coolant = spec.coolant or createCoolantState()
+    spec.coolant.level = sanitizeNumber(spec.coolant.level, M.DEFAULTS.LEVEL, 0, 1)
+    spec.coolant.quality = sanitizeNumber(spec.coolant.quality, M.DEFAULTS.LEVEL, 0, 1)
     spec.batteryHealth = sanitizeNumber(
         spec.batteryHealth,
         M.DEFAULTS.BATTERY_HEALTH,
@@ -381,6 +414,16 @@ function M.restoreFuelFilter(vehicle)
     return true
 end
 
+function M.restoreCoolant(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    spec.coolant = createCoolantState()
+    return true
+end
+
 function M.restoreBattery(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -406,6 +449,7 @@ function M.restoreAfterService(vehicle)
     M.restoreEngineConsumables(vehicle)
     M.restoreTransmissionHydraulicConsumables(vehicle)
     M.restoreFuelFilter(vehicle)
+    M.restoreCoolant(vehicle)
     M.restoreBattery(vehicle)
     if M.raiseDirty(vehicle) then
         M.initializeSyncState(vehicle)
@@ -473,6 +517,7 @@ function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motorOil = spec.motorOil or {}
     local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
+    local coolant = spec.coolant or {}
     xmlFile:setValue(key .. "#radiatorClogging", math.max(spec.radiatorClogging or 0, 0))
     xmlFile:setValue(key .. "#airIntakeClogging", math.max(spec.airIntakeClogging or 0, 0))
     xmlFile:setValue(key .. "#lubricationLevel", math.clamp(spec.lubricationLevel or 1.0, 0.0, 1.0))
@@ -502,6 +547,8 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#airFilterClogging", sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     xmlFile:setValue(key .. "#fuelFilterClogging", sanitizeNumber(spec.fuelFilterClogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#coolantLevel", sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#coolantQuality", sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     xmlFile:setValue(key .. "#batteryHealth", sanitizeNumber(spec.batteryHealth, 1.0, 0.0001, 1.0))
     xmlFile:setValue(key .. "#lastLubricationProcessedDay", spec.lastLubricationProcessedDay or 0)
 end
@@ -590,6 +637,19 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    spec.coolant = spec.coolant or createCoolantState()
+    spec.coolant.level = sanitizeNumber(
+        xmlFile:getValue(key .. "#coolantLevel", spec.coolant.level),
+        M.DEFAULTS.LEVEL,
+        0.0,
+        1.0
+    )
+    spec.coolant.quality = sanitizeNumber(
+        xmlFile:getValue(key .. "#coolantQuality", spec.coolant.quality),
+        M.DEFAULTS.LEVEL,
+        0.0,
+        1.0
+    )
     spec.batteryHealth = sanitizeNumber(
         xmlFile:getValue(key .. "#batteryHealth", spec.batteryHealth),
         M.DEFAULTS.BATTERY_HEALTH,
@@ -618,6 +678,7 @@ function M.writeStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motorOil = spec.motorOil or {}
     local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
+    local coolant = spec.coolant or {}
     streamWriteFloat32(streamId, sanitizeNumber(spec.radiatorClogging, 0, 0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.airIntakeClogging, 0, 0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.lubricationLevel, 1.0, 0.0, 1.0))
@@ -633,6 +694,8 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(spec.transmissionHydraulicOilFilterClogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.fuelFilterClogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.batteryHealth, 1.0, 0.0001, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
 end
 
 function M.readStream(vehicle, streamId)
@@ -654,6 +717,9 @@ function M.readStream(vehicle, streamId)
     spec.transmissionHydraulicOilFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.fuelFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.batteryHealth = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
+    spec.coolant = spec.coolant or createCoolantState()
+    spec.coolant.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    spec.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     updateDerivedOilState(spec)
 end
 
@@ -682,6 +748,7 @@ function M.initializeSyncState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motorOil = spec.motorOil or {}
     local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
+    local coolant = spec.coolant or {}
     spec._lastSyncFieldcare_radiatorClogging = spec.radiatorClogging
     spec._lastSyncFieldcare_airIntakeClogging = spec.airIntakeClogging
     spec._lastSyncFieldcare_lubricationLevel = spec.lubricationLevel
@@ -697,6 +764,8 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncFieldcare_transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging
     spec._lastSyncFieldcare_fuelFilterClogging = spec.fuelFilterClogging
     spec._lastSyncFieldcare_batteryHealth = spec.batteryHealth
+    spec._lastSyncFieldcare_coolantLevel = coolant.level
+    spec._lastSyncFieldcare_coolantQuality = coolant.quality
 end
 
 function M.raiseDirty(vehicle)
@@ -717,6 +786,7 @@ function M.markDirty(vehicle)
 
     local motorOil = spec.motorOil or {}
     local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
+    local coolant = spec.coolant or {}
     if syncFloatChanged(spec._lastSyncFieldcare_radiatorClogging, spec.radiatorClogging, M.SYNC_EPSILON)
         or syncFloatChanged(
             spec._lastSyncFieldcare_airIntakeClogging,
@@ -778,6 +848,16 @@ function M.markDirty(vehicle)
         or syncFloatChanged(
             spec._lastSyncFieldcare_batteryHealth,
             spec.batteryHealth,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_coolantLevel,
+            coolant.level,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_coolantQuality,
+            coolant.quality,
             M.SYNC_EPSILON
         ) then
         vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
@@ -1081,6 +1161,84 @@ function M.updateFuelFilterConsumable(self, dt)
     dbg.cloggingToAdd = cloggingToAdd
     dbg.cloggingToAddPerInterval = dtMultiplier > 0 and cloggingToAdd / dtMultiplier or 0
     dbg.fuelFilterClogging = spec.fuelFilterClogging
+end
+
+-- ==========================================================
+--                         COOLANT
+-- ==========================================================
+
+local function calculateCoolantBoilInfluence(engineTemperature, C)
+    local threshold = tonumber(C.COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD) or 105
+    local maximumTemperature = math.max(
+        tonumber(C.COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD_MAX) or 125,
+        threshold + 0.1
+    )
+    local strength = math.max(tonumber(C.COOLANT_BOIL_OVERHEAT_FACTOR) or 0, 0)
+    local curve = ADS_Utils.calculateQuadraticMultiplier(
+        math.min(engineTemperature, maximumTemperature),
+        threshold,
+        false,
+        maximumTemperature
+    )
+    return math.min(curve * strength, strength), curve
+end
+
+function M.updateCoolantConsumable(self, dt)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+        return
+    end
+
+    local C = ADS_Config.CONSUMPTABLES
+    local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR
+        / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD)
+        / (60 * 60 * 1000)
+        * math.max(tonumber(dt) or 0, 0)
+    local coolant = spec.coolant or createCoolantState()
+    local coolingSystemCondition = math.clamp(
+        tonumber(spec.systems ~= nil and spec.systems.cooling ~= nil and spec.systems.cooling.condition or 1.0) or 1.0,
+        0.0,
+        1.0
+    )
+    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(
+        coolingSystemCondition,
+        0.66,
+        true
+    )
+    local wearInfluence = systemWearFactor * math.max(
+        tonumber(C.COOLANT_QUALITY_DEGRADATION_WEAR_FACTOR) or 0,
+        0
+    )
+    local qualityMultiplier = 1.0 + wearInfluence
+    local engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
+    local boilInfluence, boilCurve = calculateCoolantBoilInfluence(engineTemperature, C)
+    local levelLossRate = math.max(tonumber(C.COOLANT_LOSS_RATE) or 0, 0) + boilInfluence
+    local levelToReduce = levelLossRate * dtMultiplier
+    local qualityToReduce = math.max(
+        tonumber(C.COOLANT_QUALITY_DEGRADATION_RATE) or 0,
+        0
+    ) * qualityMultiplier * dtMultiplier
+
+    coolant.level = math.max(sanitizeNumber(coolant.level, M.DEFAULTS.LEVEL, 0, 1) - levelToReduce, 0.0)
+    coolant.quality = math.max(sanitizeNumber(coolant.quality, M.DEFAULTS.LEVEL, 0, 1) - qualityToReduce, 0.0)
+    spec.coolant = coolant
+
+    ensureDebugData(spec)
+    local dbg = spec.debugData.coolant
+    dbg.level = coolant.level
+    dbg.quality = coolant.quality
+    dbg.coolingSystemCondition = coolingSystemCondition
+    dbg.systemWearFactor = systemWearFactor
+    dbg.wearInfluence = wearInfluence
+    dbg.qualityMultiplier = qualityMultiplier
+    dbg.engineTemperature = engineTemperature
+    dbg.boilCurve = boilCurve
+    dbg.boilInfluence = boilInfluence
+    dbg.levelLossRate = levelLossRate
+    dbg.levelToReduce = levelToReduce
+    dbg.qualityToReduce = qualityToReduce
+    dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
+    dbg.qualityToReducePerInterval = dtMultiplier > 0 and qualityToReduce / dtMultiplier or 0
 end
 
 -- ==========================================================
@@ -1396,6 +1554,7 @@ function M.registerFunctions(vehicleType)
         M.updateTransmissionHydraulicConsumables
     )
     SpecializationUtil.registerFunction(vehicleType, "updateFuelFilterConsumable", M.updateFuelFilterConsumable)
+    SpecializationUtil.registerFunction(vehicleType, "updateCoolantConsumable", M.updateCoolantConsumable)
     SpecializationUtil.registerFunction(vehicleType, "updateBatteryConsumable", M.updateBatteryConsumable)
     SpecializationUtil.registerFunction(vehicleType, "updateRadiatorClogging", M.updateRadiatorClogging)
     SpecializationUtil.registerFunction(vehicleType, "cleanRadiatorAndAirIntake", M.cleanRadiatorAndAirIntake)

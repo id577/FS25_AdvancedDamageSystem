@@ -121,6 +121,13 @@ local function createEngineDebugData()
         radiatorCooling = 0,
         speedCooling = 0,
         convectionCooling = 0,
+        coolantQuality = 1,
+        coolantLevel = 1,
+        coolantQualityFactor = 0,
+        coolantLevelFactor = 0,
+        coolantQualityCoolingReduction = 0,
+        coolantLevelCoolingReduction = 0,
+        coolantCoolingMultiplier = 1,
         stiction = 0,
         waxSpeed = 0,
         kp = 0
@@ -538,6 +545,53 @@ local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
     return heat, lubricationHeatFactor, lubricationExtraHeat
 end
 
+local function getCoolantCoolingState(spec, thermalConfig, C)
+    local coolant = spec.coolant or {}
+    local coolantQuality = sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0)
+    local coolantLevel = sanitizeNumber(coolant.level, 1.0, 0.0, 1.0)
+    local qualityFactor = ADS_Utils.calculateQuadraticMultiplier(
+        coolantQuality,
+        thermalConfig.COOLANT_BAD_QUALITY_THRESHOLD,
+        true,
+        0.0
+    )
+    local levelFactor = ADS_Utils.calculateQuadraticMultiplier(
+        coolantLevel,
+        thermalConfig.COOLANT_LOW_LEVEL_THRESHOLD,
+        true,
+        0.0
+    )
+    local qualityReduction = math.min(
+        qualityFactor * math.clamp(
+            tonumber(C.BAD_COOLANT_QUALITY_MAX_COOLING_REDUCTION) or 0,
+            0.0,
+            1.0
+        ),
+        1.0
+    )
+    local levelReduction = math.min(
+        levelFactor * math.clamp(
+            tonumber(C.LOW_COOLANT_LEVEL_MAX_COOLING_REDUCTION) or 0,
+            0.0,
+            1.0
+        ),
+        1.0
+    )
+    local coolingMultiplier = math.clamp(
+        (1.0 - qualityReduction) * (1.0 - levelReduction),
+        0.0,
+        1.0
+    )
+
+    return coolantQuality,
+        coolantLevel,
+        qualityFactor,
+        levelFactor,
+        qualityReduction,
+        levelReduction,
+        coolingMultiplier
+end
+
 local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
     local thermalConfig = ADS_Config.THERMAL
     local C = thermalConfig.ENGINE
@@ -545,12 +599,39 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
     local deltaTemp = math.max(0, rawEngineTemperature - eviromentTemp)
     local convectionCooling = thermalConfig.CONVECTION_FACTOR * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
     local speedCooling = getSpeedCooling(vehicle)
+    local coolantQuality,
+        coolantLevel,
+        coolantQualityFactor,
+        coolantLevelFactor,
+        coolantQualityCoolingReduction,
+        coolantLevelCoolingReduction,
+        coolantCoolingMultiplier = getCoolantCoolingState(spec, thermalConfig, C)
 
     if isMotorStarted == false then
         if (spec.engineTemperature or -99) < C.PID_TARGET_TEMP then
-            return convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER, 0, convectionCooling, speedCooling
+            return convectionCooling / thermalConfig.COOLING_SLOWDOWN_POWER,
+                0,
+                convectionCooling,
+                speedCooling,
+                coolantQuality,
+                coolantLevel,
+                coolantQualityFactor,
+                coolantLevelFactor,
+                coolantQualityCoolingReduction,
+                coolantLevelCoolingReduction,
+                coolantCoolingMultiplier
         else
-            return convectionCooling, 0, convectionCooling, speedCooling
+            return convectionCooling,
+                0,
+                convectionCooling,
+                speedCooling,
+                coolantQuality,
+                coolantLevel,
+                coolantQualityFactor,
+                coolantLevelFactor,
+                coolantQualityCoolingReduction,
+                coolantLevelCoolingReduction,
+                coolantCoolingMultiplier
         end
     end
 
@@ -571,7 +652,18 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         * brokenFanModifier
     local radiatorCooling = math.max(dirtRadiatorMaxCooling * thermostatState, C.RADIATOR_MIN_COOLING)
         * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
-    return (radiatorCooling + convectionCooling) * (1 + speedCooling), radiatorCooling, convectionCooling, speedCooling
+        * coolantCoolingMultiplier
+    return (radiatorCooling + convectionCooling) * (1 + speedCooling),
+        radiatorCooling,
+        convectionCooling,
+        speedCooling,
+        coolantQuality,
+        coolantLevel,
+        coolantQualityFactor,
+        coolantLevelFactor,
+        coolantQualityCoolingReduction,
+        coolantLevelCoolingReduction,
+        coolantCoolingMultiplier
 end
 
 function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
@@ -581,9 +673,23 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
     local radiatorCooling, convectionCooling = 0, 0
     local speedCooling = 0
     local lubricationHeatFactor, lubricationExtraHeat = 0, 0
+    local coolantQuality, coolantLevel = 1, 1
+    local coolantQualityFactor, coolantLevelFactor = 0, 0
+    local coolantQualityCoolingReduction, coolantLevelCoolingReduction = 0, 0
+    local coolantCoolingMultiplier = 1
 
     heat, lubricationHeatFactor, lubricationExtraHeat = getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
-    cooling, radiatorCooling, convectionCooling, speedCooling = getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
+    cooling,
+        radiatorCooling,
+        convectionCooling,
+        speedCooling,
+        coolantQuality,
+        coolantLevel,
+        coolantQualityFactor,
+        coolantLevelFactor,
+        coolantQualityCoolingReduction,
+        coolantLevelCoolingReduction,
+        coolantCoolingMultiplier = getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStarted)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
     spec.rawEngineTemperature = sanitizeNumber(
@@ -616,6 +722,13 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
     dbg.radiatorCooling = radiatorCooling
     dbg.speedCooling = speedCooling
     dbg.convectionCooling = convectionCooling
+    dbg.coolantQuality = coolantQuality
+    dbg.coolantLevel = coolantLevel
+    dbg.coolantQualityFactor = coolantQualityFactor
+    dbg.coolantLevelFactor = coolantLevelFactor
+    dbg.coolantQualityCoolingReduction = coolantQualityCoolingReduction
+    dbg.coolantLevelCoolingReduction = coolantLevelCoolingReduction
+    dbg.coolantCoolingMultiplier = coolantCoolingMultiplier
 
     return dbg
 end
