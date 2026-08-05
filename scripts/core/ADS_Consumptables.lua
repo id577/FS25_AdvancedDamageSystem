@@ -65,7 +65,7 @@ local function createCoolantState()
     }
 end
 
-local function calculateOilLubricationLevel(oilState)
+local function calculateTransmissionHydraulicLubricationLevel(oilState)
     local oil = oilState or {}
     local level = sanitizeNumber(oil.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
     local quality = sanitizeNumber(oil.quality, M.DEFAULTS.LEVEL, 0.0, 1.0)
@@ -73,9 +73,45 @@ local function calculateOilLubricationLevel(oilState)
     return math.clamp(math.min(level, quality) - contamination, 0.01, 1.0)
 end
 
+local function normalizeLowerIsWorse(value, sourceThreshold, normalizedThreshold)
+    value = sanitizeNumber(value, M.DEFAULTS.LEVEL, 0.0, 1.0)
+    sourceThreshold = sanitizeNumber(sourceThreshold, 0.5, 0.0001, 0.9999)
+    normalizedThreshold = sanitizeNumber(normalizedThreshold, 0.5, 0.0001, 0.9999)
+
+    if value < sourceThreshold then
+        return normalizedThreshold * value / sourceThreshold
+    end
+
+    return normalizedThreshold
+        + (1.0 - normalizedThreshold) * (value - sourceThreshold) / (1.0 - sourceThreshold)
+end
+
+local function calculateMotorOilLubricationLevel(oilState)
+    local oil = oilState or {}
+    local C = ADS_Config.CONSUMPTABLES
+    local badLubricationThreshold = C.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD
+    local levelState = normalizeLowerIsWorse(
+        oil.level,
+        C.MOTOR_OIL_LOW_LEVEL_THRESHOLD,
+        badLubricationThreshold
+    )
+    local qualityState = normalizeLowerIsWorse(
+        oil.quality,
+        C.MOTOR_OIL_BAD_QUALITY_THRESHOLD,
+        badLubricationThreshold
+    )
+    local contaminationState = normalizeLowerIsWorse(
+        1.0 - sanitizeNumber(oil.contamination, M.DEFAULTS.CONTAMINATION, 0.0, 1.0),
+        1.0 - sanitizeNumber(C.MOTOR_OIL_HIGH_CONTAMINATION_THRESHOLD, 0.5, 0.0001, 0.9999),
+        badLubricationThreshold
+    )
+
+    return math.min(levelState, qualityState, contaminationState), levelState, qualityState, contaminationState
+end
+
 local function updateDerivedOilState(spec)
-    spec.engineLubricationLevel = calculateOilLubricationLevel(spec.motorOil)
-    spec.transmissionHydraulicLubricationLevel = calculateOilLubricationLevel(spec.transmissionHydraulicOil)
+    spec.engineLubricationLevel = calculateMotorOilLubricationLevel(spec.motorOil)
+    spec.transmissionHydraulicLubricationLevel = calculateTransmissionHydraulicLubricationLevel(spec.transmissionHydraulicOil)
 end
 
 local function createAirIntakeDebugData()
@@ -904,7 +940,9 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     spec.oilFilterClogging = math.min(spec.oilFilterClogging + trappedByFilter, 1.0)
     spec.motorOil.contamination = math.min(spec.motorOil.contamination + passedByFilter, 1.0)
 
-    spec.engineLubricationLevel = calculateOilLubricationLevel(spec.motorOil)
+    local levelState, qualityState, contaminationState
+    spec.engineLubricationLevel, levelState, qualityState, contaminationState =
+        calculateMotorOilLubricationLevel(spec.motorOil)
 
     local dbg = spec.debugData.engConsumptables
     dbg.motorLoad = motorLoad
@@ -928,6 +966,9 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     dbg.filterContaminationPerInterval = dtMultiplier > 0 and trappedByFilter / dtMultiplier or 0
     dbg.passedByFilterPerInterval = dtMultiplier > 0 and passedByFilter / dtMultiplier or 0
     dbg.engineLubricationLevel = spec.engineLubricationLevel
+    dbg.motorOilLevelState = levelState
+    dbg.motorOilQualityState = qualityState
+    dbg.motorOilContaminationState = contaminationState
     dbg.motorOilLevel = spec.motorOil.level
     dbg.motorOilQuality = spec.motorOil.quality
     dbg.motorOilContamination = spec.motorOil.contamination
@@ -1060,7 +1101,7 @@ local function updateTransmissionHydraulicLubState(spec, motorLoad, transmission
     spec.transmissionHydraulicOilFilterClogging = math.min(spec.transmissionHydraulicOilFilterClogging + trappedByFilter, 1.0)
     spec.transmissionHydraulicOil.contamination = math.min(spec.transmissionHydraulicOil.contamination + passedByFilter, 1.0)
 
-    spec.transmissionHydraulicLubricationLevel = calculateOilLubricationLevel(spec.transmissionHydraulicOil)
+    spec.transmissionHydraulicLubricationLevel = calculateTransmissionHydraulicLubricationLevel(spec.transmissionHydraulicOil)
 
     local dbg = spec.debugData.transmissionHydraulicConsumptables
     dbg.motorLoad = motorLoad
