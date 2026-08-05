@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Vehículo"/>
         <text name="ads_breakdowns_part_consumables" text="Consumibles"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_battery" text="Batería"/>
         <text name="ads_breakdowns_part_ecu" text="ECU"/>
         <text name="ads_breakdowns_part_wiring" text="Cableado y conectores"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Regulador del alternador"/>
@@ -222,11 +221,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Corrosión severa del cableado y conectores eléctricos. El suministro de energía a los circuitos críticos es inestable, las luces pueden fallar por completo, el par del motor se reduce, es probable que el motor se cale y el arranque es poco fiable."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Fallo del circuito de control del arranque causado por corrosión severa del cableado. Las luces no funcionan y el arranque del motor es imposible."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Fallo del circuito de arranque"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Sulfatación de la batería. La capacidad efectiva de la batería se reduce, lo que resulta en una menor reserva eléctrica bajo carga."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Sulfatación moderada de la batería. La capacidad efectiva de la batería se reduce significativamente y el arranque del motor es difícil."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Sulfatación severa de la batería. La capacidad utilizable de la batería es críticamente baja y el rendimiento de arranque es inestable."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Sulfatación crítica de la batería. La capacidad efectiva de la batería es casi nula y el rendimiento de arranque es insuficiente para un arranque fiable del motor."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Potencia de arranque de la batería insuficiente"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Mal funcionamiento del regulador del alternador. La salida de carga se reduce, lo que resulta en una menor eficiencia de carga de la batería."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Mal funcionamiento moderado del regulador del alternador. La salida de carga es inestable y reducida, causando una mala carga de la batería y mayores pérdidas de voltaje en el sistema eléctrico."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Mal funcionamiento severo del regulador del alternador. La salida de carga se reduce críticamente, el suministro de voltaje es inestable y el sistema eléctrico opera con grandes pérdidas."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Se ven ligeros rastros de oxidación en algunas conexiones eléctricas."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Se ven oxidación y contaminación pronunciadas en el cableado y los conectores."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Se ve corrosión severa en el cableado y los conectores, y algunos aislamientos parecen dañados."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Se ve un ligero depósito blanquecino en los bornes de la batería."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Se ve un depósito blanquecino en los bornes de la batería."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Se ven oxidación y depósitos pronunciados en los bornes y la carcasa de la batería."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="La batería y los bornes están cubiertos de depósitos pesados, y la carcasa se ve sucia y desgastada."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Se ven signos de sobrecalentamiento y oscurecimiento alrededor del alternador y algunas conexiones."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Se ven signos pronunciados de sobrecalentamiento y conectores oscurecidos alrededor del alternador y su cableado."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Se ven rastros aceitosos y conexiones oscurecidas alrededor del área del turbo."/>

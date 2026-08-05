@@ -401,7 +401,6 @@ ADS_Breakdowns.PARTS = {
     VEHICLE = "ads_breakdowns_part_vehicle",
     CONSUMABLES = "ads_breakdowns_part_consumables",
     ENGINE = "ads_breakdowns_part_engine",
-    BATTERY = "ads_breakdowns_part_battery",
     ECU = "ads_breakdowns_part_ecu",
     WIRING = "ads_breakdowns_part_wiring",
     ALTERNATOR_REGULATOR = "ads_breakdowns_part_alternator_regulator",
@@ -437,7 +436,6 @@ local parts = ADS_Breakdowns.PARTS
 local breakdownPriceMultipliers = {
     ECU_MALFUNCTION = 0.60,
     CORRODED_WIRING = 0.45,
-    BATTERY_SULFATION = 0.50,
     ALTERNATOR_REGULATOR_FAILURE = 0.75,
     TURBOCHARGER_MALFUNCTION = 1.00,
     OIL_PUMP_MALFUNCTION = 1.50,
@@ -469,7 +467,6 @@ local breakdownPriceMultipliers = {
 local breakdownProgressMultipliers = {
     ECU_MALFUNCTION = 1.00,
     CORRODED_WIRING = 0.9,
-    BATTERY_SULFATION = 1.4,
     ALTERNATOR_REGULATOR_FAILURE = 1.1,
     TURBOCHARGER_MALFUNCTION = 1.1,
     OIL_PUMP_MALFUNCTION = 1.3,
@@ -648,7 +645,7 @@ ADS_Breakdowns.BreakdownRegistry = {
 
     DEAD_BATTERY = {
         system = systems.ELECTRICAL,
-        part = parts.BATTERY,
+        part = parts.CONSUMABLES,
         isSelectable = false,
         isApplicable = function(vehicle)
             return true
@@ -1041,7 +1038,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return false
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"ohf"}, {"crf", "idfg", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"ohf"}, {"crf", "idfg"})
         end,
         stages = {
             {
@@ -1130,7 +1127,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return spec.year >= 2000 and vehicle.spec_lights ~= nil
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"wef"}, {"sf", "ltf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"wef"}, {"ltf"})
         end,
         stages = {
             {
@@ -1204,85 +1201,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    BATTERY_SULFATION = {
-        isSelectable = true,
-        system = systems.ELECTRICAL,
-        part = parts.BATTERY,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"crf", "idfg"}, {"sf"})
-        end,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_battery_sulfation_stage1_description",
-                detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.BATTERY_SULFATION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.BATTERY_SULFATION,
-                effects = {
-                    { id = "BATTERY_HEALTH_MODIFIER", value = -0.3, aggregation = "min"},
-
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_battery_sulfation_stage1" },
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_battery_sulfation_stage2_description",
-                detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.BATTERY_SULFATION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.BATTERY_SULFATION,
-                effects = {
-                    { id = "BATTERY_HEALTH_MODIFIER", value = -0.6, aggregation = "min"},
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 3, extraData = { timer = 0, status = 'IDLE'}, aggregation = "max"},
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_battery_sulfation_stage2" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_battery_sulfation_stage3_description",
-                detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.BATTERY_SULFATION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.BATTERY_SULFATION,
-                effects = {
-                    { id = "BATTERY_HEALTH_MODIFIER", value = -0.9, aggregation = "min"},
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 6, extraData = { timer = 0, status = 'IDLE'}, aggregation = "max"},
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_battery_sulfation_stage3" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_battery_sulfation_stage4_description",
-                detectionChance = 1.0,
-                progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.BATTERY_SULFATION,
-                effects = {
-                    { id = "BATTERY_HEALTH_MODIFIER", value = -1.0, aggregation = "min"},
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 9, extraData = { timer = 0, status = 'IDLE'}, aggregation = "max"},
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_battery_sulfation_stage4" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
-        }
-    },
-
     ALTERNATOR_REGULATOR_FAILURE = {
         isSelectable = true,
         system = systems.ELECTRICAL,
@@ -1291,7 +1209,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return true
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"ohf", "crf", "idfg"}, {"ltf", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"ohf", "crf", "idfg"}, {"ltf"})
         end,
         stages = {
             {
@@ -3820,18 +3738,6 @@ local function buildGeneralWearBreakdown(vehicle)
 
                 effect = {
                     id = "ALTERNATOR_HEALTH_MODIFIER",
-                    value = function ()
-                        local baseEffect = -0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "min"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-                effect = {
-                    id = "BATTERY_HEALTH_MODIFIER",
                     value = function ()
                         local baseEffect = -0.60
                         local condition = systemCondition
@@ -6523,22 +6429,6 @@ ADS_Breakdowns.EffectApplicators.RADIATOR_HEALTH_MODIFIER = {
     remove = function(vehicle, handler)
         log_dbg("Removing RADIATOR_HEALTH_MODIFIER effect.")
         ADS_Thermal.setRadiatorHealth(vehicle, 1.0)
-    end
-}
-
--- ----------------------------------------------------------
---                BATTERY_HEALTH_MODIFIER
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.BATTERY_HEALTH_MODIFIER = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying BATTERY_HEALTH_MODIFIER:", effectData.value)
-        ADS_Electrical.setBatteryHealth(vehicle, math.max(1.0 + effectData.value, 0.0001))
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing BATTERY_HEALTH_MODIFIER effect.")
-        ADS_Electrical.setBatteryHealth(vehicle, 1.0)
     end
 }
 

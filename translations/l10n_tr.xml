@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Araç"/>
         <text name="ads_breakdowns_part_consumables" text="Sarf Malzemeleri"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_battery" text="Pil"/>
         <text name="ads_breakdowns_part_ecu" text="Motor Beyni"/>
         <text name="ads_breakdowns_part_wiring" text="Kablolama ve konektörler"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Alternatör regülatörü"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Kablolarda ve elektrik konektörlerinde ciddi korozyon. Kritik devrelere giden güç beslemesi dengesizdir; aydınlatma tamamen kesilebilir, motor torku azalır, motorun stop etme olasılığı yüksektir ve marş alma işlemi güvenilir değildir."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Kablolardaki ciddi korozyonun yol açtığı marş kontrol devresindeki arıza. Aydınlatma çalışmıyor ve motorun çalıştırılması mümkün değil."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Marş devresi arızası"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Akü sülfatlanması. Akünün etkin kapasitesi azalır ve bu da yük altında elektriksel yedeğin düşmesine neden olur."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Orta derecede akü sülfatlanması. Akünün etkin kapasitesi önemli ölçüde azalmıştır ve motorun çalıştırılması zordur."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Aşırı akü sülfatlanması. Akünün kullanılabilir kapasitesi kritik derecede düşük ve marş performansı dengesiz."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Aşırı akü sülfatlanması. Akünün etkin kapasitesi neredeyse tamamen kaybolmuştur ve marş performansı, motorun güvenilir bir şekilde çalıştırılması için yetersizdir."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Pil marş gücü yetersiz"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Alternatör regülatöründe arıza. Şarj çıkışı azalmış olup, bu da akü şarj verimliliğinin düşmesine neden olmaktadır."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Alternatör regülatöründe orta derecede arıza. Şarj çıkışı dengesiz ve düşüktür; bu durum, akünün yetersiz şarj olmasına ve elektrik sisteminde voltaj kayıplarının artmasına neden olmaktadır."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Alternatör regülatöründe ciddi bir arıza. Şarj çıkışı ciddi ölçüde azalmış, voltaj beslemesi dengesiz ve elektrik sistemi büyük kayıplarla çalışıyor."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Bazı elektrik bağlantılarında hafif oksidasyon izleri görülmektedir."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Kablolarda ve konektörlerde belirgin oksidasyon ve kirlenme görülmektedir."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Kablolarda ve konektörlerde ciddi korozyon görülmekte olup, bazı yalıtımların hasar gördüğü anlaşılmaktadır."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Pil terminallerinde soluk, beyazımsı bir birikinti görülüyor."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Pil terminallerinde beyazımsı bir birikinti görülüyor."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Akü terminallerinde ve gövdesinde belirgin oksitlenme ve birikintiler görülmektedir."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Akü ve terminaller yoğun birikintilerle kaplıdır ve gövde kirli ve yıpranmış görünmektedir."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Alternatörün çevresinde ve bazı bağlantı noktalarında aşırı ısınma ve koyulaşma belirtileri görülmektedir."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Alternatörün çevresinde ve kablolarında belirgin aşırı ısınma belirtileri ve koyulaşmış konektörler görülmektedir."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Turboşarjın çevresinde yağ izleri ve kararmış bağlantı noktaları görülüyor."/>

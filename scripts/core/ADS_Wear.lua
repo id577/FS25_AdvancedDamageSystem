@@ -410,7 +410,6 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
             vibFactor = 0,
             vibSignal = 0,
             vibRaw = 0,
@@ -1805,7 +1804,7 @@ function M.updateElectricalSystem(self, dt)
     local vibSignal = tonumber(vibState.signal or 0) or 0
     local vibRaw = tonumber(vibState.raw or 0) or 0
     local vibFieldMultiplier = tonumber(vibState.fieldMultiplier or 1) or 1
-    local expiredServiceFactor, weatherExposureFactor, lightsFactor, overheatFactor, crankingStressFactor, vibFactor = 0, 0, 0, 0, 0, 0
+    local weatherExposureFactor, lightsFactor, overheatFactor, crankingStressFactor, vibFactor = 0, 0, 0, 0, 0
     local C = ADS_Config.WEAR.ELECTRICAL_FACTOR_DATA
     local wearRate = 1.0
 
@@ -1819,16 +1818,14 @@ function M.updateElectricalSystem(self, dt)
     wearRate = wearRate + lightsFactor + weatherExposureFactor + crankingStressFactor
 
     if self:getIsMotorStarted() and not spec.isElectricVehicle then
-        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
         overheatFactor = calculateElectricalOverheatFactor(spec, C)
         vibFactor = calculateElectricalVibrationFactor(vibState, C)
-        wearRate = wearRate + expiredServiceFactor + overheatFactor + vibFactor
+        wearRate = wearRate + overheatFactor + vibFactor
     else
         wearRate = applyElectricalDowntimeWearRate(spec, wearRate, lightsFactor, crankingStressFactor)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
-        expiredServiceFactor = expiredServiceFactor,
         crankingStressFactor = crankingStressFactor,
         crankingTimer = systemData.crankingTimer or 0,
         weatherExposureFactor = weatherExposureFactor,

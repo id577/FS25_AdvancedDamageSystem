@@ -161,7 +161,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Fahrzeug"/>
         <text name="ads_breakdowns_part_consumables" text="Verbrauchsmaterialien"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_battery" text="Batterie"/>
         <text name="ads_breakdowns_part_ecu" text="ECU"/>
         <text name="ads_breakdowns_part_wiring" text="Verkabelung und Steckverbindungen"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Lichtmaschinenregler"/>
@@ -214,11 +213,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Starke Korrosion an Verkabelung und elektrischen Steckverbindungen. Die Versorgung kritischer Stromkreise ist instabil, die Beleuchtung kann vollständig ausfallen, das Motordrehmoment ist reduziert, Motorabsteller sind wahrscheinlich und der Start ist unzuverlässig."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Ausfall des Starter-Steuerkreises durch starke Kabelkorrosion. Die Beleuchtung ist funktionslos und ein Motorstart ist unmöglich."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Ausfall des Starterkreises"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Batteriesulfatierung. Die effektive Batteriekapazität ist reduziert, wodurch die elektrische Reserve unter Last sinkt."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Mäßige Batteriesulfatierung. Die nutzbare Batteriekapazität ist deutlich reduziert und das Starten des Motors wird erschwert."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Starke Batteriesulfatierung. Die nutzbare Batteriekapazität ist kritisch niedrig und die Startleistung instabil."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Kritische Batteriesulfatierung. Die effektive Batteriekapazität ist nahezu nicht mehr vorhanden und die Startleistung reicht für einen zuverlässigen Motorstart nicht aus."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Unzureichende Startleistung der Batterie"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Fehlfunktion des Lichtmaschinenreglers. Die Ladeleistung ist reduziert, wodurch die Batterie schlechter geladen wird."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Mäßige Fehlfunktion des Lichtmaschinenreglers. Die Ladeleistung ist instabil und reduziert, was zu schlechter Batterieladung und erhöhten Spannungsverlusten im Bordnetz führt."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Schwere Fehlfunktion des Lichtmaschinenreglers. Die Ladeleistung ist kritisch reduziert, die Spannungsversorgung instabil und das elektrische System arbeitet mit erheblichen Verlusten."/>
@@ -638,10 +632,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="An einzelnen elektrischen Verbindungen sind leichte Oxidationsspuren sichtbar."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="An Kabeln und Steckverbindern sind deutliche Oxidations- und Verschmutzungsspuren sichtbar."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="An Kabeln und Steckverbindern sind starke Korrosionsspuren sichtbar, und Teile der Isolierung wirken beschädigt."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="An den Batterieklemmen ist ein schwacher weißlicher Belag sichtbar."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="An den Batterieklemmen ist ein weißlicher Belag sichtbar."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="An Batterieklemmen und Gehäuse sind deutliche Oxidationsspuren und Ablagerungen sichtbar."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Batterie und Klemmen sind stark mit Ablagerungen bedeckt, und das Gehäuse wirkt verschmutzt und abgenutzt."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Im Bereich des Generators sind Spuren von Überhitzung und nachgedunkelte Verbindungen sichtbar."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Im Bereich des Generators und seiner Verkabelung sind deutliche Überhitzungsspuren und nachgedunkelte Steckverbindungen sichtbar."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Im Bereich des Turboladers sind ölhaltige Spuren und nachgedunkelte Verbindungen sichtbar."/>

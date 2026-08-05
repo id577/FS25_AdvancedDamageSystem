@@ -1372,6 +1372,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
 
     self:updateThermalSystems(dt)
     self:updateBatteryChargingModel(dt)
+    self:updateBatteryConsumable(dt)
 
     if self:isUnderService() then
         self:processService(dt)

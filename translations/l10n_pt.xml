@@ -161,7 +161,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Veículo"/>
         <text name="ads_breakdowns_part_consumables" text="Consumíveis"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_battery" text="Bateria"/>
         <text name="ads_breakdowns_part_ecu" text="ECU"/>
         <text name="ads_breakdowns_part_wiring" text="Cabos e conectores"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Regulador do alternador"/>
@@ -214,11 +213,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Corrosão severa dos cabos e conectores elétricos. A alimentação dos circuitos críticos é instável, a iluminação pode falhar completamente, o torque do motor é reduzido, engasgos são prováveis e a partida é pouco confiável."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Falha do circuito de controlo do motor de partida causada por forte corrosão dos cabos. A iluminação está inoperante e a partida do motor é impossível."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Falha no circuito de partida"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Sulfatação da bateria. A capacidade útil da bateria é reduzida, o que diminui a reserva elétrica sob carga."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Sulfatação moderada da bateria. A capacidade útil é bastante reduzida e a partida do motor torna-se difícil."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Sulfatação severa da bateria. A capacidade realmente disponível é crítica e a partida do motor torna-se instável."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Sulfatação crítica da bateria. A capacidade útil é quase nula e a potência de partida é insuficiente para uma partida confiável."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Potência de partida insuficiente da bateria"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Falha do regulador do alternador. A potência de carga é reduzida, o que diminui a eficiência de recarga da bateria."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Falha moderada do regulador do alternador. A carga é reduzida e instável, resultando em recarga deficiente da bateria e maiores perdas de tensão."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Falha severa do regulador do alternador. A carga é bastante reduzida, a alimentação é instável e o sistema elétrico opera com grandes perdas."/>
@@ -638,10 +632,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Leves vestígios de oxidação são visíveis em algumas conexões elétricas."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Vestígios pronunciados de oxidação e sujeira são visíveis nos cabos e conectores."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Fortes vestígios de corrosão são visíveis nos cabos e conectores, e algumas partes do isolamento parecem danificadas."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Um leve depósito esbranquiçado é visível nos terminais da bateria."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Um depósito esbranquiçado é visível nos terminais da bateria."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Vestígios pronunciados de oxidação e depósito são visíveis nos terminais e na caixa da bateria."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="A bateria e seus terminais estão cobertos por depósitos significativos, e a caixa parece suja e desgastada."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Vestígios de sobreaquecimento e escurecimento de algumas conexões são visíveis perto do alternador."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Vestígios pronunciados de sobreaquecimento e conectores escurecidos são visíveis perto do alternador e de seus cabos."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Vestígios oleosos e conexões escurecidas são visíveis ao redor do turbocompressor."/>

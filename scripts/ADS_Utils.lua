@@ -1052,7 +1052,8 @@ function ADS_Utils.serializeMaintenanceLogEntry(entry)
         serializedEffects,
         serializedBreakdowns,
         serializedSelectedBreakdowns,
-        serializedIndicators
+        serializedIndicators,
+        tostring(cd.batteryHealth or 1)
     }
     return table.concat(parts, "|")
 end
@@ -1060,7 +1061,7 @@ end
 function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
     if serialized == nil or serialized == "" then return nil end
     local parts = {}
-    for part in string.gmatch(serialized, "([^|]+)") do
+    for part in string.gmatch(serialized .. "|", "(.-)|") do
         table.insert(parts, part)
     end
     if #parts < 11 then return nil end
@@ -1087,6 +1088,7 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
             maintainability = tonumber(parts[18]) or 1,
             systems = ADS_Utils.createSystemsSnapshot(ADS_Utils.deserializeSystemsState(ADS_Utils.decodeDelimitedString(parts[19] or ""))),
             batterySoc = tonumber(parts[20]) or 1,
+            batteryHealth = tonumber(parts[25]) or 1,
             activeBreakdowns = ADS_Utils.deserializeBreakdowns(ADS_Utils.decodeDelimitedString(parts[22] or "")),
             selectedBreakdowns = ADS_Utils.parseCsvList(ADS_Utils.decodeDelimitedString(parts[23] or "")),
             activeEffects = ADS_Utils.deserializeEffectSnapshot(ADS_Utils.decodeDelimitedString(parts[21] or "")),

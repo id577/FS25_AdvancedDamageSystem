@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Ajoneuvo"/>
         <text name="ads_breakdowns_part_consumables" text="Kulutustarvikkeet"/>
         <text name="ads_breakdowns_part_engine" text="Moottori"/>
-        <text name="ads_breakdowns_part_battery" text="Akku"/>
         <text name="ads_breakdowns_part_ecu" text="ECU"/>
         <text name="ads_breakdowns_part_wiring" text="Johdotus ja liittimet"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Laturin säädin"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Vakava johdotuksen ja sähköliittimien korroosio. Kriittisten piirien jännitesyöttö on epävakaa, valaistus voi lakata kokonaan, moottorin vääntömomentti on alentunut, moottorin sammuminen on todennäköistä ja käynnistys on epäluotettavaa."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Käynnistimen ohjauspiirin vaurio vakavan johdotuskorrosion vuoksi. Valaistus ei toimi ja moottorin käynnistys on mahdotonta."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Käynnistinpiirin vaurio"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Akun sulfatoituminen. Todellinen akun kapasiteetti on alentunut, mikä vähentää sähköistä varausta kuormituksessa."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Kohtalainen akun sulfatoituminen. Todellinen akun kapasiteetti on merkittävästi alentunut ja moottorin käynnistys on vaikeutunut."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Vakava akun sulfatoituminen. Käyttökelpoinen akun kapasiteetti on kriittisen alhainen ja käynnistysteho on epästabiili."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Kriittinen akun sulfatoituminen. Todellinen akun kapasiteetti on lähes nolla eikä käynnistysteho riitä luotettavaan moottorin käynnistykseen."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Akun käynnistysteho riittämätön"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Laturin säätimen toimintahäiriö. Latausvirta on alentunut, mikä vähentää akun lataustehokkuutta."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Kohtalainen laturin säätimen toimintahäiriö. Latausvirta on epästabiili ja alentunut, mikä aiheuttaa heikon akun latauksen ja lisääntyneitä jännitehäviöitä sähköjärjestelmässä."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Vakava laturin säätimen toimintahäiriö. Latausvirta on kriittisen alhainen, jännitesyöttö on epästabiili ja sähköjärjestelmä toimii merkittävien häviöiden kanssa."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Joissakin sähköliitännöissä on nähtävissä kevyitä hapettumisen merkkejä."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Johdotuksessa ja liittimissä on nähtävissä voimakasta hapettumista ja saastumista."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Johdotuksessa ja liittimissä on nähtävissä vakavaa korroosiota ja osa eristeistä näyttää vaurioituneelta."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Akun navoilla on nähtävissä heikko valkoinen kerrostuma."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Akun navoilla on nähtävissä valkoinen kerrostuma."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Akun navoissa ja kotelossa on nähtävissä voimakasta hapettumista ja kerrostumia."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Akku ja navat ovat voimakkaiden kerrostumien peitossa ja kotelo näyttää likaiselta ja kuluneelta."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Laturin ympärillä ja joissakin liitännöissä on nähtävissä ylikuumenemisen ja tummentumisen merkkejä."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Laturin ja sen johdotuksen ympärillä on nähtävissä voimakkaita ylikuumenemisen merkkejä ja tummentuneita liitäntöjä."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Turboahdinlaitteen ympärillä on nähtävissä öljyisiä jälkiä ja tummentuneita liitäntöjä."/>

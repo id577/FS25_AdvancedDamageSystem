@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="차량"/>
         <text name="ads_breakdowns_part_consumables" text="소모품"/>
         <text name="ads_breakdowns_part_engine" text="엔진"/>
-        <text name="ads_breakdowns_part_battery" text="배터리"/>
         <text name="ads_breakdowns_part_ecu" text="ECU"/>
         <text name="ads_breakdowns_part_wiring" text="배선 및 커넥터"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="발전기 레귤레이터"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="배선 및 전기 커넥터 심각한 부식. 핵심 회로 전원 공급이 불안정하고 조명이 완전히 나갈 수 있으며 엔진 토크가 감소하고 정지하기 쉽습니다."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="심각한 부식으로 인한 스타터 제어 회로 고장. 조명이 작동하지 않으며 엔진 시동이 불가능합니다."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="스타터 회로 고장"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="배터리 설페이션 현상. 유효 배터리 용량이 감소하여 부하 시 전기 예비력이 낮아집니다."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="배터리 설페이션 보통 진행. 배터리 용량이 현저히 줄어들고 엔진 시동이 어렵습니다."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="심각한 배터리 설페이션. 가용 용량이 치명적으로 낮고 크랭킹 성능이 불안정합니다."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="치명적인 배터리 설페이션. 유효 용량이 거의 없으며 엔진 시동을 위한 크랭킹 성능이 부족합니다."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="배터리 시동 전압 부족"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="발전기 레귤레이터 오작동. 충전 출력이 감소하여 배터리 충전 효율이 떨어집니다."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="보통 수준의 레귤레이터 오작동. 충전 출력이 불안정하고 감소하여 배터리 충전 불량 및 전압 손실이 발생합니다."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="심각한 레귤레이터 오작동. 충전 출력이 치명적으로 낮고 전압 공급이 불안정하여 큰 손실이 발생합니다."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="일부 전기 연결부에 미세한 산화 흔적이 보입니다."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="배선과 커넥터에 뚜렷한 산화와 오염이 보입니다."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="배선과 커넥터에 심각한 부식이 보이며 일부 절연체가 손상되었습니다."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="배터리 단자에 옅은 흰색 퇴적물이 보입니다."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="배터리 단자에 흰색 퇴적물이 보입니다."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="배터리 단자와 케이스에 뚜렷한 산화 및 퇴적물이 보입니다."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="배터리와 단자가 심한 퇴적물로 덮여 있고 케이스가 낡고 더럽습니다."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="발전기와 일부 연결부 주변에 과열 및 변색 흔적이 보입니다."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="발전기와 배선 주변에 뚜렷한 과열 흔적과 변색된 커넥터가 보입니다."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="터보차저 주변에 오일 흔적과 변색된 연결부가 보입니다."/>

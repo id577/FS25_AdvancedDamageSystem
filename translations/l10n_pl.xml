@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Pojazd"/>
         <text name="ads_breakdowns_part_consumables" text="Części eksploatacyjne"/>
         <text name="ads_breakdowns_part_engine" text="Silnik"/>
-        <text name="ads_breakdowns_part_battery" text="Akumulator"/>
         <text name="ads_breakdowns_part_ecu" text="Sterownik silnika"/>
         <text name="ads_breakdowns_part_wiring" text="Przewody i złącza"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Regulator napięcia alternatora"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Poważna korozja przewodów i złączy elektrycznych. Zasilanie krytycznych obwodów jest niestabilne, oświetlenie może całkowicie przestać działać, moment obrotowy silnika jest obniżony, prawdopodobne są gaśnięcia silnika, a rozruch jest zawodny."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Awaria obwodu sterowania rozrusznikiem spowodowana silną korozją przewodów. Oświetlenie jest niesprawne, a uruchomienie silnika jest niemożliwe."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Awaria obwodu rozrusznika"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Zasiarczenie baterii. Obniżona pojemność użytkowa i mniejsza rezerwa prądowa pod obciążeniem."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Akumulator umiarkowanie zasiarczony. Spadek pojemności i problemy z uruchomieniem silnika."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Zaawansowane zasiarczenie baterii. Krytycznie ograniczona pojemność i problemy z rozruchem."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Krytyczne zasiarczenie akumulatora. Efektywna pojemność jest niemal zerowa, a wydajność rozruchowa niewystarczająca do niezawodnego uruchomienia silnika."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Niewystarczająca moc rozruchowa akumulatora"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Nieprawidłowe działanie regulatora alternatora. Ograniczone ładowanie akumulatora."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Umiarkowana awaria regulatora alternatora. Wyjście ładowania jest niestabilne i obniżone, co powoduje słabe ładowanie akumulatora oraz zwiększone straty napięcia w układzie elektrycznym."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Zaawansowana awaria regulatora alternatora. Bardzo niskie ładowanie i poważna niestabilność systemu elektrycznego."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Zauważono lekkie oznaki korozji na wybranych złączach elektrycznych."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Zauważalne są intensywne ślady korozji i zanieczyszczeń na wiązkach i konektorach."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Przewody i złącza są silnie skorodowane, a izolacja miejscami uszkodzona."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Zauważono lekki biały osad na biegunach akumulatora."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Zauważono biały osad na biegunach akumulatora."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Stwierdzono znaczną oksydację i zabrudzenia na zaciskach oraz obudowie akumulatora."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Akumulator wraz z zaciskami jest silnie zanieczyszczony, a obudowa nosi ślady zużycia"/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Widoczne są oznaki przegrzewania oraz przebarwienia w okolicy alternatora i niektórych połączeń."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Wyraźne oznaki przegrzewania oraz przyciemnione złącza są widoczne w okolicy alternatora i jego okablowania."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Widoczne są ślady oleju oraz przyciemnione połączenia w okolicy turbosprężarki."/>

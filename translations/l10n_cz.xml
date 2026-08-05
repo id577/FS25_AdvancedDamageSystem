@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Vozidlo"/>
         <text name="ads_breakdowns_part_consumables" text="Spotřební materiál"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_battery" text="Baterie"/>
         <text name="ads_breakdowns_part_ecu" text="Řídicí jednotka (ECU)"/>
         <text name="ads_breakdowns_part_wiring" text="Kabeláž a konektory"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Regulátor alternátoru"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Silná koroze kabeláže a konektorů. Napájení kritických okruhů je nestabilní, osvětlení může zcela selhat, točivý moment motoru je snížen, motor často zhasíná a startování je nespolehlivé."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Selhání řídicího obvodu startéru způsobené silnou korozí kabeláže. Osvětlení je nefunkční a nastartování motoru je nemožné."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Selhání okruhu startéru"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Sulfatace baterie. Efektivní kapacita baterie je snížena, což vede k nižší elektrické rezervě při zatížení."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Střední sulfatace baterie. Efektivní kapacita baterie je výrazně snížena a startování motoru je obtížné."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Silná sulfatace baterie. Použitelná kapacita baterie je kriticky nízká a startovací výkon je nestabilní."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Kritická sulfatace baterie. Efektivní kapacita baterie téměř chybí a startovací výkon je nedostatečný pro spolehlivé nastartování motoru."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Nedostatečný startovací proud baterie"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Porucha regulátoru alternátoru. Nabíjecí výkon je snížen, což vede k nižší účinnosti nabíjení baterie."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Střední porucha regulátoru alternátoru. Nabíjení je nestabilní a snížené, což způsobuje špatné dobíjení baterie a zvýšené ztráty napětí v elektrickém systému."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Vážná porucha regulátoru alternátoru. Nabíjecí výkon je kriticky snížen, dodávka napětí je nestabilní a elektrický systém pracuje s velkými ztrátami."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Na některých elektrických spojích jsou patrné lehké stopy oxidace."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Na kabeláži a konektorech je viditelná výrazná oxidace a znečištění."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Na kabeláži a konektorech je patrná silná koroze a izolace se zdá být poškozená."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Na svorkách baterie je patrný slabý bělavý povlak."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Na svorkách baterie je viditelný bělavý povlak."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Na svorkách a obalu baterie je patrná výrazná oxidace a usazeniny."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Baterie a svorky jsou pokryty silnými usazeninami a obal vypadá znečištěně a opotřebovaně."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="V okolí alternátoru a některých spojů jsou patrné známky přehřívání a ztmavnutí."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="V okolí alternátoru a jeho kabeláže jsou viditelné výrazné známky přehřívání a ztmavlé konektory."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="V oblasti turbodmychadla jsou patrné mastné stopy a ztmavlé spoje."/>

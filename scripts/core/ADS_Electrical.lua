@@ -8,7 +8,6 @@ local M = ADS_Electrical
 
 M.DEFAULTS = {
     BATTERY_SOC = 1.0,
-    BATTERY_HEALTH = 1.0,
     BATTERY_TEMPERATURE = 0,
     BATTERY_VOLTAGE = 12.7,
     ALTERNATOR_HEALTH = 1.0,
@@ -101,7 +100,6 @@ function M.initializeState(vehicle)
     spec.extraCurrentPeak = M.DEFAULTS.CURRENT
     spec.batterySoc = M.DEFAULTS.BATTERY_SOC
     spec.batteryChargeAh = nil
-    spec.batteryHealth = M.DEFAULTS.BATTERY_HEALTH
     spec.batteryCapacityAh = electricalConfig.BATTERY_NOMINAL_CAPACITY or 1
     spec.batteryTempC = M.DEFAULTS.BATTERY_TEMPERATURE
     spec.batteryOpenCircuitVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
@@ -132,7 +130,6 @@ function M.normalizeState(vehicle)
     else
         spec.batteryChargeAh = nil
     end
-    spec.batteryHealth = sanitizeNumber(spec.batteryHealth, M.DEFAULTS.BATTERY_HEALTH, 0.0001)
     spec.batteryCapacityAh = sanitizeNumber(
         spec.batteryCapacityAh,
         electricalConfig.BATTERY_NOMINAL_CAPACITY or 1,
@@ -184,10 +181,6 @@ end
 -- ----------------------------------------------------------
 --                     STATE MUTATION
 -- ----------------------------------------------------------
-
-function M.setBatteryHealth(vehicle, value)
-    vehicle.spec_AdvancedDamageSystem.batteryHealth = value
-end
 
 function M.setAlternatorHealth(vehicle, value)
     vehicle.spec_AdvancedDamageSystem.alternatorHealth = value

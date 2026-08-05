@@ -161,7 +161,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Техника"/>
         <text name="ads_breakdowns_part_consumables" text="Расходные материалы"/>
         <text name="ads_breakdowns_part_engine" text="Двигатель"/>
-        <text name="ads_breakdowns_part_battery" text="Аккумулятор"/>
         <text name="ads_breakdowns_part_ecu" text="ЭБУ"/>
         <text name="ads_breakdowns_part_wiring" text="Проводка и разъемы"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Регулятор генератора"/>
@@ -214,11 +213,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Сильная коррозия проводки и электрических разъемов. Питание критических цепей нестабильно, освещение может полностью отказать, крутящий момент двигателя снижен, вероятны остановки двигателя, запуск ненадежен."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Отказ цепи управления стартером из-за сильной коррозии проводки. Освещение не работает, запуск двигателя невозможен."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Отказ цепи стартера"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Сульфатация аккумулятора. Эффективная емкость аккумулятора снижена, из-за чего уменьшается электрический запас под нагрузкой."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Умеренная сульфатация аккумулятора. Полезная емкость аккумулятора значительно снижена, запуск двигателя затруднен."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Сильная сульфатация аккумулятора. Доступная емкость критически низкая, пусковые характеристики нестабильны."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Критическая сульфатация аккумулятора. Полезная емкость почти отсутствует, пусковой мощности недостаточно для надежного запуска двигателя."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Недостаточная пусковая мощность аккумулятора"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Неисправность регулятора генератора. Выходная мощность зарядки снижена, из-за чего аккумулятор заряжается хуже."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Умеренная неисправность регулятора генератора. Заряд нестабилен и снижен, что приводит к плохой зарядке аккумулятора и повышенным потерям напряжения в электросистеме."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Сильная неисправность регулятора генератора. Заряд критически снижен, напряжение нестабильно, электрическая система работает с большими потерями."/>
@@ -638,10 +632,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="На отдельных электрических соединениях заметны легкие следы окисления."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="На проводке и разъемах заметны выраженные следы окисления и загрязнения."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="На проводке и разъемах заметны сильные следы коррозии, местами изоляция выглядит поврежденной."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="На клеммах аккумулятора заметен слабый белесый налет."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="На клеммах аккумулятора заметен белесый налет."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="На клеммах и корпусе аккумулятора заметны выраженные следы окисления и налета."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Аккумулятор и клеммы покрыты сильным налетом, корпус выглядит загрязненным и изношенным."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="В районе генератора заметны следы перегрева и потемнение отдельных соединений."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="В районе генератора и его проводки заметны выраженные следы перегрева и потемнение разъемов."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="В районе турбокомпрессора заметны маслянистые следы и потемнение отдельных соединений."/>

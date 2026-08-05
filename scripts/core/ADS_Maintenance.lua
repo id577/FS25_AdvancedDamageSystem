@@ -319,6 +319,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, conditionKey .. "#maintainability", "Maintainability")
     schemaSavegame:register(XMLValueType.STRING, conditionKey .. "#systems", "Per-system snapshot")
     schemaSavegame:register(XMLValueType.FLOAT, conditionKey .. "#batterySoc", "Battery State Of Charge")
+    schemaSavegame:register(XMLValueType.FLOAT, conditionKey .. "#batteryHealth", "Battery health")
 end
 
 -- ==========================================================
@@ -537,6 +538,7 @@ function M.saveLog(vehicle, xmlFile, key)
                 ADS_Utils.serializeSystemsState(ADS_Utils.createSystemsSnapshot(entry.conditionData.systems))
             )
             xmlFile:setValue(conditionKey .. "#batterySoc", entry.conditionData.batterySoc or 1)
+            xmlFile:setValue(conditionKey .. "#batteryHealth", entry.conditionData.batteryHealth or 1)
 
             if entry.conditionData.activeBreakdowns ~= nil then
                 xmlFile:setValue(
@@ -609,6 +611,7 @@ function M.loadLog(vehicle, xmlFile, key)
                 ADS_Utils.deserializeSystemsState(xmlFile:getValue(conditionKey .. "#systems", ""))
             )
             entry.conditionData.batterySoc = xmlFile:getValue(conditionKey .. "#batterySoc", 1)
+            entry.conditionData.batteryHealth = xmlFile:getValue(conditionKey .. "#batteryHealth", 1)
             entry.conditionData.activeBreakdowns = ADS_Utils.deserializeBreakdowns(
                 xmlFile:getValue(conditionKey .. "#activeBreakdowns", "")
             ) or {}
@@ -668,6 +671,7 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.conditionData.service = 1
             entry.conditionData.systems = {}
             entry.conditionData.batterySoc = 1
+            entry.conditionData.batteryHealth = 1
             entry.conditionData.activeBreakdowns = {}
             entry.conditionData.selectedBreakdowns = legacyBreakdowns
             entry.conditionData.activeEffects = {}
@@ -2235,6 +2239,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
             service = vehicle:getServiceLevel(),
             systems = ADS_Utils.createSystemsSnapshot(spec.systems),
             batterySoc = tonumber(spec.batterySoc) or 1,
+            batteryHealth = tonumber(spec.batteryHealth) or 1,
             activeBreakdowns = ADS_Utils.deepCopy(vehicle:getActiveBreakdowns()),
             selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {}),
             activeEffects = ADS_Utils.shallowCopy(spec.activeEffects),

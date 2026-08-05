@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Veicolo"/>
         <text name="ads_breakdowns_part_consumables" text="Materiali di consumo"/>
         <text name="ads_breakdowns_part_engine" text="Motore"/>
-        <text name="ads_breakdowns_part_battery" text="Batteria"/>
         <text name="ads_breakdowns_part_ecu" text="ECU"/>
         <text name="ads_breakdowns_part_wiring" text="Cablaggi e connettori"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Regolatore alternatore"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Forte corrosione di cablaggi e connettori elettrici. L'alimentazione dei circuiti critici e instabile, l'illuminazione puo guastarsi del tutto, la coppia motore e ridotta e il motore puo spegnersi."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Guasto del circuito di comando dell'avviamento causato da forte corrosione del cablaggio. L'illuminazione non funziona e l'avviamento del motore e impossibile."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Guasto circuito avviamento"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Solfatazione della batteria. La capacita effettiva si riduce, diminuendo la riserva elettrica sotto carico."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Solfatazione moderata della batteria. La capacita effettiva e fortemente ridotta e l'avviamento del motore e difficoltoso."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Forte solfatazione della batteria. La capacita utilizzabile e criticamente bassa e la potenza di spunto e instabile."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Solfatazione critica della batteria. La capacita effettiva e quasi nulla e la potenza di avviamento non basta per un avvio affidabile del motore."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Potenza di avviamento insufficiente"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Malfunzionamento del regolatore dell'alternatore. La corrente di carica e ridotta e la batteria si ricarica meno efficacemente."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Malfunzionamento moderato del regolatore dell'alternatore. L'uscita di carica e instabile e ridotta, con scarsa ricarica della batteria e maggiori perdite di tensione nell'impianto elettrico."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Grave malfunzionamento del regolatore dell'alternatore. La corrente di carica e criticamente ridotta, la tensione e instabile e l'impianto elettrico lavora con forti perdite."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Su alcuni collegamenti elettrici sono visibili lievi tracce di ossidazione."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Sul cablaggio e sui connettori sono visibili marcate tracce di ossidazione e sporco."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Sul cablaggio e sui connettori sono visibili forti tracce di corrosione, e parti dell'isolamento appaiono danneggiate."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Sui morsetti della batteria è visibile un leggero deposito biancastro."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Sui morsetti della batteria è visibile un deposito biancastro."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Sui morsetti e sul corpo della batteria sono visibili marcate tracce di ossidazione e depositi."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="La batteria e i morsetti sono coperti da forti depositi, e il corpo appare sporco e usurato."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Nella zona dell'alternatore sono visibili segni di surriscaldamento e scurimento di alcuni collegamenti."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Nella zona dell'alternatore e del suo cablaggio sono visibili marcati segni di surriscaldamento e connettori scuriti."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Nella zona del turbocompressore sono visibili tracce oleose e collegamenti scuriti."/>

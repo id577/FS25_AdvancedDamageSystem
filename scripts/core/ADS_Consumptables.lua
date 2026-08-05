@@ -9,7 +9,8 @@ local M = ADS_Consumptables
 M.DEFAULTS = {
     LEVEL = 1.0,
     CLOGGING = 0.0,
-    CONTAMINATION = 0.0
+    CONTAMINATION = 0.0,
+    BATTERY_HEALTH = 1.0
 }
 
 M.SYNC_EPSILON = 0.005
@@ -112,6 +113,29 @@ local function createFuelFilterDebugData()
     }
 end
 
+local function createBatteryConsumableDebugData()
+    return {
+        isActive = false,
+        baseDegradationRate = 0.0,
+        dtMultiplier = 0.0,
+        health = M.DEFAULTS.BATTERY_HEALTH,
+        soc = 1.0,
+        batteryTempC = 0.0,
+        deepDischargeCurve = 0.0,
+        deepDischargeMultiplier = 1.0,
+        vibrationRaw = 0.0,
+        vibrationSignal = 0.0,
+        vibrationFieldMultiplier = 1.0,
+        vibrationCurve = 0.0,
+        vibrationInfluence = 0.0,
+        overheatCurve = 0.0,
+        overheatInfluence = 0.0,
+        totalMultiplier = 1.0,
+        healthToReduce = 0.0,
+        healthToReducePerInterval = 0.0
+    }
+end
+
 local function createRadiatorDebugData()
     return {
         fieldFactor = 1.0,
@@ -172,6 +196,8 @@ local function ensureDebugData(spec)
     spec.debugData.airIntake = spec.debugData.airIntake or createAirIntakeDebugData()
     spec.debugData.airFilter = spec.debugData.airFilter or createAirFilterDebugData()
     spec.debugData.fuelFilter = spec.debugData.fuelFilter or createFuelFilterDebugData()
+    spec.debugData.batteryConsumable =
+        spec.debugData.batteryConsumable or createBatteryConsumableDebugData()
     spec.debugData.radiator = spec.debugData.radiator or createRadiatorDebugData()
 end
 
@@ -203,6 +229,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#airFilterClogging", "Air filter clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#fuelFilterClogging", "Fuel filter clogging level")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#batteryHealth", "Battery health")
     schemaSavegame:register(
         XMLValueType.INT,
         baseKey .. "#lastLubricationProcessedDay",
@@ -227,6 +254,7 @@ function M.initializeState(vehicle)
     spec.oilFilterClogging = M.DEFAULTS.CLOGGING
     spec.airFilterClogging = M.DEFAULTS.CLOGGING
     spec.fuelFilterClogging = M.DEFAULTS.CLOGGING
+    spec.batteryHealth = M.DEFAULTS.BATTERY_HEALTH
     spec.airIntakeClogging = M.DEFAULTS.CLOGGING
     spec.radiatorClogging = M.DEFAULTS.CLOGGING
     spec.lubricationLevel = M.DEFAULTS.LEVEL
@@ -255,6 +283,12 @@ function M.normalizeState(vehicle)
     spec.oilFilterClogging = sanitizeNumber(spec.oilFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
     spec.airFilterClogging = sanitizeNumber(spec.airFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
     spec.fuelFilterClogging = sanitizeNumber(spec.fuelFilterClogging, M.DEFAULTS.CLOGGING, 0, 1)
+    spec.batteryHealth = sanitizeNumber(
+        spec.batteryHealth,
+        M.DEFAULTS.BATTERY_HEALTH,
+        0.0001,
+        1.0
+    )
     spec.airIntakeClogging = sanitizeNumber(spec.airIntakeClogging, M.DEFAULTS.CLOGGING, 0)
     spec.radiatorClogging = sanitizeNumber(spec.radiatorClogging, M.DEFAULTS.CLOGGING, 0)
     spec.engineAirSupplyLevel = sanitizeNumber(spec.engineAirSupplyLevel, M.DEFAULTS.LEVEL, 0, 1)
@@ -347,6 +381,19 @@ function M.restoreFuelFilter(vehicle)
     return true
 end
 
+function M.restoreBattery(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    spec.batteryHealth = M.DEFAULTS.BATTERY_HEALTH
+    if ADS_Electrical ~= nil and ADS_Electrical.rechargeBattery ~= nil then
+        ADS_Electrical.rechargeBattery(vehicle)
+    end
+    return true
+end
+
 function M.restoreAfterService(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -359,6 +406,7 @@ function M.restoreAfterService(vehicle)
     M.restoreEngineConsumables(vehicle)
     M.restoreTransmissionHydraulicConsumables(vehicle)
     M.restoreFuelFilter(vehicle)
+    M.restoreBattery(vehicle)
     if M.raiseDirty(vehicle) then
         M.initializeSyncState(vehicle)
     end
@@ -454,6 +502,7 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#airFilterClogging", sanitizeNumber(spec.airFilterClogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     xmlFile:setValue(key .. "#fuelFilterClogging", sanitizeNumber(spec.fuelFilterClogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(key .. "#batteryHealth", sanitizeNumber(spec.batteryHealth, 1.0, 0.0001, 1.0))
     xmlFile:setValue(key .. "#lastLubricationProcessedDay", spec.lastLubricationProcessedDay or 0)
 end
 
@@ -541,6 +590,12 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    spec.batteryHealth = sanitizeNumber(
+        xmlFile:getValue(key .. "#batteryHealth", spec.batteryHealth),
+        M.DEFAULTS.BATTERY_HEALTH,
+        0.0001,
+        1.0
+    )
     spec.lastLubricationProcessedDay = xmlFile:getValue(
         key .. "#lastLubricationProcessedDay",
         g_currentMission ~= nil and g_currentMission.environment ~= nil
@@ -577,6 +632,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.contamination, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.transmissionHydraulicOilFilterClogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.fuelFilterClogging, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(spec.batteryHealth, 1.0, 0.0001, 1.0))
 end
 
 function M.readStream(vehicle, streamId)
@@ -597,6 +653,7 @@ function M.readStream(vehicle, streamId)
     spec.transmissionHydraulicOil.contamination = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.transmissionHydraulicOilFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.fuelFilterClogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    spec.batteryHealth = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
     updateDerivedOilState(spec)
 end
 
@@ -639,6 +696,7 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncFieldcare_transmissionHydraulicOilContamination = transmissionHydraulicOil.contamination
     spec._lastSyncFieldcare_transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging
     spec._lastSyncFieldcare_fuelFilterClogging = spec.fuelFilterClogging
+    spec._lastSyncFieldcare_batteryHealth = spec.batteryHealth
 end
 
 function M.raiseDirty(vehicle)
@@ -715,6 +773,11 @@ function M.markDirty(vehicle)
         or syncFloatChanged(
             spec._lastSyncFieldcare_fuelFilterClogging,
             spec.fuelFilterClogging,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
+            spec._lastSyncFieldcare_batteryHealth,
+            spec.batteryHealth,
             M.SYNC_EPSILON
         ) then
         vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
@@ -1021,6 +1084,114 @@ function M.updateFuelFilterConsumable(self, dt)
 end
 
 -- ==========================================================
+--                         BATTERY
+-- ==========================================================
+
+local function calculateBatteryDeepDischargeMultiplier(batterySoc, C)
+    local threshold = math.clamp(tonumber(C.BATTERY_DEEP_DISCHARGE_THRESHOLD) or 0, 0.0001, 1.0)
+    local maximumMultiplier = math.max(tonumber(C.BATTERY_DEEP_DISCHARGE_FACTOR) or 1.0, 1.0)
+    local curve = ADS_Utils.calculateQuadraticMultiplier(batterySoc, threshold, true, 0.0)
+    return 1.0 + curve * (maximumMultiplier - 1.0), curve
+end
+
+local function calculateBatteryVibrationInfluence(vibState, C)
+    local electricalFactors = ADS_Config.WEAR.ELECTRICAL_FACTOR_DATA or {}
+    local threshold = tonumber(electricalFactors.VIB_FACTOR_THRESHOLD) or 0.08
+    local maximumSignal = math.max(
+        tonumber(electricalFactors.VIB_FACTOR_MAX_SIGNAL) or 0.36,
+        threshold + 0.001
+    )
+    local signal = math.max(tonumber(vibState.smoothed) or 0, 0)
+    local fieldMultiplier = math.max(tonumber(vibState.fieldMultiplier) or 1.0, 0)
+    local strength = math.max(tonumber(C.BATTERY_VIBRATION_FACTOR) or 0, 0)
+    local curve = ADS_Utils.calculateQuadraticMultiplier(
+        math.min(signal, maximumSignal),
+        threshold,
+        false,
+        maximumSignal
+    )
+    local influence = math.min(curve * strength * fieldMultiplier, strength * fieldMultiplier)
+    return influence, curve, signal, fieldMultiplier
+end
+
+local function calculateBatteryOverheatInfluence(batteryTempC, C)
+    local threshold = tonumber(C.BATTERY_OVERHEAT_THRESHOLD) or 35
+    local maximumTemperature = math.max(
+        tonumber(C.BATTERY_OVERHEAT_MAX_TEMP) or 60,
+        threshold + 0.1
+    )
+    local strength = math.max(tonumber(C.BATTERY_OVERHEAT_FACTOR) or 0, 0)
+    local curve = ADS_Utils.calculateQuadraticMultiplier(
+        math.min(batteryTempC, maximumTemperature),
+        threshold,
+        false,
+        maximumTemperature
+    )
+    return math.min(curve * strength, strength), curve
+end
+
+function M.updateBatteryConsumable(self, dt)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec == nil then
+        return
+    end
+
+    local C = ADS_Config.CONSUMPTABLES
+    local isActive = self.getIsMotorStarted ~= nil and self:getIsMotorStarted() or false
+    local baseDegradationRate = math.max(
+        tonumber(
+            isActive
+                and C.BATTERY_ACTIVE_DEGRADATION_RATE
+                or C.BATTERY_PASSIVE_DEGRADATION_RATE
+        ) or 0,
+        0
+    )
+    local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR
+        / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD)
+        / (60 * 60 * 1000)
+        * math.max(tonumber(dt) or 0, 0)
+    local batteryHealth = sanitizeNumber(
+        spec.batteryHealth,
+        M.DEFAULTS.BATTERY_HEALTH,
+        0.0001,
+        1.0
+    )
+    local batterySoc = sanitizeNumber(spec.batterySoc, 1.0, 0.0, 1.0)
+    local batteryTempC = sanitizeNumber(spec.batteryTempC, 0, -80, 85)
+    local vibState = spec.chassisVibState or {}
+    local deepDischargeMultiplier, deepDischargeCurve =
+        calculateBatteryDeepDischargeMultiplier(batterySoc, C)
+    local vibrationInfluence, vibrationCurve, vibrationSignal, vibrationFieldMultiplier =
+        calculateBatteryVibrationInfluence(vibState, C)
+    local overheatInfluence, overheatCurve = calculateBatteryOverheatInfluence(batteryTempC, C)
+    local totalMultiplier = deepDischargeMultiplier + vibrationInfluence + overheatInfluence
+    local healthToReduce = baseDegradationRate * totalMultiplier * dtMultiplier
+
+    spec.batteryHealth = math.max(batteryHealth - healthToReduce, 0.0001)
+
+    ensureDebugData(spec)
+    local dbg = spec.debugData.batteryConsumable
+    dbg.isActive = isActive
+    dbg.baseDegradationRate = baseDegradationRate
+    dbg.dtMultiplier = dtMultiplier
+    dbg.health = spec.batteryHealth
+    dbg.soc = batterySoc
+    dbg.batteryTempC = batteryTempC
+    dbg.deepDischargeCurve = deepDischargeCurve
+    dbg.deepDischargeMultiplier = deepDischargeMultiplier
+    dbg.vibrationRaw = math.max(tonumber(vibState.raw) or 0, 0)
+    dbg.vibrationSignal = vibrationSignal
+    dbg.vibrationFieldMultiplier = vibrationFieldMultiplier
+    dbg.vibrationCurve = vibrationCurve
+    dbg.vibrationInfluence = vibrationInfluence
+    dbg.overheatCurve = overheatCurve
+    dbg.overheatInfluence = overheatInfluence
+    dbg.totalMultiplier = totalMultiplier
+    dbg.healthToReduce = healthToReduce
+    dbg.healthToReducePerInterval = dtMultiplier > 0 and healthToReduce / dtMultiplier or 0
+end
+
+-- ==========================================================
 --                   RADIATOR CLOGGING
 -- ==========================================================
 
@@ -1225,6 +1396,7 @@ function M.registerFunctions(vehicleType)
         M.updateTransmissionHydraulicConsumables
     )
     SpecializationUtil.registerFunction(vehicleType, "updateFuelFilterConsumable", M.updateFuelFilterConsumable)
+    SpecializationUtil.registerFunction(vehicleType, "updateBatteryConsumable", M.updateBatteryConsumable)
     SpecializationUtil.registerFunction(vehicleType, "updateRadiatorClogging", M.updateRadiatorClogging)
     SpecializationUtil.registerFunction(vehicleType, "cleanRadiatorAndAirIntake", M.cleanRadiatorAndAirIntake)
     SpecializationUtil.registerFunction(vehicleType, "updateLubricationLevel", M.updateLubricationLevel)

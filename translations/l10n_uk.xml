@@ -163,7 +163,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Транспортний засіб"/>
         <text name="ads_breakdowns_part_consumables" text="Витратні матеріали"/>
         <text name="ads_breakdowns_part_engine" text="Двигун"/>
-        <text name="ads_breakdowns_part_battery" text="Акумулятор"/>
         <text name="ads_breakdowns_part_ecu" text="ЕБУ (Блок управління)"/>
         <text name="ads_breakdowns_part_wiring" text="Проводка та роз'єми"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Регулятор генератора"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Сильна корозія проводки та роз'ємів. Живлення критичних ланцюгів нестабільне, освітлення може повністю відмовити, крутний момент двигуна знижений, запуск ненадійний."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Відмова ланцюга управління стартером через сильну корозію. Освітлення не працює, запуск двигуна неможливий."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Відмова ланцюга стартера"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Сульфатація акумулятора. Ефективна ємність знижена, що призводить до меншого резерву енергії під навантаженням."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Середня сульфатація акумулятора. Ефективна ємність значно знижена, запуск двигуна утруднений."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Сильна сульфатація акумулятора. Корисна ємність критично низька, робота стартера нестабільна."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Критична сульфатація акумулятора. Ефективна ємність майже відсутня, потужності стартера недостатньо для надійного запуску."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Недостатньо пускової потужності АКБ"/>
         <text name="ads_alternator_regulator_failure_stage1_description" text="Несправність регулятора генератора. Потужність зарядки знижена, що погіршує ефективність зарядки акумулятора."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Середня несправність регулятора. Зарядка нестабільна, що призводить до поганої зарядки АКБ та втрат напруги в системі."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Сильна несправність регулятора. Зарядка критично знижена, напруга нестабільна, електрична система працює з великими втратами."/>
@@ -644,10 +638,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="На деяких електричних з'єднаннях помітні легкі сліди окислення."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Виражене окислення та забруднення на проводці та роз'ємах."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Сильна корозія проводки та роз'ємів, помітні пошкодження ізоляції."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="На клемах акумулятора помітний слабкий білуватий наліт."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="На клемах акумулятора видно білуватий наліт."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Виражене окислення та відкладення на клемах та корпусі акумулятора."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Акумулятор і клеми вкриті густим нальотом, корпус виглядає брудним та зношеним."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Помітні ознаки перегріву та потемніння навколо генератора та деяких з'єднань."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Виражені ознаки перегріву та потемнілі роз'єми генератора та його проводки."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Олійні сліди та потемнілі з'єднання в районі турбокомпресора."/>

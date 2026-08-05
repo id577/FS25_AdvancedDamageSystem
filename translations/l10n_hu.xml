@@ -161,7 +161,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Jármű" />
         <text name="ads_breakdowns_part_consumables" text="Fogyóanyagok" />
         <text name="ads_breakdowns_part_engine" text="Motor" />
-        <text name="ads_breakdowns_part_battery" text="Akkumulátor" />
         <text name="ads_breakdowns_part_ecu" text="ECU" />
         <text name="ads_breakdowns_part_wiring" text="Kábelezés és csatlakozók" />
         <text name="ads_breakdowns_part_alternator_regulator" text="Generátor szabályzója" />
@@ -214,11 +213,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Súlyos korrózió a kábelezésen és az elektromos csatlakozókon. A kritikus áramkörök ellátása instabil, a világítás teljesen kieshet, a motor nyomatéka csökken, motorleállások valószínűek, az indítás pedig megbízhatatlan." />
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Az indítóvezérlő áramkör súlyos kábelkorrózió miatti meghibásodása. A világítás nem működik, és a motor indítása lehetetlen." />
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Indítóáramkör-hiba" />
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Akkumulátor-szulfátosodás. A tényleges akkumulátorkapacitás csökkent, így terhelés alatt kisebb az elektromos tartalék." />
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Közepes akkumulátor-szulfátosodás. A tényleges akkumulátorkapacitás jelentősen csökkent, a motor indítása nehezebb." />
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Súlyos akkumulátor-szulfátosodás. A használható kapacitás kritikusan alacsony, az indítózási teljesítmény instabil." />
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Kritikus akkumulátor-szulfátosodás. A tényleges kapacitás szinte megszűnt, az indítózási teljesítmény nem elegendő a megbízható motorindításhoz." />
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Elégtelen akkumulátoros indítóerő" />
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Generátorszabályzó-meghibásodás. A töltőáram csökkent, emiatt romlik az akkumulátor töltési hatékonysága." />
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Közepes generátorszabályzó-meghibásodás. A töltés instabil és csökkent, ami gyenge akkumulátortöltést és nagyobb feszültségveszteséget okoz az elektromos rendszerben." />
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Súlyos generátorszabályzó-meghibásodás. A töltés kritikusan csökkent, a feszültségellátás instabil, az elektromos rendszer pedig jelentős veszteségekkel működik." />
@@ -638,10 +632,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Enyhe oxidációs nyomok láthatók néhány elektromos csatlakozón." />
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Erős oxidáció és szennyeződés látható a kábelezésen és a csatlakozókon." />
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Súlyos korrózió látható a kábelezésen és a csatlakozókon, néhány szigetelés pedig sérültnek tűnik." />
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Halvány fehéres lerakódás látható az akkumulátor saruin." />
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Fehéres lerakódás látható az akkumulátor saruin." />
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Erős oxidáció és lerakódás látható az akkumulátor saruin és házán." />
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="Az akkumulátort és a sarukat erős lerakódás borítja, a ház szennyezettnek és kopottnak tűnik." />
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Túlmelegedés és elsötétedés jelei láthatók a generátor és néhány csatlakozás körül." />
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Erős túlmelegedési nyomok és elsötétedett csatlakozók láthatók a generátor és a kábelezése körül." />
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Olajos nyomok és elsötétedett csatlakozások láthatók a turbófeltöltő környékén." />

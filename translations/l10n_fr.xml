@@ -161,7 +161,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Véhicule"/>
         <text name="ads_breakdowns_part_consumables" text="Consommables"/>
         <text name="ads_breakdowns_part_engine" text="Moteur"/>
-        <text name="ads_breakdowns_part_battery" text="Batterie"/>
         <text name="ads_breakdowns_part_ecu" text="ÉCU"/>
         <text name="ads_breakdowns_part_wiring" text="Câblage et connecteurs"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Régulateur d'alternateur"/>
@@ -214,11 +213,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Corrosion sévère du câblage et des connecteurs électriques. L'alimentation des circuits critiques est instable, l'éclairage peut tomber complètement en panne, le couple moteur est réduit, les calages sont probables et le démarrage est peu fiable."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Défaillance du circuit de commande du démarreur causée par une forte corrosion du câblage. L'éclairage est inopérant et le démarrage du moteur est impossible."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Défaillance du circuit du démarreur"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Sulfatation de la batterie. La capacité utile de la batterie est réduite, ce qui diminue la réserve électrique sous charge."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Sulfatation modérée de la batterie. La capacité utile est fortement réduite et le démarrage du moteur devient difficile."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Sulfatation sévère de la batterie. La capacité réellement disponible est critique et le lancement du moteur devient instable."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Sulfatation critique de la batterie. La capacité utile est presque nulle et la puissance de lancement est insuffisante pour un démarrage fiable."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Puissance de lancement insuffisante de la batterie"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Défaillance du régulateur d'alternateur. La puissance de charge est réduite, ce qui diminue l'efficacité de recharge de la batterie."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Défaillance modérée du régulateur d'alternateur. La charge est réduite et instable, ce qui entraîne une mauvaise recharge de la batterie et des pertes de tension accrues."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Défaillance sévère du régulateur d'alternateur. La charge est fortement réduite, l'alimentation est instable et le système électrique fonctionne avec de lourdes pertes."/>
@@ -638,10 +632,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="De légères traces d'oxydation sont visibles sur certains raccordements électriques."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Des traces prononcées d'oxydation et de salissure sont visibles sur le câblage et les connecteurs."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="De fortes traces de corrosion sont visibles sur le câblage et les connecteurs, et certaines parties de l'isolation semblent endommagées."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="Un léger dépôt blanchâtre est visible sur les bornes de la batterie."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="Un dépôt blanchâtre est visible sur les bornes de la batterie."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Des traces prononcées d'oxydation et de dépôt sont visibles sur les bornes et le boîtier de la batterie."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="La batterie et ses bornes sont couvertes de dépôts importants, et le boîtier paraît sale et usé."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Des traces de surchauffe et un assombrissement de certains raccordements sont visibles près de l'alternateur."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Des traces prononcées de surchauffe et des connecteurs assombris sont visibles près de l'alternateur et de son câblage."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Des traces huileuses et des raccordements assombris sont visibles autour du turbocompresseur."/>

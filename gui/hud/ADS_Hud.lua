@@ -1512,7 +1512,6 @@ function ADS_Hud:drawActiveVehicleHUD()
         coolingDbg.coldShockFactor or 0
     ) * bcw
     local electricalMaxFactor = math.max(
-        electricalDbg.expiredServiceFactor or 0,
         electricalDbg.weatherExposureFactor or 0,
         electricalDbg.lightsFactor or 0,
         electricalDbg.crankingStressFactor or 0,
@@ -1637,7 +1636,6 @@ function ADS_Hud:drawActiveVehicleHUD()
     })
 
     local electricalLines = buildSystemLines("electrical", electricalDbg, electricalMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = electricalDbg.expiredServiceFactor or 0 },
         { shortName = "wef", statKey = "wef", value = electricalDbg.weatherExposureFactor or 0 },
         { shortName = "ltf", statKey = "ltf", value = electricalDbg.lightsFactor or 0 },
         { shortName = "crf", statKey = "crf", value = electricalDbg.crankingStressFactor or 0, extraInfo = string.format("c: %s, t: %ds", tostring(spec.isCranking ~= nil and spec.isCranking == true), math.floor(((electricalDbg.crankingTimer or 0) / 1000) + 0.0001)) },
@@ -1695,6 +1693,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local engConsumptablesDbg = (spec.debugData or {}).engConsumptables or {}
     local transHydConsumptablesDbg = (spec.debugData or {}).transmissionHydraulicConsumptables or {}
     local fuelFilterDbg = (spec.debugData or {}).fuelFilter or {}
+    local batteryConsumableDbg = (spec.debugData or {}).batteryConsumable or {}
     local airIntakeDbg = (spec.debugData or {}).airIntake or {}
     local airFilterDbg = (spec.debugData or {}).airFilter or {}
     local motorOil = spec.motorOil or {}
@@ -1751,6 +1750,27 @@ function ADS_Hud:drawActiveVehicleHUD()
         tonumber(fuelFilterDbg.wearInfluence) or 0,
         tonumber(fuelFilterDbg.totalMultiplier) or 1
     ), {1.0, 0.86, 0.55, 1}, 0.95)
+
+    local batteryConsumableLines = {}
+    addLine(batteryConsumableLines, string.format(
+        "health: %.1f%% (-%.3f%%/h) | mode: %s | base: %.3f | soc: %.1f%% (q: %.3f, m: %.3f) | temp: %.1fC (q: %.3f, inf: %.3f) | vib r/s: %.3f/%.3f (q: %.3f, field: %.2f, inf: %.3f) | m: %.3f",
+        (tonumber(spec.batteryHealth) or 0) * 100,
+        perHourPercent(batteryConsumableDbg.healthToReducePerInterval),
+        batteryConsumableDbg.isActive == true and "active" or "passive",
+        tonumber(batteryConsumableDbg.baseDegradationRate) or 0,
+        (tonumber(batteryConsumableDbg.soc) or 0) * 100,
+        tonumber(batteryConsumableDbg.deepDischargeCurve) or 0,
+        tonumber(batteryConsumableDbg.deepDischargeMultiplier) or 1,
+        tonumber(batteryConsumableDbg.batteryTempC) or 0,
+        tonumber(batteryConsumableDbg.overheatCurve) or 0,
+        tonumber(batteryConsumableDbg.overheatInfluence) or 0,
+        tonumber(batteryConsumableDbg.vibrationRaw) or 0,
+        tonumber(batteryConsumableDbg.vibrationSignal) or 0,
+        tonumber(batteryConsumableDbg.vibrationCurve) or 0,
+        tonumber(batteryConsumableDbg.vibrationFieldMultiplier) or 1,
+        tonumber(batteryConsumableDbg.vibrationInfluence) or 0,
+        tonumber(batteryConsumableDbg.totalMultiplier) or 1
+    ), {0.80, 0.92, 1.0, 1}, 0.95)
 
     local engineTempLines = {}
     addLine(engineTempLines, string.format(
@@ -2058,6 +2078,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         {title = "Engine Lub", lines = engineLubLines},
         {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines},
         {title = "Fuel Filter", lines = fuelFilterLines},
+        {title = "Battery Wear", lines = batteryConsumableLines},
         {title = "Engine Temp", lines = engineTempLines}
     }
     local implementLines = {}

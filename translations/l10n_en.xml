@@ -164,7 +164,6 @@
         <text name="ads_breakdowns_part_vehicle" text="Vehicle"/>
         <text name="ads_breakdowns_part_consumables" text="Consumables"/>
         <text name="ads_breakdowns_part_engine" text="Engine"/>
-        <text name="ads_breakdowns_part_battery" text="Battery"/>
         <text name="ads_breakdowns_part_ecu" text="ECU"/>
         <text name="ads_breakdowns_part_wiring" text="Wiring and connectors"/>
         <text name="ads_breakdowns_part_alternator_regulator" text="Alternator regulator"/>
@@ -217,11 +216,6 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Severe corrosion of wiring and electrical connectors. Power supply to critical circuits is unstable, lighting may fail completely, engine torque is reduced, engine stalls are likely, and starting is unreliable."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Failure of the starter control circuit caused by severe wiring corrosion. Lighting is inoperative and engine start is impossible."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Starter circuit failure"/>
-        <text name="ads_breakdowns_battery_sulfation_stage1_description" text="Battery sulfation. Effective battery capacity is reduced, resulting in lower electrical reserve under load."/>
-        <text name="ads_breakdowns_battery_sulfation_stage2_description" text="Moderate battery sulfation. Effective battery capacity is significantly reduced and engine starting is difficult."/>
-        <text name="ads_breakdowns_battery_sulfation_stage3_description" text="Severe battery sulfation. Usable battery capacity is critically low and cranking performance is unstable."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_description" text="Critical battery sulfation. Effective battery capacity is almost absent and cranking performance is insufficient for reliable engine start."/>
-        <text name="ads_breakdowns_battery_sulfation_stage4_message" text="Insufficient battery cranking power"/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Alternator regulator malfunction. Charging output is reduced, resulting in lower battery charging efficiency."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Moderate alternator regulator malfunction. Charging output is unstable and reduced, causing poor battery charging and increased voltage losses in the electrical system."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Severe alternator regulator malfunction. Charging output is critically reduced, voltage supply is unstable, and the electrical system operates with major losses."/>
@@ -645,10 +639,6 @@
         <text name="ads_inspection_hint_corroded_wiring_stage2" text="Light traces of oxidation are visible on some electrical connections."/>
         <text name="ads_inspection_hint_corroded_wiring_stage3" text="Pronounced oxidation and contamination are visible on the wiring and connectors."/>
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Severe corrosion is visible on the wiring and connectors, and some insulation appears damaged."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage1" text="A faint whitish deposit is visible on the battery terminals."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage2" text="A whitish deposit is visible on the battery terminals."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage3" text="Pronounced oxidation and deposits are visible on the battery terminals and casing."/>
-        <text name="ads_inspection_hint_battery_sulfation_stage4" text="The battery and terminals are covered with heavy deposits, and the casing looks dirty and worn."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Signs of overheating and darkening are visible around the alternator and some connections."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Pronounced signs of overheating and darkened connectors are visible around the alternator and its wiring."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Oily traces and darkened connections are visible around the turbocharger area."/>
