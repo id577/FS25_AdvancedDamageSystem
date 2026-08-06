@@ -1695,8 +1695,8 @@ function ADS_Hud:drawActiveVehicleHUD()
         table.insert(systemSections, {title = "Work Process", lines = workprocessLines})
     end
 
-    local engConsumptablesDbg = (spec.debugData or {}).engConsumptables or {}
-    local transHydConsumptablesDbg = (spec.debugData or {}).transmissionHydraulicConsumptables or {}
+    local engineConsumablesDbg = (spec.debugData or {}).engineConsumables or {}
+    local transHydConsumablesDbg = (spec.debugData or {}).transmissionHydraulicConsumables or {}
     local fuelFilterDbg = (spec.debugData or {}).fuelFilter or {}
     local coolantDbg = (spec.debugData or {}).coolant or {}
     local batteryConsumableDbg = (spec.debugData or {}).batteryConsumable or {}
@@ -1716,13 +1716,13 @@ function ADS_Hud:drawActiveVehicleHUD()
         "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | ctm: %.1f%% (+%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
         (tonumber(spec.engineLubricationLevel) or 0) * 100,
         (tonumber(motorOil.level) or 0) * 100,
-        perHourPercent(engConsumptablesDbg.levelToReducePerInterval),
+        perHourPercent(engineConsumablesDbg.levelToReducePerInterval),
         (tonumber(motorOil.quality) or 0) * 100,
-        perHourPercent(engConsumptablesDbg.qualityToReducePerInterval),
+        perHourPercent(engineConsumablesDbg.qualityToReducePerInterval),
         (tonumber(motorOil.contamination) or 0) * 100,
-        perHourPercent(engConsumptablesDbg.passedByFilterPerInterval),
+        perHourPercent(engineConsumablesDbg.passedByFilterPerInterval),
         (tonumber(spec.oilFilterClogging) or 0) * 100,
-        perHourPercent(engConsumptablesDbg.filterContaminationPerInterval),
+        perHourPercent(engineConsumablesDbg.filterContaminationPerInterval),
         (tonumber(spec.engineAirSupplyLevel) or 0) * 100,
         (tonumber(spec.airIntakeClogging) or 0) * 100,
         perHourPercent(airIntakeDbg.cloggingToAddPerInterval),
@@ -1735,13 +1735,13 @@ function ADS_Hud:drawActiveVehicleHUD()
         "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | ctm: %.1f%% (+%.2f%%/h) | fc: %.1f%% (+%.2f%%/h)",
         (tonumber(spec.transmissionHydraulicLubricationLevel) or 0) * 100,
         (tonumber(transmissionHydraulicOil.level) or 0) * 100,
-        perHourPercent(transHydConsumptablesDbg.levelToReducePerInterval),
+        perHourPercent(transHydConsumablesDbg.levelToReducePerInterval),
         (tonumber(transmissionHydraulicOil.quality) or 0) * 100,
-        perHourPercent(transHydConsumptablesDbg.qualityToReducePerInterval),
+        perHourPercent(transHydConsumablesDbg.qualityToReducePerInterval),
         (tonumber(transmissionHydraulicOil.contamination) or 0) * 100,
-        perHourPercent(transHydConsumptablesDbg.passedByFilterPerInterval),
+        perHourPercent(transHydConsumablesDbg.passedByFilterPerInterval),
         (tonumber(spec.transmissionHydraulicOilFilterClogging) or 0) * 100,
-        perHourPercent(transHydConsumptablesDbg.filterContaminationPerInterval)
+        perHourPercent(transHydConsumablesDbg.filterContaminationPerInterval)
     ), {0.72, 0.90, 1.0, 1}, 0.95)
 
     local fuelFilterLines = {}

@@ -287,9 +287,7 @@ function M.markDirty(vehicle)
 
     local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
     if spec._lastSyncBreakdowns_serialized ~= serialized then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_breakdowns)
-        spec._lastSyncBreakdowns_serialized = serialized
-        return true
+        return M.raiseDirty(vehicle)
     end
 
     return false

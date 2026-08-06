@@ -737,6 +737,17 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncWear_systemsHash = computeSystemSyncHash(vehicle)
 end
 
+function M.raiseDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_wear == nil then
+        return false
+    end
+
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_wear)
+    M.initializeSyncState(vehicle)
+    return true
+end
+
 function M.markDirty(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_wear == nil then
@@ -747,11 +758,7 @@ function M.markDirty(vehicle)
     if syncFloatChanged(spec._lastSyncWear_serviceLevel, spec.serviceLevel, 0.001)
         or syncFloatChanged(spec._lastSyncWear_conditionLevel, spec.conditionLevel, 0.001)
         or spec._lastSyncWear_systemsHash ~= systemsHash then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_wear)
-        spec._lastSyncWear_serviceLevel = spec.serviceLevel
-        spec._lastSyncWear_conditionLevel = spec.conditionLevel
-        spec._lastSyncWear_systemsHash = systemsHash
-        return true
+        return M.raiseDirty(vehicle)
     end
 
     return false

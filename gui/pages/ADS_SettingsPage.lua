@@ -79,9 +79,9 @@ local function buildPendingConfigFromAdsConfig()
         alternatorMaxOutput = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT,
         idleCurrentA = ADS_Config.ELECTRICAL.IDLE_CURRENT_A,
 
-        cloggingSpeed = ADS_Config.CONSUMPTABLES.CLOGGING_SPEED,
-        fieldInspectionDuration = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION,
-        lubricationReducePerDay = ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY,
+        cloggingSpeed = ADS_Config.CONSUMABLES.CLOGGING_SPEED,
+        fieldInspectionDuration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION,
+        lubricationReducePerDay = ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY,
 
         debugMode = ADS_Config.DEBUG
     }
@@ -377,9 +377,9 @@ function M.commitPendingConfig(current, pending)
     ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT = pending.alternatorMaxOutput
     ADS_Config.ELECTRICAL.IDLE_CURRENT_A = pending.idleCurrentA
 
-    ADS_Config.CONSUMPTABLES.CLOGGING_SPEED = pending.cloggingSpeed
-    ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION = pending.fieldInspectionDuration
-    ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY = pending.lubricationReducePerDay
+    ADS_Config.CONSUMABLES.CLOGGING_SPEED = pending.cloggingSpeed
+    ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION = pending.fieldInspectionDuration
+    ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY = pending.lubricationReducePerDay
 
     ADS_Config.DEBUG = pending.debugMode
 

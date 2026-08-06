@@ -391,7 +391,7 @@ end
 source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Breakdowns.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_Consumptables.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Wear.lua")
@@ -459,28 +459,26 @@ function AdvancedDamageSystem:getIsADSExcluded()
     return spec.isExcludedByDefault == true
 end
 
-local function raiseAllADSDirtyFlags(vehicle, spec)
-    if not vehicle.isServer then
-        return
+function AdvancedDamageSystem.raiseAllADSDirtyFlags(vehicle)
+    if vehicle == nil or not vehicle.isServer then
+        return false
     end
 
-    local dirtyFlags = {
-        spec.adsDirtyFlag_state,
-        spec.adsDirtyFlag_serviceContext,
-        spec.adsDirtyFlag_telemetry,
-        spec.adsDirtyFlag_thermal,
-        spec.adsDirtyFlag_electrical,
-        spec.adsDirtyFlag_fieldcare,
-        spec.adsDirtyFlag_wear,
-        spec.adsDirtyFlag_serviceProgress
+    local syncModules = {
+        ADS_VehicleState,
+        ADS_Thermal,
+        ADS_Electrical,
+        ADS_Consumables,
+        ADS_Wear,
+        ADS_Breakdowns,
+        ADS_Maintenance
     }
 
-    for _, dirtyFlag in ipairs(dirtyFlags) do
-        if dirtyFlag ~= nil then
-            vehicle:raiseDirtyFlags(dirtyFlag)
-        end
+    local raised = false
+    for _, syncModule in ipairs(syncModules) do
+        raised = syncModule.raiseDirty(vehicle) or raised
     end
-    ADS_Breakdowns.raiseDirty(vehicle)
+    return raised
 end
 
 function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
@@ -505,7 +503,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     end
 
     self:recalculateAndApplyEffects()
-    raiseAllADSDirtyFlags(self, spec)
+    AdvancedDamageSystem.raiseAllADSDirtyFlags(self)
 
     if self.isClient and ADS_Main ~= nil and ADS_Main.hud ~= nil
             and g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil
@@ -529,7 +527,7 @@ function AdvancedDamageSystem.initSpecialization()
     log_dbg("initSpecialization called.")
     ADS_Breakdowns.installCompatibilityAliases()
     ADS_Thermal.installCompatibilityAliases()
-    ADS_Consumptables.installCompatibilityAliases()
+    ADS_Consumables.installCompatibilityAliases()
     ADS_AIWorker.installCompatibilityAliases()
     ADS_Maintenance.installCompatibilityAliases()
     ADS_VehicleState.installCompatibilityAliases()
@@ -549,7 +547,7 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_Breakdowns.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#realOperatingTime", "Real Operating Time")
     ADS_Electrical.registerSavegameSchema(schemaSavegame, baseKey)
-    ADS_Consumptables.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Consumables.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Thermal.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Maintenance.registerSavegameSchema(schemaSavegame, baseKey)
 
@@ -588,7 +586,7 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     ADS_VehicleState.registerFunctions(vehicleType)
     ADS_Thermal.registerFunctions(vehicleType)
     ADS_Electrical.registerFunctions(vehicleType)
-    ADS_Consumptables.registerFunctions(vehicleType)
+    ADS_Consumables.registerFunctions(vehicleType)
     ADS_AIWorker.registerFunctions(vehicleType)
     ADS_Maintenance.registerFunctions(vehicleType)
 end
@@ -608,22 +606,13 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
         return
     end
 
-    ADS_Maintenance.writeStateStream(self, streamId)
-    ADS_Maintenance.writeContextStream(self, streamId)
-
     ADS_VehicleState.writeStream(self, streamId)
-
     ADS_Thermal.writeStream(self, streamId)
-
     ADS_Electrical.writeStream(self, streamId)
-
-    ADS_Consumptables.writeStream(self, streamId)
-
+    ADS_Consumables.writeStream(self, streamId)
     ADS_Wear.writeStream(self, streamId)
-
     ADS_Breakdowns.writeStream(self, streamId)
-
-    ADS_Maintenance.writeProgressStream(self, streamId)
+    ADS_Maintenance.writeStream(self, streamId)
     ADS_Maintenance.writeLogStream(self, streamId)
 
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0))
@@ -639,22 +628,13 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     if self:getIsADSExcluded() then
         return
     end
-    ADS_Maintenance.readStateStream(self, streamId)
-    ADS_Maintenance.readContextStream(self, streamId)
-
     ADS_VehicleState.readStream(self, streamId)
-
     ADS_Thermal.readStream(self, streamId, true)
-
     ADS_Electrical.readStream(self, streamId)
-
-    ADS_Consumptables.readStream(self, streamId)
-
+    ADS_Consumables.readStream(self, streamId)
     ADS_Wear.readStream(self, streamId)
-
     ADS_Breakdowns.readStream(self, streamId)
-
-    ADS_Maintenance.readProgressStream(self, streamId)
+    ADS_Maintenance.readStream(self, streamId)
     ADS_Maintenance.readLogStream(self, streamId)
 
     spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
@@ -670,22 +650,13 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
     end
 
     if not connection:getIsServer() then
-        ADS_Maintenance.writeStateUpdateStream(self, streamId, dirtyMask)
-        ADS_Maintenance.writeContextUpdateStream(self, streamId, dirtyMask)
-
         ADS_VehicleState.writeUpdateStream(self, streamId, dirtyMask)
-
         ADS_Thermal.writeUpdateStream(self, streamId, dirtyMask)
-
         ADS_Electrical.writeUpdateStream(self, streamId, dirtyMask)
-
-        ADS_Consumptables.writeUpdateStream(self, streamId, dirtyMask)
-
+        ADS_Consumables.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Wear.writeUpdateStream(self, streamId, dirtyMask)
-
         ADS_Breakdowns.writeUpdateStream(self, streamId, dirtyMask)
-
-        ADS_Maintenance.writeProgressUpdateStream(self, streamId, dirtyMask)
+        ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
     end
 end
 
@@ -695,22 +666,13 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
         return
     end
     if connection:getIsServer() then
-        ADS_Maintenance.readStateUpdateStream(self, streamId)
-        ADS_Maintenance.readContextUpdateStream(self, streamId)
-
         ADS_VehicleState.readUpdateStream(self, streamId)
-
         ADS_Thermal.readUpdateStream(self, streamId)
-
         ADS_Electrical.readUpdateStream(self, streamId)
-
-        ADS_Consumptables.readUpdateStream(self, streamId)
-
+        ADS_Consumables.readUpdateStream(self, streamId)
         ADS_Wear.readUpdateStream(self, streamId)
-
         ADS_Breakdowns.readUpdateStream(self, streamId)
-
-        ADS_Maintenance.readProgressUpdateStream(self, streamId)
+        ADS_Maintenance.readUpdateStream(self, streamId)
     end
 end
 -- ==========================================================
@@ -723,15 +685,13 @@ local function initializeDirtyFlags(vehicle)
     end
 
     local spec = vehicle.spec_AdvancedDamageSystem
-    spec.adsDirtyFlag_state = vehicle:getNextDirtyFlag()
-    spec.adsDirtyFlag_serviceContext = vehicle:getNextDirtyFlag()
-    spec.adsDirtyFlag_telemetry = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_vehicleState = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_thermal = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_electrical = vehicle:getNextDirtyFlag()
-    spec.adsDirtyFlag_fieldcare = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_consumables = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_wear = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_breakdowns = vehicle:getNextDirtyFlag()
-    spec.adsDirtyFlag_serviceProgress = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_maintenance = vehicle:getNextDirtyFlag()
 end
 
 local function loadSoundSamples(vehicle)
@@ -813,7 +773,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         ADS_Breakdowns.saveState(self, xmlFile, key)
         ADS_Thermal.saveState(self, xmlFile, key)
         ADS_Electrical.saveState(self, xmlFile, key)
-        ADS_Consumptables.saveState(self, xmlFile, key)
+        ADS_Consumables.saveState(self, xmlFile, key)
         ADS_Wear.saveState(self, xmlFile, key)
         ADS_Maintenance.saveState(self, xmlFile, key)
 
@@ -863,7 +823,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     ADS_AIWorker.initializeState(self)
     ADS_Thermal.initializeState(self)
     ADS_Electrical.initializeState(self)
-    ADS_Consumptables.initializeState(self)
+    ADS_Consumables.initializeState(self)
 
     spec.isExcludedFromPTOSharpAngleFactor = false
     spec.wheelSlipTutorialTimer = 0
@@ -931,7 +891,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
         ADS_Thermal.loadState(self, savegame.xmlFile, key)
         restoreBatteryChargeFromSoc = ADS_Electrical.loadState(self, savegame.xmlFile, key)
-        ADS_Consumptables.loadState(self, savegame.xmlFile, key)
+        ADS_Consumables.loadState(self, savegame.xmlFile, key)
         ADS_Maintenance.loadState(self, savegame.xmlFile, key)
         ADS_Wear.loadSystemState(self, savegame.xmlFile, key)
 
@@ -957,7 +917,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     spec.isElectricVehicle = getIsElectricVehicle(self)
 
     configureSystemAvailability(self)
-    ADS_Consumptables.finalizeLoadedState(self)
+    ADS_Consumables.finalizeLoadedState(self)
     ADS_VehicleState.finalizeLoadedState(self)
 
     spec._prevConditionLevel = self:getConditionLevel()
@@ -965,7 +925,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     ADS_VehicleState.initializeSyncState(self)
     ADS_Thermal.initializeSyncState(self)
     ADS_Electrical.initializeSyncState(self)
-    ADS_Consumptables.initializeSyncState(self)
+    ADS_Consumables.initializeSyncState(self)
     ADS_Wear.initializeSyncState(self)
     ADS_Breakdowns.initializeSyncState(self)
     ADS_Maintenance.initializeSyncState(self)
@@ -1551,15 +1511,13 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
     end
 
     if self.isServer then
-        ADS_Maintenance.markStateDirty(self)
-        ADS_Maintenance.markContextDirty(self)
         ADS_VehicleState.markDirty(self)
         ADS_Thermal.markDirty(self)
         ADS_Electrical.markDirty(self)
-        ADS_Consumptables.markDirty(self)
+        ADS_Consumables.markDirty(self)
         ADS_Wear.markDirty(self)
         ADS_Breakdowns.markDirty(self)
-        ADS_Maintenance.markProgressDirty(self)
+        ADS_Maintenance.markDirty(self)
     end
 end
 -- ==========================================================

@@ -356,10 +356,10 @@ ADS_Config = {
     },
 
 -- ==========================================================
---                     CONSUMPTABLES
+--                      CONSUMABLES
 -- ==========================================================
 
-    CONSUMPTABLES = {
+    CONSUMABLES = {
         MOTOR_OIL_BURN_RATE = 0.05,
         MOTOR_OIL_QUALITY_DEGRADATION_RATE = 0.2,
         MOTOR_OIL_CONTAMINATION_RATE = 0.1,
@@ -874,9 +874,9 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
     setXMLFloat(xmlFile, root .. ".ALT_MAX_OUTPUT",         ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT)
     setXMLFloat(xmlFile, root .. ".IDLE_CURRENT_A",         ADS_Config.ELECTRICAL.IDLE_CURRENT_A)
 
-    setXMLFloat(xmlFile, root .. ".CLOGGING_SPEED",         ADS_Config.CONSUMPTABLES.CLOGGING_SPEED)
-    setXMLFloat(xmlFile, root .. ".VISUAL_INSPECTION_DURATION", ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION)
-    setXMLFloat(xmlFile, root .. ".LUBRICATION_REDUCE_PER_DAY", ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY)
+    setXMLFloat(xmlFile, root .. ".CLOGGING_SPEED",         ADS_Config.CONSUMABLES.CLOGGING_SPEED)
+    setXMLFloat(xmlFile, root .. ".VISUAL_INSPECTION_DURATION", ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION)
+    setXMLFloat(xmlFile, root .. ".LUBRICATION_REDUCE_PER_DAY", ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY)
     setXMLFloat(xmlFile, root .. ".RAYCAST_DISTANCE",        ADS_Config.HAND_TOOLS.RAYCAST_DISTANCE)
     setXMLFloat(xmlFile, root .. ".JUMPER_CABLES_MAX_CONNECTION_DISTANCE", ADS_Config.HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE)
 
@@ -1110,13 +1110,13 @@ function ADS_Config.loadFromXMLFile()
     if v ~= nil then ADS_Config.ELECTRICAL.IDLE_CURRENT_A = v end
 
     v = getXMLFloat(xmlFile, root .. ".CLOGGING_SPEED")
-    if v ~= nil then ADS_Config.CONSUMPTABLES.CLOGGING_SPEED = v end
+    if v ~= nil then ADS_Config.CONSUMABLES.CLOGGING_SPEED = v end
 
     v = getXMLFloat(xmlFile, root .. ".VISUAL_INSPECTION_DURATION")
-    if v ~= nil then ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION = v end
+    if v ~= nil then ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION = v end
 
     v = getXMLFloat(xmlFile, root .. ".LUBRICATION_REDUCE_PER_DAY")
-    if v ~= nil then ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY = v end
+    if v ~= nil then ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY = v end
 
     v = getXMLFloat(xmlFile, root .. ".RAYCAST_DISTANCE")
     if v ~= nil then

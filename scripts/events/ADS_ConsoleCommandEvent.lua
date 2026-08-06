@@ -120,32 +120,7 @@ function ADS_ConsoleCommandEvent:run(connection)
     AdvancedDamageSystem.ConsoleCommands._overrideVehicle = nil
 
     if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
-        local spec = self.vehicle.spec_AdvancedDamageSystem
-        if spec.adsDirtyFlag_state ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        end
-        if spec.adsDirtyFlag_serviceContext ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-        end
-        if spec.adsDirtyFlag_telemetry ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_telemetry)
-        end
-        if spec.adsDirtyFlag_thermal ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_thermal)
-        end
-        if spec.adsDirtyFlag_electrical ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_electrical)
-        end
-        if spec.adsDirtyFlag_fieldcare ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
-        end
-        if spec.adsDirtyFlag_wear ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_wear)
-        end
-        ADS_Breakdowns.raiseDirty(self.vehicle)
-        if spec.adsDirtyFlag_serviceProgress ~= nil then
-            self.vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        end
+        AdvancedDamageSystem.raiseAllADSDirtyFlags(self.vehicle)
     end
 
     if self.commandName == "setConfigVar" or self.commandName == "debug" then

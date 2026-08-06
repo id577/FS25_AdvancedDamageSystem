@@ -1358,16 +1358,27 @@ function M.initializeSyncState(vehicle)
         return
     end
 
-    spec._lastSyncTelemetry_operatingTime = getSyncOperatingTime(vehicle)
-    spec._lastSyncTelemetry_realOperatingTime = spec.realOperatingTime
-    spec._lastSyncTelemetry_fuelUsageRaw = spec._fuelUsageRaw
-    spec._lastSyncTelemetry_motorLoad = getSyncMotorLoad(vehicle)
-    spec._lastSyncTelemetry_dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
+    spec._lastSyncVehicleState_operatingTime = getSyncOperatingTime(vehicle)
+    spec._lastSyncVehicleState_realOperatingTime = spec.realOperatingTime
+    spec._lastSyncVehicleState_fuelUsageRaw = spec._fuelUsageRaw
+    spec._lastSyncVehicleState_motorLoad = getSyncMotorLoad(vehicle)
+    spec._lastSyncVehicleState_dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
+end
+
+function M.raiseDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_vehicleState == nil then
+        return false
+    end
+
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_vehicleState)
+    M.initializeSyncState(vehicle)
+    return true
 end
 
 function M.markDirty(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_telemetry == nil then
+    if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_vehicleState == nil then
         return false
     end
 
@@ -1376,18 +1387,12 @@ function M.markDirty(vehicle)
     local motorLoad = getSyncMotorLoad(vehicle)
     local dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or 0
 
-    if syncFloatChanged(spec._lastSyncTelemetry_operatingTime, operatingTime, 1.0)
-        or syncFloatChanged(spec._lastSyncTelemetry_realOperatingTime, realOperatingTime, 1.0)
-        or syncFloatChanged(spec._lastSyncTelemetry_fuelUsageRaw, spec._fuelUsageRaw, 0.3)
-        or syncFloatChanged(spec._lastSyncTelemetry_motorLoad, motorLoad, 0.01)
-        or syncFloatChanged(spec._lastSyncTelemetry_dynamicMotorLoad, dynamicMotorLoad, 0.01) then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_telemetry)
-        spec._lastSyncTelemetry_operatingTime = operatingTime
-        spec._lastSyncTelemetry_realOperatingTime = realOperatingTime
-        spec._lastSyncTelemetry_fuelUsageRaw = spec._fuelUsageRaw
-        spec._lastSyncTelemetry_motorLoad = motorLoad
-        spec._lastSyncTelemetry_dynamicMotorLoad = dynamicMotorLoad
-        return true
+    if syncFloatChanged(spec._lastSyncVehicleState_operatingTime, operatingTime, 1.0)
+        or syncFloatChanged(spec._lastSyncVehicleState_realOperatingTime, realOperatingTime, 1.0)
+        or syncFloatChanged(spec._lastSyncVehicleState_fuelUsageRaw, spec._fuelUsageRaw, 0.3)
+        or syncFloatChanged(spec._lastSyncVehicleState_motorLoad, motorLoad, 0.01)
+        or syncFloatChanged(spec._lastSyncVehicleState_dynamicMotorLoad, dynamicMotorLoad, 0.01) then
+        return M.raiseDirty(vehicle)
     end
 
     return false
@@ -1426,7 +1431,7 @@ end
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_telemetry) ~= 0) then
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_vehicleState) ~= 0) then
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, 0, 0))
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec._fuelUsageRaw, 0, 0, 10000))

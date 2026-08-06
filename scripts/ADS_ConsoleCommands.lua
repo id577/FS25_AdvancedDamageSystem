@@ -173,7 +173,7 @@ local function syncConsoleCloggingState(vehicle, spec, parent, key)
         return false
     end
 
-    ADS_Consumptables.normalizeCloggingState(vehicle)
+    ADS_Consumables.normalizeCloggingState(vehicle)
     return true
 end
 
@@ -1057,9 +1057,7 @@ function AdvancedDamageSystem.ConsoleCommands:setOperatingTime(rawArgs)
     spec._allowAdsOperatingTimeWrite = false
     spec.realOperatingTime = operatingTimeMs
 
-    if vehicle.isServer and spec.adsDirtyFlag_telemetry ~= nil then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_telemetry)
-    end
+    ADS_VehicleState.raiseDirty(vehicle)
 
     print(string.format(
         "ADS: Operating time for '%s' changed: %.2f h -> %.2f h (%.0f ms).",

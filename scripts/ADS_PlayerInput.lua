@@ -99,7 +99,7 @@ end
 local function adsCancelActiveInspection(reasonText)
     local vehicle = adsActiveInspectionVehicle
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
-        ADS_Consumptables.cancelFieldVisualInspection(vehicle)
+        ADS_Consumables.cancelFieldVisualInspection(vehicle)
     end
 
     adsActiveInspectionVehicle = nil
@@ -119,7 +119,7 @@ local function adsCompleteActiveInspection()
         return
     end
 
-    ADS_Consumptables.completeFieldVisualInspection(vehicle)
+    ADS_Consumables.completeFieldVisualInspection(vehicle)
 
     adsActiveInspectionVehicle = nil
     adsInspectionProgressPercent = -1
@@ -172,7 +172,7 @@ local function adsUpdateActiveInspection(inputComponent, dt)
         return
     end
 
-    local elapsedTime, duration, isComplete = ADS_Consumptables.advanceFieldVisualInspection(vehicle, dt)
+    local elapsedTime, duration, isComplete = ADS_Consumables.advanceFieldVisualInspection(vehicle, dt)
     if elapsedTime == nil then
         adsCancelActiveInspection()
         return

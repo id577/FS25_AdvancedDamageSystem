@@ -48,9 +48,9 @@ function ADS_SettingsSyncEvent.new()
     self.batteryUsableCapacityFactor = ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR
     self.alternatorMaxOutput       = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT
     self.idleCurrentA              = ADS_Config.ELECTRICAL.IDLE_CURRENT_A
-    self.cloggingSpeed             = ADS_Config.CONSUMPTABLES.CLOGGING_SPEED
-    self.fieldInspectionDuration   = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION
-    self.lubricationReducePerDay   = ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY
+    self.cloggingSpeed             = ADS_Config.CONSUMABLES.CLOGGING_SPEED
+    self.fieldInspectionDuration   = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
+    self.lubricationReducePerDay   = ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY
     self.debugMode                 = ADS_Config.DEBUG
 
     return self
@@ -176,9 +176,9 @@ local function applyConfig(event)
     ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR    = event.batteryUsableCapacityFactor
     ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT                    = event.alternatorMaxOutput
     ADS_Config.ELECTRICAL.IDLE_CURRENT_A                    = event.idleCurrentA
-    ADS_Config.CONSUMPTABLES.CLOGGING_SPEED                    = event.cloggingSpeed
-    ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION         = event.fieldInspectionDuration
-    ADS_Config.CONSUMPTABLES.LUBRICATION_REDUCE_PER_DAY        = event.lubricationReducePerDay
+    ADS_Config.CONSUMABLES.CLOGGING_SPEED                    = event.cloggingSpeed
+    ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION         = event.fieldInspectionDuration
+    ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY        = event.lubricationReducePerDay
     ADS_Config.DEBUG                                        = event.debugMode
 
     local newConfig = {

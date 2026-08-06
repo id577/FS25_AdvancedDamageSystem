@@ -394,6 +394,17 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncThermal_transmissionThermostatState = spec.oilCoolerFlow
 end
 
+function M.raiseDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if not canRaiseDirtyFlag(vehicle, spec) then
+        return false
+    end
+
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_thermal)
+    M.initializeSyncState(vehicle)
+    return true
+end
+
 function M.markDirty(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if not canRaiseDirtyFlag(vehicle, spec) then
@@ -420,9 +431,7 @@ function M.markDirty(vehicle)
             spec.oilCoolerFlow,
             M.SYNC_EPSILON
         ) then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_thermal)
-        M.initializeSyncState(vehicle)
-        return true
+        return M.raiseDirty(vehicle)
     end
 
     return false

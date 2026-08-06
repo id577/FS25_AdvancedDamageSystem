@@ -1,6 +1,6 @@
-ADS_Consumptables = ADS_Consumptables or {}
+ADS_Consumables = ADS_Consumables or {}
 
-local M = ADS_Consumptables
+local M = ADS_Consumables
 
 -- ==========================================================
 --                        CONSTANTS
@@ -41,7 +41,7 @@ end
 
 
 local function canRaiseDirtyFlag(vehicle, spec)
-    return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_fieldcare ~= nil
+    return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_consumables ~= nil
 end
 
 local function syncFloatChanged(firstValue, secondValue, epsilon)
@@ -88,7 +88,7 @@ end
 
 local function calculateMotorOilLubricationLevel(oilState)
     local oil = oilState or {}
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local badLubricationThreshold = C.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD
     local levelState = normalizeLowerIsWorse(
         oil.level,
@@ -218,7 +218,7 @@ local function createFieldInspectionState()
     return {
         isActive = false,
         elapsedTime = 0,
-        duration = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION,
+        duration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION,
         startTime = 0,
         targetNode = nil,
         targetVehicle = nil,
@@ -236,9 +236,9 @@ end
 
 local function ensureDebugData(spec)
     spec.debugData = spec.debugData or {}
-    spec.debugData.engConsumptables = spec.debugData.engConsumptables or {}
-    spec.debugData.transmissionHydraulicConsumptables =
-        spec.debugData.transmissionHydraulicConsumptables or {}
+    spec.debugData.engineConsumables = spec.debugData.engineConsumables or {}
+    spec.debugData.transmissionHydraulicConsumables =
+        spec.debugData.transmissionHydraulicConsumables or {}
     spec.debugData.airIntake = spec.debugData.airIntake or createAirIntakeDebugData()
     spec.debugData.airFilter = spec.debugData.airFilter or createAirFilterDebugData()
     spec.debugData.fuelFilter = spec.debugData.fuelFilter or createFuelFilterDebugData()
@@ -471,9 +471,7 @@ function M.restoreAfterService(vehicle)
     M.restoreFuelFilter(vehicle)
     M.restoreCoolant(vehicle)
     M.restoreBattery(vehicle)
-    if M.raiseDirty(vehicle) then
-        M.initializeSyncState(vehicle)
-    end
+    M.raiseDirty(vehicle)
     return true
 end
 
@@ -749,7 +747,7 @@ end
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_fieldcare) ~= 0) then
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_consumables) ~= 0) then
         M.writeStream(vehicle, streamId)
     end
 end
@@ -769,23 +767,23 @@ function M.initializeSyncState(vehicle)
     local motorOil = spec.motorOil or {}
     local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
     local coolant = spec.coolant or {}
-    spec._lastSyncFieldcare_radiatorClogging = spec.radiatorClogging
-    spec._lastSyncFieldcare_airIntakeClogging = spec.airIntakeClogging
-    spec._lastSyncFieldcare_lubricationLevel = spec.lubricationLevel
-    spec._lastSyncFieldcare_motorOilLevel = motorOil.level
-    spec._lastSyncFieldcare_motorOilQuality = motorOil.quality
-    spec._lastSyncFieldcare_motorOilContamination = motorOil.contamination
-    spec._lastSyncFieldcare_oilFilterClogging = spec.oilFilterClogging
-    spec._lastSyncFieldcare_airFilterClogging = spec.airFilterClogging
-    spec._lastSyncFieldcare_engineAirSupplyLevel = spec.engineAirSupplyLevel
-    spec._lastSyncFieldcare_transmissionHydraulicOilLevel = transmissionHydraulicOil.level
-    spec._lastSyncFieldcare_transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
-    spec._lastSyncFieldcare_transmissionHydraulicOilContamination = transmissionHydraulicOil.contamination
-    spec._lastSyncFieldcare_transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging
-    spec._lastSyncFieldcare_fuelFilterClogging = spec.fuelFilterClogging
-    spec._lastSyncFieldcare_batteryHealth = spec.batteryHealth
-    spec._lastSyncFieldcare_coolantLevel = coolant.level
-    spec._lastSyncFieldcare_coolantQuality = coolant.quality
+    spec._lastSyncConsumables_radiatorClogging = spec.radiatorClogging
+    spec._lastSyncConsumables_airIntakeClogging = spec.airIntakeClogging
+    spec._lastSyncConsumables_lubricationLevel = spec.lubricationLevel
+    spec._lastSyncConsumables_motorOilLevel = motorOil.level
+    spec._lastSyncConsumables_motorOilQuality = motorOil.quality
+    spec._lastSyncConsumables_motorOilContamination = motorOil.contamination
+    spec._lastSyncConsumables_oilFilterClogging = spec.oilFilterClogging
+    spec._lastSyncConsumables_airFilterClogging = spec.airFilterClogging
+    spec._lastSyncConsumables_engineAirSupplyLevel = spec.engineAirSupplyLevel
+    spec._lastSyncConsumables_transmissionHydraulicOilLevel = transmissionHydraulicOil.level
+    spec._lastSyncConsumables_transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
+    spec._lastSyncConsumables_transmissionHydraulicOilContamination = transmissionHydraulicOil.contamination
+    spec._lastSyncConsumables_transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging
+    spec._lastSyncConsumables_fuelFilterClogging = spec.fuelFilterClogging
+    spec._lastSyncConsumables_batteryHealth = spec.batteryHealth
+    spec._lastSyncConsumables_coolantLevel = coolant.level
+    spec._lastSyncConsumables_coolantQuality = coolant.quality
 end
 
 function M.raiseDirty(vehicle)
@@ -794,7 +792,8 @@ function M.raiseDirty(vehicle)
         return false
     end
 
-    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_consumables)
+    M.initializeSyncState(vehicle)
     return true
 end
 
@@ -807,82 +806,80 @@ function M.markDirty(vehicle)
     local motorOil = spec.motorOil or {}
     local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
     local coolant = spec.coolant or {}
-    if syncFloatChanged(spec._lastSyncFieldcare_radiatorClogging, spec.radiatorClogging, M.SYNC_EPSILON)
+    if syncFloatChanged(spec._lastSyncConsumables_radiatorClogging, spec.radiatorClogging, M.SYNC_EPSILON)
         or syncFloatChanged(
-            spec._lastSyncFieldcare_airIntakeClogging,
+            spec._lastSyncConsumables_airIntakeClogging,
             spec.airIntakeClogging,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_lubricationLevel,
+            spec._lastSyncConsumables_lubricationLevel,
             spec.lubricationLevel,
             M.SYNC_EPSILON
         )
-        or syncFloatChanged(spec._lastSyncFieldcare_motorOilLevel, motorOil.level, M.SYNC_EPSILON)
-        or syncFloatChanged(spec._lastSyncFieldcare_motorOilQuality, motorOil.quality, M.SYNC_EPSILON)
+        or syncFloatChanged(spec._lastSyncConsumables_motorOilLevel, motorOil.level, M.SYNC_EPSILON)
+        or syncFloatChanged(spec._lastSyncConsumables_motorOilQuality, motorOil.quality, M.SYNC_EPSILON)
         or syncFloatChanged(
-            spec._lastSyncFieldcare_motorOilContamination,
+            spec._lastSyncConsumables_motorOilContamination,
             motorOil.contamination,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_oilFilterClogging,
+            spec._lastSyncConsumables_oilFilterClogging,
             spec.oilFilterClogging,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_airFilterClogging,
+            spec._lastSyncConsumables_airFilterClogging,
             spec.airFilterClogging,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_engineAirSupplyLevel,
+            spec._lastSyncConsumables_engineAirSupplyLevel,
             spec.engineAirSupplyLevel,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_transmissionHydraulicOilLevel,
+            spec._lastSyncConsumables_transmissionHydraulicOilLevel,
             transmissionHydraulicOil.level,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_transmissionHydraulicOilQuality,
+            spec._lastSyncConsumables_transmissionHydraulicOilQuality,
             transmissionHydraulicOil.quality,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_transmissionHydraulicOilContamination,
+            spec._lastSyncConsumables_transmissionHydraulicOilContamination,
             transmissionHydraulicOil.contamination,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_transmissionHydraulicOilFilterClogging,
+            spec._lastSyncConsumables_transmissionHydraulicOilFilterClogging,
             spec.transmissionHydraulicOilFilterClogging,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_fuelFilterClogging,
+            spec._lastSyncConsumables_fuelFilterClogging,
             spec.fuelFilterClogging,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_batteryHealth,
+            spec._lastSyncConsumables_batteryHealth,
             spec.batteryHealth,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_coolantLevel,
+            spec._lastSyncConsumables_coolantLevel,
             coolant.level,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
-            spec._lastSyncFieldcare_coolantQuality,
+            spec._lastSyncConsumables_coolantQuality,
             coolant.quality,
             M.SYNC_EPSILON
         ) then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_fieldcare)
-        M.initializeSyncState(vehicle)
-        return true
+        return M.raiseDirty(vehicle)
     end
 
     return false
@@ -893,13 +890,13 @@ end
 -- ==========================================================
 
 local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
 
     spec.motorOil = spec.motorOil or { level = 1.0, quality = 1.0 , contamination = 0.0}
     spec.oilFilterClogging = spec.oilFilterClogging or 0.0
     spec.engineLubricationLevel = spec.engineLubricationLevel or 1.0
     spec.debugData = spec.debugData or {}
-    spec.debugData.engConsumptables = spec.debugData.engConsumptables or {}
+    spec.debugData.engineConsumables = spec.debugData.engineConsumables or {}
 
     local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, C.MOTOR_OIL_OVERLOAD_THRESHOLD, false, 1.05)
     local motorTempFactor = ADS_Utils.calculateQuadraticMultiplier(motorTemp, C.MOTOR_OIL_OVERHEAT_THRESHOLD, false, 120)
@@ -928,7 +925,7 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     spec.engineLubricationLevel, levelState, qualityState, contaminationState =
         calculateMotorOilLubricationLevel(spec.motorOil)
 
-    local dbg = spec.debugData.engConsumptables
+    local dbg = spec.debugData.engineConsumables
     dbg.motorLoad = motorLoad
     dbg.motorTemp = motorTemp
     dbg.dtMultiplier = dtMultiplier
@@ -960,7 +957,7 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
 end
 
 local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local safeDtMultiplier = math.max(tonumber(dtMultiplier) or 0, 0)
     local safeSpeed = math.max(tonumber(speed) or 0, 0)
     local airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
@@ -1026,7 +1023,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
 end
 
 function M.updateEngineConsumables(self, dt)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
@@ -1052,13 +1049,13 @@ local function hasCVTTransmission(vehicle)
 end
 
 local function updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
 
     spec.transmissionHydraulicOil = spec.transmissionHydraulicOil or { level = 1.0, quality = 1.0, contamination = 0.0 }
     spec.transmissionHydraulicOilFilterClogging = spec.transmissionHydraulicOilFilterClogging or 0.0
     spec.transmissionHydraulicLubricationLevel = spec.transmissionHydraulicLubricationLevel or 1.0
     spec.debugData = spec.debugData or {}
-    spec.debugData.transmissionHydraulicConsumptables = spec.debugData.transmissionHydraulicConsumptables or {}
+    spec.debugData.transmissionHydraulicConsumables = spec.debugData.transmissionHydraulicConsumables or {}
 
     local transmissionCondition = math.clamp(tonumber(spec.systems ~= nil and spec.systems.transmission ~= nil and spec.systems.transmission.condition or 1.0) or 1.0, 0.0, 1.0)
     local hydraulicsCondition = math.clamp(tonumber(spec.systems ~= nil and spec.systems.hydraulics ~= nil and spec.systems.hydraulics.condition or 1.0) or 1.0, 0.0, 1.0)
@@ -1087,7 +1084,7 @@ local function updateTransmissionHydraulicLubState(spec, motorLoad, transmission
 
     spec.transmissionHydraulicLubricationLevel = calculateTransmissionHydraulicLubricationLevel(spec.transmissionHydraulicOil)
 
-    local dbg = spec.debugData.transmissionHydraulicConsumptables
+    local dbg = spec.debugData.transmissionHydraulicConsumables
     dbg.motorLoad = motorLoad
     dbg.transmissionTemp = transmissionTemp
     dbg.isCVT = isCVT
@@ -1142,7 +1139,7 @@ function M.updateFuelFilterConsumable(self, dt)
         return
     end
 
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR
         / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD)
         / (60 * 60 * 1000)
@@ -1214,7 +1211,7 @@ function M.updateCoolantConsumable(self, dt)
         return
     end
 
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR
         / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD)
         / (60 * 60 * 1000)
@@ -1319,7 +1316,7 @@ function M.updateBatteryConsumable(self, dt)
         return
     end
 
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local isActive = self.getIsMotorStarted ~= nil and self:getIsMotorStarted() or false
     local baseDegradationRate = math.max(
         tonumber(
@@ -1379,7 +1376,7 @@ end
 -- ==========================================================
 
 function M.updateRadiatorClogging(self, dt)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -1441,7 +1438,7 @@ function M.updateRadiatorClogging(self, dt)
 end
 
 function M.cleanRadiatorAndAirIntake(self, dt)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -1468,7 +1465,7 @@ end
 -- ==========================================================
 
 function M.updateLubricationLevel(self, dt)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or not AdvancedDamageSystem.getVehicleTypeOption(self, "requiresLubrication") then
         return
@@ -1490,7 +1487,7 @@ function M.updateLubricationLevel(self, dt)
 end
 
 function M.lubricateVehicle(self)
-    local C = ADS_Config.CONSUMPTABLES
+    local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
         return
@@ -1540,7 +1537,7 @@ function M.startFieldVisualInspectionProcess(self)
 
     inspection.isActive = true
     inspection.elapsedTime = 0
-    inspection.duration = ADS_Config.CONSUMPTABLES.VISUAL_INSPECTION_DURATION
+    inspection.duration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
     inspection.startTime = g_time
     inspection.targetVehicle = self
     inspection.wasSoundStarted = false

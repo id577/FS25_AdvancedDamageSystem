@@ -752,21 +752,21 @@ end
 --                       INITIAL STREAM
 -- ----------------------------------------------------------
 
-function M.writeStateStream(vehicle, streamId)
+local function writeState(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     streamWriteString(streamId, spec.currentState or "")
     streamWriteString(streamId, spec.plannedState or "")
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.maintenanceTimer, 0, 0))
 end
 
-function M.readStateStream(vehicle, streamId)
+local function readState(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.currentState = streamReadString(streamId)
     spec.plannedState = streamReadString(streamId)
     spec.maintenanceTimer = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
 end
 
-function M.writeContextStream(vehicle, streamId)
+local function writeContext(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     streamWriteString(streamId, spec.serviceOptionOne or "")
     streamWriteString(streamId, spec.serviceOptionTwo or "")
@@ -774,7 +774,7 @@ function M.writeContextStream(vehicle, streamId)
     streamWriteString(streamId, spec.workshopType or "")
 end
 
-function M.readContextStream(vehicle, streamId)
+local function readContext(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.serviceOptionOne = streamReadString(streamId)
     spec.serviceOptionTwo = streamReadString(streamId)
@@ -785,18 +785,30 @@ function M.readContextStream(vehicle, streamId)
     if spec.workshopType == "" then spec.workshopType = nil end
 end
 
-function M.writeProgressStream(vehicle, streamId)
+local function writeProgress(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     streamWriteInt32(streamId, spec.pendingProgressStepIndex or 0)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0))
 end
 
-function M.readProgressStream(vehicle, streamId)
+local function readProgress(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.pendingProgressStepIndex = streamReadInt32(streamId)
     spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
     spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
+end
+
+function M.writeStream(vehicle, streamId)
+    writeState(vehicle, streamId)
+    writeContext(vehicle, streamId)
+    writeProgress(vehicle, streamId)
+end
+
+function M.readStream(vehicle, streamId)
+    readState(vehicle, streamId)
+    readContext(vehicle, streamId)
+    readProgress(vehicle, streamId)
 end
 
 function M.writeLogStream(vehicle, streamId)
@@ -823,42 +835,16 @@ end
 --                       UPDATE STREAM
 -- ----------------------------------------------------------
 
-function M.writeStateUpdateStream(vehicle, streamId, dirtyMask)
+function M.writeUpdateStream(vehicle, streamId, dirtyMask)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_state) ~= 0) then
-        M.writeStateStream(vehicle, streamId)
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_maintenance) ~= 0) then
+        M.writeStream(vehicle, streamId)
     end
 end
 
-function M.readStateUpdateStream(vehicle, streamId)
+function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
-        M.readStateStream(vehicle, streamId)
-    end
-end
-
-function M.writeContextUpdateStream(vehicle, streamId, dirtyMask)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_serviceContext) ~= 0) then
-        M.writeContextStream(vehicle, streamId)
-    end
-end
-
-function M.readContextUpdateStream(vehicle, streamId)
-    if streamReadBool(streamId) then
-        M.readContextStream(vehicle, streamId)
-    end
-end
-
-function M.writeProgressUpdateStream(vehicle, streamId, dirtyMask)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_serviceProgress) ~= 0) then
-        M.writeProgressStream(vehicle, streamId)
-    end
-end
-
-function M.readProgressUpdateStream(vehicle, streamId)
-    if streamReadBool(streamId) then
-        M.readProgressStream(vehicle, streamId)
+        M.readStream(vehicle, streamId)
     end
 end
 
@@ -868,112 +854,67 @@ end
 
 function M.initializeSyncState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    spec._lastSyncState_currentState = spec.currentState
-    spec._lastSyncState_plannedState = spec.plannedState
-    spec._lastSyncState_maintenanceTimer = spec.maintenanceTimer
-    spec._lastSyncServiceContext_optionOne = spec.serviceOptionOne
-    spec._lastSyncServiceContext_optionTwo = spec.serviceOptionTwo
-    spec._lastSyncServiceContext_optionThree = spec.serviceOptionThree
-    spec._lastSyncServiceContext_workshopType = spec.workshopType
-    spec._lastSyncServiceProgress_elapsed = spec.pendingProgressElapsedTime
-    spec._lastSyncServiceProgress_step = spec.pendingProgressStepIndex
-    spec._lastSyncServiceProgress_total = spec.pendingProgressTotalTime
+    spec._lastSyncMaintenance_currentState = spec.currentState
+    spec._lastSyncMaintenance_plannedState = spec.plannedState
+    spec._lastSyncMaintenance_timer = spec.maintenanceTimer
+    spec._lastSyncMaintenance_optionOne = spec.serviceOptionOne
+    spec._lastSyncMaintenance_optionTwo = spec.serviceOptionTwo
+    spec._lastSyncMaintenance_optionThree = spec.serviceOptionThree
+    spec._lastSyncMaintenance_workshopType = spec.workshopType
+    spec._lastSyncMaintenance_progressElapsed = spec.pendingProgressElapsedTime
+    spec._lastSyncMaintenance_progressStep = spec.pendingProgressStepIndex
+    spec._lastSyncMaintenance_progressTotal = spec.pendingProgressTotalTime
 end
 
-function M.markStateDirty(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_state) then
+function M.markDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if not canRaiseDirtyFlag(vehicle, spec, spec ~= nil and spec.adsDirtyFlag_maintenance or nil) then
         return false
     end
 
-    if spec._lastSyncState_currentState ~= spec.currentState
-        or spec._lastSyncState_plannedState ~= spec.plannedState
+    if spec._lastSyncMaintenance_currentState ~= spec.currentState
+        or spec._lastSyncMaintenance_plannedState ~= spec.plannedState
         or syncFloatChanged(
-            spec._lastSyncState_maintenanceTimer,
+            spec._lastSyncMaintenance_timer,
             spec.maintenanceTimer,
             M.SYNC_EPSILON.TIMER
-        ) then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        spec._lastSyncState_currentState = spec.currentState
-        spec._lastSyncState_plannedState = spec.plannedState
-        spec._lastSyncState_maintenanceTimer = spec.maintenanceTimer
-        return true
-    end
-
-    return false
-end
-
-function M.markContextDirty(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_serviceContext) then
-        return false
-    end
-
-    if spec._lastSyncServiceContext_optionOne ~= spec.serviceOptionOne
-        or spec._lastSyncServiceContext_optionTwo ~= spec.serviceOptionTwo
-        or spec._lastSyncServiceContext_optionThree ~= spec.serviceOptionThree
-        or spec._lastSyncServiceContext_workshopType ~= spec.workshopType then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-        spec._lastSyncServiceContext_optionOne = spec.serviceOptionOne
-        spec._lastSyncServiceContext_optionTwo = spec.serviceOptionTwo
-        spec._lastSyncServiceContext_optionThree = spec.serviceOptionThree
-        spec._lastSyncServiceContext_workshopType = spec.workshopType
-        return true
-    end
-
-    return false
-end
-
-function M.markProgressDirty(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if not canRaiseDirtyFlag(vehicle, spec, spec.adsDirtyFlag_serviceProgress) then
-        return false
-    end
-
-    if syncFloatChanged(
-            spec._lastSyncServiceProgress_elapsed,
+        )
+        or spec._lastSyncMaintenance_optionOne ~= spec.serviceOptionOne
+        or spec._lastSyncMaintenance_optionTwo ~= spec.serviceOptionTwo
+        or spec._lastSyncMaintenance_optionThree ~= spec.serviceOptionThree
+        or spec._lastSyncMaintenance_workshopType ~= spec.workshopType
+        or syncFloatChanged(
+            spec._lastSyncMaintenance_progressElapsed,
             spec.pendingProgressElapsedTime,
             M.SYNC_EPSILON.PROGRESS
         )
-        or spec._lastSyncServiceProgress_step ~= spec.pendingProgressStepIndex
+        or spec._lastSyncMaintenance_progressStep ~= spec.pendingProgressStepIndex
         or syncFloatChanged(
-            spec._lastSyncServiceProgress_total,
+            spec._lastSyncMaintenance_progressTotal,
             spec.pendingProgressTotalTime,
             M.SYNC_EPSILON.PROGRESS
         ) then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        spec._lastSyncServiceProgress_elapsed = spec.pendingProgressElapsedTime
-        spec._lastSyncServiceProgress_step = spec.pendingProgressStepIndex
-        spec._lastSyncServiceProgress_total = spec.pendingProgressTotalTime
-        return true
+        return M.raiseDirty(vehicle)
     end
 
     return false
 end
 
-function M.raiseLifecycleDirtyFlags(vehicle)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+function M.raiseDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if not canRaiseDirtyFlag(vehicle, spec, spec ~= nil and spec.adsDirtyFlag_maintenance or nil) then
         return false
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local flags = {
-        spec.adsDirtyFlag_state,
-        spec.adsDirtyFlag_serviceContext,
-        spec.adsDirtyFlag_serviceProgress,
-        spec.adsDirtyFlag_wear
-    }
-    local raised = false
-
-    for _, flag in ipairs(flags) do
-        if flag ~= nil then
-            vehicle:raiseDirtyFlags(flag)
-            raised = true
-        end
-    end
-
-    raised = ADS_Breakdowns.raiseDirty(vehicle) or raised
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_maintenance)
     M.initializeSyncState(vehicle)
+    return true
+end
+
+function M.raiseLifecycleDirtyFlags(vehicle)
+    local raised = M.raiseDirty(vehicle)
+    raised = ADS_Wear.raiseDirty(vehicle) or raised
+    raised = ADS_Breakdowns.raiseDirty(vehicle) or raised
     return raised
 end
 
@@ -1619,11 +1560,7 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
         M.resetPendingState(spec)
     end
 
-    if vehicle.isServer and spec.adsDirtyFlag_state ~= nil then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-    end
+    M.raiseDirty(vehicle)
 end
 
 -- ----------------------------------------------------------
@@ -1954,7 +1891,7 @@ function M.completeService(vehicle)
         if not isMobileWorkshop then
             vehicle:setDirtAmount(0)
         end
-        ADS_Consumptables.restoreAfterService(vehicle)
+        ADS_Consumables.restoreAfterService(vehicle)
     end
 
     if serviceType == states.OVERHAUL and optionThree == true then
@@ -2020,11 +1957,7 @@ function M.completeService(vehicle)
     spec.serviceOptionTwo = nil
     spec.serviceOptionThree = false
 
-    if vehicle.isServer and spec.adsDirtyFlag_state ~= nil then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-    end
+    M.raiseDirty(vehicle)
 
     if spec.plannedState ~= states.READY then
         local nextServiceType = spec.plannedState
@@ -2184,11 +2117,7 @@ function M.cancelService(vehicle)
     spec.serviceOptionTwo = nil
     spec.serviceOptionThree = false
 
-    if vehicle.isServer and spec.adsDirtyFlag_state ~= nil then
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_state)
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceProgress)
-        vehicle:raiseDirtyFlags(spec.adsDirtyFlag_serviceContext)
-    end
+    M.raiseDirty(vehicle)
 
     ADS_VehicleChangeStatusEvent.send(vehicle, cancelText)
 end
