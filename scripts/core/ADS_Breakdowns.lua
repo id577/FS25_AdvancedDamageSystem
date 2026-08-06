@@ -1964,11 +1964,9 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.HYDRAULICS,
         part = parts.HYDRAULIC_PUMP,
         isApplicable = function(vehicle)
-            local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-            if storeItem.categoryName == "TRUCKS" then return false end
-            local vtype = vehicle.type.name
             local spec = vehicle.spec_AdvancedDamageSystem
-            return vtype ~= "car" and vtype ~= "carFillable" and vtype ~= "motorbike" and spec.year >= 1960
+            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hydraulicsEnabled")
+                and spec.year >= 1960
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"cof", "sf"})
@@ -2031,11 +2029,9 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.HYDRAULICS,
         part = parts.HYDRAULIC_CYLINDER,
         isApplicable = function(vehicle)
-            local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-            if storeItem.categoryName == "TRUCKS" then return false end
-            local vtype = vehicle.type.name
             local spec = vehicle.spec_AdvancedDamageSystem
-            return vtype ~= "car" and vtype ~= "carFillable" and vtype ~= "motorbike" and spec.year >= 1960
+            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hydraulicsEnabled")
+                and spec.year >= 1960
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"sf"})
@@ -2999,16 +2995,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.WORKPROCESS,
         part = parts.HARVEST_PROCESSING_SYSTEM,
         isApplicable = function(vehicle)
-            local vtype = vehicle.type.name
-            if  vtype == 'combineDrivable' or
-                vtype == 'combineCutter' or
-                vtype == 'combineCutterFruitPreparer' or
-                vtype == 'cottonHarvester' or
-                vtype == 'riceHarvester' or
-                vtype == 'vineHarvester' then
-                    return true
-            end
-            return false
+            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hasHarvestProcessingSystem")
         end,
         probability = function(vehicle)
             local weight = getBreakdownProbabilityWeightPercent(vehicle, systems.WORKPROCESS, {"lhf", "lubf"}, {"wcf", "sf"})
@@ -3082,8 +3069,8 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.WORKPROCESS,
         part = parts.UNLOADING_AUGER,
         isApplicable = function(vehicle)
-            local vtype = vehicle.type.name
-            return (vtype == 'combineDrivable' or vtype == 'combineCutter') and vehicle.spec_pipe ~= nil
+            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hasUnloadingAuger")
+                and vehicle.spec_pipe ~= nil
         end,
         probability = function(vehicle)
             local weight = getBreakdownProbabilityWeightPercent(vehicle, systems.WORKPROCESS, {"lhf"}, {"lubf", "wcf", "sf"})

@@ -131,20 +131,105 @@ AdvancedDamageSystem = {
     }
 }
 
-AdvancedDamageSystem.modDirectory = g_currentModDirectory
-
-local PTO_SHARP_ANGLE_EXCLUDED_TYPES = {
-    combineDrivable = true,
-    combineCutter = true,
-    combineCutterFruitPreparer = true,
-    cottonHarvester = true,
-    riceHarvester = true,
-    vineHarvester = true,
-    balerDrivable = true,
-    selfPropelledMower = true,
-    woodHarvester = true,
-    ricePlanter = true
+AdvancedDamageSystem.DEFAULT_VEHICLE_TYPE_OPTIONS = {
+    requiresBlowOut = true,
+    requiresLubrication = false,
+    hydraulicsEnabled = true,
+    workProcessEnabled = false,
+    ptoSharpAngleWearEnabled = true,
+    usesTruckMassModel = false,
+    hasHarvestProcessingSystem = false,
+    hasUnloadingAuger = false
 }
+
+local function createVehicleTypeOptions(overrides)
+    local options = {}
+    for name, value in pairs(AdvancedDamageSystem.DEFAULT_VEHICLE_TYPE_OPTIONS) do
+        options[name] = value
+    end
+    for name, value in pairs(overrides or {}) do
+        options[name] = value
+    end
+    return options
+end
+
+AdvancedDamageSystem.VEHICLE_TYPE_MATRIX = {
+    unknown = createVehicleTypeOptions(),
+    tractor = createVehicleTypeOptions(),
+    truck = createVehicleTypeOptions({
+        requiresBlowOut = false,
+        hydraulicsEnabled = false,
+        usesTruckMassModel = true
+    }),
+    car = createVehicleTypeOptions({
+        requiresBlowOut = false,
+        hydraulicsEnabled = false
+    }),
+    carFillable = createVehicleTypeOptions({
+        requiresBlowOut = false,
+        hydraulicsEnabled = false
+    }),
+    motorbike = createVehicleTypeOptions({
+        requiresBlowOut = false,
+        hydraulicsEnabled = false
+    }),
+    combineDrivable = createVehicleTypeOptions({
+        requiresLubrication = true,
+        workProcessEnabled = true,
+        ptoSharpAngleWearEnabled = false,
+        hasHarvestProcessingSystem = true,
+        hasUnloadingAuger = true
+    }),
+    combineCutter = createVehicleTypeOptions({
+        requiresLubrication = true,
+        workProcessEnabled = true,
+        ptoSharpAngleWearEnabled = false,
+        hasHarvestProcessingSystem = true,
+        hasUnloadingAuger = true
+    }),
+    combineCutterFruitPreparer = createVehicleTypeOptions({
+        requiresLubrication = true,
+        workProcessEnabled = true,
+        ptoSharpAngleWearEnabled = false,
+        hasHarvestProcessingSystem = true
+    }),
+    cottonHarvester = createVehicleTypeOptions({
+        requiresLubrication = true,
+        workProcessEnabled = true,
+        ptoSharpAngleWearEnabled = false,
+        hasHarvestProcessingSystem = true
+    }),
+    riceHarvester = createVehicleTypeOptions({
+        requiresLubrication = true,
+        workProcessEnabled = true,
+        ptoSharpAngleWearEnabled = false,
+        hasHarvestProcessingSystem = true
+    }),
+    vineHarvester = createVehicleTypeOptions({
+        requiresLubrication = true,
+        workProcessEnabled = true,
+        ptoSharpAngleWearEnabled = false,
+        hasHarvestProcessingSystem = true
+    }),
+    balerDrivable = createVehicleTypeOptions({
+        ptoSharpAngleWearEnabled = false
+    }),
+    selfPropelledMower = createVehicleTypeOptions({
+        ptoSharpAngleWearEnabled = false
+    }),
+    woodHarvester = createVehicleTypeOptions({
+        ptoSharpAngleWearEnabled = false
+    }),
+    ricePlanter = createVehicleTypeOptions({
+        ptoSharpAngleWearEnabled = false
+    })
+}
+
+AdvancedDamageSystem.TRACTOR_TYPE_OVERRIDES_BY_STORE_CATEGORY = {
+    TRUCKS = "truck"
+}
+
+AdvancedDamageSystem.modDirectory = g_currentModDirectory
 
 local DEFAULT_EXCLUDED_VEHICLE_NAMES = {
     ["Lizard Old Bike"] = true,
@@ -157,21 +242,6 @@ local ELECTRIC_DISABLED_SYSTEMS = {
     [AdvancedDamageSystem.SYSTEMS.TRANSMISSION] = true,
     [AdvancedDamageSystem.SYSTEMS.COOLING] = true,
     [AdvancedDamageSystem.SYSTEMS.FUEL] = true
-}
-
-local HYDRAULICS_DISABLED_VEHICLE_TYPES = {
-    car = true,
-    carFillable = true,
-    motorbike = true
-}
-
-local WORK_PROCESS_VEHICLE_TYPES = {
-    combineDrivable = true,
-    combineCutter = true,
-    combineCutterFruitPreparer = true,
-    cottonHarvester = true,
-    riceHarvester = true,
-    vineHarvester = true
 }
 
 local SOUND_SAMPLE_NAMES = {
@@ -232,6 +302,86 @@ function AdvancedDamageSystem.sanitizeNumber(value, fallback, minValue, maxValue
     end
 
     return sanitized
+end
+
+function AdvancedDamageSystem.getStoreCategoryName(vehicle)
+    if vehicle == nil or vehicle.configFileName == nil
+        or g_storeManager == nil or g_storeManager.getItemByXMLFilename == nil then
+        return nil
+    end
+
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    if storeItem == nil then
+        return nil
+    end
+
+    local categoryName = storeItem.categoryName
+    if categoryName == nil and storeItem.categoryNames ~= nil then
+        categoryName = storeItem.categoryNames[1]
+    end
+
+    if categoryName == nil or tostring(categoryName) == "" then
+        return nil
+    end
+
+    return tostring(categoryName)
+end
+
+function AdvancedDamageSystem.getVehicleTypeOptions(vehicleOrType)
+    local adsVehicleType = nil
+    if type(vehicleOrType) == "string" then
+        adsVehicleType = vehicleOrType
+    elseif type(vehicleOrType) == "table" then
+        local spec = vehicleOrType.spec_AdvancedDamageSystem
+        adsVehicleType = spec ~= nil and spec.adsVehicleType or nil
+        if adsVehicleType == nil and vehicleOrType.type ~= nil then
+            adsVehicleType = vehicleOrType.type.name
+        end
+    end
+
+    adsVehicleType = tostring(adsVehicleType or "unknown")
+    local options = AdvancedDamageSystem.VEHICLE_TYPE_MATRIX[adsVehicleType]
+    if options == nil then
+        options = createVehicleTypeOptions()
+        AdvancedDamageSystem.VEHICLE_TYPE_MATRIX[adsVehicleType] = options
+    end
+
+    return options
+end
+
+function AdvancedDamageSystem.getVehicleTypeOption(vehicleOrType, optionName)
+    local options = AdvancedDamageSystem.getVehicleTypeOptions(vehicleOrType)
+    return options[optionName] == true
+end
+
+function AdvancedDamageSystem.resolveVehicleType(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return "unknown"
+    end
+
+    local vanillaVehicleType = vehicle.type ~= nil and vehicle.type.name or nil
+    vanillaVehicleType = tostring(vanillaVehicleType or "unknown")
+    local storeCategoryName = AdvancedDamageSystem.getStoreCategoryName(vehicle)
+    local adsVehicleType = vanillaVehicleType
+
+    if vanillaVehicleType == "tractor" and storeCategoryName ~= nil then
+        local normalizedCategoryName = string.upper(storeCategoryName)
+        adsVehicleType = AdvancedDamageSystem.TRACTOR_TYPE_OVERRIDES_BY_STORE_CATEGORY[normalizedCategoryName]
+            or vanillaVehicleType
+    end
+
+    spec.adsVanillaVehicleType = vanillaVehicleType
+    spec.adsStoreCategoryName = storeCategoryName
+    spec.adsVehicleType = adsVehicleType
+
+    local options = AdvancedDamageSystem.getVehicleTypeOptions(adsVehicleType)
+    spec.isTruck = options.usesTruckMassModel == true
+    spec.isVehicleNeedBlowOut = options.requiresBlowOut == true
+    spec.isVehicleNeedLubricate = options.requiresLubrication == true
+    spec.isExcludedFromPTOSharpAngleFactor = options.ptoSharpAngleWearEnabled ~= true
+
+    return adsVehicleType
 end
 
 -- ==========================================================
@@ -618,9 +768,7 @@ end
 
 local function configureSystemAvailability(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    local vehicleType = vehicle.type.name
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-    local categoryName = storeItem ~= nil and storeItem.categoryName or nil
+    local typeOptions = AdvancedDamageSystem.getVehicleTypeOptions(vehicle)
 
     for _, systemData in pairs(spec.systems) do
         if ELECTRIC_DISABLED_SYSTEMS[systemData.name] then
@@ -628,13 +776,9 @@ local function configureSystemAvailability(vehicle)
                 systemData.enabled = false
             end
         elseif systemData.name == AdvancedDamageSystem.SYSTEMS.HYDRAULICS then
-            if categoryName == "TRUCKS" or HYDRAULICS_DISABLED_VEHICLE_TYPES[vehicleType] then
-                systemData.enabled = false
-            end
+            systemData.enabled = typeOptions.hydraulicsEnabled == true
         elseif systemData.name == AdvancedDamageSystem.SYSTEMS.WORKPROCESS then
-            if not WORK_PROCESS_VEHICLE_TYPES[vehicleType] then
-                systemData.enabled = false
-            end
+            systemData.enabled = typeOptions.workProcessEnabled == true
         elseif systemData.name ~= AdvancedDamageSystem.SYSTEMS.ELECTRICAL
             and systemData.name ~= AdvancedDamageSystem.SYSTEMS.CHASSIS then
             systemData.enabled = true
@@ -687,6 +831,9 @@ function AdvancedDamageSystem:onLoad(savegame)
     log_dbg("onLoad called for vehicle:", self:getFullName())
     local spec = self.spec_AdvancedDamageSystem
 
+    spec.adsVehicleType = "unknown"
+    spec.adsVanillaVehicleType = "unknown"
+    spec.adsStoreCategoryName = nil
     spec.isExcludedByDefault = false
     spec.isExcludedByPlayer = false
     spec.isElectricVehicle = false
@@ -734,6 +881,8 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     local spec = self.spec_AdvancedDamageSystem
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
     local restoreBatteryChargeFromSoc = false
+
+    AdvancedDamageSystem.resolveVehicleType(self)
 
     spec.isExcludedByDefault = getIsVehicleExcludedByDefault(self)
     spec.isExcludedByPlayer = false
@@ -807,8 +956,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
     spec.isElectricVehicle = getIsElectricVehicle(self)
 
-    local vtype = self.type.name
-    spec.isExcludedFromPTOSharpAngleFactor = PTO_SHARP_ANGLE_EXCLUDED_TYPES[vtype] == true
     configureSystemAvailability(self)
     ADS_Consumptables.finalizeLoadedState(self)
     ADS_VehicleState.finalizeLoadedState(self)

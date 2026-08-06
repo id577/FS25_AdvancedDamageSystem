@@ -678,7 +678,12 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     print("--- Vehicle Debug Info ---")
     print(string.format("RawBrand: %s", g_brandManager:getBrandByIndex(vehicle:getBrand()).name))
     print(string.format("Name: %s", vehicle:getFullName()))
-    print(string.format("Type/Category: %s/%s", vehicle.type.name, storeItem.categoryName))
+    print(string.format(
+        "Type/Category/ADS: %s/%s/%s",
+        vehicle.type.name,
+        storeItem.categoryName,
+        tostring(spec.adsVehicleType or "unknown")
+    ))
     print(string.format("Property state: %s", vehicle.propertyState))
     print(string.format("Transmission: %s, %s, %s", motor.minForwardGearRatio, motor.gearType, motor.groupType))
     print(string.format("ADS transmission type: %s", tostring(vehicle:getTransmissionType())))

@@ -305,16 +305,6 @@ local function hasCVTAddon(vehicle)
     return hasActiveCVTAddon
 end
 
-local function getIsTruck(vehicle)
-    if vehicle == nil or g_storeManager == nil or vehicle.configFileName == nil then
-        return false
-    end
-
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-    local categoryName = storeItem ~= nil and tostring(storeItem.categoryName or "") or ""
-    return string.upper(categoryName) == "TRUCKS"
-end
-
 M.ensureFactorStats = ensureFactorStats
 M.getVehicleOperatingHours = getVehicleOperatingHours
 M.getTransmissionType = getTransmissionType
@@ -516,7 +506,7 @@ function M.initializeState(vehicle)
     spec.reliability = 1.0
     spec.maintainability = 1.0
     spec.year = 2000
-    spec.isTruck = getIsTruck(vehicle)
+    spec.isTruck = AdvancedDamageSystem.getVehicleTypeOption(vehicle, "usesTruckMassModel")
     spec.debugData = createDebugData()
 end
 
@@ -1361,7 +1351,7 @@ function M.updateTransmissionSystem(self, dt)
     local currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or 0, 0)
     local lubricationLevel = math.clamp(tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0, 0.0, 1.0)
     local brakeState = spec.chassisBrakeState or {}
-    local isTruck = spec.isTruck == true
+    local isTruck = AdvancedDamageSystem.getVehicleTypeOption(self, "usesTruckMassModel")
     local trailerMass = math.max(tonumber(brakeState.trailerMass or 0) or 0, 0)
     local hpMassRatio = isTruck
         and (tonumber(brakeState.hpGrossMassRatio or 100) or 100)
@@ -1538,7 +1528,9 @@ local function calculateHydraulicsPTOSharpAngleFactor(spec, C)
         sharpAngleThreshold = math.deg(sharpAngleThreshold)
     end
 
-    if spec.hasConnectedPto ~= true or ptoAngleDeg <= sharpAngleThreshold or spec.isExcludedFromPTOSharpAngleFactor then
+    if spec.hasConnectedPto ~= true
+        or ptoAngleDeg <= sharpAngleThreshold
+        or not AdvancedDamageSystem.getVehicleTypeOption(spec.adsVehicleType, "ptoSharpAngleWearEnabled") then
         return 0, ptoAngleDeg
     end
 
@@ -1933,7 +1925,7 @@ function M.updateChassisSystem(self, dt)
     local steerDeltaRate = tonumber(steerState.deltaRate or 0) or 0
     local steerMoving = steerState.isMoving == true
     local brakeMassFactor = 0
-    local isTruck = spec.isTruck == true
+    local isTruck = AdvancedDamageSystem.getVehicleTypeOption(self, "usesTruckMassModel")
     local trailerMass = math.max(tonumber(brakeState.trailerMass or 0) or 0, 0)
     local hpBrakeMassRatio = isTruck
         and (tonumber(brakeState.hpGrossMassRatio or 100) or 100)
@@ -2134,7 +2126,8 @@ local function calculateWetCropFactor(isTurnedOn, isWetWeather, isHarvestingInPr
 end
 
 local function calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)
-    if not isTurnedOn or not spec.isVehicleNeedLubricate then
+    if not isTurnedOn
+        or not AdvancedDamageSystem.getVehicleTypeOption(spec.adsVehicleType, "requiresLubrication") then
         return 0
     end
 

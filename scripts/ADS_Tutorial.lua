@@ -159,7 +159,7 @@ function M:update(dt)
             local sharpAngleThreshold = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
             local transmissionConfig = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
             local chassisBrakeState = spec.chassisBrakeState or {}
-            local isTruck = spec.isTruck == true
+            local isTruck = AdvancedDamageSystem.getVehicleTypeOption(vehicle, "usesTruckMassModel")
             local heavyTrailerMass = math.max(tonumber(chassisBrakeState.trailerMass or 0) or 0, 0)
             local tractorHeavyTrailerRatio = tonumber(chassisBrakeState.hpTrailerMassRatio or chassisBrakeState.hpMassRatio or 1000) or 1000
             local truckHeavyTrailerRatio = tonumber(chassisBrakeState.hpGrossMassRatio or 1000) or 1000
@@ -350,7 +350,7 @@ function M:update(dt)
             -- ----------------------------------------------------------
             elseif not messagedData.RAD_OR_INTAKE_CLOGGED
                 and (engineSystemEnabled or coolingSystemEnabled)
-                and spec.isVehicleNeedBlowOut
+                and AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresBlowOut")
                 and (spec.radiatorClogging >= 0.75 or spec.airIntakeClogging >= 0.75) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_rad_or_intake_clogged_message"),
@@ -361,7 +361,10 @@ function M:update(dt)
                 messagedData.RAD_OR_INTAKE_CLOGGED = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            elseif not messagedData.NEEDS_LUBRICATION and workprocessSystemEnabled and spec.isVehicleNeedLubricate and spec.lubricationLevel <= 0.8 then
+            elseif not messagedData.NEEDS_LUBRICATION
+                and workprocessSystemEnabled
+                and AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresLubrication")
+                and spec.lubricationLevel <= 0.8 then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_lubrication_message"), vehicle:getFullName()),
                     0,
@@ -615,7 +618,7 @@ function M:update(dt)
                 and spec.isPtoActive
                 and hasConnectedPto
                 and ptoAngleDeg > sharpAngleThreshold
-                and not spec.isExcludedFromPTOSharpAngleFactor then
+                and AdvancedDamageSystem.getVehicleTypeOption(vehicle, "ptoSharpAngleWearEnabled") then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_pto_sharp_angle_message"),
                     0,

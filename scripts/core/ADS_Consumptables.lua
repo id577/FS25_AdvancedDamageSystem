@@ -226,28 +226,12 @@ local function createFieldInspectionState()
     }
 end
 
-local function getIsTruck(vehicle)
-    if vehicle == nil or g_storeManager == nil or vehicle.configFileName == nil then
-        return false
-    end
-
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-    local categoryName = storeItem ~= nil and tostring(storeItem.categoryName or "") or ""
-    return string.upper(categoryName) == "TRUCKS"
-end
-
 local function getIsVehicleNeedLubricate(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local workProcessSystem = spec ~= nil and spec.systems ~= nil and spec.systems.workprocess or nil
-    return type(workProcessSystem) == "table" and workProcessSystem.enabled ~= false
+    return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresLubrication")
 end
 
 local function getIsVehicleNeedBlowOut(vehicle)
-    local vehicleType = vehicle.type ~= nil and vehicle.type.name or ""
-    return not getIsTruck(vehicle)
-        and vehicleType ~= "car"
-        and vehicleType ~= "carFillable"
-        and vehicleType ~= "motorbike"
+    return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresBlowOut")
 end
 
 local function ensureDebugData(spec)
@@ -990,7 +974,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     spec.debugData.airIntake = spec.debugData.airIntake or {}
     spec.debugData.airFilter = spec.debugData.airFilter or {}
 
-    if not spec.isVehicleNeedBlowOut then
+    if not AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresBlowOut") then
         airIntakeClogging = 0.0
     else
         local washableSpec = vehicle.spec_washable
@@ -1401,7 +1385,7 @@ function M.updateRadiatorClogging(self, dt)
         return
     end
 
-    if not spec.isVehicleNeedBlowOut then
+    if not AdvancedDamageSystem.getVehicleTypeOption(self, "requiresBlowOut") then
         spec.radiatorClogging = 0
         return
     end
@@ -1486,7 +1470,7 @@ end
 function M.updateLubricationLevel(self, dt)
     local C = ADS_Config.CONSUMPTABLES
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or not spec.isVehicleNeedLubricate then
+    if spec == nil or not AdvancedDamageSystem.getVehicleTypeOption(self, "requiresLubrication") then
         return
     end
 

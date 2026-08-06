@@ -340,6 +340,7 @@ end
 function ADS_Hud:getVehicleTypeCategoryLabel(vehicle)
     local vehicleTypeName = "-"
     local categoryName = "-"
+    local adsVehicleType = "-"
 
     if vehicle ~= nil and vehicle.type ~= nil and vehicle.type.name ~= nil then
         vehicleTypeName = tostring(vehicle.type.name)
@@ -352,7 +353,11 @@ function ADS_Hud:getVehicleTypeCategoryLabel(vehicle)
         end
     end
 
-    return string.format("%s/%s", vehicleTypeName, categoryName)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+        adsVehicleType = tostring(vehicle.spec_AdvancedDamageSystem.adsVehicleType or "-")
+    end
+
+    return string.format("%s/%s/%s", vehicleTypeName, categoryName, adsVehicleType)
 end
 
 local function hasCVTTransmission(vehicle)
@@ -2203,7 +2208,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local currentY = panel.y + dynamicHeight - panel.padding
 
     local vehicleTypeCategory = self:getVehicleTypeCategoryLabel(vehicle)
-    local headerText = string.format("%s %s | Type/Category: %s", vehicle:getFullName(), tostring(spec.year), vehicleTypeCategory)
+    local headerText = string.format("%s %s | Type/Category/ADS: %s", vehicle:getFullName(), tostring(spec.year), vehicleTypeCategory)
     queueText(textStartX, currentY, activeHeaderSize, headerText, {1, 1, 1, 1}, true)
     currentY = currentY - activeHeaderSize - activeLineHeight
 
@@ -2594,7 +2599,7 @@ function ADS_Hud:drawFactorStatsVehicleHUD(vehicle, spec, panel, activeHeaderSiz
     setTextBold(true)
     setTextColor(1, 1, 1, 1)
     local vehicleTypeCategory = self:getVehicleTypeCategoryLabel(vehicle)
-    local headerText = string.format("%s %s | Type/Category: %s [Factor Stats]", vehicle:getFullName(), tostring(spec.year), vehicleTypeCategory)
+    local headerText = string.format("%s %s | Type/Category/ADS: %s [Factor Stats]", vehicle:getFullName(), tostring(spec.year), vehicleTypeCategory)
     renderText(textStartX, currentY, activeHeaderSize, headerText)
     setTextBold(false)
     currentY = currentY - activeHeaderSize - activeLineHeight

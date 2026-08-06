@@ -529,7 +529,8 @@ function M:tryUseGreaseGunServer(targetVehicle, connection)
     end
 
     local vehicleSpec = vehicle.spec_AdvancedDamageSystem
-    if vehicleSpec == nil or not vehicleSpec.isVehicleNeedLubricate then
+    if vehicleSpec == nil
+        or not AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresLubrication") then
         return false
     end
 
@@ -798,7 +799,9 @@ function M:onActionCallback(actionName, inputValue)
 
     if vehicle ~= nil and spec.toolKind == "greaseGun" then
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
-        if vehicleSpec ~= nil and vehicleSpec.isVehicleNeedLubricate and (tonumber(vehicleSpec.lubricationLevel) or 0) < 1.0 then
+        if vehicleSpec ~= nil
+            and AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresLubrication")
+            and (tonumber(vehicleSpec.lubricationLevel) or 0) < 1.0 then
             if self.isServer then
                 self:tryUseGreaseGunServer(vehicle)
             else
@@ -808,7 +811,8 @@ function M:onActionCallback(actionName, inputValue)
             if self.isClient and spec.samples ~= nil and spec.samples.greaseGun ~= nil then
                 g_soundManager:playSample(spec.samples.greaseGun)
             end
-        elseif vehicleSpec ~= nil and not vehicleSpec.isVehicleNeedLubricate then
+        elseif vehicleSpec ~= nil
+            and not AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresLubrication") then
             if self.isClient then
                 g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), vehicle:getFullName()), 2200)
             end
@@ -834,7 +838,8 @@ function M:onActionCallback(actionName, inputValue)
 
     if vehicle ~= nil and spec.toolKind == "airBlower" then
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
-        local needsBlowOut = vehicleSpec ~= nil and vehicleSpec.isVehicleNeedBlowOut == true
+        local needsBlowOut = vehicleSpec ~= nil
+            and AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresBlowOut")
         local isAlreadyClean = vehicleSpec ~= nil
             and (tonumber(vehicleSpec.radiatorClogging) or 0) <= 0
             and (tonumber(vehicleSpec.airIntakeClogging) or 0) <= 0
@@ -955,7 +960,8 @@ function M:onUpdate(dt)
 
     if spec.toolKind == "airBlower" then
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
-        local needsBlowOut = vehicleSpec ~= nil and vehicleSpec.isVehicleNeedBlowOut == true
+        local needsBlowOut = vehicleSpec ~= nil
+            and AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresBlowOut")
         local isAlreadyClean = vehicleSpec ~= nil
             and (tonumber(vehicleSpec.radiatorClogging) or 0) <= 0
             and (tonumber(vehicleSpec.airIntakeClogging) or 0) <= 0
