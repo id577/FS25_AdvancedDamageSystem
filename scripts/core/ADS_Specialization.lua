@@ -131,7 +131,7 @@ AdvancedDamageSystem = {
     }
 }
 
-AdvancedDamageSystem.DEFAULT_VEHICLE_TYPE_OPTIONS = {
+AdvancedDamageSystem.DEFAULT_VEHICLE_MECHANICS = {
     requiresBlowOut = true,
     requiresLubrication = false,
     hydraulicsEnabled = true,
@@ -139,88 +139,92 @@ AdvancedDamageSystem.DEFAULT_VEHICLE_TYPE_OPTIONS = {
     ptoSharpAngleWearEnabled = true,
     usesTruckMassModel = false,
     hasHarvestProcessingSystem = false,
-    hasUnloadingAuger = false
+    hasUnloadingAuger = false,
+    brakeBreakdowns = false,
+    wheelBearingBreakdowns = false,
+    steeringLinkageBreakdowns = false,
+    trackBreakdowns = false
 }
 
-local function createVehicleTypeOptions(overrides)
-    local options = {}
-    for name, value in pairs(AdvancedDamageSystem.DEFAULT_VEHICLE_TYPE_OPTIONS) do
-        options[name] = value
+local function createVehicleMechanics(overrides)
+    local mechanics = {}
+    for name, value in pairs(AdvancedDamageSystem.DEFAULT_VEHICLE_MECHANICS) do
+        mechanics[name] = value
     end
     for name, value in pairs(overrides or {}) do
-        options[name] = value
+        mechanics[name] = value
     end
-    return options
+    return mechanics
 end
 
 AdvancedDamageSystem.VEHICLE_TYPE_MATRIX = {
-    unknown = createVehicleTypeOptions(),
-    tractor = createVehicleTypeOptions(),
-    truck = createVehicleTypeOptions({
+    unknown = createVehicleMechanics(),
+    tractor = createVehicleMechanics(),
+    truck = createVehicleMechanics({
         requiresBlowOut = false,
         hydraulicsEnabled = false,
         usesTruckMassModel = true
     }),
-    car = createVehicleTypeOptions({
+    car = createVehicleMechanics({
         requiresBlowOut = false,
         hydraulicsEnabled = false
     }),
-    carFillable = createVehicleTypeOptions({
+    carFillable = createVehicleMechanics({
         requiresBlowOut = false,
         hydraulicsEnabled = false
     }),
-    motorbike = createVehicleTypeOptions({
+    motorbike = createVehicleMechanics({
         requiresBlowOut = false,
         hydraulicsEnabled = false
     }),
-    combineDrivable = createVehicleTypeOptions({
+    combineDrivable = createVehicleMechanics({
         requiresLubrication = true,
         workProcessEnabled = true,
         ptoSharpAngleWearEnabled = false,
         hasHarvestProcessingSystem = true,
         hasUnloadingAuger = true
     }),
-    combineCutter = createVehicleTypeOptions({
+    combineCutter = createVehicleMechanics({
         requiresLubrication = true,
         workProcessEnabled = true,
         ptoSharpAngleWearEnabled = false,
         hasHarvestProcessingSystem = true,
         hasUnloadingAuger = true
     }),
-    combineCutterFruitPreparer = createVehicleTypeOptions({
+    combineCutterFruitPreparer = createVehicleMechanics({
         requiresLubrication = true,
         workProcessEnabled = true,
         ptoSharpAngleWearEnabled = false,
         hasHarvestProcessingSystem = true
     }),
-    cottonHarvester = createVehicleTypeOptions({
+    cottonHarvester = createVehicleMechanics({
         requiresLubrication = true,
         workProcessEnabled = true,
         ptoSharpAngleWearEnabled = false,
         hasHarvestProcessingSystem = true
     }),
-    riceHarvester = createVehicleTypeOptions({
+    riceHarvester = createVehicleMechanics({
         requiresLubrication = true,
         workProcessEnabled = true,
         ptoSharpAngleWearEnabled = false,
         hasHarvestProcessingSystem = true
     }),
-    vineHarvester = createVehicleTypeOptions({
+    vineHarvester = createVehicleMechanics({
         requiresLubrication = true,
         workProcessEnabled = true,
         ptoSharpAngleWearEnabled = false,
         hasHarvestProcessingSystem = true
     }),
-    balerDrivable = createVehicleTypeOptions({
+    balerDrivable = createVehicleMechanics({
         ptoSharpAngleWearEnabled = false
     }),
-    selfPropelledMower = createVehicleTypeOptions({
+    selfPropelledMower = createVehicleMechanics({
         ptoSharpAngleWearEnabled = false
     }),
-    woodHarvester = createVehicleTypeOptions({
+    woodHarvester = createVehicleMechanics({
         ptoSharpAngleWearEnabled = false
     }),
-    ricePlanter = createVehicleTypeOptions({
+    ricePlanter = createVehicleMechanics({
         ptoSharpAngleWearEnabled = false
     })
 }
@@ -327,61 +331,161 @@ function AdvancedDamageSystem.getStoreCategoryName(vehicle)
     return tostring(categoryName)
 end
 
-function AdvancedDamageSystem.getVehicleTypeOptions(vehicleOrType)
-    local adsVehicleType = nil
-    if type(vehicleOrType) == "string" then
-        adsVehicleType = vehicleOrType
-    elseif type(vehicleOrType) == "table" then
-        local spec = vehicleOrType.spec_AdvancedDamageSystem
-        adsVehicleType = spec ~= nil and spec.adsVehicleType or nil
-        if adsVehicleType == nil and vehicleOrType.type ~= nil then
-            adsVehicleType = vehicleOrType.type.name
-        end
-    end
-
-    adsVehicleType = tostring(adsVehicleType or "unknown")
-    local options = AdvancedDamageSystem.VEHICLE_TYPE_MATRIX[adsVehicleType]
-    if options == nil then
-        options = createVehicleTypeOptions()
-        AdvancedDamageSystem.VEHICLE_TYPE_MATRIX[adsVehicleType] = options
-    end
-
-    return options
-end
-
-function AdvancedDamageSystem.getVehicleTypeOption(vehicleOrType, optionName)
-    local options = AdvancedDamageSystem.getVehicleTypeOptions(vehicleOrType)
-    return options[optionName] == true
-end
-
-function AdvancedDamageSystem.resolveVehicleType(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return "unknown"
-    end
-
-    local vanillaVehicleType = vehicle.type ~= nil and vehicle.type.name or nil
+function AdvancedDamageSystem.resolveBaseVehicleType(vehicle)
+    local vanillaVehicleType = vehicle ~= nil and vehicle.type ~= nil and vehicle.type.name or nil
     vanillaVehicleType = tostring(vanillaVehicleType or "unknown")
     local storeCategoryName = AdvancedDamageSystem.getStoreCategoryName(vehicle)
     local adsVehicleType = vanillaVehicleType
 
     if vanillaVehicleType == "tractor" and storeCategoryName ~= nil then
-        local normalizedCategoryName = string.upper(storeCategoryName)
-        adsVehicleType = AdvancedDamageSystem.TRACTOR_TYPE_OVERRIDES_BY_STORE_CATEGORY[normalizedCategoryName]
-            or vanillaVehicleType
+        adsVehicleType = AdvancedDamageSystem.TRACTOR_TYPE_OVERRIDES_BY_STORE_CATEGORY[
+            string.upper(storeCategoryName)
+        ] or vanillaVehicleType
     end
+
+    return adsVehicleType, vanillaVehicleType, storeCategoryName
+end
+
+function AdvancedDamageSystem.getVehicleTypeMechanics(adsVehicleType)
+    adsVehicleType = tostring(adsVehicleType or "unknown")
+    local mechanics = AdvancedDamageSystem.VEHICLE_TYPE_MATRIX[adsVehicleType]
+    if mechanics == nil then
+        mechanics = createVehicleMechanics()
+        AdvancedDamageSystem.VEHICLE_TYPE_MATRIX[adsVehicleType] = mechanics
+    end
+
+    return mechanics
+end
+
+function AdvancedDamageSystem.getVehicleProfile(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.adsVehicleProfile or nil
+end
+
+function AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
+    local crawlersSpec = vehicle ~= nil and vehicle.spec_crawlers or nil
+    local crawlers = crawlersSpec ~= nil and crawlersSpec.crawlers or nil
+    return type(crawlers) == "table" and next(crawlers) ~= nil
+end
+
+function AdvancedDamageSystem.getHasWheels(vehicle)
+    local wheelsSpec = vehicle ~= nil and vehicle.spec_wheels or nil
+    local wheels = wheelsSpec ~= nil and wheelsSpec.wheels or nil
+    return type(wheels) == "table" and next(wheels) ~= nil
+end
+
+function AdvancedDamageSystem.getIsElectricPowertrain(vehicle)
+    local motorizedSpec = vehicle ~= nil and vehicle.spec_motorized or nil
+    for _, consumer in pairs(motorizedSpec ~= nil and motorizedSpec.consumers or {}) do
+        if consumer.fillType == FillType.ELECTRICCHARGE then
+            return true
+        end
+    end
+    return false
+end
+
+function AdvancedDamageSystem.getVehicleTrait(vehicle, traitName)
+    local profile = AdvancedDamageSystem.getVehicleProfile(vehicle)
+    if profile ~= nil and profile.traits ~= nil then
+        return profile.traits[traitName] == true
+    end
+
+    if traitName == "hasCrawlerTracks" then
+        return AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
+    elseif traitName == "hasWheels" then
+        return AdvancedDamageSystem.getHasWheels(vehicle)
+    elseif traitName == "isElectric" then
+        return AdvancedDamageSystem.getIsElectricPowertrain(vehicle)
+    end
+
+    return false
+end
+
+function AdvancedDamageSystem.getVehicleMechanic(vehicle, mechanicName)
+    local profile = AdvancedDamageSystem.getVehicleProfile(vehicle)
+    if profile ~= nil and profile.mechanics ~= nil then
+        return profile.mechanics[mechanicName] == true
+    end
+
+    local adsVehicleType = AdvancedDamageSystem.resolveBaseVehicleType(vehicle)
+    if mechanicName == "brakeBreakdowns"
+        or mechanicName == "wheelBearingBreakdowns"
+        or mechanicName == "steeringLinkageBreakdowns" then
+        return AdvancedDamageSystem.getHasWheels(vehicle)
+            and not AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
+    elseif mechanicName == "trackBreakdowns" then
+        return AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
+    end
+
+    return AdvancedDamageSystem.getVehicleTypeMechanics(adsVehicleType)[mechanicName] == true
+end
+
+-- Compatibility aliases for integrations written against the first matrix API.
+function AdvancedDamageSystem.getVehicleTypeOptions(vehicleOrType)
+    if type(vehicleOrType) == "table" then
+        local profile = AdvancedDamageSystem.getVehicleProfile(vehicleOrType)
+        if profile ~= nil then
+            return profile.mechanics
+        end
+        vehicleOrType = vehicleOrType.type ~= nil and vehicleOrType.type.name or "unknown"
+    end
+    return AdvancedDamageSystem.getVehicleTypeMechanics(vehicleOrType)
+end
+
+function AdvancedDamageSystem.getVehicleTypeOption(vehicleOrType, optionName)
+    if type(vehicleOrType) == "table" then
+        return AdvancedDamageSystem.getVehicleMechanic(vehicleOrType, optionName)
+    end
+    return AdvancedDamageSystem.getVehicleTypeMechanics(vehicleOrType)[optionName] == true
+end
+
+function AdvancedDamageSystem.resolveVehicleProfile(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return nil
+    end
+
+    local adsVehicleType, vanillaVehicleType, storeCategoryName =
+        AdvancedDamageSystem.resolveBaseVehicleType(vehicle)
+
+    local traits = {
+        hasCrawlerTracks = AdvancedDamageSystem.getHasCrawlerTracks(vehicle),
+        hasWheels = AdvancedDamageSystem.getHasWheels(vehicle),
+        isElectric = AdvancedDamageSystem.getIsElectricPowertrain(vehicle)
+    }
+    local mechanics = createVehicleMechanics(
+        AdvancedDamageSystem.getVehicleTypeMechanics(adsVehicleType)
+    )
+
+    mechanics.brakeBreakdowns = traits.hasWheels and not traits.hasCrawlerTracks
+    mechanics.wheelBearingBreakdowns = traits.hasWheels and not traits.hasCrawlerTracks
+    mechanics.steeringLinkageBreakdowns = traits.hasWheels and not traits.hasCrawlerTracks
+    mechanics.trackBreakdowns = traits.hasCrawlerTracks
+
+    spec.adsVehicleProfile = {
+        type = adsVehicleType,
+        vanillaType = vanillaVehicleType,
+        storeCategory = storeCategoryName,
+        traits = traits,
+        mechanics = mechanics
+    }
 
     spec.adsVanillaVehicleType = vanillaVehicleType
     spec.adsStoreCategoryName = storeCategoryName
     spec.adsVehicleType = adsVehicleType
 
-    local options = AdvancedDamageSystem.getVehicleTypeOptions(adsVehicleType)
-    spec.isTruck = options.usesTruckMassModel == true
-    spec.isVehicleNeedBlowOut = options.requiresBlowOut == true
-    spec.isVehicleNeedLubricate = options.requiresLubrication == true
-    spec.isExcludedFromPTOSharpAngleFactor = options.ptoSharpAngleWearEnabled ~= true
+    spec.isTruck = mechanics.usesTruckMassModel == true
+    spec.isElectricVehicle = traits.isElectric == true
+    spec.isVehicleNeedBlowOut = mechanics.requiresBlowOut == true
+    spec.isVehicleNeedLubricate = mechanics.requiresLubrication == true
+    spec.isExcludedFromPTOSharpAngleFactor = mechanics.ptoSharpAngleWearEnabled ~= true
 
-    return adsVehicleType
+    return spec.adsVehicleProfile
+end
+
+function AdvancedDamageSystem.resolveVehicleType(vehicle)
+    local profile = AdvancedDamageSystem.resolveVehicleProfile(vehicle)
+    return profile ~= nil and profile.type or "unknown"
 end
 
 -- ==========================================================
@@ -423,14 +527,7 @@ end
 
 
 local function getIsElectricVehicle(vehicle)
-    if vehicle.spec_motorized and vehicle.spec_motorized.consumers then
-        for _, consumer in pairs(vehicle.spec_motorized.consumers) do
-            if consumer.fillType == FillType.ELECTRICCHARGE then
-                return true
-            end
-        end
-    end
-    return false
+    return AdvancedDamageSystem.getVehicleTrait(vehicle, "isElectric")
 end
 
 local function getIsVehicleExcludedByDefault(vehicle)
@@ -728,17 +825,16 @@ end
 
 local function configureSystemAvailability(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    local typeOptions = AdvancedDamageSystem.getVehicleTypeOptions(vehicle)
 
     for _, systemData in pairs(spec.systems) do
         if ELECTRIC_DISABLED_SYSTEMS[systemData.name] then
-            if spec.isElectricVehicle then
+            if AdvancedDamageSystem.getVehicleTrait(vehicle, "isElectric") then
                 systemData.enabled = false
             end
         elseif systemData.name == AdvancedDamageSystem.SYSTEMS.HYDRAULICS then
-            systemData.enabled = typeOptions.hydraulicsEnabled == true
+            systemData.enabled = AdvancedDamageSystem.getVehicleMechanic(vehicle, "hydraulicsEnabled")
         elseif systemData.name == AdvancedDamageSystem.SYSTEMS.WORKPROCESS then
-            systemData.enabled = typeOptions.workProcessEnabled == true
+            systemData.enabled = AdvancedDamageSystem.getVehicleMechanic(vehicle, "workProcessEnabled")
         elseif systemData.name ~= AdvancedDamageSystem.SYSTEMS.ELECTRICAL
             and systemData.name ~= AdvancedDamageSystem.SYSTEMS.CHASSIS then
             systemData.enabled = true
@@ -794,6 +890,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.adsVehicleType = "unknown"
     spec.adsVanillaVehicleType = "unknown"
     spec.adsStoreCategoryName = nil
+    spec.adsVehicleProfile = nil
     spec.isExcludedByDefault = false
     spec.isExcludedByPlayer = false
     spec.isElectricVehicle = false
@@ -842,7 +939,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
     local restoreBatteryChargeFromSoc = false
 
-    AdvancedDamageSystem.resolveVehicleType(self)
+    AdvancedDamageSystem.resolveVehicleProfile(self)
 
     spec.isExcludedByDefault = getIsVehicleExcludedByDefault(self)
     spec.isExcludedByPlayer = false
@@ -914,7 +1011,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
     ADS_Thermal.finalizeLoadedState(self)
 
-    spec.isElectricVehicle = getIsElectricVehicle(self)
+    spec.isElectricVehicle = AdvancedDamageSystem.getVehicleTrait(self, "isElectric")
 
     configureSystemAvailability(self)
     ADS_Consumables.finalizeLoadedState(self)

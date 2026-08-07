@@ -334,11 +334,7 @@ ADS_Breakdowns.COLOR_PRIORITY = {
 -- ==========================================================
 
 local function getIsElectricVehicle(vehicle)
-    for _, consumer in pairs(vehicle.spec_motorized.consumers) do
-        if consumer.fillType == FillType.ELECTRICCHARGE then
-            return true
-        end
-    end
+    return AdvancedDamageSystem.getVehicleTrait(vehicle, "isElectric")
 end
 
 local function hasCVTAddon(vehicle)
@@ -1963,7 +1959,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         part = parts.HYDRAULIC_PUMP,
         isApplicable = function(vehicle)
             local spec = vehicle.spec_AdvancedDamageSystem
-            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hydraulicsEnabled")
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hydraulicsEnabled")
                 and spec.year >= 1960
         end,
         probability = function(vehicle)
@@ -2028,7 +2024,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         part = parts.HYDRAULIC_CYLINDER,
         isApplicable = function(vehicle)
             local spec = vehicle.spec_AdvancedDamageSystem
-            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hydraulicsEnabled")
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hydraulicsEnabled")
                 and spec.year >= 1960
         end,
         probability = function(vehicle)
@@ -2179,11 +2175,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.BRAKE_SYSTEM,
         isApplicable = function(vehicle)
-            if vehicle.spec_crawlers ~= nil then
-                return #vehicle.spec_crawlers.crawlers == 0
-            else
-                return true
-            end
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "brakeBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"bmf"}, {"sf"})
@@ -2249,11 +2241,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.WHEEL_BEARING,
         isApplicable = function(vehicle)
-            if vehicle.spec_crawlers ~= nil then
-                return #vehicle.spec_crawlers.crawlers == 0
-            else
-                return true
-            end
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "wheelBearingBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"bmf", "sf"})
@@ -2330,13 +2318,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.STEERING_LINKAGE,
         isApplicable = function(vehicle)
-            if vehicle.spec_wheels == nil or vehicle.spec_wheels.wheels == nil or #vehicle.spec_wheels.wheels == 0 then
-                return false
-            end
-            if vehicle.spec_crawlers ~= nil and #vehicle.spec_crawlers.crawlers > 0 then
-                return false
-            end
-            return true
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "steeringLinkageBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"slf"}, {"vf", "sf"})
@@ -2404,10 +2386,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.TRACK_TENSIONER,
         isApplicable = function(vehicle)
-            if vehicle.spec_crawlers ~= nil and #vehicle.spec_crawlers.crawlers > 0 then
-                return true
-            end
-            return false
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "trackBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"slf"})
@@ -2993,7 +2972,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.WORKPROCESS,
         part = parts.HARVEST_PROCESSING_SYSTEM,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hasHarvestProcessingSystem")
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hasHarvestProcessingSystem")
         end,
         probability = function(vehicle)
             local weight = getBreakdownProbabilityWeightPercent(vehicle, systems.WORKPROCESS, {"lhf", "lubf"}, {"wcf", "sf"})
@@ -3067,7 +3046,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.WORKPROCESS,
         part = parts.UNLOADING_AUGER,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "hasUnloadingAuger")
+            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hasUnloadingAuger")
                 and vehicle.spec_pipe ~= nil
         end,
         probability = function(vehicle)

@@ -684,6 +684,28 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
         storeItem.categoryName,
         tostring(spec.adsVehicleType or "unknown")
     ))
+    local profile = spec.adsVehicleProfile or {}
+    local traits = profile.traits or {}
+    local mechanics = profile.mechanics or {}
+    print(string.format(
+        "Traits: tracks=%s, wheels=%s, electric=%s",
+        tostring(traits.hasCrawlerTracks == true),
+        tostring(traits.hasWheels == true),
+        tostring(traits.isElectric == true)
+    ))
+    print(string.format(
+        "Mechanics: blowOut=%s, lubrication=%s, hydraulics=%s, workProcess=%s, ptoAngle=%s, truckMass=%s, trackBreakdowns=%s, wheelBreakdowns=%s, brakeBreakdowns=%s, steeringBreakdowns=%s",
+        tostring(mechanics.requiresBlowOut == true),
+        tostring(mechanics.requiresLubrication == true),
+        tostring(mechanics.hydraulicsEnabled == true),
+        tostring(mechanics.workProcessEnabled == true),
+        tostring(mechanics.ptoSharpAngleWearEnabled == true),
+        tostring(mechanics.usesTruckMassModel == true),
+        tostring(mechanics.trackBreakdowns == true),
+        tostring(mechanics.wheelBearingBreakdowns == true),
+        tostring(mechanics.brakeBreakdowns == true),
+        tostring(mechanics.steeringLinkageBreakdowns == true)
+    ))
     print(string.format("Property state: %s", vehicle.propertyState))
     print(string.format("Transmission: %s, %s, %s", motor.minForwardGearRatio, motor.gearType, motor.groupType))
     print(string.format("ADS transmission type: %s", tostring(vehicle:getTransmissionType())))

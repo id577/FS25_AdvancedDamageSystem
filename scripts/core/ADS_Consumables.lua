@@ -227,11 +227,11 @@ local function createFieldInspectionState()
 end
 
 local function getIsVehicleNeedLubricate(vehicle)
-    return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresLubrication")
+    return AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresLubrication")
 end
 
 local function getIsVehicleNeedBlowOut(vehicle)
-    return AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresBlowOut")
+    return AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresBlowOut")
 end
 
 local function ensureDebugData(spec)
@@ -971,7 +971,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     spec.debugData.airIntake = spec.debugData.airIntake or {}
     spec.debugData.airFilter = spec.debugData.airFilter or {}
 
-    if not AdvancedDamageSystem.getVehicleTypeOption(vehicle, "requiresBlowOut") then
+    if not AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresBlowOut") then
         airIntakeClogging = 0.0
     else
         local washableSpec = vehicle.spec_washable
@@ -1382,7 +1382,7 @@ function M.updateRadiatorClogging(self, dt)
         return
     end
 
-    if not AdvancedDamageSystem.getVehicleTypeOption(self, "requiresBlowOut") then
+    if not AdvancedDamageSystem.getVehicleMechanic(self, "requiresBlowOut") then
         spec.radiatorClogging = 0
         return
     end
@@ -1467,7 +1467,7 @@ end
 function M.updateLubricationLevel(self, dt)
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or not AdvancedDamageSystem.getVehicleTypeOption(self, "requiresLubrication") then
+    if spec == nil or not AdvancedDamageSystem.getVehicleMechanic(self, "requiresLubrication") then
         return
     end
 

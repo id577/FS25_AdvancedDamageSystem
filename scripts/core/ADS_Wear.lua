@@ -506,7 +506,7 @@ function M.initializeState(vehicle)
     spec.reliability = 1.0
     spec.maintainability = 1.0
     spec.year = 2000
-    spec.isTruck = AdvancedDamageSystem.getVehicleTypeOption(vehicle, "usesTruckMassModel")
+    spec.isTruck = AdvancedDamageSystem.getVehicleMechanic(vehicle, "usesTruckMassModel")
     spec.debugData = createDebugData()
 end
 
@@ -1358,7 +1358,7 @@ function M.updateTransmissionSystem(self, dt)
     local currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or 0, 0)
     local lubricationLevel = math.clamp(tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0, 0.0, 1.0)
     local brakeState = spec.chassisBrakeState or {}
-    local isTruck = AdvancedDamageSystem.getVehicleTypeOption(self, "usesTruckMassModel")
+    local isTruck = AdvancedDamageSystem.getVehicleMechanic(self, "usesTruckMassModel")
     local trailerMass = math.max(tonumber(brakeState.trailerMass or 0) or 0, 0)
     local hpMassRatio = isTruck
         and (tonumber(brakeState.hpGrossMassRatio or 100) or 100)
@@ -1537,7 +1537,8 @@ local function calculateHydraulicsPTOSharpAngleFactor(spec, C)
 
     if spec.hasConnectedPto ~= true
         or ptoAngleDeg <= sharpAngleThreshold
-        or not AdvancedDamageSystem.getVehicleTypeOption(spec.adsVehicleType, "ptoSharpAngleWearEnabled") then
+        or not (spec.adsVehicleProfile ~= nil
+            and spec.adsVehicleProfile.mechanics.ptoSharpAngleWearEnabled == true) then
         return 0, ptoAngleDeg
     end
 
@@ -1932,7 +1933,7 @@ function M.updateChassisSystem(self, dt)
     local steerDeltaRate = tonumber(steerState.deltaRate or 0) or 0
     local steerMoving = steerState.isMoving == true
     local brakeMassFactor = 0
-    local isTruck = AdvancedDamageSystem.getVehicleTypeOption(self, "usesTruckMassModel")
+    local isTruck = AdvancedDamageSystem.getVehicleMechanic(self, "usesTruckMassModel")
     local trailerMass = math.max(tonumber(brakeState.trailerMass or 0) or 0, 0)
     local hpBrakeMassRatio = isTruck
         and (tonumber(brakeState.hpGrossMassRatio or 100) or 100)
@@ -2134,7 +2135,8 @@ end
 
 local function calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)
     if not isTurnedOn
-        or not AdvancedDamageSystem.getVehicleTypeOption(spec.adsVehicleType, "requiresLubrication") then
+        or not (spec.adsVehicleProfile ~= nil
+            and spec.adsVehicleProfile.mechanics.requiresLubrication == true) then
         return 0
     end
 

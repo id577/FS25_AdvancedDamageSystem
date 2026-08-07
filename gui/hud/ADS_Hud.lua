@@ -1434,6 +1434,9 @@ function ADS_Hud:drawActiveVehicleHUD()
     local batteryDbg = spec.debugData.battery or {}
 
     local overviewLines = {}
+    local vehicleProfile = spec.adsVehicleProfile or {}
+    local vehicleTraits = vehicleProfile.traits or {}
+    local vehicleMechanics = vehicleProfile.mechanics or {}
     local serviceWearRate = serviceDbg.totalWearRate or ADS_Config.WEAR.BASE_SERVICE_WEAR or 0
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
     local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
@@ -1474,6 +1477,27 @@ function ADS_Hud:drawActiveVehicleHUD()
         asPercent(lubricationLevel),
         asPercent(paintState)
     ), {1, 1, 1, 1}, 0.95)
+
+    addLine(overviewLines, string.format(
+        "Traits: tracks=%s wheels=%s electric=%s | Mechanics: blowOut=%s lubrication=%s hydraulics=%s workProcess=%s",
+        tostring(vehicleTraits.hasCrawlerTracks == true),
+        tostring(vehicleTraits.hasWheels == true),
+        tostring(vehicleTraits.isElectric == true),
+        tostring(vehicleMechanics.requiresBlowOut == true),
+        tostring(vehicleMechanics.requiresLubrication == true),
+        tostring(vehicleMechanics.hydraulicsEnabled == true),
+        tostring(vehicleMechanics.workProcessEnabled == true)
+    ), {0.8, 0.9, 1, 1}, 0.90)
+
+    addLine(overviewLines, string.format(
+        "Mechanics: ptoAngle=%s truckMass=%s trackDb=%s wheelDb=%s brakeDb=%s steeringDb=%s",
+        tostring(vehicleMechanics.ptoSharpAngleWearEnabled == true),
+        tostring(vehicleMechanics.usesTruckMassModel == true),
+        tostring(vehicleMechanics.trackBreakdowns == true),
+        tostring(vehicleMechanics.wheelBearingBreakdowns == true),
+        tostring(vehicleMechanics.brakeBreakdowns == true),
+        tostring(vehicleMechanics.steeringLinkageBreakdowns == true)
+    ), {0.8, 0.9, 1, 1}, 0.90)
 
     addLine(overviewLines, string.format(
         "Clogging: Dirt %.2f%% | Rad: %.2f%% (%s) | field: %s, dust: %s, derbis: %s, wtf: %.3f",
