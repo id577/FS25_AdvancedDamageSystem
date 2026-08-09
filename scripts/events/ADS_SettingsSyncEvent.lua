@@ -50,7 +50,6 @@ function ADS_SettingsSyncEvent.new()
     self.idleCurrentA              = ADS_Config.ELECTRICAL.IDLE_CURRENT_A
     self.cloggingSpeed             = ADS_Config.CONSUMABLES.CLOGGING_SPEED
     self.fieldInspectionDuration   = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
-    self.lubricationReducePerDay   = ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY
     self.debugMode                 = ADS_Config.DEBUG
 
     return self
@@ -91,7 +90,6 @@ function ADS_SettingsSyncEvent:writeStream(streamId, connection)
     streamWriteFloat32(streamId, self.idleCurrentA           or 0.5)
     streamWriteFloat32(streamId, self.cloggingSpeed          or 1.0)
     streamWriteFloat32(streamId, self.fieldInspectionDuration or 6000)
-    streamWriteFloat32(streamId, self.lubricationReducePerDay or 0.2)
     streamWriteBool(streamId,    self.debugMode              or false)
 end
 
@@ -130,7 +128,6 @@ function ADS_SettingsSyncEvent:readStream(streamId, connection)
     self.idleCurrentA              = streamReadFloat32(streamId)
     self.cloggingSpeed             = streamReadFloat32(streamId)
     self.fieldInspectionDuration   = streamReadFloat32(streamId)
-    self.lubricationReducePerDay   = streamReadFloat32(streamId)
     self.debugMode                 = streamReadBool(streamId)
 
     self:run(connection)
@@ -178,7 +175,6 @@ local function applyConfig(event)
     ADS_Config.ELECTRICAL.IDLE_CURRENT_A                    = event.idleCurrentA
     ADS_Config.CONSUMABLES.CLOGGING_SPEED                    = event.cloggingSpeed
     ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION         = event.fieldInspectionDuration
-    ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY        = event.lubricationReducePerDay
     ADS_Config.DEBUG                                        = event.debugMode
 
     local newConfig = {

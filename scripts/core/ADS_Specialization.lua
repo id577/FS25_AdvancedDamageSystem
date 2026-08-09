@@ -399,18 +399,22 @@ end
 
 function AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
     capabilities.workUnitLubricationEnabled = true
+    capabilities.requiresLubrication = true
 end
 
 function AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
     capabilities.frontAxleSteeringLubricationEnabled = true
+    capabilities.requiresLubrication = true
 end
 
 function AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
     capabilities.loaderEquipmentLubricationEnabled = true
+    capabilities.requiresLubrication = true
 end
 
 function AdvancedDamageSystem.enableHitchLubrication(capabilities)
     capabilities.hitchLubricationEnabled = true
+    capabilities.requiresLubrication = true
 end
 
 function AdvancedDamageSystem.getIsExcludedFromLubricationCapabilities(capabilities)
@@ -649,6 +653,10 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
     AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
     AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
     AdvancedDamageSystem.fillConstructionCapabilities(capabilities)
+    capabilities.requiresLubrication = capabilities.workUnitLubricationEnabled == true
+        or capabilities.frontAxleSteeringLubricationEnabled == true
+        or capabilities.loaderEquipmentLubricationEnabled == true
+        or capabilities.hitchLubricationEnabled == true
     AdvancedDamageSystem.fillExclusionCapabilities(vehicle, capabilities)
 
     spec.adsVehicleCapabilities = capabilities
@@ -1106,8 +1114,8 @@ function AdvancedDamageSystem:onLoad(savegame)
     ADS_VehicleState.initializeState(self)
     ADS_AIWorker.initializeState(self)
     ADS_Thermal.initializeState(self)
-    ADS_Electrical.initializeState(self)
     ADS_Consumables.initializeState(self)
+    ADS_Electrical.initializeState(self)
 
     spec.wheelSlipTutorialTimer = 0
     spec.luggingTutorialTimer = 0
@@ -1790,7 +1798,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         self:updateWorkProcessSystem(dt)
         self:updateConditionLevel()
         self:processGeneralWearBreakdown()
-        self:updateLubricationLevel(dt)
+        self:updateLubricationPoints(dt)
         ADS_Breakdowns.syncOverloadWarning(self, dt)
     end
 

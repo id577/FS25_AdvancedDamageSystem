@@ -570,10 +570,31 @@
         <text name="ads_field_inspection_cancelled" text="Осмотр отменен"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Заглушите двигатель перед осмотром"/>
         <text name="ads_inspection_dialog_title" text="Предсменный визуальный осмотр"/>
-        <text name="ads_inspection_section_fluids" text="1. Технические жидкости"/>
-        <text name="ads_inspection_section_cooling_air" text="2. Система охлаждения и забора воздуха"/>
-        <text name="ads_inspection_section_lubrication" text="3. Точки смазки"/>
-        <text name="ads_inspection_section_additional" text="4. Дополнительно"/>
+        <text name="ads_inspection_section_fluids" text="Технические жидкости"/>
+        <text name="ads_inspection_section_cooling_air" text="Охлаждение и воздухозабор"/>
+        <text name="ads_inspection_section_lubrication" text="Точки смазки"/>
+        <text name="ads_inspection_section_additional" text="Результаты осмотра"/>
+        <text name="ads_inspection_section_filters" text="Фильтры и аккумулятор"/>
+        <text name="ads_inspection_section_battery" text="Аккумулятор"/>
+        <text name="ads_inspection_operating_hours" text="Наработка"/>
+        <text name="ads_inspection_age" text="Возраст"/>
+        <text name="ads_inspection_service_interval" text="Текущий сервисный интервал"/>
+        <text name="ads_inspection_column_component" text="Компонент"/>
+        <text name="ads_inspection_column_level" text="Уровень:"/>
+        <text name="ads_inspection_column_condition" text="Состояние:"/>
+        <text name="ads_inspection_column_since_replacement" text="После замены:"/>
+        <text name="ads_inspection_column_clogging" text="Загрязнение:"/>
+        <text name="ads_inspection_column_point" text="Точка смазки"/>
+        <text name="ads_inspection_fuel_filter" text="Топливный фильтр"/>
+        <text name="ads_inspection_lubrication_work_unit" text="Рабочий узел"/>
+        <text name="ads_inspection_lubrication_chassis" text="Мост и рулевое"/>
+        <text name="ads_inspection_lubrication_loader" text="Погрузочное оборудование"/>
+        <text name="ads_inspection_lubrication_hitch" text="Сцепное устройство"/>
+        <text name="ads_inspection_placeholder" text="Заглушка"/>
+        <text name="ads_inspection_status_clean" text="Чистый"/>
+        <text name="ads_inspection_status_serviceable" text="Исправно"/>
+        <text name="ads_inspection_status_lubricated" text="Смазано"/>
+        <text name="ads_inspection_not_applicable" text="Не требуется"/>
         <text name="ads_inspection_engine_oil" text="Моторное масло"/>
         <text name="ads_inspection_coolant" text="Охлаждающая жидкость"/>
         <text name="ads_inspection_hydraulic_fluid" text="Гидравлическая жидкость"/>

@@ -1940,7 +1940,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 and spec.year >= 1960
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"cof", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"cof", "lubf"})
         end,
         stages = {
             {
@@ -2005,7 +2005,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 and spec.year >= 1960
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"lubf"})
         end,
         stages = {
             {
@@ -2084,7 +2084,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return hasPtoCapability(vehicle)
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"saf"}, {"of", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"saf"}, {"of", "lubf"})
         end,
         stages = {
             {
@@ -2155,7 +2155,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return AdvancedDamageSystem.getVehicleCapability(vehicle, "brakeBreakdowns")
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"bmf"}, {"sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"bmf"}, {"lubf"})
         end,
         isCanProgress = function(vehicle)
             return true
@@ -2221,7 +2221,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return AdvancedDamageSystem.getVehicleCapability(vehicle, "wheelBearingBreakdowns")
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"bmf", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"bmf", "lubf"})
         end,
         isCanProgress = function(vehicle)
             return vehicle:getLastSpeed() > 0.01
@@ -2298,7 +2298,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             return AdvancedDamageSystem.getVehicleCapability(vehicle, "steeringLinkageBreakdowns")
         end,
         probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"slf"}, {"vf", "sf"})
+            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"slf"}, {"vf", "lubf"})
         end,
         isCanProgress = function(vehicle)
             return vehicle:getLastSpeed() > 0.01
@@ -3304,7 +3304,7 @@ function M.syncInsufficientFuelSupplyEffect(vehicle)
         0.0,
         1.0
     )
-    local fuelFilterClogging = math.clamp(tonumber(spec.fuelFilterClogging) or 0, 0.0, 1.0)
+    local fuelFilterClogging = math.clamp(tonumber(spec.consumables.fuelFilter.clogging) or 0, 0.0, 1.0)
     local shouldBeStage = 0
 
     if fuelFilterClogging >= threshold then

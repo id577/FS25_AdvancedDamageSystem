@@ -570,10 +570,31 @@
         <text name="ads_field_inspection_cancelled" text="Inspection annulée"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Coupez le moteur avant l'inspection"/>
         <text name="ads_inspection_dialog_title" text="Inspection visuelle avant la prise de poste"/>
-        <text name="ads_inspection_section_fluids" text="1. Fluides techniques"/>
-        <text name="ads_inspection_section_cooling_air" text="2. Système de refroidissement et admission d'air"/>
-        <text name="ads_inspection_section_lubrication" text="3. Points de graissage"/>
-        <text name="ads_inspection_section_additional" text="4. Observations complémentaires"/>
+        <text name="ads_inspection_section_filters" text="Filters and Battery"/>
+        <text name="ads_inspection_section_battery" text="Battery"/>
+        <text name="ads_inspection_operating_hours" text="Operating Hours"/>
+        <text name="ads_inspection_age" text="Age"/>
+        <text name="ads_inspection_service_interval" text="Current Service Interval"/>
+        <text name="ads_inspection_column_component" text="Component"/>
+        <text name="ads_inspection_column_level" text="Level:"/>
+        <text name="ads_inspection_column_condition" text="Condition:"/>
+        <text name="ads_inspection_column_since_replacement" text="Since Replacement:"/>
+        <text name="ads_inspection_column_clogging" text="Clogging:"/>
+        <text name="ads_inspection_column_point" text="Lubrication Point"/>
+        <text name="ads_inspection_fuel_filter" text="Fuel Filter"/>
+        <text name="ads_inspection_lubrication_work_unit" text="Work Unit"/>
+        <text name="ads_inspection_lubrication_chassis" text="Axle and Steering"/>
+        <text name="ads_inspection_lubrication_loader" text="Loader Equipment"/>
+        <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
+        <text name="ads_inspection_placeholder" text="TBD"/>
+        <text name="ads_inspection_status_clean" text="Clean"/>
+        <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_lubricated" text="Lubricated"/>
+        <text name="ads_inspection_not_applicable" text="N/A"/>
+        <text name="ads_inspection_section_fluids" text="Fluides techniques"/>
+        <text name="ads_inspection_section_cooling_air" text="Système de refroidissement et admission d'air"/>
+        <text name="ads_inspection_section_lubrication" text="Points de graissage"/>
+        <text name="ads_inspection_section_additional" text="Observations complémentaires"/>
         <text name="ads_inspection_engine_oil" text="Huile moteur"/>
         <text name="ads_inspection_coolant" text="Liquide de refroidissement"/>
         <text name="ads_inspection_hydraulic_fluid" text="Liquide hydraulique"/>

@@ -1,61 +1,140 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
-<GUI onOpen="onOpen" onClose="onClose" onCreate="onCreate">
-    <GuiElement profile="newLayer" />
-    <Bitmap profile="dialogFullscreenBg" id="dialogBg" />
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <RoundCorner profile="ads_dialogScreenBlocker" id="dialogScreenBlocker"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
     <GuiElement profile="ads_inspectionDialogBg" id="dialogElement">
-        <ThreePartBitmap profile="fs25_dialogBgMiddleSmall" />
-        <ThreePartBitmap profile="fs25_dialogBgTopSmall" />
-        <ThreePartBitmap profile="fs25_dialogBgBottom" />
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
 
-        <GuiElement profile="fs25_dialogContentContainer">
-            <Text profile="fs25_dialogTitle" id="dialogTitleElement" position="0px -30px" text="$l10n_ads_inspection_dialog_title"/>
+        <GuiElement position="0px 0px" size="1000px 900px">
+            <!-- Header -->
+            <Text profile="ads_inspectionTitle" id="dialogTitleElement" position="32px 842px" size="936px 34px" text="$l10n_ads_inspection_dialog_title"/>
+            <Bitmap profile="ads_inspectionHeaderLine" position="28px 824px" size="944px 2px"/>
 
-            <!-- fluids -->
-            <Bitmap profile="ads_tableList" id="technicalFluidsHeaderBox" position="20px -90px" size="560px 36px">
-                <Text profile="ads_tableHeaderLeft" position="10px 0px" size="540px 36px" text="$l10n_ads_inspection_section_fluids"/>
-                <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px 2px" />
-            </Bitmap>
-            <SmoothList profile="ads_tableList" id="technicalFluidsList" position="20px -130px" size="560px 130px">
-                <ListItem profile="ads_tableListItem" name="technicalFluidsRowTemplate" size="560px 30px">
-                    <Text profile="ads_tableRowCellLeft" position="10px 0px" size="260px 30px" name="inspectionTitle" />
-                    <Text profile="ads_tableRowCellRight" position="290px 0px" size="260px 30px" name="inspectionValue" />
-                </ListItem>
-            </SmoothList>
+            <!-- Vehicle summary -->
+            <RoundCorner profile="ads_inspectionPanel" position="28px 672px" size="944px 144px">
+                <RoundCorner profile="ads_inspectionSurface" position="12px 16px" size="112px 112px">
+                    <Bitmap id="vehicleImageElement" position="4px 4px" size="104px 104px" imageSize="256 256"/>
+                </RoundCorner>
 
-            <!-- cooling and air -->
-            <Bitmap profile="ads_tableList" id="coolingAndAirHeaderBox" position="20px -270px" size="560px 36px">
-                <Text profile="ads_tableHeaderLeft" position="10px 0px" size="540px 36px" text="$l10n_ads_inspection_section_cooling_air"/>
-                <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px 2px" />
-            </Bitmap>
-            <SmoothList profile="ads_tableList" id="coolingAndAirList" position="20px -310px" size="560px 100px">
-                <ListItem profile="ads_tableListItem" name="coolingAndAirRowTemplate" size="560px 30px">
-                    <Text profile="ads_tableRowCellLeft" position="10px 0px" size="260px 30px" name="inspectionTitle" />
-                    <Text profile="ads_tableRowCellRight" position="290px 0px" size="260px 30px" name="inspectionValue" />
-                </ListItem>
-            </SmoothList>
+                <Text profile="ads_inspectionVehicleName" id="vehicleNameElement" position="140px 94px" size="776px 32px" text="-"/>
 
-            <!-- lubrication -->
-            <Bitmap profile="ads_tableList" id="lubricationHeaderBox" position="20px -410px" size="560px 36px">
-                <Text profile="ads_tableHeaderLeft" position="10px 0px" size="540px 36px" text="$l10n_ads_inspection_section_lubrication"/>
-                <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px 2px" />
-            </Bitmap>
-            <SmoothList profile="ads_tableList" id="lubricationList" position="20px -450px" size="560px 35px">
-                <ListItem profile="ads_tableListItem" name="lubricationRowTemplate" size="560px 30px">
-                    <Text profile="ads_tableRowCellLeft" position="10px 0px" size="260px 30px" name="inspectionTitle" />
-                    <Text profile="ads_tableRowCellRight" position="290px 0px" size="260px 30px" name="inspectionValue" />
-                </ListItem>
-            </SmoothList>
-            
-            <!-- footer -->
-            <Bitmap profile="ads_tableList" id="additionalHeaderBox" position="20px -490px" size="560px 36px">
-                <Text profile="ads_tableHeaderLeft" position="10px 0px" size="540px 36px" text="$l10n_ads_inspection_section_additional"/>
-                <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px 2px" />
-            </Bitmap>
-            <Text profile="ads_inspectionAdditionalText" id="additionalText" position="10px -530px" size="540px 80px" text="$l10n_ads_inspection_no_suspicious_symptoms"/>
+                <Text profile="ads_inspectionMetaLabel" position="140px 62px" size="190px 16px" text="$l10n_ads_inspection_operating_hours"/>
+                <Text profile="ads_inspectionMetaValue" id="operatingHoursElement" position="140px 34px" size="190px 24px" text="-"/>
+
+                <Text profile="ads_inspectionMetaLabel" position="350px 62px" size="160px 16px" text="$l10n_ads_inspection_age"/>
+                <Text profile="ads_inspectionMetaValue" id="vehicleAgeElement" position="350px 34px" size="160px 24px" text="-"/>
+
+                <Text profile="ads_inspectionMetaLabel" position="530px 62px" size="360px 16px" text="$l10n_ads_inspection_service_interval"/>
+                <Text profile="ads_inspectionMetaValue" id="serviceIntervalElement" position="530px 34px" size="360px 24px" text="-"/>
+            </RoundCorner>
+
+            <!-- Technical fluids -->
+            <GuiElement id="technicalFluidsSectionElement" position="20px 540px" size="960px 112px">
+                <RoundCorner profile="ads_inspectionSectionIconBg" position="12px 92px" size="20px 20px"/>
+                <Bitmap profile="ads_inspectionSectionIcon" position="15px 95px" size="14px 14px" filename="$moddir$gui/icons/inspection/inspection_fluids.png" imageSize="512 512"/>
+                <Text profile="ads_inspectionSectionTitle" position="40px 92px" size="908px 20px" text="$l10n_ads_inspection_section_fluids"/>
+
+                <SmoothList profile="ads_inspectionList" id="technicalFluidsList" position="8px 0px" size="944px 86px">
+                    <ListItem profile="ads_inspectionListItem" name="technicalFluidsRowTemplate" size="944px 28px">
+                        <Text profile="ads_inspectionCell" position="12px 0px" size="180px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                        <Text profile="ads_inspectionInlineLabel" position="192px 0px" size="44px 28px" text="$l10n_ads_inspection_column_level"/>
+                        <GuiElement position="238px 0px" size="282px 28px">
+                            <RoundCorner profile="ads_inspectionBarTrack" position="0px 11px" size="263px 8px" name="inspectionLevelTrack">
+                                <RoundCorner profile="ads_inspectionBarFill" position="0px 0px" size="132px 8px" name="inspectionLevelFill"/>
+                                <RoundCorner profile="ads_inspectionBarMarker" position="131px -2px" size="2px 12px" name="inspectionLevelMarker"/>
+                                <RoundCorner profile="ads_inspectionBarLimitMarker" position="171px -2px" size="2px 12px"/>
+                                <RoundCorner profile="ads_inspectionBarLimitMarker" position="224px -2px" size="2px 12px"/>
+                            </RoundCorner>
+                            <Text profile="ads_inspectionBarLimitCenter" position="159px 1px" size="26px 9px" text="MIN"/>
+                            <Text profile="ads_inspectionBarLimitCenter" position="212px 1px" size="26px 9px" text="MAX"/>
+                        </GuiElement>
+                        <Text profile="ads_inspectionInlineLabel" position="550px 0px" size="76px 28px" text="$l10n_ads_inspection_column_condition"/>
+                        <Text profile="ads_inspectionStatusValue" position="628px 0px" size="104px 28px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
+                        <Text profile="ads_inspectionInlineLabel" position="740px 0px" size="132px 28px" text="$l10n_ads_inspection_column_since_replacement"/>
+                        <Text profile="ads_inspectionCell" position="874px 0px" size="58px 28px" name="inspectionReplacement" text="-" textLayoutMode="scrolling"/>
+                    </ListItem>
+                </SmoothList>
+                <Bitmap profile="ads_inspectionSectionLine" position="8px 86px" size="944px 1px"/>
+            </GuiElement>
+
+            <!-- Filters and battery -->
+            <GuiElement id="filtersSectionElement" position="20px 406px" size="960px 114px">
+                <RoundCorner profile="ads_inspectionSectionIconBg" position="12px 94px" size="20px 20px"/>
+                <Bitmap profile="ads_inspectionSectionIcon" position="15px 97px" size="14px 14px" filename="$moddir$gui/icons/inspection/inspection_filters_battery.png" imageSize="512 512"/>
+                <Text profile="ads_inspectionSectionTitle" position="40px 94px" size="908px 20px" text="$l10n_ads_inspection_section_filters"/>
+
+                <SmoothList profile="ads_inspectionList" id="filtersList" position="8px 29px" size="944px 57px">
+                    <ListItem profile="ads_inspectionListItem" name="filtersRowTemplate" size="944px 28px">
+                        <Text profile="ads_inspectionCell" position="12px 0px" size="330px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                        <Text profile="ads_inspectionInlineLabel" position="360px 0px" size="76px 28px" text="$l10n_ads_inspection_column_clogging"/>
+                        <Text profile="ads_inspectionStatusValue" position="438px 0px" size="190px 28px" name="inspectionCondition" text="-"/>
+                        <Text profile="ads_inspectionInlineLabel" position="740px 0px" size="132px 28px" text="$l10n_ads_inspection_column_since_replacement"/>
+                        <Text profile="ads_inspectionCell" position="874px 0px" size="58px 28px" name="inspectionReplacement" text="-"/>
+                    </ListItem>
+                </SmoothList>
+
+                <GuiElement position="8px 0px" size="944px 28px">
+                    <Text profile="ads_inspectionCell" position="12px 0px" size="330px 28px" text="$l10n_ads_inspection_section_battery"/>
+                    <Text profile="ads_inspectionInlineLabel" position="360px 0px" size="76px 28px" text="$l10n_ads_inspection_column_condition"/>
+                    <Text profile="ads_inspectionStatusValue" id="batteryConditionElement" position="438px 0px" size="246px 28px" text="-"/>
+                    <Text profile="ads_inspectionInlineLabel" position="740px 0px" size="132px 28px" text="$l10n_ads_inspection_column_since_replacement"/>
+                    <Text profile="ads_inspectionCell" id="batteryReplacementElement" position="874px 0px" size="58px 28px" text="-"/>
+                </GuiElement>
+                <Bitmap profile="ads_inspectionSectionLine" position="8px 88px" size="944px 1px"/>
+            </GuiElement>
+
+            <!-- Cooling and air intake -->
+            <GuiElement id="coolingAndAirSectionElement" position="20px 301px" size="960px 85px">
+                <RoundCorner profile="ads_inspectionSectionIconBg" position="12px 65px" size="20px 20px"/>
+                <Bitmap profile="ads_inspectionSectionIcon" position="15px 68px" size="14px 14px" filename="$moddir$gui/icons/inspection/inspection_cooling_air.png" imageSize="512 512"/>
+                <Text profile="ads_inspectionSectionTitle" position="40px 65px" size="908px 20px" text="$l10n_ads_inspection_section_cooling_air"/>
+
+                <SmoothList profile="ads_inspectionList" id="coolingAndAirList" position="8px 0px" size="944px 57px">
+                    <ListItem profile="ads_inspectionListItem" name="coolingAndAirRowTemplate" size="944px 28px">
+                        <Text profile="ads_inspectionCell" position="12px 0px" size="330px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                        <Text profile="ads_inspectionInlineLabel" position="360px 0px" size="76px 28px" text="$l10n_ads_inspection_column_condition"/>
+                        <Text profile="ads_inspectionStatusValue" position="438px 0px" size="246px 28px" name="inspectionCondition" text="-"/>
+                    </ListItem>
+                </SmoothList>
+                <Bitmap profile="ads_inspectionSectionLine" position="8px 59px" size="944px 1px"/>
+            </GuiElement>
+
+            <!-- Lubrication points -->
+            <GuiElement id="lubricationSectionElement" position="20px 140px" size="960px 141px">
+                <RoundCorner profile="ads_inspectionSectionIconBg" position="12px 121px" size="20px 20px"/>
+                <Bitmap profile="ads_inspectionSectionIcon" position="15px 124px" size="14px 14px" filename="$moddir$gui/icons/inspection/inspection_lubrication.png" imageSize="512 512"/>
+                <Text profile="ads_inspectionSectionTitle" position="40px 121px" size="908px 20px" text="$l10n_ads_inspection_section_lubrication"/>
+
+                <SmoothList profile="ads_inspectionList" id="lubricationList" position="8px 0px" size="944px 115px">
+                    <ListItem profile="ads_inspectionListItem" name="lubricationRowTemplate" size="944px 28px">
+                        <Text profile="ads_inspectionCell" position="12px 0px" size="330px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                        <Text profile="ads_inspectionInlineLabel" position="360px 0px" size="76px 28px" text="$l10n_ads_inspection_column_condition"/>
+                        <Text profile="ads_inspectionStatusValue" position="438px 0px" size="246px 28px" name="inspectionCondition" text="-"/>
+                    </ListItem>
+                </SmoothList>
+                <Text profile="ads_inspectionCell" id="lubricationEmptyElement" position="20px 87px" size="920px 28px" visible="false" text="$l10n_ads_inspection_not_applicable"/>
+                <Bitmap profile="ads_inspectionSectionLine" position="8px 115px" size="944px 1px"/>
+            </GuiElement>
+
+            <!-- Visual findings -->
+            <GuiElement id="visualFindingsSectionElement" position="20px 73px" size="960px 57px">
+                <RoundCorner profile="ads_inspectionSectionIconBg" position="12px 37px" size="20px 20px"/>
+                <Bitmap profile="ads_inspectionSectionIcon" position="15px 40px" size="14px 14px" filename="$moddir$gui/icons/inspection/inspection_visual_findings.png" imageSize="512 512"/>
+                <Text profile="ads_inspectionSectionTitle" position="40px 37px" size="908px 20px" text="$l10n_ads_inspection_section_additional"/>
+                <RoundCorner profile="ads_inspectionRowBg" position="8px 0px" size="944px 28px">
+                    <Text profile="ads_inspectionCell" id="additionalText" position="12px 0px" size="920px 28px" text=""/>
+                    <Text profile="ads_inspectionCell" id="noFindingsText" position="12px 0px" size="920px 28px" text="$l10n_ads_inspection_no_suspicious_symptoms"/>
+                </RoundCorner>
+                <Bitmap profile="ads_inspectionSectionLine" position="8px 31px" size="944px 1px"/>
+            </GuiElement>
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox">
-            <Button profile="buttonBack" text="$l10n_button_close" onClick="onClickBack" />
+            <Button profile="buttonBack" text="$l10n_button_close" onClick="onClickBack"/>
         </BoxLayout>
     </GuiElement>
 </GUI>

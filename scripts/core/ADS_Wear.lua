@@ -352,6 +352,8 @@ local function createDebugData()
             stress = 0,
             totalWearRate = 0,
             hydraulicLubricationFactor = 0,
+            lubricationFactor = 0,
+            greaseLubricationLevel = 1,
             heavyLiftFactor = 0,
             heavyLiftMassRatio = 0,
             operatingFactor = 0,
@@ -399,7 +401,8 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
+            lubricationFactor = 0,
+            lubricationLevel = 1,
             vibFactor = 0,
             vibSignal = 0,
             vibRaw = 0,
@@ -1165,7 +1168,7 @@ function M.updateEngineSystem(self, dt)
         coldMotorFactor = coldMotorFactor,
         hotMotorFactor = hotMotorFactor,
         airIntakeClogging = spec.airIntakeClogging,
-        airFilterClogging = spec.airFilterClogging
+        airFilterClogging = spec.consumables.airFilter.clogging
     })
 end
 
@@ -1539,6 +1542,34 @@ local function applyHydraulicsIdlingWearRate(wearRate, C)
     return wearRate * C.HYDRAULICS_IDLING_MULTIPLIER
 end
 
+local function calculateHydraulicsGreaseLubricationFactor(spec, C)
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local lubricationLevel = 1.0
+    local hasLubricationPoint = false
+
+    if capabilities.loaderEquipmentLubricationEnabled == true then
+        lubricationLevel = math.min(
+            lubricationLevel,
+            math.clamp(tonumber(spec.consumables.loaderLubrication.level) or 1.0, 0.0, 1.0)
+        )
+        hasLubricationPoint = true
+    end
+    if capabilities.hitchLubricationEnabled == true then
+        lubricationLevel = math.min(
+            lubricationLevel,
+            math.clamp(tonumber(spec.consumables.hitchLubrication.level) or 1.0, 0.0, 1.0)
+        )
+        hasLubricationPoint = true
+    end
+
+    if not hasLubricationPoint or lubricationLevel >= 0.5 then
+        return 0, lubricationLevel
+    end
+
+    local curve = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, 0.5, true, 0.0)
+    return curve * (tonumber(C.GREASE_LUBRICATION_FACTOR_MULTIPLIER) or 5.0), lubricationLevel
+end
+
 function M.updateHydraulicsSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.hydraulics.name)
@@ -1546,6 +1577,7 @@ function M.updateHydraulicsSystem(self, dt)
     local C = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA
     local heavyLiftFactor, operatingFactor, coldOilFactor, sharpAngleFactor, vibFactor = 0, 0, 0, 0, 0
     local hydraulicLubricationFactor, lubricationCurveFactor, lubricationMultiplier = 0, 0, 0
+    local lubricationFactor, greaseLubricationLevel = 0, 1.0
     local ptoSharpAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
     local vibState = spec.chassisVibState or {}
     local vibSignal = tonumber(vibState.signal or 0) or 0
@@ -1587,7 +1619,8 @@ function M.updateHydraulicsSystem(self, dt)
             lubricationLevel,
             C
         )
-        wearRate = wearRate + hydraulicLubricationFactor
+        lubricationFactor, greaseLubricationLevel = calculateHydraulicsGreaseLubricationFactor(spec, C)
+        wearRate = wearRate + hydraulicLubricationFactor + lubricationFactor
     else
         lubricationMultiplier = getTransmissionHydraulicLubricationMultiplier(self, C)
         wearRate = applyDowntimeWearRate(spec, wearRate)
@@ -1595,6 +1628,8 @@ function M.updateHydraulicsSystem(self, dt)
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
         hydraulicLubricationFactor = hydraulicLubricationFactor,
+        lubricationFactor = lubricationFactor,
+        greaseLubricationLevel = greaseLubricationLevel,
         transmissionHydraulicLubricationLevel = lubricationLevel,
         lubricationCurveFactor = lubricationCurveFactor,
         lubricationMultiplier = lubricationMultiplier,
@@ -1677,7 +1712,7 @@ function M.updateCoolingSystem(self, dt)
     local highCoolingFactor, overheatFactor, coldShockFactor = 0, 0, 0
     local coolantQualityFactor, coolantQualityCurveFactor = 0, 0
     local coolantQuality = math.clamp(
-        tonumber(spec.coolant ~= nil and spec.coolant.quality or 1.0) or 1.0,
+        tonumber(spec.consumables.coolant.quality) or 1.0,
         0.0,
         1.0
     )
@@ -1902,11 +1937,22 @@ local function applyChassisIdlingWearRate(wearRate, C)
     return wearRate * C.CHASSIS_IDLING_MULTIPLIER
 end
 
+local function calculateChassisLubricationFactor(spec, C)
+    if not (spec.adsVehicleCapabilities ~= nil
+            and spec.adsVehicleCapabilities.frontAxleSteeringLubricationEnabled == true) then
+        return 0, 1.0
+    end
+
+    local lubricationLevel = math.clamp(tonumber(spec.consumables.chassisLubrication.level) or 1.0, 0.0, 1.0)
+    local curve = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, 0.5, true, 0.0)
+    return curve * (tonumber(C.LUBRICATION_FACTOR_MULTIPLIER) or 5.0), lubricationLevel
+end
+
 function M.updateChassisSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.chassis.name)
     local systemData = spec.systems.chassis
-    local expiredServiceFactor, vibFactor, steerLoadFactor = 0, 0, 0
+    local lubricationFactor, lubricationLevel, vibFactor, steerLoadFactor = 0, 1.0, 0, 0
     local vibState = spec.chassisVibState or {}
     local steerState = spec.chassisSteerState or {}
     local brakeState = spec.chassisBrakeState or {}
@@ -1957,16 +2003,15 @@ function M.updateChassisSystem(self, dt)
         steerLoadFactor, steerLowSpeedFactor = calculateChassisSteerLoadFactor(steerState, speed, steerGroundContact, steerMoving, steerRateFactor, steerGroundFrictionFactor, C)
         wearRate = wearRate + steerLoadFactor
 
-        if not AdvancedDamageSystem.getIsElectricVehicle(self) then
-            expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-            wearRate = wearRate + expiredServiceFactor
-        end
+        lubricationFactor, lubricationLevel = calculateChassisLubricationFactor(spec, C)
+        wearRate = wearRate + lubricationFactor
     else
         wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
-        expiredServiceFactor = expiredServiceFactor,
+        lubricationFactor = lubricationFactor,
+        lubricationLevel = lubricationLevel,
         vibFactor = vibFactor,
         vibSignal = vibSignal,
         vibRaw = vibRaw,
@@ -2059,7 +2104,7 @@ function M.updateFuelSystem(self, dt)
     local lowFuelStarvationFactor, coldFuelFactor = 0, 0
     local fuelFilterFactor, fuelFilterCurveFactor = 0, 0
     local fuelLevel, fuelTemperature, idleDepositFactor, highPressureFactor = 0, 0, 0, 0
-    local fuelFilterClogging = math.clamp(tonumber(spec.fuelFilterClogging) or 0, 0.0, 1.0)
+    local fuelFilterClogging = math.clamp(tonumber(spec.consumables.fuelFilter.clogging) or 0, 0.0, 1.0)
     local currentFuelUsageRatio = 0
     local C = ADS_Config.WEAR.FUEL_FACTOR_DATA
     local wearRate = 1.0
@@ -2128,12 +2173,12 @@ end
 local function calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)
     if not isTurnedOn
         or not (spec.adsVehicleCapabilities ~= nil
-            and spec.adsVehicleCapabilities.requiresLubrication == true) then
+            and spec.adsVehicleCapabilities.workUnitLubricationEnabled == true) then
         return 0
     end
 
-    local lubricationLevel = math.clamp(tonumber(spec.lubricationLevel) or 1.0, 0.0, 1.0)
-    local factor = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, 1.0, true, 0.0)
+    local lubricationLevel = math.clamp(tonumber(spec.consumables.workUnitLubrication.level) or 1.0, 0.0, 1.0)
+    local factor = ADS_Utils.calculateQuadraticMultiplier(lubricationLevel, 0.5, true, 0.0)
 
     return factor * (C.LUBRICATION_FACTOR_MULTIPLIER or 0)
 end
@@ -2173,7 +2218,8 @@ function M.updateWorkProcessSystem(self, dt)
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
         expiredServiceFactor = expiredServiceFactor,
         wetCropFactor = wetCropFactor,
-        lubricationFactor = lubricationFactor
+        lubricationFactor = lubricationFactor,
+        lubricationLevel = math.clamp(tonumber(spec.consumables.workUnitLubrication.level) or 1.0, 0.0, 1.0)
     })
 end
 

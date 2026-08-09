@@ -205,7 +205,7 @@ function M.rechargeBattery(vehicle)
         0.01
     )
     local effectiveCapacityAh = math.max(
-        usableCapacityAh * math.max(spec.batteryHealth or 0, 0.0001),
+        usableCapacityAh * math.max(spec.consumables.battery.health or 0, 0.0001),
         0.01
     )
     M.setChargeState(vehicle, M.DEFAULTS.BATTERY_SOC, effectiveCapacityAh)
@@ -229,7 +229,7 @@ function M.setFullyCharged(vehicle)
         tonumber(electricalConfig.BATTERY_USABLE_CAPACITY_FACTOR) or 1,
         0.0001
     )
-    local batteryHealth = math.clamp(tonumber(spec.batteryHealth) or 1, 0.0001, 1)
+    local batteryHealth = math.clamp(tonumber(spec.consumables.battery.health) or 1, 0.0001, 1)
     local effectiveCapacityAh = math.max(
         nominalCapacityAh * usableCapacityFactor * batteryHealth,
         0.01
@@ -468,7 +468,7 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
 
     local batteryTempC = spec.batteryTempC
     local batterySoc = spec.batterySoc
-    local batteryHealth = spec.batteryHealth
+    local batteryHealth = spec.consumables.battery.health
 
     if batteryState ~= nil then
         batteryTempC = batteryState.tempC
@@ -819,7 +819,7 @@ local function buildBatteryContext(vehicle, dtS)
     local iLoads = sanitizeNumber(calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp), 0, 0, 10000)
 
     local nominalCapacityAh = sanitizeNumber(spec.batteryCapacityAh, ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 1, 1, 10000)
-    local batteryHealth = sanitizeNumber(spec.batteryHealth, 1.0, 0.0001, 1.0)
+    local batteryHealth = sanitizeNumber(spec.consumables.battery.health, 1.0, 0.0001, 1.0)
 
     local usableCapacityAh = math.max(
         nominalCapacityAh * capF * ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR,
@@ -1130,7 +1130,7 @@ local function commitBatteryContext(vehicle, ctx, dt)
     dbg.capacityFactor = ctx.capF or 1
     dbg.capacityUsableAh = ctx.usableCapacityAh or ctx.capacityAh or 0
     dbg.capacityEffectiveAh = ctx.capacityAh or 0
-    dbg.batteryHealth = ctx.batteryHealth or spec.batteryHealth or 0
+    dbg.batteryHealth = ctx.batteryHealth or spec.consumables.battery.health or 0
     dbg.iNetRaw = ctx.iNetA or ((ctx.iAltAvail or 0) - (ctx.iLoads or 0))
     dbg.iNet = dbg.iNetRaw
     dbg.dAh = ctx.dAhTotal or (dbg.iNet * ((ctx.dtS or 0) / 3600))
@@ -1340,7 +1340,7 @@ function M.rescaleBatteryChargeFromSoc(vehicle)
     end
 
     local nominalCapacityAh = math.max(tonumber(spec.batteryCapacityAh) or 0, 1)
-    local batteryHealth = math.max(tonumber(spec.batteryHealth) or 0, 0.0001)
+    local batteryHealth = math.max(tonumber(spec.consumables.battery.health) or 0, 0.0001)
 
     local usableCapacityAh = math.max(
         nominalCapacityAh * capF * ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR,
@@ -1545,7 +1545,7 @@ function M.updateBatteryChargingModel(self, dt)
     ctx.ocvV = sanitizeNumber(getBatteryOpenCircuitVoltage(ctx.soc), 12.7, 0, 30)
 
     local cfg = ADS_Config.ELECTRICAL or {}
-    local health = sanitizeNumber(spec.batteryHealth, 1, 0.0001, 1.0)
+    local health = sanitizeNumber(spec.consumables.battery.health, 1, 0.0001, 1.0)
     local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001)
     local maxHealthRintMult = math.max(cfg.BATTERY_HEALTH_RINT_MAX_MULT or 3.0, 1.0)
     local healthRintMult = 1 + (1 - health) * (maxHealthRintMult - 1)

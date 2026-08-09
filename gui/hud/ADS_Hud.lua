@@ -1149,7 +1149,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local panel = self.activeVehicleDebugPanel
     local textSettings = self.text
-    local fontStep = 0.001
+    local fontStep = 0.0
     local activeHeaderSize = textSettings.headerSize + fontStep
     local activeNormalSize = textSettings.normalSize + fontStep
     local activeLineHeight = panel.lineHeight + fontStep
@@ -1167,12 +1167,18 @@ function ADS_Hud:drawActiveVehicleHUD()
         })
     end
 
-    local function addLine(target, text, color, sizeScale)
+    local systemDetailSizeScale = 0.82
+
+    local function addLine(target, text, color, style)
         table.insert(target, {
             text = text,
             color = color or {1, 1, 1, 1},
-            sizeScale = sizeScale or 1.0
+            sizeScale = style == "systemDetail" and systemDetailSizeScale or 1.0
         })
+    end
+
+    local function capabilityFlag(value)
+        return value == true and "1" or "0"
     end
 
     local function getTempColor(temp)
@@ -1414,7 +1420,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
     local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
     local radiatorClogging = tonumber(spec.radiatorClogging or 0) or 0
-    local lubricationLevel = tonumber(spec.lubricationLevel or 0) or 0
+    local lubricationLevel = ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
     local paintState = math.max(1 - (tonumber(vehicle.getWearTotalAmount ~= nil and vehicle:getWearTotalAmount() or 0) or 0), 0)
     local radiatorDbg = spec.debugData.radiator or {}
     local radiatorMultiplier = tonumber(radiatorDbg.totalMultiplier or 0) or 0
@@ -1452,45 +1458,22 @@ function ADS_Hud:drawActiveVehicleHUD()
     ), {1, 1, 1, 1}, 0.95)
 
     addLine(overviewLines, string.format(
-        "Traits: tracks=%s wheels=%s electric=%s cvt=%s cvtAddon=%s",
-        tostring(vehicleCapabilities.hasCrawlerTracks == true),
-        tostring(vehicleCapabilities.hasWheels == true),
-        tostring(vehicleCapabilities.isElectricVehicle == true),
-        tostring(vehicleCapabilities.hasCVTTransmission == true),
-        tostring(vehicleCapabilities.hasCVTAddon == true)
-    ), {0.8, 0.9, 1, 1}, 0.90)
-
-    addLine(overviewLines, string.format(
-        "Mechanics: blowOut=%s lubrication=%s hydraulics=%s workProcess=%s",
-        tostring(vehicleCapabilities.requiresBlowOut == true),
-        tostring(vehicleCapabilities.requiresLubrication == true),
-        tostring(vehicleCapabilities.hydraulicsEnabled == true),
-        tostring(vehicleCapabilities.workProcessEnabled == true)
-    ), {0.8, 0.9, 1, 1}, 0.90)
-
-    addLine(overviewLines, string.format(
-        "Mechanics: ptoAngle=%s truckMass=%s trackDb=%s wheelDb=%s brakeDb=%s steeringDb=%s",
-        tostring(vehicleCapabilities.ptoSharpAngleWearEnabled == true),
-        tostring(vehicleCapabilities.usesTruckMassModel == true),
-        tostring(vehicleCapabilities.trackBreakdowns == true),
-        tostring(vehicleCapabilities.wheelBearingBreakdowns == true),
-        tostring(vehicleCapabilities.brakeBreakdowns == true),
-        tostring(vehicleCapabilities.steeringLinkageBreakdowns == true)
-    ), {0.8, 0.9, 1, 1}, 0.90)
-
-    addLine(overviewLines, string.format(
-        "Exclusion: default=%s player=%s effective=%s",
-        tostring(vehicleCapabilities.isExcludedByDefault == true),
-        tostring(spec.isExcludedByPlayer == true),
-        tostring(vehicleCapabilities.isADSExcluded == true)
-    ), {0.8, 0.9, 1, 1}, 0.90)
-
-    addLine(overviewLines, string.format(
-        "Lubrication points: workUnits=%s frontAxleSteering=%s loaderEquipment=%s hitches=%s",
-        tostring(vehicleCapabilities.workUnitLubricationEnabled == true),
-        tostring(vehicleCapabilities.frontAxleSteeringLubricationEnabled == true),
-        tostring(vehicleCapabilities.loaderEquipmentLubricationEnabled == true),
-        tostring(vehicleCapabilities.hitchLubricationEnabled == true)
+        "Traits/Mechanics: track=%s wheel=%s elec=%s cvt=%s addon=%s | blow=%s lub=%s hyd=%s work=%s pto=%s mass=%s | db:t=%s w=%s b=%s s=%s",
+        capabilityFlag(vehicleCapabilities.hasCrawlerTracks),
+        capabilityFlag(vehicleCapabilities.hasWheels),
+        capabilityFlag(vehicleCapabilities.isElectricVehicle),
+        capabilityFlag(vehicleCapabilities.hasCVTTransmission),
+        capabilityFlag(vehicleCapabilities.hasCVTAddon),
+        capabilityFlag(vehicleCapabilities.requiresBlowOut),
+        capabilityFlag(vehicleCapabilities.requiresLubrication),
+        capabilityFlag(vehicleCapabilities.hydraulicsEnabled),
+        capabilityFlag(vehicleCapabilities.workProcessEnabled),
+        capabilityFlag(vehicleCapabilities.ptoSharpAngleWearEnabled),
+        capabilityFlag(vehicleCapabilities.usesTruckMassModel),
+        capabilityFlag(vehicleCapabilities.trackBreakdowns),
+        capabilityFlag(vehicleCapabilities.wheelBearingBreakdowns),
+        capabilityFlag(vehicleCapabilities.brakeBreakdowns),
+        capabilityFlag(vehicleCapabilities.steeringLinkageBreakdowns)
     ), {0.8, 0.9, 1, 1}, 0.90)
 
     addLine(overviewLines, string.format(
@@ -1522,6 +1505,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     ) * bcw
     local hydraulicsMaxFactor = math.max(
         hydraulicsDbg.hydraulicLubricationFactor or 0,
+        hydraulicsDbg.lubricationFactor or 0,
         hydraulicsDbg.heavyLiftFactor or 0,
         hydraulicsDbg.operatingFactor or 0,
         hydraulicsDbg.vibFactor or 0,
@@ -1542,7 +1526,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         electricalDbg.vibFactor or 0
     ) * bcw
     local chassisMaxFactor = math.max(
-        chassisDbg.expiredServiceFactor or 0,
+        chassisDbg.lubricationFactor or 0,
         chassisDbg.vibFactor or 0,
         chassisDbg.steerLoadFactor or 0,
         chassisDbg.brakeMassFactor or 0
@@ -1596,27 +1580,27 @@ function ADS_Hud:drawActiveVehicleHUD()
             "C: %.1f (-%.2f)",
             asPercent(getSystemCondition(systemKey)),
             asPercent((dbg.totalWearRate or 0) * bcw)
-        ), getConditionFactorColor(maxFactor), 0.84)
+        ), getConditionFactorColor(maxFactor), "systemDetail")
         addLine(lines, string.format(
             "S: %.2f (+%.2f) t: %.2f | a: %.2f",
             asPercent(getSystemStress(systemKey)),
             asPercent(dbg.instantStressRate or 0),
             asPercent(getAccumulatedStat(systemKey, "stress")),
             asPercent(dbg._avgStress or 0)
-        ), {1, 1, 1, 1}, 0.84)
+        ), {1, 1, 1, 1}, "systemDetail")
 
         addLine(lines, string.format(
             "B: %.2f | %.2f",
             asPercent(dbg.breakdownProbability or 0),
             asPercent(dbg.critBreakdownProbability or 0)
-        ), {1, 0.82, 0.82, 1}, 0.80)
+        ), {1, 0.82, 0.82, 1}, "systemDetail")
 
         for _, entry in ipairs(factorEntries) do
             addLine(
                 lines,
                 formatFactorLine(systemKey, entry.shortName, entry.value, entry.statKey, entry.extraInfo, systemStressMultiplier),
                 {0.92, 0.96, 1.0, 1},
-                0.80
+                "systemDetail"
             )
         end
 
@@ -1644,6 +1628,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local hydraulicsLines = buildSystemLines("hydraulics", hydraulicsDbg, hydraulicsMaxFactor, {
         { shortName = "hylf", statKey = "hylf", value = hydraulicsDbg.hydraulicLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%% c/m: %.3f/%.1f", asPercent(hydraulicsDbg.transmissionHydraulicLubricationLevel or spec.transmissionHydraulicLubricationLevel or 0), hydraulicsDbg.lubricationCurveFactor or 0, hydraulicsDbg.lubricationMultiplier or 0) },
+        { shortName = "lubf", statKey = "lubf", value = hydraulicsDbg.lubricationFactor or 0, extraInfo = string.format("grease: %.1f%%", asPercent(hydraulicsDbg.greaseLubricationLevel or 1)) },
         { shortName = "hlf", statKey = "hlf", value = hydraulicsDbg.heavyLiftFactor or 0, extraInfo = string.format("mr: %.2f", asPercent(hydraulicsDbg.heavyLiftMassRatio or 0)) },
         { shortName = "of", statKey = "of", value = hydraulicsDbg.operatingFactor or 0, extraInfo = string.format("om: %.2f t: %ds", hydraulicsDbg.operatingMassRatio or 0, math.floor(((hydraulicsDbg.operatingTimer or 0) / 1000) + 0.0001)) },
         { shortName = "vf", statKey = "vf", value = hydraulicsDbg.vibFactor or 0, extraInfo = string.format("r/s: %.2f / %.2f", asPercent(hydraulicsDbg.vibRaw or 0), asPercent(hydraulicsDbg.vibSignal or 0)) },
@@ -1667,7 +1652,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     })
 
     local chassisLines = buildSystemLines("chassis", chassisDbg, chassisMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = chassisDbg.expiredServiceFactor or 0 },
+        { shortName = "lubf", statKey = "lubf", value = chassisDbg.lubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(chassisDbg.lubricationLevel or spec.consumables.chassisLubrication.level or 1)) },
         { shortName = "vf", statKey = "vf", value = chassisDbg.vibFactor or 0, extraInfo = string.format("r/s: %.2f / %.2f", asPercent(chassisDbg.vibRaw or 0), asPercent(chassisDbg.vibSignal or 0)) },
         { shortName = "slf", statKey = "slf", value = chassisDbg.steerLoadFactor or 0, extraInfo = string.format("lowSp: %.2f c: %.2f m: %s", tonumber(chassisDbg.steerLowSpeedFactor or 0) or 0, tonumber(chassisDbg.steerGroundFrictionCoeff or 0) or 0, tostring(chassisDbg.steerMoving == true)) },
         { shortName = "bmf", statKey = "bmf", value = chassisDbg.brakeMassFactor or 0, extraInfo = string.format("hp/%s: %.1f", chassisDbg.brakeMassBasis or "trailer", chassisDbg.brakeMassRatio or 0) }
@@ -1684,7 +1669,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local workprocessLines = buildSystemLines("workprocess", workprocessDbg, workprocessMaxFactor, {
         { shortName = "sf", statKey = "sf", value = workprocessDbg.expiredServiceFactor or 0 },
         { shortName = "wcf", statKey = "wcf", value = workprocessDbg.wetCropFactor or 0 },
-        { shortName = "lubf", statKey = "lubf", value = workprocessDbg.lubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(lubricationLevel)) }
+        { shortName = "lubf", statKey = "lubf", value = workprocessDbg.lubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(workprocessDbg.lubricationLevel or spec.consumables.workUnitLubrication.level or 1)) }
     })
 
     local systemSections = {}
@@ -1718,11 +1703,13 @@ function ADS_Hud:drawActiveVehicleHUD()
     local fuelFilterDbg = (spec.debugData or {}).fuelFilter or {}
     local coolantDbg = (spec.debugData or {}).coolant or {}
     local batteryConsumableDbg = (spec.debugData or {}).batteryConsumable or {}
+    local lubricationPointsDbg = (spec.debugData or {}).lubricationPoints or {}
     local airIntakeDbg = (spec.debugData or {}).airIntake or {}
     local airFilterDbg = (spec.debugData or {}).airFilter or {}
-    local motorOil = spec.motorOil or {}
-    local transmissionHydraulicOil = spec.transmissionHydraulicOil or {}
-    local coolant = spec.coolant or {}
+    local consumables = spec.consumables
+    local motorOil = consumables.motorOil
+    local transmissionHydraulicOil = consumables.transmissionHydraulicOil
+    local coolant = consumables.coolant
     local serviceActiveRange = math.max(1.0 - (tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5), 0.0001)
     local consumablesProgressPerHour = math.max(tonumber(ADS_Config.WEAR.BASE_SERVICE_WEAR) or 0, 0) / serviceActiveRange
     local function perHourPercent(perIntervalValue)
@@ -1739,12 +1726,12 @@ function ADS_Hud:drawActiveVehicleHUD()
         perHourPercent(engineConsumablesDbg.qualityToReducePerInterval),
         (tonumber(motorOil.contamination) or 0) * 100,
         perHourPercent(engineConsumablesDbg.passedByFilterPerInterval),
-        (tonumber(spec.oilFilterClogging) or 0) * 100,
+        (tonumber(consumables.oilFilter.clogging) or 0) * 100,
         perHourPercent(engineConsumablesDbg.filterContaminationPerInterval),
         (tonumber(spec.engineAirSupplyLevel) or 0) * 100,
         (tonumber(spec.airIntakeClogging) or 0) * 100,
         perHourPercent(airIntakeDbg.cloggingToAddPerInterval),
-        (tonumber(spec.airFilterClogging) or 0) * 100,
+        (tonumber(consumables.airFilter.clogging) or 0) * 100,
         perHourPercent(airFilterDbg.cloggingToAddPerInterval)
     ), {0.72, 0.95, 0.72, 1}, 0.95)
 
@@ -1758,14 +1745,14 @@ function ADS_Hud:drawActiveVehicleHUD()
         perHourPercent(transHydConsumablesDbg.qualityToReducePerInterval),
         (tonumber(transmissionHydraulicOil.contamination) or 0) * 100,
         perHourPercent(transHydConsumablesDbg.passedByFilterPerInterval),
-        (tonumber(spec.transmissionHydraulicOilFilterClogging) or 0) * 100,
+        (tonumber(consumables.transmissionHydraulicOilFilter.clogging) or 0) * 100,
         perHourPercent(transHydConsumablesDbg.filterContaminationPerInterval)
     ), {0.72, 0.90, 1.0, 1}, 0.95)
 
     local fuelFilterLines = {}
     addLine(fuelFilterLines, string.format(
         "clg: %.1f%% (+%.2f%%/h) | cons: %.1f%% (q: %.3f, inf: %.3f) | sys: %.1f%% (q: %.3f, inf: %.3f) | m: %.3f",
-        (tonumber(spec.fuelFilterClogging) or 0) * 100,
+        (tonumber(consumables.fuelFilter.clogging) or 0) * 100,
         perHourPercent(fuelFilterDbg.cloggingToAddPerInterval),
         (tonumber(fuelFilterDbg.currentFuelUsageRatio) or 0) * 100,
         tonumber(fuelFilterDbg.consumptionFactor) or 0,
@@ -1795,7 +1782,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local batteryConsumableLines = {}
     addLine(batteryConsumableLines, string.format(
         "health: %.1f%% (-%.3f%%/h) | mode: %s | base: %.3f | soc: %.1f%% (q: %.3f, m: %.3f) | temp: %.1fC (q: %.3f, inf: %.3f) | vib r/s: %.3f/%.3f (q: %.3f, field: %.2f, inf: %.3f) | m: %.3f",
-        (tonumber(spec.batteryHealth) or 0) * 100,
+        (tonumber(consumables.battery.health) or 0) * 100,
         perHourPercent(batteryConsumableDbg.healthToReducePerInterval),
         batteryConsumableDbg.isActive == true and "active" or "passive",
         tonumber(batteryConsumableDbg.baseDegradationRate) or 0,
@@ -1812,6 +1799,63 @@ function ADS_Hud:drawActiveVehicleHUD()
         tonumber(batteryConsumableDbg.vibrationInfluence) or 0,
         tonumber(batteryConsumableDbg.totalMultiplier) or 1
     ), {0.80, 0.92, 1.0, 1}, 0.95)
+
+    local lubricationPointSections = {}
+    local function addLubricationPointSection(title, capabilityKey, levelKey, debugKey, kind)
+        if vehicleCapabilities[capabilityKey] ~= true then
+            return
+        end
+
+        local dbg = lubricationPointsDbg[debugKey] or {}
+        local lines = {}
+        if kind == "chassis" then
+            addLine(lines, string.format(
+                "lvl: %.1f%% (-%.3f%%/h) | base: %.3f | drive: %.3f | vib: %.3f (q: %.3f) | steer: %.3f | stationary: %.3f (q: %.3f) | m: %.3f | sp: %.2f",
+                asPercent(spec[levelKey] or 1),
+                perHourPercent(dbg.levelToReducePerInterval),
+                tonumber(dbg.baseRate) or 0,
+                tonumber(dbg.driveInfluence) or 0,
+                tonumber(dbg.vibrationInfluence) or 0,
+                tonumber(dbg.vibrationCurve) or 0,
+                tonumber(dbg.steeringInfluence) or 0,
+                tonumber(dbg.stationarySteeringInfluence) or 0,
+                tonumber(dbg.stationarySteeringCurve) or 0,
+                tonumber(dbg.totalMultiplier) or 1,
+                tonumber(dbg.speed) or 0
+            ), {0.92, 0.82, 0.55, 1}, 0.95)
+        elseif kind == "exposed" then
+            addLine(lines, string.format(
+                "lvl: %.1f%% (-%.3f%%/h) | base: %.3f | work: %.3f (%s) | dirt: %.1f%% q/inf: %.3f/%.3f | wet: %.3f (%s) | m: %.3f",
+                asPercent(spec[levelKey] or 1),
+                perHourPercent(dbg.levelToReducePerInterval),
+                tonumber(dbg.baseRate) or 0,
+                tonumber(dbg.workingInfluence) or 0,
+                tostring(dbg.isWorking == true),
+                asPercent(dbg.dirtLevel or 0),
+                tonumber(dbg.dirtCurve) or 0,
+                tonumber(dbg.dirtInfluence) or 0,
+                tonumber(dbg.moistureInfluence) or 0,
+                tostring(dbg.isWetWeather == true),
+                tonumber(dbg.totalMultiplier) or 1
+            ), {0.92, 0.82, 0.55, 1}, 0.95)
+        else
+            addLine(lines, string.format(
+                "lvl: %.1f%% (-%.3f%%/h) | base: %.3f | work: %.3f (%s) | m: %.3f",
+                asPercent(spec[levelKey] or 1),
+                perHourPercent(dbg.levelToReducePerInterval),
+                tonumber(dbg.baseRate) or 0,
+                tonumber(dbg.workingInfluence) or 0,
+                tostring(dbg.isWorking == true),
+                tonumber(dbg.totalMultiplier) or 1
+            ), {0.92, 0.82, 0.55, 1}, 0.95)
+        end
+        table.insert(lubricationPointSections, {title = title, lines = lines})
+    end
+
+    addLubricationPointSection("Work Unit Grease", "workUnitLubricationEnabled", "workUnitLubricationLevel", "workUnit", "work")
+    addLubricationPointSection("Chassis Grease", "frontAxleSteeringLubricationEnabled", "chassisLubricationLevel", "chassis", "chassis")
+    addLubricationPointSection("Loader Grease", "loaderEquipmentLubricationEnabled", "loaderLubricationLevel", "loader", "exposed")
+    addLubricationPointSection("Hitch Grease", "hitchLubricationEnabled", "hitchLubricationLevel", "hitch", "exposed")
 
     local engineTempLines = {}
     addLine(engineTempLines, string.format(
@@ -2129,6 +2173,11 @@ function ADS_Hud:drawActiveVehicleHUD()
         {title = "", lines = {}, showTitle = false},
         {title = "Engine Temp", lines = engineTempLines}
     }
+    local lubricationSectionInsertIndex = 3
+    for _, lubricationSection in ipairs(lubricationPointSections) do
+        table.insert(sections, lubricationSectionInsertIndex, lubricationSection)
+        lubricationSectionInsertIndex = lubricationSectionInsertIndex + 1
+    end
     local implementLines = {}
     addLine(implementLines, "", {1, 1, 1, 1}, 0.95)
     addLine(implementLines, string.format(

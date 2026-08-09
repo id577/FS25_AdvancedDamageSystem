@@ -5,6 +5,13 @@
         <Preset name="colorWhite" value="1 1 1 1"/>
         <Preset name="colorListHeaderBackground" value="0 0 0 0.35"/>
         <Preset name="colorBalanceGreen" value="0.659 0.847 0.286 1"/>
+        <Preset name="adsInspectionSurface" value="0.0066 0.0066 0.0066 1"/>
+        <Preset name="adsInspectionPanel" value="0.0220 0.0220 0.0220 1"/>
+        <Preset name="adsInspectionRow" value="0.0152 0.0152 0.0152 1"/>
+        <Preset name="adsInspectionRowAlternate" value="0.0078 0.0078 0.0078 1"/>
+        <Preset name="adsInspectionAccent" value="0.4878 0.7893 0.0564 1"/>
+        <Preset name="adsInspectionText" value="0.8513 0.8513 0.8513 1"/>
+        <Preset name="adsInspectionMutedText" value="0.40 0.40 0.40 1"/>
     </Presets>
 
     <!-- Header icon -->
@@ -32,7 +39,8 @@
         <size value="600px 670px"/>
     </Profile>
     <Profile name="ads_inspectionDialogBg" extends="fs25_dialogBg">
-        <size value="640px 740px"/>
+        <size value="1000px 900px"/>
+        <position value="0px 35px"/>
     </Profile>
     <Profile name="ads_sellDialogBg" extends="fs25_dialogBg">
         <size value="410px 610px"/>
@@ -87,8 +95,158 @@
     <Profile name="ads_inspectionAdditionalText" extends="fs25_dialogText">
         <textSize value="14px"/>
         <textAlignment value="left"/>
-        <textVerticalAlignment value="top"/>
+        <textVerticalAlignment value="middle"/>
         <textColor value="$preset_colorWhite_50"/>
+    </Profile>
+    <Profile name="ads_inspectionEmptyText" extends="fs25_dialogText">
+        <textSize value="14px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_colorWhite_50"/>
+    </Profile>
+
+    <!-- Inspection dialog -->
+    <Profile name="ads_inspectionSurface" extends="baseReference">
+        <color value="$preset_adsInspectionSurface"/>
+        <cornerSize value="0.4"/>
+    </Profile>
+    <Profile name="ads_inspectionPanel" extends="baseReference">
+        <color value="0 0 0 1"/>
+        <cornerSize value="0.25"/>
+    </Profile>
+    <Profile name="ads_inspectionRowBg" extends="baseReference">
+        <color value="0 0 0 0"/>
+        <cornerSize value="0.2"/>
+    </Profile>
+    <Profile name="ads_inspectionAccentLine" extends="baseReference">
+        <color value="$preset_adsInspectionAccent"/>
+        <cornerSize value="0"/>
+    </Profile>
+    <Profile name="ads_inspectionHeaderLine" extends="baseReference">
+        <imageColor value="$preset_adsInspectionAccent"/>
+        <imageUVs value="$preset_imageDoublesidedGradient"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionLine" extends="baseReference">
+        <imageColor value="0.36 0.36 0.36 1"/>
+        <imageUVs value="$preset_imageDoublesidedGradient"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionIconBg" extends="baseReference">
+        <color value="$preset_fs25_colorMainHighlight"/>
+        <cornerSize value="0.3"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionIcon" extends="baseReference">
+        <imageColor value="1 1 1 1"/>
+    </Profile>
+    <Profile name="ads_inspectionTitle" extends="baseReference">
+        <textSize value="26px"/>
+        <textBold value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleName" extends="ads_inspectionTitle">
+        <textSize value="22px"/>
+        <textMaxNumLines value="2"/>
+    </Profile>
+    <Profile name="ads_inspectionMetaLabel" extends="baseReference">
+        <textSize value="13px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionMetaValue" extends="baseReference">
+        <textSize value="18px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionTitle" extends="baseReference">
+        <textSize value="15px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionColumnHeader" extends="baseReference">
+        <textSize value="12px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionColumnHeaderCenter" extends="ads_inspectionColumnHeader">
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_inspectionColumnHeaderRight" extends="ads_inspectionColumnHeader">
+        <textAlignment value="right"/>
+    </Profile>
+    <Profile name="ads_inspectionList" extends="emptyPanel">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <listItemSpacing value="1px"/>
+    </Profile>
+    <Profile name="ads_inspectionListItem" extends="baseReference" with="anchorTopStretchingX">
+        <imageColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_inspectionCell" extends="baseReference" with="anchorStretchingYLeft">
+        <textSize value="14px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionCellCenter" extends="ads_inspectionCell">
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_inspectionCellRight" extends="ads_inspectionCell">
+        <textAlignment value="right"/>
+    </Profile>
+    <Profile name="ads_inspectionInlineLabel" extends="ads_inspectionCell">
+        <textSize value="11px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionStatusValue" extends="ads_inspectionCell">
+        <textColor value="$preset_adsInspectionAccent"/>
+    </Profile>
+    <Profile name="ads_inspectionBarTrack" extends="baseReference">
+        <color value="0.075 0.075 0.075 1"/>
+        <cornerSize value="0.15"/>
+    </Profile>
+    <Profile name="ads_inspectionBarFill" extends="baseReference">
+        <color value="$preset_adsInspectionAccent"/>
+        <cornerSize value="0.15"/>
+    </Profile>
+    <Profile name="ads_inspectionBarMarker" extends="baseReference">
+        <color value="$preset_adsInspectionText"/>
+        <cornerSize value="0"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimitMarker" extends="baseReference">
+        <color value="$preset_adsInspectionMutedText"/>
+        <cornerSize value="0"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimit" extends="baseReference">
+        <textSize value="9px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimitRight" extends="ads_inspectionBarLimit">
+        <textAlignment value="right"/>
+    </Profile>
+    <Profile name="ads_inspectionBarLimitCenter" extends="ads_inspectionBarLimit">
+        <textAlignment value="center"/>
+    </Profile>
+    <Profile name="ads_inspectionPercent" extends="baseReference">
+        <textSize value="12px"/>
+        <textBold value="true"/>
+        <textAlignment value="right"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
     </Profile>
 
     <!-- Shared workshop, report and log tables -->

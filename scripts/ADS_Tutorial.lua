@@ -362,9 +362,8 @@ function M:update(dt)
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.NEEDS_LUBRICATION
-                and workprocessSystemEnabled
                 and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
-                and spec.lubricationLevel <= 0.8 then
+                and ADS_Consumables.getLowestSupportedLubricationLevel(vehicle) <= 0.8 then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_lubrication_message"), vehicle:getFullName()),
                     0,

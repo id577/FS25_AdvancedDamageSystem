@@ -577,10 +577,31 @@
         <text name="ads_field_inspection_cancelled" text="Inspection cancelled"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Stop the engine before inspection"/>
         <text name="ads_inspection_dialog_title" text="Pre-Shift Visual Inspection"/>
-        <text name="ads_inspection_section_fluids" text="1. Technical Fluids"/>
-        <text name="ads_inspection_section_cooling_air" text="2. Cooling and Air Intake System"/>
-        <text name="ads_inspection_section_lubrication" text="3. Lubrication Points"/>
-        <text name="ads_inspection_section_additional" text="4. Additional Notes"/>
+        <text name="ads_inspection_section_fluids" text="Technical Fluids"/>
+        <text name="ads_inspection_section_cooling_air" text="Cooling and Air Intake"/>
+        <text name="ads_inspection_section_lubrication" text="Lubrication Points"/>
+        <text name="ads_inspection_section_additional" text="Visual Findings"/>
+        <text name="ads_inspection_section_filters" text="Filters and Battery"/>
+        <text name="ads_inspection_section_battery" text="Battery"/>
+        <text name="ads_inspection_operating_hours" text="Operating Hours"/>
+        <text name="ads_inspection_age" text="Age"/>
+        <text name="ads_inspection_service_interval" text="Current Service Interval"/>
+        <text name="ads_inspection_column_component" text="Component"/>
+        <text name="ads_inspection_column_level" text="Level:"/>
+        <text name="ads_inspection_column_condition" text="Condition:"/>
+        <text name="ads_inspection_column_since_replacement" text="Since Replacement:"/>
+        <text name="ads_inspection_column_clogging" text="Clogging:"/>
+        <text name="ads_inspection_column_point" text="Lubrication Point"/>
+        <text name="ads_inspection_fuel_filter" text="Fuel Filter"/>
+        <text name="ads_inspection_lubrication_work_unit" text="Work Unit"/>
+        <text name="ads_inspection_lubrication_chassis" text="Axle and Steering"/>
+        <text name="ads_inspection_lubrication_loader" text="Loader Equipment"/>
+        <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
+        <text name="ads_inspection_placeholder" text="TBD"/>
+        <text name="ads_inspection_status_clean" text="Clean"/>
+        <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_lubricated" text="Lubricated"/>
+        <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Engine Oil"/>
         <text name="ads_inspection_coolant" text="Coolant"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulic Fluid"/>

@@ -540,7 +540,7 @@ local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
 end
 
 local function getCoolantCoolingState(spec, thermalConfig, C)
-    local coolant = spec.coolant or {}
+    local coolant = spec.consumables.coolant
     local coolantQuality = sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0)
     local coolantLevel = sanitizeNumber(coolant.level, 1.0, 0.0, 1.0)
     local qualityFactor = ADS_Utils.calculateQuadraticMultiplier(

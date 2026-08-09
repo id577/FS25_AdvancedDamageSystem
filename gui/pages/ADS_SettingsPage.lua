@@ -81,7 +81,6 @@ local function buildPendingConfigFromAdsConfig()
 
         cloggingSpeed = ADS_Config.CONSUMABLES.CLOGGING_SPEED,
         fieldInspectionDuration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION,
-        lubricationReducePerDay = ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY,
 
         debugMode = ADS_Config.DEBUG
     }
@@ -379,7 +378,6 @@ function M.commitPendingConfig(current, pending)
 
     ADS_Config.CONSUMABLES.CLOGGING_SPEED = pending.cloggingSpeed
     ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION = pending.fieldInspectionDuration
-    ADS_Config.CONSUMABLES.LUBRICATION_REDUCE_PER_DAY = pending.lubricationReducePerDay
 
     ADS_Config.DEBUG = pending.debugMode
 
@@ -723,14 +721,6 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_fieldInspectionDuration_label"),
         g_i18n:getText("ads_fieldInspectionDuration_tooltip")
     )
-    page.ads_lubricationReducePerDay = M:addMultiTextOption(
-        page,
-        "onLubricationReducePerDayChanged",
-        M.steps.lubricationReducePerDay.texts,
-        g_i18n:getText("ads_lubricationReducePerDay_label"),
-        g_i18n:getText("ads_lubricationReducePerDay_tooltip")
-    )
-
     -- ----------------------------------------------------------
     --                         AI AND OTHER
     -- ----------------------------------------------------------
@@ -891,7 +881,6 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_coolingSlowdownPower, steps.thermalPower.values, pending.coolingSlowdownPower)
     setIndex(currentPage.ads_cloggingSpeed, steps.cloggingSpeed.values, pending.cloggingSpeed)
     setIndex(currentPage.ads_fieldInspectionDuration, steps.fieldInspectionDuration.values, pending.fieldInspectionDuration)
-    setIndex(currentPage.ads_lubricationReducePerDay, steps.lubricationReducePerDay.values, pending.lubricationReducePerDay)
     setIndex(currentPage.ads_aiWorkerTargetStress, steps.aiWorkerTargetStress.values, pending.aiWorkerTargetStress)
     setIndex(currentPage.ads_aiWorkerMinSpeed, steps.aiWorkerMinSpeed.values, pending.aiWorkerMinSpeed)
     if tutorialOption ~= nil then
@@ -950,7 +939,6 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_thermalSensitivity:setDisabled(disableAll)
     currentPage.ads_cloggingSpeed:setDisabled(disableAll)
     currentPage.ads_fieldInspectionDuration:setDisabled(disableAll)
-    currentPage.ads_lubricationReducePerDay:setDisabled(disableAll)
     currentPage.ads_aiOverloadAndOverheatControl:setDisabled(disableAll)
     currentPage.ads_aiDisableOnCriticalOverload:setDisabled(disableAll)
     currentPage.ads_contractVehicleProtection:setDisabled(disableAll)
@@ -1194,10 +1182,6 @@ end
 
 function M:onFieldInspectionDurationChanged(state)
     setPendingValue("fieldInspectionDuration", M.steps.fieldInspectionDuration.values[state])
-end
-
-function M:onLubricationReducePerDayChanged(state)
-    setPendingValue("lubricationReducePerDay", M.steps.lubricationReducePerDay.values[state])
 end
 
 -- ----------------------------------------------------------
@@ -1557,15 +1541,6 @@ function M:generateAllSteps()
     self.steps.fieldInspectionDuration = createSteps(1000, 30, 1000, function(v)
         return string.format("%d s", v / 1000)
     end)
-
-    do
-        local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_off")} }
-        for percent = 10, 100, 10 do
-            table.insert(data.values, percent / 100)
-            table.insert(data.texts, string.format("%d%%", percent))
-        end
-        self.steps.lubricationReducePerDay = data
-    end
 
     self.steps.aiWorkerTargetStress = {
         values = {0.4, 0.3, 0.2, 0.1},

@@ -534,7 +534,7 @@ function M:tryUseGreaseGunServer(targetVehicle, connection)
         return false
     end
 
-    if (tonumber(vehicleSpec.lubricationLevel) or 0) >= 1.0 then
+    if not ADS_Consumables.getIsVehicleNeedLubrication(vehicle) then
         return false
     end
 
@@ -801,7 +801,7 @@ function M:onActionCallback(actionName, inputValue)
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
         if vehicleSpec ~= nil
             and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
-            and (tonumber(vehicleSpec.lubricationLevel) or 0) < 1.0 then
+            and ADS_Consumables.getIsVehicleNeedLubrication(vehicle) then
             if self.isServer then
                 self:tryUseGreaseGunServer(vehicle)
             else

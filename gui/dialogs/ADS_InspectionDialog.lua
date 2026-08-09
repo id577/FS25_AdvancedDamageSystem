@@ -3,22 +3,20 @@ ADS_InspectionDialog.INSTANCE = nil
 
 local ADS_InspectionDialog_mt = Class(ADS_InspectionDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
-local OK_COLOR = {0.40, 0.95, 0.40, 1.0}
-local TEXT_COLOR = {1, 1, 1, 1}
-local WARN_COLOR = {1.0, 0.77, 0.24, 1.0}
-local CRITICAL_COLOR = {1.0, 0.38, 0.38, 1.0}
-local NOT_REQUIRED_COLOR = {0.72, 0.72, 0.72, 1.0}
 
-local TARGET_TO_SECTION = {
-    engineOil = "technicalFluidsData",
-    coolant = "technicalFluidsData",
-    hydraulicFluid = "technicalFluidsData",
-    transmissionOil = "technicalFluidsData",
-    radiator = "coolingAndAirData",
-    airIntake = "coolingAndAirData",
-    airFilter = "coolingAndAirData",
-    lubrication = "lubricationData"
-}
+local BAR_COLOR_OK = {0.4878, 0.7893, 0.0564, 1.0}
+local BAR_COLOR_WARN = {0.96, 0.68, 0.16, 1.0}
+local BAR_COLOR_CRITICAL = {0.88, 0.18, 0.10, 1.0}
+local BAR_COLOR_DISABLED = {0.20, 0.20, 0.20, 1.0}
+local TEXT_COLOR = {0.8513, 0.8513, 0.8513, 1.0}
+local MUTED_TEXT_COLOR = {0.40, 0.40, 0.40, 1.0}
+local DIPSTICK_MIN_LEVEL = 0.8
+local DIPSTICK_MAX_LEVEL = 1.2
+local DIPSTICK_GOOD_MIN_LEVEL = 0.9
+local DIPSTICK_GOOD_MAX_LEVEL = 1.1
+local DIPSTICK_MIN_POSITION = 0.65
+local DIPSTICK_MAX_POSITION = 0.85
+local DIPSTICK_DISPLAY_MAX_LEVEL = 1.5
 
 local STATUS_PRIORITY = {
     ads_inspection_ok = 0,
@@ -45,51 +43,44 @@ local STATUS_PRIORITY = {
     ads_inspection_status_not_required = 0
 }
 
-local function getLocalizedText(value)
-    if value == nil then
-        return ""
-    end
+local LUBRICATION_POINTS = {
+    {
+        capability = "workUnitLubricationEnabled",
+        consumableKey = "workUnitLubrication",
+        titleKey = "ads_inspection_lubrication_work_unit"
+    },
+    {
+        capability = "frontAxleSteeringLubricationEnabled",
+        consumableKey = "chassisLubrication",
+        titleKey = "ads_inspection_lubrication_chassis"
+    },
+    {
+        capability = "loaderEquipmentLubricationEnabled",
+        consumableKey = "loaderLubrication",
+        titleKey = "ads_inspection_lubrication_loader"
+    },
+    {
+        capability = "hitchLubricationEnabled",
+        consumableKey = "hitchLubrication",
+        titleKey = "ads_inspection_lubrication_hitch"
+    }
+}
 
-    if type(value) == "string" and string.sub(value, 1, 4) == "ads_" then
-        return g_i18n:getText(value)
-    end
-
-    return tostring(value)
+local function clamp01(value, fallback)
+    return math.clamp(tonumber(value) or fallback or 0, 0, 1)
 end
 
-local function getRowColor(row)
-    if row ~= nil and row.statusKey == "ads_inspection_status_not_required" then
-        return NOT_REQUIRED_COLOR
+local function getOperatingHours(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local operatingTime = spec ~= nil and tonumber(spec.realOperatingTime) or nil
+    if operatingTime == nil and vehicle ~= nil and vehicle.getOperatingTime ~= nil then
+        operatingTime = tonumber(vehicle:getOperatingTime())
+    end
+    if operatingTime == nil and vehicle ~= nil then
+        operatingTime = tonumber(vehicle.operatingTime)
     end
 
-    local priority = row ~= nil and STATUS_PRIORITY[row.statusKey or ""] or 0
-    if priority >= 4 then
-        return CRITICAL_COLOR
-    elseif priority >= 1 then
-        return WARN_COLOR
-    end
-
-    return OK_COLOR
-end
-
-local function setRowValue(rows, titleKey, statusKey)
-    if rows == nil or titleKey == nil or statusKey == nil then
-        return
-    end
-
-    for _, row in ipairs(rows) do
-        if row.titleKey == titleKey then
-            local newPriority = STATUS_PRIORITY[statusKey] or 0
-            local currentPriority = STATUS_PRIORITY[row.statusKey or "ads_inspection_ok"] or 0
-
-            if newPriority >= currentPriority then
-                row.statusKey = statusKey
-                row.value = getLocalizedText(statusKey)
-            end
-
-            return
-        end
-    end
+    return math.max(operatingTime or 0, 0) / (60 * 60 * 1000)
 end
 
 local function appendAdditionalLine(lines, textKey)
@@ -97,8 +88,8 @@ local function appendAdditionalLine(lines, textKey)
         return
     end
 
-    local text = getLocalizedText(textKey)
-    if text == "" then
+    local text = g_i18n:getText(textKey)
+    if text == nil or text == "" then
         return
     end
 
@@ -107,21 +98,90 @@ local function appendAdditionalLine(lines, textKey)
             return
         end
     end
-
     table.insert(lines, text)
 end
 
 local function buildAdditionalText(lines)
-    if lines == nil or #lines == 0 then
-        return g_i18n:getText("ads_inspection_no_suspicious_symptoms")
-    end
-
     local formattedLines = {}
-    for _, line in ipairs(lines) do
+    for _, line in ipairs(lines or {}) do
         table.insert(formattedLines, "- " .. line)
     end
-
     return table.concat(formattedLines, "\n")
+end
+
+local function getBarColor(value, higherIsBetter, supported)
+    if not supported then
+        return BAR_COLOR_DISABLED
+    end
+
+    local severityValue = higherIsBetter and (1 - value) or value
+    if severityValue >= 0.75 then
+        return BAR_COLOR_CRITICAL
+    elseif severityValue >= 0.40 then
+        return BAR_COLOR_WARN
+    end
+    return BAR_COLOR_OK
+end
+
+local function getRowBarColor(row, value)
+    if row.barMode == "dipstick" then
+        if value < DIPSTICK_MIN_LEVEL or value > DIPSTICK_MAX_LEVEL then
+            return BAR_COLOR_CRITICAL
+        elseif value < DIPSTICK_GOOD_MIN_LEVEL or value > DIPSTICK_GOOD_MAX_LEVEL then
+            return BAR_COLOR_WARN
+        end
+        return BAR_COLOR_OK
+    end
+
+    return getBarColor(value, row.higherIsBetter ~= false, true)
+end
+
+local function getDipstickBarPosition(value)
+    value = math.max(tonumber(value) or 0, 0)
+
+    if value <= DIPSTICK_MIN_LEVEL then
+        return DIPSTICK_MIN_POSITION * value / DIPSTICK_MIN_LEVEL
+    elseif value <= DIPSTICK_MAX_LEVEL then
+        return DIPSTICK_MIN_POSITION
+            + (DIPSTICK_MAX_POSITION - DIPSTICK_MIN_POSITION)
+                * (value - DIPSTICK_MIN_LEVEL)
+                / (DIPSTICK_MAX_LEVEL - DIPSTICK_MIN_LEVEL)
+    end
+
+    return DIPSTICK_MAX_POSITION
+        + (1 - DIPSTICK_MAX_POSITION)
+            * math.min(
+                (value - DIPSTICK_MAX_LEVEL)
+                    / (DIPSTICK_DISPLAY_MAX_LEVEL - DIPSTICK_MAX_LEVEL),
+                1
+            )
+end
+
+local function getStatusColor(statusKey, fallbackValue)
+    local priority = STATUS_PRIORITY[statusKey or ""]
+    if priority ~= nil then
+        if priority >= 4 then
+            return BAR_COLOR_CRITICAL
+        elseif priority >= 1 then
+            return BAR_COLOR_WARN
+        end
+        return BAR_COLOR_OK
+    end
+    return getBarColor(clamp01(fallbackValue, 1), true, true)
+end
+
+local function getRowByTarget(dialog, target)
+    local targetAliases = {
+        transmissionOil = "hydraulicFluid"
+    }
+    target = targetAliases[target] or target
+
+    for _, row in ipairs(dialog.technicalFluidsData or {}) do
+        if row.target == target then
+            return row
+        end
+    end
+    return nil
 end
 
 local function applyBreakdownInspectionFindings(dialog, additionalLines)
@@ -130,122 +190,96 @@ local function applyBreakdownInspectionFindings(dialog, additionalLines)
         return
     end
 
-    local activeBreakdowns = vehicle:getActiveBreakdowns() or {}
     local registry = ADS_Breakdowns.BreakdownRegistry or {}
-    local targetMap = {
-        engineOil = "ads_inspection_engine_oil",
-        coolant = "ads_inspection_coolant",
-        hydraulicFluid = "ads_inspection_hydraulic_fluid",
-        transmissionOil = "ads_inspection_transmission_oil",
-        radiator = "ads_inspection_radiator",
-        airIntake = "ads_inspection_air_duct",
-        airFilter = "ads_inspection_air_filter",
-        lubrication = "ads_inspection_lubrication_level"
-    }
-
-    for breakdownId, breakdown in pairs(activeBreakdowns) do
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
         local registryEntry = registry[breakdownId]
-        if registryEntry ~= nil and registryEntry.stages ~= nil then
-            local stageData = registryEntry.stages[breakdown.stage]
-            local findings = stageData ~= nil and stageData.inspection or nil
+        local stageData = registryEntry ~= nil and registryEntry.stages ~= nil and registryEntry.stages[breakdown.stage] or nil
+        local findings = stageData ~= nil and stageData.inspection or nil
 
-            if findings ~= nil then
-                for _, finding in ipairs(findings) do
-                    -- `additional` can be used on its own without target/status, which
-                    -- allows breakdowns to contribute only to the 4th section.
-                    if finding.target ~= nil and finding.status ~= nil then
-                        local titleKey = targetMap[finding.target]
-                        local sectionKey = TARGET_TO_SECTION[finding.target]
-                        if titleKey ~= nil and sectionKey ~= nil then
-                            setRowValue(dialog[sectionKey], titleKey, finding.status)
-                        end
+        for _, finding in ipairs(findings or {}) do
+            if finding.target ~= nil and finding.status ~= nil then
+                local row = getRowByTarget(dialog, finding.target)
+                if row ~= nil then
+                    local currentPriority = STATUS_PRIORITY[row.conditionStatusKey or ""] or 0
+                    local newPriority = STATUS_PRIORITY[finding.status] or 0
+                    if newPriority >= currentPriority then
+                        row.conditionStatusKey = finding.status
+                        row.condition = g_i18n:getText(finding.status)
                     end
-
-                    appendAdditionalLine(additionalLines, finding.additional)
                 end
             end
+            appendAdditionalLine(additionalLines, finding.additional)
         end
     end
 end
 
-local function applyCloggingInspectionFindings(dialog, additionalLines)
-    local vehicle = dialog.vehicle
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+local function appendCloggingFinding(lines, value, stageKeys)
+    if value >= 0.85 then
+        appendAdditionalLine(lines, stageKeys[4])
+    elseif value >= 0.60 then
+        appendAdditionalLine(lines, stageKeys[3])
+    elseif value >= 0.35 then
+        appendAdditionalLine(lines, stageKeys[2])
+    elseif value > 0.15 then
+        appendAdditionalLine(lines, stageKeys[1])
+    end
+end
+
+local function applyConsumableFindings(dialog, additionalLines)
+    local spec = dialog.vehicle ~= nil and dialog.vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
         return
     end
 
-    if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
-        return
+    if AdvancedDamageSystem.getVehicleCapability(dialog.vehicle, "requiresBlowOut") then
+        appendCloggingFinding(additionalLines, clamp01(spec.radiatorClogging, 0), {
+            "ads_inspection_hint_radiator_clogging_stage1",
+            "ads_inspection_hint_radiator_clogging_stage2",
+            "ads_inspection_hint_radiator_clogging_stage3",
+            "ads_inspection_hint_radiator_clogging_stage4"
+        })
+        appendCloggingFinding(additionalLines, clamp01(spec.airIntakeClogging, 0), {
+            "ads_inspection_hint_air_intake_clogging_stage1",
+            "ads_inspection_hint_air_intake_clogging_stage2",
+            "ads_inspection_hint_air_intake_clogging_stage3",
+            "ads_inspection_hint_air_intake_clogging_stage4"
+        })
     end
 
-    local radiatorClogging = math.clamp(tonumber(spec.radiatorClogging) or 0, 0, 1)
-    if radiatorClogging > 0.15 then
-        local statusKey
-        if radiatorClogging >= 0.85 then
-            statusKey = "ads_inspection_status_critically_clogged"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_radiator_clogging_stage4")
-        elseif radiatorClogging >= 0.60 then
-            statusKey = "ads_inspection_status_heavily_clogged"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_radiator_clogging_stage3")
-        elseif radiatorClogging >= 0.35 then
-            statusKey = "ads_inspection_status_dirty"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_radiator_clogging_stage2")
-        else
-            statusKey = "ads_inspection_status_slightly_dirty"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_radiator_clogging_stage1")
+    local lubricationLevel, hasLubricationPoint = ADS_Consumables.getLowestSupportedLubricationLevel(dialog.vehicle)
+    if hasLubricationPoint then
+        if lubricationLevel <= 0.15 then
+            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage4")
+        elseif lubricationLevel <= 0.35 then
+            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage3")
+        elseif lubricationLevel <= 0.60 then
+            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage2")
+        elseif lubricationLevel <= 0.85 then
+            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage1")
         end
-
-        setRowValue(dialog.coolingAndAirData, "ads_inspection_radiator", statusKey)
-    end
-
-    local airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0, 1)
-    if airIntakeClogging > 0.15 then
-        local statusKey
-        if airIntakeClogging >= 0.85 then
-            statusKey = "ads_inspection_status_critically_clogged"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_air_intake_clogging_stage4")
-        elseif airIntakeClogging >= 0.60 then
-            statusKey = "ads_inspection_status_heavily_clogged"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_air_intake_clogging_stage3")
-        elseif airIntakeClogging >= 0.35 then
-            statusKey = "ads_inspection_status_dirty"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_air_intake_clogging_stage2")
-        else
-            statusKey = "ads_inspection_status_slightly_dirty"
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_air_intake_clogging_stage1")
-        end
-
-        setRowValue(dialog.coolingAndAirData, "ads_inspection_air_duct", statusKey)
     end
 end
 
-local function applyLubricationInspectionFindings(dialog, additionalLines)
-    local vehicle = dialog.vehicle
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") then
+local function configureBar(cell, row)
+    local track = cell:getAttribute("inspectionLevelTrack")
+    local fill = cell:getAttribute("inspectionLevelFill")
+    local marker = cell:getAttribute("inspectionLevelMarker")
+    if track == nil or fill == nil or marker == nil then
         return
     end
 
-    local lubricationLevel = math.clamp(tonumber(spec.lubricationLevel) or 0, 0, 1)
-    local statusKey = nil
+    local supported = row.supported ~= false
+    local value = tonumber(row.value) or 0
+    local barPosition = row.barMode == "dipstick" and getDipstickBarPosition(value) or clamp01(value, 0)
+    fill:setVisible(supported)
+    marker:setVisible(supported)
 
-    if lubricationLevel <= 0.15 then
-        statusKey = "ads_inspection_status_critically_dry"
-        appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage4")
-    elseif lubricationLevel <= 0.35 then
-        statusKey = "ads_inspection_status_very_dry"
-        appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage3")
-    elseif lubricationLevel <= 0.60 then
-        statusKey = "ads_inspection_status_dry"
-        appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage2")
-    elseif lubricationLevel <= 0.85 then
-        statusKey = "ads_inspection_status_slightly_dry"
-        appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage1")
-    end
-
-    if statusKey ~= nil then
-        setRowValue(dialog.lubricationData, "ads_inspection_lubrication_level", statusKey)
+    if supported then
+        local trackWidth = track.size[1]
+        local fillWidth = trackWidth * barPosition
+        fill:setSize(fillWidth, nil)
+        marker:setPosition(math.max(fillWidth - marker.size[1] * 0.5, 0), marker.position[2])
+        fill.color = getRowBarColor(row, value)
     end
 end
 
@@ -259,85 +293,200 @@ function ADS_InspectionDialog.new(target, customMt)
     local dialog = MessageDialog.new(target, customMt or ADS_InspectionDialog_mt)
     dialog.vehicle = nil
     dialog.technicalFluidsData = {}
+    dialog.filtersData = {}
     dialog.coolingAndAirData = {}
     dialog.lubricationData = {}
     return dialog
 end
 
 function ADS_InspectionDialog.show(vehicle)
-    if ADS_InspectionDialog.INSTANCE == nil then ADS_InspectionDialog.register() end
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return end
-    
+    if ADS_InspectionDialog.INSTANCE == nil then
+        ADS_InspectionDialog.register()
+    end
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return
+    end
+
     local dialog = ADS_InspectionDialog.INSTANCE
     dialog.vehicle = vehicle
     dialog:updateScreen()
     g_gui:showDialog("ADS_InspectionDialog")
 end
 
-function ADS_InspectionDialog:updateScreen()
-    if self.vehicle == nil then return end
-    
+function ADS_InspectionDialog:updateVehicleSummary()
+    local vehicle = self.vehicle
+    local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
+    local imageFilename = storeItem ~= nil and storeItem.imageFilename or "dataS/menu/blank.png"
+    local vehicleName = storeItem ~= nil and storeItem.name or "-"
+
+    if vehicle.getFullName ~= nil then
+        vehicleName = vehicle:getFullName()
+    elseif vehicle.getName ~= nil then
+        vehicleName = vehicle:getName()
+    end
+    if vehicle.getImageFilename ~= nil then
+        local customImageFilename = vehicle:getImageFilename()
+        if customImageFilename ~= nil and customImageFilename ~= "" then
+            imageFilename = customImageFilename
+        end
+    end
+
     self.dialogTitleElement:setText(g_i18n:getText("ads_inspection_dialog_title"))
+    self.vehicleImageElement:setImageFilename(imageFilename)
+    self.vehicleNameElement:setText(vehicleName)
+
+    local formattedOperatingHours = vehicle.getFormattedOperatingTime ~= nil
+        and vehicle:getFormattedOperatingTime()
+        or string.format("%.1f", getOperatingHours(vehicle))
+    self.operatingHoursElement:setText(string.format("%s %s", formattedOperatingHours, g_i18n:getText("ads_ws_hours_unit")))
+    self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
+
+    local interval = vehicle.getMaintenanceInterval ~= nil and vehicle:getMaintenanceInterval() or 0
+    local elapsed = vehicle.getHoursSinceLastMaintenance ~= nil and vehicle:getHoursSinceLastMaintenance() or 0
+    self.serviceIntervalElement:setText(ADS_Utils.formatOperatingHours(elapsed, interval))
+end
+
+function ADS_InspectionDialog:updateScreen()
+    if self.vehicle == nil then
+        return
+    end
+
+    self:updateVehicleSummary()
+
+    local vehicle = self.vehicle
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local isElectric = capabilities.isElectricVehicle == true
+    local engineSupported = not isElectric
+    local hydraulicsSupported = capabilities.hydraulicsEnabled == true
+    local blowOutSupported = capabilities.requiresBlowOut == true
+    local consumables = spec.consumables
+    local motorOil = consumables.motorOil
+    local hydraulicOil = consumables.transmissionHydraulicOil
+    local coolant = consumables.coolant
+    local replacementPlaceholder = g_i18n:getText("ads_inspection_placeholder")
+    local cleanPlaceholder = g_i18n:getText("ads_inspection_status_clean")
+    local serviceablePlaceholder = g_i18n:getText("ads_inspection_status_serviceable")
+    local lubricatedPlaceholder = g_i18n:getText("ads_inspection_status_lubricated")
 
     self.technicalFluidsData = {
-        {titleKey = "ads_inspection_engine_oil", title = g_i18n:getText("ads_inspection_engine_oil"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")},
-        {titleKey = "ads_inspection_coolant", title = g_i18n:getText("ads_inspection_coolant"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")},
-        {titleKey = "ads_inspection_hydraulic_fluid", title = g_i18n:getText("ads_inspection_hydraulic_fluid"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")},
-        {titleKey = "ads_inspection_transmission_oil", title = g_i18n:getText("ads_inspection_transmission_oil"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")}
+        {
+            target = "engineOil",
+            title = g_i18n:getText("ads_inspection_engine_oil"),
+            value = tonumber(motorOil.level) or 1,
+            condition = serviceablePlaceholder,
+            replacement = replacementPlaceholder,
+            supported = engineSupported,
+            higherIsBetter = true,
+            barMode = "dipstick"
+        },
+        {
+            target = "hydraulicFluid",
+            title = g_i18n:getText("ads_inspection_hydraulic_fluid"),
+            value = tonumber(hydraulicOil.level) or 1,
+            condition = serviceablePlaceholder,
+            replacement = replacementPlaceholder,
+            supported = hydraulicsSupported,
+            higherIsBetter = true,
+            barMode = "dipstick"
+        },
+        {
+            target = "coolant",
+            title = g_i18n:getText("ads_inspection_coolant"),
+            value = tonumber(coolant.level) or 1,
+            condition = serviceablePlaceholder,
+            replacement = replacementPlaceholder,
+            supported = engineSupported,
+            higherIsBetter = true,
+            barMode = "dipstick"
+        }
+    }
+
+    self.filtersData = {
+        {
+            target = "airFilter",
+            title = g_i18n:getText("ads_inspection_air_filter"),
+            condition = cleanPlaceholder,
+            replacement = replacementPlaceholder,
+            supported = engineSupported
+        },
+        {
+            target = "fuelFilter",
+            title = g_i18n:getText("ads_inspection_fuel_filter"),
+            condition = cleanPlaceholder,
+            replacement = replacementPlaceholder,
+            supported = engineSupported
+        }
     }
 
     self.coolingAndAirData = {
-        {titleKey = "ads_inspection_radiator", title = g_i18n:getText("ads_inspection_radiator"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")},
-        {titleKey = "ads_inspection_air_duct", title = g_i18n:getText("ads_inspection_air_duct"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")},
-        {titleKey = "ads_inspection_air_filter", title = g_i18n:getText("ads_inspection_air_filter"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")}
+        {
+            target = "radiator",
+            title = g_i18n:getText("ads_inspection_radiator"),
+            condition = cleanPlaceholder,
+            supported = blowOutSupported
+        },
+        {
+            target = "airIntake",
+            title = g_i18n:getText("ads_inspection_air_duct"),
+            condition = cleanPlaceholder,
+            supported = blowOutSupported
+        }
     }
 
-    self.lubricationData = {
-        {titleKey = "ads_inspection_lubrication_level", title = g_i18n:getText("ads_inspection_lubrication_level"), statusKey = "ads_inspection_ok", value = g_i18n:getText("ads_inspection_ok")}
-    }
-
-    local spec = self.vehicle.spec_AdvancedDamageSystem
-    if spec ~= nil
-        and not AdvancedDamageSystem.getVehicleCapability(self.vehicle, "requiresBlowOut") then
-        setRowValue(self.coolingAndAirData, "ads_inspection_radiator", "ads_inspection_status_not_required")
-        setRowValue(self.coolingAndAirData, "ads_inspection_air_duct", "ads_inspection_status_not_required")
+    self.lubricationData = {}
+    for _, point in ipairs(LUBRICATION_POINTS) do
+        if capabilities[point.capability] == true then
+            table.insert(self.lubricationData, {
+                title = g_i18n:getText(point.titleKey),
+                condition = lubricatedPlaceholder,
+                supported = true
+            })
+        end
     end
 
-    if spec ~= nil
-        and not AdvancedDamageSystem.getVehicleCapability(self.vehicle, "requiresLubrication") then
-        setRowValue(self.lubricationData, "ads_inspection_lubrication_level", "ads_inspection_status_not_required")
-    end
+    local visibleLubricationRows = math.max(math.min(#self.lubricationData, #LUBRICATION_POINTS), 1)
+    local findingsPositionPx = 73 + (#LUBRICATION_POINTS - visibleLubricationRows) * 29
+    local _, findingsPositionY = getNormalizedScreenValues(0, findingsPositionPx)
+    self.visualFindingsSectionElement:setPosition(nil, findingsPositionY)
+
+    self.batteryConditionElement:setText(serviceablePlaceholder)
+    self.batteryConditionElement:setTextColor(unpack(BAR_COLOR_OK))
+    self.batteryReplacementElement:setText(replacementPlaceholder)
 
     local additionalLines = {}
-
     applyBreakdownInspectionFindings(self, additionalLines)
-    applyCloggingInspectionFindings(self, additionalLines)
-    applyLubricationInspectionFindings(self, additionalLines)
-
+    applyConsumableFindings(self, additionalLines)
     self.additionalText:setText(buildAdditionalText(additionalLines))
+    self.additionalText:setVisible(#additionalLines > 0)
+    self.noFindingsText:setVisible(#additionalLines == 0)
 
-    self.technicalFluidsList:setDataSource(self)
-    self.technicalFluidsList:setDelegate(self)
-    self.technicalFluidsList:reloadData()
+    local lists = {
+        self.technicalFluidsList,
+        self.filtersList,
+        self.coolingAndAirList,
+        self.lubricationList
+    }
+    for _, list in ipairs(lists) do
+        list:setDataSource(self)
+        list:setDelegate(self)
+        list:reloadData()
+    end
 
-    self.coolingAndAirList:setDataSource(self)
-    self.coolingAndAirList:setDelegate(self)
-    self.coolingAndAirList:reloadData()
-
-    self.lubricationList:setDataSource(self)
-    self.lubricationList:setDelegate(self)
-    self.lubricationList:reloadData()
+    self.lubricationList:setVisible(#self.lubricationData > 0)
+    self.lubricationEmptyElement:setVisible(#self.lubricationData == 0)
 end
 
 local function getListData(self, list)
     if list == self.technicalFluidsList then
         return self.technicalFluidsData
+    elseif list == self.filtersList then
+        return self.filtersData
     elseif list == self.coolingAndAirList then
         return self.coolingAndAirData
     elseif list == self.lubricationList then
         return self.lubricationData
     end
-
     return nil
 end
 
@@ -354,12 +503,26 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
     end
 
     local titleElement = cell:getAttribute("inspectionTitle")
-    local valueElement = cell:getAttribute("inspectionValue")
+    if titleElement ~= nil then
+        titleElement:setText(row.title or "")
+        titleElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
+    end
 
-    titleElement:setText(row.title or "")
-    valueElement:setText(row.value or "")
-    titleElement:setTextColor(unpack(TEXT_COLOR))
-    valueElement:setTextColor(unpack(getRowColor(row)))
+    local conditionElement = cell:getAttribute("inspectionCondition")
+    if conditionElement ~= nil then
+        conditionElement:setText(row.supported == false and g_i18n:getText("ads_inspection_not_applicable") or row.condition or "-")
+        conditionElement:setTextColor(unpack(row.supported == false
+            and MUTED_TEXT_COLOR
+            or getStatusColor(row.conditionStatusKey, row.conditionLevel)))
+    end
+
+    local replacementElement = cell:getAttribute("inspectionReplacement")
+    if replacementElement ~= nil then
+        replacementElement:setText(row.supported == false and g_i18n:getText("ads_inspection_not_applicable") or row.replacement or "-")
+        replacementElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
+    end
+
+    configureBar(cell, row)
 end
 
 function ADS_InspectionDialog:onOpen()
