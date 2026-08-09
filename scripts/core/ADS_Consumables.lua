@@ -39,7 +39,6 @@ local function sanitizeNumber(value, fallback, minValue, maxValue)
     return sanitized
 end
 
-
 local function canRaiseDirtyFlag(vehicle, spec)
     return vehicle ~= nil and vehicle.isServer and spec ~= nil and spec.adsDirtyFlag_consumables ~= nil
 end
@@ -227,11 +226,11 @@ local function createFieldInspectionState()
 end
 
 local function getIsVehicleNeedLubricate(vehicle)
-    return AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresLubrication")
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
 end
 
 local function getIsVehicleNeedBlowOut(vehicle)
-    return AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresBlowOut")
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut")
 end
 
 local function ensureDebugData(spec)
@@ -313,8 +312,6 @@ function M.initializeState(vehicle)
     spec.transmissionHydraulicLubricationLevel = M.DEFAULTS.LEVEL
     spec.transmissionHydraulicOil = createOilState()
     spec.transmissionHydraulicOilFilterClogging = M.DEFAULTS.CLOGGING
-    spec.isVehicleNeedLubricate = false
-    spec.isVehicleNeedBlowOut = false
     spec.fieldInspection = createFieldInspectionState()
     ensureDebugData(spec)
 end
@@ -385,18 +382,11 @@ end
 
 function M.finalizeLoadedState(vehicle)
     M.normalizeState(vehicle)
-    M.updateCapabilities(vehicle)
 end
 
 -- ----------------------------------------------------------
 --                     STATE MUTATION
 -- ----------------------------------------------------------
-
-function M.updateCapabilities(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    spec.isVehicleNeedLubricate = getIsVehicleNeedLubricate(vehicle)
-    spec.isVehicleNeedBlowOut = getIsVehicleNeedBlowOut(vehicle)
-end
 
 function M.restoreEngineConsumables(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -971,7 +961,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     spec.debugData.airIntake = spec.debugData.airIntake or {}
     spec.debugData.airFilter = spec.debugData.airFilter or {}
 
-    if not AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresBlowOut") then
+    if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
         airIntakeClogging = 0.0
     else
         local washableSpec = vehicle.spec_washable
@@ -1025,7 +1015,8 @@ end
 function M.updateEngineConsumables(self, dt)
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+    if spec == nil or AdvancedDamageSystem.getIsElectricVehicle(self)
+        or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
     end
 
@@ -1042,11 +1033,6 @@ end
 -- ==========================================================
 --                HYDRAULIC AND TRANSMISSION
 -- ==========================================================
-
-local function hasCVTTransmission(vehicle)
-    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
-    return motor ~= nil and motor.minForwardGearRatio ~= nil
-end
 
 local function updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
@@ -1118,7 +1104,8 @@ end
 
 function M.updateTransmissionHydraulicConsumables(self, dt)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+    if spec == nil or AdvancedDamageSystem.getIsElectricVehicle(self)
+        or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
     end
 
@@ -1126,7 +1113,13 @@ function M.updateTransmissionHydraulicConsumables(self, dt)
     local transmissionTemp = spec.transmissionTemperature or 0
     local dtMultiplier = ADS_Config.WEAR.BASE_SERVICE_WEAR / (1 - ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) / (60 * 60 * 1000) * dt
 
-    updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, hasCVTTransmission(self), dtMultiplier)
+    updateTransmissionHydraulicLubState(
+        spec,
+        motorLoad,
+        transmissionTemp,
+        AdvancedDamageSystem.hasCVTTransmission(self),
+        dtMultiplier
+    )
 end
 
 -- ==========================================================
@@ -1135,7 +1128,8 @@ end
 
 function M.updateFuelFilterConsumable(self, dt)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+    if spec == nil or AdvancedDamageSystem.getIsElectricVehicle(self)
+        or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
     end
 
@@ -1207,7 +1201,8 @@ end
 
 function M.updateCoolantConsumable(self, dt)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or spec.isElectricVehicle or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+    if spec == nil or AdvancedDamageSystem.getIsElectricVehicle(self)
+        or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
         return
     end
 
@@ -1382,7 +1377,7 @@ function M.updateRadiatorClogging(self, dt)
         return
     end
 
-    if not AdvancedDamageSystem.getVehicleMechanic(self, "requiresBlowOut") then
+    if not AdvancedDamageSystem.getVehicleCapability(self, "requiresBlowOut") then
         spec.radiatorClogging = 0
         return
     end
@@ -1467,7 +1462,7 @@ end
 function M.updateLubricationLevel(self, dt)
     local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or not AdvancedDamageSystem.getVehicleMechanic(self, "requiresLubrication") then
+    if spec == nil or not AdvancedDamageSystem.getVehicleCapability(self, "requiresLubrication") then
         return
     end
 

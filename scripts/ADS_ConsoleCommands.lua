@@ -674,37 +674,51 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motor = vehicle:getMotor()
 
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local storeCategories = capabilities.storeCategories or {}
+    local categoryLabel = #storeCategories > 0 and table.concat(storeCategories, ",") or "-"
     print("--- Vehicle Debug Info ---")
     print(string.format("RawBrand: %s", g_brandManager:getBrandByIndex(vehicle:getBrand()).name))
     print(string.format("Name: %s", vehicle:getFullName()))
     print(string.format(
         "Type/Category/ADS: %s/%s/%s",
-        vehicle.type.name,
-        storeItem.categoryName,
-        tostring(spec.adsVehicleType or "unknown")
+        tostring(capabilities.baseVehicleType or "unknown"),
+        categoryLabel,
+        tostring(capabilities.resolvedVehicleType or "unknown")
     ))
-    local profile = spec.adsVehicleProfile or {}
-    local traits = profile.traits or {}
-    local mechanics = profile.mechanics or {}
     print(string.format(
-        "Traits: tracks=%s, wheels=%s, electric=%s",
-        tostring(traits.hasCrawlerTracks == true),
-        tostring(traits.hasWheels == true),
-        tostring(traits.isElectric == true)
+        "Traits: tracks=%s, wheels=%s, electric=%s, cvt=%s, cvtAddon=%s",
+        tostring(capabilities.hasCrawlerTracks == true),
+        tostring(capabilities.hasWheels == true),
+        tostring(capabilities.isElectricVehicle == true),
+        tostring(capabilities.hasCVTTransmission == true),
+        tostring(capabilities.hasCVTAddon == true)
     ))
     print(string.format(
         "Mechanics: blowOut=%s, lubrication=%s, hydraulics=%s, workProcess=%s, ptoAngle=%s, truckMass=%s, trackBreakdowns=%s, wheelBreakdowns=%s, brakeBreakdowns=%s, steeringBreakdowns=%s",
-        tostring(mechanics.requiresBlowOut == true),
-        tostring(mechanics.requiresLubrication == true),
-        tostring(mechanics.hydraulicsEnabled == true),
-        tostring(mechanics.workProcessEnabled == true),
-        tostring(mechanics.ptoSharpAngleWearEnabled == true),
-        tostring(mechanics.usesTruckMassModel == true),
-        tostring(mechanics.trackBreakdowns == true),
-        tostring(mechanics.wheelBearingBreakdowns == true),
-        tostring(mechanics.brakeBreakdowns == true),
-        tostring(mechanics.steeringLinkageBreakdowns == true)
+        tostring(capabilities.requiresBlowOut == true),
+        tostring(capabilities.requiresLubrication == true),
+        tostring(capabilities.hydraulicsEnabled == true),
+        tostring(capabilities.workProcessEnabled == true),
+        tostring(capabilities.ptoSharpAngleWearEnabled == true),
+        tostring(capabilities.usesTruckMassModel == true),
+        tostring(capabilities.trackBreakdowns == true),
+        tostring(capabilities.wheelBearingBreakdowns == true),
+        tostring(capabilities.brakeBreakdowns == true),
+        tostring(capabilities.steeringLinkageBreakdowns == true)
+    ))
+    print(string.format(
+        "Lubrication points: workUnits=%s, frontAxleSteering=%s, loaderEquipment=%s, hitches=%s",
+        tostring(capabilities.workUnitLubricationEnabled == true),
+        tostring(capabilities.frontAxleSteeringLubricationEnabled == true),
+        tostring(capabilities.loaderEquipmentLubricationEnabled == true),
+        tostring(capabilities.hitchLubricationEnabled == true)
+    ))
+    print(string.format(
+        "Exclusion: default=%s, player=%s, effective=%s",
+        tostring(capabilities.isExcludedByDefault == true),
+        tostring(spec.isExcludedByPlayer == true),
+        tostring(capabilities.isADSExcluded == true)
     ))
     print(string.format("Property state: %s", vehicle.propertyState))
     print(string.format("Transmission: %s, %s, %s", motor.minForwardGearRatio, motor.gearType, motor.groupType))
@@ -1226,7 +1240,7 @@ function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs)
             "ADS: '%s' exclusion state: player=%s, default=%s, effective=%s. Usage: ads_setExcluded <true|false>",
             vehicle:getFullName(),
             tostring(spec.isExcludedByPlayer == true),
-            tostring(spec.isExcludedByDefault == true),
+            tostring(AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)),
             tostring(vehicle:getIsADSExcluded())
         ))
         return

@@ -57,6 +57,10 @@ function ADS_UEYItemSyncEvent:run(connection)
         return
     end
 
+    if AdvancedDamageSystem.refreshVehicleExclusionCapabilities ~= nil then
+        AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self.vehicle)
+    end
+
     item.price = math.max(self.price or 1, 1)
     item.minPrice = math.clamp(self.minPrice or item.price, 1, item.price)
     item.operatingTime = math.max(self.operatingTime or 0, 0)

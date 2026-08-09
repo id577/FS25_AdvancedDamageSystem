@@ -50,15 +50,6 @@ local function resetDebugState(debugState)
     debugState.transStress = 0
 end
 
-local function hasCVTTransmission(vehicle)
-    if vehicle == nil or vehicle.getMotor == nil then
-        return false
-    end
-
-    local motor = vehicle:getMotor()
-    return motor ~= nil and motor.minForwardGearRatio ~= nil
-end
-
 local function normalizeToUnit(value, startValue, fullValue)
     local denominator = math.max(fullValue - startValue, 0.0001)
     return math.clamp((value - startValue) / denominator, 0.0, 1.0)
@@ -235,7 +226,7 @@ function M.updateAiWorkerCruiseControl(vehicle, dt)
         -80,
         160
     )
-    local vehicleHaveCVT = hasCVTTransmission(vehicle)
+    local vehicleHaveCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
     local rawTransmissionTemperature = vehicleHaveCVT
         and AdvancedDamageSystem.sanitizeNumber(
             spec.rawTransmissionTemperature or spec.transmissionTemperature,

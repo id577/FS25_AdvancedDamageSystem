@@ -338,41 +338,14 @@ function ADS_Hud:syncIndicatorActivation(indicatorId, shouldLight, targetColor)
 end
 
 function ADS_Hud:getVehicleTypeCategoryLabel(vehicle)
-    local vehicleTypeName = "-"
-    local categoryName = "-"
-    local adsVehicleType = "-"
-
-    if vehicle ~= nil and vehicle.type ~= nil and vehicle.type.name ~= nil then
-        vehicleTypeName = tostring(vehicle.type.name)
-    end
-
-    if vehicle ~= nil and g_storeManager ~= nil and g_storeManager.getItemByXMLFilename ~= nil then
-        local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-        if storeItem ~= nil and storeItem.categoryName ~= nil then
-            categoryName = tostring(storeItem.categoryName)
-        end
-    end
-
-    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
-        adsVehicleType = tostring(vehicle.spec_AdvancedDamageSystem.adsVehicleType or "-")
-    end
-
-    return string.format("%s/%s/%s", vehicleTypeName, categoryName, adsVehicleType)
-end
-
-local function hasCVTTransmission(vehicle)
-    local motor = vehicle:getMotor()
-    return motor ~= nil and motor.minForwardGearRatio ~= nil
-end
-
-local function hasCVTAddon(vehicle)
-    local spec_CVTaddon = vehicle.spec_CVTaddon
-    local cvtAddonConfig = spec_CVTaddon ~= nil and (tonumber(spec_CVTaddon.CVTconfig) or 0) or 0
-    local hasActiveCVTAddon = spec_CVTaddon ~= nil
-        and spec_CVTaddon.CVTcfgExists
-        and cvtAddonConfig ~= 0
-        and cvtAddonConfig ~= 8
-    return hasActiveCVTAddon
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or {}
+    return string.format(
+        "%s/%s/%s",
+        tostring(capabilities.baseVehicleType or "-"),
+        tostring(capabilities.primaryStoreCategory or "-"),
+        tostring(capabilities.resolvedVehicleType or "-")
+    )
 end
 
 -- =====================================================================================
@@ -419,7 +392,7 @@ function ADS_Hud:drawThrottlePedalLimit()
     local speedBgY = speedBg ~= nil and speedBg.y or (g_hudAnchorBottom or 0.02)
     local speedBgHeight = speedBg ~= nil and speedBg.height or self:scalePixelToScreenHeight(232)
     local gapPixels = 17
-    if hasCVTAddon(vehicle) then
+    if AdvancedDamageSystem.hasCVTAddon(vehicle) then
         gapPixels = gapPixels + 70
     end
     local gap = self:scalePixelToScreenWidth(gapPixels)
@@ -899,7 +872,7 @@ function ADS_Hud:drawDashboard()
                 end
             end
 
-            if hasCVTAddon(vehicle) then
+            if AdvancedDamageSystem.hasCVTAddon(vehicle) then
                 local spec_CVTaddon = vehicle.spec_CVTaddon
 
                 if hudIndicatorId == self.indicators.warning.name and targetColor == colors.DEFAULT and (spec_CVTaddon.forDBL_warndamage == 1 or spec_CVTaddon.forDBL_warnheat == 1 or spec_CVTaddon.forDBL_highpressure == 1) then
@@ -910,11 +883,11 @@ function ADS_Hud:drawDashboard()
                 end
             end
 
-            local vehicleHasCVT = hasCVTTransmission(vehicle)
+            local vehicleHasCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
             local isNotHeated =
             (spec.engineTemperature < ADS_Config.WEAR.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD) or
-            (vehicleHasCVT and not hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
-            (vehicleHasCVT and hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
+            (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
+            (vehicleHasCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
 
             if hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and isNotHeated then targetColor = colors.COOL
             elseif hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and spec.engineTemperature > 99 and spec.engineTemperature < 110 then targetColor = colors.WARNING
@@ -939,7 +912,8 @@ function ADS_Hud:drawDashboard()
     end
 
     local coolantTargetColor = calculateIndicatorTargetColor(self.indicators.coolant.name, false)
-    local coolantSlotVisible = not spec.isElectricVehicle and self.indicators.coolant.year < spec.year
+    local coolantSlotVisible = not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+        and self.indicators.coolant.year < spec.year
     local serviceVisible = vehicle:getMotorState() ~= 1
         and isServiceOverdue
         and self.indicators.service.year < spec.year
@@ -957,7 +931,8 @@ function ADS_Hud:drawDashboard()
         local isIndicatorVisible = true
 
         icon:setPosition(posX + hudIndicatorData.offsetX, posY + hudIndicatorData.offsetY)
-        if (hudIndicatorId == self.indicators.coolant.name and spec.isElectricVehicle)
+        if (hudIndicatorId == self.indicators.coolant.name
+            and AdvancedDamageSystem.getIsElectricVehicle(vehicle))
             or hudIndicatorId == self.indicators.oil.name
             or hudIndicatorId == self.indicators.transmission.name then
             isIndicatorVisible = false
@@ -1006,7 +981,7 @@ function ADS_Hud:drawDashboard()
     end
 
     local tempText = ""
-    if hasCVTTransmission(vehicle) then
+    if AdvancedDamageSystem.hasCVTTransmission(vehicle) then
         tempText = string.format("%.0f%s | %.0f%s" , engineTemp, tempSign, transTemp, tempSign)
     else
         tempText = string.format("%.1f%s", engineTemp, tempSign)
@@ -1025,7 +1000,7 @@ function ADS_Hud:drawDashboard()
         motorLoadTextColor = colors.WARNING
     end
 
-    if not spec.isElectricVehicle then
+    if not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         setTextColor(1, 1, 1, 1)
         setTextAlignment(RenderText.ALIGN_CENTER)
         setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_TOP)
@@ -1434,9 +1409,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local batteryDbg = spec.debugData.battery or {}
 
     local overviewLines = {}
-    local vehicleProfile = spec.adsVehicleProfile or {}
-    local vehicleTraits = vehicleProfile.traits or {}
-    local vehicleMechanics = vehicleProfile.mechanics or {}
+    local vehicleCapabilities = spec.adsVehicleCapabilities or {}
     local serviceWearRate = serviceDbg.totalWearRate or ADS_Config.WEAR.BASE_SERVICE_WEAR or 0
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
     local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
@@ -1479,24 +1452,45 @@ function ADS_Hud:drawActiveVehicleHUD()
     ), {1, 1, 1, 1}, 0.95)
 
     addLine(overviewLines, string.format(
-        "Traits: tracks=%s wheels=%s electric=%s | Mechanics: blowOut=%s lubrication=%s hydraulics=%s workProcess=%s",
-        tostring(vehicleTraits.hasCrawlerTracks == true),
-        tostring(vehicleTraits.hasWheels == true),
-        tostring(vehicleTraits.isElectric == true),
-        tostring(vehicleMechanics.requiresBlowOut == true),
-        tostring(vehicleMechanics.requiresLubrication == true),
-        tostring(vehicleMechanics.hydraulicsEnabled == true),
-        tostring(vehicleMechanics.workProcessEnabled == true)
+        "Traits: tracks=%s wheels=%s electric=%s cvt=%s cvtAddon=%s",
+        tostring(vehicleCapabilities.hasCrawlerTracks == true),
+        tostring(vehicleCapabilities.hasWheels == true),
+        tostring(vehicleCapabilities.isElectricVehicle == true),
+        tostring(vehicleCapabilities.hasCVTTransmission == true),
+        tostring(vehicleCapabilities.hasCVTAddon == true)
+    ), {0.8, 0.9, 1, 1}, 0.90)
+
+    addLine(overviewLines, string.format(
+        "Mechanics: blowOut=%s lubrication=%s hydraulics=%s workProcess=%s",
+        tostring(vehicleCapabilities.requiresBlowOut == true),
+        tostring(vehicleCapabilities.requiresLubrication == true),
+        tostring(vehicleCapabilities.hydraulicsEnabled == true),
+        tostring(vehicleCapabilities.workProcessEnabled == true)
     ), {0.8, 0.9, 1, 1}, 0.90)
 
     addLine(overviewLines, string.format(
         "Mechanics: ptoAngle=%s truckMass=%s trackDb=%s wheelDb=%s brakeDb=%s steeringDb=%s",
-        tostring(vehicleMechanics.ptoSharpAngleWearEnabled == true),
-        tostring(vehicleMechanics.usesTruckMassModel == true),
-        tostring(vehicleMechanics.trackBreakdowns == true),
-        tostring(vehicleMechanics.wheelBearingBreakdowns == true),
-        tostring(vehicleMechanics.brakeBreakdowns == true),
-        tostring(vehicleMechanics.steeringLinkageBreakdowns == true)
+        tostring(vehicleCapabilities.ptoSharpAngleWearEnabled == true),
+        tostring(vehicleCapabilities.usesTruckMassModel == true),
+        tostring(vehicleCapabilities.trackBreakdowns == true),
+        tostring(vehicleCapabilities.wheelBearingBreakdowns == true),
+        tostring(vehicleCapabilities.brakeBreakdowns == true),
+        tostring(vehicleCapabilities.steeringLinkageBreakdowns == true)
+    ), {0.8, 0.9, 1, 1}, 0.90)
+
+    addLine(overviewLines, string.format(
+        "Exclusion: default=%s player=%s effective=%s",
+        tostring(vehicleCapabilities.isExcludedByDefault == true),
+        tostring(spec.isExcludedByPlayer == true),
+        tostring(vehicleCapabilities.isADSExcluded == true)
+    ), {0.8, 0.9, 1, 1}, 0.90)
+
+    addLine(overviewLines, string.format(
+        "Lubrication points: workUnits=%s frontAxleSteering=%s loaderEquipment=%s hitches=%s",
+        tostring(vehicleCapabilities.workUnitLubricationEnabled == true),
+        tostring(vehicleCapabilities.frontAxleSteeringLubricationEnabled == true),
+        tostring(vehicleCapabilities.loaderEquipmentLubricationEnabled == true),
+        tostring(vehicleCapabilities.hitchLubricationEnabled == true)
     ), {0.8, 0.9, 1, 1}, 0.90)
 
     addLine(overviewLines, string.format(
@@ -1842,7 +1836,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         spec.debugData.engineTemp.convectionCooling
     ), getTempColor(spec.engineTemperature), 0.95)
 
-    local hasActiveCVTAddon = hasCVTAddon(vehicle)
+    local hasActiveCVTAddon = AdvancedDamageSystem.hasCVTAddon(vehicle)
 
     local transmissionType = AdvancedDamageSystem.getTransmissionType ~= nil
         and AdvancedDamageSystem.getTransmissionType(vehicle)

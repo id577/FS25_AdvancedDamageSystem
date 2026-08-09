@@ -180,15 +180,6 @@ function M.resetFactorStatsForVehicle(vehicle)
     end
 end
 
-local function hasCVTTransmission(vehicle)
-    if vehicle == nil or vehicle.getMotor == nil then
-        return false
-    end
-
-    local motor = vehicle:getMotor()
-    return motor ~= nil and motor.minForwardGearRatio ~= nil
-end
-
 local function getTransmissionNameFromXML(vehicle)
     if vehicle == nil then
         return nil
@@ -284,7 +275,7 @@ local function getTransmissionType(vehicle)
         return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT)
     end
 
-    if motor.minForwardGearRatio ~= nil then
+    if AdvancedDamageSystem.hasCVTTransmission(vehicle) then
         return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE)
     end
 
@@ -293,16 +284,6 @@ local function getTransmissionType(vehicle)
     end
 
     return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN)
-end
-
-local function hasCVTAddon(vehicle)
-    local spec_CVTaddon = vehicle.spec_CVTaddon
-    local cvtAddonConfig = spec_CVTaddon ~= nil and (tonumber(spec_CVTaddon.CVTconfig) or 0) or 0
-    local hasActiveCVTAddon = spec_CVTaddon ~= nil
-        and spec_CVTaddon.CVTcfgExists
-        and cvtAddonConfig ~= 0
-        and cvtAddonConfig ~= 8
-    return hasActiveCVTAddon
 end
 
 M.ensureFactorStats = ensureFactorStats
@@ -506,7 +487,6 @@ function M.initializeState(vehicle)
     spec.reliability = 1.0
     spec.maintainability = 1.0
     spec.year = 2000
-    spec.isTruck = AdvancedDamageSystem.getVehicleMechanic(vehicle, "usesTruckMassModel")
     spec.debugData = createDebugData()
 end
 
@@ -1029,7 +1009,7 @@ end
 local function getTransmissionHydraulicLubricationMultiplier(vehicle, C)
     local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
 
-    if hasCVTAddon(vehicle) then
+    if AdvancedDamageSystem.hasCVTAddon(vehicle) then
         return C.CVT_LUBRICATION_MULTIPLIER or 0
     end
 
@@ -1096,7 +1076,7 @@ end
 local function calculateEngineColdMotorFactor(vehicle, spec, rpmLoad, C)
     local isActive = (spec.engineTemperature or -99) < C.COLD_MOTOR_TEMP_THRESHOLD
         and rpmLoad > C.COLD_MOTOR_RPM_THRESHOLD
-        and not spec.isElectricVehicle
+        and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         and not vehicle:getIsAIActive()
 
     if not isActive then
@@ -1111,7 +1091,9 @@ local function calculateEngineColdMotorFactor(vehicle, spec, rpmLoad, C)
 end
 
 local function calculateEngineHotMotorFactor(spec, motorLoad, C)
-    if (spec.engineTemperature or -99) <= C.OVERHEAT_MOTOR_THRESHOLD or motorLoad <= 0.3 or spec.isElectricVehicle then
+    if (spec.engineTemperature or -99) <= C.OVERHEAT_MOTOR_THRESHOLD or motorLoad <= 0.3
+        or (spec.adsVehicleCapabilities ~= nil
+            and spec.adsVehicleCapabilities.isElectricVehicle == true) then
         return 0
     end
 
@@ -1145,7 +1127,8 @@ function M.updateEngineSystem(self, dt)
         return
     end
 
-    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() and not spec.isElectricVehicle then
+    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted()
+        and not AdvancedDamageSystem.getIsElectricVehicle(self) then
         local motorLoad = self:getMotorLoadPercentage()
         local dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or motorLoad or 0
         currentDynamicMotorLoad = dynamicMotorLoad
@@ -1304,7 +1287,7 @@ local function calculateColdTransmissionFactor(vehicle, spec, rpmLoad, C)
     local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
     local isActive = transmissionTemperature < C.COLD_TRANSMISSION_THRESHOLD
         and rpmLoad > 0.75
-        and not spec.isElectricVehicle
+        and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         and not vehicle:getIsAIActive()
 
     if not isActive then
@@ -1320,7 +1303,9 @@ end
 
 local function calculateHotTransmissionFactor(spec, motorLoad, rpmLoad, C)
     local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
-    if transmissionTemperature <= C.OVERHEAT_TRANSMISSION_THRESHOLD or motorLoad <= 0.3 or spec.isElectricVehicle then
+    if transmissionTemperature <= C.OVERHEAT_TRANSMISSION_THRESHOLD or motorLoad <= 0.3
+        or (spec.adsVehicleCapabilities ~= nil
+            and spec.adsVehicleCapabilities.isElectricVehicle == true) then
         return 0
     end
 
@@ -1340,7 +1325,7 @@ local function applyTransmissionIdlingWearRate(motorLoad, speed, wearRate, C)
 end
 
 local function syncCVTAddonTransmissionStress(vehicle, systemData)
-    if hasCVTAddon(vehicle) then
+    if AdvancedDamageSystem.hasCVTAddon(vehicle) then
         vehicle.spec_CVTaddon.CVTdamage = systemData.stress / math.max(systemData.condition, 0.001) * 100
     end
 end
@@ -1351,14 +1336,14 @@ function M.updateTransmissionSystem(self, dt)
     local C = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
     local systemData = spec.systems.transmission
     systemData.pullOverloadTimer = tonumber(systemData.pullOverloadTimer) or 0
-    local vehicleHaveCVT = hasCVTTransmission(self)
+    local vehicleHaveCVT = AdvancedDamageSystem.hasCVTTransmission(self)
     local transmissionLubricationFactor, lubricationCurveFactor, lubricationMultiplier = 0, 0, 0
     local pullOverloadFactor, luggingFactor, heavyTrailerFactor, wheelSlipFactor, coldTransFactor, hotTransFactor = 0, 0, 0, 0, 0, 0
     local wearRate = 1.0
     local currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or 0, 0)
     local lubricationLevel = math.clamp(tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0, 0.0, 1.0)
     local brakeState = spec.chassisBrakeState or {}
-    local isTruck = AdvancedDamageSystem.getVehicleMechanic(self, "usesTruckMassModel")
+    local isTruck = AdvancedDamageSystem.getVehicleCapability(self, "usesTruckMassModel")
     local trailerMass = math.max(tonumber(brakeState.trailerMass or 0) or 0, 0)
     local hpMassRatio = isTruck
         and (tonumber(brakeState.hpGrossMassRatio or 100) or 100)
@@ -1375,7 +1360,8 @@ function M.updateTransmissionSystem(self, dt)
         return
     end
 
-    if hasCVTAddon(self) and self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
+    if AdvancedDamageSystem.hasCVTAddon(self)
+            and self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
         updateCVTAddonTransmissionState(self, spec, systemData, systemKey)
         local motorLoad = self:getMotorLoadPercentage()
         currentDynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or motorLoad or 0, 0)
@@ -1389,7 +1375,8 @@ function M.updateTransmissionSystem(self, dt)
         )
         wearRate = wearRate + transmissionLubricationFactor
 
-    elseif self.getIsMotorStarted ~= nil and self:getIsMotorStarted() and not spec.isElectricVehicle then
+    elseif self.getIsMotorStarted ~= nil and self:getIsMotorStarted()
+        and not AdvancedDamageSystem.getIsElectricVehicle(self) then
         local motorLoad = self:getMotorLoadPercentage()
         local dynamicMotorLoad = math.max(tonumber(spec.dynamicMotorLoad) or motorLoad or 0, 0)
         currentDynamicMotorLoad = dynamicMotorLoad
@@ -1537,8 +1524,8 @@ local function calculateHydraulicsPTOSharpAngleFactor(spec, C)
 
     if spec.hasConnectedPto ~= true
         or ptoAngleDeg <= sharpAngleThreshold
-        or not (spec.adsVehicleProfile ~= nil
-            and spec.adsVehicleProfile.mechanics.ptoSharpAngleWearEnabled == true) then
+        or not (spec.adsVehicleCapabilities ~= nil
+            and spec.adsVehicleCapabilities.ptoSharpAngleWearEnabled == true) then
         return 0, ptoAngleDeg
     end
 
@@ -1700,7 +1687,8 @@ function M.updateCoolingSystem(self, dt)
         return
     end
 
-    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() and not spec.isElectricVehicle then
+    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted()
+        and not AdvancedDamageSystem.getIsElectricVehicle(self) then
         local lastRpm = spec_motorized.motor:getLastModulatedMotorRpm()
         local maxRpm = spec_motorized.motor.maxRpm
         local rpmLoad = lastRpm / maxRpm
@@ -1769,7 +1757,9 @@ end
 
 local function updateElectricalCrankingFactor(spec, systemData, dt, C)
     systemData.crankingTimer = systemData.crankingTimer or 0
-    if not spec.isElectricVehicle and spec.isCranking then
+    if not (spec.adsVehicleCapabilities ~= nil
+            and spec.adsVehicleCapabilities.isElectricVehicle == true)
+        and spec.isCranking then
         systemData.crankingTimer = math.min(systemData.crankingTimer + dt, 10000)
         if systemData.crankingTimer > 3500 then
             return C.CRANKING_STRESS_MULTIPLIER
@@ -1838,7 +1828,8 @@ function M.updateElectricalSystem(self, dt)
     crankingStressFactor = updateElectricalCrankingFactor(spec, systemData, dt, C)
     wearRate = wearRate + lightsFactor + weatherExposureFactor + crankingStressFactor
 
-    if self:getIsMotorStarted() and not spec.isElectricVehicle then
+    if self:getIsMotorStarted()
+        and not AdvancedDamageSystem.getIsElectricVehicle(self) then
         overheatFactor = calculateElectricalOverheatFactor(spec, C)
         vibFactor = calculateElectricalVibrationFactor(vibState, C)
         wearRate = wearRate + overheatFactor + vibFactor
@@ -1933,7 +1924,7 @@ function M.updateChassisSystem(self, dt)
     local steerDeltaRate = tonumber(steerState.deltaRate or 0) or 0
     local steerMoving = steerState.isMoving == true
     local brakeMassFactor = 0
-    local isTruck = AdvancedDamageSystem.getVehicleMechanic(self, "usesTruckMassModel")
+    local isTruck = AdvancedDamageSystem.getVehicleCapability(self, "usesTruckMassModel")
     local trailerMass = math.max(tonumber(brakeState.trailerMass or 0) or 0, 0)
     local hpBrakeMassRatio = isTruck
         and (tonumber(brakeState.hpGrossMassRatio or 100) or 100)
@@ -1966,7 +1957,7 @@ function M.updateChassisSystem(self, dt)
         steerLoadFactor, steerLowSpeedFactor = calculateChassisSteerLoadFactor(steerState, speed, steerGroundContact, steerMoving, steerRateFactor, steerGroundFrictionFactor, C)
         wearRate = wearRate + steerLoadFactor
 
-        if not spec.isElectricVehicle then
+        if not AdvancedDamageSystem.getIsElectricVehicle(self) then
             expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
             wearRate = wearRate + expiredServiceFactor
         end
@@ -2078,7 +2069,8 @@ function M.updateFuelSystem(self, dt)
         return
     end
 
-    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() and not spec.isElectricVehicle then
+    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted()
+        and not AdvancedDamageSystem.getIsElectricVehicle(self) then
         local motorLoad = self:getMotorLoadPercentage()
         fuelLevel = tonumber(fuelState.level or 0) or 0
         currentFuelUsageRatio = tonumber(fuelState.currentUsageRatio or 0) or 0
@@ -2135,8 +2127,8 @@ end
 
 local function calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)
     if not isTurnedOn
-        or not (spec.adsVehicleProfile ~= nil
-            and spec.adsVehicleProfile.mechanics.requiresLubrication == true) then
+        or not (spec.adsVehicleCapabilities ~= nil
+            and spec.adsVehicleCapabilities.requiresLubrication == true) then
         return 0
     end
 
@@ -2167,7 +2159,8 @@ function M.updateWorkProcessSystem(self, dt)
     local isWetWeather = currentWeather == WeatherType.RAIN or currentWeather == WeatherType.SNOW or isHail
     local isHarvestingInProcess = spec.isHarvesting == true
 
-    if isMotorStarted and not spec.isElectricVehicle then
+    if isMotorStarted
+        and not AdvancedDamageSystem.getIsElectricVehicle(self) then
         wearRate = applyWorkProcessIdlingWearRate(isTurnedOn, wearRate, C)
         wetCropFactor = calculateWetCropFactor(isTurnedOn, isWetWeather, isHarvestingInProcess, C)
         lubricationFactor = calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)

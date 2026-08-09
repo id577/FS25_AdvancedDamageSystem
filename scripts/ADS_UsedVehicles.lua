@@ -866,7 +866,14 @@ end
 
 function M.initializeUEYItem(vehicle, item)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or spec == nil or item == nil or not vehicle.isServer then
+    if vehicle == nil or spec == nil or item == nil then
+        return false
+    end
+
+    if AdvancedDamageSystem.refreshVehicleExclusionCapabilities ~= nil then
+        AdvancedDamageSystem.refreshVehicleExclusionCapabilities(vehicle)
+    end
+    if not vehicle.isServer then
         return false
     end
 
@@ -891,7 +898,7 @@ function M.initializeUEYItem(vehicle, item)
         and vehicleOperatingTime <= 1000
         and math.abs((tonumber(spec.conditionLevel) or 1) - (tonumber(spec.baseConditionLevel) or 1)) < 0.0001
     local hasLegacyGeneratedUEYState = spec._hasLoadedADSState
-        and spec.isExcludedByDefault ~= true
+        and not AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
         and itemOperatingTime > 1000
         and math.max(tonumber(item.damage) or 0, 0) > 0.000001
         and (tonumber(spec.serviceLevel) or 1) > 0.95

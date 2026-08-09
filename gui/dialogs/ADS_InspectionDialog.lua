@@ -175,7 +175,7 @@ local function applyCloggingInspectionFindings(dialog, additionalLines)
         return
     end
 
-    if not AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresBlowOut") then
+    if not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") then
         return
     end
 
@@ -223,7 +223,7 @@ end
 local function applyLubricationInspectionFindings(dialog, additionalLines)
     local vehicle = dialog.vehicle
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or not AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresLubrication") then
+    if spec == nil or not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") then
         return
     end
 
@@ -298,13 +298,13 @@ function ADS_InspectionDialog:updateScreen()
 
     local spec = self.vehicle.spec_AdvancedDamageSystem
     if spec ~= nil
-        and not AdvancedDamageSystem.getVehicleMechanic(self.vehicle, "requiresBlowOut") then
+        and not AdvancedDamageSystem.getVehicleCapability(self.vehicle, "requiresBlowOut") then
         setRowValue(self.coolingAndAirData, "ads_inspection_radiator", "ads_inspection_status_not_required")
         setRowValue(self.coolingAndAirData, "ads_inspection_air_duct", "ads_inspection_status_not_required")
     end
 
     if spec ~= nil
-        and not AdvancedDamageSystem.getVehicleMechanic(self.vehicle, "requiresLubrication") then
+        and not AdvancedDamageSystem.getVehicleCapability(self.vehicle, "requiresLubrication") then
         setRowValue(self.lubricationData, "ads_inspection_lubrication_level", "ads_inspection_status_not_required")
     end
 

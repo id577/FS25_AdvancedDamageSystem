@@ -1144,7 +1144,8 @@ local function updateFuelState(vehicle, dt)
 
     fuelState.level = resolveFuelLevel()
 
-    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() and not spec.isElectricVehicle then
+    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
+        and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         fuelState.currentUsageRatio = resolveFuelUsageRatio()
 
         local environmentTemp = 20

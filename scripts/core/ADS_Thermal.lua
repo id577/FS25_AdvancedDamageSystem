@@ -42,11 +42,6 @@ local function sanitizeNumber(value, fallback, minValue, maxValue)
     return sanitized
 end
 
-local function hasCVTTransmission(vehicle)
-    local motor = vehicle:getMotor()
-    return motor ~= nil and motor.minForwardGearRatio ~= nil
-end
-
 local function getTransmissionHeatRange(vehicle)
     local C = ADS_Config.THERMAL.TRANSMISSION
     local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
@@ -82,16 +77,6 @@ local function getTransmissionBadLubricationExtraHeat(transmissionType)
     end
 
     return C.MANUAL_BAD_LUBRICATION_EXTRA_HEAT
-end
-
-local function hasCVTAddon(vehicle)
-    local spec_CVTaddon = vehicle.spec_CVTaddon
-    local cvtAddonConfig = spec_CVTaddon ~= nil and (tonumber(spec_CVTaddon.CVTconfig) or 0) or 0
-    local hasActiveCVTAddon = spec_CVTaddon ~= nil
-        and spec_CVTaddon.CVTcfgExists
-        and cvtAddonConfig ~= 0
-        and cvtAddonConfig ~= 8
-    return hasActiveCVTAddon
 end
 
 local function getSpeedCooling(vehicle)
@@ -446,7 +431,7 @@ function M.updateThermalSystems(vehicle, dt)
     if not motor then return end
 
     local spec = vehicle.spec_AdvancedDamageSystem
-    local vehicleHaveCVT = hasCVTTransmission(vehicle)
+    local vehicleHaveCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
 
     local isMotorStarted = vehicle:getIsMotorStarted()
     local motorLoad = sanitizeNumber(spec.dynamicMotorLoad or vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
@@ -470,11 +455,11 @@ function M.updateThermalSystems(vehicle, dt)
     if spec.transmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.transmissionTemperature = eviromentTemp end
     if spec.rawTransmissionTemperature < eviromentTemp or (g_sleepManager.isSleeping and not isMotorStarted) then spec.rawTransmissionTemperature = eviromentTemp end
 
-    if not spec.isElectricVehicle then
+    if not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         vehicle:updateEngineThermalModel(dt, spec, isMotorStarted, motorLoad, eviromentTemp, dirt)
     end
 
-    if vehicleHaveCVT and hasCVTAddon(vehicle) then
+    if vehicleHaveCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) then
         spec.rawTransmissionTemperature = sanitizeNumber(vehicle.spec_motorized.motorTemperature.value, spec.rawEngineTemperature, -80, 180)
     else
         vehicle:updateTransmissionThermalModel(dt, spec, isMotorStarted, motorLoad, motorRpm, eviromentTemp, dirt, vehicleHaveCVT)
@@ -1185,7 +1170,7 @@ end
 
 function M.updateMotorTemperature(vehicle, superFunc, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or vehicle:getIsADSExcluded() or hasCVTAddon(vehicle) then
+    if spec == nil or vehicle:getIsADSExcluded() or AdvancedDamageSystem.hasCVTAddon(vehicle) then
         return superFunc(vehicle, dt)
     end
 

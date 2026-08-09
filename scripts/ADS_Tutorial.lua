@@ -159,7 +159,7 @@ function M:update(dt)
             local sharpAngleThreshold = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
             local transmissionConfig = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
             local chassisBrakeState = spec.chassisBrakeState or {}
-            local isTruck = AdvancedDamageSystem.getVehicleMechanic(vehicle, "usesTruckMassModel")
+            local isTruck = AdvancedDamageSystem.getVehicleCapability(vehicle, "usesTruckMassModel")
             local heavyTrailerMass = math.max(tonumber(chassisBrakeState.trailerMass or 0) or 0, 0)
             local tractorHeavyTrailerRatio = tonumber(chassisBrakeState.hpTrailerMassRatio or chassisBrakeState.hpMassRatio or 1000) or 1000
             local truckHeavyTrailerRatio = tonumber(chassisBrakeState.hpGrossMassRatio or 1000) or 1000
@@ -350,7 +350,7 @@ function M:update(dt)
             -- ----------------------------------------------------------
             elseif not messagedData.RAD_OR_INTAKE_CLOGGED
                 and (engineSystemEnabled or coolingSystemEnabled)
-                and AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresBlowOut")
+                and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut")
                 and (spec.radiatorClogging >= 0.75 or spec.airIntakeClogging >= 0.75) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_rad_or_intake_clogged_message"),
@@ -363,7 +363,7 @@ function M:update(dt)
 
             elseif not messagedData.NEEDS_LUBRICATION
                 and workprocessSystemEnabled
-                and AdvancedDamageSystem.getVehicleMechanic(vehicle, "requiresLubrication")
+                and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
                 and spec.lubricationLevel <= 0.8 then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_lubrication_message"), vehicle:getFullName()),
@@ -382,7 +382,7 @@ function M:update(dt)
                 and isMotorStarted
                 and spec.dynamicMotorLoad >= 0.99
                 and speed >= 10
-                and not spec.isElectricVehicle then
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_throttle_control_message"),
                     0,
@@ -392,7 +392,9 @@ function M:update(dt)
                 messagedData.THROTTLE_CONTROL = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            elseif not messagedData.ENGINE_OVERHEAT and engineSystemEnabled and isMotorStarted and spec.engineTemperature > 100 and not spec.isElectricVehicle then
+            elseif not messagedData.ENGINE_OVERHEAT and engineSystemEnabled and isMotorStarted
+                and spec.engineTemperature > 100
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_engine_overheat_message"),
                     0,
@@ -403,7 +405,9 @@ function M:update(dt)
                 messagedData.CVT_OVERHEAT = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            elseif not messagedData.COLD_ENGINE and engineSystemEnabled and spec.engineTemperature < 40 and isMotorStarted and speed < 1 and not spec.isElectricVehicle then
+            elseif not messagedData.COLD_ENGINE and engineSystemEnabled and spec.engineTemperature < 40
+                and isMotorStarted and speed < 1
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_cold_engine_message"),
                     0,
@@ -423,7 +427,9 @@ function M:update(dt)
                 messagedData.OVERLOAD_INDICATOR = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            elseif not messagedData.ENGINE_OVERLOAD and engineSystemEnabled and isMotorStarted and spec.dynamicMotorLoad >= 1.15 and not spec.isElectricVehicle then
+            elseif not messagedData.ENGINE_OVERLOAD and engineSystemEnabled and isMotorStarted
+                and spec.dynamicMotorLoad >= 1.15
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_engine_overload_message"),
                     0,
@@ -433,7 +439,9 @@ function M:update(dt)
                 messagedData.ENGINE_OVERLOAD = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            elseif not messagedData.LUGGING and transmissionSystemEnabled and spec.luggingTutorialTimer ~= nil and spec.luggingTutorialTimer >= 5000 and not spec.isElectricVehicle then
+            elseif not messagedData.LUGGING and transmissionSystemEnabled
+                and spec.luggingTutorialTimer ~= nil and spec.luggingTutorialTimer >= 5000
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_lugging_message"),
                     0,
@@ -447,8 +455,9 @@ function M:update(dt)
             --                         TRANSMISSION
             -- ----------------------------------------------------------
             elseif not messagedData.CVT_OVERHEAT and transmissionSystemEnabled and isMotorStarted
-                and vehicle:getMotor() ~= nil and vehicle:getMotor().minForwardGearRatio ~= nil
-                and spec.transmissionTemperature > 100 and not spec.isElectricVehicle then
+                and AdvancedDamageSystem.hasCVTTransmission(vehicle)
+                and spec.transmissionTemperature > 100
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_cvt_overheat_message"),
                     0,
@@ -513,7 +522,7 @@ function M:update(dt)
             -- ----------------------------------------------------------
             elseif not messagedData.CRANKING
                 and electricalSystemEnabled
-                and not spec.isElectricVehicle
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 and spec.systems.electrical.crankingTimer ~= nil
                 and spec.systems.electrical.crankingTimer >= 9000
                 and not vehicle:hasEffect("ENGINE_HARD_START_MODIFIER") then
@@ -572,7 +581,7 @@ function M:update(dt)
             elseif not messagedData.LOW_FUEL
                 and fuelSystemEnabled
                 and isMotorStarted
-                and not spec.isElectricVehicle
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 and spec.fuelState ~= nil
                 and (tonumber(spec.fuelState.level or 0) or 0) < (ADS_Config.WEAR.FUEL_FACTOR_DATA.LOW_FUEL_THRESHOLD or 0.20) then
                 ADS_Hud.showNotification(
@@ -587,7 +596,7 @@ function M:update(dt)
             elseif not messagedData.IDLE_DEPOSIT
                 and fuelSystemEnabled
                 and isMotorStarted
-                and not spec.isElectricVehicle
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 and spec.fuelState ~= nil
                 and (tonumber(spec.fuelState.idleTimer or 0) or 0) >= 120 then
                 ADS_Hud.showNotification(
@@ -618,7 +627,7 @@ function M:update(dt)
                 and spec.isPtoActive
                 and hasConnectedPto
                 and ptoAngleDeg > sharpAngleThreshold
-                and AdvancedDamageSystem.getVehicleMechanic(vehicle, "ptoSharpAngleWearEnabled") then
+                and AdvancedDamageSystem.getVehicleCapability(vehicle, "ptoSharpAngleWearEnabled") then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_pto_sharp_angle_message"),
                     0,

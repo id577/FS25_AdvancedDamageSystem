@@ -79,15 +79,6 @@ local function hasEnteredPlayerInVehicleChain(rootVehicle)
     return false
 end
 
-local function hasCVTTransmission(vehicle)
-    if vehicle == nil or vehicle.getMotor == nil then
-        return false
-    end
-
-    local motor = vehicle:getMotor()
-    return motor ~= nil and motor.minForwardGearRatio ~= nil
-end
-
 local function ensureFactorStats(spec)
     if spec == nil then
         return {}
@@ -332,20 +323,6 @@ ADS_Breakdowns.COLOR_PRIORITY = {
 -- ==========================================================
 --                    BREAKDOWN REGISTRY
 -- ==========================================================
-
-local function getIsElectricVehicle(vehicle)
-    return AdvancedDamageSystem.getVehicleTrait(vehicle, "isElectric")
-end
-
-local function hasCVTAddon(vehicle)
-    local spec_CVTaddon = vehicle.spec_CVTaddon
-    local cvtAddonConfig = spec_CVTaddon ~= nil and (tonumber(spec_CVTaddon.CVTconfig) or 0) or 0
-    local hasActiveCVTAddon = spec_CVTaddon ~= nil
-        and spec_CVTaddon.CVTcfgExists
-        and cvtAddonConfig ~= 0
-        and cvtAddonConfig ~= 8
-    return hasActiveCVTAddon
-end
 
 local function hasPtoCapability(vehicle)
     if vehicle == nil then
@@ -708,7 +685,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         isApplicable = function(vehicle)
             local spec = vehicle.spec_AdvancedDamageSystem
             if spec == nil then return end
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return 0.0
@@ -767,7 +744,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         part = parts.FUEL_FILTER,
         isSelectable = false,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return 0.0
@@ -1026,7 +1003,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         part = parts.ECU,
         isApplicable = function(vehicle)
             local spec = vehicle.spec_AdvancedDamageSystem
-            if spec.year >= 2000 and not getIsElectricVehicle(vehicle) then
+            if spec.year >= 2000 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
                 return true
             end
             return false
@@ -1355,7 +1332,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.ENGINE,
         part = parts.OIL_PUMP,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"molf"}, {"hmf", "cmf"})
@@ -1439,7 +1416,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.ENGINE,
         part = parts.VALVE_TRAIN,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"molf", "cmf"}, {"hmf", "mlf"})
@@ -1516,7 +1493,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.TRANSMISSION,
         part = parts.CLUTCH,
         isApplicable = function(vehicle)
-            if hasCVTAddon(vehicle) then return false end
+            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
             local motor = vehicle:getMotor()
             if not motor then return false end
             return motor.minForwardGearRatio == nil
@@ -1585,7 +1562,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.TRANSMISSION,
         part = parts.SYNCHRONIZER,
         isApplicable = function(vehicle)
-            if hasCVTAddon(vehicle) then return false end
+            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
             local motor = vehicle:getMotor()
             if not motor then return false end
             return motor.minForwardGearRatio == nil and motor.gearType ~= VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
@@ -1648,7 +1625,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.TRANSMISSION,
         part = parts.POWERSHIFT_HYDRAULIC_PUMP,
         isApplicable = function(vehicle)
-            if hasCVTAddon(vehicle) then return false end
+            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
             local motor = vehicle:getMotor()
             if not motor then return false end
             return motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
@@ -1723,7 +1700,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.TRANSMISSION,
         part = parts.CVT_CHAIN,
         isApplicable = function(vehicle)
-            if hasCVTAddon(vehicle) then return false end
+            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
             local motor = vehicle:getMotor()
             if not motor then return false end
             if motor.minForwardGearRatio == nil then return false end
@@ -1798,7 +1775,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.TRANSMISSION,
         part = parts.CVT_HYDRAULIC_CONTROL_VALVE,
         isApplicable = function(vehicle)
-            if hasCVTAddon(vehicle) then return false end
+            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
             local motor = vehicle:getMotor()
             if not motor then return false end
             if motor.minForwardGearRatio == nil then return false end
@@ -1887,7 +1864,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.TRANSMISSION,
         part = parts.CVT,
         isApplicable = function(vehicle)
-            if hasCVTAddon(vehicle) then return true end
+            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return true end
             return false
         end,
         probability = function(vehicle)
@@ -1959,7 +1936,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         part = parts.HYDRAULIC_PUMP,
         isApplicable = function(vehicle)
             local spec = vehicle.spec_AdvancedDamageSystem
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hydraulicsEnabled")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled")
                 and spec.year >= 1960
         end,
         probability = function(vehicle)
@@ -2024,7 +2001,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         part = parts.HYDRAULIC_CYLINDER,
         isApplicable = function(vehicle)
             local spec = vehicle.spec_AdvancedDamageSystem
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hydraulicsEnabled")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled")
                 and spec.year >= 1960
         end,
         probability = function(vehicle)
@@ -2175,7 +2152,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.BRAKE_SYSTEM,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "brakeBreakdowns")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "brakeBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"bmf"}, {"sf"})
@@ -2241,7 +2218,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.WHEEL_BEARING,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "wheelBearingBreakdowns")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "wheelBearingBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"bmf", "sf"})
@@ -2318,7 +2295,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.STEERING_LINKAGE,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "steeringLinkageBreakdowns")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "steeringLinkageBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"slf"}, {"vf", "sf"})
@@ -2386,7 +2363,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.CHASSIS,
         part = parts.TRACK_TENSIONER,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "trackBreakdowns")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "trackBreakdowns")
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"slf"})
@@ -2481,7 +2458,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.COOLING,
         part = parts.THERMOSTAT,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"csf", "cqf"})
@@ -2544,7 +2521,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.COOLING,
         part = parts.COOLING_SYSTEM,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"ohf"}, {"csf"})
@@ -2619,7 +2596,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.COOLING,
         part = parts.FAN_CLUTCH,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"ohf", "cqf"})
@@ -2689,7 +2666,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.FUEL,
         part = parts.FUEL_PUMP,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"}, {"hpf", "idf", "fff"})
@@ -2776,7 +2753,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.FUEL,
         part = parts.FUEL_INJECTORS,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"idf", "hpf"}, {"cff"})
@@ -2850,7 +2827,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.FUEL,
         part = parts.FUEL_FILTER,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"idf"}, {"cff"})
@@ -2909,7 +2886,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.FUEL,
         part = parts.FUEL_LINE,
         isApplicable = function(vehicle)
-            return not getIsElectricVehicle(vehicle)
+            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"})
@@ -2972,7 +2949,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.WORKPROCESS,
         part = parts.HARVEST_PROCESSING_SYSTEM,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hasHarvestProcessingSystem")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem")
         end,
         probability = function(vehicle)
             local weight = getBreakdownProbabilityWeightPercent(vehicle, systems.WORKPROCESS, {"lhf", "lubf"}, {"wcf", "sf"})
@@ -3046,7 +3023,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         system = systems.WORKPROCESS,
         part = parts.UNLOADING_AUGER,
         isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleMechanic(vehicle, "hasUnloadingAuger")
+            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasUnloadingAuger")
                 and vehicle.spec_pipe ~= nil
         end,
         probability = function(vehicle)
@@ -3230,7 +3207,8 @@ function M.syncOverheatProtection(vehicle, dt)
     if spec == nil then return end
     local rawEngineTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, 20, -80, 160)
     local rawTransmissionTemp = nil
-    if hasCVTTransmission(vehicle) and not hasCVTAddon(vehicle) then
+    if AdvancedDamageSystem.hasCVTTransmission(vehicle)
+            and not AdvancedDamageSystem.hasCVTAddon(vehicle) then
         rawTransmissionTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, 20, -80, 180)
     end
 
@@ -3359,7 +3337,7 @@ function M.syncInsufficientFuelSupplyEffect(vehicle)
 end
 
 function M.syncCVTaddonBreakdown(vehicle)
-    if not hasCVTAddon(vehicle) then return end
+    if not AdvancedDamageSystem.hasCVTAddon(vehicle) then return end
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return end
 
@@ -3585,11 +3563,11 @@ local function buildGeneralWearBreakdown(vehicle)
                 local motor = vehicle:getMotor()
                 if not motor then return false end
 
-                local isManual = motor.minForwardGearRatio == nil
+                local isCvt = AdvancedDamageSystem.hasCVTTransmission(vehicle)
+                local isManual = not isCvt
                 local isPowerShift = motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
-                local isCvt = motor.minForwardGearRatio ~= nil
 
-                if isManual and hasCVTAddon(vehicle) then
+                if isManual and AdvancedDamageSystem.hasCVTAddon(vehicle) then
                     effect = {
                         id = "TRANSMISSION_SLIP_EFFECT",
                         value = function ()
@@ -3603,7 +3581,7 @@ local function buildGeneralWearBreakdown(vehicle)
                     }
                     if effect ~= nil then table.insert(effects, effect) end
 
-                elseif isPowerShift and hasCVTAddon(vehicle) then
+                elseif isPowerShift and AdvancedDamageSystem.hasCVTAddon(vehicle) then
                     effect = {
                         id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
                         value = function ()
@@ -3616,7 +3594,7 @@ local function buildGeneralWearBreakdown(vehicle)
                         aggregation = "max"
                     }
                     if effect ~= nil then table.insert(effects, effect) end
-                elseif isCvt and not hasCVTAddon(vehicle) then
+                elseif isCvt and not AdvancedDamageSystem.hasCVTAddon(vehicle) then
                     effect = {
                         id = "CVT_MAX_RATIO_MODIFIER",
                         value = function ()
@@ -3763,7 +3741,8 @@ function M.tryTriggerBreakdown(self, dt)
     local conditionEffectiveFloor = ADS_Config.WEAR.CONDITION_EFFECTIVE_FLOOR or 0.15
 
     for systemName, systemData in pairs(spec.systems) do
-        if systemData.name == AdvancedDamageSystem.SYSTEMS.TRANSMISSION and hasCVTAddon(self) then
+        if systemData.name == AdvancedDamageSystem.SYSTEMS.TRANSMISSION
+                and AdvancedDamageSystem.hasCVTAddon(self) then
         else
             local systemCondition = math.max(systemData.condition or 1.0, 0.001)
             local effectiveCondition = math.max(systemCondition, conditionEffectiveFloor)
