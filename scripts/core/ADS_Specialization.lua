@@ -87,13 +87,7 @@ AdvancedDamageSystem = {
 
     MAINTENANCE_TYPES = {
         STANDARD = "ads_spec_maintenance_standard",
-        MINIMAL = "ads_spec_maintenance_minimal",
-        EXTENDED = "ads_spec_maintenance_extended",
-        PREVENTIVE = "ads_spec_maintenance_preventive",
-        [1] = "ads_spec_maintenance_standard",
-        [2] = "ads_spec_maintenance_minimal",
-        [3] = "ads_spec_maintenance_extended",
-        [4] = "ads_spec_maintenance_preventive"
+        [1] = "ads_spec_maintenance_standard"
     },
 
     REPAIR_TYPES = {
@@ -1075,7 +1069,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
 
         ADS_Maintenance.saveLog(self, xmlFile, key)
 
-        log_dbg("Saved service:", spec.serviceLevel, "condition:", spec.conditionLevel)
+        log_dbg("Saved condition:", spec.conditionLevel)
     end
 end
 
@@ -1787,7 +1781,6 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         self:updateTransmissionHydraulicConsumables(dt)
         self:updateFuelFilterConsumable(dt)
         self:updateCoolantConsumable(dt)
-        self:updateServiceLevel(dt)
         self:updateEngineSystem(dt)
         self:updateTransmissionSystem(dt)
         self:updateHydraulicsSystem(dt)

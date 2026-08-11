@@ -138,44 +138,6 @@ local RECOMMENDATION_RULES = {
 
             return false
         end
-    },
-    {
-        l10nKey = "ads_report_recommendation_system_preventive_maintenance",
-        check = function(vehicle, reportEntry, metrics)
-            if reportEntry == nil or reportEntry.conditionData == nil or metrics == nil or not metrics.isCompleteInspection then
-                return false
-            end
-
-            local overallCondition = tonumber(reportEntry.conditionData.condition)
-            if overallCondition ~= nil and overallCondition <= 0.4 then
-                return false
-            end
-
-            local highestRelativeStress = 0
-            local targetSystemKey = nil
-            local systems = reportEntry.conditionData.systems or {}
-
-            for systemName, systemData in pairs(systems) do
-                if type(systemData) == "table" and systemData.enabled ~= false then
-                    local systemCondition = math.max(tonumber(systemData.condition) or 0, 0.001)
-                    local systemStress = math.max(tonumber(systemData.stress) or 0, 0)
-                    local relativeStress = systemStress / systemCondition
-
-                    if systemCondition >= 0.4 and relativeStress > 0.8 and relativeStress > highestRelativeStress then
-                        highestRelativeStress = relativeStress
-                        targetSystemKey = systemName
-                    end
-                end
-            end
-
-            if targetSystemKey ~= nil then
-                return {
-                    params = {getSystemDisplayName(targetSystemKey)}
-                }
-            end
-
-            return false
-        end
     }
 }
 

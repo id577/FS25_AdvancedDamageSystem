@@ -430,10 +430,7 @@
         <text name="ads_spec_inspection_visual" text="Visuell"/>
         <text name="ads_spec_inspection_standard" text="Standard"/>
         <text name="ads_spec_inspection_complete" text="Komplettdiagnose"/>
-        <text name="ads_spec_maintenance_minimal" text="Minimal"/>
         <text name="ads_spec_maintenance_standard" text="Standard"/>
-        <text name="ads_spec_maintenance_extended" text="Erweitert"/>
-        <text name="ads_spec_maintenance_preventive" text="Präventiv"/>
         <text name="ads_spec_overhaul_partial" text="Teilweise"/>
         <text name="ads_spec_overhaul_standard" text="Standard"/>
         <text name="ads_spec_overhaul_full" text="Voll"/>
@@ -457,10 +454,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* Schnelle äußere Sichtprüfung. Geringe Kosten und sofortiges Ergebnis. Erkennt sichtbare Fehler, mit nur geringer Wahrscheinlichkeit, einzelne Defekte zu übersehen. Liefert keine technischen Zustandsdaten."/>
         <text name="ads_option_menu_inspection_standard_description" text="* Routinediagnostisches Verfahren. Identifiziert alle aktiven Fehler und erstellt einen allgemeinen Bericht über den Zustand des Fahrzeugs."/>
         <text name="ads_option_menu_inspection_complete_description" text="* Tiefendiagnose. Garantiert die Erkennung aller Fehler, einschließlich potenzieller Defekte, und liefert einen umfassenden Bericht mit exakten Zustandsprozenten aller Komponenten."/>
-        <text name="ads_option_menu_maintenance_minimal_description" text="* Grundwartung. Deutlich günstiger und schneller, stellt den Wartungszustand jedoch nicht vollständig wieder her und bietet ein kürzeres Intervall bis zur nächsten Wartung."/>
-        <text name="ads_option_menu_maintenance_standard_description" text="* Reguläre Wartung gemäß Herstellervorgaben. Stellt den Wartungszustand auf normal zurück und bietet das Standardintervall bis zur nächsten Wartung."/>
-        <text name="ads_option_menu_maintenance_extended_description" text="* Umfassende Wartung. Dauert länger und kostet mehr, stellt den Wartungszustand jedoch über das Standardniveau hinaus wieder her und verlängert das Intervall bis zur nächsten Wartung."/>
-        <text name="ads_option_menu_maintenance_preventive_description" text="* Präventive Wartung über den Herstellerstandard hinaus. Stellt den Wartungszustand auf normal zurück und bearbeitet die problematischsten Systeme, um das Ausfallrisiko zu senken."/>
+        <text name="ads_option_menu_maintenance_standard_description" text="* Standardwartung nach Herstellervorgaben. Stellt alle Verbrauchsmaterialien vollständig wieder her."/>
         <text name="ads_option_menu_repair_type_fix_description" text="* Temporäre Reparatur, um die Maschine für dringende Arbeiten betriebsfähig zu halten. Stellt die Grundfunktion schnell und günstig wieder her, behebt den Fehler jedoch nicht dauerhaft; er wird nach einiger Zeit wieder auftreten."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Standardmäßiger Austausch des ausgefallenen Bauteils. Beseitigt den aktuellen Fehler vollständig und stellt den Normalzustand der betroffenen Baugruppe wieder her."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Gründliche Reparatur inklusive Austausch des defekten Bauteils und Wartung verwandter Teile innerhalb des Systems. Verringert das Risiko wiederholter Ausfälle im betroffenen System deutlich."/>
@@ -533,7 +527,6 @@
         <text name="ads_report_recommendation_service_urgent" text="Das Serviceintervall wurde verletzt. Führen Sie dringend eine Wartung durch!"/>
         <text name="ads_report_recommendation_overhaul" text="Verschlechterung der Kernkomponenten festgestellt. Führen Sie eine Überholung durch."/>
         <text name="ads_report_recommendation_system_overhaul" text="Kritische Verschlechterung im %s festgestellt. Führen Sie eine Teilüberholung dieses Systems durch."/>
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="Erhöhtes Ausfallrisiko im %s festgestellt. Führen Sie eine präventive Wartung durch, um das Risiko zu senken."/>
         <text name="ads_report_recommendation_operating_conditions" text="Anzeichen einer intensiven Überbeanspruchung festgestellt. Betriebsbedingungen verbessern."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Defekte Verbrauchsmaterialien erkannt. Wiederholen Sie die Wartung, um fehlerhafte Komponenten auszutauschen."/>
         <text name="ads_report_recommendation_all_ok" text="Keine kritischen Empfehlungen. Das Fahrzeug ist einsatzbereit."/>
@@ -689,7 +682,6 @@
         <text name="ads_ingame_menu_empty_service" text="Keine Fahrzeuge im Service"/>
         <text name="ads_sell_dialog_costs_title" text="Zusatzkosten"/>
         <text name="ads_sell_dialog_deposit_return" text="Rückerstattung der Kaution"/>
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="Überfällige Wartung"/>
         <text name="ads_sell_dialog_repair_penalty" text="Reparatur"/>
         <text name="ads_sell_dialog_washing_penalty" text="Reinigung"/>
         <text name="ads_sell_dialog_total" text="Gesamt"/>
@@ -706,10 +698,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="Hinweise aus"/>
         <text name="ads_tutorial_welcome_enable_button" text="Hinweise an"/>
         <text name="ads_tutorial_welcome_message" text="Dieses Mod überarbeitet das Schadens- und Wartungssystem für Fahrzeuge im Spiel grundlegend. Es gibt viele Änderungen, deshalb werden von Zeit zu Zeit Tutorial-Hinweise eingeblendet. Sie helfen Ihnen, die neuen Mechaniken schneller zu verstehen, typische Fehler zu vermeiden und Ihre Maschinen vor Ausfällen zu bewahren.&#10;&#10;Wenn Sie möchten, können Sie die Tutorial-Hinweise jetzt direkt deaktivieren. Später lassen sie sich in den Mod-Einstellungen im Bereich Advanced Damage System jederzeit wieder einschalten."/>
-        <text name="ads_tutorial_service_due_soon_title" text="Regelmäßige Wartung"/>
-        <text name="ads_tutorial_service_due_soon_message" text="%s benötigt bald Wartung.&#10;&#10;In ADS brauchen Fahrzeuge regelmäßigen Service. Wenn Sie ihn zu lange hinauszögern, steigt das Pannenrisiko deutlich an.&#10;&#10;Besuchen Sie die nächste Werkstatt und wählen Sie &quot;Wartung&quot;. Das Wartungsintervall kann in den Mod-Einstellungen angepasst werden."/>
-        <text name="ads_tutorial_service_interval_expired_title" text="Wartungsintervall ueberschritten"/>
-        <text name="ads_tutorial_service_interval_expired_message" text="%s hat sein Wartungsintervall ueberschritten und braucht eine Wartung.&#10;&#10;Fahren Sie so schnell wie moeglich in eine Werkstatt und fuehren Sie die Massnahme &quot;Wartung&quot; durch. Wenn Sie ein Fahrzeug mit ueberfaelliger Wartung weiter einsetzen, steigt das Risiko fuer mehrere Ausfaelle deutlich an."/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Kühler und Lufteinlässe verschmutzt"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Der Kühler und die Lufteinlässe Ihres Fahrzeugs scheinen stark verschmutzt zu sein.&#10;&#10;Ein verschmutzter Kühler kann Wärme schlechter abführen, und zugesetzte Lufteinlässe können die Luftzufuhr zum Motor einschränken. Das reduziert die Leistung und erhöht den Kraftstoffverbrauch.&#10;&#10;Reinigen können Sie beides an einer Waschstation oder mit dem Air Blower aus dem Shop.&#10;&#10;Den Zustand von Kühler und Lufteinlässen können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Schmierung erforderlich"/>
@@ -720,10 +708,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="Ihr %s ist offenbar in die Jahre gekommen. Es wird Zeit, über einen Ersatz oder eine Generalüberholung nachzudenken. Das ist ein langer und aufwendiger Vorgang, kann Ihrer vertrauten Lieblingsmaschine aber ein zweites Leben schenken. Die Lebensdauer lässt sich übrigens in den Einstellungen anpassen: Je höher sie ist, desto langsamer verschleißen Ihre Fahrzeuge."/>
         <text name="ads_tutorial_age_degradation_title" text="Altersbedingter Verschleiss"/>
         <text name="ads_tutorial_age_degradation_message" text="Wussten Sie, dass Fahrzeuge in ADS mit zunehmendem Alter nach und nach einen Teil ihrer urspruenglichen Leistung verlieren?&#10;&#10;Nach etwa einem Drittel der Lebensdauer beginnt der altersbedingte Verschleiss, wichtige Eigenschaften wie Leistung, Bremswirkung und andere Systeme leicht zu verschlechtern. Je aelter das Fahrzeug wird, desto staerker faellt dieser Effekt aus, und besonders deutlich wird er gegen Ende der Lebensdauer.&#10;&#10;Sie koennen diesen altersbedingten Verschleiss in den Mod-Einstellungen deaktivieren."/>
-        <text name="ads_tutorial_needs_preventive_title" text="Panne steht bevor"/>
-        <text name="ads_tutorial_needs_preventive_message" text="Es sieht so aus, als würde eines der Systeme Ihres %s bald ausfallen. Die gute Nachricht: Sie können das verhindern. In der Werkstatt gibt es dafür eine besondere Leistung: vorbeugende Wartung. Sie umfasst eine vollständige technische Prüfung plus vorbeugende Reparaturen an allen problematischen Komponenten."/>
-        <text name="ads_tutorial_poor_consumables_title" text="Minderwertige Verbrauchsmaterialien"/>
-        <text name="ads_tutorial_poor_consumables_message" text="Ein kleines Geheimnis: Ihr %s ist bei der Wartung Opfer minderwertiger Verbrauchsmaterialien geworden. Das kann passieren, sofern Sie nicht selbst bewusst zu billigen Zubehörteilen gegriffen haben.&#10;&#10;Im Moment ist das Wartungsintervall verkürzt, und der Verschleiß der Komponenten ist leicht erhöht. Eine erneute Wartung behebt das Problem. Erkennen können Sie es über die Inspektion: Eine normale Inspektion warnt vor dem verkürzten Intervall, eine vollständige Diagnose deckt die minderwertigen Verbrauchsmaterialien direkt auf."/>
         <text name="ads_tutorial_poor_parts_title" text="Minderwertige Ersatzteile"/>
         <text name="ads_tutorial_poor_parts_message" text="Ein kleines Geheimnis: Ihr %s ist bei einer Reparatur Opfer minderwertiger Ersatzteile geworden. Dieser Defekt wird sehr wahrscheinlich bald wieder auftreten.&#10;&#10;Sie können darauf warten oder sofort eine vollständige Diagnose durchführen lassen. Diese deckt das minderwertige Teil zuverlässig auf."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Leerlauf und Standzeit"/>

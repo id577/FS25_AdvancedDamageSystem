@@ -17,7 +17,7 @@ end
 function ADS_SettingsSyncEvent.new()
     local self = ADS_SettingsSyncEvent.emptyNew()
 
-    self.baseServiceWear           = ADS_Config.WEAR.BASE_SERVICE_WEAR
+    self.maintenanceInterval      = ADS_Config.WEAR.MAINTENANCE_INTERVAL
     self.baseSystemsWear           = ADS_Config.WEAR.BASE_SYSTEMS_WEAR
     self.downtimeMultiplier        = ADS_Config.WEAR.DOWNTIME_MULTIPLIER
     self.generalWearEnabled        = ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED
@@ -57,7 +57,7 @@ end
 
 
 function ADS_SettingsSyncEvent:writeStream(streamId, connection)
-    streamWriteFloat32(streamId, self.baseServiceWear       or 0)
+    streamWriteFloat32(streamId, self.maintenanceInterval   or 5)
     streamWriteFloat32(streamId, self.baseSystemsWear       or 0)
     streamWriteFloat32(streamId, self.downtimeMultiplier    or 0)
     streamWriteBool(streamId,    self.generalWearEnabled    or false)
@@ -95,7 +95,7 @@ end
 
 
 function ADS_SettingsSyncEvent:readStream(streamId, connection)
-    self.baseServiceWear           = streamReadFloat32(streamId)
+    self.maintenanceInterval       = streamReadFloat32(streamId)
     self.baseSystemsWear           = streamReadFloat32(streamId)
     self.downtimeMultiplier        = streamReadFloat32(streamId)
     self.generalWearEnabled        = streamReadBool(streamId)
@@ -142,7 +142,7 @@ local function applyConfig(event)
         instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
     }
 
-    ADS_Config.WEAR.BASE_SERVICE_WEAR                      = event.baseServiceWear
+    ADS_Config.WEAR.MAINTENANCE_INTERVAL                   = event.maintenanceInterval
     ADS_Config.WEAR.BASE_SYSTEMS_WEAR                      = event.baseSystemsWear
     ADS_Config.WEAR.DOWNTIME_MULTIPLIER                    = event.downtimeMultiplier
     ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED                   = event.generalWearEnabled

@@ -70,7 +70,6 @@ Changelog 0.9.2.1:
 - Fixed some mod vehicles not warming up at idle
 - Fixed excessive hydraulic stress on combines caused by incorrect PTO angle detection
 - Fixed: mobile and owned workshops no longer use working hours and are available 24/7, unlike the dealer
-- Moved the overdue service interval indicator for Enhanced Vehicle compatibility
 
 Changelog 0.9.2.0:
 - Rebalanced system wear factors
@@ -104,7 +103,6 @@ Changelog 0.9.1.1:
 
 Changelog 0.9.1.0:
 - Reworked stress accumulation: stress can no longer exceed the current condition level of its system. When stress reaches condition, a breakdown occurs instantly
-- Returning leased ADS vehicles now applies penalties for active breakdowns and overdue maintenance. Compatible with Extended Leasing
 - Fixed: lubrication on harvesting vehicles now decays correctly instead of always staying at a normal level
 - Fixed: harvesting activity is now detected correctly for work process wear calculations and for checking the presence of large debris
 - Radiator and air intake clogging speed is now tied to the selected service interval length, allowing better adaptation to different gameplay styles
@@ -225,7 +223,6 @@ Changelog 0.9.1.1:
 
 Changelog 0.9.1.0:
 - Die Stressakkumulation wurde überarbeitet: Stress kann nun den aktuellen Zustandswert des jeweiligen Systems nicht mehr überschreiten. Erreicht der Stress den Zustandswert, tritt sofort eine Panne auf
-- Bei der Rückgabe geleaster ADS-Fahrzeuge werden nun Strafkosten für aktive Defekte und überfällige Wartung berechnet. Kompatibel mit Extended Leasing
 - Behoben: Die Schmierung von Erntemaschinen nimmt jetzt korrekt ab, statt dauerhaft auf normalem Niveau zu bleiben
 - Behoben: Ernteaktivität wird nun korrekt für die Berechnung des Verschleißes im Arbeitssystem und für die Erkennung von grobem Schmutz erfasst
 - Die Verschmutzungsgeschwindigkeit von Kühler und Lufteinlass ist nun an das gewählte Wartungsintervall gekoppelt, um unterschiedliche Spielstile besser zu unterstützen
@@ -345,7 +342,6 @@ Changelog 0.9.1.1:
 
 Changelog 0.9.1.0:
 - Refonte de l'accumulation de stress : le stress ne peut désormais plus dépasser le niveau de condition actuel de son système. Lorsque le stress atteint la condition, une panne survient instantanément
-- Le retour des véhicules ADS en leasing applique désormais des pénalités pour les pannes actives et l'entretien en retard. Compatible avec Extended Leasing
 - Correction : la lubrification des machines de récolte diminue désormais correctement au lieu de rester en permanence à un niveau normal
 - Correction : l'activité de récolte est maintenant détectée correctement pour les calculs d'usure du système de travail et pour la détection de gros débris
 - La vitesse d'encrassement du radiateur et de l'admission d'air est désormais liée à la durée de l'intervalle d'entretien sélectionné, pour mieux s'adapter aux différents styles de jeu

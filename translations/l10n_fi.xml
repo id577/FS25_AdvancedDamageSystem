@@ -434,10 +434,7 @@
         <text name="ads_spec_inspection_visual" text="Visuaalinen"/>
         <text name="ads_spec_inspection_standard" text="Standardi"/>
         <text name="ads_spec_inspection_complete" text="Täysi vikadiagnoosi"/>
-        <text name="ads_spec_maintenance_minimal" text="Minimaalinen"/>
         <text name="ads_spec_maintenance_standard" text="Standardi"/>
-        <text name="ads_spec_maintenance_extended" text="Laajennettu"/>
-        <text name="ads_spec_maintenance_preventive" text="Ennaltaehkäisevä"/>
         <text name="ads_spec_overhaul_partial" text="Osittainen"/>
         <text name="ads_spec_overhaul_standard" text="Standardi"/>
         <text name="ads_spec_overhaul_full" text="Täydellinen"/>
@@ -462,10 +459,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* Nopea ulkoinen tarkastus. Alhainen kustannus ja välitön tulos. Havaitsee näkyvät viat pienellä mahdollisuudella jättää joitakin vikoja huomaamatta. Ei anna teknistä kuntotietoa."/>
         <text name="ads_option_menu_inspection_standard_description" text="* Rutiininomainen diagnostinen toimenpide. Tunnistaa kaikki aktiiviset viat ja tuottaa yleisen raportin ajoneuvon kunnosta."/>
         <text name="ads_option_menu_inspection_complete_description" text="* Syvällinen diagnostiikka. Takaa kaikkien vikojen, mukaan lukien mahdollisten vikojen, havaitsemisen ja tarjoaa kattavan raportin tarkoilla kuntoprosenteilla kaikille komponenteille."/>
-        <text name="ads_option_menu_maintenance_minimal_description" text="* Perushuolto. Merkittävästi halvempi ja nopeampi, mutta ei täysin palauta huoltotasoa ja tarjoaa lyhyemmän huoltovälin seuraavaan huoltoon."/>
-        <text name="ads_option_menu_maintenance_standard_description" text="* Rutiinihuolto valmistajan spesifikaatioiden mukaan. Palauttaa huoltotason normaaliin ja tarjoaa standardihuoltovälin seuraavaan huoltoon."/>
-        <text name="ads_option_menu_maintenance_extended_description" text="* Kattava huolto. Kestää kauemmin ja maksaa enemmän, mutta palauttaa huoltotason standarditason yläpuolelle ja tarjoaa pidemmän huoltovälin seuraavaan huoltoon."/>
-        <text name="ads_option_menu_maintenance_preventive_description" text="* Ennaltaehkäisevä huolto standardivalmistajan huollon lisäksi. Palauttaa huoltotason normaaliin ja käsittelee ongelmallisimmat järjestelmät vikaantumisriskin vähentämiseksi."/>
+        <text name="ads_option_menu_maintenance_standard_description" text="* Valmistajan määritysten mukainen vakiohuolto. Palauttaa kaikki kulutustarvikkeet täysin."/>
         <text name="ads_option_menu_repair_type_fix_description" text="* Väliaikainen korjaus, joka on tarkoitettu pitämään kone toiminnassa kiireellisen työn ajan. Palauttaa nopeasti ja edullisesti perustoiminnallisuuden, mutta vika jää ratkaisematta ja ilmestyy uudelleen jonkin ajan kuluttua."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Vikaantuneen komponentin standardivaihto. Poistaa täysin nykyisen vian ja palauttaa kyseisen yksikön normaaliin käyttökuntoon."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Syvällinen korjaus sisältäen vikaantuneen komponentin vaihdon ja järjestelmän asiaan liittyvien osien huollon. Vähentää merkittävästi toistuvien vikojen riskiä kyseisessä järjestelmässä."/>
@@ -539,7 +533,6 @@
         <text name="ads_report_recommendation_service_urgent" text="Huoltoväli on ylitetty. Suorita huolto kiireellisesti!"/>
         <text name="ads_report_recommendation_overhaul" text="Ydinkomponenttien rapautuminen havaittu. Suorita yleishuolto."/>
         <text name="ads_report_recommendation_system_overhaul" text="Kriittinen rapautuminen havaittu %s-järjestelmässä. Suorita tämän järjestelmän osittainen yleishuolto."/>
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="Kohonnut vikaantumisriski havaittu %s-järjestelmässä. Suorita ennaltaehkäisevä huolto vikaisken riskin vähentämiseksi."/>
         <text name="ads_report_recommendation_operating_conditions" text="Intensiivisen ylikäytön merkkejä havaittu. Paranna käyttöolosuhteita."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Viallisia kulutustarvikkeita havaittu. Toista huolto viallisten komponenttien vaihtamiseksi."/>
         <text name="ads_report_recommendation_all_ok" text="Ei kriittisiä suosituksia. Ajoneuvo on käyttökunnossa."/>
@@ -697,7 +690,6 @@
         <text name="ads_ingame_menu_empty_service" text="Yhtään ajoneuvoa ei ole tällä hetkellä huollossa"/>
         <text name="ads_sell_dialog_costs_title" text="Lisäkustannukset"/>
         <text name="ads_sell_dialog_deposit_return" text="Pantin palautus"/>
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="Myöhässä oleva huolto"/>
         <text name="ads_sell_dialog_repair_penalty" text="Korjaus"/>
         <text name="ads_sell_dialog_washing_penalty" text="Pesu"/>
         <text name="ads_sell_dialog_total" text="Yhteensä"/>
@@ -715,10 +707,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="Poista vihjeet käytöstä"/>
         <text name="ads_tutorial_welcome_enable_button" text="Ota vihjeet käyttöön"/>
         <text name="ads_tutorial_welcome_message" text="Tämä modi uudistaa täysin pelin ajoneuvovauriot ja huoltojärjestelmät. Muutoksia on paljon, joten opetusvihjeitä ilmestyy ajoittain. Ne auttavat sinua ymmärtämään uudet mekaniikat nopeammin, välttämään yleisiä virheitä ja pitämään koneet toimintakunnossa.&#10;&#10;Halutessasi voit poistaa opetusvihjeet käytöstä nyt. Voit aina ottaa ne uudelleen käyttöön modin asetuksissa Edistyksellinen vauriojärjestelmä -osiossa."/>
-        <text name="ads_tutorial_service_due_soon_title" text="Määräaikaishuolto"/>
-        <text name="ads_tutorial_service_due_soon_message" text="%s tarvitsee pian huollon.&#10;&#10;ADS:ssä ajoneuvot vaativat säännöllistä huoltoa. Jos viivästytät sitä, vikaantumisriski kasvaa merkittävästi.&#10;&#10;Vieraile lähimmässä korjaamossa ja valitse &quot;Huolto&quot;. Huoltoväliä voidaan säätää modin asetuksissa."/>
-        <text name="ads_tutorial_service_interval_expired_title" text="Huoltoväli ylitetty"/>
-        <text name="ads_tutorial_service_interval_expired_message" text="%s on ylittänyt huoltovälin ja tarvitsee huollon.&#10;&#10;Mene korjaamolle mahdollisimman pian ja suorita &quot;Huolto&quot;-toimenpide. Ajoneuvon käyttäminen jatkaminen ylitetyn huoltovälin jälkeen lisää merkittävästi useiden vikojen riskiä."/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Jäähdyttimen ja ilmanottosuodattimen saastuminen"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Ajoneuvosi jäähdytin ja ilmanotot näyttävät olevan pahasti tukossa.&#10;&#10;Likainen jäähdytin ei voi luovuttaa lämpöä tehokkaasti, ja tukossa olevat ilmanotot voivat rajoittaa ilmavirtausta moottoriin. Tämä vähentää tehoa ja lisää polttoaineen kulutusta.&#10;&#10;Voit puhdistaa ne pesuasemalla tai kaupasta saatavalla paineilmapuhaltimella.&#10;&#10;Voit tarkistaa jäähdyttimen ja ilmanottojen kunnon tarkastuksen kautta: pidä R-näppäintä pohjassa ajoneuvoa katsoessasi."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Voitelu tarpeen"/>
@@ -729,10 +717,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="Näyttää siltä, että %s alkaa ikääntyä. On aika harkita vaihtoa tai suurta yleishuoltoa. Se on pitkä ja vaativa prosessi, mutta se on paras tapa antaa toinen elämä sille suosikkiajoneuvolle, josta olet niin kiintynyt! P.S. Voit muuttaa käyttöikää asetuksissa — sen kasvattaminen vähentää ajoneuvojen kulumisnopeutta."/>
         <text name="ads_tutorial_age_degradation_title" text="Ikääntymisrapautuminen"/>
         <text name="ads_tutorial_age_degradation_message" text="Tiesitkö, että ADS:n ajoneuvot menettävät vähitellen osan alkuperäisestä suorituskyvystään ikääntyessään?&#10;&#10;Noin kolmanneksen jälkeen ajoneuvon käyttöiästä ikääntymisrapautuminen alkaa hieman alentaa keskeisiä ominaisuuksia, kuten tehoa, jarrutusta ja muita järjestelmiä. Mitä vanhemmaksi ajoneuvo tulee, sitä voimakkaampi tämä vaikutus on, ja se on erityisen havaittavissa käyttöiän lopussa.&#10;&#10;Ikääntymisrapautumisen voi poistaa käytöstä modin asetuksissa."/>
-        <text name="ads_tutorial_needs_preventive_title" text="Vikaantuminen lähellä"/>
-        <text name="ads_tutorial_needs_preventive_message" text="Näyttää siltä, että yksi %s:n järjestelmistä on lähellä vikaantumista. Hyvä uutinen on, että voit estää sen! Korjaamossa on nyt saatavilla erityinen palvelu: ennaltaehkäisevä huolto. Tähän sisältyy täydellinen tekninen tarkastus sekä vikaantuvien komponenttien ennakoiva korjaus!"/>
-        <text name="ads_tutorial_poor_consumables_title" text="Heikkolaatuiset kulutustarvikkeet"/>
-        <text name="ads_tutorial_poor_consumables_message" text="Pieni salaisuus: %s on kärsinyt heikkolaatuisista kulutustarvikkeista huollon aikana. Niin voi käydä, ellei tietoisesti valitse halpoja jälkimarkkinakorvikkeita.&#10;&#10;Tällä hetkellä huoltoväli on lyhentynyt ja komponenttien kuluminen on hieman lisääntynyt. Toistettu huolto korjaa ongelman. Voit tunnistaa sen tarkastuksen kautta: perustarkastus varoittaa lyhentyneestä välistä, kun taas täysi diagnostinen tarkastus paljastaa heikkolaatuiset kulutustarvikkeet itse."/>
         <text name="ads_tutorial_poor_parts_title" text="Heikkolaatuiset osat"/>
         <text name="ads_tutorial_poor_parts_message" text="Pieni salaisuus: %s on kärsinyt heikkolaatuisista osista korjauksen aikana. Tuo vika palaa todennäköisesti pian takaisin.&#10;&#10;Voit odottaa sen tapahtumista tai suorittaa täyden diagnostisen tarkastuksen heti — se paljastaa luotettavasti heikkolaatuisen osan."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Käyttämättömyysaika ja varastointi"/>

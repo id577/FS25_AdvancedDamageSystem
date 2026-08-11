@@ -433,10 +433,7 @@
         <text name="ads_spec_inspection_visual" text="Візуальний"/>
         <text name="ads_spec_inspection_standard" text="Стандартний"/>
         <text name="ads_spec_inspection_complete" text="Повна дефектоскопія"/>
-        <text name="ads_spec_maintenance_minimal" text="Мінімальне"/>
         <text name="ads_spec_maintenance_standard" text="Стандартне"/>
-        <text name="ads_spec_maintenance_extended" text="Розширене"/>
-        <text name="ads_spec_maintenance_preventive" text="Профілактичне"/>
         <text name="ads_spec_overhaul_partial" text="Частковий"/>
         <text name="ads_spec_overhaul_standard" text="Стандартний"/>
         <text name="ads_spec_overhaul_full" text="Повний"/>
@@ -461,10 +458,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* Швидкий зовнішній огляд. Низька ціна та миттєвий результат. Виявляє очевидні поломки, проте є ризик пропустити приховані дефекти. Не надає точних даних про техстан."/>
         <text name="ads_option_menu_inspection_standard_description" text="* Планова діагностична процедура. Виявляє всі активні несправності та формує загальний звіт про стан транспортного засобу."/>
         <text name="ads_option_menu_inspection_complete_description" text="* Глибока діагностика. Гарантує виявлення всіх поломок, включно з потенційними, та надає вичерпний звіт із точним відсотком зносу всіх вузлів."/>
-        <text name="ads_option_menu_maintenance_minimal_description" text="* Базовий сервіс. Значно дешевший і швидший, проте не повністю відновлює рівень сервісу та скорочує інтервал до наступного ТО."/>
-        <text name="ads_option_menu_maintenance_standard_description" text="* Регламентне обслуговування згідно зі специфікаціями виробника. Відновлює рівень сервісу до норми та забезпечує стандартний сервісний інтервал."/>
-        <text name="ads_option_menu_maintenance_extended_description" text="* Всебічне обслуговування. Триває довше і коштує дорожче, але відновлює рівень сервісу вище стандарту та подовжує інтервал до наступного ТО."/>   
-        <text name="ads_option_menu_maintenance_preventive_description" text="* Профілактика понад стандарти виробника. Відновлює рівень сервісу та фокусується на найбільш проблемних вузлах для зниження ризику поломок."/>
+        <text name="ads_option_menu_maintenance_standard_description" text="* Стандартне технічне обслуговування згідно зі специфікаціями виробника. Повністю відновлює всі витратні матеріали."/>
         <text name="ads_option_menu_repair_type_fix_description" text="* Тимчасовий ремонт для термінової роботи. Швидко та дешево відновлює функціональність, проте причина поломки не усувається і вона знову з'явиться з часом."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Стандартна заміна несправного компонента. Повністю усуває поточну поломку та відновлює вузол до нормального робочого стану."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Поглиблений ремонт із заміною несправного вузла та обслуговуванням суміжних деталей. Значно знижує ризик повторних поломок у цій системі."/>
@@ -538,7 +532,6 @@
         <text name="ads_report_recommendation_service_urgent" text="Сервісний інтервал порушено. Терміново проведіть технічне обслуговування!"/>
         <text name="ads_report_recommendation_overhaul" text="Виявлено деградацію основних вузлів. Проведіть капітальний ремонт."/>
         <text name="ads_report_recommendation_system_overhaul" text="Виявлено критичну деградацію в системі: %s. Проведіть частковий капітальний ремонт цієї системи."/>
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="Виявлено підвищений ризик поломки в системі: %s. Проведіть профілактичне обслуговування для зниження ризику."/>
         <text name="ads_report_recommendation_operating_conditions" text="Виявлено ознаки інтенсивного перевантаження. Покращте умови експлуатації."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Виявлено дефектні витратні матеріали. Повторіть ТО для заміни несправних компонентів."/>
         <text name="ads_report_recommendation_all_ok" text="Критичних рекомендацій немає. Техніка перебуває у придатному для роботи стані."/>
@@ -695,7 +688,6 @@
         <text name="ads_ingame_menu_empty_service" text="Зараз немає техніки на обслуговуванні"/>
         <text name="ads_sell_dialog_costs_title" text="Додаткові витрати"/>
         <text name="ads_sell_dialog_deposit_return" text="Повернення застави"/>
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="Прострочене ТО"/>
         <text name="ads_sell_dialog_repair_penalty" text="Ремонт"/>
         <text name="ads_sell_dialog_washing" text="Мийка"/>
         <text name="ads_sell_dialog_total" text="Разом"/>
@@ -713,10 +705,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="Вимкнути підказки"/>
         <text name="ads_tutorial_welcome_enable_button" text="Увімкнути підказки"/>
         <text name="ads_tutorial_welcome_message" text="Цей мод повністю переробляє системи пошкоджень та обслуговування техніки в грі. Змін багато, тому час від часу з’являтимуться підказки. Вони допоможуть швидше розібратися в механіках, уникнути помилок та вберегти вашу техніку від поломок.&#10;&#10;Якщо бажаєте, ви можете вимкнути їх прямо зараз. Ви завжди зможете увімкнути їх пізніше в налаштуваннях моду в розділі Advanced Damage System."/>
-        <text name="ads_tutorial_service_due_soon_title" text="Періодичне ТО"/>
-        <text name="ads_tutorial_service_due_soon_message" text="%s скоро потребуватиме технічного обслуговування.&#10;&#10;В ADS техніка вимагає регулярного сервісу. Якщо його затримати, ризик поломок значно зростає.&#10;&#10;Відвідайте найближчу майстерню та оберіть «Обслуговування». Сервісний інтервал можна налаштувати в меню моду."/>
-        <text name="ads_tutorial_service_interval_expired_title" text="Термін ТО вичерпано"/>
-        <text name="ads_tutorial_service_interval_expired_message" text="%s перевищив сервісний інтервал і потребує ТО.&#10;&#10;Якомога швидше вирушайте до майстерні та проведіть процедуру «Обслуговування». Подальша робота на техніці з простроченим інтервалом значно збільшує ризик множинних відмов."/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Засмічення радіатора та впуску"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Схоже, радіатор та повітрозабірники вашої техніки сильно забиті.&#10;&#10;Брудний радіатор не може ефективно відводити тепло, а засмічений впуск обмежує потік повітря до двигуна. Це знижує потужність та підвищує витрату палива.&#10;&#10;Ви можете очистити їх на мийці або за допомогою повітродувки з магазину.&#10;&#10;Перевірити стан радіатора можна через огляд: утримуйте клавішу R, дивлячись на техніку."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Необхідне змащування"/>
@@ -727,10 +715,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="Схоже, ваш %s вже не молодий. Час подумати про заміну або капітальний ремонт. Це довгий і витратний процес, але це найкращий спосіб дати друге життя улюбленій техніці! П.С. Ви можете змінити термін служби в налаштуваннях — його збільшення сповільнить знос техніки."/>
         <text name="ads_tutorial_age_degradation_title" text="Вікова деградація"/>
         <text name="ads_tutorial_age_degradation_message" text="Чи знаєте ви, що в ADS техніка з часом втрачає частину своїх характеристик?&#10;&#10;Приблизно після третини терміну служби починається вікова деградація, що поступово знижує потужність, ефективність гальм та інших систем. Чим старіша машина, тим сильніший цей ефект.&#10;&#10;Ви можете вимкнути вікову деградацію в налаштуваннях моду."/>
-        <text name="ads_tutorial_needs_preventive_title" text="Загроза поломки"/>
-        <text name="ads_tutorial_needs_preventive_message" text="Схоже, одна із систем %s ось-ось відмовить. Гарна новина — ви можете цьому запобігти! У майстерні тепер доступна послуга: Профілактичне обслуговування. Вона включає повну діагностику та превентивний ремонт компонентів, що починають виходити з ладу."/>
-        <text name="ads_tutorial_poor_consumables_title" text="Неякісні витратні матеріали"/>
-        <text name="ads_tutorial_poor_consumables_message" text="Маленький секрет: ваш %s став жертвою неякісних розхідників під час ТО. Таке трапляється, якщо ви самі не обрали дешеві аналоги.&#10;&#10;Зараз сервісний інтервал скорочений, а знос деталей трохи підвищений. Повторне якісне ТО виправить проблему. Виявити це можна оглядом: базовий огляд попередить про короткий інтервал, а повна діагностика вкаже на самі неякісні розхідники."/>
         <text name="ads_tutorial_poor_parts_title" text="Неякісні запчастини"/>
         <text name="ads_tutorial_poor_parts_message" text="Маленький секрет: ваш %s отримав неякісну деталь під час ремонту. Ця поломка, ймовірно, скоро повернеться.&#10;&#10;Ви можете дочекатися, поки це станеться, або провести повну діагностику вже зараз — вона точно виявить неякісну деталь."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Простій та зберігання"/>

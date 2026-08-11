@@ -299,7 +299,6 @@ M.DASHBOARD = {
     BRAKES = "brakes",
     BATTERY = "battery",
     COOLANT = "coolant",
-    SERVICE = "service",
     OIL = "oil"
 }
 
@@ -853,8 +852,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 progressMultiplier = 5.0,
                 repairPrice = 0.0,
                 effects = {
-                    { id = "CONDITION_WEAR_MODIFIER", value = 0.33, aggregation = 'sum' },
-                    { id = "SERVICE_WEAR_MODIFIER", value = 0.33, aggregation = 'sum' }
+                    { id = "CONDITION_WEAR_MODIFIER", value = 0.33, aggregation = 'sum' }
                 }
             },
             {
@@ -4054,7 +4052,8 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
 
     local resumeTimer = math.max(tonumber(options.resumeTimer) or 0, 0)
     if not currentIsActive and resumeTimer <= 0 then
-        local serviceScale = ADS_Config.WEAR.DEFAULT_SERVICE_WEAR / ADS_Config.WEAR.BASE_SERVICE_WEAR
+        local serviceScale = ADS_Config.WEAR.MAINTENANCE_INTERVAL
+            / ADS_Config.WEAR.DEFAULT_MAINTENANCE_INTERVAL
         resumeTimer = ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME * serviceScale * (math.random() + 0.5)
     end
 
@@ -4257,7 +4256,7 @@ function M.processBreakdowns(self, dt)
                         breakdown.progressTimer = breakdown.progressTimer or 0
                         breakdown.progressTimer = breakdown.progressTimer + dt
 
-                        local serviceScale = C.DEFAULT_SERVICE_WEAR / C.BASE_SERVICE_WEAR
+                        local serviceScale = C.MAINTENANCE_INTERVAL / C.DEFAULT_MAINTENANCE_INTERVAL
                         local stageDuration = C.BASE_BREAKDOWN_PROGRESS_TIME * stageData.progressMultiplier * serviceScale
 
                         if breakdown.progressTimer >= stageDuration then
@@ -6272,24 +6271,6 @@ ADS_Breakdowns.EffectApplicators.CONDITION_WEAR_MODIFIER = {
         log_dbg("Removing CONDITION_WEAR_MODIFIER effect.")
         local spec = vehicle.spec_AdvancedDamageSystem
         spec.extraConditionWear = 0
-    end
-}
-
--- ----------------------------------------------------------
---                 SERVICE_WEAR_MODIFIER
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.SERVICE_WEAR_MODIFIER = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying SERVICE_WEAR_MODIFIER:", effectData.value)
-        local spec = vehicle.spec_AdvancedDamageSystem
-        spec.extraServiceWear = effectData.value
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing SERVICE_WEAR_MODIFIER effect.")
-        local spec = vehicle.spec_AdvancedDamageSystem
-        spec.extraServiceWear = 0
     end
 }
 

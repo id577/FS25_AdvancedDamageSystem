@@ -106,61 +106,154 @@
     </Profile>
 
     <!-- Inspection dialog -->
-    <Profile name="ads_inspectionSurface" extends="baseReference">
-        <color value="$preset_adsInspectionSurface"/>
-        <cornerSize value="0.4"/>
+    <Profile name="ads_inspectionVehicleInfoContainer" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="9px 672px"/>
+        <size value="977px 208px"/>
     </Profile>
-    <Profile name="ads_inspectionPanel" extends="baseReference">
-        <color value="0 0 0 1"/>
-        <cornerSize value="0.25"/>
+    <Profile name="ads_inspectionVehicleInfoFrame" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 0px"/>
+        <size value="977px 208px"/>
+        <imageSliceId value="gui.savegame_middle"/>
+        <startImageSize value="20px 0px"/>
+        <startImageSliceId value="gui.savegame_left"/>
+        <endImageSize value="20px 0px"/>
+        <endImageSliceId value="gui.savegame_right"/>
     </Profile>
-    <Profile name="ads_inspectionRowBg" extends="baseReference">
-        <color value="0 0 0 0"/>
-        <cornerSize value="0.2"/>
-    </Profile>
-    <Profile name="ads_inspectionAccentLine" extends="baseReference">
-        <color value="$preset_adsInspectionAccent"/>
-        <cornerSize value="0"/>
-    </Profile>
-    <Profile name="ads_inspectionHeaderLine" extends="baseReference">
-        <imageColor value="$preset_adsInspectionAccent"/>
-        <imageUVs value="$preset_imageDoublesidedGradient"/>
-    </Profile>
-    <Profile name="ads_inspectionSectionLine" extends="baseReference">
-        <imageColor value="0.36 0.36 0.36 1"/>
-        <imageUVs value="$preset_imageDoublesidedGradient"/>
-    </Profile>
-    <Profile name="ads_inspectionSectionIconBg" extends="baseReference">
-        <color value="$preset_fs25_colorMainHighlight"/>
-        <cornerSize value="0.3"/>
-    </Profile>
-    <Profile name="ads_inspectionSectionIcon" extends="baseReference">
+    <Profile name="ads_inspectionVehicleInfoImage" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="18px 24px"/>
+        <size value="176px 176px"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
         <imageColor value="1 1 1 1"/>
     </Profile>
-    <Profile name="ads_inspectionTitle" extends="baseReference">
-        <textSize value="26px"/>
+    <Profile name="ads_inspectionVehicleInfoName" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="238px 147px"/>
+        <size value="721px 28px"/>
+        <textSize value="20px"/>
         <textBold value="true"/>
         <textAlignment value="left"/>
         <textVerticalAlignment value="middle"/>
         <textColor value="$preset_adsInspectionText"/>
+        <textMaxNumLines value="1"/>
     </Profile>
-    <Profile name="ads_inspectionVehicleName" extends="ads_inspectionTitle">
-        <textSize value="22px"/>
-        <textMaxNumLines value="2"/>
+    <Profile name="ads_inspectionVehicleInfoLeftColumn" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="238px 33px"/>
+        <size value="300px 102px"/>
+        <flowDirection value="vertical"/>
+        <fillDirectionY value="topToBottom"/>
+        <alignmentX value="left"/>
+        <alignmentY value="top"/>
+        <elementSpacing value="0px"/>
+        <imageColor value="0 0 0 0"/>
     </Profile>
-    <Profile name="ads_inspectionMetaLabel" extends="baseReference">
-        <textSize value="13px"/>
+    <Profile name="ads_inspectionVehicleInfoRightColumn" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="560px 33px"/>
+        <size value="376px 102px"/>
+        <flowDirection value="vertical"/>
+        <fillDirectionY value="topToBottom"/>
+        <alignmentX value="left"/>
+        <alignmentY value="top"/>
+        <elementSpacing value="0px"/>
+        <imageColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoRowLeft" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="300px 34px"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoRowRight" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="376px 34px"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoLabelLeft" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 6px"/>
+        <size value="126px 24px"/>
+        <textSize value="11px"/>
         <textBold value="true"/>
         <textUpperCase value="true"/>
         <textAlignment value="left"/>
         <textVerticalAlignment value="middle"/>
         <textColor value="$preset_adsInspectionMutedText"/>
     </Profile>
-    <Profile name="ads_inspectionMetaValue" extends="baseReference">
-        <textSize value="18px"/>
+    <Profile name="ads_inspectionVehicleInfoLabelRight" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 6px"/>
+        <size value="152px 24px"/>
+        <textSize value="11px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionMutedText"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoValueLeft" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="126px 6px"/>
+        <size value="174px 24px"/>
+        <textSize value="11px"/>
         <textAlignment value="left"/>
         <textVerticalAlignment value="middle"/>
         <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoValueRight" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="152px 6px"/>
+        <size value="224px 24px"/>
+        <textSize value="11px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+        <textColor value="$preset_adsInspectionText"/>
+    </Profile>
+    <Profile name="ads_inspectionVehicleInfoSeparator" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px 0px"/>
+        <size value="721px 1px"/>
+        <imageColor value="$preset_fs25_colorGreyLight_20"/>
+        <startImageSize value="30px 0px"/>
+        <startImageSliceId value="gui.list_divider"/>
+        <startImageColor value="$preset_fs25_colorGreyLight_20"/>
+        <endImageSize value="30px 0px"/>
+        <endImageInvertX value="true"/>
+        <endImageSliceId value="gui.list_divider"/>
+        <endImageColor value="$preset_fs25_colorGreyLight_20"/>
+    </Profile>
+    <Profile name="ads_inspectionRowBg" extends="baseReference">
+        <color value="0 0 0 0"/>
+        <cornerSize value="0.2"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionLine" extends="baseReference" with="anchorBottomLeft">
+        <height value="1dp"/>
+        <imageColor value="0.36 0.36 0.36 1"/>
+        <startImageSize value="50px 0px"/>
+        <startImageSliceId value="gui.list_divider"/>
+        <startImageColor value="0.36 0.36 0.36 1"/>
+        <endImageSize value="50px 0px"/>
+        <endImageInvertX value="true"/>
+        <endImageSliceId value="gui.list_divider"/>
+        <endImageColor value="0.36 0.36 0.36 1"/>
+    </Profile>
+    <Profile name="ads_inspectionSectionIcon" extends="emptyPanel">
+        <imageColor value="1 1 1 1"/>
+        <imageUVs value="0 0 1 1"/>
     </Profile>
     <Profile name="ads_inspectionSectionTitle" extends="baseReference">
         <textSize value="15px"/>
@@ -189,8 +282,26 @@
         <pivot value="0 0"/>
         <listItemSpacing value="1px"/>
     </Profile>
-    <Profile name="ads_inspectionListItem" extends="baseReference" with="anchorTopStretchingX">
-        <imageColor value="0 0 0 0"/>
+    <Profile name="ads_inspectionListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating">
+        <height value="28px"/>
+        <hideSelection value="true"/>
+        <imageColor value="$preset_fs25_colorGrey"/>
+        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50"/>
+    </Profile>
+    <Profile name="ads_inspectionListItemGradient" extends="fs25_calendarListItemBg">
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_inspectionStaticRowGradient" extends="ads_inspectionListItemGradient">
+        <imageColor value="$preset_fs25_colorGrey"/>
+        <startImageColor value="$preset_fs25_colorGrey"/>
+        <endImageColor value="$preset_fs25_colorGrey"/>
+    </Profile>
+    <Profile name="ads_inspectionBatteryRowGradient" extends="ads_inspectionListItemGradient">
+        <imageColor value="$preset_fs25_colorGreyDark_50"/>
+        <startImageColor value="$preset_fs25_colorGreyDark_50"/>
+        <endImageColor value="$preset_fs25_colorGreyDark_50"/>
     </Profile>
     <Profile name="ads_inspectionCell" extends="baseReference" with="anchorStretchingYLeft">
         <textSize value="14px"/>

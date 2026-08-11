@@ -1440,82 +1440,6 @@ end
 --                  MAINTENANCE COMMANDS
 -- ----------------------------------------------------------
 
-function AdvancedDamageSystem.ConsoleCommands:setService(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle ~= nil then
-            ADS_ConsoleCommandEvent.sendToServer("setService", rawArgs, nil, vehicle)
-        end
-        return
-    end
-
-    local args = parseArguments(rawArgs)
-    local vehicle = self:getTargetVehicle()
-    if vehicle == nil then
-        return
-    end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local value = 1
-    if args[1] ~= nil then
-        value = tonumber(args[1])
-        if value == nil or value < 0 or value > 1 then
-            print("ADS Error: Invalid value. Please provide a number between 0.0 and 1.0.")
-            return
-        end
-    end
-
-    spec.serviceLevel = value
-    local interval = vehicle:getMaintenanceInterval()
-    local currentHours = spec.realOperatingTime / (60 * 60 * 1000)
-        or vehicle:getFormattedOperatingTime()
-        or 0
-    local expiredThreshold = math.clamp(
-        tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5,
-        0,
-        0.9999
-    )
-    local activeServiceRange = math.max(1 - expiredThreshold, 0.0001)
-    local hoursSinceService = ((1 - value) / activeServiceRange) * interval
-    local targetOperatingHours = currentHours - hoursSinceService
-    local found = false
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE or entry.id == 1 then
-            entry.conditionData.operatingHours = targetOperatingHours
-            entry.conditionData.service = value
-            if vehicle.isServer then
-                ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
-            end
-            found = true
-            break
-        end
-    end
-
-    if not found and vehicle.isServer then
-        vehicle:addEntryToMaintenanceLog(
-            AdvancedDamageSystem.STATUS.INSPECTION,
-            AdvancedDamageSystem.INSPECTION_TYPES.STANDARD,
-            "NONE",
-            false,
-            0
-        )
-        local entry = spec.maintenanceLog[#spec.maintenanceLog]
-        if entry ~= nil then
-            entry.conditionData.operatingHours = targetOperatingHours
-            entry.conditionData.service = value
-            entry.isVisible = false
-        end
-    end
-
-    print(string.format(
-        "ADS: Set Service level for '%s' to %.2f.",
-        vehicle:getFullName(),
-        value
-    ))
-end
-
 function AdvancedDamageSystem.ConsoleCommands:startMaintance(rawArgs, rawArgTwo)
     if not g_currentMission:getIsServer() then
         local vehicle = self:getTargetVehicle()
@@ -1731,17 +1655,8 @@ function AdvancedDamageSystem.ConsoleCommands:getServiceState()
         tostring(spec.serviceOptionThree),
         tostring(spec.pendingServicePrice)
     ))
-    print(string.format(
-        "Targets: serviceStart=%s serviceTarget=%s overhaulSystems=%d",
-        tostring(spec.pendingMaintenanceServiceStart),
-        tostring(spec.pendingMaintenanceServiceTarget),
-        overhaulSystemCount
-    ))
-    print(string.format(
-        "Levels: service=%.4f condition=%.4f",
-        spec.serviceLevel or 0,
-        spec.conditionLevel or 0
-    ))
+    print(string.format("Targets: overhaulSystems=%d", overhaulSystemCount))
+    print(string.format("Level: condition=%.4f", spec.conditionLevel or 0))
     print(string.format(
         "Queues: selected=%d inspection=%d repair=%d",
         #(spec.pendingSelectedBreakdowns or {}),
@@ -1900,7 +1815,6 @@ addConsoleCommand("ads_listBreakdowns", "Lists all available breakdown IDs.", "l
 addConsoleCommand("ads_addBreakdown", "Adds a breakdown. Usage: ads_addBreakdown [id] [stage]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_advanceBreakdown", "Advances a breakdown to the next stage. Usage: ads_advanceBreakdown [id]", "changeBreakdownStage", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_setService", "Sets vehicle service. Usage: ads_setService [0.0-1.0]", "setService", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_finishService", "Instantly finishes current service.", "finishMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)

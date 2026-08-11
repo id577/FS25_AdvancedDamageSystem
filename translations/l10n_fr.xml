@@ -430,10 +430,7 @@
         <text name="ads_spec_inspection_visual" text="Visuel"/>
         <text name="ads_spec_inspection_standard" text="Standard"/>
         <text name="ads_spec_inspection_complete" text="Diagnostic complet"/>
-        <text name="ads_spec_maintenance_minimal" text="Minimal"/>
         <text name="ads_spec_maintenance_standard" text="Standard"/>
-        <text name="ads_spec_maintenance_extended" text="Étendu"/>
-        <text name="ads_spec_maintenance_preventive" text="Préventive"/>
         <text name="ads_spec_overhaul_partial" text="Partiel"/>
         <text name="ads_spec_overhaul_standard" text="Standard"/>
         <text name="ads_spec_overhaul_full" text="Complet"/>
@@ -457,10 +454,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* Inspection externe rapide. Faible coût et résultat immédiat. Détecte les défauts visibles, avec seulement une petite chance d'en manquer certains. Ne fournit pas de données sur l'état technique."/>
         <text name="ads_option_menu_inspection_standard_description" text="* Procédure de diagnostic de routine. Identifie tous les défauts actifs et génère un rapport général sur l'état du véhicule."/>
         <text name="ads_option_menu_inspection_complete_description" text="* Diagnostic approfondi. Garantit la détection de toutes les pannes, y compris les défaillances potentielles, et fournit un rapport complet avec les pourcentages exacts d'état de tous les composants."/>
-        <text name="ads_option_menu_maintenance_minimal_description" text="* Entretien de base. Nettement moins cher et plus rapide, mais ne rétablit pas complètement le niveau de service et offre un intervalle plus court jusqu'au prochain entretien."/>
-        <text name="ads_option_menu_maintenance_standard_description" text="* Entretien courant selon les spécifications du fabricant. Restaure le niveau de service à la normale et fournit l'intervalle d'entretien standard jusqu'au prochain entretien."/>
-        <text name="ads_option_menu_maintenance_extended_description" text="* Entretien complet. Prend plus de temps et coûte plus cher, mais rétablit le niveau de service au-delà du niveau standard et offre un intervalle plus long jusqu'au prochain entretien."/>
-        <text name="ads_option_menu_maintenance_preventive_description" text="* Entretien préventif au-delà du service standard du fabricant. Restaure le niveau de service à la normale et traite les systèmes les plus problématiques afin de réduire le risque de panne."/>
+        <text name="ads_option_menu_maintenance_standard_description" text="* Entretien standard selon les spécifications du fabricant. Restaure intégralement tous les consommables."/>
         <text name="ads_option_menu_repair_type_fix_description" text="* Réparation temporaire destinée à maintenir la machine opérationnelle pour des travaux urgents. Restaure rapidement et à moindre coût la fonctionnalité de base, mais le défaut reste présent et réapparaîtra après un certain temps."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Remplacement standard du composant défaillant. Élimine complètement la panne actuelle et rétablit le fonctionnement normal de l'unité concernée."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Réparation approfondie comprenant le remplacement du composant défaillant et l'entretien des pièces associées dans le système. Réduit sensiblement le risque de pannes répétées dans le système concerné."/>
@@ -533,7 +527,6 @@
         <text name="ads_report_recommendation_service_urgent" text="L'intervalle de service n'a pas été respecté. Effectuez la maintenance de toute urgence !"/>
         <text name="ads_report_recommendation_overhaul" text="Dégradation des composants principaux détectée. Effectuez une révision."/>
         <text name="ads_report_recommendation_system_overhaul" text="Dégradation critique détectée dans le %s. Effectuez une révision partielle de ce système."/>
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="Un risque accru de panne a été détecté dans le %s. Effectuez un entretien préventif pour réduire ce risque."/>
         <text name="ads_report_recommendation_operating_conditions" text="Signes de surutilisation intensive détectés. Améliorer les conditions d’exploitation."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Consommables défectueux détectés. Répétez la maintenance pour remplacer les composants défectueux."/>
         <text name="ads_report_recommendation_all_ok" text="Aucune recommandation critique. Le véhicule est en état de fonctionnement."/>
@@ -689,7 +682,6 @@
         <text name="ads_ingame_menu_empty_service" text="Aucun véhicule en entretien"/>
         <text name="ads_sell_dialog_costs_title" text="Coûts supplémentaires"/>
         <text name="ads_sell_dialog_deposit_return" text="Retour de dépôt"/>
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="Entretien en retard"/>
         <text name="ads_sell_dialog_repair_penalty" text="Réparation"/>
         <text name="ads_sell_dialog_washing_penalty" text="Lavage"/>
         <text name="ads_sell_dialog_total" text="Total"/>
@@ -706,10 +698,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="Désactiver les conseils"/>
         <text name="ads_tutorial_welcome_enable_button" text="Activer les conseils"/>
         <text name="ads_tutorial_welcome_message" text="Ce mod revoit entièrement les systèmes de dégâts et d'entretien des véhicules du jeu. Il apporte de nombreux changements, c'est pourquoi des conseils tutoriels apparaîtront de temps en temps. Ils vous aideront à comprendre plus vite les nouvelles mécaniques, à éviter les erreurs courantes et à empêcher vos machines de tomber en panne.&#10;&#10;Si vous le souhaitez, vous pouvez désactiver les conseils tutoriels dès maintenant. Vous pourrez toujours les réactiver plus tard dans les paramètres du mod, dans la section Advanced Damage System."/>
-        <text name="ads_tutorial_service_due_soon_title" text="Entretien périodique"/>
-        <text name="ads_tutorial_service_due_soon_message" text="%s aura bientôt besoin d'un entretien.&#10;&#10;Dans ADS, les véhicules nécessitent un entretien régulier. Si vous le retardez, le risque de panne augmente fortement.&#10;&#10;Rendez-vous à l'atelier le plus proche et choisissez &quot;Maintenance&quot;. L'intervalle d'entretien peut être ajusté dans les paramètres du mod."/>
-        <text name="ads_tutorial_service_interval_expired_title" text="Intervalle d'entretien depasse"/>
-        <text name="ads_tutorial_service_interval_expired_message" text="%s a depasse son intervalle d'entretien et doit etre maintenu.&#10;&#10;Rendez-vous a l'atelier des que possible et lancez la procedure &quot;Entretien&quot;. Continuer a utiliser un vehicule avec un entretien en retard augmente fortement le risque de pannes multiples."/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiateur et prises d'air encrassés"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Le radiateur et les prises d'air de votre véhicule semblent fortement encrassés.&#10;&#10;Un radiateur sale dissipe moins bien la chaleur, et des prises d'air bouchées peuvent limiter l'arrivée d'air au moteur. Cela réduit la puissance et augmente la consommation de carburant.&#10;&#10;Vous pouvez les nettoyer à la station de lavage ou avec l'Air Blower du magasin.&#10;&#10;Vous pouvez vérifier l'état du radiateur et des prises d'air via l'inspection : maintenez la touche R en regardant le véhicule."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrification nécessaire"/>
@@ -720,10 +708,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="Votre %s commence visiblement à accuser son âge. Il est temps d'envisager un remplacement ou une révision générale. C'est une opération longue et exigeante, mais c'est le meilleur moyen de donner une seconde vie à cette machine à laquelle vous vous êtes attaché. Vous pouvez d'ailleurs modifier la durée de vie dans les paramètres : plus elle est élevée, plus vos véhicules s'usent lentement."/>
         <text name="ads_tutorial_age_degradation_title" text="Degradation liee a l'age"/>
         <text name="ads_tutorial_age_degradation_message" text="Saviez-vous que, dans ADS, les vehicules perdent progressivement une partie de leurs performances d'origine en vieillissant ?&#10;&#10;Apres environ un tiers de leur duree de vie, l'usure liee a l'age commence a reduire legerement certaines caracteristiques importantes comme la puissance, le freinage et d'autres systemes. Plus le vehicule vieillit, plus cet effet se renforce, et il devient particulierement visible en fin de vie.&#10;&#10;Vous pouvez desactiver cette degradation liee a l'age dans les parametres du mod."/>
-        <text name="ads_tutorial_needs_preventive_title" text="Panne imminente"/>
-        <text name="ads_tutorial_needs_preventive_message" text="On dirait qu'un des systèmes de votre %s est sur le point de tomber en panne. La bonne nouvelle, c'est que vous pouvez l'éviter ! Un service spécial est disponible à l'atelier : l'entretien préventif. Il comprend une inspection technique complète ainsi que des réparations préventives de tous les composants à risque."/>
-        <text name="ads_tutorial_poor_consumables_title" text="Consommables de mauvaise qualité"/>
-        <text name="ads_tutorial_poor_consumables_message" text="Petit secret : votre %s a été victime de consommables de mauvaise qualité lors de l'entretien. Cela peut arriver, sauf si vous avez vous-même choisi volontairement des équivalents bon marché.&#10;&#10;Pour le moment, l'intervalle d'entretien est raccourci et l'usure des composants est légèrement accrue. Un nouvel entretien corrigera le problème. Vous pouvez le détecter via l'inspection : une inspection de base vous avertira de l'intervalle raccourci, tandis qu'une inspection diagnostique complète révélera directement les consommables de mauvaise qualité."/>
         <text name="ads_tutorial_poor_parts_title" text="Pièces de mauvaise qualité"/>
         <text name="ads_tutorial_poor_parts_message" text="Petit secret : votre %s a été victime de pièces de mauvaise qualité lors d'une réparation. Cette panne risque fort de revenir bientôt.&#10;&#10;Vous pouvez attendre que cela arrive ou effectuer immédiatement une inspection diagnostique complète : elle révélera de façon fiable la pièce de mauvaise qualité."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti et immobilisation"/>

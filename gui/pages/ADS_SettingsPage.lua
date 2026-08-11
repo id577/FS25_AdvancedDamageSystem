@@ -43,7 +43,7 @@ local function buildPendingConfigFromAdsConfig()
     return {
         tutorialMode = ADS_Config.TUTORIAL.MODE,
 
-        baseServiceWear = ADS_Config.WEAR.BASE_SERVICE_WEAR,
+        maintenanceInterval = ADS_Config.WEAR.MAINTENANCE_INTERVAL,
         baseSystemsWear = ADS_Config.WEAR.BASE_SYSTEMS_WEAR,
         downtimeMultiplier = ADS_Config.WEAR.DOWNTIME_MULTIPLIER,
         generalWearEnabled = ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED,
@@ -340,7 +340,7 @@ function M.commitPendingConfig(current, pending)
 
     ADS_Config.TUTORIAL.MODE = pending.tutorialMode
 
-    ADS_Config.WEAR.BASE_SERVICE_WEAR = pending.baseServiceWear
+    ADS_Config.WEAR.MAINTENANCE_INTERVAL = pending.maintenanceInterval
     ADS_Config.WEAR.BASE_SYSTEMS_WEAR = pending.baseSystemsWear
     ADS_Config.WEAR.DOWNTIME_MULTIPLIER = pending.downtimeMultiplier
     ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED = pending.generalWearEnabled
@@ -508,9 +508,9 @@ function M:initializeSettingsPageControls(targetPage)
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_service_wear"))
 
-    page.ads_serviceWear = M:addMultiTextOption(
-        page, "onServiceWearChanged",
-        M.steps.serviceWear.texts,
+    page.ads_maintenanceInterval = M:addMultiTextOption(
+        page, "onMaintenanceIntervalChanged",
+        M.steps.maintenanceInterval.texts,
         g_i18n:getText("ads_serviceInterval_label"),
         g_i18n:getText("ads_serviceInterval_tooltip")
     )
@@ -869,7 +869,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_batteryCapacity, steps.batteryCapacity.values, pending.batteryUsableCapacityFactor)
     setIndex(currentPage.ads_alternatorMaxOutput, steps.alternatorMaxOutput.values, pending.alternatorMaxOutput)
     setIndex(currentPage.ads_idleCurrent, steps.idleCurrent.values, pending.idleCurrentA)
-    setIndex(currentPage.ads_serviceWear, steps.serviceWear.values, pending.baseServiceWear)
+    setIndex(currentPage.ads_maintenanceInterval, steps.maintenanceInterval.values, pending.maintenanceInterval)
     setIndex(currentPage.ads_conditionWear, steps.conditionWear.values, pending.baseSystemsWear)
     setIndex(currentPage.ads_downtimeWear, steps.downtimeWear.values, pending.downtimeMultiplier)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
@@ -917,7 +917,7 @@ function M:updateADSSettings(currentPage)
     if tutorialResetButton ~= nil then
         tutorialResetButton:setDisabled(disableAll or isMultiplayer)
     end
-    currentPage.ads_serviceWear:setDisabled(disableAll)
+    currentPage.ads_maintenanceInterval:setDisabled(disableAll)
     currentPage.ads_conditionWear:setDisabled(disableAll)
     currentPage.ads_downtimeWear:setDisabled(disableAll)
     currentPage.ads_generalWearEnabled:setDisabled(disableAll)
@@ -965,8 +965,8 @@ end
 --                         GENERAL AND WEAR
 -- ----------------------------------------------------------
 
-function M:onServiceWearChanged(state)
-    setPendingValue("baseServiceWear", M.steps.serviceWear.values[state])
+function M:onMaintenanceIntervalChanged(state)
+    setPendingValue("maintenanceInterval", M.steps.maintenanceInterval.values[state])
 end
 
 function M:onTutorialModeChanged(state, optionElement)
@@ -1401,7 +1401,7 @@ function M:generateAllSteps()
         local function addHourRange(startHour, endHour, stepHour)
             local hours = startHour
             while hours <= endHour + 0.0001 do
-                table.insert(data.values, 0.5 / hours)
+                table.insert(data.values, hours)
                 table.insert(data.texts, string.format("%.1f h", hours))
                 hours = hours + stepHour
             end
@@ -1412,7 +1412,7 @@ function M:generateAllSteps()
         addHourRange(55.0, 100.0, 5.0)
         addHourRange(200.0, 1000.0, 100.0)
 
-        self.steps.serviceWear = data
+        self.steps.maintenanceInterval = data
     end
 
     do

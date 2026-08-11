@@ -434,10 +434,7 @@
         <text name="ads_spec_inspection_visual" text="Vizuální"/>
         <text name="ads_spec_inspection_standard" text="Standardní"/>
         <text name="ads_spec_inspection_complete" text="Úplná defektoskopie"/>
-        <text name="ads_spec_maintenance_minimal" text="Minimální"/>
         <text name="ads_spec_maintenance_standard" text="Standardní"/>
-        <text name="ads_spec_maintenance_extended" text="Rozšířená"/>
-        <text name="ads_spec_maintenance_preventive" text="Preventivní"/>
         <text name="ads_spec_overhaul_partial" text="Částečná"/>
         <text name="ads_spec_overhaul_standard" text="Standardní"/>
         <text name="ads_spec_overhaul_full" text="Kompletní"/>
@@ -462,10 +459,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* Rychlá vnější prohlídka. Nízká cena a okamžitý výsledek. Odhalí viditelné závady, ale existuje riziko přehlédnutí skrytých vad. Neposkytuje data o technickém stavu."/>
         <text name="ads_option_menu_inspection_standard_description" text="* Běžná diagnostika. Identifikuje všechny aktivní závady a vygeneruje obecnou zprávu o stavu vozidla."/>
         <text name="ads_option_menu_inspection_complete_description" text="* Hloubková diagnostika. Zaručuje detekci všech závad, včetně těch potenciálních, a poskytuje podrobnou zprávu s přesným procentuálním stavem všech komponentů."/>
-        <text name="ads_option_menu_maintenance_minimal_description" text="* Základní servis. Výrazně levnější a rychlejší, ale plně neobnovuje úroveň servisu a poskytuje kratší interval do příští údržby."/>
-        <text name="ads_option_menu_maintenance_standard_description" text="* Běžná údržba dle specifikací výrobce. Obnovuje úroveň servisu na normál a poskytuje standardní servisní interval."/>
-        <text name="ads_option_menu_maintenance_extended_description" text="* Komplexní servis. Trvá déle a stojí více, ale obnovuje úroveň servisu nad standardní úroveň a poskytuje delší servisní interval."/>   
-        <text name="ads_option_menu_maintenance_preventive_description" text="* Preventivní údržba nad rámec standardu. Obnovuje úroveň servisu a zaměřuje se na nejproblematičtější systémy pro snížení rizika poruchy."/>
+        <text name="ads_option_menu_maintenance_standard_description" text="* Standardní údržba podle specifikací výrobce. Plně obnoví všechny provozní materiály."/>
         <text name="ads_option_menu_repair_type_fix_description" text="* Dočasná oprava určená k udržení stroje v chodu pro naléhavou práci. Rychle a levně obnoví základní funkci, nicméně závada zůstává nevyřešena a po čase se znovu objeví."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Standardní výměna vadné součásti. Zcela eliminuje aktuální závadu a obnovuje jednotku do normálního provozního stavu."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Hloubková oprava zahrnující výměnu vadné součásti a servis souvisejících částí systému. Výrazně snižuje riziko opakovaných závad v daném systému."/>
@@ -539,7 +533,6 @@
         <text name="ads_report_recommendation_service_urgent" text="Servisní interval byl překročen. Naléhavě proveďte údržbu!"/>
         <text name="ads_report_recommendation_overhaul" text="Zjištěna degradace klíčových součástí. Proveďte generální opravu."/>
         <text name="ads_report_recommendation_system_overhaul" text="Zjištěna kritická degradace v systému %s. Proveďte částečnou repasi tohoto systému."/>
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="Zjištěno zvýšené riziko poruchy v systému %s. Proveďte preventivní údržbu pro snížení rizika."/>
         <text name="ads_report_recommendation_operating_conditions" text="Zjištěny známky intenzivního přetěžování. Zlepšete provozní podmínky."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Zjištěny vadné provozní kapaliny/spotřební materiál. Opakujte údržbu pro výměnu vadných částí."/>
         <text name="ads_report_recommendation_all_ok" text="Žádná kritická doporučení. Vozidlo je v provozuschopném stavu."/>
@@ -697,7 +690,6 @@
         <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
         <text name="ads_sell_dialog_costs_title" text="Dodatečné náklady"/>
         <text name="ads_sell_dialog_deposit_return" text="Vrácení kauce"/>
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="Zanedbaná údržba"/>
         <text name="ads_sell_dialog_repair_penalty" text="Oprava"/>
         <text name="ads_sell_dialog_washing_penalty" text="Mytí"/>
         <text name="ads_sell_dialog_total" text="Celkem"/>
@@ -715,10 +707,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="Zakázat tipy"/>
         <text name="ads_tutorial_welcome_enable_button" text="Povolit tipy"/>
         <text name="ads_tutorial_welcome_message" text="Tento mód kompletně přepracovává systém poškození a údržby vozidel ve hře. Změn je mnoho, proto se čas od času objeví tipy tutoriálu. Pomohou vám rychleji pochopit nové mechaniky, vyvarovat se běžných chyb a ochránit vaše stroje před poruchami.&#10;&#10;Pokud si přejete, můžete tipy tutoriálu hned vypnout. Později je můžete kdykoliv znovu zapnout v nastavení módu v sekci Advanced Damage System."/>
-        <text name="ads_tutorial_service_due_soon_title" text="Pravidelná údržba"/>
-        <text name="ads_tutorial_service_due_soon_message" text="Vozidlo %s bude brzy vyžadovat údržbu.&#10;&#10;V systému ADS vyžadují vozidla pravidelný servis. Pokud jej odložíte, výrazně se zvyšuje riziko poruch.&#10;&#10;Navštivte nejbližší dílnu a zvolte možnost „Údržba“. Servisní interval lze upravit v nastavení módu."/>
-        <text name="ads_tutorial_service_interval_expired_title" text="Servisní interval vypršel"/>
-        <text name="ads_tutorial_service_interval_expired_message" text="Vozidlo %s překročilo servisní interval a vyžaduje údržbu.&#10;&#10;Co nejdříve se vydejte do dílny a proveďte proceduru „Údržba“. Další provozování vozidla s prošlým intervalem značně zvyšuje riziko řetězových poruch."/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo pomocí vzduchového dmychadla zakoupeného v obchodě.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Vyžadováno promazání"/>
@@ -729,10 +717,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="Vypadá to, že %s už má svá nejlepší léta za sebou. Je na čase zvážit výměnu nebo generální opravu. Je to sice dlouhý a náročný proces, ale je to nejlepší způsob, jak dát druhý život vašemu oblíbenému stroji! P.S. Životnost vozidel můžete změnit v nastavení – jejím zvýšením snížíte rychlost opotřebení."/>
         <text name="ads_tutorial_age_degradation_title" text="Degradace stářím"/>
         <text name="ads_tutorial_age_degradation_message" text="Věděli jste, že vozidla v ADS s věkem postupně ztrácejí část svého původního výkonu?&#10;&#10;Zhruba po první třetině životnosti začíná degradace mírně snižovat klíčové vlastnosti, jako je výkon motoru, brzdný účinek a další systémy. Čím je vozidlo starší, tím je tento efekt výraznější.&#10;&#10;Degradaci stářím můžete vypnout v nastavení módu."/>
-        <text name="ads_tutorial_needs_preventive_title" text="Hrozící porucha"/>
-        <text name="ads_tutorial_needs_preventive_message" text="Vypadá to, že jeden ze systémů vozidla %s brzy selže. Dobrou zprávou je, že tomu můžete předejít! V dílně je nyní k dispozici speciální služba: Preventivní údržba. Ta zahrnuje plnou technickou prohlídku a proaktivní výměnu všech dosluhujících komponentů!"/>
-        <text name="ads_tutorial_poor_consumables_title" text="Nekvalitní provozní kapaliny"/>
-        <text name="ads_tutorial_poor_consumables_message" text="Malé tajemství: vaše %s se stalo obětí nekvalitních kapalin či filtrů při poslední údržbě. To se může stát, pokud jste sami vědomě nezvolili levné náhrady z druhovýroby.&#10;&#10;Momentálně je servisní interval zkrácen a opotřebení dílů mírně zvýšeno. Opakovaná údržba problém vyřeší. Problém odhalíte prohlídkou: základní prohlídka vás varuje před zkráceným intervalem, zatímco plná diagnostika odhalí přímo nekvalitní materiál."/>
         <text name="ads_tutorial_poor_parts_title" text="Nekvalitní díly"/>
         <text name="ads_tutorial_poor_parts_message" text="Malé tajemství: vaše %s se stalo obětí nekvalitních náhradních dílů při poslední opravě. Tato závada se pravděpodobně brzy vrátí.&#10;&#10;Můžete počkat, až se tak stane, nebo hned provést plnou diagnostickou prohlídku – ta nekvalitní díl spolehlivě odhalí."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Volnoběh a parkování"/>

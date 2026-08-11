@@ -18,7 +18,8 @@ M.DEFAULTS = {
 
 M.SYNC_EPSILON = {
     TIMER = 1.0,
-    PROGRESS = 500.0
+    PROGRESS = 500.0,
+    OPERATING_HOURS = 0.001
 }
 
 -- ==========================================================
@@ -42,6 +43,19 @@ local function getSafeMissionTimeScale()
         timeScale = 1
     end
     return timeScale
+end
+
+local function getCurrentOperatingHours(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local operatingHours = spec ~= nil
+        and (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000)
+        or 0
+
+    if operatingHours <= 0 and vehicle ~= nil and vehicle.getFormattedOperatingTime ~= nil then
+        operatingHours = tonumber(vehicle:getFormattedOperatingTime()) or 0
+    end
+
+    return math.max(operatingHours, 0)
 end
 
 local function canRaiseDirtyFlag(vehicle, spec, flag)
@@ -118,15 +132,6 @@ local function applyPendingSystemStressInterpolation(spec, startMap, targetMap, 
     end
 end
 
-local function applyPendingPreventiveStressInterpolation(spec, ratio)
-    applyPendingSystemStressInterpolation(
-        spec,
-        spec.pendingPreventiveSystemStressStart,
-        spec.pendingPreventiveSystemStressTarget,
-        ratio
-    )
-end
-
 local function applyPendingOverhaulStressInterpolation(spec, ratio)
     applyPendingSystemStressInterpolation(
         spec,
@@ -191,69 +196,6 @@ local function applyPendingRepairStressInterpolation(spec, ratio)
     end
 end
 
-local function collectPreventiveMaintenanceStressTargets(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or type(spec.systems) ~= "table" then
-        return {}, {}
-    end
-
-    local config = ADS_Config.MAINTENANCE or {}
-    local systemsCount = math.max(math.floor(tonumber(config.MAINTENANCE_PREVENTIVE_SYSTEMS_COUNT) or 0), 0)
-    if systemsCount <= 0 then
-        return {}, {}
-    end
-
-    local targetMultiplier = math.clamp(
-        tonumber(config.MAINTENANCE_PREVENTIVE_STRESS_REMOVE_MULTIPLIER) or 0,
-        0,
-        1
-    )
-    local candidates = {}
-
-    for systemKey, systemData in pairs(spec.systems) do
-        if type(systemData) == "table" and systemData.enabled ~= false then
-            local condition = math.clamp(
-                tonumber(systemData.condition) or spec.conditionLevel or 1,
-                0.001,
-                1
-            )
-            local currentStress = math.max(tonumber(systemData.stress) or 0, 0)
-            local targetStress = math.min(currentStress, condition * targetMultiplier)
-            local removableStress = currentStress - targetStress
-            if removableStress > 0.0001 then
-                table.insert(candidates, {
-                    systemKey = systemKey,
-                    startStress = currentStress,
-                    targetStress = targetStress,
-                    mtbf = ADS_Utils.getEstimatedMTBF(condition, currentStress),
-                    removableStress = removableStress
-                })
-            end
-        end
-    end
-
-    table.sort(candidates, function(a, b)
-        if a.mtbf ~= b.mtbf then
-            return a.mtbf < b.mtbf
-        end
-        if a.removableStress ~= b.removableStress then
-            return a.removableStress > b.removableStress
-        end
-        return tostring(a.systemKey) < tostring(b.systemKey)
-    end)
-
-    local startMap = {}
-    local targetMap = {}
-    local selectedCount = math.min(systemsCount, #candidates)
-    for i = 1, selectedCount do
-        local candidate = candidates[i]
-        startMap[candidate.systemKey] = candidate.startStress
-        targetMap[candidate.systemKey] = candidate.targetStress
-    end
-
-    return startMap, targetMap
-end
-
 -- ==========================================================
 --                    SCHEMA REGISTRATION
 -- ==========================================================
@@ -276,10 +218,6 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.INT, baseKey .. "#pendingProgressStepIndex", "Pending Progress Step Index")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressTotalTime", "Pending Progress Total Time")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressElapsedTime", "Pending Progress Elapsed Time")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingMaintenanceServiceStart", "Pending Maintenance Service Start")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingMaintenanceServiceTarget", "Pending Maintenance Service Target")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingPreventiveSystemStressStart", "Pending preventive per-system stress start values")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingPreventiveSystemStressTarget", "Pending preventive per-system stress target values")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingOverhaulSystemStart", "Pending overhaul per-system start values")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingOverhaulSystemTarget", "Pending overhaul per-system target values")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingOverhaulSystemStressStart", "Pending overhaul per-system stress start values")
@@ -287,6 +225,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairSystemStressStart", "Pending repair per-system stress start values")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairSystemStressTarget", "Pending repair per-system stress target values")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairSystemStressStartRatio", "Pending repair per-system stress start ratios")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastMaintenanceOperatingHours", "Operating hours at the last maintenance")
 
     local logKey = baseKey .. ".maintenanceLog.entry(?)"
     schemaSavegame:register(XMLValueType.INT, logKey .. "#id", "Entry ID")
@@ -320,6 +259,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, conditionKey .. "#systems", "Per-system snapshot")
     schemaSavegame:register(XMLValueType.FLOAT, conditionKey .. "#batterySoc", "Battery State Of Charge")
     schemaSavegame:register(XMLValueType.FLOAT, conditionKey .. "#batteryHealth", "Battery health")
+    schemaSavegame:register(XMLValueType.STRING, conditionKey .. "#consumables", "Consumables snapshot")
 end
 
 -- ==========================================================
@@ -334,10 +274,6 @@ function M.resetPendingState(spec)
     spec.pendingProgressStepIndex = M.DEFAULTS.PROGRESS_STEP_INDEX
     spec.pendingProgressTotalTime = M.DEFAULTS.PROGRESS_TOTAL_TIME
     spec.pendingProgressElapsedTime = M.DEFAULTS.PROGRESS_ELAPSED_TIME
-    spec.pendingMaintenanceServiceStart = nil
-    spec.pendingMaintenanceServiceTarget = nil
-    spec.pendingPreventiveSystemStressStart = {}
-    spec.pendingPreventiveSystemStressTarget = {}
     spec.pendingOverhaulSystemStart = {}
     spec.pendingOverhaulSystemTarget = {}
     spec.pendingOverhaulSystemStressStart = {}
@@ -354,6 +290,7 @@ function M.initializeState(vehicle)
     spec.lastInspectedPower = 1
     spec.lastInspectedBrake = 1
     spec.lastInspectedYieldReduction = 1
+    spec.lastMaintenanceOperatingHours = 0
     M.resetServiceState(vehicle)
 end
 
@@ -383,14 +320,15 @@ function M.normalizeState(vehicle)
     if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
     if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
     if spec.serviceOptionThree == nil then spec.serviceOptionThree = false end
+    if spec.currentState == AdvancedDamageSystem.STATUS.MAINTENANCE then
+        spec.serviceOptionOne = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
+    end
     spec.pendingSelectedBreakdowns = spec.pendingSelectedBreakdowns or {}
     spec.pendingInspectionQueue = spec.pendingInspectionQueue or {}
     spec.pendingRepairQueue = spec.pendingRepairQueue or {}
     spec.pendingProgressStepIndex = math.max(math.floor(tonumber(spec.pendingProgressStepIndex) or 0), 0)
     spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0)
     spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0)
-    spec.pendingPreventiveSystemStressStart = spec.pendingPreventiveSystemStressStart or {}
-    spec.pendingPreventiveSystemStressTarget = spec.pendingPreventiveSystemStressTarget or {}
     spec.pendingOverhaulSystemStart = spec.pendingOverhaulSystemStart or {}
     spec.pendingOverhaulSystemTarget = spec.pendingOverhaulSystemTarget or {}
     spec.pendingOverhaulSystemStressStart = spec.pendingOverhaulSystemStressStart or {}
@@ -398,6 +336,11 @@ function M.normalizeState(vehicle)
     spec.pendingRepairSystemStressStart = spec.pendingRepairSystemStressStart or {}
     spec.pendingRepairSystemStressTarget = spec.pendingRepairSystemStressTarget or {}
     spec.pendingRepairSystemStressStartRatio = spec.pendingRepairSystemStressStartRatio or {}
+    spec.lastMaintenanceOperatingHours = AdvancedDamageSystem.sanitizeNumber(
+        spec.lastMaintenanceOperatingHours,
+        0,
+        0
+    )
 end
 
 -- ==========================================================
@@ -427,10 +370,6 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex or 0)
     xmlFile:setValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime or 0)
     xmlFile:setValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime or 0)
-    xmlFile:setValue(key .. "#pendingMaintenanceServiceStart", ADS_Utils.encodeOptionalFloat(spec.pendingMaintenanceServiceStart))
-    xmlFile:setValue(key .. "#pendingMaintenanceServiceTarget", ADS_Utils.encodeOptionalFloat(spec.pendingMaintenanceServiceTarget))
-    xmlFile:setValue(key .. "#pendingPreventiveSystemStressStart", ADS_Utils.serializeNumericMap(spec.pendingPreventiveSystemStressStart))
-    xmlFile:setValue(key .. "#pendingPreventiveSystemStressTarget", ADS_Utils.serializeNumericMap(spec.pendingPreventiveSystemStressTarget))
     xmlFile:setValue(key .. "#pendingOverhaulSystemStart", ADS_Utils.serializeNumericMap(spec.pendingOverhaulSystemStart))
     xmlFile:setValue(key .. "#pendingOverhaulSystemTarget", ADS_Utils.serializeNumericMap(spec.pendingOverhaulSystemTarget))
     xmlFile:setValue(key .. "#pendingOverhaulSystemStressStart", ADS_Utils.serializeNumericMap(spec.pendingOverhaulSystemStressStart))
@@ -438,6 +377,10 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#pendingRepairSystemStressStart", ADS_Utils.serializeNumericMap(spec.pendingRepairSystemStressStart))
     xmlFile:setValue(key .. "#pendingRepairSystemStressTarget", ADS_Utils.serializeNumericMap(spec.pendingRepairSystemStressTarget))
     xmlFile:setValue(key .. "#pendingRepairSystemStressStartRatio", ADS_Utils.serializeNumericMap(spec.pendingRepairSystemStressStartRatio))
+    xmlFile:setValue(
+        key .. "#lastMaintenanceOperatingHours",
+        AdvancedDamageSystem.sanitizeNumber(spec.lastMaintenanceOperatingHours, 0, 0)
+    )
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -468,18 +411,6 @@ function M.loadState(vehicle, xmlFile, key)
     spec.pendingProgressStepIndex = xmlFile:getValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex)
     spec.pendingProgressTotalTime = xmlFile:getValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime)
     spec.pendingProgressElapsedTime = xmlFile:getValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime)
-    spec.pendingMaintenanceServiceStart = ADS_Utils.decodeOptionalFloat(
-        xmlFile:getValue(key .. "#pendingMaintenanceServiceStart", spec.pendingMaintenanceServiceStart)
-    )
-    spec.pendingMaintenanceServiceTarget = ADS_Utils.decodeOptionalFloat(
-        xmlFile:getValue(key .. "#pendingMaintenanceServiceTarget", spec.pendingMaintenanceServiceTarget)
-    )
-    spec.pendingPreventiveSystemStressStart = ADS_Utils.deserializeNumericMap(
-        xmlFile:getValue(key .. "#pendingPreventiveSystemStressStart", "")
-    )
-    spec.pendingPreventiveSystemStressTarget = ADS_Utils.deserializeNumericMap(
-        xmlFile:getValue(key .. "#pendingPreventiveSystemStressTarget", "")
-    )
     spec.pendingOverhaulSystemStart = ADS_Utils.deserializeNumericMap(
         xmlFile:getValue(key .. "#pendingOverhaulSystemStart", "")
     )
@@ -500,6 +431,11 @@ function M.loadState(vehicle, xmlFile, key)
     )
     spec.pendingRepairSystemStressStartRatio = ADS_Utils.deserializeNumericMap(
         xmlFile:getValue(key .. "#pendingRepairSystemStressStartRatio", "")
+    )
+    spec.lastMaintenanceOperatingHours = AdvancedDamageSystem.sanitizeNumber(
+        xmlFile:getValue(key .. "#lastMaintenanceOperatingHours", 0),
+        0,
+        0
     )
     M.normalizeState(vehicle)
 end
@@ -539,6 +475,10 @@ function M.saveLog(vehicle, xmlFile, key)
             )
             xmlFile:setValue(conditionKey .. "#batterySoc", entry.conditionData.batterySoc or 1)
             xmlFile:setValue(conditionKey .. "#batteryHealth", entry.conditionData.batteryHealth or 1)
+            xmlFile:setValue(
+                conditionKey .. "#consumables",
+                ADS_Utils.serializeConsumablesSnapshot(entry.conditionData.consumables)
+            )
 
             if entry.conditionData.activeBreakdowns ~= nil then
                 xmlFile:setValue(
@@ -612,6 +552,9 @@ function M.loadLog(vehicle, xmlFile, key)
             )
             entry.conditionData.batterySoc = xmlFile:getValue(conditionKey .. "#batterySoc", 1)
             entry.conditionData.batteryHealth = xmlFile:getValue(conditionKey .. "#batteryHealth", 1)
+            entry.conditionData.consumables = ADS_Utils.deserializeConsumablesSnapshot(
+                xmlFile:getValue(conditionKey .. "#consumables", "")
+            )
             entry.conditionData.activeBreakdowns = ADS_Utils.deserializeBreakdowns(
                 xmlFile:getValue(conditionKey .. "#activeBreakdowns", "")
             ) or {}
@@ -672,6 +615,7 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.conditionData.systems = {}
             entry.conditionData.batterySoc = 1
             entry.conditionData.batteryHealth = 1
+            entry.conditionData.consumables = {}
             entry.conditionData.activeBreakdowns = {}
             entry.conditionData.selectedBreakdowns = legacyBreakdowns
             entry.conditionData.activeEffects = {}
@@ -790,6 +734,7 @@ local function writeProgress(vehicle, streamId)
     streamWriteInt32(streamId, spec.pendingProgressStepIndex or 0)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0))
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.lastMaintenanceOperatingHours, 0, 0))
 end
 
 local function readProgress(vehicle, streamId)
@@ -797,6 +742,7 @@ local function readProgress(vehicle, streamId)
     spec.pendingProgressStepIndex = streamReadInt32(streamId)
     spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
     spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
+    spec.lastMaintenanceOperatingHours = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
 end
 
 function M.writeStream(vehicle, streamId)
@@ -864,6 +810,7 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncMaintenance_progressElapsed = spec.pendingProgressElapsedTime
     spec._lastSyncMaintenance_progressStep = spec.pendingProgressStepIndex
     spec._lastSyncMaintenance_progressTotal = spec.pendingProgressTotalTime
+    spec._lastSyncMaintenance_lastOperatingHours = spec.lastMaintenanceOperatingHours
 end
 
 function M.markDirty(vehicle)
@@ -893,6 +840,11 @@ function M.markDirty(vehicle)
             spec._lastSyncMaintenance_progressTotal,
             spec.pendingProgressTotalTime,
             M.SYNC_EPSILON.PROGRESS
+        )
+        or syncFloatChanged(
+            spec._lastSyncMaintenance_lastOperatingHours,
+            spec.lastMaintenanceOperatingHours,
+            M.SYNC_EPSILON.OPERATING_HOURS
         ) then
         return M.raiseDirty(vehicle)
     end
@@ -1002,12 +954,10 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
     end
 
     if serviceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, optionOne)
         local partKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo)
             or AdvancedDamageSystem.PART_TYPES.OEM
         return math.ceil(math.max(
             (config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                * config.MAINTENANCE_PRICE_MULTIPLIERS[key]
                 * config.PARTS_PRICE_MULTIPLIERS[partKey]
                 * workshopMultiplier
                 * price
@@ -1155,10 +1105,8 @@ function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, option
                     / spec.maintainability
             end
         elseif serviceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
-            local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, optionOne)
             totalDurationMs = config.MAINTENANCE_TIME
                 * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-                * config.MAINTENANCE_TIME_MULTIPLIERS[key]
                 / spec.maintainability
         elseif serviceType == AdvancedDamageSystem.STATUS.OVERHAUL then
             local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, optionOne)
@@ -1372,6 +1320,10 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
         vehicle:stopMotor()
     end
 
+    if serviceType == states.MAINTENANCE then
+        optionOne = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
+    end
+
     spec.currentState = serviceType
     spec.plannedState = states.READY
     spec.workshopType = workshopType
@@ -1406,20 +1358,8 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
     end
 
     if serviceType == states.MAINTENANCE then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, optionOne)
         totalTimeMs = config.MAINTENANCE_TIME
             * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-            * config.MAINTENANCE_TIME_MULTIPLIERS[key]
-        spec.pendingMaintenanceServiceStart = spec.serviceLevel
-        spec.pendingMaintenanceServiceTarget = math.max(
-            spec.pendingMaintenanceServiceStart,
-            config.MAINTENANCE_SERVICE_RESTORE_MULTIPLIERS[key]
-        )
-
-        if key == "PREVENTIVE" then
-            spec.pendingPreventiveSystemStressStart,
-                spec.pendingPreventiveSystemStressTarget = collectPreventiveMaintenanceStressTargets(vehicle)
-        end
 
         if vehicle:hasBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES") then
             vehicle:removeBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES")
@@ -1661,8 +1601,8 @@ function M.processService(vehicle, dt)
                         or nil
 
                     if optionOne == AdvancedDamageSystem.REPAIR_TYPES.LOW then
-                        local serviceScale = ADS_Config.WEAR.DEFAULT_SERVICE_WEAR
-                            / ADS_Config.WEAR.BASE_SERVICE_WEAR
+                        local serviceScale = ADS_Config.WEAR.MAINTENANCE_INTERVAL
+                            / ADS_Config.WEAR.DEFAULT_MAINTENANCE_INTERVAL
                         vehicle:suspendBreakdown(
                             breakdownId,
                             ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME
@@ -1685,8 +1625,8 @@ function M.processService(vehicle, dt)
                         if optionTwo ~= AdvancedDamageSystem.PART_TYPES.PREMIUM then
                             local defectChance = config.PARTS_BREAKDOWN_CHANCES[optionTwoKey]
                             if math.random() < defectChance then
-                                local serviceScale = ADS_Config.WEAR.DEFAULT_SERVICE_WEAR
-                                    / ADS_Config.WEAR.BASE_SERVICE_WEAR
+                                local serviceScale = ADS_Config.WEAR.MAINTENANCE_INTERVAL
+                                    / ADS_Config.WEAR.DEFAULT_MAINTENANCE_INTERVAL
                                 vehicle:addBreakdown(breakdownId, {
                                     stage = stage,
                                     isVisible = false,
@@ -1715,19 +1655,7 @@ function M.processService(vehicle, dt)
         vehicle:updateConditionLevel()
     end
 
-    if serviceType == states.MAINTENANCE
-        and spec.pendingMaintenanceServiceStart ~= nil
-        and spec.pendingMaintenanceServiceTarget ~= nil
-        and spec.pendingProgressTotalTime > 0 then
-        local ratio = math.min(
-            math.max(spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime, 0),
-            1
-        )
-        local interpolatedService = spec.pendingMaintenanceServiceStart
-            + (spec.pendingMaintenanceServiceTarget - spec.pendingMaintenanceServiceStart) * ratio
-        spec.serviceLevel = math.max(spec.pendingMaintenanceServiceStart, interpolatedService)
-        applyPendingPreventiveStressInterpolation(spec, ratio)
-    elseif serviceType == states.OVERHAUL and spec.pendingProgressTotalTime > 0 then
+    if serviceType == states.OVERHAUL and spec.pendingProgressTotalTime > 0 then
         local ratio = math.min(
             math.max(spec.pendingProgressElapsedTime / spec.pendingProgressTotalTime, 0),
             1
@@ -1777,21 +1705,6 @@ function M.completeService(vehicle)
     local selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
     local plannedRepairCandidateIds = {}
 
-    if serviceType ~= states.INSPECTION then
-        ADS_Electrical.rechargeBattery(vehicle)
-    end
-
-    if serviceType == states.MAINTENANCE and spec.pendingMaintenanceServiceTarget ~= nil then
-        local maintenanceStart = spec.pendingMaintenanceServiceStart or spec.serviceLevel
-        spec.serviceLevel = math.max(maintenanceStart, spec.pendingMaintenanceServiceTarget)
-        for systemKey, targetStress in pairs(spec.pendingPreventiveSystemStressTarget or {}) do
-            local systemData = spec.systems[systemKey]
-            if systemData ~= nil then
-                systemData.stress = math.max(tonumber(targetStress) or 0, 0)
-            end
-        end
-    end
-
     if serviceType == states.OVERHAUL then
         local hasTargets = spec.pendingOverhaulSystemTarget ~= nil
             and next(spec.pendingOverhaulSystemTarget) ~= nil
@@ -1808,10 +1721,6 @@ function M.completeService(vehicle)
                 end
             end
             vehicle:updateConditionLevel()
-        end
-
-        if optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL then
-            spec.serviceLevel = 1
         end
 
         local idsToRepair = {}
@@ -1891,7 +1800,16 @@ function M.completeService(vehicle)
         if not isMobileWorkshop then
             vehicle:setDirtAmount(0)
         end
-        ADS_Consumables.restoreAfterService(vehicle)
+    end
+    if serviceType == states.MAINTENANCE then
+        ADS_Consumables.restoreAfterMaintenance(vehicle)
+    end
+
+    local resetsMaintenanceInterval = serviceType == states.MAINTENANCE
+        or (serviceType == states.OVERHAUL
+            and optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL)
+    if resetsMaintenanceInterval then
+        spec.lastMaintenanceOperatingHours = getCurrentOperatingHours(vehicle)
     end
 
     if serviceType == states.OVERHAUL and optionThree == true then
@@ -2167,6 +2085,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
             condition = vehicle:getConditionLevel(),
             service = vehicle:getServiceLevel(),
             systems = ADS_Utils.createSystemsSnapshot(spec.systems),
+            consumables = ADS_Utils.createConsumablesSnapshot(spec.consumables),
             batterySoc = tonumber(spec.batterySoc) or 1,
             batteryHealth = tonumber(spec.consumables.battery.health) or 1,
             activeBreakdowns = ADS_Utils.deepCopy(vehicle:getActiveBreakdowns()),
@@ -2303,18 +2222,10 @@ end
 
 function M.getLastMaintenanceOperatingHours(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
+    if spec == nil then
         return 0
     end
-    local maintenanceLog = spec.maintenanceLog
-    for i = #maintenanceLog, 1, -1 do
-        local entry = maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE
-            or entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-            return entry.conditionData.operatingHours
-        end
-    end
-    return 0
+    return AdvancedDamageSystem.sanitizeNumber(spec.lastMaintenanceOperatingHours, 0, 0)
 end
 
 function M.getMaintenanceInterval(vehicle)
@@ -2322,30 +2233,12 @@ function M.getMaintenanceInterval(vehicle)
     if spec == nil then
         return 0
     end
-    local lastMaintenanceType = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
-
-    for i = #(spec.maintenanceLog or {}), 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE then
-            lastMaintenanceType = entry.optionOne
-            break
-        end
-    end
-
-    local maintenanceKey = ADS_Utils.getNameByValue(
-        AdvancedDamageSystem.MAINTENANCE_TYPES,
-        lastMaintenanceType
-    )
-    local restoreCoefficient = ADS_Config.MAINTENANCE.MAINTENANCE_SERVICE_RESTORE_MULTIPLIERS[maintenanceKey]
     local gameTimeCoefficient = 1
     if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
         gameTimeCoefficient = getSafeMissionTimeScale()
     end
 
-    return spec.baseServiceLevel
-        * restoreCoefficient
-        / ADS_Config.WEAR.BASE_SERVICE_WEAR
-        / 2
+    return ADS_Config.WEAR.MAINTENANCE_INTERVAL
         * spec.reliability
         * gameTimeCoefficient
 end
@@ -2360,34 +2253,10 @@ function M.getHoursSinceLastMaintenance(vehicle)
         gameTimeCoefficient = getSafeMissionTimeScale()
     end
 
-    for i = #(spec.maintenanceLog or {}), 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        local isMaintenance = entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE
-        local isFullOverhaul = entry.type == AdvancedDamageSystem.STATUS.OVERHAUL
-            and entry.optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL
-
-        if isMaintenance or isFullOverhaul then
-            return math.max(
-                ((spec.realOperatingTime / (60 * 60 * 1000))
-                    - (entry.conditionData.operatingHours or 0))
-                    * gameTimeCoefficient,
-                0
-            )
-        elseif entry.id == 1 then
-            local serviceLevelAtStart = entry.conditionData.service or 0
-            local serviceHoursAtInspection = entry.conditionData.operatingHours or 0
-            local maintenanceStartRealHours = serviceHoursAtInspection
-                - (spec.baseServiceLevel - serviceLevelAtStart)
-                / (ADS_Config.WEAR.BASE_SERVICE_WEAR / spec.reliability)
-            local currentRealHours = (spec.realOperatingTime or 0) / (60 * 60 * 1000)
-            return math.max(
-                (currentRealHours - maintenanceStartRealHours) * gameTimeCoefficient,
-                0
-            )
-        end
-    end
-
-    return 0
+    return math.max(
+        (getCurrentOperatingHours(vehicle) - M.getLastMaintenanceOperatingHours(vehicle)) * gameTimeCoefficient,
+        0
+    )
 end
 
 function M.getLastServiceOptions(vehicle)

@@ -434,10 +434,7 @@
         <text name="ads_spec_inspection_visual" text="Görsel"/>
         <text name="ads_spec_inspection_standard" text="Standart"/>
         <text name="ads_spec_inspection_complete" text="Kapsamlı Arıza Tespiti"/>
-        <text name="ads_spec_maintenance_minimal" text="Minimal"/>
         <text name="ads_spec_maintenance_standard" text="Standart"/>
-        <text name="ads_spec_maintenance_extended" text="Genişletilmiş"/>
-        <text name="ads_spec_maintenance_preventive" text="Önleyici"/>
         <text name="ads_spec_overhaul_partial" text="Kısmi"/>
         <text name="ads_spec_overhaul_standard" text="Standart"/>
         <text name="ads_spec_overhaul_full" text="Full"/>
@@ -462,10 +459,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* Hızlı dış muayene. Düşük maliyetli ve anında sonuç verir. Gözle görülür kusurları tespit eder; ancak bazı kusurların gözden kaçma olasılığı az da olsa vardır. Teknik durum bilgisi sağlamaz."/>
         <text name="ads_option_menu_inspection_standard_description" text="* Rutin teşhis prosedürü. Tüm aktif arızaları tespit eder ve aracın durumu hakkında genel bir rapor oluşturur."/>
         <text name="ads_option_menu_inspection_complete_description" text="* Kapsamlı arıza teşhisi. Olası arızalar da dahil olmak üzere tüm arızaların tespit edilmesini garanti eder ve tüm bileşenlerin durumuna ilişkin kesin yüzdeleri içeren kapsamlı bir rapor sunar."/>
-        <text name="ads_option_menu_maintenance_minimal_description" text="* Temel servis. Önemli ölçüde daha ucuz ve daha hızlıdır, ancak Hizmet Seviyesini tam olarak geri getirmez ve bir sonraki bakım işlemine kadar daha kısa bir servis aralığı sağlar."/>
-        <text name="ads_option_menu_maintenance_standard_description" text="* Üretici teknik özelliklerine uygun rutin bakım. Hizmet seviyesini normale döndürür ve bir sonraki bakıma kadar standart servis aralığını sağlar."/>
-        <text name="ads_option_menu_maintenance_extended_description" text="* Kapsamlı servis. Daha uzun sürer ve maliyeti daha yüksektir, ancak hizmet seviyesini standart seviyenin ötesine çıkarır ve bir sonraki bakım işlemine kadar daha uzun bir servis aralığı sağlar."/>   
-        <text name="ads_option_menu_maintenance_preventive_description" text="* Üreticinin standart servis hizmetinin ötesinde önleyici bakım. Hizmet seviyesini normale döndürür ve arıza riskini azaltmak için en sorunlu sistemlere odaklanır."/>
+        <text name="ads_option_menu_maintenance_standard_description" text="* Üretici teknik özelliklerine uygun standart bakım. Tüm sarf malzemelerini tamamen yeniler."/>
         <text name="ads_option_menu_repair_type_fix_description" text="* Acil işler için makinenin çalışır durumda kalmasını sağlamak amacıyla yapılan geçici onarım. Temel işlevselliği hızlı ve düşük maliyetli bir şekilde geri kazandırır; ancak arıza giderilmemiş olur ve bir süre sonra tekrar ortaya çıkar."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Arızalı bileşenin standart şekilde değiştirilmesi. Mevcut arızayı tamamen ortadan kaldırır ve etkilenen üniteyi normal çalışma durumuna geri getirir."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Arızalı bileşenin değiştirilmesi ve sistem içindeki ilgili parçaların bakımının da dahil olduğu kapsamlı onarım. Bu işlem, söz konusu sistemde arızaların tekrarlanma riskini önemli ölçüde azaltır."/>
@@ -539,7 +533,6 @@
         <text name="ads_report_recommendation_service_urgent" text="Servis aralığı ihlal edilmiştir. Acilen bakım yaptırınız!"/>
         <text name="ads_report_recommendation_overhaul" text="Ana bileşenlerde bozulma tespit edildi. Genel bakım yapılmalıdır."/>
         <text name="ads_report_recommendation_system_overhaul" text="%s'de ciddi bir bozulma tespit edildi. Bu sistemde kısmi bir bakım işlemi gerçekleştirin."/>
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="%s'de arıza riskinde artış tespit edildi. Arıza riskini azaltmak için önleyici bakım gerçekleştirin."/>
         <text name="ads_report_recommendation_operating_conditions" text="Yoğun aşırı kullanım belirtileri tespit edildi. Çalışma koşullarını iyileştirin."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Arızalı sarf malzemeleri tespit edildi. Arızalı bileşenleri değiştirmek için bakım işlemini tekrarlayın."/>
         <text name="ads_report_recommendation_all_ok" text="Önemli bir öneri bulunmamaktadır. Araç, kullanıma uygun durumdadır."/>
@@ -697,7 +690,6 @@
         <text name="ads_ingame_menu_empty_service" text="Şu anda hizmet veren araç bulunmamaktadır"/>
         <text name="ads_sell_dialog_costs_title" text="Ek masraflar"/>
         <text name="ads_sell_dialog_deposit_return" text="Depozito iadesi"/>
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="Gecikmiş bakım"/>
         <text name="ads_sell_dialog_repair_penalty" text="Onarım"/>
         <text name="ads_sell_dialog_washing_penalty" text="Yıkama"/>
         <text name="ads_sell_dialog_total" text="Toplam"/>
@@ -715,10 +707,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="İpuçlarını Devre Dışı Bırak"/>
         <text name="ads_tutorial_welcome_enable_button" text="İpuçlarını Etkinleştir"/>
         <text name="ads_tutorial_welcome_message" text="Bu mod, oyundaki araç hasar ve bakım sistemlerini tamamen yeniliyor. Çok sayıda değişiklik olduğu için zaman zaman öğretici ipuçları görünecektir. Bu ipuçları, yeni mekanikleri daha hızlı anlamanıza, sık yapılan hatalardan kaçınmanıza ve araçlarınızın arızalanmasını önlemenize yardımcı olacaktır.&#10;&#10;İsterseniz, öğretici ipuçlarını hemen devre dışı bırakabilirsiniz. Daha sonra mod ayarlarında, “Gelişmiş Hasar Sistemi” bölümü altında bu ipuçlarını istediğiniz zaman tekrar etkinleştirebilirsiniz."/>
-        <text name="ads_tutorial_service_due_soon_title" text="Periyodik Bakım"/>
-        <text name="ads_tutorial_service_due_soon_message" text="%s yakında bakıma ihtiyaç duyacak.&#10;&#10;GHS'de araçların düzenli bakıma ihtiyacı vardır. Bakımı ertelerseniz, arıza riski önemli ölçüde artar.&#10;&#10;En yakın tamirhaneye gidin ve “Bakım” seçeneğini seçin. Bakım aralığı, mod ayarlarından değiştirilebilir."/>
-        <text name="ads_tutorial_service_interval_expired_title" text="Servis Aralığı Süresi Doldu"/>
-        <text name="ads_tutorial_service_interval_expired_message" text="%s'nin bakım aralığı dolmuştur ve bakım yapılması gerekmektedir.&#10;&#10;En kısa zamanda bir servise gidin ve “Bakım” prosedürünü uygulayın. Bakım aralığı dolmuş bir aracı kullanmaya devam etmek, birden fazla arıza riskini büyük ölçüde artırır."/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radyatör ve Hava Girişinde Kirlenme"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri oldukça tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli bir şekilde dağıtamaz ve tıkanmış hava girişleri motora giden hava akışını kısıtlayabilir. Bu durum, gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir yıkama istasyonunda veya mağazadan alacağınız Hava Üfleyici ile temizleyebilirsiniz.&#10;&#10;R tuşunu basılı tutarken araca bakarak radyatör ve hava girişlerinin durumunu kontrol edebilirsiniz."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Yağlama Gerekiyor"/>
@@ -729,10 +717,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="Görünüşe göre %s'niz artık eskimeye başlamış. Artık onu değiştirmek ya da kapsamlı bir bakım yaptırmayı düşünmenin zamanı geldi. Bu uzun ve zahmetli bir süreç, ancak çok sevdiğiniz o araca ikinci bir hayat kazandırmanın en iyi yolu budur! Not: Ayarlardan ömrü değiştirebilirsiniz; ömrü uzatmak, araçlarınızın aşınma oranını azaltacaktır."/>
         <text name="ads_tutorial_age_degradation_title" text="Yaşlanmaya Bağlı Bozulma"/>
         <text name="ads_tutorial_age_degradation_message" text="GHS'deki araçların yaşlandıkça orijinal performanslarının bir kısmını kademeli olarak kaybettiğini biliyor muydunuz?&#10;&#10;Bir aracın ömrünün yaklaşık üçte biri geçtikten sonra, yaşa bağlı performans kaybı, güç, frenleme ve diğer sistemler gibi temel özellikleri hafifçe azaltmaya başlar. Araç yaşlandıkça bu etki daha da güçlenir ve özellikle ömrünün sonuna doğru belirginleşir.&#10;&#10;Mod ayarlarından yaşa bağlı performans düşüşünü devre dışı bırakabilirsiniz."/>
-        <text name="ads_tutorial_needs_preventive_title" text="Çöküş Yaklaşıyor"/>
-        <text name="ads_tutorial_needs_preventive_message" text="Görünüşe göre %s sistemlerinden biri arızalanmak üzere. İyi haber şu ki, bunu önleyebilirsiniz! Atölyemizde artık özel bir hizmet sunuluyor: Önleyici Bakım. Bu hizmet, kapsamlı bir teknik incelemenin yanı sıra arızalanma riski taşıyan bileşenlerin proaktif onarımını da içeriyor!"/>
-        <text name="ads_tutorial_poor_consumables_title" text="Kalitesiz Sarf Malzemeleri"/>
-        <text name="ads_tutorial_poor_consumables_message" text="Küçük bir sır: %s cihazınız, bakım sırasında kalitesiz sarf malzemelerinin kurbanı oldu. Bilerek ucuz orijinal olmayan yedek parçaları kendiniz seçmediğiniz sürece bu durum yaşanabilir.&#10;&#10; Şu anda servis aralığı kısalmış ve bileşen aşınması biraz artmıştır. Tekrarlanan bir bakım hizmeti bu sorunu çözecektir. Bunu inceleme yoluyla tespit edebilirsiniz: temel bir inceleme sizi kısalmış servis aralığı konusunda uyarırken, tam bir teşhis incelemesi ise kalitesiz sarf malzemelerinin kendisini ortaya çıkaracaktır."/>
         <text name="ads_tutorial_poor_parts_title" text="Kalitesiz Parçalar"/>
         <text name="ads_tutorial_poor_parts_message" text="Küçük bir sır: %s cihazınız, onarım sırasında kalitesiz parçaların kurbanı oldu. Bu arıza büyük olasılıkla yakında tekrar ortaya çıkacaktır.&#10;&#10;Bunun gerçekleşmesini bekleyebilir ya da hemen kapsamlı bir arıza teşhisi yaptırabilirsiniz — bu sayede kalitesiz parça kesin olarak tespit edilecektir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>

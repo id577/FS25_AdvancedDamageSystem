@@ -46,9 +46,9 @@ ADS_Config = {
 -- ==========================================================
 
     WEAR = {
-        DEFAULT_SERVICE_WEAR = 0.1,
+        DEFAULT_MAINTENANCE_INTERVAL = 5,
         DEFAULT_SYSTEM_WEAR = 0.01,
-        BASE_SERVICE_WEAR = 0.1,
+        MAINTENANCE_INTERVAL = 5,
         BASE_SYSTEMS_WEAR = 0.01,
 
         DOWNTIME_MULTIPLIER = 0.05,
@@ -202,7 +202,6 @@ ADS_Config = {
         },
 
         WORKPROCESS_FACTOR_DATA = {
-            SERVICE_EXPIRED_MULTIPLIER = 2.0,
             WORKPROCESSS_IDLING_MULTIPLIER = 0.5,
             WET_CROP_FACTOR_MULTIPLIER = 1.0,
             LUBRICATION_FACTOR_MULTIPLIER = 5.0
@@ -454,10 +453,7 @@ ADS_Config = {
                     [3] = 99.0, COMPLETE = 99.0
                 },
                 MAINTENANCE = {
-                    [1] = 1.0, STANDARD = 1.1,
-                    [2] = 0.9, MINIMAL = 0.9,
-                    [3] = 1.2, EXTENDED = 1.2,
-                    [4] = 1.4, PREVENTIVE = 1.4
+                    [1] = 1.1, STANDARD = 1.1
                 },
                 REPAIR = {
                     [1] = 0.0, LOW = 0.0,
@@ -488,12 +484,6 @@ ADS_Config = {
             [3] = 4.0,  COMPLETE = 4.0,
         },
         MAINTENANCE_TIME = 6 * 3600000,
-        MAINTENANCE_TIME_MULTIPLIERS = {
-            [1] = 1.0,  STANDARD = 1.0,
-            [2] = 0.25, MINIMAL  = 0.25,
-            [3] = 1.5,  EXTENDED = 1.5,
-            [4] = 2.0,  PREVENTIVE = 2.0,
-        },
         REPAIR_TIME = 4 * 3600000,
         REPAIR_TIME_MULTIPLIERS = {
             [1] = 0.2, LOW    = 0.2,
@@ -514,16 +504,6 @@ ADS_Config = {
             [2] = 0.8,  VISUAL   = 0.8,
             [3] = 1.0,  COMPLETE = 1.0,
         },
-
-        MAINTENANCE_SERVICE_RESTORE_MULTIPLIERS = {
-            [1] = 1.0,  STANDARD = 1.0,
-            [2] = 0.75, MINIMAL  = 0.75,
-            [3] = 1.2,  EXTENDED = 1.2,
-            [4] = 1.0,  PREVENTIVE = 1.0,
-        },
-
-        MAINTENANCE_PREVENTIVE_STRESS_REMOVE_MULTIPLIER = 0.6,
-        MAINTENANCE_PREVENTIVE_SYSTEMS_COUNT = 3,
 
         REPAIR_REMAINING_STRESS_RATIO = {
             [2] = 0.5,  MEDIUM = 0.5,
@@ -556,13 +536,6 @@ ADS_Config = {
             [3] = 0.66, AFTERMARKET = 0.66,
             [4] = 1.20, PREMIUM     = 1.20,
         },
-        MAINTENANCE_PRICE_MULTIPLIERS = {
-            [1] = 1.0,  STANDARD = 1.0,
-            [2] = 0.65, MINIMAL  = 0.65,
-            [3] = 1.25, EXTENDED = 1.25,
-            [4] = 3.0,  PREVENTIVE = 3.0,
-        },
-
         REPAIR_PRICE_MULTIPLIERS = {
             [1] = 0.2, LOW    = 0.2,
             [2] = 1.0, MEDIUM = 1.0,
@@ -768,15 +741,11 @@ ADS_Config = {
         UPDATE_DELAY = 1000,
         MESSAGES = {
             WELCOME = false,
-            SERVICE_DUE_SOON = false,
-            SERVICE_INTERVAL_EXPIRED = false,
             RAD_OR_INTAKE_CLOGGED = false,
             NEEDS_LUBRICATION = false,
             NEEDS_REPAIR = false,
             NEEDS_OVERHAUL = false,
             AGE_DEGRADATION = false,
-            NEEDS_PREVENTIVE = false,
-            POOR_CONSUMABLES = false,
             POOR_PARTS = false,
             IDLE_AND_DOWNTIME = false,
             HOT_WEATHER = false,
@@ -852,7 +821,7 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
 
     setXMLFloat(xmlFile, root .. ".VER", ADS_Config.VER)
 
-    setXMLFloat(xmlFile, root .. ".BASE_SERVICE_WEAR",      ADS_Config.WEAR.BASE_SERVICE_WEAR)
+    setXMLFloat(xmlFile, root .. ".MAINTENANCE_INTERVAL",   ADS_Config.WEAR.MAINTENANCE_INTERVAL)
     setXMLFloat(xmlFile, root .. ".BASE_SYSTEMS_WEAR",      ADS_Config.WEAR.BASE_SYSTEMS_WEAR)
     setXMLFloat(xmlFile, root .. ".DOWNTIME_MULTIPLIER",    ADS_Config.WEAR.DOWNTIME_MULTIPLIER)
     setXMLFloat(xmlFile, root .. ".SYSTEM_STRESS_GLOBAL_MULTIPLIER", ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER)
@@ -1009,8 +978,8 @@ function ADS_Config.loadFromXMLFile()
     end
     log_dbg("LOAD - saved VER=", tostring(savedVersion), "current VER=", tostring(ADS_Config.VER))
 
-    v = getXMLFloat(xmlFile, root .. ".BASE_SERVICE_WEAR")
-    if v ~= nil then ADS_Config.WEAR.BASE_SERVICE_WEAR = v end
+    v = getXMLFloat(xmlFile, root .. ".MAINTENANCE_INTERVAL")
+    if v ~= nil then ADS_Config.WEAR.MAINTENANCE_INTERVAL = v end
 
     v = getXMLFloat(xmlFile, root .. ".BASE_SYSTEMS_WEAR")
     if v ~= nil then ADS_Config.WEAR.BASE_SYSTEMS_WEAR = v end
@@ -1165,5 +1134,5 @@ function ADS_Config.loadFromXMLFile()
 
     delete(xmlFile)
     ADS_Config._loaded = true
-    log_dbg("LOAD OK - BASE_SERVICE_WEAR=", tostring(ADS_Config.WEAR.BASE_SERVICE_WEAR))
+    log_dbg("LOAD OK - MAINTENANCE_INTERVAL=", tostring(ADS_Config.WEAR.MAINTENANCE_INTERVAL))
 end

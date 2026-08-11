@@ -18,6 +18,14 @@ local DIPSTICK_MIN_POSITION = 0.65
 local DIPSTICK_MAX_POSITION = 0.85
 local DIPSTICK_DISPLAY_MAX_LEVEL = 1.5
 
+local SECTION_ICONS = {
+    technicalFluidsIconElement = "badge_fluids.dds",
+    filtersAndBatteryIconElement = "badge_filters_battery.dds",
+    coolingAndAirIconElement = "badge_cooling_air.dds",
+    lubricationIconElement = "badge_lubrication.dds",
+    visualFindingsIconElement = "badge_visual_findings.dds"
+}
+
 local STATUS_PRIORITY = {
     ads_inspection_ok = 0,
     ads_inspection_status_slightly_low = 1,
@@ -286,6 +294,12 @@ end
 function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
+    for elementName, filename in pairs(SECTION_ICONS) do
+        local element = dialog[elementName]
+        if element ~= nil and element.setImageFilename ~= nil then
+            element:setImageFilename(modDirectory .. "gui/icons/inspection/" .. filename)
+        end
+    end
     ADS_InspectionDialog.INSTANCE = dialog
 end
 
@@ -331,9 +345,32 @@ function ADS_InspectionDialog:updateVehicleSummary()
         end
     end
 
-    self.dialogTitleElement:setText(g_i18n:getText("ads_inspection_dialog_title"))
     self.vehicleImageElement:setImageFilename(imageFilename)
     self.vehicleNameElement:setText(vehicleName)
+
+    local sellPrice = vehicle.getSellPrice ~= nil and tonumber(vehicle:getSellPrice()) or 0
+    local purchasePrice = vehicle.getPrice ~= nil and tonumber(vehicle:getPrice()) or sellPrice
+    local currentValue = math.min(
+        math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER),
+        purchasePrice
+    )
+    local currentValueText = g_i18n:formatMoney(currentValue, 0, true, false)
+    local newPrice = nil
+    if storeItem ~= nil then
+        newPrice = StoreItemUtil.getDefaultPrice(storeItem, vehicle.configurations)
+        if newPrice == nil or newPrice <= 0 then
+            newPrice = storeItem.price
+        end
+    end
+    if newPrice ~= nil and newPrice > 0 then
+        self.vehicleValueElement:setText(string.format(
+            "%s / %s",
+            currentValueText,
+            g_i18n:formatMoney(newPrice, 0, true, false)
+        ))
+    else
+        self.vehicleValueElement:setText(currentValueText)
+    end
 
     local formattedOperatingHours = vehicle.getFormattedOperatingTime ~= nil
         and vehicle:getFormattedOperatingTime()
@@ -341,9 +378,22 @@ function ADS_InspectionDialog:updateVehicleSummary()
     self.operatingHoursElement:setText(string.format("%s %s", formattedOperatingHours, g_i18n:getText("ads_ws_hours_unit")))
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
 
-    local interval = vehicle.getMaintenanceInterval ~= nil and vehicle:getMaintenanceInterval() or 0
-    local elapsed = vehicle.getHoursSinceLastMaintenance ~= nil and vehicle:getHoursSinceLastMaintenance() or 0
-    self.serviceIntervalElement:setText(ADS_Utils.formatOperatingHours(elapsed, interval))
+    local inspectedService, isCompleteServiceInspection = vehicle:getLastInspectedService()
+    local serviceIntervalRemaining = ADS_Utils.getServiceIntervalRemainingRatio(inspectedService)
+    self.serviceValueElement:setText(ADS_Utils.formatService(inspectedService, isCompleteServiceInspection))
+    self.serviceValueElement:setTextColor(ADS_Utils.getValueColor(
+        serviceIntervalRemaining,
+        0.9,
+        0.5,
+        0.2,
+        0.001,
+        isCompleteServiceInspection == true
+    ))
+
+    local condition, isCompleteConditionInspection = vehicle:getLastInspectedCondition()
+    self.conditionValueElement:setText(ADS_Utils.formatCondition(condition, isCompleteConditionInspection))
+    self.conditionValueElement:setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
+    self.lastMaintenanceElement:setText(ADS_Utils.formatTimeAgo(vehicle:getLastMaintenanceDate()))
 end
 
 function ADS_InspectionDialog:updateScreen()
@@ -360,10 +410,10 @@ function ADS_InspectionDialog:updateScreen()
     local engineSupported = not isElectric
     local hydraulicsSupported = capabilities.hydraulicsEnabled == true
     local blowOutSupported = capabilities.requiresBlowOut == true
-    local consumables = spec.consumables
-    local motorOil = consumables.motorOil
-    local hydraulicOil = consumables.transmissionHydraulicOil
-    local coolant = consumables.coolant
+    local consumables = spec.consumables or {}
+    local motorOil = consumables.motorOil or {}
+    local hydraulicOil = consumables.transmissionHydraulicOil or {}
+    local coolant = consumables.coolant or {}
     local replacementPlaceholder = g_i18n:getText("ads_inspection_placeholder")
     local cleanPlaceholder = g_i18n:getText("ads_inspection_status_clean")
     local serviceablePlaceholder = g_i18n:getText("ads_inspection_status_serviceable")
@@ -410,13 +460,6 @@ function ADS_InspectionDialog:updateScreen()
             replacement = replacementPlaceholder,
             supported = engineSupported
         },
-        {
-            target = "fuelFilter",
-            title = g_i18n:getText("ads_inspection_fuel_filter"),
-            condition = cleanPlaceholder,
-            replacement = replacementPlaceholder,
-            supported = engineSupported
-        }
     }
 
     self.coolingAndAirData = {
@@ -446,7 +489,7 @@ function ADS_InspectionDialog:updateScreen()
     end
 
     local visibleLubricationRows = math.max(math.min(#self.lubricationData, #LUBRICATION_POINTS), 1)
-    local findingsPositionPx = 73 + (#LUBRICATION_POINTS - visibleLubricationRows) * 29
+    local findingsPositionPx = 102 + (#LUBRICATION_POINTS - visibleLubricationRows) * 29
     local _, findingsPositionY = getNormalizedScreenValues(0, findingsPositionPx)
     self.visualFindingsSectionElement:setPosition(nil, findingsPositionY)
 

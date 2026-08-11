@@ -7,7 +7,6 @@ local M = ADS_Wear
 -- ==========================================================
 
 M.FACTOR_STATS_ALIASES = {
-    expiredServiceFactor = "sf",
     motorLubricationFactor = "molf",
     transmissionLubricationFactor = "tlf",
     hydraulicLubricationFactor = "hylf",
@@ -310,9 +309,6 @@ end
 
 local function createDebugData()
     return {
-        service = {
-            totalWearRate = 0
-        },
         condition = 0,
         drivetrain = {
         },
@@ -321,7 +317,6 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
             motorLoadFactor = 0,
             airSupplyFactor = 0,
             coldMotorFactor = 0,
@@ -430,7 +425,6 @@ local function createDebugData()
             condition = 0,
             stress = 0,
             totalWearRate = 0,
-            expiredServiceFactor = 0,
             wetCropFactor = 0,
             currentHarvestRatio = 1.0,
             currentHarvestPercent = 100.0,
@@ -471,9 +465,8 @@ function M.initializeState(vehicle)
         return
     end
 
-    spec.baseServiceLevel = 1.0
     spec.baseConditionLevel = 1.0
-    spec.serviceLevel = spec.baseServiceLevel
+    spec.serviceLevel = 1.0
     spec.conditionLevel = spec.baseConditionLevel
     spec._prevConditionLevel = 0
     spec._allowAdsOperatingTimeWrite = false
@@ -486,7 +479,6 @@ function M.initializeState(vehicle)
     ensureFactorStats(spec, vehicle)
 
     spec.extraConditionWear = 0
-    spec.extraServiceWear = 0
     spec.reliability = 1.0
     spec.maintainability = 1.0
     spec.year = 2000
@@ -545,8 +537,7 @@ function M.initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdowns)
         return false
     end
 
-    local damageAmount = vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() or 0
-    spec.serviceLevel = math.clamp(1 - (tonumber(damageAmount) or 0), 0.001, 1.0)
+    spec.serviceLevel = 1.0
 
     local referenceCondition = getConditionLevelFromSellPrice(vehicle)
     local wearScale = getUsedVehicleInitializationWearScale()
@@ -586,7 +577,6 @@ end
 -- ==========================================================
 
 function M.registerSavegameSchema(schema, baseKey)
-    schema:register(XMLValueType.FLOAT, baseKey .. "#service", "Service Level")
     schema:register(XMLValueType.FLOAT, baseKey .. "#condition", "Condition Level")
     schema:register(XMLValueType.STRING, baseKey .. "#systemsState", "Systems state snapshot")
     schema:register(XMLValueType.STRING, baseKey .. "#factorStats", "Per-system accumulated factor stats")
@@ -594,7 +584,6 @@ end
 
 function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
-    xmlFile:setValue(key .. "#service", spec.serviceLevel or 1.0)
     xmlFile:setValue(key .. "#condition", spec.conditionLevel or 1.0)
     xmlFile:setValue(key .. "#systemsState", ADS_Utils.serializeSystemsState(spec.systems))
     xmlFile:setValue(key .. "#factorStats", ADS_Utils.serializeNumericMap(flattenFactorStats(spec.factorStats)))
@@ -602,11 +591,6 @@ end
 
 function M.loadState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
-    spec.serviceLevel = AdvancedDamageSystem.sanitizeNumber(
-        xmlFile:getValue(key .. "#service", spec.serviceLevel),
-        spec.serviceLevel or 1.0,
-        0.001
-    )
     spec.conditionLevel = AdvancedDamageSystem.sanitizeNumber(
         xmlFile:getValue(key .. "#condition", spec.conditionLevel),
         spec.conditionLevel or 1.0,
@@ -661,7 +645,6 @@ function M.loadSystemState(vehicle, xmlFile, key)
     applyFlattenedFactorStats(spec, loadedFactorStats)
     ensureFactorStats(spec, vehicle)
 
-    spec.serviceLevel = spec.serviceLevel or spec.baseServiceLevel
     spec.conditionLevel = spec.conditionLevel or spec.baseConditionLevel
 end
 
@@ -715,7 +698,6 @@ function M.initializeSyncState(vehicle)
         return
     end
 
-    spec._lastSyncWear_serviceLevel = spec.serviceLevel
     spec._lastSyncWear_conditionLevel = spec.conditionLevel
     spec._lastSyncWear_systemsHash = computeSystemSyncHash(vehicle)
 end
@@ -738,8 +720,7 @@ function M.markDirty(vehicle)
     end
 
     local systemsHash = computeSystemSyncHash(vehicle)
-    if syncFloatChanged(spec._lastSyncWear_serviceLevel, spec.serviceLevel, 0.001)
-        or syncFloatChanged(spec._lastSyncWear_conditionLevel, spec.conditionLevel, 0.001)
+    if syncFloatChanged(spec._lastSyncWear_conditionLevel, spec.conditionLevel, 0.001)
         or spec._lastSyncWear_systemsHash ~= systemsHash then
         return M.raiseDirty(vehicle)
     end
@@ -749,14 +730,12 @@ end
 
 function M.writeStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.serviceLevel, 1.0, 0.001))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.conditionLevel, 1.0, 0.001, 1.0))
     streamWriteString(streamId, ADS_Utils.serializeSystemsState(spec.systems))
 end
 
 function M.readStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
-    spec.serviceLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.001)
     spec.conditionLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.001, 1.0)
     applySystemsNetworkState(vehicle, streamReadString(streamId))
 end
@@ -828,58 +807,12 @@ local function ensureSystemData(spec, systemName)
     return systemData
 end
 
-local function getExpiredServiceFactor(serviceLevel, serviceMultiplier)
-    if serviceLevel == nil then
-        return 0.0
-    end
-
-    if serviceLevel < ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD then
-        local severity = math.clamp(
-            (ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD - serviceLevel) / ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD,
-            0.0,
-            1.0
-        )
-        local serviceExpireWear = severity * (serviceMultiplier or 0)
-        return serviceExpireWear
-    end
-
-    return 0.0
-end
-
 local function applyDowntimeWearRate(spec, wearRate)
     if spec.isUnderRoof then
         return wearRate * ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER
     end
 
     return wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-end
-
-function M.updateServiceLevel(self, dt)
-    local spec = self.spec_AdvancedDamageSystem
-    local wearRate = ADS_Config.WEAR.BASE_SERVICE_WEAR
-
-    if self.getIsMotorStarted ~= nil and self:getIsMotorStarted() then
-        wearRate = wearRate * (1 + spec.extraServiceWear)
-    else
-        wearRate = applyDowntimeWearRate(spec, wearRate)
-    end
-
-    wearRate = wearRate / spec.reliability
-
-    local newLevel = spec.serviceLevel -  wearRate / (60 * 60 * 1000) * dt
-    spec.serviceLevel = math.max(newLevel, 0)
-
-    if ADS_Config.DEBUG then
-        if spec.debugData == nil then
-            spec.debugData = {}
-        end
-        if spec.debugData.service == nil then
-            spec.debugData.service = {}
-        end
-
-        local dbg = spec.debugData.service
-        dbg.totalWearRate = wearRate
-    end
 end
 
 function M.updateConditionLevel(self)
@@ -2187,7 +2120,6 @@ function M.updateWorkProcessSystem(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, spec.systems.workprocess.name)
     local systemData = ensureSystemData(spec, systemKey)
-    local expiredServiceFactor = 0
     local wetCropFactor, lubricationFactor = 0, 0
     local C = ADS_Config.WEAR.WORKPROCESS_FACTOR_DATA
     local wearRate = 1.0
@@ -2209,14 +2141,12 @@ function M.updateWorkProcessSystem(self, dt)
         wearRate = applyWorkProcessIdlingWearRate(isTurnedOn, wearRate, C)
         wetCropFactor = calculateWetCropFactor(isTurnedOn, isWetWeather, isHarvestingInProcess, C)
         lubricationFactor = calculateWorkProcessLubricationFactor(spec, isTurnedOn, C)
-        expiredServiceFactor = getExpiredServiceFactor(spec.serviceLevel, C.SERVICE_EXPIRED_MULTIPLIER)
-        wearRate = wearRate + wetCropFactor + lubricationFactor + expiredServiceFactor
+        wearRate = wearRate + wetCropFactor + lubricationFactor
     else
         wearRate = applyDowntimeWearRate(spec, wearRate)
     end
 
     self:updateSystemConditionAndStress(dt, systemKey, wearRate, {
-        expiredServiceFactor = expiredServiceFactor,
         wetCropFactor = wetCropFactor,
         lubricationFactor = lubricationFactor,
         lubricationLevel = math.clamp(tonumber(spec.consumables.workUnitLubrication.level) or 1.0, 0.0, 1.0)
@@ -2444,7 +2374,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getSystemConditionLevel", M.getSystemConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getSystemStressLevel", M.getSystemStressLevel)
-    SpecializationUtil.registerFunction(vehicleType, "updateServiceLevel", M.updateServiceLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateSystemConditionAndStress", M.updateSystemConditionAndStress)
     SpecializationUtil.registerFunction(vehicleType, "updateEngineSystem", M.updateEngineSystem)
@@ -2478,7 +2407,6 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
     AdvancedDamageSystem.getSystemConditionLevel = M.getSystemConditionLevel
     AdvancedDamageSystem.getSystemStressLevel = M.getSystemStressLevel
-    AdvancedDamageSystem.updateServiceLevel = M.updateServiceLevel
     AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.updateSystemConditionAndStress = M.updateSystemConditionAndStress
     AdvancedDamageSystem.updateEngineSystem = M.updateEngineSystem

@@ -538,10 +538,9 @@ local function resetUEYServiceBaseline(vehicle, reason)
     local maintenanceInterval = vehicle:getMaintenanceInterval()
     local intervalRatio = maintenanceInterval > 0 and hoursSinceMaintenance / maintenanceInterval or 0
     log_dbg(string.format(
-        "[UEY] Service baseline '%s': reason=%s service=%.4f operatingHours=%.3f hoursSinceMaintenance=%.3f interval=%.3f ratio=%.4f version=%d",
+        "[UEY] Maintenance baseline '%s': reason=%s operatingHours=%.3f hoursSinceMaintenance=%.3f interval=%.3f ratio=%.4f version=%d",
         vehicle:getFullName(),
         tostring(reason or "INITIALIZATION"),
-        tonumber(spec.serviceLevel) or 1,
         (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000),
         hoursSinceMaintenance,
         maintenanceInterval,
@@ -766,7 +765,7 @@ local function initializeUEYVehicle(vehicle, item)
     spec.realOperatingTime = scaledOperatingTime
 
     local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
-    spec.serviceLevel = math.clamp(1 - damage, 0.001, 1.0)
+    spec.serviceLevel = 1.0
     vehicle:setDamageAmount(0.0, true)
     local breakdownChance = ADS_Breakdowns.resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
     setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
@@ -878,6 +877,7 @@ function M.initializeUEYItem(vehicle, item)
     end
 
     if spec.UEYItem == true then
+        spec.serviceLevel = 1.0
         local _, ageChanged = applyUEYModelAgeToVehicle(vehicle, item)
         setUEYBatteryFullyCharged(vehicle, "LOT_LOAD")
         if ageChanged then
@@ -901,7 +901,6 @@ function M.initializeUEYItem(vehicle, item)
         and not AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
         and itemOperatingTime > 1000
         and math.max(tonumber(item.damage) or 0, 0) > 0.000001
-        and (tonumber(spec.serviceLevel) or 1) > 0.95
 
     if spec._hasLoadedADSState and not hasBlockedLegacyUEYHours and not hasLegacyGeneratedUEYState then
         log_dbg(string.format(
@@ -920,11 +919,10 @@ function M.initializeUEYItem(vehicle, item)
         ))
     elseif hasLegacyGeneratedUEYState then
         log_dbg(string.format(
-            "[UEY] Migrating legacy generated lot '%s': referenceHours=%.3f damage=%.4f savedService=%.4f.",
+            "[UEY] Migrating legacy generated lot '%s': referenceHours=%.3f damage=%.4f.",
             vehicle:getFullName(),
             itemOperatingTime / (60 * 60 * 1000),
-            math.max(tonumber(item.damage) or 0, 0),
-            tonumber(spec.serviceLevel) or 1
+            math.max(tonumber(item.damage) or 0, 0)
         ))
     end
 

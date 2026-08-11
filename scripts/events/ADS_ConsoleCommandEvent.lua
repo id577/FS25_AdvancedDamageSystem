@@ -8,7 +8,6 @@ local ADS_ConsoleCommandEvent_mt = Class(ADS_ConsoleCommandEvent, Event)
 InitEventClass(ADS_ConsoleCommandEvent, "ADS_ConsoleCommandEvent")
 
 ADS_ConsoleCommandEvent.ALLOWED_COMMANDS = {
-    setService = true,
     setCondition = true,
     setSystemCondition = true,
     setSystemStress = true,

@@ -171,25 +171,7 @@ function M:update(dt)
             local hasHeavyTrailerForTruck = isTruck
                 and heavyTrailerMass > 0.1
                 and truckHeavyTrailerRatio <= truckHeavyTrailerThreshold
-            local preventiveRiskSystem = nil
             local hasPoorPartsBreakdown = false
-
-            if not messagedData.NEEDS_PREVENTIVE and spec.systems ~= nil then
-                for _, systemData in pairs(spec.systems) do
-                    if type(systemData) == "table"
-                        and systemData.enabled == true
-                        and systemData.condition ~= nil
-                        and systemData.stress ~= nil then
-                        local condition = math.max(tonumber(systemData.condition or 0) or 0, 0.001)
-                        local stress = tonumber(systemData.stress or 0) or 0
-
-                        if stress / condition > 0.7 then
-                            preventiveRiskSystem = systemData
-                            break
-                        end
-                    end
-                end
-            end
 
             if not messagedData.POOR_PARTS and spec.activeBreakdowns ~= nil then
                 for breakdownId, breakdown in pairs(spec.activeBreakdowns) do
@@ -210,8 +192,6 @@ function M:update(dt)
                 sharpAngleThreshold = math.deg(sharpAngleThreshold)
             end
 
-            local serviceInterval = vehicle:getHoursSinceLastMaintenance() / vehicle:getMaintenanceInterval()
-
             -- ----------------------------------------------------------
             --                         STATE AND STATUS
             -- ----------------------------------------------------------
@@ -223,29 +203,6 @@ function M:update(dt)
                     true
                 )
                 messagedData.AGE_DEGRADATION = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            -- ----------------------------------------------------------
-            --                         SERVICE
-            -- ----------------------------------------------------------
-            elseif not messagedData.SERVICE_DUE_SOON and (serviceInterval >= 0.9 and serviceInterval < 1.0) then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_service_due_soon_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_service_due_soon_title"),
-                    true
-                )
-                messagedData.SERVICE_DUE_SOON = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            elseif not messagedData.SERVICE_INTERVAL_EXPIRED and serviceInterval >= 1.01 then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_service_interval_expired_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_service_interval_expired_title"),
-                    true
-                )
-                messagedData.SERVICE_INTERVAL_EXPIRED = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.NEEDS_REPAIR and isMotorStarted and vehicle:hasBreakdown() then
@@ -266,28 +223,6 @@ function M:update(dt)
                     true
                 )
                 messagedData.NEEDS_OVERHAUL = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            elseif not messagedData.NEEDS_PREVENTIVE
-                and isMotorStarted
-                and preventiveRiskSystem ~= nil then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_needs_preventive_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_needs_preventive_title"),
-                    true
-                )
-                messagedData.NEEDS_PREVENTIVE = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            elseif not messagedData.POOR_CONSUMABLES and vehicle:hasBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES") then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_poor_consumables_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_poor_consumables_title"),
-                    true
-                )
-                messagedData.POOR_CONSUMABLES = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.POOR_PARTS and hasPoorPartsBreakdown then

@@ -80,7 +80,6 @@ function ADS_Hud:new()
         battery =       { cooldownMs = 1800, sampleName = "warning" },
         coolant =       { cooldownMs = 1800, sampleName = "warning" },
         warning =       { cooldownMs = 1400, sampleName = "warning" },
-        service =       { cooldownMs = 2500, sampleName = "warning" },
         oil =           { cooldownMs = 1800, sampleName = "warning" }
     }
 
@@ -156,7 +155,6 @@ function ADS_Hud:new()
     }
 
     self.tempData = {}
-    self.serviceData = {}
     self.conditionData = {}
 
     return self
@@ -847,9 +845,9 @@ function ADS_Hud:drawDashboard()
     local spec = vehicle.spec_AdvancedDamageSystem
     local colors = ADS_Breakdowns.COLORS
     local activeIndicators = spec.activeIndicators
-    local serviceInterval = (self.vehicle:getHoursSinceLastMaintenance() or 0) / (self.vehicle:getMaintenanceInterval() or 5)
-    local isServiceOverdue = serviceInterval > 1.0
-
+    local hoursSinceMaintenance = vehicle:getHoursSinceLastMaintenance() or 0
+    local maintenanceInterval = vehicle:getMaintenanceInterval() or 0
+    local isServiceOverdue = maintenanceInterval > 0 and hoursSinceMaintenance > maintenanceInterval
     local function calculateIndicatorTargetColor(hudIndicatorId, mutateActiveState)
         local targetColor = colors.DEFAULT
 
@@ -895,8 +893,9 @@ function ADS_Hud:drawDashboard()
             if vehicleHasCVT and hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and spec.transmissionTemperature > 99 and spec.transmissionTemperature < 110 then targetColor = colors.WARNING
             elseif vehicleHasCVT and hudIndicatorId == self.indicators.coolant.name and spec.transmissionTemperature > 110 then targetColor = colors.CRITICAL end
 
-            if hudIndicatorId == self.indicators.service.name and isServiceOverdue then targetColor = colors.WARNING end
-            if hudIndicatorId == self.indicators.oil.name and spec.serviceLevel < 0.2 then targetColor = colors.WARNING end
+            if hudIndicatorId == self.indicators.service.name and isServiceOverdue then
+                targetColor = colors.WARNING
+            end
 
             if vehicle:getMotorState() == 2 or vehicle:getMotorState() == 3 then
                 targetColor = colors.WARNING
@@ -959,7 +958,9 @@ function ADS_Hud:drawDashboard()
 
         icon:setVisible(isIndicatorVisible)
 
-        local isAudibleIndicator = targetColor ~= colors.DEFAULT and targetColor ~= colors.COOL
+        local isAudibleIndicator = hudIndicatorId ~= self.indicators.service.name
+            and targetColor ~= colors.DEFAULT
+            and targetColor ~= colors.COOL
         local shouldActivateIndicator = isIndicatorVisible and isAudibleIndicator
         self:syncIndicatorActivation(hudIndicatorId, shouldActivateIndicator, targetColor)
 
@@ -1411,12 +1412,10 @@ function ADS_Hud:drawActiveVehicleHUD()
     local chassisDbg = spec.debugData.chassis or {}
     local fuelDbg = spec.debugData.fuel or {}
     local workprocessDbg = spec.debugData.workprocess or {}
-    local serviceDbg = spec.debugData.service or {}
     local batteryDbg = spec.debugData.battery or {}
 
     local overviewLines = {}
     local vehicleCapabilities = spec.adsVehicleCapabilities or {}
-    local serviceWearRate = serviceDbg.totalWearRate or ADS_Config.WEAR.BASE_SERVICE_WEAR or 0
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
     local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
     local radiatorClogging = tonumber(spec.radiatorClogging or 0) or 0
@@ -1442,13 +1441,11 @@ function ADS_Hud:drawActiveVehicleHUD()
         end
     end
     addLine(overviewLines, string.format(
-        "op.sec: %ds (real: %ds) | start.op.h: %.1fh | condition: %.2f%% | service: %.2f%% | service_wear: %.2f%% | rel: %.2f%% | mnt: %.2f%% | wf: %.3f | roof: %s | lube: %.2f%% | paint: %.2f%%",
+        "op.sec: %ds (real: %ds) | start.op.h: %.1fh | condition: %.2f%% | rel: %.2f%% | mnt: %.2f%% | wf: %.3f | roof: %s | lube: %.2f%% | paint: %.2f%%",
         currentOperatingSeconds,
         math.floor((tonumber(spec.realOperatingTime) or 0) / 1000),
         factorStatsOperatingHours,
         asPercent(spec.conditionLevel or 0),
-        asPercent(spec.serviceLevel or 0),
-        asPercent(serviceWearRate),
         asPercent(spec.reliability or 0),
         asPercent(spec.maintainability or 0),
         weatherFactor,
@@ -1539,7 +1536,6 @@ function ADS_Hud:drawActiveVehicleHUD()
         fuelDbg.highPressureFactor or 0
     ) * bcw
     local workprocessMaxFactor = math.max(
-        workprocessDbg.expiredServiceFactor or 0,
         workprocessDbg.wetCropFactor or 0,
         workprocessDbg.lubricationFactor or 0
     ) * bcw
@@ -1667,7 +1663,6 @@ function ADS_Hud:drawActiveVehicleHUD()
     })
 
     local workprocessLines = buildSystemLines("workprocess", workprocessDbg, workprocessMaxFactor, {
-        { shortName = "sf", statKey = "sf", value = workprocessDbg.expiredServiceFactor or 0 },
         { shortName = "wcf", statKey = "wcf", value = workprocessDbg.wetCropFactor or 0 },
         { shortName = "lubf", statKey = "lubf", value = workprocessDbg.lubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(workprocessDbg.lubricationLevel or spec.consumables.workUnitLubrication.level or 1)) }
     })
@@ -1710,8 +1705,8 @@ function ADS_Hud:drawActiveVehicleHUD()
     local motorOil = consumables.motorOil
     local transmissionHydraulicOil = consumables.transmissionHydraulicOil
     local coolant = consumables.coolant
-    local serviceActiveRange = math.max(1.0 - (tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5), 0.0001)
-    local consumablesProgressPerHour = math.max(tonumber(ADS_Config.WEAR.BASE_SERVICE_WEAR) or 0, 0) / serviceActiveRange
+    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local consumablesProgressPerHour = 1 / maintenanceInterval
     local function perHourPercent(perIntervalValue)
         return math.max(tonumber(perIntervalValue) or 0, 0) * consumablesProgressPerHour * 100
     end
@@ -2066,10 +2061,7 @@ function ADS_Hud:drawActiveVehicleHUD()
             #pendingRepairQueue
         ), {1, 0.95, 0.75, 1}, 0.95)
         addLine(serviceDataLines, string.format(
-            "svc s->t: %s->%s | cur s/c: %.4f/%.4f",
-            tostring(spec.pendingMaintenanceServiceStart),
-            tostring(spec.pendingMaintenanceServiceTarget),
-            spec.serviceLevel or 0,
+            "cur condition: %.4f",
             spec.conditionLevel or 0
         ), {1, 0.95, 0.75, 1}, 0.95)
 
@@ -2131,30 +2123,6 @@ function ADS_Hud:drawActiveVehicleHUD()
                 for _, line in ipairs(repairStressLines) do
                     table.insert(serviceDataLines, line)
                 end
-            end
-        elseif spec.currentState == states.MAINTENANCE and spec.serviceOptionOne == AdvancedDamageSystem.MAINTENANCE_TYPES.PREVENTIVE then
-            local preventiveStressEntries = buildPendingSystemTransitionEntries(
-                spec.pendingPreventiveSystemStressStart or {},
-                spec.pendingPreventiveSystemStressTarget or {},
-                function(systemKey)
-                    local systemData = spec.systems and spec.systems[systemKey]
-                    return type(systemData) == "table" and (tonumber(systemData.stress) or 0) or 0
-                end,
-                function(value)
-                    return string.format("%.3f", tonumber(value) or 0)
-                end
-            )
-
-            addLine(serviceDataLines, string.format(
-                "prev sys: %d/%d | factor: %.3f",
-                #preventiveStressEntries,
-                tonumber(ADS_Config.MAINTENANCE.MAINTENANCE_PREVENTIVE_SYSTEMS_COUNT) or 0,
-                tonumber(ADS_Config.MAINTENANCE.MAINTENANCE_PREVENTIVE_STRESS_REMOVE_MULTIPLIER) or 0
-            ), {1, 0.95, 0.75, 1}, 0.95)
-
-            local preventiveStressLines = packEntries(preventiveStressEntries, 2, {1, 0.95, 0.75, 1}, 0.95)
-            for _, line in ipairs(preventiveStressLines) do
-                table.insert(serviceDataLines, line)
             end
         end
 
@@ -2723,9 +2691,8 @@ function ADS_Hud:drawManagerHUD()
     local vehicleLines = {}
     for vehicleId, vehicle in pairs(ADS_Main.vehicles) do
         if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
-            local line = string.format("%s | s: %.2f%% | s: %.2f%%",
+            local line = string.format("%s | condition: %.2f%%",
                                         vehicle:getFullName(),
-                                        vehicle:getServiceLevel() * 100,
                                         vehicle:getConditionLevel() * 100)
             table.insert(vehicleLines, line)
         end
@@ -2807,7 +2774,7 @@ SpeedMeterDisplay.draw = function(self, ...)
 
     if selectedTool ~= nil then
         useCustomValue = true
-        if selectedTool.getServiceLevel ~= nil then
+        if selectedTool.spec_AdvancedDamageSystem ~= nil then
             local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
             condition = math.clamp(condition or 0, 0, 1)
             if isCompleteInspection then
@@ -2861,9 +2828,6 @@ function ADS_Hud:showInfoVehicle(box)
         box:addLine(g_i18n:getText('ads_ws_label_condition'), ADS_Utils.formatCondition(self:getLastInspectedCondition()))
         box:addLine(g_i18n:getText("ads_ws_label_last_inspection"), ADS_Utils.formatTimeAgo(self:getLastInspectionDate()))
         box:addLine(g_i18n:getText("ads_ws_label_last_maintenance"), ADS_Utils.formatTimeAgo(self:getLastMaintenanceDate()))
-        box:addLine(g_i18n:getText("ads_ws_label_service_interval"), ADS_Utils.formatOperatingHours(self:getHoursSinceLastMaintenance(), self:getMaintenanceInterval()))
-
-        
         if spec.currentState ~= AdvancedDamageSystem.STATUS.READY and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
             local maintenanceStatusText = string.format(g_i18n:getText("ads_spec_last_maintenance_until_format"), g_i18n:getText(spec.currentState), ADS_Utils.formatFinishTime(self:getServiceFinishTime()))
             box:addLine(maintenanceStatusText)

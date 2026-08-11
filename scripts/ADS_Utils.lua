@@ -424,7 +424,7 @@ end
 
 function ADS_Utils.getFormattedServiceIntervalText(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    local interval = ((spec.baseServiceLevel / ADS_Config.WEAR.BASE_SERVICE_WEAR) / 2) * spec.reliability
+    local interval = ADS_Config.WEAR.MAINTENANCE_INTERVAL * spec.reliability
     local roundedInterval = math.floor(interval * 2 + 0.5) / 2
     if roundedInterval % 1 == 0 then
         return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.0f", roundedInterval))
@@ -1009,6 +1009,51 @@ function ADS_Utils.deepCopy(original, seen)
     return result
 end
 
+function ADS_Utils.createConsumablesSnapshot(consumables)
+    local snapshot = {}
+
+    for consumableKey, state in pairs(consumables or {}) do
+        if type(state) == "table" then
+            local stateSnapshot = {}
+            for stateKey, value in pairs(state) do
+                local numericValue = tonumber(value)
+                if numericValue ~= nil then
+                    stateSnapshot[stateKey] = numericValue
+                end
+            end
+            snapshot[consumableKey] = stateSnapshot
+        end
+    end
+
+    return snapshot
+end
+
+function ADS_Utils.serializeConsumablesSnapshot(consumables)
+    local flattened = {}
+
+    for consumableKey, state in pairs(ADS_Utils.createConsumablesSnapshot(consumables)) do
+        for stateKey, value in pairs(state) do
+            flattened[string.format("%s.%s", tostring(consumableKey), tostring(stateKey))] = value
+        end
+    end
+
+    return ADS_Utils.serializeNumericMap(flattened)
+end
+
+function ADS_Utils.deserializeConsumablesSnapshot(serialized)
+    local snapshot = {}
+
+    for flattenedKey, value in pairs(ADS_Utils.deserializeNumericMap(serialized)) do
+        local consumableKey, stateKey = string.match(flattenedKey, "^([^.]+)%.(.+)$")
+        if consumableKey ~= nil and stateKey ~= nil then
+            snapshot[consumableKey] = snapshot[consumableKey] or {}
+            snapshot[consumableKey][stateKey] = value
+        end
+    end
+
+    return snapshot
+end
+
 -- ==========================================================
 --           MAINTENANCE LOG STREAM SERIALIZATION
 -- ==========================================================
@@ -1028,6 +1073,9 @@ function ADS_Utils.serializeMaintenanceLogEntry(entry)
     end
     table.sort(activeIndicatorIds)
     local serializedIndicators = ADS_Utils.encodeDelimitedString(table.concat(activeIndicatorIds, ","))
+    local serializedConsumables = ADS_Utils.encodeDelimitedString(
+        ADS_Utils.serializeConsumablesSnapshot(cd.consumables)
+    )
     local parts = {
         tostring(entry.id or 0),
         tostring(entry.type or ""),
@@ -1053,7 +1101,8 @@ function ADS_Utils.serializeMaintenanceLogEntry(entry)
         serializedBreakdowns,
         serializedSelectedBreakdowns,
         serializedIndicators,
-        tostring(cd.batteryHealth or 1)
+        tostring(cd.batteryHealth or 1),
+        serializedConsumables
     }
     return table.concat(parts, "|")
 end
@@ -1089,6 +1138,9 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
             systems = ADS_Utils.createSystemsSnapshot(ADS_Utils.deserializeSystemsState(ADS_Utils.decodeDelimitedString(parts[19] or ""))),
             batterySoc = tonumber(parts[20]) or 1,
             batteryHealth = tonumber(parts[25]) or 1,
+            consumables = ADS_Utils.deserializeConsumablesSnapshot(
+                ADS_Utils.decodeDelimitedString(parts[26] or "")
+            ),
             activeBreakdowns = ADS_Utils.deserializeBreakdowns(ADS_Utils.decodeDelimitedString(parts[22] or "")),
             selectedBreakdowns = ADS_Utils.parseCsvList(ADS_Utils.decodeDelimitedString(parts[23] or "")),
             activeEffects = ADS_Utils.deserializeEffectSnapshot(ADS_Utils.decodeDelimitedString(parts[21] or "")),

@@ -434,10 +434,7 @@
         <text name="ads_spec_inspection_visual" text="육안"/>
         <text name="ads_spec_inspection_standard" text="표준"/>
         <text name="ads_spec_inspection_complete" text="전체 정밀 검사"/>
-        <text name="ads_spec_maintenance_minimal" text="최소"/>
         <text name="ads_spec_maintenance_standard" text="표준"/>
-        <text name="ads_spec_maintenance_extended" text="확장"/>
-        <text name="ads_spec_maintenance_preventive" text="예방"/>
         <text name="ads_spec_overhaul_partial" text="부분"/>
         <text name="ads_spec_overhaul_standard" text="표준"/>
         <text name="ads_spec_overhaul_full" text="전체"/>
@@ -462,10 +459,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* 신속한 외부 점검입니다. 저렴하고 즉시 완료됩니다. 눈에 보이는 결함을 찾아내지만, 일부 결함을 놓칠 확률이 있으며 상세 기술 상태 데이터는 제공하지 않습니다."/>
         <text name="ads_option_menu_inspection_standard_description" text="* 일상적인 진단 절차입니다. 모든 활성 고장을 식별하고 차량 상태에 대한 일반 보고서를 생성합니다."/>
         <text name="ads_option_menu_inspection_complete_description" text="* 정밀 진단입니다. 잠재적인 결함을 포함한 모든 고장 발견을 보장하며, 모든 부품에 대한 정확한 상태 수치가 포함된 포괄적인 보고서를 제공합니다."/>
-        <text name="ads_option_menu_maintenance_minimal_description" text="* 기본 서비스입니다. 훨씬 저렴하고 빠르지만 정비 수준을 완전히 회복시키지 못하며 다음 정비까지의 주기가 짧습니다."/>
-        <text name="ads_option_menu_maintenance_standard_description" text="* 제조사 규격에 따른 일상 정비입니다. 정비 수준을 정상으로 회복시키고 표준 정비 주기를 제공합니다."/>
-        <text name="ads_option_menu_maintenance_extended_description" text="* 포괄적인 서비스입니다. 더 오래 걸리고 비용이 많이 들지만, 정비 수준을 표준 이상으로 회복시키고 더 긴 정비 주기를 제공합니다."/>   
-        <text name="ads_option_menu_maintenance_preventive_description" text="* 표준 서비스 이상의 예방 정비입니다. 정비 수준을 정상으로 회복시키고 가장 문제가 되는 시스템을 점검하여 고장 위험을 줄입니다."/>
+        <text name="ads_option_menu_maintenance_standard_description" text="* 제조사 규격에 따른 표준 정비입니다. 모든 소모품을 완전히 복원합니다."/>
         <text name="ads_option_menu_repair_type_fix_description" text="* 긴급한 작업을 위해 차량 작동 상태만 유지하려는 임시 수리입니다. 빠르고 저렴하게 기본 기능을 복구하지만, 근본적인 결함은 해결되지 않아 일정 시간 후 다시 나타납니다."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* 고장난 부품의 표준 교체입니다. 현재 결함을 완전히 제거하고 해당 유닛을 정상 작동 상태로 복구합니다."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* 고장 부품 교체뿐만 아니라 시스템 내 관련 부품까지 정비하는 정밀 수리입니다. 해당 시스템에서 고장이 재발할 위험을 크게 줄입니다."/>
@@ -539,7 +533,6 @@
         <text name="ads_report_recommendation_service_urgent" text="정비 주기가 지났습니다. 즉시 정비를 수행하십시오!"/>
         <text name="ads_report_recommendation_overhaul" text="핵심 부품의 노후화가 발견되었습니다. 오버홀을 수행하십시오."/>
         <text name="ads_report_recommendation_system_overhaul" text="%s에서 치명적인 노후화가 발견되었습니다. 해당 시스템의 부분 오버홀을 수행하십시오."/>
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="%s에서 고장 위험 상승이 발견되었습니다. 위험을 줄이기 위해 예방 정비를 수행하십시오."/>
         <text name="ads_report_recommendation_operating_conditions" text="집중적인 과사용 흔적이 발견되었습니다. 운행 조건을 개선하십시오."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="결함 있는 소모품이 발견되었습니다. 결함 부품 교체를 위해 정비를 다시 수행하십시오."/>
         <text name="ads_report_recommendation_all_ok" text="특별한 권장 사항이 없습니다. 차량이 정상 운행 가능한 상태입니다."/>
@@ -697,7 +690,6 @@
         <text name="ads_ingame_menu_empty_service" text="현재 정비 중인 차량이 없습니다"/>
         <text name="ads_sell_dialog_costs_title" text="추가 비용"/>
         <text name="ads_sell_dialog_deposit_return" text="보증금 반환"/>
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="정비 기한 초과 위약금"/>
         <text name="ads_sell_dialog_repair_penalty" text="수리비 공제"/>
         <text name="ads_sell_dialog_washing_penalty" text="세척비 공제"/>
         <text name="ads_sell_dialog_total" text="합계"/>
@@ -714,10 +706,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="팁 끄기"/>
         <text name="ads_tutorial_welcome_enable_button" text="팁 켜기"/>
         <text name="ads_tutorial_welcome_message" text="이 모드는 게임의 차량 손상 및 정비 시스템을 완전히 새롭게 바꿉니다. 변경 사항이 많기 때문에 튜토리얼 팁이 수시로 표시됩니다. 이 팁들은 새로운 메커니즘을 더 빨리 이해하고, 흔한 실수를 피하며, 기계가 고장 나지 않도록 도와줍니다.&#10;&#10;원하시면 지금 바로 튜토리얼 팁을 끌 수 있습니다. 이후에는 모드 설정의 Advanced Damage System 항목에서 언제든 다시 켤 수 있습니다."/>
-        <text name="ads_tutorial_service_due_soon_title" text="정기 정비"/>
-        <text name="ads_tutorial_service_due_soon_message" text="%s 차량은 곧 정비가 필요합니다.&#10;&#10;ADS에서는 차량이 정기적인 정비를 받아야 합니다. 이를 미루면 고장 위험이 크게 높아집니다.&#10;&#10;가장 가까운 정비소를 방문해 &quot;Maintenance&quot;를 선택하세요. 정비 주기는 모드 설정에서 조정할 수 있습니다."/>
-        <text name="ads_tutorial_service_interval_expired_title" text="정비 주기 초과"/>
-        <text name="ads_tutorial_service_interval_expired_message" text="%s의 정비 주기가 지났으며 정비가 필요합니다.&#10;&#10;가능한 한 빨리 정비소로 가서 &quot;정비&quot; 절차를 실행하세요. 정비 주기를 넘긴 차량을 계속 운행하면 여러 고장이 동시에 발생할 위험이 크게 높아집니다."/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 Air Blower로 청소할 수 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_title" text="윤활 필요"/>
@@ -728,10 +716,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="%s 차량이 꽤 노후해진 것 같습니다. 교체를 고려하거나 대정비를 할 때입니다. 시간도 오래 걸리고 힘든 작업이지만, 애착이 있는 이 차량에 두 번째 생명을 불어넣는 가장 좋은 방법입니다. 설정에서 차량 수명을 조정할 수도 있습니다. 수명이 길수록 차량 마모 속도는 더 느려집니다."/>
         <text name="ads_tutorial_age_degradation_title" text="노후 성능 저하"/>
         <text name="ads_tutorial_age_degradation_message" text="ADS에서는 차량이 오래될수록 원래 성능의 일부를 서서히 잃는다는 사실을 알고 계셨나요?&#10;&#10;차량 수명의 약 3분의 1이 지나면 노후화로 인해 출력, 제동 성능 및 기타 주요 시스템 성능이 조금씩 저하되기 시작합니다. 차량이 오래될수록 이 효과는 더 강해지며, 수명 말기에 특히 뚜렷하게 나타납니다.&#10;&#10;이 노후 성능 저하는 모드 설정에서 끌 수 있습니다."/>
-        <text name="ads_tutorial_needs_preventive_title" text="고장 임박"/>
-        <text name="ads_tutorial_needs_preventive_message" text="%s 차량의 시스템 중 하나가 곧 고장 날 것 같습니다. 다행히도 이를 미리 막을 수 있습니다. 이제 정비소에서 특별한 서비스인 예방 정비를 이용할 수 있습니다. 여기에는 전체 기술 점검과 문제 가능성이 있는 부품에 대한 예방 수리가 포함됩니다."/>
-        <text name="ads_tutorial_poor_consumables_title" text="저품질 소모품"/>
-        <text name="ads_tutorial_poor_consumables_message" text="작은 비밀 하나를 알려드리자면, %s 차량은 정비 과정에서 저품질 소모품의 피해를 입었습니다. 물론 직접 값싼 애프터마켓 대체품을 선택한 경우가 아니라면 말이죠.&#10;&#10;현재 정비 주기는 짧아졌고, 부품 마모는 약간 증가한 상태입니다. 다시 한 번 정비를 받으면 문제가 해결됩니다. 점검을 통해 이 문제를 확인할 수 있습니다. 기본 점검은 짧아진 정비 주기를 알려주고, 전체 진단 점검은 저품질 소모품 자체를 찾아냅니다."/>
         <text name="ads_tutorial_poor_parts_title" text="저품질 부품"/>
         <text name="ads_tutorial_poor_parts_message" text="작은 비밀 하나를 알려드리자면, %s 차량은 수리 과정에서 저품질 부품의 피해를 입었습니다. 이 고장은 아마도 머지않아 다시 돌아올 가능성이 큽니다.&#10;&#10;그때를 기다리거나, 지금 바로 전체 진단 점검을 수행할 수 있습니다. 이 방법은 저품질 부품을 확실하게 찾아냅니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>

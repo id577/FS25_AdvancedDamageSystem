@@ -430,10 +430,7 @@
         <text name="ads_spec_inspection_visual" text="Vizuális" />
         <text name="ads_spec_inspection_standard" text="Normál" />
         <text name="ads_spec_inspection_complete" text="Teljes defektoszkópia" />
-        <text name="ads_spec_maintenance_minimal" text="Minimális" />
         <text name="ads_spec_maintenance_standard" text="Normál" />
-        <text name="ads_spec_maintenance_extended" text="Bővített" />
-        <text name="ads_spec_maintenance_preventive" text="Megelőző" />
         <text name="ads_spec_overhaul_partial" text="Részleges" />
         <text name="ads_spec_overhaul_standard" text="Normál" />
         <text name="ads_spec_overhaul_full" text="Teljes" />
@@ -457,10 +454,7 @@
         <text name="ads_option_menu_inspection_visual_description" text="* Gyors külső átvizsgálás. Alacsony költség és azonnali eredmény. Felismeri a látható hibákat, de kis eséllyel néhány hiba kimaradhat. Nem ad műszaki állapotadatokat." />
         <text name="ads_option_menu_inspection_standard_description" text="* Rutin diagnosztikai eljárás. Azonosítja az összes aktív hibát, és általános jelentést készít a jármű állapotáról." />
         <text name="ads_option_menu_inspection_complete_description" text="* Mélydiagnosztika. Garantáltan felismeri az összes hibát, beleértve a potenciálisakat is, és átfogó jelentést ad pontos százalékos állapotértékekkel minden alkatrészről." />
-        <text name="ads_option_menu_maintenance_minimal_description" text="* Alapszerviz. Jelentősen olcsóbb és gyorsabb, de nem állítja teljesen vissza a Szerviz szintet, és rövidebb szervizintervallumot ad a következő karbantartásig." />
-        <text name="ads_option_menu_maintenance_standard_description" text="* Gyártói előírás szerinti rutin karbantartás. A Szerviz szintet normálra állítja, és a következő karbantartásig normál szervizintervallumot biztosít." />
-        <text name="ads_option_menu_maintenance_extended_description" text="* Átfogó szerviz. Több időt vesz igénybe és többe kerül, de a Szerviz szintet a normál fölé állítja, és hosszabb szervizintervallumot biztosít a következő karbantartásig." />
-        <text name="ads_option_menu_maintenance_preventive_description" text="* A gyártói előíráson túli megelőző karbantartás. A Szerviz szintet normálra állítja, és kezeli a legproblémásabb rendszereket, hogy csökkentse a meghibásodás kockázatát." />
+        <text name="ads_option_menu_maintenance_standard_description" text="* Gyártói előírás szerinti standard karbantartás. Minden fogyóanyagot teljesen helyreállít." />
         <text name="ads_option_menu_repair_type_fix_description" text="* Ideiglenes javítás, amely sürgős munka esetén üzemben tartja a gépet. Gyorsan és olcsón visszaállítja az alapvető működést, de a hiba nem szűnik meg, és idővel újra jelentkezik." />
         <text name="ads_option_menu_repair_type_replacement_description" text="* A meghibásodott alkatrész normál cseréje. Teljesen megszünteti az aktuális hibát, és az érintett egységet normál üzemi állapotba állítja vissza." />
         <text name="ads_option_menu_repair_type_advanced_description" text="* Mélyreható javítás, amely a meghibásodott alkatrész cseréjét és a rendszer kapcsolódó részeinek szervizelését is tartalmazza. Jelentősen csökkenti az ismétlődő hibák kockázatát az érintett rendszerben." />
@@ -533,7 +527,6 @@
         <text name="ads_report_recommendation_service_urgent" text="A szervizintervallum lejárt. Sürgősen végezz karbantartást!" />
         <text name="ads_report_recommendation_overhaul" text="Az alapvető alkatrészek romlása észlelve. Végezz nagyjavítást." />
         <text name="ads_report_recommendation_system_overhaul" text="Kritikus állapotromlás észlelve ebben a rendszerben: %s. Végezz részleges nagyjavítást ezen a rendszeren." />
-        <text name="ads_report_recommendation_system_preventive_maintenance" text="Emelkedett meghibásodási kockázat észlelve ebben a rendszerben: %s. Végezz megelőző karbantartást a hiba kockázatának csökkentésére." />
         <text name="ads_report_recommendation_operating_conditions" text="Intenzív túlhasználat jelei észlelve. Javíts az üzemeltetési körülményeken." />
         <text name="ads_report_recommendation_repeat_maintenance" text="Hibás fogyóanyagok észlelve. Ismételd meg a karbantartást a hibás elemek cseréjéhez." />
         <text name="ads_report_recommendation_all_ok" text="Nincs kritikus ajánlás. A jármű üzemképes állapotban van." />
@@ -689,7 +682,6 @@
         <text name="ads_ingame_menu_empty_service" text="Jelenleg nincs jármű szervizben" />
         <text name="ads_sell_dialog_costs_title" text="További költségek" />
         <text name="ads_sell_dialog_deposit_return" text="Kaució visszatérítése" />
-        <text name="ads_sell_dialog_overdue_maintenance_penalty" text="Lejárt karbantartás" />
         <text name="ads_sell_dialog_repair_penalty" text="Javítás" />
         <text name="ads_sell_dialog_washing_penalty" text="Mosás" />
         <text name="ads_sell_dialog_total" text="Összesen" />
@@ -706,10 +698,6 @@
         <text name="ads_tutorial_welcome_disable_button" text="Tippek kikapcsolása" />
         <text name="ads_tutorial_welcome_enable_button" text="Tippek bekapcsolása" />
         <text name="ads_tutorial_welcome_message" text="Ez a mod teljesen átdolgozza a játék járműsérülési és karbantartási rendszerét. Sok változás van, ezért időnként oktató tippek jelennek meg. Ezek segítenek gyorsabban megérteni az új mechanikákat, elkerülni a gyakori hibákat, és megóvni a gépeidet a meghibásodástól.&#10;&#10;Ha szeretnéd, most azonnal kikapcsolhatod az oktató tippeket. Később bármikor újra bekapcsolhatod őket a mod beállításaiban, az Advanced Damage System szekció alatt." />
-        <text name="ads_tutorial_service_due_soon_title" text="Időszakos karbantartás" />
-        <text name="ads_tutorial_service_due_soon_message" text="%s hamarosan karbantartást igényel.&#10;&#10;Az ADS-ben a járművek rendszeres szervizt igényelnek. Ha halogatod, a meghibásodások kockázata jelentősen nő.&#10;&#10;Látogass el a legközelebbi műhelybe, és válaszd a „Karbantartás” lehetőséget. A szervizintervallum a mod beállításaiban módosítható." />
-        <text name="ads_tutorial_service_interval_expired_title" text="Lejárt a szervizintervallum" />
-        <text name="ads_tutorial_service_interval_expired_message" text="%s túllépte a szervizintervallumát, és karbantartást igényel.&#10;&#10;Menj mielőbb egy műhelybe, és futtasd a „Karbantartás” eljárást. Lejárt szervizintervallummal tovább használni egy járművet jelentősen növeli több meghibásodás kockázatát." />
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Hűtő és levegőbeömlő szennyeződése" />
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, a jármű hűtője és levegőbeömlői erősen eltömődtek.&#10;&#10;A koszos hűtő nem tud hatékonyan hőt leadni, az eltömődött levegőbeömlők pedig korlátozhatják a motor légellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket egy mosóállomáson vagy a boltban vásárolható Légfúvóval.&#10;&#10;A hűtő és a levegőbeömlők állapotát átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt." />
         <text name="ads_tutorial_needs_lubrication_title" text="Kenés szükséges" />
@@ -720,10 +708,6 @@
         <text name="ads_tutorial_needs_overhaul_message" text="Úgy tűnik, %s már kezdi megérezni a korát. Ideje elgondolkodni a cserén vagy egy nagyjavításon. Ez hosszú és komoly folyamat, de ez a legjobb módja annak, hogy második életet adj annak a kedvenc gépnek, amihez már annyira hozzánőttél! Ui.: Az élettartamot a beállításokban módosíthatod — a növelése csökkenti a járműveid kopási ütemét." />
         <text name="ads_tutorial_age_degradation_title" text="Életkor miatti állapotromlás" />
         <text name="ads_tutorial_age_degradation_message" text="Tudtad, hogy az ADS-ben a járművek az öregedéssel fokozatosan veszítenek eredeti teljesítményükből?&#10;&#10;A jármű élettartamának nagyjából első harmada után az életkor miatti romlás elkezdi enyhén csökkenteni a fontos jellemzőket, például a teljesítményt, a fékezést és más rendszereket. Minél idősebb a jármű, annál erősebb ez a hatás, és az élettartam vége felé különösen észrevehető.&#10;&#10;Az életkor miatti romlást kikapcsolhatod a mod beállításaiban." />
-        <text name="ads_tutorial_needs_preventive_title" text="Közelgő meghibásodás" />
-        <text name="ads_tutorial_needs_preventive_message" text="Úgy tűnik, %s egyik rendszere hamarosan meghibásodik. A jó hír az, hogy megelőzheted! A műhelyben most elérhető egy különleges szerviz: Megelőző karbantartás. Ez teljes műszaki átvizsgálást és a gyengülő alkatrészek proaktív javítását tartalmazza!" />
-        <text name="ads_tutorial_poor_consumables_title" text="Gyenge minőségű fogyóanyagok" />
-        <text name="ads_tutorial_poor_consumables_message" text="Egy kis titok: %s gyenge minőségű fogyóanyagok áldozata lett a karbantartás során. Ez előfordulhat, kivéve ha tudatosan te választottál olcsó utángyártott helyettesítőket.&#10;&#10;Jelenleg a szervizintervallum rövidebb, az alkatrészek kopása pedig kissé nagyobb. Egy ismételt karbantartás megoldja a problémát. Átvizsgálással azonosíthatod: az alap átvizsgálás figyelmeztet a rövidült intervallumra, a teljes diagnosztika pedig magukat a gyenge minőségű fogyóanyagokat is feltárja." />
         <text name="ads_tutorial_poor_parts_title" text="Gyenge minőségű alkatrészek" />
         <text name="ads_tutorial_poor_parts_message" text="Egy kis titok: %s gyenge minőségű alkatrészek áldozata lett a javítás során. Ez a hiba nagy valószínűséggel hamarosan visszatér.&#10;&#10;Várhatsz, amíg megtörténik, vagy azonnal elvégezhetsz egy teljes diagnosztikai átvizsgálást — ez megbízhatóan kimutatja a gyenge minőségű alkatrészt." />
         <text name="ads_tutorial_idle_and_downtime_title" text="Üresjárat és tárolás" />

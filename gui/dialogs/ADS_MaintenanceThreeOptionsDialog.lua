@@ -194,10 +194,7 @@ function ADS_MaintenanceThreeOptionsDialog:updateScreen()
     if self.maintenanceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
         optionOneText = g_i18n:getText("ads_option_menu_option_one_title_maintenance")
         optionOneValues = {
-            AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD,
-            AdvancedDamageSystem.MAINTENANCE_TYPES.MINIMAL,
-            AdvancedDamageSystem.MAINTENANCE_TYPES.EXTENDED,
-            AdvancedDamageSystem.MAINTENANCE_TYPES.PREVENTIVE
+            AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
         }
     elseif self.maintenanceType == AdvancedDamageSystem.STATUS.REPAIR then
         optionOneText = g_i18n:getText("ads_option_menu_option_one_title_repair")
@@ -351,13 +348,7 @@ function ADS_MaintenanceThreeOptionsDialog:updateScreen()
     local optionOneDisclaimers = {}
 
     if self.maintenanceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
-        optionOneDisclaimers = {
-            g_i18n:getText("ads_option_menu_maintenance_standard_description"),
-            g_i18n:getText("ads_option_menu_maintenance_minimal_description"),
-            g_i18n:getText("ads_option_menu_maintenance_extended_description"),
-            g_i18n:getText("ads_option_menu_maintenance_preventive_description")
-        }
-        self.optionOneDisclaimer:setText(optionOneDisclaimers[ADS_Utils.getIndexByValue(AdvancedDamageSystem.MAINTENANCE_TYPES, self.selectedOptionOne)] or "")
+        self.optionOneDisclaimer:setText(g_i18n:getText("ads_option_menu_maintenance_standard_description"))
         self.choosenPartsText:setVisible(false)
     elseif self.maintenanceType == AdvancedDamageSystem.STATUS.REPAIR then
         local choosenPartsText = g_i18n:getText("ads_option_menu_choosen_parts_text")
