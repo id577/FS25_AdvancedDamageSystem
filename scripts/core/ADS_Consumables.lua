@@ -320,14 +320,6 @@ local function createFieldInspectionState()
     }
 end
 
-local function getIsVehicleNeedLubricate(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
-end
-
-local function getIsVehicleNeedBlowOut(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut")
-end
-
 local function ensureDebugData(spec)
     spec.debugData = spec.debugData or {}
     spec.debugData.engineConsumables = spec.debugData.engineConsumables or {}

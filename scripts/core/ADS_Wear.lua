@@ -2376,15 +2376,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getSystemStressLevel", M.getSystemStressLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateSystemConditionAndStress", M.updateSystemConditionAndStress)
-    SpecializationUtil.registerFunction(vehicleType, "updateEngineSystem", M.updateEngineSystem)
-    SpecializationUtil.registerFunction(vehicleType, "updateTransmissionSystem", M.updateTransmissionSystem)
     SpecializationUtil.registerFunction(vehicleType, "getTransmissionType", getTransmissionType)
-    SpecializationUtil.registerFunction(vehicleType, "updateHydraulicsSystem", M.updateHydraulicsSystem)
-    SpecializationUtil.registerFunction(vehicleType, "updateCoolingSystem", M.updateCoolingSystem)
-    SpecializationUtil.registerFunction(vehicleType, "updateElectricalSystem", M.updateElectricalSystem)
-    SpecializationUtil.registerFunction(vehicleType, "updateChassisSystem", M.updateChassisSystem)
-    SpecializationUtil.registerFunction(vehicleType, "updateFuelSystem", M.updateFuelSystem)
-    SpecializationUtil.registerFunction(vehicleType, "updateWorkProcessSystem", M.updateWorkProcessSystem)
     SpecializationUtil.registerFunction(vehicleType, "applyInstantDamageToSystem", M.applyInstantDamageToSystem)
 end
 
@@ -2409,14 +2401,6 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getSystemStressLevel = M.getSystemStressLevel
     AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.updateSystemConditionAndStress = M.updateSystemConditionAndStress
-    AdvancedDamageSystem.updateEngineSystem = M.updateEngineSystem
-    AdvancedDamageSystem.updateTransmissionSystem = M.updateTransmissionSystem
-    AdvancedDamageSystem.updateHydraulicsSystem = M.updateHydraulicsSystem
-    AdvancedDamageSystem.updateCoolingSystem = M.updateCoolingSystem
-    AdvancedDamageSystem.updateElectricalSystem = M.updateElectricalSystem
-    AdvancedDamageSystem.updateChassisSystem = M.updateChassisSystem
-    AdvancedDamageSystem.updateFuelSystem = M.updateFuelSystem
-    AdvancedDamageSystem.updateWorkProcessSystem = M.updateWorkProcessSystem
     AdvancedDamageSystem.applyInstantDamageToSystem = M.applyInstantDamageToSystem
     AdvancedDamageSystem.updateDamageAmount = M.updateDamageAmount
     AdvancedDamageSystem.setOperatingTime = M.setOperatingTime

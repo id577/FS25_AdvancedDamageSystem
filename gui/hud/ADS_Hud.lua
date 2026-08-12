@@ -1151,10 +1151,12 @@ function ADS_Hud:drawActiveVehicleHUD()
     local panel = self.activeVehicleDebugPanel
     local textSettings = self.text
     local fontStep = 0.0
-    local activeHeaderSize = textSettings.headerSize + fontStep
-    local activeNormalSize = textSettings.normalSize + fontStep
+    local activeFontSize = (textSettings.normalSize + fontStep) * 0.82
+    local activeHeaderSize = activeFontSize
+    local activeNormalSize = activeFontSize
     local activeLineHeight = panel.lineHeight + fontStep
     local sectionGap = activeLineHeight * 0.65
+
     local queuedCommands = {}
 
     local function queueText(x, y, size, text, color, isBold)
@@ -1168,13 +1170,11 @@ function ADS_Hud:drawActiveVehicleHUD()
         })
     end
 
-    local systemDetailSizeScale = 0.82
-
     local function addLine(target, text, color, style)
         table.insert(target, {
             text = text,
             color = color or {1, 1, 1, 1},
-            sizeScale = style == "systemDetail" and systemDetailSizeScale or 1.0
+            sizeScale = 1.0
         })
     end
 
@@ -1667,31 +1667,47 @@ function ADS_Hud:drawActiveVehicleHUD()
         { shortName = "lubf", statKey = "lubf", value = workprocessDbg.lubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(workprocessDbg.lubricationLevel or spec.consumables.workUnitLubrication.level or 1)) }
     })
 
-    local systemSections = {}
-    if isSystemEnabled("engine") then
-        table.insert(systemSections, {title = "Engine", lines = engineLines})
+    local factorEntries = ADS_Factors ~= nil and ADS_Factors.getDisplayEntries ~= nil
+        and ADS_Factors.getDisplayEntries(vehicle)
+        or {}
+    local factorLines = {}
+    local factorRow = {}
+    local activeFactorCount = 0
+    local maxFactorIntensity = 0
+
+    for index, entry in ipairs(factorEntries) do
+        local intensity = math.max(tonumber(entry.intensity) or 0, 0)
+        if intensity > 0.0001 then
+            activeFactorCount = activeFactorCount + 1
+        end
+        maxFactorIntensity = math.max(maxFactorIntensity, intensity)
+        table.insert(factorRow, string.format(
+            "%s:%.2f",
+            tostring(entry.abbreviation or entry.id or "?"),
+            intensity
+        ))
+
+        if #factorRow >= 20 or index == #factorEntries then
+            addLine(factorLines, table.concat(factorRow, " | "), {0.92, 0.96, 1.0, 1})
+            factorRow = {}
+        end
     end
-    if isSystemEnabled("transmission") then
-        table.insert(systemSections, {title = "Transmission", lines = transmissionLines})
+
+    if #factorLines == 0 then
+        addLine(factorLines, "No factors registered", {0.92, 0.96, 1.0, 1})
     end
-    if isSystemEnabled("hydraulics") then
-        table.insert(systemSections, {title = "Hydraulics", lines = hydraulicsLines})
-    end
-    if isSystemEnabled("cooling") then
-        table.insert(systemSections, {title = "Cooling", lines = coolingLines})
-    end
-    if isSystemEnabled("electrical") then
-        table.insert(systemSections, {title = "Electrical", lines = electricalLines})
-    end
-    if isSystemEnabled("chassis") then
-        table.insert(systemSections, {title = "Chassis", lines = chassisLines})
-    end
-    if isSystemEnabled("fuel") then
-        table.insert(systemSections, {title = "Fuel", lines = fuelLines})
-    end
-    if isSystemEnabled("workprocess") then
-        table.insert(systemSections, {title = "Work Process", lines = workprocessLines})
-    end
+
+    local factorFrame = spec.factorFrame or {}
+    local factorSectionTitle = string.format(
+        "Factors [g:%d active:%d/%d max:%.3f]",
+        math.floor(tonumber(factorFrame.generation) or 0),
+        activeFactorCount,
+        #factorEntries,
+        maxFactorIntensity
+    )
+    local factorSections = {
+        {title = factorSectionTitle, lines = factorLines}
+    }
 
     local engineConsumablesDbg = (spec.debugData or {}).engineConsumables or {}
     local transHydConsumablesDbg = (spec.debugData or {}).transmissionHydraulicConsumables or {}
@@ -2199,28 +2215,28 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     table.insert(sections, {title = "Implements", lines = implementLines, showTitle = false})
 
-    local systemColumns = math.min(8, math.max(#systemSections, 1))
-    local systemGapX = 0.00012
-    local systemGapY = sectionGap * 0.16
-    local systemRows = (#systemSections > 0) and math.ceil(#systemSections / systemColumns) or 0
+    local factorColumns = math.min(8, math.max(#factorSections, 1))
+    local factorGapX = 0.00012
+    local factorGapY = sectionGap * 0.16
+    local factorRows = (#factorSections > 0) and math.ceil(#factorSections / factorColumns) or 0
     local rowHeights = {}
-    local totalSystemHeight = 0
+    local totalFactorHeight = 0
 
-    for row = 1, systemRows do
+    for row = 1, factorRows do
         local rowMaxLines = 0
-        for col = 1, systemColumns do
-            local index = (row - 1) * systemColumns + col
-            local section = systemSections[index]
+        for col = 1, factorColumns do
+            local index = (row - 1) * factorColumns + col
+            local section = factorSections[index]
             if section ~= nil then
                 rowMaxLines = math.max(rowMaxLines, #section.lines)
             end
         end
         local rowHeight = (rowMaxLines + 1) * activeLineHeight
         rowHeights[row] = rowHeight
-        totalSystemHeight = totalSystemHeight + rowHeight
+        totalFactorHeight = totalFactorHeight + rowHeight
     end
-    if systemRows > 1 then
-        totalSystemHeight = totalSystemHeight + (systemRows - 1) * systemGapY
+    if factorRows > 1 then
+        totalFactorHeight = totalFactorHeight + (factorRows - 1) * factorGapY
     end
 
     local totalSectionHeight = 0
@@ -2233,8 +2249,8 @@ function ADS_Hud:drawActiveVehicleHUD()
     for _, section in ipairs(allLinearSections) do
         totalSectionHeight = totalSectionHeight + (math.max(#section.lines, 1) * activeLineHeight)
     end
-    if #systemSections > 0 then
-        totalSectionHeight = totalSectionHeight + sectionGap + totalSystemHeight + sectionGap
+    if #factorSections > 0 then
+        totalSectionHeight = totalSectionHeight + sectionGap + totalFactorHeight + sectionGap
     end
 
     local dynamicHeight = (panel.padding * 2) + activeHeaderSize + totalSectionHeight + 0.02
@@ -2280,20 +2296,20 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     drawSection(overviewSection)
 
-    if #systemSections > 0 then
+    if #factorSections > 0 then
         currentY = currentY - sectionGap
         local gridStartX = textStartX
         local gridAvailableWidth = panel.width - panel.padding * 2
-        local cardWidth = (gridAvailableWidth - (systemColumns - 1) * systemGapX) / systemColumns
+        local cardWidth = (gridAvailableWidth - (factorColumns - 1) * factorGapX) / factorColumns
         local rowY = currentY
 
-        for row = 1, systemRows do
+        for row = 1, factorRows do
             local rowHeight = rowHeights[row] or activeLineHeight
-            for col = 1, systemColumns do
-                local index = (row - 1) * systemColumns + col
-                local section = systemSections[index]
+            for col = 1, factorColumns do
+                local index = (row - 1) * factorColumns + col
+                local section = factorSections[index]
                 if section ~= nil then
-                    local cardX = gridStartX + (col - 1) * (cardWidth + systemGapX)
+                    local cardX = gridStartX + (col - 1) * (cardWidth + factorGapX)
                     local cardY = rowY
                     queueText(cardX, cardY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
 
@@ -2309,12 +2325,12 @@ function ADS_Hud:drawActiveVehicleHUD()
             end
 
             rowY = rowY - rowHeight
-            if row < systemRows then
-                rowY = rowY - systemGapY
+            if row < factorRows then
+                rowY = rowY - factorGapY
             end
         end
 
-        currentY = currentY - totalSystemHeight
+        currentY = currentY - totalFactorHeight
         currentY = currentY - sectionGap
     end
 

@@ -298,15 +298,6 @@ local function detectHasCVTTransmission(vehicle)
     return motor ~= nil and motor.minForwardGearRatio ~= nil
 end
 
-local function detectHasCVTAddon(vehicle)
-    local cvtAddonSpec = vehicle ~= nil and vehicle.spec_CVTaddon or nil
-    local cvtAddonConfig = cvtAddonSpec ~= nil and (tonumber(cvtAddonSpec.CVTconfig) or 0) or 0
-    return cvtAddonSpec ~= nil
-        and cvtAddonSpec.CVTcfgExists
-        and cvtAddonConfig ~= 0
-        and cvtAddonConfig ~= 8
-end
-
 function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
     local baseVehicleType = vehicle ~= nil and vehicle.type ~= nil and vehicle.type.name or nil
     local storeCategories = AdvancedDamageSystem.getStoreCategoryNames(vehicle)
@@ -321,7 +312,7 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
         hasWheels = AdvancedDamageSystem.getHasWheels(vehicle),
         isElectricVehicle = detectIsElectricVehicle(vehicle),
         hasCVTTransmission = detectHasCVTTransmission(vehicle),
-        hasCVTAddon = detectHasCVTAddon(vehicle),
+        hasCVTAddon = false,
         isExcludedByDefault = false,
         isADSExcluded = false,
 
@@ -726,6 +717,8 @@ source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Wear.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
 source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
 
 -- ==========================================================
@@ -821,6 +814,8 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_AIWorker.installCompatibilityAliases()
     ADS_Maintenance.installCompatibilityAliases()
     ADS_VehicleState.installCompatibilityAliases()
+    ADS_Factors.installCompatibilityAliases()
+    ADS_Components.installCompatibilityAliases()
     ADS_Wear.installCompatibilityAliases()
     ADS_UsedVehicles.installCompatibilityAliases()
     local schema = Vehicle.xmlSchema
@@ -833,6 +828,7 @@ function AdvancedDamageSystem.initSpecialization()
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByUser", "Legacy player-controlled ADS exclusion flag")
     ADS_UsedVehicles.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Wear.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Factors.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
     ADS_Breakdowns.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#realOperatingTime", "Real Operating Time")
@@ -874,6 +870,7 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     ADS_Breakdowns.registerFunctions(vehicleType)
     ADS_Wear.registerFunctions(vehicleType)
     ADS_VehicleState.registerFunctions(vehicleType)
+    ADS_Factors.registerFunctions(vehicleType)
     ADS_Thermal.registerFunctions(vehicleType)
     ADS_Electrical.registerFunctions(vehicleType)
     ADS_Consumables.registerFunctions(vehicleType)
@@ -1065,6 +1062,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         ADS_Electrical.saveState(self, xmlFile, key)
         ADS_Consumables.saveState(self, xmlFile, key)
         ADS_Wear.saveState(self, xmlFile, key)
+        ADS_Factors.saveState(self, xmlFile, key)
         ADS_Maintenance.saveState(self, xmlFile, key)
 
         ADS_Maintenance.saveLog(self, xmlFile, key)
@@ -1092,6 +1090,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.realOperatingTime = math.max(existingRealOperatingTime, currentOperatingTime)
 
     ADS_Wear.initializeState(self)
+    ADS_Factors.initializeState(self)
     ADS_Breakdowns.initializeState(self)
 
     spec.lastBlinkingWarningMessage = ""
@@ -1155,6 +1154,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         log_dbg("Attempting to load from key:", key)
 
         ADS_Wear.loadState(self, savegame.xmlFile, key)
+        ADS_Factors.loadState(self, savegame.xmlFile, key)
         spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(
             savegame.xmlFile:getValue(key .. "#acceleratorPedalLimit", 1.0),
             1.0,
@@ -1712,8 +1712,6 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     ADS_Breakdowns.syncOverheatProtection(self, updateDt)
 
-    ADS_Breakdowns.syncCVTaddonBreakdown(self)
-
     syncBlinkingWarning(self, updateDt)
 
     ADS_Breakdowns.syncSideNotifications(self)
@@ -1781,19 +1779,12 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         self:updateTransmissionHydraulicConsumables(dt)
         self:updateFuelFilterConsumable(dt)
         self:updateCoolantConsumable(dt)
-        self:updateEngineSystem(dt)
-        self:updateTransmissionSystem(dt)
-        self:updateHydraulicsSystem(dt)
-        self:updateCoolingSystem(dt)
-        self:updateElectricalSystem(dt)
-        self:updateChassisSystem(dt)
-        self:updateFuelSystem(dt)
-        self:updateWorkProcessSystem(dt)
         self:updateConditionLevel()
         self:processGeneralWearBreakdown()
         self:updateLubricationPoints(dt)
-        ADS_Breakdowns.syncOverloadWarning(self, dt)
     end
+
+    self:updateFactors(dt)
 
     if self.isServer then
         ADS_VehicleState.markDirty(self)
