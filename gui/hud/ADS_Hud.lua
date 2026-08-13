@@ -1300,6 +1300,8 @@ function ADS_Hud:drawActiveVehicleHUD()
             return "PARTS"
         elseif source == ADS_Breakdowns.SOURCES.QUICK_FIX then
             return "QFIX"
+        elseif source == ADS_Breakdowns.SOURCES.COMPONENT_STRESS then
+            return "COMP"
         end
         return "RAND"
     end
@@ -1313,13 +1315,11 @@ function ADS_Hud:drawActiveVehicleHUD()
             local resumeTimerS = math.max((tonumber(breakdown.resumeTimer) or 0) / 1000, 0)
             local source = getBreakdownSourceLabel(breakdown.source)
             local stage = tonumber(breakdown.stage) or 0
-            local progressTimerS = math.max((tonumber(breakdown.progressTimer) or 0) / 1000, 0)
 
             table.insert(breakdownEntries, string.format(
-                "%s[st:%d|pr:%.0fs|rs:%.0fs|%s%s%s|src:%s]",
+                "%s[st:%d|rs:%.0fs|%s%s%s|src:%s]",
                 id,
                 stage,
-                progressTimerS,
                 resumeTimerS,
                 visible,
                 selected,
@@ -1675,20 +1675,39 @@ function ADS_Hud:drawActiveVehicleHUD()
     local activeFactorCount = 0
     local maxFactorIntensity = 0
 
+    local function getFactorIntensityColor(intensity)
+        local t = math.clamp(tonumber(intensity) or 0, 0, 1)
+        return {
+            0.92 + 0.08 * t,
+            0.96 - 0.76 * t,
+            1.00 - 0.80 * t,
+            1
+        }
+    end
+
     for index, entry in ipairs(factorEntries) do
         local intensity = math.max(tonumber(entry.intensity) or 0, 0)
         if intensity > 0.0001 then
             activeFactorCount = activeFactorCount + 1
         end
         maxFactorIntensity = math.max(maxFactorIntensity, intensity)
-        table.insert(factorRow, string.format(
-            "%s:%.2f",
-            tostring(entry.abbreviation or entry.id or "?"),
-            intensity
-        ))
+        table.insert(factorRow, {
+            text = string.format(
+                "%s%s:%.2f",
+                #factorRow > 0 and " | " or "",
+                tostring(entry.abbreviation or entry.id or "?"),
+                intensity
+            ),
+            color = getFactorIntensityColor(intensity)
+        })
 
         if #factorRow >= 20 or index == #factorEntries then
-            addLine(factorLines, table.concat(factorRow, " | "), {0.92, 0.96, 1.0, 1})
+            table.insert(factorLines, {
+                text = "",
+                color = {0.92, 0.96, 1.0, 1},
+                sizeScale = 1.0,
+                segments = factorRow
+            })
             factorRow = {}
         end
     end
@@ -1720,7 +1739,8 @@ function ADS_Hud:drawActiveVehicleHUD()
         return tostring(definition.id or definition.name or "?")
     end
 
-    local componentTextSizeScale = (activeNormalSize + self:scalePixelToScreenHeight(1)) / activeNormalSize
+    local assemblyTextSizeScale = (activeNormalSize + self:scalePixelToScreenHeight(1)) / activeNormalSize
+    local componentTextSizeScale = 1.0
     local componentSections = {}
     for _, systemDefinition in ipairs((ADS_Components ~= nil and ADS_Components.REGISTRY) or {}) do
         local componentLines = {}
@@ -1730,13 +1750,21 @@ function ADS_Hud:drawActiveVehicleHUD()
             for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
                 local componentState = spec.components ~= nil and spec.components[componentDefinition.id] or nil
                 if componentState ~= nil then
+                    local componentDebug = spec.componentDebug ~= nil
+                        and spec.componentDebug[componentDefinition.id]
+                        or nil
+                    local resourceLossPerHour = math.max(
+                        tonumber(componentDebug ~= nil and componentDebug.resourceLossPerHour) or 0,
+                        0
+                    )
                     table.insert(assemblyLines, {
                         text = string.format(
-                            "  %s R:%.2f E:%.2f S:%.2f",
+                            "  %s R:%.2f E:%.2f S:%.2f (-%.1f%%/h)",
                             getComponentDebugName(componentDefinition),
                             tonumber(componentState.resource) or 0,
                             tonumber(componentState.efficiency) or 0,
-                            tonumber(componentState.stress) or 0
+                            tonumber(componentState.stress) or 0,
+                            resourceLossPerHour * 100
                         ),
                         color = {0.82, 0.92, 1.0, 1},
                         sizeScale = componentTextSizeScale
@@ -1748,7 +1776,7 @@ function ADS_Hud:drawActiveVehicleHUD()
                 table.insert(componentLines, {
                     text = " " .. getComponentDebugName(assemblyDefinition),
                     color = {1.0, 0.92, 0.68, 1},
-                    sizeScale = componentTextSizeScale
+                    sizeScale = assemblyTextSizeScale
                 })
                 for _, line in ipairs(assemblyLines) do
                     table.insert(componentLines, line)
@@ -2384,7 +2412,23 @@ function ADS_Hud:drawActiveVehicleHUD()
                         local lineText = line.text or ""
                         local lineColor = line.color or {1, 1, 1, 1}
                         local lineSize = activeNormalSize * (line.sizeScale or 1.0)
-                        queueText(cardX + 0.003, cardLineY, lineSize, lineText, lineColor, false)
+                        if line.segments ~= nil then
+                            local segmentX = cardX + 0.003
+                            for _, segment in ipairs(line.segments) do
+                                local segmentText = segment.text or ""
+                                queueText(
+                                    segmentX,
+                                    cardLineY,
+                                    lineSize,
+                                    segmentText,
+                                    segment.color or lineColor,
+                                    false
+                                )
+                                segmentX = segmentX + getTextWidth(lineSize, segmentText)
+                            end
+                        else
+                            queueText(cardX + 0.003, cardLineY, lineSize, lineText, lineColor, false)
+                        end
                         cardLineY = cardLineY - activeLineHeight
                     end
                 end

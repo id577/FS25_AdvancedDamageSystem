@@ -18,7 +18,6 @@ end
 
 M.DEFAULTS = {
     STAGE = 1,
-    PROGRESS_TIMER = 0,
     IS_VISIBLE = false,
     IS_SELECTED_FOR_REPAIR = false,
     IS_ACTIVE = true,
@@ -28,7 +27,8 @@ M.DEFAULTS = {
 M.SOURCES = {
     RANDOM = 1,
     POOR_PARTS = 2,
-    QUICK_FIX = 3
+    QUICK_FIX = 3,
+    COMPONENT_STRESS = 4
 }
 
 if AdvancedDamageSystem ~= nil then
@@ -52,7 +52,16 @@ local function serializeForDirtyCheck(breakdowns)
         local selected = breakdown.isSelectedForRepair and 1 or 0
         local active = breakdown.isActive ~= false and 1 or 0
         local source = math.max(math.floor(tonumber(breakdown.source) or 0), 0)
-        table.insert(parts, string.format("%s,%d,%d,%d,%d,%d", id, stage, visible, selected, active, source))
+        table.insert(parts, string.format(
+            "%s,%d,%d,%d,%d,%d,%s",
+            id,
+            stage,
+            visible,
+            selected,
+            active,
+            source,
+            tostring(breakdown.componentId or "")
+        ))
     end
 
     table.sort(parts)
@@ -151,7 +160,6 @@ function M.normalizeState(vehicle)
             breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
             breakdown.isActive = breakdown.isActive ~= false
             breakdown.resumeTimer = math.max(tonumber(breakdown.resumeTimer) or M.DEFAULTS.RESUME_TIMER, 0)
-            breakdown.progressTimer = math.max(tonumber(breakdown.progressTimer) or M.DEFAULTS.PROGRESS_TIMER, 0)
             breakdown.source = math.max(math.floor(tonumber(breakdown.source) or M.SOURCES.RANDOM), M.SOURCES.RANDOM)
         end
     end
@@ -564,9 +572,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return 0.0
         end,
-        isCanProgress = function(vehicle)
-            return false
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_permanent",
@@ -589,9 +594,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return 0.0
-        end,
-        isCanProgress = function(vehicle)
-            return false
         end,
         stages = {
             {
@@ -623,9 +625,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return 0.0
         end,
-        isCanProgress = function(vehicle)
-            return false
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_permanent",
@@ -653,9 +652,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return 0.0
-        end,
-        isCanProgress = function(vehicle)
-            return false
         end,
         stages = {
             {
@@ -688,9 +684,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return 0.0
-        end,
-        isCanProgress = function(vehicle)
-            return false
         end,
         stages = {
             {
@@ -748,9 +741,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return 0.0
         end,
-        isCanProgress = function(vehicle)
-            return false
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
@@ -801,9 +791,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return 0.0
         end,
-        isCanProgress = function(vehicle)
-            return false
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
@@ -841,9 +828,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return 1.0
         end,
-        isCanProgress = function(vehicle)
-            return true
-        end,
         stages = {
             {
                 severity = "",
@@ -877,9 +861,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return 1.0
-        end,
-        isCanProgress = function(vehicle)
-            return false
         end,
         stages = {
             {
@@ -1499,9 +1480,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"wsf", "lf"}, {"pof", "sf"})
         end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
-        end,
 
         stages = {
             {
@@ -1568,9 +1546,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"lf", "pof"}, {"sf"})
         end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
@@ -1630,9 +1605,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"hotf"}, {"pof", "sf"})
-        end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
         end,
         stages = {
             {
@@ -1707,9 +1679,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"wsf", "lf"}, {"hotf", "pof"})
         end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
@@ -1781,9 +1750,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"hotf"}, {"ctf", "sf"})
-        end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
         end,
         stages = {
             {
@@ -1867,9 +1833,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return 1.0
-        end,
-        isCanProgress = function(vehicle)
-            return false
         end,
         stages = {
             {
@@ -2155,9 +2118,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"bmf"}, {"lubf"})
         end,
-        isCanProgress = function(vehicle)
-            return true
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
@@ -2220,9 +2180,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"bmf", "lubf"})
-        end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
         end,
         stages = {
             {
@@ -2298,9 +2255,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"slf"}, {"vf", "lubf"})
         end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
@@ -2365,9 +2319,6 @@ ADS_Breakdowns.BreakdownRegistry = {
         end,
         probability = function(vehicle)
             return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"slf"})
-        end,
-        isCanProgress = function(vehicle)
-            return vehicle:getLastSpeed() > 0.01
         end,
         stages = {
             {
@@ -2956,13 +2907,6 @@ ADS_Breakdowns.BreakdownRegistry = {
             end
             return weight
         end,
-        isCanProgress = function(vehicle)
-            if vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() then
-                return true
-            else
-                return false
-            end
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
@@ -3033,13 +2977,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 return weight * 1.25
             end
             return weight
-        end,
-        isCanProgress = function(vehicle)
-            if vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() then
-                return true
-            else
-                return false
-            end
         end,
         stages = {
             {
@@ -3133,31 +3070,6 @@ wrapBreakdownApplicabilityByEnabledSystem()
 -- ==========================================================
 --                    BREAKDOWN SOURCES
 -- ==========================================================
-
-function M.calculateBreakdownProbability(level, probabilityData, dt)
-    local threshold = math.clamp(
-        tonumber(ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.STRESS_THRESHOLD) or 1.0,
-        0.0,
-        0.999
-    )
-    local clampedLevel = math.max(tonumber(level) or 0, 0.0)
-    local normalizedLevel = math.clamp(
-        (clampedLevel - threshold) / math.max(1 - threshold, 0.001),
-        0.0,
-        1.0
-    )
-    local calculatedMtbf = probabilityData.MAX_MTBF
-        + (probabilityData.MIN_MTBF - probabilityData.MAX_MTBF)
-        * normalizedLevel ^ math.max(probabilityData.DEGREE - probabilityData.DEGREE * normalizedLevel, 0.1)
-    local mtbfInMinutes = math.max(calculatedMtbf, probabilityData.MIN_MTBF)
-    local mtbfInMillis = mtbfInMinutes * 60 * 1000
-
-    if mtbfInMillis <= 0 then
-        return 1.0
-    end
-
-    return 1 - math.exp(-dt / mtbfInMillis)
-end
 
 function M.resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
     vehicle:removeBreakdown()
@@ -3516,9 +3428,6 @@ local function buildGeneralWearBreakdown(vehicle)
         probability = function(vehicle)
             return 0.0
         end,
-        isCanProgress = function(vehicle)
-            return false
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_permanent",
@@ -3729,118 +3638,6 @@ local function getBreakdownDefinition(vehicle, breakdownId)
     return ADS_Breakdowns.BreakdownRegistry[breakdownId]
 end
 
-function M.tryTriggerBreakdown(self, dt)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or dt == 0 then
-        return
-    end
-
-    local probabilityData = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES
-    local conditionEffectiveFloor = ADS_Config.WEAR.CONDITION_EFFECTIVE_FLOOR or 0.15
-
-    for systemName, systemData in pairs(spec.systems) do
-        if systemData.name == AdvancedDamageSystem.SYSTEMS.TRANSMISSION
-                and AdvancedDamageSystem.hasCVTAddon(self) then
-        else
-            local systemCondition = math.max(systemData.condition or 1.0, 0.001)
-            local effectiveCondition = math.max(systemCondition, conditionEffectiveFloor)
-            local systemStress = math.max(systemData.stress or 0.0, 0.0)
-            local stressThreshold = probabilityData.STRESS_THRESHOLD
-            local hourlyProb = 0.0
-            local stressRatio = math.max(systemStress / effectiveCondition, 0.0)
-            if stressRatio >= stressThreshold then
-                local failureChancePerFrame = M.calculateBreakdownProbability(stressRatio, probabilityData, dt)
-                hourlyProb = 1 - (1 - failureChancePerFrame) ^ (3600000 / dt)
-
-                local random = math.random()
-                if random < failureChancePerFrame or systemStress >= effectiveCondition then
-                    local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, systemData.name)
-                    if systemKey == nil or systemKey == "" then
-                        systemKey = string.lower(tostring(systemData.name or ""))
-                    end
-
-                    local breakdownId = self:getRandomBreakdownBySystem(systemKey)
-                    if breakdownId ~= nil then
-                        local registryEntry = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-                        if registryEntry ~= nil and registryEntry.stages ~= nil and #registryEntry.stages > 0 then
-                            local criticalOutcomeChance = ADS_Utils.getCriticalFailureChance(systemCondition)
-                            if math.random() < criticalOutcomeChance then
-                                self:addBreakdown(breakdownId, #registryEntry.stages)
-                            else
-                                local stage = 1
-                                if systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_LATE_STAGE_THRESHOLD then
-                                    stage = 3
-                                elseif systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_EARLY_STAGE_THRESHOLD then
-                                    stage = 2
-                                end
-                                self:addBreakdown(breakdownId, stage)
-                            end
-                        end
-                    else
-                        local activeBreakdowns = self:getActiveBreakdowns()
-                        local lowestStage = math.huge
-                        local lowerStageBreakdownId = nil
-                        local targetStage = nil
-
-                        for activeBreakdownId, breakdownData in pairs(activeBreakdowns) do
-                            if type(breakdownData) == "table" and breakdownData.isActive ~= false then
-                                local registryEntry = getBreakdownDefinition(self, activeBreakdownId)
-                                if registryEntry ~= nil and registryEntry.stages ~= nil and #registryEntry.stages > 0 then
-                                    local breakdownSystem = registryEntry.system
-                                    if type(breakdownSystem) == "string" and AdvancedDamageSystem.SYSTEMS[breakdownSystem] ~= nil then
-                                        breakdownSystem = AdvancedDamageSystem.SYSTEMS[breakdownSystem]
-                                    end
-
-                                    local breakdownSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, breakdownSystem)
-                                    if breakdownSystemKey == nil or breakdownSystemKey == "" then
-                                        breakdownSystemKey = string.lower(tostring(breakdownSystem or ""))
-                                    end
-
-                                    local currentStage = math.max(math.floor(tonumber(breakdownData.stage) or 1), 1)
-                                    local maxStage = #registryEntry.stages
-
-                                    if breakdownSystemKey == systemKey and currentStage < maxStage and currentStage < lowestStage then
-                                        lowestStage = currentStage
-                                        lowerStageBreakdownId = activeBreakdownId
-                                        targetStage = currentStage + 1
-                                    end
-                                end
-                            end
-                        end
-
-                        if lowerStageBreakdownId ~= nil and targetStage ~= nil then
-                            self:changeBreakdownStage(lowerStageBreakdownId, targetStage)
-                            log_dbg(string.format(
-                                "Increased stage of existing breakdown [%s] to stage %d for system=%s",
-                                tostring(lowerStageBreakdownId),
-                                tonumber(targetStage) or 0,
-                                tostring(systemKey)
-                            ))
-                        end
-                    end
-
-                    systemData.stress = systemStress * ADS_Config.BREAKDOWNS.STRESS_COOLDOWN
-                    systemStress = math.max(systemData.stress or 0.0, 0.0)
-
-                    local cooledStressRatio = math.max(systemStress / effectiveCondition, 0.0)
-                    if cooledStressRatio >= stressThreshold then
-                        local cooledFailureChancePerFrame = M.calculateBreakdownProbability(cooledStressRatio, probabilityData, dt)
-                        hourlyProb = 1 - (1 - cooledFailureChancePerFrame) ^ (3600000 / dt)
-                    else
-                        hourlyProb = 0.0
-                    end
-                end
-            end
-
-            if ADS_Config.DEBUG and spec.debugData[systemName] ~= nil then
-                local criticalChance = math.clamp((1 - systemCondition) ^ probabilityData.CRITICAL_DEGREE, probabilityData.CRITICAL_MIN, probabilityData.CRITICAL_MAX)
-                spec.debugData[systemName].breakdownProbability = hourlyProb
-                spec.debugData[systemName].critBreakdownProbability = criticalChance
-            end
-        end
-    end
-end
-
 function M.getRandomBreakdown(self)
     if not self.spec_AdvancedDamageSystem then
         return nil
@@ -3884,120 +3681,6 @@ function M.getRandomBreakdown(self)
             return breakdown.id
         end
     end
-    return nil
-end
-
-function M.getRandomBreakdownBySystem(self, systemName)
-    if not self.spec_AdvancedDamageSystem then
-        return nil
-    end
-
-    local spec = self.spec_AdvancedDamageSystem
-
-    if systemName == nil then
-        return nil
-    end
-
-    local targetSystem = systemName
-    if type(targetSystem) == "string" and AdvancedDamageSystem.SYSTEMS[targetSystem] ~= nil then
-        targetSystem = AdvancedDamageSystem.SYSTEMS[targetSystem]
-    end
-
-    local targetSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, targetSystem)
-    if targetSystemKey == nil or targetSystemKey == "" then
-        targetSystemKey = string.lower(tostring(targetSystem))
-    end
-    local targetSystemData = spec.systems[targetSystemKey]
-    if type(targetSystemData) ~= "table" then
-        return nil
-    end
-
-    local activeBreakdowns = self:getActiveBreakdowns()
-    local applicableBreakdowns = {}
-    local totalProbability = 0
-
-    for id, breakdownData in pairs(ADS_Breakdowns.BreakdownRegistry) do
-        local breakdownSystem = breakdownData.system
-        if type(breakdownSystem) == "string" and AdvancedDamageSystem.SYSTEMS[breakdownSystem] ~= nil then
-            breakdownSystem = AdvancedDamageSystem.SYSTEMS[breakdownSystem]
-        end
-
-        local breakdownSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, breakdownSystem)
-        if breakdownSystemKey == nil or breakdownSystemKey == "" then
-            breakdownSystemKey = string.lower(tostring(breakdownSystem or ""))
-        end
-
-        if not activeBreakdowns[id] and breakdownData.isSelectable and breakdownSystemKey == targetSystemKey then
-            local isApplicable = true
-            if breakdownData.isApplicable ~= nil then
-                isApplicable = breakdownData.isApplicable(self)
-            end
-
-            if isApplicable then
-                local probability = 1.0
-                if breakdownData.probability ~= nil then
-                    probability = breakdownData.probability(self)
-                end
-
-                if probability > 0 then
-                    table.insert(applicableBreakdowns, {id = id, probability = probability})
-                    totalProbability = totalProbability + probability
-                    log_dbg(string.format(
-                        "Breakdown candidate [%s] system=%s weight=%.6f",
-                        tostring(id),
-                        tostring(targetSystemKey),
-                        tonumber(probability) or 0
-                    ))
-                end
-            end
-        end
-    end
-
-    if #applicableBreakdowns == 0 or totalProbability <= 0 then
-        log_dbg(string.format(
-            "Breakdown selection skipped for system=%s candidates=%d totalWeight=%.6f",
-            tostring(targetSystemKey),
-            #applicableBreakdowns,
-            tonumber(totalProbability) or 0
-        ))
-        return nil
-    end
-
-    local randomNumber = math.random() * totalProbability
-    log_dbg(string.format(
-        "Breakdown selection random system=%s random=%.6f totalWeight=%.6f",
-        tostring(targetSystemKey),
-        tonumber(randomNumber) or 0,
-        tonumber(totalProbability) or 0
-    ))
-
-    local cumulativeProbability = 0
-    for _, breakdown in ipairs(applicableBreakdowns) do
-        cumulativeProbability = cumulativeProbability + breakdown.probability
-        log_dbg(string.format(
-            "Breakdown roll [%s] cumulative=%.6f threshold=%.6f",
-            tostring(breakdown.id),
-            tonumber(cumulativeProbability) or 0,
-            tonumber(randomNumber) or 0
-        ))
-        if randomNumber <= cumulativeProbability then
-            log_dbg(string.format(
-                "Breakdown selected [%s] system=%s random=%.6f cumulative=%.6f",
-                tostring(breakdown.id),
-                tostring(targetSystemKey),
-                tonumber(randomNumber) or 0,
-                tonumber(cumulativeProbability) or 0
-            ))
-            return breakdown.id
-        end
-    end
-
-    log_dbg(string.format(
-        "Breakdown selection fell through system=%s random=%.6f totalWeight=%.6f",
-        tostring(targetSystemKey),
-        tonumber(randomNumber) or 0,
-        tonumber(totalProbability) or 0
-    ))
     return nil
 end
 
@@ -4059,17 +3742,18 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
 
     spec.activeBreakdowns[breakdownId] = {
         stage = math.max(math.floor(tonumber(options.stage) or 1), 1),
-        progressTimer = math.max(tonumber(options.progressTimer) or 0, 0),
         isVisible = ADS_Utils.normalizeBoolValue(options.isVisible, false),
         isSelectedForRepair = ADS_Utils.normalizeBoolValue(options.isSelectedForRepair, true),
         isActive = currentIsActive,
         resumeTimer = resumeTimer,
-        source = options.source or M.SOURCES.RANDOM
+        source = options.source or M.SOURCES.RANDOM,
+        componentId = options.componentId
     }
 
     self:recalculateAndApplyEffects()
 
     M.raiseDirty(self)
+    return true
 end
 
 function M.suspendBreakdown(self, breakdownId, resumeTimer)
@@ -4210,70 +3894,37 @@ function M.changeBreakdownStage(self, breakdownId, targetStageOrReverse)
 
     if targetStage ~= currentStage then
         breakdown.stage = targetStage
+        local targetStageData = registryBreakdown.stages[targetStage]
+        if targetStage == #registryBreakdown.stages
+            and targetStageData ~= nil
+            and (tonumber(targetStageData.detectionChance) or 0) > 0 then
+            breakdown.isVisible = true
+        end
         self:recalculateAndApplyEffects()
 
         M.raiseDirty(self)
     end
 end
 
-function M.processBreakdowns(self, dt)
+function M.processBreakdownSuspensions(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
         return
     end
 
-    local C = ADS_Config.WEAR
     local effectsNeedRecalculation = false
 
-    for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = ADS_Breakdowns.BreakdownRegistry[id]
-
-        if registryEntry then
-            breakdown.isActive = breakdown.isActive ~= false
-            breakdown.resumeTimer = math.max(tonumber(breakdown.resumeTimer) or 0, 0)
-
-            if not breakdown.isActive then
-                if breakdown.resumeTimer > 0 then
-                    breakdown.resumeTimer = math.max(breakdown.resumeTimer - dt, 0)
-                end
-
-                if breakdown.resumeTimer <= 0 then
-                    breakdown.resumeTimer = 0
-                    breakdown.isActive = true
-                    effectsNeedRecalculation = true
-                end
-            elseif registryEntry.stages[breakdown.stage] then
-                local stageData = registryEntry.stages[breakdown.stage]
-
-                if stageData.progressMultiplier and stageData.progressMultiplier > 0 then
-
-                    local canProgress = true
-                    if registryEntry.isCanProgress ~= nil then
-                        canProgress = registryEntry.isCanProgress(self)
-                    end
-
-                    if canProgress then
-                        breakdown.progressTimer = breakdown.progressTimer or 0
-                        breakdown.progressTimer = breakdown.progressTimer + dt
-
-                        local serviceScale = C.MAINTENANCE_INTERVAL / C.DEFAULT_MAINTENANCE_INTERVAL
-                        local stageDuration = C.BASE_BREAKDOWN_PROGRESS_TIME * stageData.progressMultiplier * serviceScale
-
-                        if breakdown.progressTimer >= stageDuration then
-                            local maxStages = #registryEntry.stages
-
-                            if breakdown.stage < maxStages then
-                                breakdown.stage = breakdown.stage + 1
-                                breakdown.progressTimer = 0
-                                effectsNeedRecalculation = true
-
-                                if breakdown.stage == maxStages and registryEntry.stages[breakdown.stage].detectionChance > 0 then
-                                    breakdown.isVisible = true
-                                end
-                            end
-                        end
-                    end
-                end
+    for _, breakdown in pairs(self:getActiveBreakdowns()) do
+        breakdown.isActive = breakdown.isActive ~= false
+        breakdown.resumeTimer = math.max(tonumber(breakdown.resumeTimer) or 0, 0)
+        if not breakdown.isActive then
+            if breakdown.resumeTimer > 0 then
+                breakdown.resumeTimer = math.max(breakdown.resumeTimer - dt, 0)
+            end
+            if breakdown.resumeTimer <= 0 then
+                breakdown.resumeTimer = 0
+                breakdown.isActive = true
+                effectsNeedRecalculation = true
             end
         end
     end
@@ -4575,10 +4226,7 @@ function M.recalculateAndApplyIndicators(self)
 end
 
 function M.updateBreakdownSystems(self, dt)
-    if self:getIsOperating() and self.propertyState ~= 4 then
-        self:processBreakdowns(dt)
-        self:tryTriggerBreakdown(dt)
-    end
+    self:processBreakdownSuspensions(dt)
 
     self:updateConditionLevel()
     self:processGeneralWearBreakdown()
@@ -7434,15 +7082,13 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "updateBreakdownSystems", M.updateBreakdownSystems)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyEffects", M.recalculateAndApplyEffects)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", M.recalculateAndApplyIndicators)
-    SpecializationUtil.registerFunction(vehicleType, "tryTriggerBreakdown", M.tryTriggerBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "getRandomBreakdownBySystem", M.getRandomBreakdownBySystem)
     SpecializationUtil.registerFunction(vehicleType, "getRandomBreakdown", M.getRandomBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "addBreakdown", M.addBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "suspendBreakdown", M.suspendBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", M.removeBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "hasBreakdown", M.hasBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "hasSystemBreakdowns", M.hasSystemBreakdowns)
-    SpecializationUtil.registerFunction(vehicleType, "processBreakdowns", M.processBreakdowns)
+    SpecializationUtil.registerFunction(vehicleType, "processBreakdownSuspensions", M.processBreakdownSuspensions)
     SpecializationUtil.registerFunction(vehicleType, "changeBreakdownStage", M.changeBreakdownStage)
     SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", M.getActiveBreakdowns)
     SpecializationUtil.registerFunction(vehicleType, "hasEffect", M.hasEffect)
@@ -7473,18 +7119,15 @@ end
 
 function M.installCompatibilityAliases()
     AdvancedDamageSystem.BREAKDOWN_SOURCES = M.SOURCES
-    AdvancedDamageSystem.calculateBreakdownProbability = M.calculateBreakdownProbability
     AdvancedDamageSystem.recalculateAndApplyEffects = M.recalculateAndApplyEffects
     AdvancedDamageSystem.recalculateAndApplyIndicators = M.recalculateAndApplyIndicators
-    AdvancedDamageSystem.tryTriggerBreakdown = M.tryTriggerBreakdown
-    AdvancedDamageSystem.getRandomBreakdownBySystem = M.getRandomBreakdownBySystem
     AdvancedDamageSystem.getRandomBreakdown = M.getRandomBreakdown
     AdvancedDamageSystem.addBreakdown = M.addBreakdown
     AdvancedDamageSystem.suspendBreakdown = M.suspendBreakdown
     AdvancedDamageSystem.removeBreakdown = M.removeBreakdown
     AdvancedDamageSystem.hasBreakdown = M.hasBreakdown
     AdvancedDamageSystem.hasSystemBreakdowns = M.hasSystemBreakdowns
-    AdvancedDamageSystem.processBreakdowns = M.processBreakdowns
+    AdvancedDamageSystem.processBreakdownSuspensions = M.processBreakdownSuspensions
     AdvancedDamageSystem.changeBreakdownStage = M.changeBreakdownStage
     AdvancedDamageSystem.getActiveBreakdowns = M.getActiveBreakdowns
     AdvancedDamageSystem.hasEffect = M.hasEffect

@@ -234,25 +234,6 @@ local function getTransmissionType(vehicle)
     return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN or "unknown")
 end
 
-local function getTransmissionLubricationReference(vehicle)
-    local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
-    local transmissionType = getTransmissionType(vehicle)
-
-    if transmissionType == transmissionTypes.MANUAL then
-        return 1.00
-    elseif transmissionType == transmissionTypes.MANUAL_POWERSHIFT then
-        return 1.15
-    elseif transmissionType == transmissionTypes.AUTOMATIC then
-        return 1.25
-    elseif transmissionType == transmissionTypes.POWERSHIFT then
-        return 1.35
-    elseif transmissionType == transmissionTypes.VARIABLE or transmissionType == transmissionTypes.CVT then
-        return 1.50
-    end
-
-    return 1.15
-end
-
 local function getWeatherIntensity(spec)
     if spec.isUnderRoof == true or ADS_Main == nil then
         return 0
@@ -562,7 +543,7 @@ local function evaluateTransmissionFactors(frame, context, runtime, vehicle)
     setFactor(
         frame,
         "transmissionHydraulicLubricationDeficit",
-        lubricationDeficit * context.dynamicMotorLoad * getTransmissionLubricationReference(vehicle)
+        lubricationDeficit * context.dynamicMotorLoad
     )
 
     local timerMax = sanitizeNumber(C.PULL_OVERLOAD_TIMER_MAX_EFFECT, 90, 1)

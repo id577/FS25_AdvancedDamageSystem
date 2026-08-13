@@ -1783,6 +1783,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
     end
 
     self:updateFactors(dt)
+    self:updateComponents(dt)
 
     if self.isServer then
         ADS_VehicleState.markDirty(self)

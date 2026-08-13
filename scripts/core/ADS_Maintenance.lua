@@ -1610,7 +1610,9 @@ function M.processService(vehicle, dt)
                                 * (math.random() + 0.5)
                         )
                     else
-                        local stage = vehicle:getActiveBreakdowns()[breakdownId].stage
+                        local repairedBreakdown = vehicle:getActiveBreakdowns()[breakdownId]
+                        local stage = repairedBreakdown.stage
+                        local componentId = repairedBreakdown.componentId
                         vehicle:removeBreakdown(breakdownId)
                         if systemData ~= nil then
                             markRepairStressReduction(spec, systemKey, optionOne)
@@ -1635,8 +1637,8 @@ function M.processService(vehicle, dt)
                                     resumeTimer = ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME
                                         * serviceScale
                                         * (math.random() + 0.5),
-                                    progressTimer = 0,
-                                    source = ADS_Breakdowns.SOURCES.POOR_PARTS
+                                    source = ADS_Breakdowns.SOURCES.POOR_PARTS,
+                                    componentId = componentId
                                 })
                             end
                         end
