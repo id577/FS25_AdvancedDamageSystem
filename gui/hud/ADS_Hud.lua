@@ -1974,9 +1974,7 @@ function ADS_Hud:drawActiveVehicleHUD()
 
     local hasActiveCVTAddon = AdvancedDamageSystem.hasCVTAddon(vehicle)
 
-    local transmissionType = AdvancedDamageSystem.getTransmissionType ~= nil
-        and AdvancedDamageSystem.getTransmissionType(vehicle)
-        or "unknown"
+    local transmissionType = ADS_VehicleProfile.getTransmissionType(vehicle)
     local showTransmissionSection = spec.transmissionTemperature ~= nil
     local transmissionTempLines = {}
     if showTransmissionSection then

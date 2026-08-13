@@ -261,13 +261,7 @@ local function getCapabilities(vehicle)
 end
 
 local function getTransmissionType(vehicle)
-    if vehicle ~= nil and vehicle.getTransmissionType ~= nil then
-        return vehicle:getTransmissionType()
-    end
-    if AdvancedDamageSystem.getTransmissionType ~= nil then
-        return AdvancedDamageSystem.getTransmissionType(vehicle)
-    end
-    return AdvancedDamageSystem.TRANSMISSION_TYPES.UNKNOWN
+    return ADS_VehicleProfile.getTransmissionType(vehicle)
 end
 
 local function hasPto(vehicle)
@@ -1242,6 +1236,78 @@ end
 indexRegistry()
 
 -- ==========================================================
+--                    SYSTEM RESOURCE CACHE
+-- ==========================================================
+
+function M.recalculateSystemResources(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return {}
+    end
+
+    local resources = {}
+    local components = spec.components or {}
+    local overallWeightedResource = 0.0
+    local overallPriceRatio = 0.0
+    local overallResourceSum = 0.0
+    local overallComponentCount = 0
+
+    for _, systemDefinition in ipairs(M.REGISTRY) do
+        local weightedResource = 0.0
+        local totalPriceRatio = 0.0
+        local resourceSum = 0.0
+        local componentCount = 0
+
+        for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
+            for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
+                local state = components[componentDefinition.id]
+                if state ~= nil then
+                    local resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+                    local priceRatio = math.max(tonumber(componentDefinition.priceRatio) or 0.0, 0.0)
+
+                    weightedResource = weightedResource + resource * priceRatio
+                    totalPriceRatio = totalPriceRatio + priceRatio
+                    resourceSum = resourceSum + resource
+                    componentCount = componentCount + 1
+                    overallWeightedResource = overallWeightedResource + resource * priceRatio
+                    overallPriceRatio = overallPriceRatio + priceRatio
+                    overallResourceSum = overallResourceSum + resource
+                    overallComponentCount = overallComponentCount + 1
+                end
+            end
+        end
+
+        if componentCount > 0 then
+            if totalPriceRatio > 0 then
+                resources[systemDefinition.id] = weightedResource / totalPriceRatio
+            else
+                resources[systemDefinition.id] = resourceSum / componentCount
+            end
+        end
+    end
+
+    spec.componentSystemResources = resources
+    if overallComponentCount == 0 then
+        spec.conditionLevel = 1.0
+    elseif overallPriceRatio > 0 then
+        spec.conditionLevel = math.clamp(overallWeightedResource / overallPriceRatio, 0.0, 1.0)
+    else
+        spec.conditionLevel = math.clamp(overallResourceSum / overallComponentCount, 0.0, 1.0)
+    end
+    return resources
+end
+
+function M.updateConditionLevel(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 1.0
+    end
+
+    M.recalculateSystemResources(vehicle)
+    return spec.conditionLevel
+end
+
+-- ==========================================================
 --                       STATE LIFECYCLE
 -- ==========================================================
 
@@ -1320,6 +1386,8 @@ function M.initializeState(vehicle)
         return
     end
     spec.components = {}
+    spec.componentSystemResources = {}
+    spec.conditionLevel = 1.0
     spec.componentStateVersion = M.STATE_VERSION
     spec.componentSimulationTime = 0.0
     spec._hasLoadedComponentState = false
@@ -1344,6 +1412,7 @@ function M.initializeFromOperatingHours(vehicle, operatingHours)
     end
 
     spec.components = initializedState
+    M.recalculateSystemResources(vehicle)
     spec.componentStateVersion = M.STATE_VERSION
     spec._hasLoadedComponentState = true
     M.raiseDirty(vehicle)
@@ -1361,6 +1430,7 @@ function M.finalizeLoadedState(vehicle)
         spec.components = reconcileApplicableState(vehicle, spec.components)
     end
     spec.componentStateVersion = M.STATE_VERSION
+    M.recalculateSystemResources(vehicle)
 end
 
 function M.registerSavegameSchema(schema, baseKey)
@@ -1399,6 +1469,7 @@ function M.loadState(vehicle, xmlFile, key)
         M.STATE_VERSION,
         1
     )
+    M.recalculateSystemResources(vehicle)
 end
 
 -- ==========================================================
@@ -1699,6 +1770,8 @@ function M.update(vehicle, dt)
         end
     end
 
+    M.recalculateSystemResources(vehicle)
+
     return true
 end
 
@@ -1747,6 +1820,7 @@ function M.readStream(vehicle, streamId)
     spec.componentStateVersion = streamReadUInt8(streamId)
     spec.components = deserializeState(streamReadString(streamId))
     spec._hasLoadedComponentState = true
+    M.recalculateSystemResources(vehicle)
 end
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
@@ -1785,6 +1859,32 @@ end
 function M.getComponentState(vehicle, componentId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
+end
+
+function M.getComponentSystemResource(vehicle, systemId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or systemId == nil then
+        return nil
+    end
+
+    if type(spec.componentSystemResources) ~= "table" then
+        M.recalculateSystemResources(vehicle)
+    end
+
+    return spec.componentSystemResources[tostring(systemId)]
+end
+
+function M.getConditionLevel(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 1.0
+    end
+
+    if spec.conditionLevel == nil then
+        M.recalculateSystemResources(vehicle)
+    end
+
+    return sanitizeNumber(spec.conditionLevel, 1.0, 0.0, 1.0)
 end
 
 function M.isComponentActive(vehicle, componentOrId)
@@ -1843,6 +1943,9 @@ end
 function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getApplicableComponents", M.getApplicableComponents)
     SpecializationUtil.registerFunction(vehicleType, "getComponentState", M.getComponentState)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
+    SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
+    SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
     SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromOperatingHours", M.initializeFromOperatingHours)
     SpecializationUtil.registerFunction(vehicleType, "updateComponents", M.update)
@@ -1853,6 +1956,9 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.COMPONENTS = M.COMPONENTS_BY_ID
     AdvancedDamageSystem.getApplicableComponents = M.getApplicableComponents
     AdvancedDamageSystem.getComponentState = M.getComponentState
+    AdvancedDamageSystem.getComponentSystemResource = M.getComponentSystemResource
+    AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
+    AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.isComponentActive = M.isComponentActive
     AdvancedDamageSystem.initializeComponentsFromOperatingHours = M.initializeFromOperatingHours
 end

@@ -45,9 +45,7 @@ end
 local function getTransmissionHeatRange(vehicle)
     local C = ADS_Config.THERMAL.TRANSMISSION
     local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES or {}
-    local transmissionType = AdvancedDamageSystem.getTransmissionType ~= nil
-        and AdvancedDamageSystem.getTransmissionType(vehicle)
-        or transmissionTypes.UNKNOWN
+    local transmissionType = ADS_VehicleProfile.getTransmissionType(vehicle)
 
     if transmissionType == transmissionTypes.VARIABLE or transmissionType == transmissionTypes.CVT then
         return C.CVT_MIN_HEAT, C.CVT_MAX_HEAT, transmissionType

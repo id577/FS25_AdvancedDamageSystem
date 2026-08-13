@@ -3,6 +3,31 @@ ADS_VehicleState = ADS_VehicleState or {}
 local M = ADS_VehicleState
 
 -- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local function getSyncOperatingTime(vehicle)
+    if vehicle == nil then
+        return 0
+    end
+
+    if vehicle.getOperatingTime ~= nil then
+        return tonumber(vehicle:getOperatingTime()) or 0
+    end
+
+    return tonumber(vehicle.operatingTime) or 0
+end
+
+local function getSafeMissionTimeScale()
+    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    local timeScale = missionInfo ~= nil and missionInfo.timeScale or 1
+    if timeScale <= 0 then
+        timeScale = 1
+    end
+    return timeScale
+end
+
+-- ==========================================================
 --                        STATE FACTORIES
 -- ==========================================================
 
@@ -94,6 +119,8 @@ function M.initializeState(vehicle)
     end
 
     spec.isUnderRoof = true
+    spec.realOperatingTime = math.max(tonumber(spec.realOperatingTime) or 0, getSyncOperatingTime(vehicle))
+    spec._allowAdsOperatingTimeWrite = false
     spec.roofRaycastHit = false
     spec.roofRaycastResult = nil
     spec.roofLastRaycastTime = nil
@@ -147,7 +174,115 @@ function M.finalizeLoadedState(vehicle)
     end
 
     spec.hydraulicsMoveAlphaCache = {}
+    local currentOperatingTime = getSyncOperatingTime(vehicle)
+    if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
+        spec.realOperatingTime = currentOperatingTime
+    end
     resetMovingStateRecursive(vehicle, {})
+end
+
+-- ==========================================================
+--                     OPERATING TIME
+-- ==========================================================
+
+function M.setTrackedOperatingTime(vehicle, operatingTime, isLoading)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle.setOperatingTime == nil then
+        return false
+    end
+
+    local sanitizedTime = AdvancedDamageSystem.sanitizeNumber(operatingTime, getSyncOperatingTime(vehicle), 0)
+    local previousWritePermission = spec._allowAdsOperatingTimeWrite
+    spec._allowAdsOperatingTimeWrite = true
+    vehicle:setOperatingTime(sanitizedTime, isLoading == true)
+    spec._allowAdsOperatingTimeWrite = previousWritePermission
+    spec.realOperatingTime = sanitizedTime
+    return true
+end
+
+function M.updateOperatingTime(vehicle, dt)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local currentOperatingTime = getSyncOperatingTime(vehicle)
+    if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
+        spec.realOperatingTime = currentOperatingTime
+    end
+
+    local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    if motorState ~= MotorState.ON then
+        return
+    end
+
+    local updateDt = dt or 0
+    local operatingDt = updateDt
+    if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
+        operatingDt = updateDt * getSafeMissionTimeScale()
+    end
+
+    spec.realOperatingTime = (spec.realOperatingTime or 0) + updateDt
+    local previousWritePermission = spec._allowAdsOperatingTimeWrite
+    spec._allowAdsOperatingTimeWrite = true
+    vehicle:setOperatingTime(currentOperatingTime + operatingDt, false)
+    spec._allowAdsOperatingTimeWrite = previousWritePermission
+end
+
+function M.setOperatingTime(self, superFunc, operatingTime, isLoading)
+    local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil and not self:getIsADSExcluded() and not isLoading and not spec._allowAdsOperatingTimeWrite then
+        return
+    end
+
+    superFunc(self, operatingTime, isLoading)
+end
+
+-- ==========================================================
+--                      SAVEGAME STATE
+-- ==========================================================
+
+function M.registerSavegameSchema(schema, baseKey)
+    schema:register(XMLValueType.FLOAT, baseKey .. "#realOperatingTime", "Real operating time")
+end
+
+function M.saveState(vehicle, xmlFile, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local currentOperatingTime = getSyncOperatingTime(vehicle)
+    local realOperatingTime = spec.realOperatingTime
+    if (realOperatingTime == nil or realOperatingTime <= 0) and currentOperatingTime > 0 then
+        realOperatingTime = currentOperatingTime
+        spec.realOperatingTime = realOperatingTime
+    end
+
+    xmlFile:setValue(key .. "#realOperatingTime", realOperatingTime or currentOperatingTime)
+    if xmlFile.handle ~= nil then
+        setXMLFloat(xmlFile.handle, key .. "#realOperatingTime", tonumber(realOperatingTime or currentOperatingTime) or 0)
+    end
+end
+
+function M.loadState(vehicle, xmlFile, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local currentOperatingTime = getSyncOperatingTime(vehicle)
+    local loadedRealOperatingTime = nil
+    if xmlFile:hasProperty(key .. "#realOperatingTime") then
+        loadedRealOperatingTime = xmlFile:getValue(key .. "#realOperatingTime")
+    end
+    if loadedRealOperatingTime == nil and xmlFile.handle ~= nil then
+        loadedRealOperatingTime = getXMLFloat(xmlFile.handle, key .. "#realOperatingTime")
+    end
+
+    spec.realOperatingTime = loadedRealOperatingTime ~= nil
+        and AdvancedDamageSystem.sanitizeNumber(loadedRealOperatingTime, currentOperatingTime, 0)
+        or currentOperatingTime
 end
 
 -- ==========================================================
@@ -1327,18 +1462,6 @@ end
 --                   NETWORK SYNCHRONIZATION
 -- ==========================================================
 
-local function getSyncOperatingTime(vehicle)
-    if vehicle == nil then
-        return 0
-    end
-
-    if vehicle.getOperatingTime ~= nil then
-        return tonumber(vehicle:getOperatingTime()) or 0
-    end
-
-    return tonumber(vehicle.operatingTime) or 0
-end
-
 local function getSyncMotorLoad(vehicle)
     if vehicle == nil or vehicle.getMotorLoadPercentage == nil then
         return 0
@@ -1471,8 +1594,15 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "isUnderRoofRaycastCallback", M.isUnderRoofRaycastCallback)
 end
 
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setOperatingTime", M.setOperatingTime)
+end
+
 function M.installCompatibilityAliases()
     AdvancedDamageSystem.updateVehicleStateSnapshot = M.updateVehicleStateSnapshot
     AdvancedDamageSystem.isUnderRoof = M.isUnderRoof
     AdvancedDamageSystem.isUnderRoofRaycastCallback = M.isUnderRoofRaycastCallback
+    AdvancedDamageSystem.setTrackedOperatingTime = M.setTrackedOperatingTime
+    AdvancedDamageSystem.updateADSOperatingTime = M.updateOperatingTime
+    AdvancedDamageSystem.setOperatingTime = M.setOperatingTime
 end

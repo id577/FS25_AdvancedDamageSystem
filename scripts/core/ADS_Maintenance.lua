@@ -865,7 +865,7 @@ end
 
 function M.raiseLifecycleDirtyFlags(vehicle)
     local raised = M.raiseDirty(vehicle)
-    raised = ADS_Wear.raiseDirty(vehicle) or raised
+    raised = ADS_Components.raiseDirty(vehicle) or raised
     raised = ADS_Breakdowns.raiseDirty(vehicle) or raised
     return raised
 end

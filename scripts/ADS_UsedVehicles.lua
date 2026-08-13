@@ -646,16 +646,12 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     local referenceOperatingTime = actualOperatingTime / lifespanScale
     local referenceOperatingHours = referenceOperatingTime / (60 * 60 * 1000)
 
-    local previousOperatingTimeWritePermission = spec._allowAdsOperatingTimeWrite
-    spec._allowAdsOperatingTimeWrite = true
-    vehicle:setOperatingTime(actualOperatingTime, false)
-    spec._allowAdsOperatingTimeWrite = previousOperatingTimeWritePermission
-    spec.realOperatingTime = actualOperatingTime
+    ADS_VehicleState.setTrackedOperatingTime(vehicle, actualOperatingTime, false)
 
     spec.redTapeInitialized = true
     spec.redTapeReferenceOperatingTime = referenceOperatingTime
     spec.redTapeLifespanScale = lifespanScale
-    spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
+    ADS_VehicleProfile.refresh(vehicle, true)
 
     local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
     ADS_Components.initializeFromOperatingHours(vehicle)
@@ -699,10 +695,7 @@ local function initializeUEYVehicle(vehicle, item)
     end
 
     pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
-    if storeItem.specs ~= nil and storeItem.specs.year ~= nil and tonumber(storeItem.specs.year) ~= nil then
-        spec.year = tonumber(storeItem.specs.year)
-    end
-    spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
+    ADS_VehicleProfile.refresh(vehicle, true)
 
     local configurations = item.configurations or vehicle.configurations or {}
     local configuredPrice = tonumber(StoreItemUtil.getDefaultPrice(storeItem, configurations))
@@ -758,11 +751,7 @@ local function initializeUEYVehicle(vehicle, item)
     spec.ueyInitialRepairPrice = repairPrice
 
     item.operatingTime = scaledOperatingTime
-    local previousOperatingTimeWritePermission = spec._allowAdsOperatingTimeWrite
-    spec._allowAdsOperatingTimeWrite = true
-    vehicle:setOperatingTime(scaledOperatingTime, false)
-    spec._allowAdsOperatingTimeWrite = previousOperatingTimeWritePermission
-    spec.realOperatingTime = scaledOperatingTime
+    ADS_VehicleState.setTrackedOperatingTime(vehicle, scaledOperatingTime, false)
 
     local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
     ADS_Components.initializeFromOperatingHours(vehicle)

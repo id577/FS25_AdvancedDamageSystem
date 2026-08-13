@@ -134,116 +134,8 @@ function M.resetFactorStatsForVehicle(vehicle)
     end
 end
 
-local function getTransmissionNameFromXML(vehicle)
-    if vehicle == nil then
-        return nil
-    end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec ~= nil and spec.isTransmissionNameResolved then
-        return spec.cachedTransmissionName
-    end
-
-    local motorConfigIndex = 1
-    if vehicle.configurations ~= nil and vehicle.configurations.motor ~= nil then
-        motorConfigIndex = math.max(tonumber(vehicle.configurations.motor) or 1, 1)
-    end
-
-    local name = nil
-    local storeItem = g_storeManager ~= nil and vehicle.configFileName ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
-    if storeItem ~= nil and storeItem.specs ~= nil and type(storeItem.specs.transmission) == "table" then
-        name = storeItem.specs.transmission[motorConfigIndex] or storeItem.specs.transmission[1]
-    end
-
-    if name == nil and vehicle.xmlFile ~= nil and vehicle.xmlFile.getValue ~= nil and vehicle.xmlFile.hasProperty ~= nil then
-        local key = string.format("vehicle.motorized.motorConfigurations.motorConfiguration(%d).transmission#name", motorConfigIndex - 1)
-        if vehicle.xmlFile:hasProperty(key) then
-            name = vehicle.xmlFile:getValue(key)
-        end
-    end
-
-    if name ~= nil then
-        name = tostring(name)
-    end
-
-    if spec ~= nil then
-        spec.cachedTransmissionName = name
-        spec.isTransmissionNameResolved = true
-    end
-
-    return name
-end
-
-local function cacheTransmissionType(vehicle, transmissionType)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec ~= nil then
-        spec.cachedTransmissionType = transmissionType
-    end
-
-    return transmissionType
-end
-
-local function getTransmissionType(vehicle)
-    local transmissionTypes = AdvancedDamageSystem.TRANSMISSION_TYPES
-    if vehicle == nil or vehicle.getMotor == nil then
-        return transmissionTypes.UNKNOWN
-    end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec ~= nil and spec.cachedTransmissionType ~= nil then
-        return spec.cachedTransmissionType
-    end
-
-    local motor = vehicle:getMotor()
-    if motor == nil then
-        return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN)
-    end
-
-    local transmissionName = getTransmissionNameFromXML(vehicle)
-    if transmissionName ~= nil then
-        local normalizedName = string.lower(tostring(transmissionName))
-        if string.find(normalizedName, "manual", 1, true) ~= nil
-            and (string.find(normalizedName, "powershift", 1, true) ~= nil
-            or string.find(normalizedName, "power shift", 1, true) ~= nil) then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT)
-        elseif string.find(normalizedName, "powershift", 1, true) ~= nil
-            or string.find(normalizedName, "power shift", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT)
-        elseif string.find(normalizedName, "variable", 1, true) ~= nil
-            or string.find(normalizedName, "cvt", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE)
-        elseif string.find(normalizedName, "automatic", 1, true) ~= nil
-            or string.find(normalizedName, "auto", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.AUTOMATIC)
-        elseif string.find(normalizedName, "manual", 1, true) ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL)
-        end
-    end
-
-    if motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
-        or motor.groupType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT then
-        if motor.forwardGears ~= nil or motor.backwardGears ~= nil then
-            return cacheTransmissionType(vehicle, transmissionTypes.MANUAL_POWERSHIFT)
-        end
-
-        return cacheTransmissionType(vehicle, transmissionTypes.POWERSHIFT)
-    end
-
-    if AdvancedDamageSystem.hasCVTTransmission(vehicle) then
-        return cacheTransmissionType(vehicle, transmissionTypes.VARIABLE)
-    end
-
-    if motor.forwardGears ~= nil or motor.backwardGears ~= nil then
-        return cacheTransmissionType(vehicle, transmissionTypes.MANUAL)
-    end
-
-    return cacheTransmissionType(vehicle, transmissionTypes.UNKNOWN)
-end
-
 M.ensureFactorStats = ensureFactorStats
 M.getVehicleOperatingHours = getVehicleOperatingHours
-M.getTransmissionType = getTransmissionType
-M.getTransmissionNameFromXML = getTransmissionNameFromXML
 
 -- ==========================================================
 --                        STATE FACTORIES
@@ -422,20 +314,11 @@ function M.initializeState(vehicle)
 
     spec.baseConditionLevel = 1.0
     spec.serviceLevel = 1.0
-    spec.conditionLevel = spec.baseConditionLevel
-    spec._allowAdsOperatingTimeWrite = false
-    spec.cachedTransmissionName = nil
-    spec.cachedTransmissionType = nil
-    spec.isTransmissionNameResolved = false
-
     spec.systems = createDefaultSystems()
     spec.factorStats = createEmptyFactorStats(spec.systems)
     ensureFactorStats(spec, vehicle)
 
     spec.extraConditionWear = 0
-    spec.reliability = 1.0
-    spec.maintainability = 1.0
-    spec.year = 2000
     spec.debugData = createDebugData()
 end
 
@@ -527,95 +410,6 @@ function M.initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdowns)
 end
 
 -- ==========================================================
---                        SAVEGAME
--- ==========================================================
-
-function M.registerSavegameSchema(schema, baseKey)
-    schema:register(XMLValueType.FLOAT, baseKey .. "#condition", "Condition Level")
-end
-
-function M.saveState(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    xmlFile:setValue(key .. "#condition", spec.conditionLevel or 1.0)
-end
-
-function M.loadState(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    spec.conditionLevel = AdvancedDamageSystem.sanitizeNumber(
-        xmlFile:getValue(key .. "#condition", spec.conditionLevel),
-        spec.conditionLevel or 1.0,
-        0.001,
-        1.0
-    )
-end
-
--- ==========================================================
---                        NETWORK SYNCHRONIZATION
--- ==========================================================
-
-local function syncFloatChanged(firstValue, secondValue, epsilon)
-    local first = AdvancedDamageSystem.sanitizeNumber(firstValue, 0)
-    local second = AdvancedDamageSystem.sanitizeNumber(secondValue, 0)
-    return math.abs(first - second) > (epsilon or 0)
-end
-
-function M.initializeSyncState(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return
-    end
-
-    spec._lastSyncWear_conditionLevel = spec.conditionLevel
-end
-
-function M.raiseDirty(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_wear == nil then
-        return false
-    end
-
-    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_wear)
-    M.initializeSyncState(vehicle)
-    return true
-end
-
-function M.markDirty(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or not vehicle.isServer or spec == nil or spec.adsDirtyFlag_wear == nil then
-        return false
-    end
-
-    if syncFloatChanged(spec._lastSyncWear_conditionLevel, spec.conditionLevel, 0.001) then
-        return M.raiseDirty(vehicle)
-    end
-
-    return false
-end
-
-function M.writeStream(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.conditionLevel, 1.0, 0.001, 1.0))
-end
-
-function M.readStream(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    spec.conditionLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.001, 1.0)
-end
-
-function M.writeUpdateStream(vehicle, streamId, dirtyMask)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_wear) ~= 0) then
-        M.writeStream(vehicle, streamId)
-    end
-end
-
-function M.readUpdateStream(vehicle, streamId)
-    if streamReadBool(streamId) then
-        M.readStream(vehicle, streamId)
-    end
-end
-
--- ==========================================================
 --                        CORE WEAR
 -- ==========================================================
 
@@ -675,31 +469,6 @@ local function applyDowntimeWearRate(spec, wearRate)
     end
 
     return wearRate * ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-end
-
-function M.updateConditionLevel(self)
-    local spec = self.spec_AdvancedDamageSystem
-    local weightedCondition = 0
-    local totalEnabledWeight = 0
-    local systemWeights = ADS_Config.WEAR.SYSTEM_WEIGHTS or {}
-
-    for systemName, systemData in pairs(spec.systems) do
-        if systemData.enabled ~= false then
-            local weight = tonumber(systemWeights[systemName]) or 0
-            if weight > 0 then
-                local systemCondition = tonumber(systemData.condition) or 1.0
-                weightedCondition = weightedCondition + systemCondition * weight
-                totalEnabledWeight = totalEnabledWeight + weight
-            end
-        end
-    end
-
-    local condition = 1.0
-    if totalEnabledWeight > 0 then
-        condition = weightedCondition / totalEnabledWeight
-    end
-
-    spec.conditionLevel = math.clamp(condition, 0.001, 1.0)
 end
 
 function M.updateSystemConditionAndStress(self, dt, systemName, wearRate, debugFactors)
@@ -811,7 +580,7 @@ local function getTransmissionHydraulicLubricationMultiplier(vehicle, C)
         return C.CVT_LUBRICATION_MULTIPLIER or 0
     end
 
-    local transmissionType = getTransmissionType(vehicle)
+    local transmissionType = ADS_VehicleProfile.getTransmissionType(vehicle)
 
     if transmissionType == transmissionTypes.MANUAL then
         return C.MANUAL_LUBRICATION_MULTIPLIER or 0
@@ -2129,15 +1898,6 @@ function M.updateDamageAmount(wearable, superFunc, dt)
 	end
 end
 
-function M.setOperatingTime(self, superFunc, operatingTime, isLoading)
-    local spec = self.spec_AdvancedDamageSystem
-    if spec ~= nil and not self:getIsADSExcluded() and not isLoading and not spec._allowAdsOperatingTimeWrite then
-        return
-    end
-
-    superFunc(self, operatingTime, isLoading)
-end
-
 function M.getSellPrice(self, superFunc)
 	if self.spec_AdvancedDamageSystem ~= nil and not self:getIsADSExcluded() then
 		local overallCondition = self:getConditionLevel() or 1.0
@@ -2161,10 +1921,6 @@ function M.getServiceLevel(self)
     return self.spec_AdvancedDamageSystem.serviceLevel
 end
 
-function M.getConditionLevel(self)
-    return self.spec_AdvancedDamageSystem.conditionLevel
-end
-
 function M.getSystemConditionLevel(self, systemName)
     local spec = self.spec_AdvancedDamageSystem
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, systemName)
@@ -2176,96 +1932,34 @@ function M.getSystemStressLevel(self, systemName)
     local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, systemName)
     return spec.systems[systemKey].stress
 end
-function M.getBrandReliability(vehicle, storeItem)
-    local year = 2005
-    local brandName = 'LIZARD'
-    local name = 'LIZARD'
-
-    if vehicle ~= nil then
-        name = vehicle:getName()
-        local brand = g_brandManager:getBrandByIndex(vehicle:getBrand())
-        if not brand then
-            return 1.0, 1.0
-        end
-
-        local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-        if storeItem.specs ~= nil and storeItem.specs.year ~= nil then
-            local newYear =  tonumber(storeItem.specs.year)
-            if newYear ~= nil then
-                year = newYear
-            end
-        end
-        brandName = brand.name
-
-    elseif storeItem ~= nil then
-        name = storeItem.name
-        brandName = storeItem.brandNameRaw
-        if storeItem.specs ~= nil and storeItem.specs.year ~= nil then
-            local newYear =  tonumber(storeItem.specs.year)
-            if newYear ~= nil then
-                year = newYear
-            end
-        end
-    end
-
-    local yearFactor = 0
-    if year < ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR_THRESHOLD then
-        yearFactor = math.max(ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR_THRESHOLD - year, 0) * ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR
-    end
-
-    local modelData = ADS_Config.WEAR.BRANDS[name]
-
-    if modelData ~= nil then
-        return modelData[1], modelData[2]
-    end
-
-    local brandData = ADS_Config.WEAR.BRANDS[brandName]
-
-    if brandData ~= nil then
-        return brandData[1], brandData[2] + yearFactor
-    else
-        return 1.0, 1.0
-    end
-end
-
 -- ==========================================================
 --                        REGISTRATION
 -- ==========================================================
 
 function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getServiceLevel", M.getServiceLevel)
-    SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getSystemConditionLevel", M.getSystemConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getSystemStressLevel", M.getSystemStressLevel)
-    SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateSystemConditionAndStress", M.updateSystemConditionAndStress)
-    SpecializationUtil.registerFunction(vehicleType, "getTransmissionType", getTransmissionType)
     SpecializationUtil.registerFunction(vehicleType, "applyInstantDamageToSystem", M.applyInstantDamageToSystem)
 end
 
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateDamageAmount", M.updateDamageAmount)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", M.getSellPrice)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setOperatingTime", M.setOperatingTime)
 end
 
 function M.installCompatibilityAliases()
     AdvancedDamageSystem.FACTOR_STATS_ALIASES = M.FACTOR_STATS_ALIASES
     AdvancedDamageSystem.resetFactorStatsForVehicle = M.resetFactorStatsForVehicle
-    AdvancedDamageSystem.getTransmissionType = getTransmissionType
-    AdvancedDamageSystem.getTransmissionNameFromXML = getTransmissionNameFromXML
     AdvancedDamageSystem.initializeVehicleConditionFromVanillaPrice = M.initializeVehicleConditionFromVanillaPrice
     AdvancedDamageSystem.reinitializeVehicle = M.reinitializeVehicle
     AdvancedDamageSystem.reinitializeAllVehicles = M.reinitializeAllVehicles
-    AdvancedDamageSystem.getBrandReliability = M.getBrandReliability
     AdvancedDamageSystem.getServiceLevel = M.getServiceLevel
-    AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
     AdvancedDamageSystem.getSystemConditionLevel = M.getSystemConditionLevel
     AdvancedDamageSystem.getSystemStressLevel = M.getSystemStressLevel
-    AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.updateSystemConditionAndStress = M.updateSystemConditionAndStress
     AdvancedDamageSystem.applyInstantDamageToSystem = M.applyInstantDamageToSystem
     AdvancedDamageSystem.updateDamageAmount = M.updateDamageAmount
-    AdvancedDamageSystem.setOperatingTime = M.setOperatingTime
     AdvancedDamageSystem.getSellPrice = M.getSellPrice
 end

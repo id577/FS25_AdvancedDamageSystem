@@ -715,6 +715,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_Breakdowns.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Wear.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
@@ -750,7 +751,6 @@ function AdvancedDamageSystem.raiseAllADSDirtyFlags(vehicle)
         ADS_Electrical,
         ADS_Consumables,
         ADS_Components,
-        ADS_Wear,
         ADS_Breakdowns,
         ADS_Maintenance
     }
@@ -814,6 +814,7 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_Consumables.installCompatibilityAliases()
     ADS_AIWorker.installCompatibilityAliases()
     ADS_Maintenance.installCompatibilityAliases()
+    ADS_VehicleProfile.installCompatibilityAliases()
     ADS_VehicleState.installCompatibilityAliases()
     ADS_Factors.installCompatibilityAliases()
     ADS_Components.installCompatibilityAliases()
@@ -828,12 +829,11 @@ function AdvancedDamageSystem.initSpecialization()
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByPlayer", "Player-controlled ADS exclusion flag")
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByUser", "Legacy player-controlled ADS exclusion flag")
     ADS_UsedVehicles.registerSavegameSchema(schemaSavegame, baseKey)
-    ADS_Wear.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Factors.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Components.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
     ADS_Breakdowns.registerSavegameSchema(schemaSavegame, baseKey)
-    schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#realOperatingTime", "Real Operating Time")
+    ADS_VehicleState.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Electrical.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Consumables.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Thermal.registerSavegameSchema(schemaSavegame, baseKey)
@@ -859,6 +859,7 @@ end
 
 function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
     ADS_Breakdowns.registerOverwrittenFunctions(vehicleType)
+    ADS_VehicleState.registerOverwrittenFunctions(vehicleType)
     ADS_Wear.registerOverwrittenFunctions(vehicleType)
     ADS_Thermal.registerOverwrittenFunctions(vehicleType)
 end
@@ -870,6 +871,7 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getIsADSExcluded", AdvancedDamageSystem.getIsADSExcluded)
 
     ADS_Breakdowns.registerFunctions(vehicleType)
+    ADS_VehicleProfile.registerFunctions(vehicleType)
     ADS_Wear.registerFunctions(vehicleType)
     ADS_VehicleState.registerFunctions(vehicleType)
     ADS_Factors.registerFunctions(vehicleType)
@@ -901,7 +903,6 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     ADS_Electrical.writeStream(self, streamId)
     ADS_Consumables.writeStream(self, streamId)
     ADS_Components.writeStream(self, streamId)
-    ADS_Wear.writeStream(self, streamId)
     ADS_Breakdowns.writeStream(self, streamId)
     ADS_Maintenance.writeStream(self, streamId)
     ADS_Maintenance.writeLogStream(self, streamId)
@@ -925,7 +926,6 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     ADS_Electrical.readStream(self, streamId)
     ADS_Consumables.readStream(self, streamId)
     ADS_Components.readStream(self, streamId)
-    ADS_Wear.readStream(self, streamId)
     ADS_Breakdowns.readStream(self, streamId)
     ADS_Maintenance.readStream(self, streamId)
     ADS_Maintenance.readLogStream(self, streamId)
@@ -948,7 +948,6 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
         ADS_Electrical.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Consumables.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_Wear.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Breakdowns.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
     end
@@ -965,7 +964,6 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
         ADS_Electrical.readUpdateStream(self, streamId)
         ADS_Consumables.readUpdateStream(self, streamId)
         ADS_Components.readUpdateStream(self, streamId)
-        ADS_Wear.readUpdateStream(self, streamId)
         ADS_Breakdowns.readUpdateStream(self, streamId)
         ADS_Maintenance.readUpdateStream(self, streamId)
     end
@@ -985,7 +983,6 @@ local function initializeDirtyFlags(vehicle)
     spec.adsDirtyFlag_electrical = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_consumables = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_components = vehicle:getNextDirtyFlag()
-    spec.adsDirtyFlag_wear = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_breakdowns = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_maintenance = vehicle:getNextDirtyFlag()
 end
@@ -1051,26 +1048,16 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
     if spec ~= nil and (not AdvancedDamageSystem.getIsVehicleExcludedByDefault(self) or spec.UEYItem == true) then
         xmlFile:setValue(key .. "#isExcludedByPlayer", spec.isExcludedByPlayer == true)
         ADS_UsedVehicles.saveState(self, xmlFile, key)
-        local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
-        local realOperatingTime = spec.realOperatingTime
-        if (realOperatingTime == nil or realOperatingTime <= 0) and currentOperatingTime > 0 then
-            realOperatingTime = currentOperatingTime
-            spec.realOperatingTime = realOperatingTime
-        end
         xmlFile:setValue(
             key .. "#acceleratorPedalLimit",
             AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0)
         )
-        xmlFile:setValue(key .. "#realOperatingTime", realOperatingTime or currentOperatingTime)
-        if xmlFile.handle ~= nil then
-            setXMLFloat(xmlFile.handle, key .. "#realOperatingTime", tonumber(realOperatingTime or currentOperatingTime) or 0)
-        end
+        ADS_VehicleState.saveState(self, xmlFile, key)
         ADS_Breakdowns.saveState(self, xmlFile, key)
         ADS_Thermal.saveState(self, xmlFile, key)
         ADS_Electrical.saveState(self, xmlFile, key)
         ADS_Consumables.saveState(self, xmlFile, key)
         ADS_Components.saveState(self, xmlFile, key)
-        ADS_Wear.saveState(self, xmlFile, key)
         ADS_Factors.saveState(self, xmlFile, key)
         ADS_Maintenance.saveState(self, xmlFile, key)
 
@@ -1094,11 +1081,8 @@ function AdvancedDamageSystem:onLoad(savegame)
     spec.acceleratorPedalLimit = 1.0
     ADS_UsedVehicles.initializeState(self)
 
-    local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
-    local existingRealOperatingTime = tonumber(spec.realOperatingTime) or 0
-    spec.realOperatingTime = math.max(existingRealOperatingTime, currentOperatingTime)
-
     ADS_Wear.initializeState(self)
+    ADS_VehicleProfile.initializeState(self)
     ADS_Factors.initializeState(self)
     ADS_Components.initializeState(self)
     ADS_Breakdowns.initializeState(self)
@@ -1133,10 +1117,10 @@ end
 function AdvancedDamageSystem:onPostLoad(savegame)
     log_dbg("onPostLoad called for vehicle:", self:getFullName())
     local spec = self.spec_AdvancedDamageSystem
-    local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
     local restoreBatteryChargeFromSoc = false
 
     AdvancedDamageSystem.initializeVehicleCapabilities(self)
+    ADS_VehicleProfile.finalizeLoadedState(self)
 
     spec.isExcludedByPlayer = false
     if savegame ~= nil then
@@ -1163,28 +1147,15 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
         log_dbg("Attempting to load from key:", key)
 
-        ADS_Wear.loadState(self, savegame.xmlFile, key)
         ADS_Factors.loadState(self, savegame.xmlFile, key)
         ADS_Components.loadState(self, savegame.xmlFile, key)
+        ADS_VehicleState.loadState(self, savegame.xmlFile, key)
         spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(
             savegame.xmlFile:getValue(key .. "#acceleratorPedalLimit", 1.0),
             1.0,
             0.0,
             1.0
         )
-        local loadedRealOperatingTime = nil
-        if savegame.xmlFile:hasProperty(key .. "#realOperatingTime") then
-            loadedRealOperatingTime = savegame.xmlFile:getValue(key .. "#realOperatingTime")
-        end
-        if loadedRealOperatingTime == nil and savegame.xmlFile.handle ~= nil then
-            loadedRealOperatingTime = getXMLFloat(savegame.xmlFile.handle, key .. "#realOperatingTime")
-        end
-        if loadedRealOperatingTime ~= nil then
-            spec.realOperatingTime = AdvancedDamageSystem.sanitizeNumber(loadedRealOperatingTime, currentOperatingTime, 0)
-        else
-            spec.realOperatingTime = currentOperatingTime
-        end
-
         ADS_Breakdowns.loadState(self, savegame.xmlFile, key)
 
         ADS_Thermal.loadState(self, savegame.xmlFile, key)
@@ -1196,12 +1167,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         ADS_Maintenance.normalizeState(self)
         ADS_AIWorker.ensureState(self)
         self:updateConditionLevel()
-    else
-        spec.realOperatingTime = currentOperatingTime
-    end
-
-    if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
-        spec.realOperatingTime = currentOperatingTime
     end
 
     spec.isUnderRoof = self:isUnderRoof()
@@ -1221,7 +1186,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     ADS_Electrical.initializeSyncState(self)
     ADS_Consumables.initializeSyncState(self)
     ADS_Components.initializeSyncState(self)
-    ADS_Wear.initializeSyncState(self)
     ADS_Breakdowns.initializeSyncState(self)
     ADS_Maintenance.initializeSyncState(self)
 
@@ -1484,15 +1448,6 @@ local function registerVehicle(vehicle)
     ADS_Main.vehicles[vehicle.uniqueId] = vehicle
     ADS_Main.numVehicles = ADS_Main.numVehicles + 1
 
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-    if storeItem ~= nil
-        and storeItem.specs ~= nil
-        and tonumber(storeItem.specs.year) ~= nil then
-        spec.year = tonumber(storeItem.specs.year)
-    end
-
-    spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
-
     if vehicle.isServer then
         local redTapeScheme = nil
         if VehiclePropertyState.MISSION ~= nil
@@ -1751,25 +1706,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         return
     end
 
-    local motorState = self.getMotorState ~= nil and self:getMotorState() or nil
-    local currentOperatingTime = self.getOperatingTime ~= nil and self:getOperatingTime() or self.operatingTime or 0
-
-    if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
-        spec.realOperatingTime = currentOperatingTime
-    end
-
-    if motorState == MotorState.ON then
-        local operatingDt = dt or 0
-        if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
-            local timeScale = getSafeMissionTimeScale()
-            operatingDt = dt * timeScale
-        end
-
-        spec.realOperatingTime = (spec.realOperatingTime or 0) + dt
-        spec._allowAdsOperatingTimeWrite = true
-        self:setOperatingTime(currentOperatingTime + operatingDt, false)
-        spec._allowAdsOperatingTimeWrite = false
-    end
+    ADS_VehicleState.updateOperatingTime(self, dt)
 
     self:updateThermalSystems(dt)
     self:updateBatterySystems(dt)
@@ -1790,7 +1727,6 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         ADS_Electrical.markDirty(self)
         ADS_Consumables.markDirty(self)
         ADS_Components.markDirty(self)
-        ADS_Wear.markDirty(self)
         ADS_Breakdowns.markDirty(self)
         ADS_Maintenance.markDirty(self)
     end

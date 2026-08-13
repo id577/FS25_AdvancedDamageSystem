@@ -612,7 +612,7 @@ function M:onUEYPlayerHUDUpdate(dt)
         and vehicle:getConditionLevel()
         or spec.conditionLevel
     local conditionText = ADS_Utils.formatCondition(
-        math.clamp(tonumber(conditionLevel) or 1, 0.001, 1),
+        math.clamp(tonumber(conditionLevel) or 1, 0.0, 1),
         false
     )
 

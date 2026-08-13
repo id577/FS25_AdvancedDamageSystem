@@ -615,7 +615,13 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     if not vehicle then return end
     
     local spec = vehicle.spec_AdvancedDamageSystem
-    spec.conditionLevel = 1.0
+    for _, componentState in pairs(spec.components or {}) do
+        componentState.resource = 1.0
+        componentState.stress = 0.0
+        componentState.efficiency = 1.0
+    end
+    ADS_Components.recalculateSystemResources(vehicle)
+    ADS_Components.raiseDirty(vehicle)
     spec.serviceLevel = 1.0
     vehicle:removeBreakdown()
 
@@ -722,8 +728,8 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     ))
     print(string.format("Property state: %s", vehicle.propertyState))
     print(string.format("Transmission: %s, %s, %s", motor.minForwardGearRatio, motor.gearType, motor.groupType))
-    print(string.format("ADS transmission type: %s", tostring(vehicle:getTransmissionType())))
-    print(string.format("XML/shop transmission name: %s", tostring(AdvancedDamageSystem.getTransmissionNameFromXML(vehicle))))
+    print(string.format("ADS transmission type: %s", tostring(ADS_VehicleProfile.getTransmissionType(vehicle))))
+    print(string.format("XML/shop transmission name: %s", tostring(ADS_VehicleProfile.getTransmissionNameFromXML(vehicle))))
 
     local hasTurboBaseSound = false
     local hasTurboCurrentConfigSound = false
@@ -1086,12 +1092,7 @@ function AdvancedDamageSystem.ConsoleCommands:setOperatingTime(rawArgs)
     local previousOperatingTimeMs = vehicle.getOperatingTime ~= nil
         and (tonumber(vehicle:getOperatingTime()) or 0)
         or (tonumber(vehicle.operatingTime) or 0)
-    local spec = vehicle.spec_AdvancedDamageSystem
-
-    spec._allowAdsOperatingTimeWrite = true
-    vehicle:setOperatingTime(operatingTimeMs, false)
-    spec._allowAdsOperatingTimeWrite = false
-    spec.realOperatingTime = operatingTimeMs
+    ADS_VehicleState.setTrackedOperatingTime(vehicle, operatingTimeMs, false)
 
     ADS_VehicleState.raiseDirty(vehicle)
 
