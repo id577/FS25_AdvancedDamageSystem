@@ -658,6 +658,7 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     spec.reliability, spec.maintainability = AdvancedDamageSystem.getBrandReliability(vehicle)
 
     local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
+    ADS_Components.initializeFromOperatingHours(vehicle)
     vehicle:setDamageAmount(0.0, true)
     spec._prevConditionLevel = spec.conditionLevel
     vehicle:recalculateAndApplyEffects()
@@ -765,6 +766,7 @@ local function initializeUEYVehicle(vehicle, item)
     spec.realOperatingTime = scaledOperatingTime
 
     local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
+    ADS_Components.initializeFromOperatingHours(vehicle)
     spec.serviceLevel = 1.0
     vehicle:setDamageAmount(0.0, true)
     local breakdownChance = ADS_Breakdowns.resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)

@@ -85,51 +85,6 @@ local function getVehicleOperatingHours(vehicle)
     return 0
 end
 
-local function flattenFactorStats(factorStats)
-    local flat = {}
-    if type(factorStats) ~= "table" then
-        return flat
-    end
-
-    for systemKey, stats in pairs(factorStats) do
-        if type(stats) == "table" then
-            for statKey, statValue in pairs(stats) do
-                local numericValue = tonumber(statValue)
-                if numericValue ~= nil then
-                    flat[string.format("%s.%s", tostring(systemKey), tostring(statKey))] = numericValue
-                end
-            end
-        end
-    end
-
-    return flat
-end
-
-local function applyFlattenedFactorStats(spec, flattenedMap)
-    if spec == nil then
-        return
-    end
-
-    if type(spec.factorStats) ~= "table" then
-        spec.factorStats = {}
-    end
-
-    if type(flattenedMap) ~= "table" then
-        return
-    end
-
-    for flatKey, value in pairs(flattenedMap) do
-        local systemKey, statKey = string.match(tostring(flatKey), "([^%.]+)%.(.+)")
-        local numericValue = tonumber(value)
-        if systemKey ~= nil and statKey ~= nil and numericValue ~= nil then
-            if type(spec.factorStats[systemKey]) ~= "table" then
-                spec.factorStats[systemKey] = {}
-            end
-            spec.factorStats[systemKey][statKey] = numericValue
-        end
-    end
-end
-
 local function ensureFactorStats(spec, vehicle)
     if spec == nil then
         return {}
@@ -578,15 +533,11 @@ end
 
 function M.registerSavegameSchema(schema, baseKey)
     schema:register(XMLValueType.FLOAT, baseKey .. "#condition", "Condition Level")
-    schema:register(XMLValueType.STRING, baseKey .. "#systemsState", "Systems state snapshot")
-    schema:register(XMLValueType.STRING, baseKey .. "#factorStats", "Per-system accumulated factor stats")
 end
 
 function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
     xmlFile:setValue(key .. "#condition", spec.conditionLevel or 1.0)
-    xmlFile:setValue(key .. "#systemsState", ADS_Utils.serializeSystemsState(spec.systems))
-    xmlFile:setValue(key .. "#factorStats", ADS_Utils.serializeNumericMap(flattenFactorStats(spec.factorStats)))
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -599,97 +550,14 @@ function M.loadState(vehicle, xmlFile, key)
     )
 end
 
-function M.loadSystemState(vehicle, xmlFile, key)
-    local spec = vehicle.spec_AdvancedDamageSystem
-
-    local loadedFactorStats = ADS_Utils.deserializeNumericMap(xmlFile:getValue(key .. "#factorStats", ""))
-    local loadedSystemsStateRaw = ADS_Utils.deserializeSystemsState(xmlFile:getValue(key .. "#systemsState", ""))
-    local loadedSystemsState = {}
-
-    for loadedKey, loadedData in pairs(loadedSystemsStateRaw) do
-        loadedSystemsState[string.lower(tostring(loadedKey))] = loadedData
-    end
-
-    local hasSerializedSystemsState = next(loadedSystemsState) ~= nil
-    spec.systems = spec.systems or createDefaultSystems()
-
-    for systemKey, systemData in pairs(spec.systems) do
-        if type(systemData) ~= "table" then
-            systemData = {
-                condition = tonumber(systemData) or 1.0,
-                stress = 0.0,
-                enabled = true
-            }
-            spec.systems[systemKey] = systemData
-        end
-
-        local loadedData = loadedSystemsState[string.lower(tostring(systemKey))]
-        if loadedData ~= nil then
-            systemData.condition = math.clamp(tonumber(loadedData.condition) or systemData.condition or 1.0, 0.001, 1.0)
-            systemData.stress = math.max(tonumber(loadedData.stress) or systemData.stress or 0.0, 0.0)
-            systemData.enabled = ADS_Utils.normalizeBoolValue(loadedData.enabled, systemData.enabled ~= false)
-        elseif not hasSerializedSystemsState and spec.conditionLevel ~= nil then
-            systemData.condition = math.clamp(tonumber(spec.conditionLevel) or systemData.condition or 1.0, 0.001, 1.0)
-            systemData.stress = math.max(tonumber(systemData.stress) or 0.0, 0.0)
-            systemData.enabled = ADS_Utils.normalizeBoolValue(systemData.enabled, true)
-        else
-            systemData.condition = math.clamp(tonumber(systemData.condition) or 1.0, 0.001, 1.0)
-            systemData.stress = math.max(tonumber(systemData.stress) or 0.0, 0.0)
-            systemData.enabled = ADS_Utils.normalizeBoolValue(systemData.enabled, true)
-        end
-
-        systemData.name = ADS_Utils.getSystemNameByKey(AdvancedDamageSystem.SYSTEMS, systemKey)
-    end
-
-    ensureFactorStats(spec, vehicle)
-    applyFlattenedFactorStats(spec, loadedFactorStats)
-    ensureFactorStats(spec, vehicle)
-
-    spec.conditionLevel = spec.conditionLevel or spec.baseConditionLevel
-end
-
 -- ==========================================================
 --                        NETWORK SYNCHRONIZATION
 -- ==========================================================
-
-local function computeSystemSyncHash(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or spec.systems == nil then
-        return ""
-    end
-
-    local parts = {}
-    for _, systemKey in ipairs(ADS_Utils.getOrderedSystemKeys(spec.systems)) do
-        local systemData = spec.systems[systemKey] or {}
-        table.insert(parts, string.format(
-            "%s:%.6f:%.6f:%s",
-            tostring(systemKey),
-            tonumber(systemData.condition) or 0,
-            tonumber(systemData.stress) or 0,
-            systemData.enabled == false and "0" or "1"
-        ))
-    end
-
-    return table.concat(parts, "|")
-end
 
 local function syncFloatChanged(firstValue, secondValue, epsilon)
     local first = AdvancedDamageSystem.sanitizeNumber(firstValue, 0)
     local second = AdvancedDamageSystem.sanitizeNumber(secondValue, 0)
     return math.abs(first - second) > (epsilon or 0)
-end
-
-local function applySystemsNetworkState(vehicle, serializedState)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local loadedSystems = ADS_Utils.deserializeSystemsState(serializedState)
-
-    for systemKey, systemData in pairs(loadedSystems) do
-        if spec.systems[systemKey] ~= nil then
-            spec.systems[systemKey].condition = systemData.condition
-            spec.systems[systemKey].stress = systemData.stress
-            spec.systems[systemKey].enabled = systemData.enabled
-        end
-    end
 end
 
 function M.initializeSyncState(vehicle)
@@ -699,7 +567,6 @@ function M.initializeSyncState(vehicle)
     end
 
     spec._lastSyncWear_conditionLevel = spec.conditionLevel
-    spec._lastSyncWear_systemsHash = computeSystemSyncHash(vehicle)
 end
 
 function M.raiseDirty(vehicle)
@@ -719,9 +586,7 @@ function M.markDirty(vehicle)
         return false
     end
 
-    local systemsHash = computeSystemSyncHash(vehicle)
-    if syncFloatChanged(spec._lastSyncWear_conditionLevel, spec.conditionLevel, 0.001)
-        or spec._lastSyncWear_systemsHash ~= systemsHash then
+    if syncFloatChanged(spec._lastSyncWear_conditionLevel, spec.conditionLevel, 0.001) then
         return M.raiseDirty(vehicle)
     end
 
@@ -731,13 +596,11 @@ end
 function M.writeStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.conditionLevel, 1.0, 0.001, 1.0))
-    streamWriteString(streamId, ADS_Utils.serializeSystemsState(spec.systems))
 end
 
 function M.readStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.conditionLevel = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.001, 1.0)
-    applySystemsNetworkState(vehicle, streamReadString(streamId))
 end
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
@@ -2201,6 +2064,8 @@ function M.reinitializeVehicle(vehicle)
     if not ok then
         return false, nil, "INITIALIZATION_FAILED"
     end
+
+    ADS_Components.initializeFromOperatingHours(vehicle)
 
     ADS_Maintenance.resetServiceState(vehicle)
     M.resetFactorStatsForVehicle(vehicle)

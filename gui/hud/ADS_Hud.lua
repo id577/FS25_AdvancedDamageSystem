@@ -1709,6 +1709,59 @@ function ADS_Hud:drawActiveVehicleHUD()
         {title = factorSectionTitle, lines = factorLines}
     }
 
+    local function getComponentDebugName(definition)
+        if definition == nil then
+            return "?"
+        end
+        if g_i18n ~= nil and g_i18n.hasText ~= nil
+            and definition.name ~= nil and g_i18n:hasText(definition.name) then
+            return g_i18n:getText(definition.name)
+        end
+        return tostring(definition.id or definition.name or "?")
+    end
+
+    local componentTextSizeScale = (activeNormalSize + self:scalePixelToScreenHeight(1)) / activeNormalSize
+    local componentSections = {}
+    for _, systemDefinition in ipairs((ADS_Components ~= nil and ADS_Components.REGISTRY) or {}) do
+        local componentLines = {}
+
+        for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
+            local assemblyLines = {}
+            for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
+                local componentState = spec.components ~= nil and spec.components[componentDefinition.id] or nil
+                if componentState ~= nil then
+                    table.insert(assemblyLines, {
+                        text = string.format(
+                            "  %s R:%.2f E:%.2f S:%.2f",
+                            getComponentDebugName(componentDefinition),
+                            tonumber(componentState.resource) or 0,
+                            tonumber(componentState.efficiency) or 0,
+                            tonumber(componentState.stress) or 0
+                        ),
+                        color = {0.82, 0.92, 1.0, 1},
+                        sizeScale = componentTextSizeScale
+                    })
+                end
+            end
+
+            if #assemblyLines > 0 then
+                table.insert(componentLines, {
+                    text = " " .. getComponentDebugName(assemblyDefinition),
+                    color = {1.0, 0.92, 0.68, 1},
+                    sizeScale = componentTextSizeScale
+                })
+                for _, line in ipairs(assemblyLines) do
+                    table.insert(componentLines, line)
+                end
+            end
+        end
+
+        table.insert(componentSections, {
+            title = getComponentDebugName(systemDefinition),
+            lines = componentLines
+        })
+    end
+
     local engineConsumablesDbg = (spec.debugData or {}).engineConsumables or {}
     local transHydConsumablesDbg = (spec.debugData or {}).transmissionHydraulicConsumables or {}
     local fuelFilterDbg = (spec.debugData or {}).fuelFilter or {}
@@ -2239,6 +2292,16 @@ function ADS_Hud:drawActiveVehicleHUD()
         totalFactorHeight = totalFactorHeight + (factorRows - 1) * factorGapY
     end
 
+    local componentColumns = 6
+    local componentGapX = factorGapX
+    local componentMaxLines = 0
+    for _, section in ipairs(componentSections) do
+        componentMaxLines = math.max(componentMaxLines, #section.lines)
+    end
+    local totalComponentHeight = #componentSections > 0
+        and (componentMaxLines + 1) * activeLineHeight
+        or 0
+
     local totalSectionHeight = 0
     local allLinearSections = {}
     table.insert(allLinearSections, overviewSection)
@@ -2251,6 +2314,9 @@ function ADS_Hud:drawActiveVehicleHUD()
     end
     if #factorSections > 0 then
         totalSectionHeight = totalSectionHeight + sectionGap + totalFactorHeight + sectionGap
+    end
+    if #componentSections > 0 then
+        totalSectionHeight = totalSectionHeight + totalComponentHeight + sectionGap
     end
 
     local dynamicHeight = (panel.padding * 2) + activeHeaderSize + totalSectionHeight + 0.02
@@ -2332,6 +2398,35 @@ function ADS_Hud:drawActiveVehicleHUD()
 
         currentY = currentY - totalFactorHeight
         currentY = currentY - sectionGap
+    end
+
+    if #componentSections > 0 then
+        local gridStartX = textStartX
+        local gridAvailableWidth = panel.width - panel.padding * 2
+        local cardWidth = (gridAvailableWidth - (componentColumns - 1) * componentGapX) / componentColumns
+
+        for col = 1, componentColumns do
+            local section = componentSections[col]
+            if section ~= nil then
+                local cardX = gridStartX + (col - 1) * (cardWidth + componentGapX)
+                queueText(cardX, currentY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
+
+                local cardLineY = currentY - activeLineHeight
+                for _, line in ipairs(section.lines) do
+                    queueText(
+                        cardX,
+                        cardLineY,
+                        activeNormalSize * (line.sizeScale or 1.0),
+                        line.text or "",
+                        line.color or {1, 1, 1, 1},
+                        false
+                    )
+                    cardLineY = cardLineY - activeLineHeight
+                end
+            end
+        end
+
+        currentY = currentY - totalComponentHeight - sectionGap
     end
 
     for _, section in ipairs(sections) do

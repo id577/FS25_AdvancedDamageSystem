@@ -1421,6 +1421,11 @@ end
 --                    ELECTRICAL PROCESSING
 -- ==========================================================
 
+function M.updateBatterySystems(self, dt)
+    self:updateBatteryChargingModel(dt)
+    self:updateBatteryConsumable(dt)
+end
+
 function M.updateBatteryChargingModel(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
@@ -1718,6 +1723,7 @@ end
 -- ----------------------------------------------------------
 
 function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "updateBatterySystems", M.updateBatterySystems)
     SpecializationUtil.registerFunction(vehicleType, "updateBatteryChargingModel", M.updateBatteryChargingModel)
     SpecializationUtil.registerFunction(vehicleType, "syncDeadBatteryEffect", M.syncDeadBatteryEffect)
     SpecializationUtil.registerFunction(vehicleType, "syncVoltageSagEffect", M.syncVoltageSagEffect)

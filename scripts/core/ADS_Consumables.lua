@@ -1797,6 +1797,22 @@ function M.updateLubricationPoints(self, dt)
     end
 end
 
+-- ==========================================================
+--                         UPDATE
+-- ==========================================================
+
+function M.updateConsumableSystems(self, dt)
+    if self:getIsOperating() and self.propertyState ~= 4 then
+        self:updateRadiatorClogging(dt)
+    end
+
+    self:updateEngineConsumables(dt)
+    self:updateTransmissionHydraulicConsumables(dt)
+    self:updateFuelFilterConsumable(dt)
+    self:updateCoolantConsumable(dt)
+    self:updateLubricationPoints(dt)
+end
+
 function M.getLowestSupportedLubricationLevel(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
@@ -1913,6 +1929,7 @@ end
 -- ----------------------------------------------------------
 
 function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "updateConsumableSystems", M.updateConsumableSystems)
     SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", M.updateEngineConsumables)
     SpecializationUtil.registerFunction(
         vehicleType,

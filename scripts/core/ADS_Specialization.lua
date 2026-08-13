@@ -749,6 +749,7 @@ function AdvancedDamageSystem.raiseAllADSDirtyFlags(vehicle)
         ADS_Thermal,
         ADS_Electrical,
         ADS_Consumables,
+        ADS_Components,
         ADS_Wear,
         ADS_Breakdowns,
         ADS_Maintenance
@@ -829,6 +830,7 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_UsedVehicles.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Wear.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Factors.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_Components.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
     ADS_Breakdowns.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#realOperatingTime", "Real Operating Time")
@@ -871,6 +873,7 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     ADS_Wear.registerFunctions(vehicleType)
     ADS_VehicleState.registerFunctions(vehicleType)
     ADS_Factors.registerFunctions(vehicleType)
+    ADS_Components.registerFunctions(vehicleType)
     ADS_Thermal.registerFunctions(vehicleType)
     ADS_Electrical.registerFunctions(vehicleType)
     ADS_Consumables.registerFunctions(vehicleType)
@@ -897,6 +900,7 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     ADS_Thermal.writeStream(self, streamId)
     ADS_Electrical.writeStream(self, streamId)
     ADS_Consumables.writeStream(self, streamId)
+    ADS_Components.writeStream(self, streamId)
     ADS_Wear.writeStream(self, streamId)
     ADS_Breakdowns.writeStream(self, streamId)
     ADS_Maintenance.writeStream(self, streamId)
@@ -920,6 +924,7 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     ADS_Thermal.readStream(self, streamId, true)
     ADS_Electrical.readStream(self, streamId)
     ADS_Consumables.readStream(self, streamId)
+    ADS_Components.readStream(self, streamId)
     ADS_Wear.readStream(self, streamId)
     ADS_Breakdowns.readStream(self, streamId)
     ADS_Maintenance.readStream(self, streamId)
@@ -942,6 +947,7 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
         ADS_Thermal.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Electrical.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Consumables.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Wear.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Breakdowns.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
@@ -958,6 +964,7 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
         ADS_Thermal.readUpdateStream(self, streamId)
         ADS_Electrical.readUpdateStream(self, streamId)
         ADS_Consumables.readUpdateStream(self, streamId)
+        ADS_Components.readUpdateStream(self, streamId)
         ADS_Wear.readUpdateStream(self, streamId)
         ADS_Breakdowns.readUpdateStream(self, streamId)
         ADS_Maintenance.readUpdateStream(self, streamId)
@@ -977,6 +984,7 @@ local function initializeDirtyFlags(vehicle)
     spec.adsDirtyFlag_thermal = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_electrical = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_consumables = vehicle:getNextDirtyFlag()
+    spec.adsDirtyFlag_components = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_wear = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_breakdowns = vehicle:getNextDirtyFlag()
     spec.adsDirtyFlag_maintenance = vehicle:getNextDirtyFlag()
@@ -1061,6 +1069,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
         ADS_Thermal.saveState(self, xmlFile, key)
         ADS_Electrical.saveState(self, xmlFile, key)
         ADS_Consumables.saveState(self, xmlFile, key)
+        ADS_Components.saveState(self, xmlFile, key)
         ADS_Wear.saveState(self, xmlFile, key)
         ADS_Factors.saveState(self, xmlFile, key)
         ADS_Maintenance.saveState(self, xmlFile, key)
@@ -1091,6 +1100,7 @@ function AdvancedDamageSystem:onLoad(savegame)
 
     ADS_Wear.initializeState(self)
     ADS_Factors.initializeState(self)
+    ADS_Components.initializeState(self)
     ADS_Breakdowns.initializeState(self)
 
     spec.lastBlinkingWarningMessage = ""
@@ -1155,6 +1165,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
         ADS_Wear.loadState(self, savegame.xmlFile, key)
         ADS_Factors.loadState(self, savegame.xmlFile, key)
+        ADS_Components.loadState(self, savegame.xmlFile, key)
         spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(
             savegame.xmlFile:getValue(key .. "#acceleratorPedalLimit", 1.0),
             1.0,
@@ -1180,8 +1191,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
         restoreBatteryChargeFromSoc = ADS_Electrical.loadState(self, savegame.xmlFile, key)
         ADS_Consumables.loadState(self, savegame.xmlFile, key)
         ADS_Maintenance.loadState(self, savegame.xmlFile, key)
-        ADS_Wear.loadSystemState(self, savegame.xmlFile, key)
-
         ADS_Maintenance.loadLog(self, savegame.xmlFile, key)
 
         ADS_Maintenance.normalizeState(self)
@@ -1202,6 +1211,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     ADS_Thermal.finalizeLoadedState(self)
 
     configureSystemAvailability(self)
+    ADS_Components.finalizeLoadedState(self)
     ADS_Consumables.finalizeLoadedState(self)
     ADS_VehicleState.finalizeLoadedState(self)
 
@@ -1211,6 +1221,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     ADS_Thermal.initializeSyncState(self)
     ADS_Electrical.initializeSyncState(self)
     ADS_Consumables.initializeSyncState(self)
+    ADS_Components.initializeSyncState(self)
     ADS_Wear.initializeSyncState(self)
     ADS_Breakdowns.initializeSyncState(self)
     ADS_Maintenance.initializeSyncState(self)
@@ -1762,26 +1773,13 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
     end
 
     self:updateThermalSystems(dt)
-    self:updateBatteryChargingModel(dt)
-    self:updateBatteryConsumable(dt)
+    self:updateBatterySystems(dt)
 
     if self:isUnderService() then
         self:processService(dt)
     else
-        if self:getIsOperating() and self.propertyState ~= 4 then
-            self:updateRadiatorClogging(dt)
-
-            self:processBreakdowns(dt)
-            self:tryTriggerBreakdown(dt)
-        end
-
-        self:updateEngineConsumables(dt)
-        self:updateTransmissionHydraulicConsumables(dt)
-        self:updateFuelFilterConsumable(dt)
-        self:updateCoolantConsumable(dt)
-        self:updateConditionLevel()
-        self:processGeneralWearBreakdown()
-        self:updateLubricationPoints(dt)
+        self:updateConsumableSystems(dt)
+        self:updateBreakdownSystems(dt)
     end
 
     self:updateFactors(dt)
@@ -1791,6 +1789,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         ADS_Thermal.markDirty(self)
         ADS_Electrical.markDirty(self)
         ADS_Consumables.markDirty(self)
+        ADS_Components.markDirty(self)
         ADS_Wear.markDirty(self)
         ADS_Breakdowns.markDirty(self)
         ADS_Maintenance.markDirty(self)

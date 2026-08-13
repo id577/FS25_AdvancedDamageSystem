@@ -4574,6 +4574,16 @@ function M.recalculateAndApplyIndicators(self)
     end
 end
 
+function M.updateBreakdownSystems(self, dt)
+    if self:getIsOperating() and self.propertyState ~= 4 then
+        self:processBreakdowns(dt)
+        self:tryTriggerBreakdown(dt)
+    end
+
+    self:updateConditionLevel()
+    self:processGeneralWearBreakdown()
+end
+
 -- ==========================================================
 --                    EFFECT PROCESSING
 -- ==========================================================
@@ -7421,6 +7431,7 @@ end
 -- ----------------------------------------------------------
 
 function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "updateBreakdownSystems", M.updateBreakdownSystems)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyEffects", M.recalculateAndApplyEffects)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", M.recalculateAndApplyIndicators)
     SpecializationUtil.registerFunction(vehicleType, "tryTriggerBreakdown", M.tryTriggerBreakdown)

@@ -17,6 +17,19 @@ M.OPERATIONS = {
     REPLACE = "replace"
 }
 
+M.ACTIVITY_MODES = {
+    ALWAYS = "always",
+    ENGINE_RUNNING = "engineRunning",
+    VEHICLE_MOVING = "vehicleMoving",
+    CRANKING = "cranking",
+    ELECTRICAL_ACTIVE = "electricalActive",
+    PTO_ACTIVE = "ptoActive",
+    HYDRAULICS_ACTIVE = "hydraulicsActive",
+    HITCH_ACTIVE = "hitchActive",
+    BRAKING = "braking",
+    STEERING_ACTIVE = "steeringActive"
+}
+
 M.APPLICABILITY = {
     ALWAYS = "always",
     COMBUSTION_ENGINE = "combustionEngine",
@@ -42,6 +55,8 @@ M.COMPLEXITY = {
     SPECIALIST = 1.00
 }
 
+M.STATE_VERSION = 1
+
 local REPAIR = { M.OPERATIONS.REPAIR }
 local REPLACE = { M.OPERATIONS.REPLACE }
 local REPAIR_OR_REPLACE = { M.OPERATIONS.REPAIR, M.OPERATIONS.REPLACE }
@@ -53,6 +68,7 @@ local REPAIR_OR_REPLACE = { M.OPERATIONS.REPAIR, M.OPERATIONS.REPLACE }
 local function component(data)
     data.type = M.NODE_TYPES.COMPONENT
     data.applicability = data.applicability or M.APPLICABILITY.ALWAYS
+    data.activityMode = data.activityMode or M.ACTIVITY_MODES.ALWAYS
     data.stressRecoveryRate = tonumber(data.stressRecoveryRate) or 0
     data.stressRecoveryDelay = tonumber(data.stressRecoveryDelay) or 0
     data.failureModes = data.failureModes or {}
@@ -62,6 +78,154 @@ local function component(data)
     data.wearFactors = data.wearFactors or {}
     return data
 end
+
+local function sanitizeNumber(value, defaultValue, minimum, maximum)
+    if AdvancedDamageSystem ~= nil and AdvancedDamageSystem.sanitizeNumber ~= nil then
+        return AdvancedDamageSystem.sanitizeNumber(value, defaultValue, minimum, maximum)
+    end
+
+    local result = tonumber(value)
+    if result == nil or result ~= result or result == math.huge or result == -math.huge then
+        result = tonumber(defaultValue) or 0
+    end
+    if minimum ~= nil then
+        result = math.max(result, minimum)
+    end
+    if maximum ~= nil then
+        result = math.min(result, maximum)
+    end
+    return result
+end
+
+local function getDefaultPartType()
+    local partTypes = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.PART_TYPES or nil
+    return partTypes ~= nil and partTypes.OEM or "OEM"
+end
+
+local function normalizePartType(partType)
+    local requested = tostring(partType or "")
+    for key, value in pairs(AdvancedDamageSystem.PART_TYPES or {}) do
+        if type(key) == "string" and requested == tostring(value) then
+            return value
+        end
+    end
+    return getDefaultPartType()
+end
+
+local function createComponentState(componentId)
+    return {
+        id = componentId,
+        resource = 1.0,
+        stress = 0.0,
+        efficiency = 1.0,
+        partType = getDefaultPartType(),
+        lastStressTime = 0.0
+    }
+end
+
+local function getVehicleOperatingHours(vehicle)
+    if vehicle == nil then
+        return 0
+    end
+
+    if vehicle.getOperatingTime ~= nil then
+        local operatingTime = tonumber(vehicle:getOperatingTime())
+        if operatingTime ~= nil then
+            return math.max(operatingTime / (60 * 60 * 1000), 0)
+        end
+    end
+
+    if vehicle.getFormattedOperatingTime ~= nil then
+        return math.max(tonumber(vehicle:getFormattedOperatingTime()) or 0, 0)
+    end
+
+    return 0
+end
+
+local function createComponentStateFromOperatingHours(definition, operatingHours)
+    local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
+    local baseWearPerHour = math.max(
+        tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR)
+            or tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR)
+            or 0.01,
+        0
+    )
+    local randomFactor = 0.9 + math.random() * 0.2
+    local resource = math.clamp(
+        1.0 - math.max(tonumber(operatingHours) or 0, 0) * baseWearPerHour * randomFactor / nominalLife,
+        0.0,
+        1.0
+    )
+
+    return {
+        id = definition.id,
+        resource = resource,
+        stress = 0.0,
+        efficiency = 1.0,
+        partType = getDefaultPartType(),
+        lastStressTime = 0.0
+    }
+end
+
+local function normalizeComponentState(componentId, state)
+    state = type(state) == "table" and state or createComponentState(componentId)
+    state.id = componentId
+    state.resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+    state.stress = sanitizeNumber(state.stress, 0.0, 0.0)
+    state.efficiency = sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
+    state.partType = normalizePartType(state.partType)
+    state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
+    return state
+end
+
+M.ACTIVITY_RULES = {
+    [M.ACTIVITY_MODES.ALWAYS] = function()
+        return true
+    end,
+    [M.ACTIVITY_MODES.ENGINE_RUNNING] = function(vehicle)
+        return vehicle ~= nil and vehicle.getIsMotorStarted ~= nil
+            and vehicle:getIsMotorStarted() == true
+    end,
+    [M.ACTIVITY_MODES.VEHICLE_MOVING] = function(vehicle)
+        return vehicle ~= nil and vehicle.getLastSpeed ~= nil
+            and math.abs(tonumber(vehicle:getLastSpeed()) or 0) > 0.01
+    end,
+    [M.ACTIVITY_MODES.CRANKING] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        return spec ~= nil and spec.isCranking == true
+    end,
+    [M.ACTIVITY_MODES.ELECTRICAL_ACTIVE] = function(vehicle)
+        if vehicle == nil then
+            return false
+        end
+        local motorRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+        local lightsActive = vehicle.getLightsTypesMask ~= nil
+            and (tonumber(vehicle:getLightsTypesMask()) or 0) > 0
+        return motorRunning or lightsActive
+    end,
+    [M.ACTIVITY_MODES.PTO_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        return spec ~= nil and spec.isPtoActive == true
+    end,
+    [M.ACTIVITY_MODES.HYDRAULICS_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        return spec ~= nil and spec.isImplementOperating == true
+    end,
+    [M.ACTIVITY_MODES.HITCH_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        return spec ~= nil and (spec.isImplementOperating == true or spec.isImplementLifted == true)
+    end,
+    [M.ACTIVITY_MODES.BRAKING] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local brakeState = spec ~= nil and spec.chassisBrakeState or nil
+        return brakeState ~= nil and brakeState.isBraking == true
+    end,
+    [M.ACTIVITY_MODES.STEERING_ACTIVE] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local steerState = spec ~= nil and spec.chassisSteerState or nil
+        return steerState ~= nil and steerState.isMoving == true
+    end
+}
 
 local function assembly(id, name, applicability, components)
     return {
@@ -210,6 +374,7 @@ M.REGISTRY = {
             component({
                 id = "cylinderPistonCranktrain",
                 name = "ads_component_cylinder_piston_cranktrain",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 1.20,
                 wearFactors = {
                     engineLubricationDeficit = 1.00,
@@ -232,6 +397,7 @@ M.REGISTRY = {
             component({
                 id = "cylinderHeadValveTrain",
                 name = "ads_component_cylinder_head_valve_train",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 1.15,
                 wearFactors = {
                     engineLubricationDeficit = 0.85,
@@ -255,6 +421,7 @@ M.REGISTRY = {
             component({
                 id = "turbocharger",
                 name = "ads_component_turbocharger",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 applicability = M.APPLICABILITY.TURBOCHARGED_ENGINE,
                 nominalLife = 0.90,
                 wearFactors = {
@@ -278,6 +445,7 @@ M.REGISTRY = {
             component({
                 id = "engineOilPump",
                 name = "ads_component_engine_oil_pump",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 1.05,
                 wearFactors = {
                     engineLubricationDeficit = 0.85,
@@ -301,6 +469,7 @@ M.REGISTRY = {
             component({
                 id = "highPressureFuelPump",
                 name = "ads_component_high_pressure_fuel_pump",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 0.95,
                 wearFactors = {
                     lowFuelStarvation = 0.80,
@@ -322,6 +491,7 @@ M.REGISTRY = {
             component({
                 id = "injectorSet",
                 name = "ads_component_injector_set",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 0.85,
                 wearFactors = {
                     lowFuelStarvation = 0.25,
@@ -349,6 +519,7 @@ M.REGISTRY = {
             component({
                 id = "radiator",
                 name = "ads_component_radiator",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 0.80,
                 wearFactors = {
                     coolingDemand = 0.55,
@@ -371,6 +542,7 @@ M.REGISTRY = {
             component({
                 id = "coolantPump",
                 name = "ads_component_coolant_pump",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 0.85,
                 wearFactors = {
                     coolingDemand = 0.75,
@@ -392,6 +564,7 @@ M.REGISTRY = {
             component({
                 id = "thermostat",
                 name = "ads_component_thermostat",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 0.75,
                 wearFactors = {
                     coolingDemand = 0.35,
@@ -412,6 +585,7 @@ M.REGISTRY = {
             component({
                 id = "coolingFanDrive",
                 name = "ads_component_cooling_fan_drive",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 0.80,
                 wearFactors = {
                     coolingDemand = 1.00,
@@ -437,6 +611,7 @@ M.REGISTRY = {
             component({
                 id = "alternator",
                 name = "ads_component_alternator",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 applicability = M.APPLICABILITY.COMBUSTION_ENGINE,
                 nominalLife = 0.80,
                 wearFactors = {
@@ -459,6 +634,7 @@ M.REGISTRY = {
             component({
                 id = "starterMotor",
                 name = "ads_component_starter_motor",
+                activityMode = M.ACTIVITY_MODES.CRANKING,
                 applicability = M.APPLICABILITY.COMBUSTION_ENGINE,
                 nominalLife = 0.75,
                 wearFactors = {
@@ -483,6 +659,7 @@ M.REGISTRY = {
             component({
                 id = "engineControlUnit",
                 name = "ads_component_engine_control_unit",
+                activityMode = M.ACTIVITY_MODES.ELECTRICAL_ACTIVE,
                 applicability = M.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL,
                 nominalLife = 0.95,
                 wearFactors = {
@@ -505,6 +682,7 @@ M.REGISTRY = {
             component({
                 id = "engineWiringHarness",
                 name = "ads_component_engine_wiring_harness",
+                activityMode = M.ACTIVITY_MODES.ALWAYS,
                 nominalLife = 0.90,
                 wearFactors = {
                     engineOverheat = 0.55,
@@ -530,6 +708,7 @@ M.REGISTRY = {
             component({
                 id = "dryClutchPack",
                 name = "ads_component_dry_clutch_pack",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.MANUAL_TRANSMISSION,
                 nominalLife = 0.70,
                 wearFactors = {
@@ -553,6 +732,7 @@ M.REGISTRY = {
             component({
                 id = "powershiftClutchPack",
                 name = "ads_component_powershift_clutch_pack",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
                 nominalLife = 0.85,
                 wearFactors = {
@@ -577,6 +757,7 @@ M.REGISTRY = {
             component({
                 id = "torqueConverter",
                 name = "ads_component_torque_converter",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
                 nominalLife = 0.90,
                 wearFactors = {
@@ -600,6 +781,7 @@ M.REGISTRY = {
             component({
                 id = "cvtVariator",
                 name = "ads_component_cvt_variator",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.CVT_TRANSMISSION,
                 nominalLife = 0.90,
                 wearFactors = {
@@ -626,6 +808,7 @@ M.REGISTRY = {
             component({
                 id = "manualGearSet",
                 name = "ads_component_manual_gear_set",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.MANUAL_TRANSMISSION,
                 nominalLife = 1.00,
                 wearFactors = {
@@ -650,6 +833,7 @@ M.REGISTRY = {
             component({
                 id = "powershiftGearSet",
                 name = "ads_component_powershift_gear_set",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
                 nominalLife = 1.00,
                 wearFactors = {
@@ -674,6 +858,7 @@ M.REGISTRY = {
             component({
                 id = "automaticGearSet",
                 name = "ads_component_automatic_gear_set",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
                 nominalLife = 0.95,
                 wearFactors = {
@@ -697,6 +882,7 @@ M.REGISTRY = {
             component({
                 id = "transmissionHydraulicControl",
                 name = "ads_component_transmission_hydraulic_control",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 applicability = M.APPLICABILITY.TRANSMISSION_HYDRAULIC_CONTROL,
                 nominalLife = 0.80,
                 wearFactors = {
@@ -724,6 +910,7 @@ M.REGISTRY = {
             component({
                 id = "differentialFinalDrive",
                 name = "ads_component_differential_final_drive",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 nominalLife = 1.00,
                 wearFactors = {
                     transmissionHydraulicLubricationDeficit = 0.65,
@@ -747,6 +934,7 @@ M.REGISTRY = {
             component({
                 id = "finalReductionSet",
                 name = "ads_component_final_reduction_set",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 nominalLife = 0.95,
                 wearFactors = {
                     transmissionHydraulicLubricationDeficit = 0.50,
@@ -771,6 +959,7 @@ M.REGISTRY = {
             component({
                 id = "ptoClutch",
                 name = "ads_component_pto_clutch",
+                activityMode = M.ACTIVITY_MODES.PTO_ACTIVE,
                 nominalLife = 0.75,
                 wearFactors = {
                     engineLoad = 0.35,
@@ -793,6 +982,7 @@ M.REGISTRY = {
             component({
                 id = "ptoDriveShaft",
                 name = "ads_component_pto_drive_shaft",
+                activityMode = M.ACTIVITY_MODES.PTO_ACTIVE,
                 nominalLife = 0.75,
                 wearFactors = {
                     engineLoad = 0.35,
@@ -819,6 +1009,7 @@ M.REGISTRY = {
             component({
                 id = "mainHydraulicPump",
                 name = "ads_component_main_hydraulic_pump",
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 nominalLife = 0.85,
                 wearFactors = {
                     transmissionHydraulicLubricationDeficit = 0.85,
@@ -840,6 +1031,7 @@ M.REGISTRY = {
             component({
                 id = "hydraulicValveBlock",
                 name = "ads_component_hydraulic_valve_block",
+                activityMode = M.ACTIVITY_MODES.HYDRAULICS_ACTIVE,
                 nominalLife = 0.90,
                 wearFactors = {
                     transmissionHydraulicLubricationDeficit = 1.00,
@@ -863,6 +1055,7 @@ M.REGISTRY = {
             component({
                 id = "hitchLiftCylinders",
                 name = "ads_component_hitch_lift_cylinders",
+                activityMode = M.ACTIVITY_MODES.HITCH_ACTIVE,
                 nominalLife = 0.75,
                 wearFactors = {
                     transmissionHydraulicLubricationDeficit = 0.35,
@@ -885,6 +1078,7 @@ M.REGISTRY = {
             component({
                 id = "threePointHitch",
                 name = "ads_component_three_point_hitch",
+                activityMode = M.ACTIVITY_MODES.HITCH_ACTIVE,
                 nominalLife = 0.80,
                 wearFactors = {
                     heavyLift = 0.90,
@@ -910,6 +1104,7 @@ M.REGISTRY = {
             component({
                 id = "brakeMechanisms",
                 name = "ads_component_brake_mechanisms",
+                activityMode = M.ACTIVITY_MODES.BRAKING,
                 nominalLife = 0.65,
                 wearFactors = {
                     brakeLoad = 1.00,
@@ -932,6 +1127,7 @@ M.REGISTRY = {
             component({
                 id = "steeringMechanism",
                 name = "ads_component_steering_mechanism",
+                activityMode = M.ACTIVITY_MODES.STEERING_ACTIVE,
                 nominalLife = 0.85,
                 wearFactors = {
                     steeringLoad = 1.00,
@@ -954,6 +1150,7 @@ M.REGISTRY = {
             component({
                 id = "frontDriveAxle",
                 name = "ads_component_front_drive_axle",
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 nominalLife = 0.95,
                 wearFactors = {
                     pullOverload = 0.75,
@@ -1011,6 +1208,218 @@ end
 indexRegistry()
 
 -- ==========================================================
+--                       STATE LIFECYCLE
+-- ==========================================================
+
+local function getOrderedStateIds(components)
+    local ids = {}
+    for componentId, _ in pairs(components or {}) do
+        table.insert(ids, componentId)
+    end
+    table.sort(ids)
+    return ids
+end
+
+local function serializeState(components)
+    local entries = {}
+    for _, componentId in ipairs(getOrderedStateIds(components)) do
+        local state = normalizeComponentState(componentId, components[componentId])
+        table.insert(entries, table.concat({
+            ADS_Utils.encodeDelimitedString(componentId),
+            string.format("%.6f", state.resource),
+            string.format("%.6f", state.stress),
+            string.format("%.6f", state.efficiency),
+            ADS_Utils.encodeDelimitedString(state.partType),
+            string.format("%.3f", state.lastStressTime)
+        }, "|"))
+    end
+    return table.concat(entries, ";")
+end
+
+local function deserializeState(serialized)
+    local result = {}
+    if serialized == nil or serialized == "" then
+        return result
+    end
+
+    for entry in string.gmatch(tostring(serialized), "([^;]+)") do
+        local fields = {}
+        for field in string.gmatch(entry .. "|", "(.-)|") do
+            table.insert(fields, field)
+        end
+
+        local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
+        if M.COMPONENTS_BY_ID[componentId] ~= nil then
+            result[componentId] = normalizeComponentState(componentId, {
+                resource = fields[2],
+                stress = fields[3],
+                efficiency = fields[4],
+                partType = ADS_Utils.decodeDelimitedString(fields[5] or ""),
+                lastStressTime = fields[6]
+            })
+        end
+    end
+    return result
+end
+
+local function reconcileApplicableState(vehicle, loadedState)
+    local applicableDefinitions = M.getApplicableComponents(vehicle)
+    local nextState = {}
+    for _, definition in ipairs(applicableDefinitions) do
+        local componentId = definition.id
+        nextState[componentId] = normalizeComponentState(
+            componentId,
+            type(loadedState) == "table" and loadedState[componentId] or nil
+        )
+    end
+    return nextState
+end
+
+local function computeStateHash(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and serializeState(spec.components) or ""
+end
+
+function M.initializeState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+    spec.components = {}
+    spec.componentStateVersion = M.STATE_VERSION
+    spec._hasLoadedComponentState = false
+end
+
+function M.initializeFromOperatingHours(vehicle, operatingHours)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    local resolvedOperatingHours = operatingHours ~= nil
+        and math.max(tonumber(operatingHours) or 0, 0)
+        or getVehicleOperatingHours(vehicle)
+    local initializedState = {}
+
+    for _, definition in ipairs(M.getApplicableComponents(vehicle)) do
+        initializedState[definition.id] = createComponentStateFromOperatingHours(
+            definition,
+            resolvedOperatingHours
+        )
+    end
+
+    spec.components = initializedState
+    spec.componentStateVersion = M.STATE_VERSION
+    spec._hasLoadedComponentState = true
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.finalizeLoadedState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+    if vehicle.isServer and spec._hasLoadedComponentState ~= true then
+        M.initializeFromOperatingHours(vehicle)
+    else
+        spec.components = reconcileApplicableState(vehicle, spec.components)
+    end
+    spec.componentStateVersion = M.STATE_VERSION
+end
+
+function M.registerSavegameSchema(schema, baseKey)
+    schema:register(XMLValueType.INT, baseKey .. "#componentStateVersion", "Component state version")
+    schema:register(XMLValueType.STRING, baseKey .. "#componentsState", "Installed component state snapshot")
+end
+
+function M.saveState(vehicle, xmlFile, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+    xmlFile:setValue(key .. "#componentStateVersion", M.STATE_VERSION)
+    xmlFile:setValue(key .. "#componentsState", serializeState(spec.components))
+end
+
+function M.loadState(vehicle, xmlFile, key)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+
+    local serializedState = xmlFile:getValue(key .. "#componentsState", "")
+    local loadedState = deserializeState(serializedState)
+    spec.components = reconcileApplicableState(vehicle, loadedState)
+    spec._hasLoadedComponentState = serializedState ~= "" and next(loadedState) ~= nil
+    spec.componentStateVersion = sanitizeNumber(
+        xmlFile:getValue(key .. "#componentStateVersion", M.STATE_VERSION),
+        M.STATE_VERSION,
+        1
+    )
+end
+
+-- ==========================================================
+--                    NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+function M.initializeSyncState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec ~= nil then
+        spec._lastSyncComponentsHash = computeStateHash(vehicle)
+    end
+end
+
+function M.raiseDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or not vehicle.isServer or spec == nil
+        or spec.adsDirtyFlag_components == nil then
+        return false
+    end
+    vehicle:raiseDirtyFlags(spec.adsDirtyFlag_components)
+    M.initializeSyncState(vehicle)
+    return true
+end
+
+function M.markDirty(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or not vehicle.isServer or spec == nil
+        or spec.adsDirtyFlag_components == nil then
+        return false
+    end
+    if spec._lastSyncComponentsHash ~= computeStateHash(vehicle) then
+        return M.raiseDirty(vehicle)
+    end
+    return false
+end
+
+function M.writeStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    streamWriteUInt8(streamId, M.STATE_VERSION)
+    streamWriteString(streamId, serializeState(spec.components))
+end
+
+function M.readStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.componentStateVersion = streamReadUInt8(streamId)
+    spec.components = deserializeState(streamReadString(streamId))
+    spec._hasLoadedComponentState = true
+end
+
+function M.writeUpdateStream(vehicle, streamId, dirtyMask)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_components) ~= 0) then
+        M.writeStream(vehicle, streamId)
+    end
+end
+
+function M.readUpdateStream(vehicle, streamId)
+    if streamReadBool(streamId) then
+        M.readStream(vehicle, streamId)
+    end
+end
+
+-- ==========================================================
 --                           GETTERS
 -- ==========================================================
 
@@ -1028,6 +1437,22 @@ end
 
 function M.getOrderedComponents()
     return M.ORDERED_COMPONENTS
+end
+
+function M.getComponentState(vehicle, componentId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
+end
+
+function M.isComponentActive(vehicle, componentOrId)
+    local definition = type(componentOrId) == "table"
+        and componentOrId
+        or M.getComponentDefinition(componentOrId)
+    if definition == nil then
+        return false
+    end
+    local rule = M.ACTIVITY_RULES[definition.activityMode]
+    return rule ~= nil and rule(vehicle) == true
 end
 
 function M.isApplicable(vehicle, applicability)
@@ -1072,8 +1497,18 @@ end
 --                        REGISTRATION
 -- ==========================================================
 
+function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "getApplicableComponents", M.getApplicableComponents)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentState", M.getComponentState)
+    SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
+    SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromOperatingHours", M.initializeFromOperatingHours)
+end
+
 function M.installCompatibilityAliases()
     AdvancedDamageSystem.COMPONENT_REGISTRY = M.REGISTRY
     AdvancedDamageSystem.COMPONENTS = M.COMPONENTS_BY_ID
     AdvancedDamageSystem.getApplicableComponents = M.getApplicableComponents
+    AdvancedDamageSystem.getComponentState = M.getComponentState
+    AdvancedDamageSystem.isComponentActive = M.isComponentActive
+    AdvancedDamageSystem.initializeComponentsFromOperatingHours = M.initializeFromOperatingHours
 end
