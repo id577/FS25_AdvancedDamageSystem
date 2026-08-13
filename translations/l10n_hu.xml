@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Szervizintervallum" />
         <text name="ads_vehicleLifespan_label" text="Jármű élettartama" />
         <text name="ads_downtimeWear_label" text="Passzív kopás" />
-        <text name="ads_generalWearEnabled_label" text="Életkor miatti kopás" />
         <text name="ads_systemStressRate_label" text="Rendszerterhelés üteme" />
         <text name="ads_batteryCapacity_label" text="Akkumulátor kapacitása" />
         <text name="ads_thermalSensitivity_label" text="Hőérzékenység" />
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Beállítja az alap szervizintervallumot órában, amely után karbantartás szükséges. A tényleges intervallum a jármű márkájától, korától és az előző karbantartás minőségétől függően változik." />
         <text name="ads_vehicleLifespan_tooltip" text="Beállítja a jármű alap élettartamát órában, amely után az állapota 0%-ra csökken. Minél közelebb van az állapot a nullához, annál megbízhatatlanabbá válik a jármű." />
         <text name="ads_downtimeWear_tooltip" text="Beállítja a passzív kopás mértékét, amikor a jármű áll, az alap kopási ütem százalékában (Jármű élettartama). Például 5% az alap 100 órás élettartamnál azt jelenti, hogy minden rendszer nagyjából 20 óra állásidő után veszít kb. 1% állapotot. Megjegyzés: a passzív kopás ki van kapcsolva, ha a jármű fedett helyen áll." />
-        <text name="ads_generalWearEnabled_tooltip" text="Engedélyezi az életkor miatti kopást. Ahogy a jármű elhasználódik, minden rendszer kis büntetéseket kap az alap tulajdonságaira, például a motorteljesítményre, a hidraulika sebességére vagy a fékhatásra. A hatás az élettartam első harmada után válik aktívvá, de csak a második harmad után lesz igazán észrevehető, majd a gép élettartamának vége felé erősödik." />
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Bekapcsolva a mobil műhelyben elérhető különböző eljárások a jármű javíthatóságától függenek." />
         <text name="ads_systemStressRate_tooltip" text="Azt szabályozza, milyen gyorsan halmozódik fel a rendszerekben a terhelés túlterhelés, túlmelegedés, kerékcsúszás és más durva üzemi körülmények miatt. A terhelés közvetlenül befolyásolja a meghibásodás esélyét: minél több terhelést gyűjt egy rendszer, annál valószínűbb, hogy meghibásodik." />
         <text name="ads_batteryCapacity_tooltip" text="Módosítja a maximálisan használható akkumulátorkapacitást. A 150 Ah körüli értékek valósághűbbek, de ilyen szinten alig találkozhatsz akkumulátorlemerülési problémákkal." />
@@ -157,7 +155,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Közepes" />
         <text name="ads_breakdowns_severity_major" text="Súlyos" />
         <text name="ads_breakdowns_severity_critical" text="Kritikus" />
-        <text name="ads_breakdowns_general_wear_stage1_description" text="Évek kemény munkájának felhalmozott terhelése. Az alapvető alkatrészek kisebb, visszafordíthatatlan kopása enyhén csökkenti az összteljesítményt." />
         <text name="ads_breakdowns_part_vehicle" text="Jármű" />
         <text name="ads_breakdowns_part_consumables" text="Fogyóanyagok" />
         <text name="ads_breakdowns_part_engine" text="Motor" />
@@ -706,8 +703,6 @@
         <text name="ads_tutorial_needs_repair_message" text="Úgy tűnik, valami nincs rendben ezzel: %s. Lehet, hogy az egyik alkatrésze meghibásodott.&#10;&#10;Mindenképp látogass el egy műhelybe, és végezz átvizsgálást. Ne halogasd: a hiba tovább romolhat, és vele együtt a javítás költsége is nő.&#10;&#10;Ha az átvizsgálás megerősíti a hibát, javítsd ki a műhelyben a javítási eljárással." />
         <text name="ads_tutorial_needs_overhaul_title" text="Nagyjavítás" />
         <text name="ads_tutorial_needs_overhaul_message" text="Úgy tűnik, %s már kezdi megérezni a korát. Ideje elgondolkodni a cserén vagy egy nagyjavításon. Ez hosszú és komoly folyamat, de ez a legjobb módja annak, hogy második életet adj annak a kedvenc gépnek, amihez már annyira hozzánőttél! Ui.: Az élettartamot a beállításokban módosíthatod — a növelése csökkenti a járműveid kopási ütemét." />
-        <text name="ads_tutorial_age_degradation_title" text="Életkor miatti állapotromlás" />
-        <text name="ads_tutorial_age_degradation_message" text="Tudtad, hogy az ADS-ben a járművek az öregedéssel fokozatosan veszítenek eredeti teljesítményükből?&#10;&#10;A jármű élettartamának nagyjából első harmada után az életkor miatti romlás elkezdi enyhén csökkenteni a fontos jellemzőket, például a teljesítményt, a fékezést és más rendszereket. Minél idősebb a jármű, annál erősebb ez a hatás, és az élettartam vége felé különösen észrevehető.&#10;&#10;Az életkor miatti romlást kikapcsolhatod a mod beállításaiban." />
         <text name="ads_tutorial_poor_parts_title" text="Gyenge minőségű alkatrészek" />
         <text name="ads_tutorial_poor_parts_message" text="Egy kis titok: %s gyenge minőségű alkatrészek áldozata lett a javítás során. Ez a hiba nagy valószínűséggel hamarosan visszatér.&#10;&#10;Várhatsz, amíg megtörténik, vagy azonnal elvégezhetsz egy teljes diagnosztikai átvizsgálást — ez megbízhatóan kimutatja a gyenge minőségű alkatrészt." />
         <text name="ads_tutorial_idle_and_downtime_title" text="Üresjárat és tárolás" />

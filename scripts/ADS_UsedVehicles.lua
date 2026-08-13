@@ -660,7 +660,6 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
     ADS_Components.initializeFromOperatingHours(vehicle)
     vehicle:setDamageAmount(0.0, true)
-    spec._prevConditionLevel = spec.conditionLevel
     vehicle:recalculateAndApplyEffects()
     vehicle:recalculateAndApplyIndicators()
     resetRedTapeServiceBaseline(vehicle)

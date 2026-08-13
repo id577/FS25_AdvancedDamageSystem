@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Huoltoväli"/>
         <text name="ads_vehicleLifespan_label" text="Ajoneuvon käyttöikä"/>
         <text name="ads_downtimeWear_label" text="Passiivinen kuluminen"/>
-        <text name="ads_generalWearEnabled_label" text="Ikääntymiseen liittyvä kuluminen"/>
         <text name="ads_systemStressRate_label" text="Järjestelmän stressinopeus"/>
         <text name="ads_batteryCapacity_label" text="Akun kapasiteetti"/>
         <text name="ads_thermalSensitivity_label" text="Terminen herkkyys"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Asettaa perushuoltovälin tunteina, jonka jälkeen huolto vaaditaan. Todellinen väli vaihtelee ajoneuvon merkin, iän ja aiemman huollon laadun mukaan."/>
         <text name="ads_vehicleLifespan_tooltip" text="Asettaa ajoneuvon peruskäyttöiän tunteina, jonka jälkeen sen kunto saavuttaa 0 %. Mitä lähempänä nolla on, sitä epäluotettavammaksi ajoneuvo tulee."/>
         <text name="ads_downtimeWear_tooltip" text="Asettaa passiivisen kulumisnopeuden ajoneuvon ollessa käyttämättömänä prosenttina peruskulumisnopeudesta (käyttöikä). Esimerkiksi 5 % oletusarvoisen 100 tunnin käyttöiän kanssa tarkoittaa, että jokainen järjestelmä menettää noin 1 % kunnosta noin 20 tunnin käyttämättömyyden jälkeen. Huomio: passiivinen kuluminen on poistettu käytöstä, kun ajoneuvo on varastoitu katoksen alla."/>
-        <text name="ads_generalWearEnabled_tooltip" text="Ottaa käyttöön ikääntymiseen liittyvän kulumisen. Ajoneuvon kuluessa jokainen järjestelmä saa pieniä sakkoja ydinominaisuuksiin, kuten moottorin tehoon, hydrauliikan nopeuteen tai jarrutehokkuuteen. Vaikutus alkaa ensimmäisen kolmanneksen jälkeen ajoneuvon käyttöiästä, mutta tulee havaittavaksi vasta toisen kolmanneksen jälkeen ja kasvaa voimakkaammaksi koneen käyttöiän loppua kohden."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Kun käytössä, liikkuvassa korjaamossa saatavilla olevat toimenpiteet riippuvat ajoneuvon huollettavuudesta."/>
         <text name="ads_systemStressRate_tooltip" text="Määrittää, kuinka nopeasti stressi kertyy järjestelmiin ylikuormituksesta, ylikuumenemisesta, pyörän luistosta ja muista kovista käyttöolosuhteista. Stressi vaikuttaa suoraan rikkoutumistodennäköisyyteen: mitä enemmän stressiä järjestelmä kerää, sitä todennäköisemmin se vikaantuu."/>
         <text name="ads_batteryCapacity_tooltip" text="Säätää maksimikäyttökelpoista akun kapasiteettia. Arvot lähellä 150 Ah ovat realistisempia, mutta akun tyhjenemisongelmia kohtaa harvoin tuolla tasolla."/>
@@ -160,7 +158,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Kohtalainen"/>
         <text name="ads_breakdowns_severity_major" text="Vakava"/>
         <text name="ads_breakdowns_severity_critical" text="Kriittinen"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="Vuosien raskaan työn aikana kertynyt rasitus. Pienet, peruuttamattomat kulumajäljet ydinkomponenteissa heikentävät kokonaissuorituskykyä hieman."/>
         <text name="ads_breakdowns_part_vehicle" text="Ajoneuvo"/>
         <text name="ads_breakdowns_part_consumables" text="Kulutustarvikkeet"/>
         <text name="ads_breakdowns_part_engine" text="Moottori"/>
@@ -715,8 +712,6 @@
         <text name="ads_tutorial_needs_repair_message" text="Näyttää siltä, että %s:ssä on jotain vialla. Yksi sen osista on saattanut vikaantua.&#10;&#10;Muista vierailla korjaamossa ja suorittaa tarkastus. Älä viivästele: vika saattaa jatkua kehittymistään ja korjauskustannukset kasvavat sen mukana.&#10;&#10;Jos tarkastus vahvistaa vian, korjaa se korjaamon korjaustoimenpiteellä."/>
         <text name="ads_tutorial_needs_overhaul_title" text="Suuri yleishuolto"/>
         <text name="ads_tutorial_needs_overhaul_message" text="Näyttää siltä, että %s alkaa ikääntyä. On aika harkita vaihtoa tai suurta yleishuoltoa. Se on pitkä ja vaativa prosessi, mutta se on paras tapa antaa toinen elämä sille suosikkiajoneuvolle, josta olet niin kiintynyt! P.S. Voit muuttaa käyttöikää asetuksissa — sen kasvattaminen vähentää ajoneuvojen kulumisnopeutta."/>
-        <text name="ads_tutorial_age_degradation_title" text="Ikääntymisrapautuminen"/>
-        <text name="ads_tutorial_age_degradation_message" text="Tiesitkö, että ADS:n ajoneuvot menettävät vähitellen osan alkuperäisestä suorituskyvystään ikääntyessään?&#10;&#10;Noin kolmanneksen jälkeen ajoneuvon käyttöiästä ikääntymisrapautuminen alkaa hieman alentaa keskeisiä ominaisuuksia, kuten tehoa, jarrutusta ja muita järjestelmiä. Mitä vanhemmaksi ajoneuvo tulee, sitä voimakkaampi tämä vaikutus on, ja se on erityisen havaittavissa käyttöiän lopussa.&#10;&#10;Ikääntymisrapautumisen voi poistaa käytöstä modin asetuksissa."/>
         <text name="ads_tutorial_poor_parts_title" text="Heikkolaatuiset osat"/>
         <text name="ads_tutorial_poor_parts_message" text="Pieni salaisuus: %s on kärsinyt heikkolaatuisista osista korjauksen aikana. Tuo vika palaa todennäköisesti pian takaisin.&#10;&#10;Voit odottaa sen tapahtumista tai suorittaa täyden diagnostisen tarkastuksen heti — se paljastaa luotettavasti heikkolaatuisen osan."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Käyttämättömyysaika ja varastointi"/>

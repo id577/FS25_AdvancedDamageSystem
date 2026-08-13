@@ -302,9 +302,6 @@ ADS_Config = {
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL = 0.33,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX = 0.66,
         CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE = 15,
-        GENERAL_WEAR_ENABLED = true,
-        GENERAL_WEAR_EARLY_STAGE_THRESHOLD = 0.66,
-        GENERAL_WEAR_LATE_STAGE_THRESHOLD = 0.33,
         BREAKDOWN_PROBABILITIES = {
             STRESS_THRESHOLD = 0.5,
             MIN_MTBF = 30,
@@ -743,7 +740,6 @@ ADS_Config = {
             NEEDS_LUBRICATION = false,
             NEEDS_REPAIR = false,
             NEEDS_OVERHAUL = false,
-            AGE_DEGRADATION = false,
             POOR_PARTS = false,
             IDLE_AND_DOWNTIME = false,
             HOT_WEATHER = false,
@@ -823,7 +819,6 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
     setXMLFloat(xmlFile, root .. ".BASE_SYSTEMS_WEAR",      ADS_Config.WEAR.BASE_SYSTEMS_WEAR)
     setXMLFloat(xmlFile, root .. ".DOWNTIME_MULTIPLIER",    ADS_Config.WEAR.DOWNTIME_MULTIPLIER)
     setXMLFloat(xmlFile, root .. ".SYSTEM_STRESS_GLOBAL_MULTIPLIER", ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER)
-    setXMLBool (xmlFile, root .. ".GENERAL_WEAR_ENABLED",   ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED)
     setXMLBool (xmlFile, root .. ".ENABLE_WARNING_MESSAGES", ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES)
     setXMLBool (xmlFile, root .. ".AI_OVERLOAD_CONTROL",    ADS_Config.AI_WORKER.ENABLED)
     setXMLBool (xmlFile, root .. ".AI_DISABLE_ON_CRITICAL_OVERLOAD", ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD)
@@ -987,9 +982,6 @@ function ADS_Config.loadFromXMLFile()
 
     v = getXMLFloat(xmlFile, root .. ".SYSTEM_STRESS_GLOBAL_MULTIPLIER")
     if v ~= nil then ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER = v end
-
-    v = getXMLBool(xmlFile, root .. ".GENERAL_WEAR_ENABLED")
-    if v ~= nil then ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED = v end
 
     v = getXMLBool(xmlFile, root .. ".ENABLE_WARNING_MESSAGES")
     if v ~= nil then ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = v end

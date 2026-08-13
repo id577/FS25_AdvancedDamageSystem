@@ -1215,7 +1215,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     ADS_Consumables.finalizeLoadedState(self)
     ADS_VehicleState.finalizeLoadedState(self)
 
-    spec._prevConditionLevel = self:getConditionLevel()
 
     ADS_VehicleState.initializeSyncState(self)
     ADS_Thermal.initializeSyncState(self)

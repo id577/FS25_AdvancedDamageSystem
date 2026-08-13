@@ -423,7 +423,6 @@ function M.initializeState(vehicle)
     spec.baseConditionLevel = 1.0
     spec.serviceLevel = 1.0
     spec.conditionLevel = spec.baseConditionLevel
-    spec._prevConditionLevel = 0
     spec._allowAdsOperatingTimeWrite = false
     spec.cachedTransmissionName = nil
     spec.cachedTransmissionType = nil
@@ -2077,7 +2076,6 @@ function M.reinitializeVehicle(vehicle)
     local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
 
     vehicle:updateConditionLevel()
-    spec._prevConditionLevel = spec.conditionLevel
     vehicle:recalculateAndApplyEffects()
     vehicle:recalculateAndApplyIndicators()
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)

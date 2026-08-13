@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Wartungsintervall"/>
         <text name="ads_vehicleLifespan_label" text="Fahrzeuglebensdauer"/>
         <text name="ads_downtimeWear_label" text="Passiver Verschleiß"/>
-        <text name="ads_generalWearEnabled_label" text="Altersbedingter Verschleiß"/>
         <text name="ads_systemStressRate_label" text="Systemstress-Aufbau"/>
         <text name="ads_batteryCapacity_label" text="Batteriekapazität"/>
         <text name="ads_thermalSensitivity_label" text="Thermische Empfindlichkeit"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Legt das grundlegende Wartungsintervall in Stunden fest, nach dem eine Wartung erforderlich ist. Das tatsächliche Intervall hängt von der Fahrzeugmarke, dem Alter und der Qualität früherer Wartungen ab."/>
         <text name="ads_vehicleLifespan_tooltip" text="Legt die grundlegende Fahrzeuglebensdauer in Stunden fest, nach der der Zustand 0 % erreicht. Je näher der Zustand an null liegt, desto unzuverlässiger wird das Fahrzeug."/>
         <text name="ads_downtimeWear_tooltip" text="Legt die Geschwindigkeit des passiven Verschleißes im Stillstand als Prozentsatz des Grundverschleißes fest (Fahrzeuglebensdauer). Beispiel: 5 % bei der Standard-Lebensdauer von 100 Stunden bedeuten, dass jedes System nach etwa 20 Stunden Stillstand rund 1 % Zustand verliert. Hinweis: Wird das Fahrzeug unter Dach gelagert, ist passiver Verschleiß deaktiviert."/>
-        <text name="ads_generalWearEnabled_tooltip" text="Aktiviert altersbedingten Verschleiß. Mit zunehmendem Verschleiß erhält jedes System kleine Abzüge auf seine wichtigsten Eigenschaften, etwa Motorleistung, Hydraulikgeschwindigkeit oder Bremswirkung. Der Effekt wird nach dem ersten Drittel der Lebensdauer aktiv, macht sich jedoch erst nach zwei Dritteln deutlich bemerkbar und verstärkt sich zum Ende der Lebensdauer der Maschine hin."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Wenn aktiviert, hängt die Verfügbarkeit verschiedener Arbeiten in der mobilen Werkstatt von der Wartungsfreundlichkeit des Fahrzeugs ab."/>
         <text name="ads_systemStressRate_tooltip" text="Bestimmt, wie schnell sich Stress in den Systemen durch Überlastung, Überhitzung, Schlupf und andere harte Betriebsbedingungen aufbaut. Stress beeinflusst die Wahrscheinlichkeit von Ausfällen direkt: Je mehr Stress sich in einem System ansammelt, desto wahrscheinlicher ist eine Panne."/>
         <text name="ads_batteryCapacity_tooltip" text="Passt die maximal nutzbare Batteriekapazität an. Werte nahe 150 Ah sind realistischer, allerdings treten bei diesem Niveau Entladeprobleme der Batterie kaum noch auf."/>
@@ -157,7 +155,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Mäßig"/>
         <text name="ads_breakdowns_severity_major" text="Schwerwiegend"/>
         <text name="ads_breakdowns_severity_critical" text="Kritisch"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="Die angesammelte Belastung jahrelanger harter Arbeit. Geringfügiger, irreversibler Verschleiß an Kernkomponenten reduziert die Gesamtleistung leicht."/>
         <text name="ads_breakdowns_part_vehicle" text="Fahrzeug"/>
         <text name="ads_breakdowns_part_consumables" text="Verbrauchsmaterialien"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
@@ -706,8 +703,6 @@
         <text name="ads_tutorial_needs_repair_message" text="Mit Ihrem %s stimmt offenbar etwas nicht. Möglicherweise ist eines der Bauteile ausgefallen.&#10;&#10;Besuchen Sie unbedingt eine Werkstatt und führen Sie eine Inspektion durch. Warten Sie nicht zu lange: Der Defekt kann sich verschlimmern, und damit steigen auch die späteren Reparaturkosten.&#10;&#10;Wenn die Inspektion einen Fehler bestätigt, beheben Sie ihn mit der Reparatur in der Werkstatt."/>
         <text name="ads_tutorial_needs_overhaul_title" text="Generalüberholung"/>
         <text name="ads_tutorial_needs_overhaul_message" text="Ihr %s ist offenbar in die Jahre gekommen. Es wird Zeit, über einen Ersatz oder eine Generalüberholung nachzudenken. Das ist ein langer und aufwendiger Vorgang, kann Ihrer vertrauten Lieblingsmaschine aber ein zweites Leben schenken. Die Lebensdauer lässt sich übrigens in den Einstellungen anpassen: Je höher sie ist, desto langsamer verschleißen Ihre Fahrzeuge."/>
-        <text name="ads_tutorial_age_degradation_title" text="Altersbedingter Verschleiss"/>
-        <text name="ads_tutorial_age_degradation_message" text="Wussten Sie, dass Fahrzeuge in ADS mit zunehmendem Alter nach und nach einen Teil ihrer urspruenglichen Leistung verlieren?&#10;&#10;Nach etwa einem Drittel der Lebensdauer beginnt der altersbedingte Verschleiss, wichtige Eigenschaften wie Leistung, Bremswirkung und andere Systeme leicht zu verschlechtern. Je aelter das Fahrzeug wird, desto staerker faellt dieser Effekt aus, und besonders deutlich wird er gegen Ende der Lebensdauer.&#10;&#10;Sie koennen diesen altersbedingten Verschleiss in den Mod-Einstellungen deaktivieren."/>
         <text name="ads_tutorial_poor_parts_title" text="Minderwertige Ersatzteile"/>
         <text name="ads_tutorial_poor_parts_message" text="Ein kleines Geheimnis: Ihr %s ist bei einer Reparatur Opfer minderwertiger Ersatzteile geworden. Dieser Defekt wird sehr wahrscheinlich bald wieder auftreten.&#10;&#10;Sie können darauf warten oder sofort eine vollständige Diagnose durchführen lassen. Diese deckt das minderwertige Teil zuverlässig auf."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Leerlauf und Standzeit"/>

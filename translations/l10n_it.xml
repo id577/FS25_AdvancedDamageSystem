@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Intervallo di manutenzione"/>
         <text name="ads_vehicleLifespan_label" text="Durata utile del veicolo"/>
         <text name="ads_downtimeWear_label" text="Usura passiva"/>
-        <text name="ads_generalWearEnabled_label" text="Usura legata all'età"/>
         <text name="ads_systemStressRate_label" text="Velocita accumulo stress di sistema"/>
         <text name="ads_batteryCapacity_label" text="Capacità della batteria"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilita termica"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Imposta l'intervallo di manutenzione di base in ore, oltre il quale e richiesta la manutenzione. L'intervallo reale dipende dalla marca del veicolo, dalla sua eta e dalla qualita delle manutenzioni precedenti."/>
         <text name="ads_vehicleLifespan_tooltip" text="Imposta la durata utile di base del veicolo in ore, oltre la quale la sua condizione raggiungera lo 0%. Piu la condizione si avvicina allo zero, piu il veicolo diventa inaffidabile."/>
         <text name="ads_downtimeWear_tooltip" text="Imposta la velocita di usura passiva quando il veicolo resta fermo, come percentuale dell'usura di base (Durata utile del veicolo). Ad esempio, 5% con la durata utile predefinita di 100 ore significa che ogni sistema perde circa l'1% di condizione dopo circa 20 ore di inattivita. Nota: l'usura passiva viene disattivata quando il veicolo e ricoverato al coperto."/>
-        <text name="ads_generalWearEnabled_tooltip" text="Abilita l'usura legata all'età. Man mano che il veicolo si usura, ogni sistema riceve piccole penalità alle proprie caratteristiche principali, come potenza del motore, velocità dell'idraulica o efficacia dei freni. L'effetto si attiva dopo il primo terzo della durata utile, ma diventa davvero percepibile solo dopo i due terzi e si intensifica verso la fine della vita operativa della macchina."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Quando attivata, la disponibilita delle diverse procedure nell'officina mobile dipende dalla manutenibilita del veicolo."/>
         <text name="ads_systemStressRate_tooltip" text="Determina la velocita con cui lo stress si accumula nei sistemi a causa di sovraccarico, surriscaldamento, slittamento e altre condizioni operative gravose. Lo stress influisce direttamente sulla probabilita di guasto: piu stress si accumula in un sistema, piu aumenta il rischio di rottura."/>
         <text name="ads_batteryCapacity_tooltip" text="Regola la capacità massima effettivamente utilizzabile della batteria. Valori vicini a 150 Ah sono più realistici, ma a quel livello difficilmente incontrerai problemi di scarica della batteria."/>
@@ -160,7 +158,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Moderato"/>
         <text name="ads_breakdowns_severity_major" text="Grave"/>
         <text name="ads_breakdowns_severity_critical" text="Critico"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="Lo stress accumulato in anni di lavoro pesante. Una lieve usura irreversibile dei componenti principali riduce leggermente le prestazioni complessive."/>
         <text name="ads_breakdowns_part_vehicle" text="Veicolo"/>
         <text name="ads_breakdowns_part_consumables" text="Materiali di consumo"/>
         <text name="ads_breakdowns_part_engine" text="Motore"/>
@@ -713,8 +710,6 @@
         <text name="ads_tutorial_needs_repair_message" text="Sembra che qualcosa non vada nel tuo %s. Una delle sue parti potrebbe essersi guastata.&#10;&#10;Assicurati di andare in officina e fare un'ispezione. Non rimandare: il guasto potrebbe continuare a peggiorare e il costo della riparazione aumenterà di conseguenza.&#10;&#10;Se l'ispezione conferma un problema, risolvilo con la procedura di riparazione in officina."/>
         <text name="ads_tutorial_needs_overhaul_title" text="Revisione generale"/>
         <text name="ads_tutorial_needs_overhaul_message" text="Sembra che il tuo %s stia mostrando la sua età. È il momento di pensare a una sostituzione o a una revisione generale. È un processo lungo e impegnativo, ma è il modo migliore per dare una seconda vita a quella macchina preferita a cui ti sei tanto affezionato. Puoi anche cambiare la durata utile nelle impostazioni: più è alta, più lentamente si consumeranno i tuoi veicoli."/>
-        <text name="ads_tutorial_age_degradation_title" text="Degrado dovuto all'eta"/>
-        <text name="ads_tutorial_age_degradation_message" text="Lo sapevi che in ADS i veicoli perdono gradualmente parte delle loro prestazioni originali con l'invecchiamento?&#10;&#10;Dopo circa un terzo della vita utile del veicolo, il degrado dovuto all'eta inizia a ridurre leggermente caratteristiche importanti come potenza, frenata e altri sistemi. Piu il veicolo invecchia, piu questo effetto si intensifica, ed e particolarmente evidente verso la fine della sua vita utile.&#10;&#10;Puoi disattivare il degrado dovuto all'eta nelle impostazioni della mod."/>
         <text name="ads_tutorial_poor_parts_title" text="Ricambi di scarsa qualità"/>
         <text name="ads_tutorial_poor_parts_message" text="Un piccolo segreto: il tuo %s è diventato vittima di ricambi di scarsa qualità durante una riparazione. Con ogni probabilità quel guasto si ripresenterà presto.&#10;&#10;Puoi aspettare che succeda oppure eseguire subito una diagnostica completa. Questa rivelerà con certezza il ricambio di scarsa qualità."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Minimo e fermo macchina"/>

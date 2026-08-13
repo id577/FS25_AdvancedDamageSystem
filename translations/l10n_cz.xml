@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Servisní interval"/>
         <text name="ads_vehicleLifespan_label" text="Životnost vozidla"/>
         <text name="ads_downtimeWear_label" text="Pasivní opotřebení"/>
-        <text name="ads_generalWearEnabled_label" text="Opotřebení úměrné věku"/>
         <text name="ads_systemStressRate_label" text="Míra namáhání systému"/>
         <text name="ads_batteryCapacity_label" text="Kapacita baterie"/>
         <text name="ads_thermalSensitivity_label" text="Tepelná citlivost"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Nastavuje základní servisní interval v hodinách, po kterém je vyžadována údržba. Skutečný interval se liší podle značky a věku vozidla a kvality předchozí údržby."/>
         <text name="ads_vehicleLifespan_tooltip" text="Nastavuje základní životnost vozidla v hodinách, po které jeho stav dosáhne 0 %. Čím blíže je stav k nule, tím nespolehlivějším se vozidlo stává."/>
         <text name="ads_downtimeWear_tooltip" text="Nastavuje míru pasivního opotřebení, když vozidlo nepracuje, jako procento základní míry opotřebení (Životnost vozidla). Například 5 % při výchozí životnosti 100 hodin znamená, že každý systém ztratí asi 1 % stavu po zhruba 20 hodinách nečinnosti. Poznámka: pasivní opotřebení je vypnuto, pokud je vozidlo pod střechou."/>
-        <text name="ads_generalWearEnabled_tooltip" text="Povoluje opotřebení související s věkem. Jak stroj stárne, systémy dostávají drobné postihy k výkonu motoru, rychlosti hydrauliky nebo účinnosti brzd. Efekt se začne projevovat po první třetině životnosti, znatelným se stává po druhé třetině a nejsilněji roste ke konci životnosti stroje."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Je-li povoleno, dostupnost úkonů v mobilní dílně závisí na udržovatelnosti vozidla."/>
         <text name="ads_systemStressRate_tooltip" text="Určuje, jak rychle se v systémech hromadí stres z přetížení, přehřátí, prokluzu kol a dalších náročných podmínek. Stres přímo ovlivňuje pravděpodobnost poruchy: čím více stresu systém naakumuluje, tím pravděpodobněji selže."/>
         <text name="ads_batteryCapacity_tooltip" text="Upravuje maximální využitelnou kapacitu baterie. Hodnoty kolem 150 Ah jsou realističtější, ale na této úrovni se s problémy s vybíjením baterie téměř nesetkáte."/>
@@ -160,7 +158,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Střední"/>
         <text name="ads_breakdowns_severity_major" text="Vážná"/>
         <text name="ads_breakdowns_severity_critical" text="Kritická"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="Nahromaděný stres z let tvrdé práce. Drobné, nevratné opotřebení klíčových komponent mírně snižuje celkový výkon."/>
         <text name="ads_breakdowns_part_vehicle" text="Vozidlo"/>
         <text name="ads_breakdowns_part_consumables" text="Spotřební materiál"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
@@ -715,8 +712,6 @@
         <text name="ads_tutorial_needs_repair_message" text="Zdá se, že s vaším vozidlem %s není něco v pořádku. Jedna z jeho částí zřejmě selhala.&#10;&#10;Určitě navštivte dílnu a proveďte prohlídku. Neodkládejte to: závada se může dále šířit a náklady na opravu s časem porostou.&#10;&#10;Pokud prohlídka potvrdí závadu, opravte ji v dílně pomocí procedury opravy."/>
         <text name="ads_tutorial_needs_overhaul_title" text="Generální oprava"/>
         <text name="ads_tutorial_needs_overhaul_message" text="Vypadá to, že %s už má svá nejlepší léta za sebou. Je na čase zvážit výměnu nebo generální opravu. Je to sice dlouhý a náročný proces, ale je to nejlepší způsob, jak dát druhý život vašemu oblíbenému stroji! P.S. Životnost vozidel můžete změnit v nastavení – jejím zvýšením snížíte rychlost opotřebení."/>
-        <text name="ads_tutorial_age_degradation_title" text="Degradace stářím"/>
-        <text name="ads_tutorial_age_degradation_message" text="Věděli jste, že vozidla v ADS s věkem postupně ztrácejí část svého původního výkonu?&#10;&#10;Zhruba po první třetině životnosti začíná degradace mírně snižovat klíčové vlastnosti, jako je výkon motoru, brzdný účinek a další systémy. Čím je vozidlo starší, tím je tento efekt výraznější.&#10;&#10;Degradaci stářím můžete vypnout v nastavení módu."/>
         <text name="ads_tutorial_poor_parts_title" text="Nekvalitní díly"/>
         <text name="ads_tutorial_poor_parts_message" text="Malé tajemství: vaše %s se stalo obětí nekvalitních náhradních dílů při poslední opravě. Tato závada se pravděpodobně brzy vrátí.&#10;&#10;Můžete počkat, až se tak stane, nebo hned provést plnou diagnostickou prohlídku – ta nekvalitní díl spolehlivě odhalí."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Volnoběh a parkování"/>

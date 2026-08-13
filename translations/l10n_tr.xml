@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Bakım Aralığı"/>
         <text name="ads_vehicleLifespan_label" text="Aracın Kullanım Ömrü"/>
         <text name="ads_downtimeWear_label" text="Pasif Aşınma"/>
-        <text name="ads_generalWearEnabled_label" text="Yaşla İlgili Aşınma"/>
         <text name="ads_systemStressRate_label" text="Sistem Stres Oranı"/>
         <text name="ads_batteryCapacity_label" text="Pil Kapasitesi"/>
         <text name="ads_thermalSensitivity_label" text="Termal Hassasiyet"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Bakımın yapılması gereken temel servis aralığını saat cinsinden belirler. Gerçek aralık, aracın markasına, yaşına ve önceki bakımların kalitesine göre değişiklik gösterir."/>
         <text name="ads_vehicleLifespan_tooltip" text="Aracın temel ömrünü saat cinsinden belirler; bu sürenin sonunda aracın durumu %0’a ulaşır. Durum sıfıra ne kadar yaklaşırsa, araç o kadar güvenilmez hale gelir."/>
         <text name="ads_downtimeWear_tooltip" text="Araç rölantideyken pasif aşınma oranını, temel aşınma oranının (Araç Ömrü) yüzdesi olarak belirler. Örneğin, varsayılan 100 saatlik ömürde %5 değerinde ayar yapıldığında, her sistem yaklaşık 20 saatlik rölanti süresinden sonra durumunun yaklaşık %1’ini kaybeder. Not: Araç kapalı bir alanda depolandığında pasif aşınma devre dışı bırakılır."/>
-        <text name="ads_generalWearEnabled_tooltip" text="Yaşlanmaya bağlı aşınmayı etkinleştirir. Araç aşındıkça, her bir sistemin temel özelliklerinde (motor gücü, hidrolik hız veya fren verimliliği gibi) küçük düşüşler meydana gelir. Bu etki, araç ömrünün ilk üçte birinden sonra devreye girer, ancak ancak ikinci üçte birinden sonra fark edilir hale gelir ve makinenin hizmet ömrünün sonuna doğru daha da belirginleşir."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Bu özellik etkinleştirildiğinde, mobil atölyede gerçekleştirilebilecek farklı işlemlerin kapsamı, aracın bakım uygunluğuna bağlıdır."/>
         <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma, tekerlek kayması ve diğer zorlu çalışma koşulları nedeniyle sistemlerde gerilimin ne kadar hızlı biriktiğini belirler. Gerilim, arıza olasılığını doğrudan etkiler: Bir sistem ne kadar fazla gerilim biriktirirse, arıza yapma olasılığı o kadar artar."/>
         <text name="ads_batteryCapacity_tooltip" text="Kullanılabilir maksimum pil kapasitesini ayarlar. 150 Ah’ye yakın değerler daha gerçekçidir, ancak bu seviyede pil boşalması sorunlarıyla neredeyse hiç karşılaşmayabilirsiniz."/>
@@ -160,7 +158,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Orta"/>
         <text name="ads_breakdowns_severity_major" text="Büyük"/>
         <text name="ads_breakdowns_severity_critical" text="Kritik"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="Yıllarca süren yoğun çalışmanın birikmiş yorgunluğu. Temel bileşenlerdeki küçük çaplı, geri dönüşü olmayan aşınmalar, genel performansı bir miktar düşürür."/>
         <text name="ads_breakdowns_part_vehicle" text="Araç"/>
         <text name="ads_breakdowns_part_consumables" text="Sarf Malzemeleri"/>
         <text name="ads_breakdowns_part_engine" text="Motor"/>
@@ -715,8 +712,6 @@
         <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s'nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Mutlaka bir servise gidip bir kontrol yaptırın. Bunu ertelemeyin: arıza daha da kötüleşebilir ve onarım maliyeti de buna bağlı olarak artacaktır.&#10;&#10;Kontrol sonucunda bir arıza tespit edilirse, servisteki onarım prosedürüne göre arızayı giderin."/>
         <text name="ads_tutorial_needs_overhaul_title" text="Kapsamlı Onarım"/>
         <text name="ads_tutorial_needs_overhaul_message" text="Görünüşe göre %s'niz artık eskimeye başlamış. Artık onu değiştirmek ya da kapsamlı bir bakım yaptırmayı düşünmenin zamanı geldi. Bu uzun ve zahmetli bir süreç, ancak çok sevdiğiniz o araca ikinci bir hayat kazandırmanın en iyi yolu budur! Not: Ayarlardan ömrü değiştirebilirsiniz; ömrü uzatmak, araçlarınızın aşınma oranını azaltacaktır."/>
-        <text name="ads_tutorial_age_degradation_title" text="Yaşlanmaya Bağlı Bozulma"/>
-        <text name="ads_tutorial_age_degradation_message" text="GHS'deki araçların yaşlandıkça orijinal performanslarının bir kısmını kademeli olarak kaybettiğini biliyor muydunuz?&#10;&#10;Bir aracın ömrünün yaklaşık üçte biri geçtikten sonra, yaşa bağlı performans kaybı, güç, frenleme ve diğer sistemler gibi temel özellikleri hafifçe azaltmaya başlar. Araç yaşlandıkça bu etki daha da güçlenir ve özellikle ömrünün sonuna doğru belirginleşir.&#10;&#10;Mod ayarlarından yaşa bağlı performans düşüşünü devre dışı bırakabilirsiniz."/>
         <text name="ads_tutorial_poor_parts_title" text="Kalitesiz Parçalar"/>
         <text name="ads_tutorial_poor_parts_message" text="Küçük bir sır: %s cihazınız, onarım sırasında kalitesiz parçaların kurbanı oldu. Bu arıza büyük olasılıkla yakında tekrar ortaya çıkacaktır.&#10;&#10;Bunun gerçekleşmesini bekleyebilir ya da hemen kapsamlı bir arıza teşhisi yaptırabilirsiniz — bu sayede kalitesiz parça kesin olarak tespit edilecektir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>

@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Intervalle d'entretien"/>
         <text name="ads_vehicleLifespan_label" text="Durée de vie du véhicule"/>
         <text name="ads_downtimeWear_label" text="Usure passive"/>
-        <text name="ads_generalWearEnabled_label" text="Usure liée à l'âge"/>
         <text name="ads_systemStressRate_label" text="Vitesse d'accumulation du stress"/>
         <text name="ads_batteryCapacity_label" text="Capacité de la batterie"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilité thermique"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Définit l'intervalle d'entretien de base en heures, au-delà duquel un entretien est requis. L'intervalle réel dépend de la marque du véhicule, de son âge et de la qualité des entretiens précédents."/>
         <text name="ads_vehicleLifespan_tooltip" text="Définit la durée de vie de base du véhicule en heures, après laquelle son état atteindra 0 %. Plus l'état se rapproche de zéro, plus le véhicule devient peu fiable."/>
         <text name="ads_downtimeWear_tooltip" text="Définit la vitesse d'usure passive lorsqu'un véhicule reste à l'arrêt, en pourcentage du taux d'usure de base (Durée de vie du véhicule). Par exemple, 5 % avec la durée de vie par défaut de 100 heures signifie que chaque système perd environ 1 % d'état après environ 20 heures d'immobilisation. Remarque : l'usure passive est désactivée lorsque le véhicule est stocké sous abri."/>
-        <text name="ads_generalWearEnabled_tooltip" text="Active l'usure liée à l'âge. À mesure que le véhicule s'use, chaque système subit de petites pénalités sur ses caractéristiques principales, comme la puissance moteur, la vitesse hydraulique ou l'efficacité du freinage. L'effet s'active après le premier tiers de la durée de vie, mais ne devient vraiment perceptible qu'après les deux tiers et se renforce à l'approche de la fin de vie de la machine."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Lorsqu'elle est activée, la disponibilité des différentes interventions dans l'atelier mobile dépend de la maintenabilité du véhicule."/>
         <text name="ads_systemStressRate_tooltip" text="Détermine la vitesse à laquelle le stress s'accumule dans les systèmes sous l'effet de la surcharge, de la surchauffe, du patinage et d'autres conditions d'utilisation sévères. Le stress influe directement sur la probabilité de panne : plus un système accumule de stress, plus une panne devient probable."/>
         <text name="ads_batteryCapacity_tooltip" text="Ajuste la capacité maximale réellement utilisable de la batterie. Des valeurs proches de 150 Ah sont plus réalistes, mais à ce niveau vous rencontrerez à peine des problèmes de décharge de batterie."/>
@@ -157,7 +155,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Modéré"/>
         <text name="ads_breakdowns_severity_major" text="Majeur"/>
         <text name="ads_breakdowns_severity_critical" text="Critique"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="Le stress accumulé après des années de travail acharné. Une usure mineure et irréversible des composants principaux réduit légèrement les performances globales."/>
         <text name="ads_breakdowns_part_vehicle" text="Véhicule"/>
         <text name="ads_breakdowns_part_consumables" text="Consommables"/>
         <text name="ads_breakdowns_part_engine" text="Moteur"/>
@@ -706,8 +703,6 @@
         <text name="ads_tutorial_needs_repair_message" text="Il semble qu'il y ait un problème avec votre %s. L'une de ses pièces a peut-être lâché.&#10;&#10;Assurez-vous de passer à l'atelier pour effectuer une inspection. Ne tardez pas : la défaillance peut continuer à s'aggraver et le coût de la réparation augmentera avec elle.&#10;&#10;Si l'inspection confirme un défaut, corrigez-le via la procédure de réparation à l'atelier."/>
         <text name="ads_tutorial_needs_overhaul_title" text="Révision générale"/>
         <text name="ads_tutorial_needs_overhaul_message" text="Votre %s commence visiblement à accuser son âge. Il est temps d'envisager un remplacement ou une révision générale. C'est une opération longue et exigeante, mais c'est le meilleur moyen de donner une seconde vie à cette machine à laquelle vous vous êtes attaché. Vous pouvez d'ailleurs modifier la durée de vie dans les paramètres : plus elle est élevée, plus vos véhicules s'usent lentement."/>
-        <text name="ads_tutorial_age_degradation_title" text="Degradation liee a l'age"/>
-        <text name="ads_tutorial_age_degradation_message" text="Saviez-vous que, dans ADS, les vehicules perdent progressivement une partie de leurs performances d'origine en vieillissant ?&#10;&#10;Apres environ un tiers de leur duree de vie, l'usure liee a l'age commence a reduire legerement certaines caracteristiques importantes comme la puissance, le freinage et d'autres systemes. Plus le vehicule vieillit, plus cet effet se renforce, et il devient particulierement visible en fin de vie.&#10;&#10;Vous pouvez desactiver cette degradation liee a l'age dans les parametres du mod."/>
         <text name="ads_tutorial_poor_parts_title" text="Pièces de mauvaise qualité"/>
         <text name="ads_tutorial_poor_parts_message" text="Petit secret : votre %s a été victime de pièces de mauvaise qualité lors d'une réparation. Cette panne risque fort de revenir bientôt.&#10;&#10;Vous pouvez attendre que cela arrive ou effectuer immédiatement une inspection diagnostique complète : elle révélera de façon fiable la pièce de mauvaise qualité."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti et immobilisation"/>

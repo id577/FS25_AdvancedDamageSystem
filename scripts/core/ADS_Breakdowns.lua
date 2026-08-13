@@ -132,7 +132,6 @@ function M.initializeState(vehicle)
     spec.activeIndicators = {}
     spec.activeFunctions = {}
     spec.originalFunctions = {}
-    spec.dynamicBreakdowns = {}
     spec.extraBreakdownProbability = 0
     spec.pendingSideNotifications = {}
     spec.wheelSeizureTargetIndex = nil
@@ -145,7 +144,6 @@ function M.normalizeState(vehicle)
     spec.activeIndicators = type(spec.activeIndicators) == "table" and spec.activeIndicators or {}
     spec.activeFunctions = type(spec.activeFunctions) == "table" and spec.activeFunctions or {}
     spec.originalFunctions = type(spec.originalFunctions) == "table" and spec.originalFunctions or {}
-    spec.dynamicBreakdowns = type(spec.dynamicBreakdowns) == "table" and spec.dynamicBreakdowns or {}
     spec.extraBreakdownProbability = tonumber(spec.extraBreakdownProbability) or 0
     spec.pendingSideNotifications = type(spec.pendingSideNotifications) == "table"
         and spec.pendingSideNotifications
@@ -562,28 +560,6 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 --                 CONDITIONAL BREAKDOWNS
 -- ----------------------------------------------------------
-
-    GENERAL_WEAR = {
-        isSelectable = false,
-        part = parts.VEHICLE,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_permanent",
-                description = "ads_breakdowns_general_wear_stage1_description",
-                detectionChance = 0.0,
-                progressMultiplier = 0.0,
-                repairPrice = 0.0,
-                effects = {},
-                indicators = {}
-            }
-        }
-    },
 
     COLD_ENGINE = {
         system = systems.ENGINE,
@@ -3413,228 +3389,7 @@ end
 --                    BREAKDOWN LIFECYCLE
 -- ==========================================================
 
-local function buildGeneralWearBreakdown(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if not spec then
-        return
-    end
-
-    local generalWearBreakdown = {
-        system = 'vehicle',
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_permanent",
-                description = "ads_breakdowns_general_wear_stage1_description",
-                detectionChance = 0.0,
-                progressMultiplier = 0.0,
-                repairPrice = 0.0,
-                effects = {},
-                indicators = {}
-            }
-        }
-    }
-
-    local effects = generalWearBreakdown.stages[1].effects
-    local systems = AdvancedDamageSystem.SYSTEMS
-
-    for _, systemData in pairs(spec.systems) do
-        local systemName = systemData.name
-        local systemCondition = vehicle:getSystemConditionLevel(systemName)
-        local effect = nil
-        local isLateStage = systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_LATE_STAGE_THRESHOLD
-
-        if systemData.enabled and systemCondition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
-
-            if systemName == systems.ENGINE then
-
-                effect = {
-                    id = "ENGINE_TORQUE_MODIFIER",
-                    value = function()
-                        local baseEffect = -0.30
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "sum"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-            elseif systemName == systems.TRANSMISSION then
-                local motor = vehicle:getMotor()
-                if not motor then return false end
-
-                local isCvt = AdvancedDamageSystem.hasCVTTransmission(vehicle)
-                local isManual = not isCvt
-                local isPowerShift = motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
-
-                if isManual and AdvancedDamageSystem.hasCVTAddon(vehicle) then
-                    effect = {
-                        id = "TRANSMISSION_SLIP_EFFECT",
-                        value = function ()
-                            local baseEffect = 0.30
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return baseEffect * multiplier
-                        end,
-                        extraData = {accumulatedMod = 0.0},
-                        aggregation = "max"
-                    }
-                    if effect ~= nil then table.insert(effects, effect) end
-
-                elseif isPowerShift and AdvancedDamageSystem.hasCVTAddon(vehicle) then
-                    effect = {
-                        id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
-                        value = function ()
-                            local baseEffect = 0.30
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return baseEffect * multiplier
-                        end,
-                        extraData = {timer = 0, status = "IDLE", duration = 1000, backup = 0},
-                        aggregation = "max"
-                    }
-                    if effect ~= nil then table.insert(effects, effect) end
-                elseif isCvt and not AdvancedDamageSystem.hasCVTAddon(vehicle) then
-                    effect = {
-                        id = "CVT_MAX_RATIO_MODIFIER",
-                        value = function ()
-                            local baseEffect = 0.30
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return baseEffect * multiplier
-                        end,
-                        aggregation = "max"
-                    }
-                    if effect ~= nil then table.insert(effects, effect) end
-                end
-
-            elseif systemName == systems.HYDRAULICS then
-                effect = {
-                    id = "HYDRAULIC_SPEED_MODIFIER",
-                    value = function ()
-                        local baseEffect = -0.30
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "min"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-            elseif systemName == systems.FUEL then
-
-                effect = {
-                    id = "FUEL_CONSUMPTION_MODIFIER",
-                    value = function ()
-                        local baseEffect = 0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "sum"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-            elseif systemName == systems.CHASSIS then
-
-                effect = {
-                    id = "BRAKE_FORCE_MODIFIER",
-                    value = function ()
-                        local baseEffect = -0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "min",
-                    extraData = {timer = 0, soundPlayed = false}
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-                effect = {
-                    id = "STEERING_SENSITIVITY_MODIFIER",
-                    value = function ()
-                        local baseEffect = 0.30
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "max"
-                }
-                if isLateStage and effect ~= nil then table.insert(effects, effect) end
-
-            elseif systemName == systems.COOLING then
-
-                effect = {
-                    id = "RADIATOR_HEALTH_MODIFIER",
-                    value = function ()
-                        local baseEffect = -0.20
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "min",
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-            elseif systemName == systems.ELECTRICAL then
-
-                effect = {
-                    id = "ALTERNATOR_HEALTH_MODIFIER",
-                    value = function ()
-                        local baseEffect = -0.60
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "min"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-
-                effect = {
-                        id = "ENGINE_HARD_START_MODIFIER",
-                        value = function ()
-                        local baseEffect = 6
-                            local condition = systemCondition
-                            local multiplier = (1 - condition) ^ 3
-                            return math.max(baseEffect * multiplier, 2)
-                        end,
-                        aggregation = "max",
-                        extraData = {timer = 0, status = 'IDLE'}
-                }
-                if isLateStage and effect ~= nil and effect.value() >= 2 then table.insert(effects, effect) end
-
-            elseif systemName == systems.WORKPROCESS then
-
-                effect = {
-                    id = "YIELD_REDUCTION_MODIFIER",
-                    value = function ()
-                        local baseEffect = -0.20
-                        local condition = systemCondition
-                        local multiplier = (1 - condition) ^ 3
-                        return baseEffect * multiplier
-                    end,
-                    aggregation = "sum"
-                }
-                if effect ~= nil then table.insert(effects, effect) end
-            end
-        end
-    end
-
-    return generalWearBreakdown
-end
-
 local function getBreakdownDefinition(vehicle, breakdownId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec ~= nil and spec.dynamicBreakdowns ~= nil and spec.dynamicBreakdowns[breakdownId] ~= nil then
-        return spec.dynamicBreakdowns[breakdownId]
-    end
     return ADS_Breakdowns.BreakdownRegistry[breakdownId]
 end
 
@@ -3935,52 +3690,11 @@ function M.processBreakdownSuspensions(self, dt)
     end
 end
 
-function M.processGeneralWearBreakdown(self)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not self.isServer then
-        return
-    end
-
-    local generalWearId = "GENERAL_WEAR"
-
-    if not ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED then
-        if self:hasBreakdown(generalWearId) then
-            self:removeBreakdown(generalWearId)
-        end
-        return
-    end
-
-    local isGeneralWearShouldBe = false
-    local needToRecalculate = math.abs(self:getConditionLevel() - spec._prevConditionLevel) > ADS_Config.WEAR.BASE_SYSTEMS_WEAR / 5
-
-    for _, systemData in pairs(spec.systems) do
-        if systemData.enabled and systemData.condition <= ADS_Config.BREAKDOWNS.GENERAL_WEAR_EARLY_STAGE_THRESHOLD  then
-            isGeneralWearShouldBe = true
-        end
-    end
-    if isGeneralWearShouldBe and not self:hasBreakdown(generalWearId) then
-        self:addBreakdown(generalWearId)
-        spec._prevConditionLevel = self:getConditionLevel()
-        return
-    elseif not isGeneralWearShouldBe and self:hasBreakdown(generalWearId) then
-        self:removeBreakdown(generalWearId)
-        spec._prevConditionLevel = self:getConditionLevel()
-        return
-    end
-
-    if needToRecalculate and isGeneralWearShouldBe then
-        M.raiseDirty(self)
-        self:recalculateAndApplyEffects()
-        spec._prevConditionLevel = self:getConditionLevel()
-    end
-end
-
 function M.recalculateAndApplyEffects(self)
     local spec = self.spec_AdvancedDamageSystem
     if not spec then return end
 
     if self:getIsADSExcluded() then
-        spec.dynamicBreakdowns.GENERAL_WEAR = nil
         local previouslyActiveEffects = spec.activeEffects or {}
         spec.activeEffects = {}
 
@@ -3992,12 +3706,6 @@ function M.recalculateAndApplyEffects(self)
 
         self:recalculateAndApplyIndicators()
         return
-    end
-
-    if self:hasBreakdown("GENERAL_WEAR") then
-        spec.dynamicBreakdowns.GENERAL_WEAR = buildGeneralWearBreakdown(self)
-    else
-        spec.dynamicBreakdowns.GENERAL_WEAR = nil
     end
 
     local previouslyActiveEffects = spec.activeEffects or {}
@@ -4229,7 +3937,6 @@ function M.updateBreakdownSystems(self, dt)
     self:processBreakdownSuspensions(dt)
 
     self:updateConditionLevel()
-    self:processGeneralWearBreakdown()
 end
 
 -- ==========================================================
@@ -7092,7 +6799,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "changeBreakdownStage", M.changeBreakdownStage)
     SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", M.getActiveBreakdowns)
     SpecializationUtil.registerFunction(vehicleType, "hasEffect", M.hasEffect)
-    SpecializationUtil.registerFunction(vehicleType, "processGeneralWearBreakdown", M.processGeneralWearBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", M.setBreakdownVisible)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownSelectedForRepair", M.setBreakdownSelectedForRepair)
 end
@@ -7131,7 +6837,6 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.changeBreakdownStage = M.changeBreakdownStage
     AdvancedDamageSystem.getActiveBreakdowns = M.getActiveBreakdowns
     AdvancedDamageSystem.hasEffect = M.hasEffect
-    AdvancedDamageSystem.processGeneralWearBreakdown = M.processGeneralWearBreakdown
 end
 
 

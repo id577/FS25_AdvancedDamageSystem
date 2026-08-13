@@ -20,7 +20,6 @@ function ADS_SettingsSyncEvent.new()
     self.maintenanceInterval      = ADS_Config.WEAR.MAINTENANCE_INTERVAL
     self.baseSystemsWear           = ADS_Config.WEAR.BASE_SYSTEMS_WEAR
     self.downtimeMultiplier        = ADS_Config.WEAR.DOWNTIME_MULTIPLIER
-    self.generalWearEnabled        = ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED
     self.enableWarningMessages     = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES
     self.systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER
     self.aiOverloadControl         = ADS_Config.AI_WORKER.ENABLED
@@ -60,7 +59,6 @@ function ADS_SettingsSyncEvent:writeStream(streamId, connection)
     streamWriteFloat32(streamId, self.maintenanceInterval   or 5)
     streamWriteFloat32(streamId, self.baseSystemsWear       or 0)
     streamWriteFloat32(streamId, self.downtimeMultiplier    or 0)
-    streamWriteBool(streamId,    self.generalWearEnabled    or false)
     streamWriteBool(streamId,    self.enableWarningMessages or false)
     streamWriteFloat32(streamId, self.systemStressGlobalMultiplier or 1.0)
     streamWriteBool(streamId,    self.aiOverloadControl      or false)
@@ -98,7 +96,6 @@ function ADS_SettingsSyncEvent:readStream(streamId, connection)
     self.maintenanceInterval       = streamReadFloat32(streamId)
     self.baseSystemsWear           = streamReadFloat32(streamId)
     self.downtimeMultiplier        = streamReadFloat32(streamId)
-    self.generalWearEnabled        = streamReadBool(streamId)
     self.enableWarningMessages     = streamReadBool(streamId)
     self.systemStressGlobalMultiplier = streamReadFloat32(streamId)
     self.aiOverloadControl         = streamReadBool(streamId)
@@ -145,7 +142,6 @@ local function applyConfig(event)
     ADS_Config.WEAR.MAINTENANCE_INTERVAL                   = event.maintenanceInterval
     ADS_Config.WEAR.BASE_SYSTEMS_WEAR                      = event.baseSystemsWear
     ADS_Config.WEAR.DOWNTIME_MULTIPLIER                    = event.downtimeMultiplier
-    ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED                   = event.generalWearEnabled
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES                = event.enableWarningMessages
     ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER        = event.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED       = event.aiOverloadControl

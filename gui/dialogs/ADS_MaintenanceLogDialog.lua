@@ -15,7 +15,7 @@ local function log_dbg(...)
 end
 
 local function isLoggableRepairBreakdownId(breakdownId)
-    return breakdownId ~= nil and breakdownId ~= "GENERAL_WEAR"
+    return breakdownId ~= nil
 end
 
 local function isLogEntryVisible(entry)
@@ -57,7 +57,7 @@ local function getResolvedBreakdownsCount(logEntries)
 
                 if type(selectedBreakdowns) == "table" then
                     for _, breakdownId in ipairs(selectedBreakdowns) do
-                        if breakdownId ~= nil and breakdownId ~= "GENERAL_WEAR" then
+                        if breakdownId ~= nil then
                             total = total + 1
                         end
                     end

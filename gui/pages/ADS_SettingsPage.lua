@@ -46,7 +46,6 @@ local function buildPendingConfigFromAdsConfig()
         maintenanceInterval = ADS_Config.WEAR.MAINTENANCE_INTERVAL,
         baseSystemsWear = ADS_Config.WEAR.BASE_SYSTEMS_WEAR,
         downtimeMultiplier = ADS_Config.WEAR.DOWNTIME_MULTIPLIER,
-        generalWearEnabled = ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED,
         enableWarningMessages = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES,
         systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
         aiOverloadControl = ADS_Config.AI_WORKER.ENABLED,
@@ -343,7 +342,6 @@ function M.commitPendingConfig(current, pending)
     ADS_Config.WEAR.MAINTENANCE_INTERVAL = pending.maintenanceInterval
     ADS_Config.WEAR.BASE_SYSTEMS_WEAR = pending.baseSystemsWear
     ADS_Config.WEAR.DOWNTIME_MULTIPLIER = pending.downtimeMultiplier
-    ADS_Config.BREAKDOWNS.GENERAL_WEAR_ENABLED = pending.generalWearEnabled
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = pending.enableWarningMessages
     ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED = pending.aiOverloadControl
@@ -531,12 +529,6 @@ function M:initializeSettingsPageControls(targetPage)
         M.steps.downtimeWear.texts,
         g_i18n:getText("ads_downtimeWear_label"),
         g_i18n:getText("ads_downtimeWear_tooltip")
-    )
-    page.ads_generalWearEnabled = M:addBinaryOption(
-        page,
-        "onGeneralWearEnabledChanged",
-        g_i18n:getText("ads_generalWearEnabled_label"),
-        g_i18n:getText("ads_generalWearEnabled_tooltip")
     )
     page.ads_reinitializeVehicles = M:addButtonOption(
         page,
@@ -889,7 +881,6 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_instantInspection:setIsChecked(pending.instantInspection, false, false)
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
     currentPage.ads_warrantyEnabled:setIsChecked(pending.warrantyEnabled, false, false)
-    currentPage.ads_generalWearEnabled:setIsChecked(pending.generalWearEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
     currentPage.ads_aiDisableOnCriticalOverload:setIsChecked(pending.aiDisableOnCriticalOverload, false, false)
@@ -920,7 +911,6 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_maintenanceInterval:setDisabled(disableAll)
     currentPage.ads_conditionWear:setDisabled(disableAll)
     currentPage.ads_downtimeWear:setDisabled(disableAll)
-    currentPage.ads_generalWearEnabled:setDisabled(disableAll)
     currentPage.ads_reinitializeVehicles:setDisabled(disableAll)
 
     currentPage.ads_systemStressRate:setDisabled(disableAll)
@@ -1010,10 +1000,6 @@ end
 
 function M:onDowntimeWearChanged(state)
     setPendingValue("downtimeMultiplier", M.steps.downtimeWear.values[state])
-end
-
-function M:onGeneralWearEnabledChanged(state)
-    setPendingValue("generalWearEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 function M.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)

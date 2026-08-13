@@ -195,17 +195,7 @@ function M:update(dt)
             -- ----------------------------------------------------------
             --                         STATE AND STATUS
             -- ----------------------------------------------------------
-            if not messagedData.AGE_DEGRADATION and vehicle:getConditionLevel() < 0.66 then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_age_degradation_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_age_degradation_title"),
-                    true
-                )
-                messagedData.AGE_DEGRADATION = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            elseif not messagedData.NEEDS_REPAIR and isMotorStarted and vehicle:hasBreakdown() then
+            if not messagedData.NEEDS_REPAIR and isMotorStarted and vehicle:hasBreakdown() then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_repair_message"), vehicle:getFullName()),
                     0,

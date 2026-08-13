@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="Service Interval"/>
         <text name="ads_vehicleLifespan_label" text="Vehicle Lifespan"/>
         <text name="ads_downtimeWear_label" text="Passive Wear"/>
-        <text name="ads_generalWearEnabled_label" text="Age-Related Wear"/>
         <text name="ads_systemStressRate_label" text="System Stress Rate"/>
         <text name="ads_batteryCapacity_label" text="Battery Capacity"/>
         <text name="ads_thermalSensitivity_label" text="Thermal Sensitivity"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="Sets the base service interval in hours after which maintenance is required. The actual interval varies depending on the vehicle brand, age, and quality of previous maintenance."/>
         <text name="ads_vehicleLifespan_tooltip" text="Sets the base vehicle lifespan in hours, after which its condition will reach 0%. The closer the condition is to zero, the more unreliable the vehicle becomes."/>
         <text name="ads_downtimeWear_tooltip" text="Sets the passive wear rate while a vehicle is idle as a percentage of the base wear rate (Vehicle Lifespan). For example, 5% with the default 100-hour lifespan means each system loses about 1% condition after roughly 20 hours of downtime. Note: passive wear is disabled while the vehicle is stored under cover."/>
-        <text name="ads_generalWearEnabled_tooltip" text="Enables age-related wear. As the vehicle wears out, each system receives small penalties to its core characteristics, such as engine power, hydraulic speed, or brake efficiency. The effect becomes active after the first third of the vehicle lifespan, but only becomes noticeable after the second third and grows stronger toward the end of the machine's service life."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="When enabled, the availability of different procedures in the mobile workshop depends on the vehicle's maintainability."/>
         <text name="ads_systemStressRate_tooltip" text="Controls how quickly stress builds up in systems from overload, overheating, wheel slip, and other harsh operating conditions. Stress directly affects breakdown probability: the more stress a system accumulates, the more likely it is to fail."/>
         <text name="ads_batteryCapacity_tooltip" text="Adjusts the maximum usable battery capacity. Values close to 150 Ah are more realistic, but you may barely encounter battery discharge problems at that level."/>
@@ -160,7 +158,6 @@
         <text name="ads_breakdowns_severity_moderate" text="Moderate"/>
         <text name="ads_breakdowns_severity_major" text="Major"/>
         <text name="ads_breakdowns_severity_critical" text="Critical"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="The accumulated stress of years of hard work. Minor, irreversible wear on core components slightly reduces overall performance."/>
         <text name="ads_breakdowns_part_vehicle" text="Vehicle"/>
         <text name="ads_breakdowns_part_consumables" text="Consumables"/>
         <text name="ads_breakdowns_part_engine" text="Engine"/>
@@ -715,8 +712,6 @@
         <text name="ads_tutorial_needs_repair_message" text="It looks like something is wrong with your %s. One of its parts may have failed.&#10;&#10;Make sure to visit a workshop and perform an inspection. Do not delay it: the failure may continue to progress, and the repair cost will rise with it.&#10;&#10;If the inspection confirms a fault, fix it with the repair procedure at the workshop."/>
         <text name="ads_tutorial_needs_overhaul_title" text="Major Overhaul"/>
         <text name="ads_tutorial_needs_overhaul_message" text="It looks like your %s is showing its age. It’s time to consider a replacement or a major overhaul. It’s a long and demanding process, but it’s the best way to give a second life to that favorite vehicle you’ve grown so fond of! P.S. You can change the lifespan in the settings—increasing it will reduce the wear rate of your vehicles."/>
-        <text name="ads_tutorial_age_degradation_title" text="Age Degradation"/>
-        <text name="ads_tutorial_age_degradation_message" text="Did you know that vehicles in ADS gradually lose some of their original performance as they age?&#10;&#10;After roughly one third of a vehicle's lifespan, age degradation begins to slightly reduce key characteristics such as power, braking, and other systems. The older the vehicle gets, the stronger this effect becomes, and it is especially noticeable near the end of its lifespan.&#10;&#10;You can disable age degradation in the mod settings."/>
         <text name="ads_tutorial_poor_parts_title" text="Poor-Quality Parts"/>
         <text name="ads_tutorial_poor_parts_message" text="A little secret: your %s has become a victim of poor-quality parts during repair. That failure will most likely come back again soon.&#10;&#10;You can wait for it to happen, or perform a full diagnostic inspection right away — it will reliably reveal the poor-quality part."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Idle Time and Storage"/>

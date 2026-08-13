@@ -58,7 +58,6 @@
         <text name="ads_serviceInterval_label" text="정비 주기"/>
         <text name="ads_vehicleLifespan_label" text="차량 수명"/>
         <text name="ads_downtimeWear_label" text="패시브 마모"/>
-        <text name="ads_generalWearEnabled_label" text="노후 마모"/>
         <text name="ads_systemStressRate_label" text="시스템 스트레스율"/>
         <text name="ads_batteryCapacity_label" text="배터리 용량"/>
         <text name="ads_thermalSensitivity_label" text="열 민감도"/>
@@ -67,7 +66,6 @@
         <text name="ads_serviceInterval_tooltip" text="정비가 필요한 기준 시간을 시간 단위로 설정합니다. 실제 주기는 차량 브랜드, 연식, 이전 정비 품질에 따라 달라집니다."/>
         <text name="ads_vehicleLifespan_tooltip" text="차량 상태가 0%에 도달하는 기준 수명을 시간 단위로 설정합니다. 상태가 0%에 가까워질수록 차량의 신뢰도가 떨어집니다."/>
         <text name="ads_downtimeWear_tooltip" text="차량이 유휴 상태일 때 발생하는 패시브 마모율을 기본 마모율(차량 수명)의 백분율로 설정합니다. 예: 수명이 100시간일 때 5%로 설정하면, 약 20시간의 유휴 시간마다 각 시스템의 상태가 1%씩 감소합니다. 참고: 차량이 지붕 아래에 보관된 동안에는 패시브 마모가 발생하지 않습니다."/>
-        <text name="ads_generalWearEnabled_tooltip" text="노후에 따른 마모를 활성화합니다. 차량이 노후화됨에 따라 엔진 출력, 유압 속도, 브레이크 효율 등 핵심 특성에 미세한 불이익이 발생합니다. 이 효과는 차량 수명의 1/3이 지난 시점부터 시작되어 2/3가 지난 후 뚜렷해지며, 수명 끝부분에 갈수록 강해집니다."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="활성화 시 이동식 정비소에서 수행 가능한 작업 범위가 차량의 정비 용이성에 따라 달라집니다."/>
         <text name="ads_systemStressRate_tooltip" text="과부하, 과열, 휠 슬립 및 기타 가혹한 운행 조건에서 시스템 스트레스가 얼마나 빨리 쌓이는지 제어합니다. 스트레스는 고장 확률에 직접적인 영향을 줍니다."/>
         <text name="ads_batteryCapacity_tooltip" text="최대 사용 가능한 배터리 용량을 조정합니다. 150 Ah에 가까운 값이 현실적이지만, 이 수준에서는 배터리 방전 문제를 거의 겪지 않을 수 있습니다."/>
@@ -160,7 +158,6 @@
         <text name="ads_breakdowns_severity_moderate" text="보통"/>
         <text name="ads_breakdowns_severity_major" text="심각함"/>
         <text name="ads_breakdowns_severity_critical" text="치명적임"/>
-        <text name="ads_breakdowns_general_wear_stage1_description" text="수년간의 험난한 작업으로 쌓인 스트레스입니다. 핵심 부품의 미세하고 되돌릴 수 없는 마모로 인해 전반적인 성능이 약간 저하되었습니다."/>
         <text name="ads_breakdowns_part_vehicle" text="차량"/>
         <text name="ads_breakdowns_part_consumables" text="소모품"/>
         <text name="ads_breakdowns_part_engine" text="엔진"/>
@@ -714,8 +711,6 @@
         <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;반드시 정비소를 방문해 점검을 받으세요. 미루지 마세요. 문제가 계속 악화될 수 있고, 그만큼 수리 비용도 올라갑니다.&#10;&#10;점검 결과 고장이 확인되면 정비소의 수리 절차를 통해 해결하세요."/>
         <text name="ads_tutorial_needs_overhaul_title" text="대정비"/>
         <text name="ads_tutorial_needs_overhaul_message" text="%s 차량이 꽤 노후해진 것 같습니다. 교체를 고려하거나 대정비를 할 때입니다. 시간도 오래 걸리고 힘든 작업이지만, 애착이 있는 이 차량에 두 번째 생명을 불어넣는 가장 좋은 방법입니다. 설정에서 차량 수명을 조정할 수도 있습니다. 수명이 길수록 차량 마모 속도는 더 느려집니다."/>
-        <text name="ads_tutorial_age_degradation_title" text="노후 성능 저하"/>
-        <text name="ads_tutorial_age_degradation_message" text="ADS에서는 차량이 오래될수록 원래 성능의 일부를 서서히 잃는다는 사실을 알고 계셨나요?&#10;&#10;차량 수명의 약 3분의 1이 지나면 노후화로 인해 출력, 제동 성능 및 기타 주요 시스템 성능이 조금씩 저하되기 시작합니다. 차량이 오래될수록 이 효과는 더 강해지며, 수명 말기에 특히 뚜렷하게 나타납니다.&#10;&#10;이 노후 성능 저하는 모드 설정에서 끌 수 있습니다."/>
         <text name="ads_tutorial_poor_parts_title" text="저품질 부품"/>
         <text name="ads_tutorial_poor_parts_message" text="작은 비밀 하나를 알려드리자면, %s 차량은 수리 과정에서 저품질 부품의 피해를 입었습니다. 이 고장은 아마도 머지않아 다시 돌아올 가능성이 큽니다.&#10;&#10;그때를 기다리거나, 지금 바로 전체 진단 점검을 수행할 수 있습니다. 이 방법은 저품질 부품을 확실하게 찾아냅니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>
