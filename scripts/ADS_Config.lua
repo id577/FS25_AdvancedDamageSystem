@@ -296,8 +296,6 @@ ADS_Config = {
 -- ==========================================================
 
     BREAKDOWNS = {
-        AVG_STRESS_WARNING_THRESHOLD = 0.22,
-        AVG_STRESS_CRITICAL_THRESHOLD = 0.44,
         REPEAT_BREAKDOWN_TIME = 1.3 * 3600000,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL = 0.33,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX = 0.66,
@@ -319,7 +317,6 @@ ADS_Config = {
 
     AI_WORKER = {
         ENABLED = true,
-        DISABLE_ON_CRITICAL_OVERLOAD = true,
         CONTRACT_VEHICLE_PROTECTION = false,
         PID = {
             MIN_SPEED = 3.0,
@@ -760,7 +757,6 @@ ADS_Config = {
             COLD_ENGINE = false,
             PTO_SHARP_ANGLE = false,
             WHEEL_SLIP = false,
-            OVERLOAD_INDICATOR = false,
             ENGINE_OVERLOAD = false,
             LUGGING = false
         }
@@ -821,7 +817,6 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
     setXMLFloat(xmlFile, root .. ".SYSTEM_STRESS_GLOBAL_MULTIPLIER", ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER)
     setXMLBool (xmlFile, root .. ".ENABLE_WARNING_MESSAGES", ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES)
     setXMLBool (xmlFile, root .. ".AI_OVERLOAD_CONTROL",    ADS_Config.AI_WORKER.ENABLED)
-    setXMLBool (xmlFile, root .. ".AI_DISABLE_ON_CRITICAL_OVERLOAD", ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD)
     setXMLBool (xmlFile, root .. ".CONTRACT_VEHICLE_PROTECTION", ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION)
     setXMLFloat(xmlFile, root .. ".AI_WORKER_TARGET_STRESS", ADS_Config.AI_WORKER.PID.TARGET_STRESS)
     setXMLFloat(xmlFile, root .. ".AI_WORKER_MIN_SPEED",     ADS_Config.AI_WORKER.PID.MIN_SPEED)
@@ -988,12 +983,6 @@ function ADS_Config.loadFromXMLFile()
 
     v = getXMLBool(xmlFile, root .. ".AI_OVERLOAD_CONTROL")
     if v ~= nil then ADS_Config.AI_WORKER.ENABLED = v end
-
-    v = getXMLBool(xmlFile, root .. ".AI_DISABLE_ON_CRITICAL_OVERLOAD")
-    if v == nil then
-        v = getXMLBool(xmlFile, root .. ".AI_DISABLE_ON_CRITICAL_FAILURE")
-    end
-    if v ~= nil then ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD = v end
 
     v = getXMLBool(xmlFile, root .. ".CONTRACT_VEHICLE_PROTECTION")
     if v ~= nil then ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION = v end

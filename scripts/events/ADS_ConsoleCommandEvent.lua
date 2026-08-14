@@ -23,7 +23,6 @@ ADS_ConsoleCommandEvent.ALLOWED_COMMANDS = {
     setHorsePower = true,
     setOperatingTime = true,
     setPlowMaxForce = true,
-    resetFactorStats = true,
     reinitializeVehicle = true,
     printSpecVar = true,
     setSpecVar = true,

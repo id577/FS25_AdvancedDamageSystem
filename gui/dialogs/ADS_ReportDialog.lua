@@ -509,10 +509,27 @@ function ADS_ReportDialog:updateScreen()
     local nominalBatteryCapacityAh = ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 0
     local batterySoc = clampUnitRatio(self.lastReport.conditionData.batterySoc or 1)
     local batteryHealth = clampUnitRatio(self.lastReport.conditionData.batteryHealth or 1)
-    local alternatorHealth = clampUnitRatio(1.0 + (getEffectValue(activeEffects, "ALTERNATOR_HEALTH_MODIFIER") or 0))
-    local thermostatHealth = clampUnitRatio(1.0 + (getEffectValue(activeEffects, "THERMOSTAT_HEALTH_MODIFIER") or 0))
-    local radiatorHealth = clampUnitRatio(1.0 + (getEffectValue(activeEffects, "RADIATOR_HEALTH_MODIFIER") or 0))
-    local fanClutchHealth = clampUnitRatio(1.0 + (getEffectValue(activeEffects, "FAN_CLUTCH_MODIFIER") or 0))
+    local alternatorEfficiency = ADS_Components.getEffectiveComponentEfficiency(
+        self.vehicle,
+        "alternator",
+        "ALTERNATOR_HEALTH_MODIFIER"
+    )
+    local thermostatEfficiency = ADS_Components.getEffectiveComponentEfficiency(
+        self.vehicle,
+        "thermostat",
+        "THERMOSTAT_HEALTH_MODIFIER"
+    )
+    local radiatorEfficiency = ADS_Components.getEffectiveComponentEfficiency(
+        self.vehicle,
+        "radiator",
+        "RADIATOR_HEALTH_MODIFIER"
+    )
+    local fanDriveEfficiency = ADS_Components.getEffectiveComponentEfficiency(
+        self.vehicle,
+        "coolingFanDrive",
+        "FAN_CLUTCH_MODIFIER"
+    )
+    local coolantPumpEfficiency = ADS_Components.getComponentEfficiency(self.vehicle, "coolantPump")
 
     local function addVehicleSpec(data)
         table.insert(self.vehicleSpecData, data)
@@ -653,7 +670,12 @@ function ADS_ReportDialog:updateScreen()
         )
     end
 
-    local coolingEfficiencyModifier = math.min(thermostatHealth, radiatorHealth, fanClutchHealth)
+    local coolingEfficiencyModifier = math.min(
+        thermostatEfficiency,
+        radiatorEfficiency,
+        fanDriveEfficiency,
+        coolantPumpEfficiency
+    )
     addVehicleSpec({
         key = "ads_report_system_condition_cooling",
         kind = "ratio",
@@ -685,7 +707,7 @@ function ADS_ReportDialog:updateScreen()
     end
 
     local nominalAlternatorCurrent = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT or 0
-    local currentAlternatorCurrent = nominalAlternatorCurrent * alternatorHealth
+    local currentAlternatorCurrent = nominalAlternatorCurrent * alternatorEfficiency
     addVehicleSpec({
         key = "ads_report_vehicle_spec_max_alternator_current",
         kind = "pair",

@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Applique une garantie aux réparations des véhicules neufs (jusqu'à 20 heures de fonctionnement ou 12 mois). Seules les pièces OEM sont couvertes sans frais."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Contrôle surcharge/surchauffe IA"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Si activé, l'ouvrier IA réduit la charge pour éviter la surcharge moteur ou la surchauffe."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="Reactivite de vitesse de l'IA"/>
@@ -683,7 +681,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Lavage"/>
         <text name="ads_sell_dialog_total" text="Total"/>
         <text name="ads_mobile_workshop_low_maintainability" text="WARNING: %s est indisponible pour %s dans l'atelier mobile en raison d'une faible maintenabilite."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Surcharge critique ! Reduisez immediatement la charge sur la machine."/>
         <text name="ads_tutorialMode_label" text="Mode tutoriel"/>
         <text name="ads_tutorialMode_tooltip" text="Affiche des conseils tutoriels pendant le jeu. Désactivé en multijoueur."/>
         <text name="ads_tutorialResetTips_label" text="Reinitialiser les conseils"/>
@@ -737,8 +734,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Faites toujours chauffer votre machine avant de la mettre au travail. Outre le moteur, beaucoup d'autres éléments ont aussi besoin de temps pour monter en température : l'huile hydraulique, la transmission CVT et même le carburant, surtout par temps de gel. Utiliser la machine à froid peut provoquer des problèmes dans plusieurs systèmes.&#10;&#10;Si la température moteur dépasse 50 degrés (122°F), tout est correctement monté en température et la machine peut être utilisée en sécurité."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Angle de PDF trop important"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Attention : l'angle de la PDF entre votre machine et l'outil est trop important. L'arbre de transmission commence à travailler avec de fortes pulsations, les vibrations augmentent et l'usure s'accélère rapidement.&#10;&#10;Gardez l'angle sous 30 degrés et essayez de désengager la PDF lors des virages serrés et des manœuvres en bout de champ."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Avertissement de surcharge"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s est soumis a une forte charge. Le voyant qui vient de s'allumer sur le tableau de bord vous en avertit.&#10;&#10;La machine n'a peut-etre pas assez de puissance pour la tache en cours. Essayez de reduire la charge : limitez votre vitesse avec le regulateur, ou relachez un peu l'accelerateur au lieu de rouler a pleine puissance."/>
         <text name="ads_tutorial_engine_overload_title" text="Surcharge moteur"/>
         <text name="ads_tutorial_engine_overload_message" text="Le moteur subit une contrainte énorme. Il se peut que la tâche que vous essayez d'effectuer soit tout simplement trop lourde pour cette machine et qu'il faille envisager un véhicule plus puissant. Ou bien il suffit peut-être de ralentir pour réduire la charge du moteur.&#10;&#10;Dans tous les cas, gardez à l'esprit que l'usure augmente sensiblement sous ce type de contrainte."/>
         <text name="ads_tutorial_lugging_title" text="Moteur en sous-régime"/>

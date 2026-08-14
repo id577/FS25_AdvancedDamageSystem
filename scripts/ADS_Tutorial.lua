@@ -341,16 +341,6 @@ function M:update(dt)
                 messagedData.COLD_ENGINE = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            elseif not messagedData.OVERLOAD_INDICATOR and isMotorStarted and vehicle:hasBreakdown('STRESS_OVERLOAD') then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_overload_indicator_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_overload_indicator_title"),
-                    true
-                )
-                messagedData.OVERLOAD_INDICATOR = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
             elseif not messagedData.ENGINE_OVERLOAD and engineSystemEnabled and isMotorStarted
                 and spec.dynamicMotorLoad >= 1.15
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then

@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Включает гарантийный ремонт для новой техники (до 20 м/ч или 12 месяцев). Бесплатно только с оригинальными запчастями (OEM)."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Контроль перегрузки и перегрева ИИ"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Если включено, ИИ-работник будет снижать нагрузку, чтобы не допустить перегрузки двигателя или перегрева."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Остановка ИИ при критической перегрузке"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Разрешает ADS останавливать ИИ-работников и AutoDrive при критической перегрузке."/>
         <text name="ads_contractVehicleProtection_label" text="Защита контрактной техники"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Включает для контрактной техники остановку ИИ при критической перегрузке и регулирование скорости при перегрузке или перегреве."/>
         <text name="ads_aiWorkerTargetStress_label" text="Реакция ИИ на нагрузку"/>
@@ -683,7 +681,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Мойка"/>
         <text name="ads_sell_dialog_total" text="Итого"/>
         <text name="ads_mobile_workshop_low_maintainability" text="ВНИМАНИЕ: %s недоступно для %s в мобильной мастерской из-за низкой ремонтопригодности."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Критическая перегрузка! Немедленно снизьте нагрузку на технику."/>
         <text name="ads_tutorialMode_label" text="Режим обучения"/>
         <text name="ads_tutorialMode_tooltip" text="Показывает обучающие подсказки во время игры. В мультиплеере отключено."/>
         <text name="ads_tutorialResetTips_label" text="Сбросить подсказки"/>
@@ -737,8 +734,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Всегда прогревайте свою технику перед использованием. Помимо двигателя, в машине есть и другие узлы, которым требуется прогрев: гидравлическое масло, коробка CVT и даже топливо — особенно в мороз. Поэтому эксплуатация на холодную чревата проблемами сразу в нескольких системах.&#10;&#10;Если температура двигателя выше 50 градусов (122°F), значит всё уже прогрелось как следует, и технику можно смело эксплуатировать."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Слишком большой угол ВОМ"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Аккуратнее: угол ВОМ между вашей техникой и агрегатом слишком большой. Кардан начинает работать с рывками, растут вибрации и быстро увеличивается износ вала.&#10;&#10;Держите угол не более 30 градусов и старайтесь отключать ВОМ на резких поворотах и разворотах."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Предупреждение о перегрузке"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s работает под высокой нагрузкой. Об этом вас предупреждает индикатор, который только что загорелся на приборной панели.&#10;&#10;Возможно, машине не хватает мощности для текущей работы. Попробуйте снизить нагрузку: ограничьте скорость круиз-контролем или немного сбросьте газ вместо того, чтобы работать на полной мощности."/>
         <text name="ads_tutorial_engine_overload_title" text="Перегрузка двигателя"/>
         <text name="ads_tutorial_engine_overload_message" text="Двигатель испытывает колоссальные нагрузки. Возможно, то, чем вы сейчас занимаетесь, просто не совсем по силам вашей технике, и вам стоит задуматься о покупке более мощного агрегата. Или, возможно, достаточно просто снизить скорость и тем самым уменьшить нагрузку на двигатель.&#10;&#10;Во всяком случае имейте в виду: износ техники под такими нагрузками заметно выше."/>
         <text name="ads_tutorial_lugging_title" text="Езда в натяг"/>

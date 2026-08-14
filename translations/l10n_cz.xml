@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Uplatňuje záruku na opravy nových vozidel (do 20 motohodin nebo 12 měsíců). Zdarma jsou kryty pouze originální (OEM) díly."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="AI kontrola přetížení a přehřátí"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Je-li povoleno, AI pracovník sníží zatížení, aby zabránil přetížení nebo přehřátí motoru."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="Odezva AI na zátěž"/>
@@ -691,7 +689,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Mytí"/>
         <text name="ads_sell_dialog_total" text="Celkem"/>
         <text name="ads_mobile_workshop_low_maintainability" text="VAROVÁNÍ: %s není v mobilní dílně k dispozici pro %s kvůli nízké udržovatelnosti."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Kritické přetížení! Okamžitě snižte zatížení vozidla."/>
     
         <text name="ads_tutorialMode_label" text="Režim tutoriálu"/>
         <text name="ads_tutorialMode_tooltip" text="Zobrazuje tipy tutoriálu během hraní. V režimu více hráčů je zakázáno."/>
@@ -746,8 +743,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Předtím než se pustíte do práce, nechte stroj vždy zahřát. Kromě motoru potřebuje čas i mnoho dalších částí: hydraulický olej, převodovka CVT a dokonce i palivo – zejména v mrazivém počasí. Provoz stroje „za studena“ může způsobit problémy v mnoha systémech.&#10;&#10;Pokud je teplota motoru nad 50 stupňů, je vše dostatečně prohřáté a stroj lze bezpečně používat."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Příliš ostrý úhel hřídele"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Pozor: úhel kloubového hřídele (PTO) mezi strojem a nářadím je příliš velký. Hřídel začíná pracovat s rázy, zvyšují se vibrace a opotřebení rapidně roste.&#10;&#10;Snažte se držet úhel pod 30 stupňů a při ostrém zatáčení na souvratích náhon raději vypínejte."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Varování před přetížením"/>
-        <text name="ads_tutorial_overload_indicator_message" text="Vozidlo %s je pod velkým zatížením. Upozorňuje vás na to varovná kontrolka, která se právě rozsvítila na palubní desce.&#10;&#10;Stroj zřejmě nemá dostatek výkonu pro aktuální úkol. Zkuste snížit zátěž: omezte rychlost pomocí tempomatu nebo uberte plyn, místo abyste jeli na plný výkon."/>
         <text name="ads_tutorial_engine_overload_title" text="Přetížení motoru"/>
         <text name="ads_tutorial_engine_overload_message" text="Motor je pod enormním tlakem. Je možné, že úkol, který se snažíte splnit, je pro tento stroj prostě příliš a měli byste zvážit silnější jednotku. Nebo možná stačí jen zpomalit a snížit nároky na motor.&#10;&#10;V každém případě mějte na paměti, že při takovém stresu opotřebení roste raketovým tempem."/>
         <text name="ads_tutorial_lugging_title" text="Podtáčení motoru"/>

@@ -49,7 +49,6 @@ local function buildPendingConfigFromAdsConfig()
         enableWarningMessages = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES,
         systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
         aiOverloadControl = ADS_Config.AI_WORKER.ENABLED,
-        aiDisableOnCriticalOverload = ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD,
         contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION,
         aiWorkerTargetStress = ADS_Config.AI_WORKER.PID.TARGET_STRESS,
         aiWorkerMinSpeed = ADS_Config.AI_WORKER.PID.MIN_SPEED,
@@ -345,7 +344,6 @@ function M.commitPendingConfig(current, pending)
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = pending.enableWarningMessages
     ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED = pending.aiOverloadControl
-    ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD = pending.aiDisableOnCriticalOverload
     ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION = pending.contractVehicleProtection
     ADS_Config.AI_WORKER.PID.TARGET_STRESS = pending.aiWorkerTargetStress
     ADS_Config.AI_WORKER.PID.MIN_SPEED = pending.aiWorkerMinSpeed
@@ -725,12 +723,6 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_aiOverloadAndOverheatControl_label"),
         g_i18n:getText("ads_aiOverloadAndOverheatControl_tooltip")
     )
-    page.ads_aiDisableOnCriticalOverload = M:addBinaryOption(
-        page,
-        "onAiDisableOnCriticalOverloadChanged",
-        g_i18n:getText("ads_aiDisableOnCriticalOverload_label"),
-        g_i18n:getText("ads_aiDisableOnCriticalOverload_tooltip")
-    )
     page.ads_contractVehicleProtection = M:addBinaryOption(
         page,
         "onContractVehicleProtectionChanged",
@@ -883,7 +875,6 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_warrantyEnabled:setIsChecked(pending.warrantyEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
-    currentPage.ads_aiDisableOnCriticalOverload:setIsChecked(pending.aiDisableOnCriticalOverload, false, false)
     currentPage.ads_contractVehicleProtection:setIsChecked(pending.contractVehicleProtection, false, false)
     currentPage.ads_dealerWorkshopAvailable:setIsChecked(pending.dealerAlwaysAvailable, false, false)
     currentPage.ads_mobileWorkshopAvailable:setIsChecked(pending.mobileAlwaysAvailable, false, false)
@@ -930,7 +921,6 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_cloggingSpeed:setDisabled(disableAll)
     currentPage.ads_fieldInspectionDuration:setDisabled(disableAll)
     currentPage.ads_aiOverloadAndOverheatControl:setDisabled(disableAll)
-    currentPage.ads_aiDisableOnCriticalOverload:setDisabled(disableAll)
     currentPage.ads_contractVehicleProtection:setDisabled(disableAll)
     currentPage.ads_aiWorkerTargetStress:setDisabled(disableAll or not pending.aiOverloadControl)
     currentPage.ads_aiWorkerMinSpeed:setDisabled(disableAll or not pending.aiOverloadControl)
@@ -1176,10 +1166,6 @@ end
 
 function M:onAiOverloadAndOverheatControlChanged(state)
     setPendingValue("aiOverloadControl", (state == BinaryOptionElement.STATE_RIGHT))
-end
-
-function M:onAiDisableOnCriticalOverloadChanged(state)
-    setPendingValue("aiDisableOnCriticalOverload", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 function M:onContractVehicleProtectionChanged(state)

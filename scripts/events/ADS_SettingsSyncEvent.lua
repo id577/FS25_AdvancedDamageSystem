@@ -23,7 +23,6 @@ function ADS_SettingsSyncEvent.new()
     self.enableWarningMessages     = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES
     self.systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER
     self.aiOverloadControl         = ADS_Config.AI_WORKER.ENABLED
-    self.aiDisableOnCriticalOverload = ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD
     self.contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION
     self.aiWorkerTargetStress      = ADS_Config.AI_WORKER.PID.TARGET_STRESS
     self.aiWorkerMinSpeed          = ADS_Config.AI_WORKER.PID.MIN_SPEED
@@ -62,7 +61,6 @@ function ADS_SettingsSyncEvent:writeStream(streamId, connection)
     streamWriteBool(streamId,    self.enableWarningMessages or false)
     streamWriteFloat32(streamId, self.systemStressGlobalMultiplier or 1.0)
     streamWriteBool(streamId,    self.aiOverloadControl      or false)
-    streamWriteBool(streamId,    self.aiDisableOnCriticalOverload or false)
     streamWriteBool(streamId,    self.contractVehicleProtection or false)
     streamWriteFloat32(streamId, self.aiWorkerTargetStress   or 0.3)
     streamWriteFloat32(streamId, self.aiWorkerMinSpeed       or 3.0)
@@ -99,7 +97,6 @@ function ADS_SettingsSyncEvent:readStream(streamId, connection)
     self.enableWarningMessages     = streamReadBool(streamId)
     self.systemStressGlobalMultiplier = streamReadFloat32(streamId)
     self.aiOverloadControl         = streamReadBool(streamId)
-    self.aiDisableOnCriticalOverload = streamReadBool(streamId)
     self.contractVehicleProtection = streamReadBool(streamId)
     self.aiWorkerTargetStress      = streamReadFloat32(streamId)
     self.aiWorkerMinSpeed          = streamReadFloat32(streamId)
@@ -145,7 +142,6 @@ local function applyConfig(event)
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES                = event.enableWarningMessages
     ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER        = event.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED       = event.aiOverloadControl
-    ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD        = event.aiDisableOnCriticalOverload
     ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION            = event.contractVehicleProtection
     ADS_Config.AI_WORKER.PID.TARGET_STRESS            = event.aiWorkerTargetStress
     ADS_Config.AI_WORKER.PID.MIN_SPEED                = event.aiWorkerMinSpeed

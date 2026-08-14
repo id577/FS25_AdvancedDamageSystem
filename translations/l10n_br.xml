@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Aplica uma garantia aos reparos de veículos novos (até 20 horas de operação ou 12 meses). Apenas peças originais são cobertas sem custo."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Controle de sobrecarga/superaquecimento IA"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Se ativado, o trabalhador IA reduz a carga para evitar sobrecarga do motor ou superaquecimento."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="Resposta da velocidade da IA"/>
@@ -683,7 +681,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Lavagem"/>
         <text name="ads_sell_dialog_total" text="Total"/>
         <text name="ads_mobile_workshop_low_maintainability" text="AVISO: %s está indisponível para %s na oficina móvel devido à baixa manutenibilidade."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Sobrecarga crítica! Reduza a carga do veículo imediatamente."/>
         <text name="ads_tutorialMode_label" text="Modo tutorial"/>
         <text name="ads_tutorialMode_tooltip" text="Mostra dicas de tutorial durante o jogo. Desativado no multijogador."/>
         <text name="ads_tutorialResetTips_label" text="Redefinir dicas"/>
@@ -737,8 +734,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Sempre aqueça sua máquina antes de colocá-la para trabalhar. Além do motor, há várias outras partes que também precisam de tempo para aquecer: o óleo hidráulico, a transmissão CVT e até a temperatura do combustível, especialmente em tempo de geada. Operar a máquina fria pode causar problemas em vários sistemas.&#10;&#10;Se a temperatura do motor estiver acima de 50 graus (122°F), tudo já está aquecido adequadamente e a máquina pode ser usada com segurança."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Ângulo da TDP muito acentuado"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Cuidado: o ângulo da TDP entre sua máquina e o implemento está grande demais. O eixo cardã começa a trabalhar com pulsos fortes, a vibração aumenta e o desgaste cresce rapidamente.&#10;&#10;Mantenha o ângulo abaixo de 30 graus e tente desengatar a TDP em curvas fechadas e manobras na cabeceira."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Aviso de sobrecarga"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s está sob carga pesada. O indicador de aviso que acabou de acender no painel está informando isso.&#10;&#10;A máquina pode não ter potência suficiente para a tarefa atual. Tente reduzir a carga: limite sua velocidade com o controle de cruzeiro ou alivie o acelerador em vez de trabalhar em potência máxima."/>
         <text name="ads_tutorial_engine_overload_title" text="Sobrecarga do motor"/>
         <text name="ads_tutorial_engine_overload_message" text="O motor está sob enorme esforço. Pode ser que a tarefa que você está tentando fazer seja simplesmente demais para esta máquina, e você deva pensar em usar uma unidade mais potente. Ou talvez seja suficiente apenas reduzir a velocidade e aliviar a carga sobre o motor.&#10;&#10;De qualquer forma, tenha em mente que o desgaste aumenta de forma perceptível sob esse tipo de esforço."/>
         <text name="ads_tutorial_lugging_title" text="Motor forçando em baixa rotação"/>

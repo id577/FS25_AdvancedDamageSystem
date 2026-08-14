@@ -10,10 +10,7 @@ M.DEFAULTS = {
     ENGINE_TEMPERATURE = -99,
     TRANSMISSION_TEMPERATURE = -99,
     THERMOSTAT_STATE = 0,
-    THERMOSTAT_HEALTH = 1,
-    OIL_COOLER_FLOW = 0,
-    RADIATOR_HEALTH = 1,
-    FAN_CLUTCH_HEALTH = 1
+    OIL_COOLER_FLOW = 0
 }
 
 M.SYNC_EPSILON = 0.05
@@ -97,6 +94,10 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
     return math.abs(first - second) > (epsilon or 0)
 end
 
+local function getComponentEfficiency(vehicle, componentId, failureEffectId)
+    return ADS_Components.getEffectiveComponentEfficiency(vehicle, componentId, failureEffectId)
+end
+
 local function createEngineDebugData()
     return {
         totalHeat = 0,
@@ -173,10 +174,7 @@ function M.initializeState(vehicle)
     spec.engineTemperature = M.DEFAULTS.ENGINE_TEMPERATURE
     spec.rawEngineTemperature = M.DEFAULTS.ENGINE_TEMPERATURE
     spec._netTargetEngineTemp = nil
-    spec.radiatorHealth = M.DEFAULTS.RADIATOR_HEALTH
-    spec.fanClutchHealth = M.DEFAULTS.FAN_CLUTCH_HEALTH
     spec.thermostatState = M.DEFAULTS.THERMOSTAT_STATE
-    spec.thermostatHealth = M.DEFAULTS.THERMOSTAT_HEALTH
     spec.thermostatStuckedPosition = nil
     spec.engTermPID = {
         integral = 0,
@@ -186,7 +184,6 @@ function M.initializeState(vehicle)
     spec.rawTransmissionTemperature = M.DEFAULTS.TRANSMISSION_TEMPERATURE
     spec._netTargetTransmissionTemp = nil
     spec.oilCoolerFlow = M.DEFAULTS.OIL_COOLER_FLOW
-    spec.transmissionThermostatHealth = M.DEFAULTS.THERMOSTAT_HEALTH
     spec.transmissionThermostatStuckedPosition = nil
     spec.transTermPID = {
         integral = 0,
@@ -214,14 +211,7 @@ function M.normalizeState(vehicle)
         180
     )
     spec.thermostatState = sanitizeNumber(spec.thermostatState, M.DEFAULTS.THERMOSTAT_STATE, 0, 1)
-    spec.thermostatHealth = sanitizeNumber(spec.thermostatHealth, M.DEFAULTS.THERMOSTAT_HEALTH, 0, 1)
     spec.oilCoolerFlow = sanitizeNumber(spec.oilCoolerFlow, M.DEFAULTS.OIL_COOLER_FLOW, 0, 1)
-    spec.transmissionThermostatHealth = sanitizeNumber(
-        spec.transmissionThermostatHealth,
-        M.DEFAULTS.THERMOSTAT_HEALTH,
-        0,
-        1
-    )
     spec.engTermPID = spec.engTermPID or { integral = 0, lastError = 0 }
     spec.transTermPID = spec.transTermPID or { integral = 0, lastError = 0 }
     spec.engTermPID.mechPos = spec.thermostatState
@@ -248,18 +238,6 @@ end
 
 function M.setExtraTransmissionHeat(vehicle, value)
     vehicle.spec_AdvancedDamageSystem.extraTransmissionHeat = value
-end
-
-function M.setThermostatHealth(vehicle, value)
-    vehicle.spec_AdvancedDamageSystem.thermostatHealth = value
-end
-
-function M.setRadiatorHealth(vehicle, value)
-    vehicle.spec_AdvancedDamageSystem.radiatorHealth = value
-end
-
-function M.setFanClutchHealth(vehicle, value)
-    vehicle.spec_AdvancedDamageSystem.fanClutchHealth = value
 end
 
 function M.setThermostatStuckPosition(vehicle, value)
@@ -628,18 +606,19 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
     end
 
     local brokenFanModifier = 1.0
-    local fanClutchHealth = sanitizeNumber(spec.fanClutchHealth, 1.0, 0, 1)
-    if fanClutchHealth < 1.0 then
+    local fanDriveEfficiency = getComponentEfficiency(vehicle, "coolingFanDrive", "FAN_CLUTCH_MODIFIER")
+    if fanDriveEfficiency < 1.0 then
         local speed = sanitizeNumber(vehicle:getLastSpeed(), 0, 0, 1000)
         if speed < C.SPEED_COOLING_MIN_SPEED then
             local speedK = 1 - speed / C.SPEED_COOLING_MIN_SPEED
-            brokenFanModifier = 1 - math.min(speedK * (1 - fanClutchHealth), 0.5)
+            brokenFanModifier = 1 - math.min(speedK * (1 - fanDriveEfficiency), 0.5)
         end
     end
 
-    local radiatorHealth = sanitizeNumber(spec.radiatorHealth, 1.0, 0, 1)
+    local radiatorEfficiency = getComponentEfficiency(vehicle, "radiator", "RADIATOR_HEALTH_MODIFIER")
+    local coolantPumpEfficiency = getComponentEfficiency(vehicle, "coolantPump", nil)
     local thermostatState = sanitizeNumber(spec.thermostatState, 0, 0, 1)
-    local dirtRadiatorMaxCooling = (C.RADIATOR_MAX_COOLING * radiatorHealth)
+    local dirtRadiatorMaxCooling = (C.RADIATOR_MAX_COOLING * radiatorEfficiency * coolantPumpEfficiency)
         * (1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3))
         * brokenFanModifier
     local radiatorCooling = math.max(dirtRadiatorMaxCooling * thermostatState, C.RADIATOR_MIN_COOLING)
@@ -696,7 +675,8 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
 
     local rawEngineTemp = sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, eviromentTemp, -80, 160)
     if isMotorStarted and rawEngineTemp > C.THERMOSTAT_MIN_TEMP then
-        spec.thermostatState = M.getNewTermostatState(dt, rawEngineTemp, C.PID_TARGET_TEMP, spec.engTermPID, spec.thermostatHealth, spec.year, spec.thermostatStuckedPosition, dbg)
+        local thermostatEfficiency = getComponentEfficiency(vehicle, "thermostat", "THERMOSTAT_HEALTH_MODIFIER")
+        spec.thermostatState = M.getNewTermostatState(dt, rawEngineTemp, C.PID_TARGET_TEMP, spec.engTermPID, thermostatEfficiency, spec.year, spec.thermostatStuckedPosition, dbg)
     else
         spec.thermostatState = 0.0
         spec.engTermPID.integral = 0
@@ -844,8 +824,9 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
     local lubricationHeatFactor = 0
     local lubricationExtraHeat = 0
 
-    local hydraulicSystem = spec.systems ~= nil and spec.systems.hydraulics or nil
-    if not isMotorStarted or hydraulicSystem == nil or hydraulicSystem.enabled == false then
+    local hydraulicsAvailable = AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
+        and ADS_Components.hasComponent(vehicle, "mainHydraulicPump")
+    if not isMotorStarted or not hydraulicsAvailable then
         return 0,
             steeringHeat,
             holdHeat,

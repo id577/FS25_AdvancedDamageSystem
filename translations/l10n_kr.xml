@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="신규 차량 수리에 보증을 적용합니다(최대 20시간 운행 또는 12개월). OEM 부품 교체 시에만 비용이 면제됩니다."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="AI 과부하 및 과열 제어"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="활성화 시 AI 작업자가 엔진 과부하 또는 과열을 방지하기 위해 부하를 줄입니다."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="AI 속도 반응"/>
@@ -691,7 +689,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="세척비 공제"/>
         <text name="ads_sell_dialog_total" text="합계"/>
         <text name="ads_mobile_workshop_low_maintainability" text="경고: 정비 용이성이 낮아 이동식 정비소에서 %s의 %s 작업을 수행할 수 없습니다."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="치명적 과부하! 즉시 차량의 부하를 줄이십시오."/>
         <text name="ads_tutorialMode_label" text="튜토리얼 모드"/>
         <text name="ads_tutorialMode_tooltip" text="게임 플레이 중 튜토리얼 팁을 표시합니다. 멀티플레이어에서는 비활성화됩니다."/>
         <text name="ads_tutorialResetTips_label" text="팁 초기화"/>
@@ -745,8 +742,6 @@
         <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 항상 차량을 예열하세요. 엔진뿐만 아니라 다른 여러 부품들도 예열 시간이 필요합니다. 유압 오일, CVT 변속기, 심지어 연료 온도까지도 그렇습니다. 특히 혹한기에는 더욱 그렇습니다. 차가운 상태로 차량을 운행하면 여러 시스템에 문제가 생길 수 있습니다.&#10;&#10;엔진 온도가 50도(122°F)를 넘으면 모든 것이 충분히 예열된 것이며 차량을 안전하게 사용할 수 있습니다."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="PTO 각도 과다"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="주의하세요. 차량과 작업기 사이의 PTO 각도가 너무 큽니다. 프로펠러 샤프트가 강한 맥동과 함께 작동하기 시작하고, 진동이 증가하며 마모가 빠르게 쌓입니다.&#10;&#10;각도를 30도 이하로 유지하고, 급회전이나 두렁 끝 선회 시에는 가능하면 PTO를 해제하세요."/>
-        <text name="ads_tutorial_overload_indicator_title" text="과부하 경고"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s에 큰 부하가 걸리고 있습니다. 방금 계기판에 켜진 경고등이 이를 알려주고 있습니다.&#10;&#10;현재 작업에 필요한 힘이 이 기계에 부족할 수 있습니다. 부하를 줄여 보세요. 크루즈 컨트롤로 속도를 제한하거나, 최대 출력으로 계속 밀어붙이기보다는 스로틀을 조금 줄이세요."/>
         <text name="ads_tutorial_engine_overload_title" text="엔진 과부하"/>
         <text name="ads_tutorial_engine_overload_message" text="엔진이 엄청난 부담을 받고 있습니다. 지금 하고 있는 작업이 이 기계에게는 너무 벅찰 수도 있으니 더 강한 장비를 고려해야 할 수도 있습니다. 혹은 단순히 속도를 줄이는 것만으로도 엔진 부하를 낮출 수 있습니다.&#10;&#10;어쨌든 이런 부담 아래에서는 마모가 눈에 띄게 증가한다는 점을 꼭 기억하세요."/>
         <text name="ads_tutorial_lugging_title" text="저회전 고부하 운전"/>

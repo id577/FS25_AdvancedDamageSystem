@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Soveltaa takuusuojaa uusien ajoneuvojen korjauksiin (enintään 20 käyttötuntia tai 12 kuukautta). Vain alkuperäiset varaosat katetaan veloituksetta."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Tekoälyn ylikuormitus- ja ylikuumenemissäätö"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Jos käytössä, tekoälytyöntekijä vähentää kuormaa estääkseen moottorin ylikuormituksen tai ylikuumenemisen."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="Tekoälyn nopeusreaktio"/>
@@ -691,7 +689,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Pesu"/>
         <text name="ads_sell_dialog_total" text="Yhteensä"/>
         <text name="ads_mobile_workshop_low_maintainability" text="VAROITUS: %s ei ole saatavilla kohteelle %s liikkuvassa korjaamossa alhaisen huollettavuuden vuoksi."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Kriittinen ylikuormitus! Vähennä ajoneuvon kuormaa välittömästi."/>
     
         <text name="ads_tutorialMode_label" text="Opetustila"/>
         <text name="ads_tutorialMode_tooltip" text="Näyttää opetusvihjaita pelin aikana. Ei käytettävissä moninpelissä."/>
@@ -746,8 +743,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Lämmitä koneesi aina ennen töihin ryhtymistä. Moottorin lisäksi on monia muita osia, jotka tarvitsevat lämmitysajan: hydrauliöljy, CVT-vaihteisto ja jopa polttoaineen lämpötila — erityisesti pakkassäällä. Koneen käyttäminen kylmänä voi aiheuttaa ongelmia useissa järjestelmissä.&#10;&#10;Jos moottorin lämpötila on yli 50 astetta, kaikki on kunnolla lämmennyt ja konetta voidaan käyttää turvallisesti."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Voimanoton kulma liian suuri"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Ole varovainen: voimanoton kulma koneen ja laitteen välillä on liian suuri. Nivelakseli alkaa toimia voimakkailla pulssaatioilla, tärinä lisääntyy ja kuluminen kasvaa nopeasti.&#10;&#10;Pidä kulma alle 30 asteen ja yritä irrottaa voimanotto teräskääntöjen ja pääkäännösten aikana."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Ylikuormitusvaroitus"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s on raskaassa kuormituksessa. Kojelaudalle äsken syttynyt varoitusvalo kertoo sinulle tästä.&#10;&#10;Koneessa ei ehkä ole tarpeeksi tehoa nykyiseen tehtävään. Yritä vähentää kuormaa: rajoita nopeuttasi vakionopeussäätimellä tai hellitä kaasua täysitehon ajamisen sijaan."/>
         <text name="ads_tutorial_engine_overload_title" text="Moottorin ylikuormitus"/>
         <text name="ads_tutorial_engine_overload_message" text="Moottori on valtavassa rasituksessa. Voi olla, että yrittämäsi tehtävä on yksinkertaisesti liikaa tälle koneelle, ja kannattaa harkita tehokkaamman yksikön käyttöä. Tai voi riittää hidastaa ja vähentää moottorin kuormaa.&#10;&#10;Joka tapauksessa pidä mielessä, että kuluminen kasvaa havaittavasti tämänkaltaisessa rasituksessa."/>
         <text name="ads_tutorial_lugging_title" text="Moottorin lugging"/>

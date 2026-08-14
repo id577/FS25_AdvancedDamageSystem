@@ -1,6 +1,5 @@
 ADS_Hud = {}
 ADS_Hud.modDirectory = g_currentModDirectory
-ADS_Hud.debugViewMode = ADS_Hud.debugViewMode or "default"
 local ADS_Hud_mt = Class(ADS_Hud, HUDDisplay)
 
 ADS_Hud.ROUNDED_PANEL_TEXTURE_SIZE = 64
@@ -1427,24 +1426,19 @@ function ADS_Hud:drawActiveVehicleHUD()
     local cloggingHasDust = radiatorDbg.hasDust == true
     local cloggingHasDebris = radiatorDbg.hasDebris == true
     local cloggingWetnessFactor = tonumber(radiatorDbg.baseWetnessFactor or 1) or 1
-    local factorStatsOperatingHours = 0
+    local operatingHours = 0
     local currentOperatingSeconds = 0
     if vehicle.getOperatingTime ~= nil then
         currentOperatingSeconds = math.floor((tonumber(vehicle:getOperatingTime()) or 0) / 1000)
     end
-    if type(spec.factorStats) == "table" then
-        for _, stats in pairs(spec.factorStats) do
-            if type(stats) == "table" and tonumber(stats.operatingHours) ~= nil then
-                factorStatsOperatingHours = tonumber(stats.operatingHours) or 0
-                break
-            end
-        end
+    if vehicle.getFormattedOperatingTime ~= nil then
+        operatingHours = tonumber(vehicle:getFormattedOperatingTime()) or 0
     end
     addLine(overviewLines, string.format(
-        "op.sec: %ds (real: %ds) | start.op.h: %.1fh | condition: %.2f%% | rel: %.2f%% | mnt: %.2f%% | wf: %.3f | roof: %s | lube: %.2f%% | paint: %.2f%%",
+        "op.sec: %ds (real: %ds) | op.h: %.1fh | condition: %.2f%% | rel: %.2f%% | mnt: %.2f%% | wf: %.3f | roof: %s | lube: %.2f%% | paint: %.2f%%",
         currentOperatingSeconds,
         math.floor((tonumber(spec.realOperatingTime) or 0) / 1000),
-        factorStatsOperatingHours,
+        operatingHours,
         asPercent(spec.conditionLevel or 0),
         asPercent(spec.reliability or 0),
         asPercent(spec.maintainability or 0),
@@ -1540,49 +1534,28 @@ function ADS_Hud:drawActiveVehicleHUD()
         workprocessDbg.lubricationFactor or 0
     ) * bcw
 
-    local factorStats = {}
-    for rawSystemKey, rawStats in pairs(spec.factorStats or {}) do
-        if type(rawStats) == "table" then
-            factorStats[string.lower(tostring(rawSystemKey))] = rawStats
-        end
-    end
-
-    local function getAccumulatedStat(systemKey, statKey)
-        local stats = factorStats[string.lower(tostring(systemKey))]
-        if type(stats) ~= "table" then
-            return 0
-        end
-        return tonumber(stats[statKey]) or 0
-    end
-
-    local function formatFactorLine(systemKey, shortName, factorValue, statKey, extraInfo, systemStressMultiplier)
+    local function formatFactorLine(shortName, factorValue, extraInfo)
         local currentPct = asPercent((factorValue or 0) * bcw)
-        local conditionSum = getAccumulatedStat(systemKey, statKey)
-        local sumPct = asPercent(conditionSum)
-        local stressPct = asPercent(conditionSum * (systemStressMultiplier or 1))
         local extraText = ""
         if extraInfo ~= nil and tostring(extraInfo) ~= "" then
             extraText = " (" .. tostring(extraInfo) .. ")"
         end
-        return string.format("%s: %.2f | %.2f | %.2f%s", shortName, currentPct, sumPct, stressPct, extraText)
+        return string.format("%s: %.2f%s", shortName, currentPct, extraText)
     end
 
     local avgTireGroundFrictionCoeff = tonumber(spec.avgTireGroundFrictionCoeff or 0) or 0
 
     local function buildSystemLines(systemKey, dbg, maxFactor, factorEntries)
         local lines = {}
-        local systemStressMultiplier = tonumber(ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey]) or 1
         addLine(lines, string.format(
             "C: %.1f (-%.2f)",
             asPercent(getSystemCondition(systemKey)),
             asPercent((dbg.totalWearRate or 0) * bcw)
         ), getConditionFactorColor(maxFactor), "systemDetail")
         addLine(lines, string.format(
-            "S: %.2f (+%.2f) t: %.2f | a: %.2f",
+            "S: %.2f (+%.2f)",
             asPercent(getSystemStress(systemKey)),
-            asPercent(dbg.instantStressRate or 0),
-            asPercent(getAccumulatedStat(systemKey, "stress")),
-            asPercent(dbg._avgStress or 0)
+            asPercent(dbg.instantStressRate or 0)
         ), {1, 1, 1, 1}, "systemDetail")
 
         addLine(lines, string.format(
@@ -1594,7 +1567,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         for _, entry in ipairs(factorEntries) do
             addLine(
                 lines,
-                formatFactorLine(systemKey, entry.shortName, entry.value, entry.statKey, entry.extraInfo, systemStressMultiplier),
+                formatFactorLine(entry.shortName, entry.value, entry.extraInfo),
                 {0.92, 0.96, 1.0, 1},
                 "systemDetail"
             )
@@ -1849,7 +1822,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         (tonumber(fuelFilterDbg.currentFuelUsageRatio) or 0) * 100,
         tonumber(fuelFilterDbg.consumptionFactor) or 0,
         tonumber(fuelFilterDbg.consumptionInfluence) or 0,
-        (tonumber(fuelFilterDbg.fuelSystemCondition) or 0) * 100,
+        (tonumber(fuelFilterDbg.fuelSystemResource) or 0) * 100,
         tonumber(fuelFilterDbg.systemWearFactor) or 0,
         tonumber(fuelFilterDbg.wearInfluence) or 0,
         tonumber(fuelFilterDbg.totalMultiplier) or 1
@@ -1865,7 +1838,7 @@ function ADS_Hud:drawActiveVehicleHUD()
         tonumber(coolantDbg.engineTemperature) or 0,
         tonumber(coolantDbg.boilCurve) or 0,
         tonumber(coolantDbg.boilInfluence) or 0,
-        (tonumber(coolantDbg.coolingSystemCondition) or 0) * 100,
+        (tonumber(coolantDbg.coolingSystemResource) or 0) * 100,
         tonumber(coolantDbg.systemWearFactor) or 0,
         tonumber(coolantDbg.wearInfluence) or 0,
         tonumber(coolantDbg.qualityMultiplier) or 1
@@ -2488,345 +2461,6 @@ function ADS_Hud:drawActiveVehicleHUD()
     cache.commands = queuedCommands
 
     self:renderActiveVehicleDebugCache(cache)
-end
-
-function ADS_Hud:drawFactorStatsVehicleHUD(vehicle, spec, panel, activeHeaderSize, activeNormalSize, activeLineHeight, sectionGap)
-    local function addLine(target, text, color, sizeScale)
-        table.insert(target, {
-            text = text,
-            color = color or {1, 1, 1, 1},
-            sizeScale = sizeScale or 1.0
-        })
-    end
-
-    local function packEntries(entries, maxPerLine, color, sizeScale)
-        local lines = {}
-        if #entries == 0 then
-            addLine(lines, "-", color, sizeScale)
-            return lines
-        end
-
-        local lineEntries = {}
-        for i, entry in ipairs(entries) do
-            table.insert(lineEntries, entry)
-            if #lineEntries >= maxPerLine or i == #entries then
-                addLine(lines, table.concat(lineEntries, " | "), color, sizeScale)
-                lineEntries = {}
-            end
-        end
-
-        return lines
-    end
-
-    local function toPct(value)
-        return (tonumber(value) or 0) * 100
-    end
-
-    local function getSystemTitle(systemKey)
-        local names = {
-            engine = "Engine",
-            transmission = "Transmission",
-            hydraulics = "Hydraulics",
-            cooling = "Cooling",
-            electrical = "Electrical",
-            chassis = "Chassis",
-            fuel = "Fuel",
-            workprocess = "Work Process",
-            materialFlow = "Material Flow"
-        }
-        return names[systemKey] or tostring(systemKey)
-    end
-
-    local aliasToDebugKey = {}
-    for debugKey, alias in pairs(AdvancedDamageSystem.FACTOR_STATS_ALIASES or {}) do
-        aliasToDebugKey[tostring(alias)] = tostring(debugKey)
-    end
-
-    local function buildFactorExtraInfo(debugKey, dbg)
-        if type(dbg) ~= "table" then
-            return nil
-        end
-
-        if debugKey == "heavyLiftFactor" then
-            local ratio = tonumber(dbg.heavyLiftMassRatio)
-            if ratio ~= nil then
-                return string.format("massRatio %.3f", ratio)
-            end
-        elseif debugKey == "sharpAngleFactor" then
-            local angle = tonumber(dbg.ptoSharpAngleDeg)
-            if angle ~= nil then
-                return string.format("angle %.1fdeg", angle)
-            end
-        elseif debugKey == "steerLoadFactor" then
-            local parts = {}
-            if dbg.steerLowSpeedFactor ~= nil then
-                table.insert(parts, string.format("lowSp %.3f", tonumber(dbg.steerLowSpeedFactor) or 0))
-            end
-            if dbg.steerGroundFrictionCoeff ~= nil then
-                table.insert(parts, string.format("friction %.3f", tonumber(dbg.steerGroundFrictionCoeff) or 0))
-            end
-            if dbg.steerMoving ~= nil then
-                table.insert(parts, string.format("moving %s", tostring(dbg.steerMoving == true)))
-            end
-            if #parts > 0 then
-                return table.concat(parts, " | ")
-            end
-        elseif debugKey == "brakeMassFactor" then
-            local parts = {}
-            if dbg.brakeMassRatio ~= nil then
-                table.insert(parts, string.format("massRatio %.3f", tonumber(dbg.brakeMassRatio) or 0))
-            end
-            if dbg.brakePedal ~= nil then
-                table.insert(parts, string.format("brake %.3f", tonumber(dbg.brakePedal) or 0))
-            end
-            if #parts > 0 then
-                return table.concat(parts, " | ")
-            end
-        elseif debugKey == "vibFactor" then
-            local parts = {}
-            if dbg.vibSignal ~= nil then
-                table.insert(parts, string.format("signal %.3f", tonumber(dbg.vibSignal) or 0))
-            end
-            if dbg.vibFieldMultiplier ~= nil then
-                table.insert(parts, string.format("field %.3f", tonumber(dbg.vibFieldMultiplier) or 0))
-            end
-            if #parts > 0 then
-                return table.concat(parts, " | ")
-            end
-        elseif debugKey == "motorLoadFactor" then
-            if dbg.motorLoad ~= nil then
-                return string.format("load %.3f", tonumber(dbg.motorLoad) or 0)
-            end
-        elseif debugKey == "highPressureFactor" then
-            if dbg.currentFuelUsageRatio ~= nil then
-                return string.format("ratio %.3f", tonumber(dbg.currentFuelUsageRatio) or 0)
-            end
-        elseif debugKey == "airSupplyFactor" then
-            if dbg.engineAirSupplyLevel ~= nil then
-                return string.format("supply %.1f%%", (tonumber(dbg.engineAirSupplyLevel) or 0) * 100)
-            end
-        elseif debugKey == "coldMotorFactor" then
-            local parts = {}
-            if dbg.engineTemperature ~= nil then
-                table.insert(parts, string.format("temp %.1fC", tonumber(dbg.engineTemperature) or 0))
-            end
-            if dbg.rpmLoad ~= nil then
-                table.insert(parts, string.format("rpm %.3f", tonumber(dbg.rpmLoad) or 0))
-            end
-            if #parts > 0 then
-                return table.concat(parts, " | ")
-            end
-        elseif debugKey == "hotMotorFactor" or debugKey == "overheatFactor" then
-            if dbg.engineTemperature ~= nil then
-                return string.format("temp %.1fC", tonumber(dbg.engineTemperature) or 0)
-            end
-        elseif debugKey == "coldShockFactor" then
-            local parts = {}
-            if dbg.engineTemperature ~= nil then
-                table.insert(parts, string.format("temp %.1fC", tonumber(dbg.engineTemperature) or 0))
-            end
-            if dbg.rpmLoad ~= nil then
-                table.insert(parts, string.format("rpm %.3f", tonumber(dbg.rpmLoad) or 0))
-            end
-            if #parts > 0 then
-                return table.concat(parts, " | ")
-            end
-        elseif debugKey == "highCoolingFactor" then
-            if dbg.thermostatState ~= nil then
-                return string.format("therm %.3f", tonumber(dbg.thermostatState) or 0)
-            end
-        end
-
-        return nil
-    end
-
-    local sections = {}
-    local factorStatsRaw = spec.factorStats or {}
-    local factorStats = {}
-    for rawSystemKey, rawStats in pairs(factorStatsRaw) do
-        if type(rawStats) == "table" then
-            local normalizedKey = tostring(rawSystemKey)
-            local loweredKey = string.lower(normalizedKey)
-            if loweredKey == "workprocess" then
-                normalizedKey = "workprocess"
-            elseif loweredKey == "materialflow" then
-                normalizedKey = "materialFlow"
-            end
-
-            if factorStats[normalizedKey] == nil then
-                factorStats[normalizedKey] = {}
-            end
-
-            for statKey, statValue in pairs(rawStats) do
-                local numericValue = tonumber(statValue)
-                if numericValue ~= nil then
-                    factorStats[normalizedKey][statKey] = (tonumber(factorStats[normalizedKey][statKey]) or 0) + numericValue
-                end
-            end
-        end
-    end
-
-    local orderedSystems = {
-        "engine", "transmission", "hydraulics", "cooling",
-        "electrical", "chassis", "fuel", "workprocess", "materialFlow"
-    }
-
-    local usedSystems = {}
-    for _, systemKey in ipairs(orderedSystems) do
-        local stats = factorStats[systemKey]
-        if type(stats) == "table" then
-            usedSystems[systemKey] = true
-            local lines = {}
-            local dbg = type(spec.debugData) == "table" and spec.debugData[systemKey] or nil
-            local systemStressMultiplier = tonumber(ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS[systemKey]) or 1
-            addLine(lines, string.format(
-                "total: %.3f%% | stress: %.3f%%",
-                toPct(stats.total),
-                toPct(stats.stress)
-            ), {1, 1, 1, 1}, 0.95)
-
-            if type(dbg) == "table" then
-                addLine(lines, string.format(
-                    "breakdown: %.3f%% | critical: %.3f%%",
-                    toPct(dbg.breakdownProbability or 0),
-                    toPct(dbg.critBreakdownProbability or 0)
-                ), {1, 0.92, 0.78, 1}, 0.9)
-            end
-
-            local factorEntries = {}
-            for key, value in pairs(stats) do
-                if key ~= "total" and key ~= "stress" and key ~= "operatingHours" then
-                    local numericValue = tonumber(value)
-                    if numericValue ~= nil and math.abs(numericValue) > 0 then
-                        table.insert(factorEntries, { key = key, value = numericValue })
-                    end
-                end
-            end
-
-            table.sort(factorEntries, function(a, b)
-                return math.abs(a.value) > math.abs(b.value)
-            end)
-
-            if #factorEntries > 0 then
-                addLine(lines, "", {1, 1, 1, 1}, 0.9)
-            end
-
-            for _, entry in ipairs(factorEntries) do
-                local alias = tostring(entry.key)
-                local accumulatedConditionDamage = tonumber(entry.value) or 0
-                local accumulatedStressDamage = accumulatedConditionDamage * systemStressMultiplier
-                local debugKey = aliasToDebugKey[alias]
-                local currentValue = 0
-                if debugKey ~= nil and type(dbg) == "table" then
-                    currentValue = tonumber(dbg[debugKey]) or 0
-                end
-
-                local lineText = string.format(
-                    "%s: %.3f%% | %.3f%% | %.3f%%",
-                    alias,
-                    toPct(currentValue),
-                    toPct(accumulatedConditionDamage),
-                    toPct(accumulatedStressDamage)
-                )
-
-                local extraInfo = buildFactorExtraInfo(debugKey, dbg)
-                if extraInfo ~= nil and extraInfo ~= "" then
-                    lineText = lineText .. " (" .. extraInfo .. ")"
-                end
-
-                addLine(lines, lineText, {0.92, 0.96, 1.0, 1}, 0.9)
-            end
-
-            table.insert(sections, { title = getSystemTitle(systemKey), lines = lines })
-        end
-    end
-
-    for systemKey, stats in pairs(factorStats) do
-        if type(stats) == "table" and not usedSystems[systemKey] then
-            local lines = {}
-            local dbg = type(spec.debugData) == "table" and spec.debugData[systemKey] or nil
-            addLine(lines, string.format(
-                "total: %.3f%% | stress: %.3f%%",
-                toPct(stats.total),
-                toPct(stats.stress)
-            ), {1, 1, 1, 1}, 0.95)
-            if type(dbg) == "table" then
-                addLine(lines, string.format(
-                    "breakdown: %.3f%% | critical: %.3f%%",
-                    toPct(dbg.breakdownProbability or 0),
-                    toPct(dbg.critBreakdownProbability or 0)
-                ), {1, 0.92, 0.78, 1}, 0.9)
-            end
-            table.insert(sections, { title = getSystemTitle(systemKey), lines = lines })
-        end
-    end
-
-    local totalSectionHeight = 0
-    for _, section in ipairs(sections) do
-        totalSectionHeight = totalSectionHeight + (math.max(#section.lines, 1) * activeLineHeight)
-    end
-    totalSectionHeight = totalSectionHeight + (math.max(#sections - 1, 0) * sectionGap)
-
-    local dynamicHeight = (panel.padding * 2) + activeHeaderSize + totalSectionHeight + 0.02
-    if panel.background ~= nil then
-        self:drawPanelBackground(
-            panel.background,
-            panel.x,
-            panel.y,
-            panel.width,
-            dynamicHeight,
-            {0, 0, 0, 0.7}
-        )
-    end
-
-    local textStartX = panel.x + panel.padding
-    local currentY = panel.y + dynamicHeight - panel.padding
-
-    setTextAlignment(RenderText.ALIGN_LEFT)
-    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_TOP)
-    setTextBold(true)
-    setTextColor(1, 1, 1, 1)
-    local vehicleTypeCategory = self:getVehicleTypeCategoryLabel(vehicle)
-    local headerText = string.format("%s %s | Type/Category/ADS: %s [Factor Stats]", vehicle:getFullName(), tostring(spec.year), vehicleTypeCategory)
-    renderText(textStartX, currentY, activeHeaderSize, headerText)
-    setTextBold(false)
-    currentY = currentY - activeHeaderSize - activeLineHeight
-
-    local function drawSection(section)
-        local sectionLines = section.lines or {}
-        if #sectionLines == 0 then
-            setTextColor(1, 1, 1, 1)
-            renderText(textStartX, currentY, activeNormalSize, section.title .. ":")
-            currentY = currentY - activeLineHeight
-            return
-        end
-
-        local firstLine = sectionLines[1]
-        local firstColor = firstLine.color or {1, 1, 1, 1}
-        local firstSize = activeNormalSize * (firstLine.sizeScale or 1.0)
-        setTextColor(firstColor[1], firstColor[2], firstColor[3], firstColor[4] or 1)
-        renderText(textStartX, currentY, firstSize, section.title .. ": " .. (firstLine.text or ""))
-        currentY = currentY - activeLineHeight
-
-        for index = 2, #sectionLines do
-            local line = sectionLines[index]
-            local lineText = line.text or ""
-            local lineColor = line.color or {1, 1, 1, 1}
-            local lineSize = activeNormalSize * (line.sizeScale or 1.0)
-            setTextColor(lineColor[1], lineColor[2], lineColor[3], lineColor[4] or 1)
-            renderText(textStartX + 0.01, currentY, lineSize, lineText)
-            currentY = currentY - activeLineHeight
-        end
-    end
-
-    for index, section in ipairs(sections) do
-        drawSection(section)
-        if index < #sections then
-            currentY = currentY - sectionGap
-        end
-    end
-
-    setTextColor(1, 1, 1, 1)
 end
 
 -- =====================================================================================

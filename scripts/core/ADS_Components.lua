@@ -57,6 +57,9 @@ M.COMPLEXITY = {
 
 M.STATE_VERSION = 1
 
+local MINIMUM_SELL_PRICE_RATIO = 0.03
+local MAXIMUM_SELL_PRICE_RATIO = 0.80
+
 local REPAIR = { M.OPERATIONS.REPAIR }
 local REPLACE = { M.OPERATIONS.REPLACE }
 local REPAIR_OR_REPLACE = { M.OPERATIONS.REPAIR, M.OPERATIONS.REPLACE }
@@ -166,6 +169,41 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
         partType = getDefaultPartType(),
         lastStressTime = 0.0
     }
+end
+
+local function getConfiguredVehiclePrice(vehicle)
+    if vehicle == nil then
+        return 0, nil
+    end
+
+    local storeItem = g_storeManager ~= nil
+        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+        or nil
+    if storeItem == nil then
+        return math.max(tonumber(vehicle.getPrice ~= nil and vehicle:getPrice() or 0) or 0, 0), nil
+    end
+
+    local price = StoreItemUtil ~= nil
+        and tonumber(StoreItemUtil.getDefaultPrice(storeItem, vehicle.configurations))
+        or nil
+    if price == nil or price <= 0 then
+        price = tonumber(storeItem.price)
+            or tonumber(vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
+            or 0
+    end
+    return math.max(price, 0), storeItem
+end
+
+local function getPriceRatioCondition(sellPrice, configuredPrice)
+    local price = math.max(tonumber(configuredPrice) or 0, 0)
+    if price <= 0 then
+        return 1.0
+    end
+    return math.clamp(
+        (tonumber(sellPrice) or price) / price,
+        MINIMUM_SELL_PRICE_RATIO,
+        MAXIMUM_SELL_PRICE_RATIO
+    )
 end
 
 local function normalizeComponentState(componentId, state)
@@ -1419,6 +1457,138 @@ function M.initializeFromOperatingHours(vehicle, operatingHours)
     return true
 end
 
+function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitude)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    local definitions = M.getApplicableComponents(vehicle)
+    if #definitions == 0 then
+        spec.components = {}
+        M.recalculateSystemResources(vehicle)
+        return false
+    end
+
+    local target = math.clamp(tonumber(targetCondition) or 1.0, 0.0, 1.0)
+    local amplitude = math.clamp(tonumber(randomAmplitude) or 0.0, 0.0, 0.95)
+    local entries = {}
+    local totalPriceRatio = 0.0
+
+    for _, definition in ipairs(definitions) do
+        local priceRatio = math.max(tonumber(definition.priceRatio) or 0.0, 0.0)
+        local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
+        local randomFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
+        entries[#entries + 1] = {
+            definition = definition,
+            score = randomFactor / nominalLife,
+            weight = priceRatio
+        }
+        totalPriceRatio = totalPriceRatio + priceRatio
+    end
+
+    if totalPriceRatio <= 0 then
+        for _, entry in ipairs(entries) do
+            entry.weight = 1.0
+        end
+        totalPriceRatio = #entries
+    end
+
+    local function getWeightedResource(wearScale)
+        local weightedResource = 0.0
+        for _, entry in ipairs(entries) do
+            weightedResource = weightedResource
+                + math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0) * entry.weight
+        end
+        return weightedResource / totalPriceRatio
+    end
+
+    local wearScale = 0.0
+    if target < 1.0 then
+        local low = 0.0
+        local high = 1.0
+        while getWeightedResource(high) > target and high < 1048576 do
+            high = high * 2.0
+        end
+        for _ = 1, 60 do
+            local middle = (low + high) * 0.5
+            if getWeightedResource(middle) > target then
+                low = middle
+            else
+                high = middle
+            end
+        end
+        wearScale = (low + high) * 0.5
+    end
+
+    local initializedState = {}
+    for _, entry in ipairs(entries) do
+        initializedState[entry.definition.id] = {
+            id = entry.definition.id,
+            resource = math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0),
+            stress = 0.0,
+            efficiency = 1.0,
+            partType = getDefaultPartType(),
+            lastStressTime = 0.0
+        }
+    end
+
+    spec.components = initializedState
+    M.recalculateSystemResources(vehicle)
+    spec.componentStateVersion = M.STATE_VERSION
+    spec._hasLoadedComponentState = true
+    M.raiseDirty(vehicle)
+    return true, spec.conditionLevel
+end
+
+function M.getVanillaSellPriceCondition(vehicle)
+    local configuredPrice, storeItem = getConfiguredVehiclePrice(vehicle)
+    if configuredPrice <= 0 or storeItem == nil
+            or Vehicle == nil or Vehicle.calculateSellPrice == nil then
+        return 1.0, configuredPrice, configuredPrice
+    end
+
+    local repairPrice = vehicle.getRepairPrice ~= nil
+        and math.max(tonumber(vehicle:getRepairPrice()) or 0, 0)
+        or 0
+    local wearAmount = vehicle.getWearTotalAmount ~= nil
+        and math.clamp(tonumber(vehicle:getWearTotalAmount()) or 0, 0, 1)
+        or 0
+    local repaintPrice = Wearable ~= nil and Wearable.calculateRepaintPrice ~= nil
+        and math.max(tonumber(Wearable.calculateRepaintPrice(configuredPrice, wearAmount)) or 0, 0)
+        or 0
+    local operatingTime = math.max(tonumber(vehicle.operatingTime) or 0, 0)
+    local vanillaSellPrice = Vehicle.calculateSellPrice(
+        storeItem,
+        math.max(tonumber(vehicle.age) or 0, 0),
+        operatingTime,
+        configuredPrice,
+        repairPrice,
+        repaintPrice
+    )
+    vanillaSellPrice = math.max(tonumber(vanillaSellPrice) or configuredPrice, 0)
+
+    return getPriceRatioCondition(vanillaSellPrice, configuredPrice), vanillaSellPrice, configuredPrice
+end
+
+function M.initializeFromVanillaSellPrice(vehicle, randomAmplitude)
+    local targetCondition, vanillaSellPrice, configuredPrice = M.getVanillaSellPriceCondition(vehicle)
+    local initialized, actualCondition = M.initializeFromConditionLevel(
+        vehicle,
+        targetCondition,
+        randomAmplitude
+    )
+    return initialized, actualCondition, vanillaSellPrice, configuredPrice
+end
+
+function M.getConditionLevelForPrice(sellPrice, configuredPrice)
+    return getPriceRatioCondition(sellPrice, configuredPrice)
+end
+
+function M.getConfiguredVehiclePrice(vehicle)
+    return getConfiguredVehiclePrice(vehicle)
+end
+
 function M.finalizeLoadedState(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -1630,7 +1800,7 @@ local function forceMaximumComponentFailure(vehicle, definition, componentFailur
 end
 
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService)
-    local reliability = math.max(
+    local reliabilityDivider = math.max(
         tonumber(vehicle.spec_AdvancedDamageSystem.reliability) or 1.0,
         0.001
     )
@@ -1677,16 +1847,21 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local componentFailures = getComponentFailures(vehicle, definition, false)
     local activeFailures = getComponentFailures(vehicle, definition, true)
     local breakdownProgressRate = isActive and getBreakdownProgressRate(activeFailures) or 0.0
-    local wearPerHourScale = baseWearPerHour * (1.0 + extraConditionWear) / reliability / nominalLife
-    local wearScale = wearPerHourScale * dtHours
-    local resourceLossPerHour = (baseActivityRate + factorWearRate) * wearPerHourScale
+    local rawWearPerHourScale = baseWearPerHour * (1.0 + extraConditionWear) / nominalLife
+    local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
+    local resourceLossPerHour = rawResourceLossPerHour / reliabilityDivider
     local resourceLoss = resourceLossPerHour * dtHours
-    local factorResourceLoss = factorWearRate * wearScale
+    local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
+    local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider
     state.resource = math.clamp((tonumber(state.resource) or 1.0) - resourceLoss, 0, 1)
 
     local stressMultiplier = math.max(tonumber(definition.stressMultiplier) or 20.0, 0)
-    local breakdownStressToAdd = breakdownProgressRate * wearScale * stressMultiplier
-    local factorStressToAdd = factorResourceLoss * stressMultiplier
+    local breakdownStressToAdd = breakdownProgressRate
+        * rawWearPerHourScale
+        * dtHours
+        * stressMultiplier
+        / reliabilityDivider
+    local factorStressToAdd = rawFactorResourceLoss * stressMultiplier / reliabilityDivider
     local stressToAdd = factorStressToAdd + breakdownStressToAdd
     if stressToAdd > 0 then
         state.stress = math.max(
@@ -1726,6 +1901,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     return {
         resourceLoss = resourceLoss,
         resourceLossPerHour = resourceLossPerHour,
+        reliabilityDivider = reliabilityDivider,
         factorResourceLoss = factorResourceLoss,
         factorStressToAdd = factorStressToAdd,
         breakdownStressToAdd = breakdownStressToAdd,
@@ -1861,6 +2037,34 @@ function M.getComponentState(vehicle, componentId)
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
 end
 
+function M.hasComponent(vehicle, componentId)
+    return M.getComponentState(vehicle, componentId) ~= nil
+end
+
+function M.getComponentEfficiency(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    if state == nil then
+        return 1.0
+    end
+
+    return sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
+end
+
+function M.getEffectiveComponentEfficiency(vehicle, componentId, failureEffectId)
+    local efficiency = M.getComponentEfficiency(vehicle, componentId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local effect = spec ~= nil and spec.activeEffects ~= nil and failureEffectId ~= nil
+        and spec.activeEffects[failureEffectId]
+        or nil
+
+    if effect ~= nil then
+        local failureLimit = math.clamp(1.0 + (tonumber(effect.value) or 0), 0.0, 1.0)
+        efficiency = math.min(efficiency, failureLimit)
+    end
+
+    return efficiency
+end
+
 function M.getComponentSystemResource(vehicle, systemId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or systemId == nil then
@@ -1885,6 +2089,26 @@ function M.getConditionLevel(vehicle)
     end
 
     return sanitizeNumber(spec.conditionLevel, 1.0, 0.0, 1.0)
+end
+
+function M.getSellPrice(self, superFunc)
+    if self.spec_AdvancedDamageSystem == nil or self:getIsADSExcluded() then
+        return superFunc(self)
+    end
+
+    local configuredPrice = getConfiguredVehiclePrice(self)
+    if configuredPrice <= 0 then
+        return superFunc(self)
+    end
+
+    local overallCondition = M.getConditionLevel(self)
+
+    -- TODO: Add price adjustments for active component breakdowns and consumable condition.
+    return math.clamp(
+        configuredPrice * overallCondition,
+        configuredPrice * MINIMUM_SELL_PRICE_RATIO,
+        configuredPrice * MAXIMUM_SELL_PRICE_RATIO
+    )
 end
 
 function M.isComponentActive(vehicle, componentOrId)
@@ -1943,12 +2167,20 @@ end
 function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getApplicableComponents", M.getApplicableComponents)
     SpecializationUtil.registerFunction(vehicleType, "getComponentState", M.getComponentState)
+    SpecializationUtil.registerFunction(vehicleType, "hasADSComponent", M.hasComponent)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentEfficiency", M.getComponentEfficiency)
+    SpecializationUtil.registerFunction(vehicleType, "getEffectiveComponentEfficiency", M.getEffectiveComponentEfficiency)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
     SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromOperatingHours", M.initializeFromOperatingHours)
+    SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromConditionLevel", M.initializeFromConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateComponents", M.update)
+end
+
+function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", M.getSellPrice)
 end
 
 function M.installCompatibilityAliases()
@@ -1956,9 +2188,17 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.COMPONENTS = M.COMPONENTS_BY_ID
     AdvancedDamageSystem.getApplicableComponents = M.getApplicableComponents
     AdvancedDamageSystem.getComponentState = M.getComponentState
+    AdvancedDamageSystem.hasComponent = M.hasComponent
+    AdvancedDamageSystem.getComponentEfficiency = M.getComponentEfficiency
+    AdvancedDamageSystem.getEffectiveComponentEfficiency = M.getEffectiveComponentEfficiency
     AdvancedDamageSystem.getComponentSystemResource = M.getComponentSystemResource
     AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
     AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.isComponentActive = M.isComponentActive
     AdvancedDamageSystem.initializeComponentsFromOperatingHours = M.initializeFromOperatingHours
+    AdvancedDamageSystem.initializeComponentsFromConditionLevel = M.initializeFromConditionLevel
+    AdvancedDamageSystem.initializeComponentsFromVanillaSellPrice = M.initializeFromVanillaSellPrice
+    AdvancedDamageSystem.getVanillaSellPriceCondition = M.getVanillaSellPriceCondition
+    AdvancedDamageSystem.getConfiguredVehiclePrice = M.getConfiguredVehiclePrice
+    AdvancedDamageSystem.getSellPrice = M.getSellPrice
 end

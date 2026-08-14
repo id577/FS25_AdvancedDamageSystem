@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Applica la copertura in garanzia alle riparazioni dei veicoli nuovi fino a 20 ore di lavoro o 12 mesi. Solo i ricambi OEM sono coperti senza costi."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Controllo IA sovraccarico &amp; surriscaldamento"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Se attivato, l'operaio IA riduce il carico per evitare sovraccarico o surriscaldamento del motore."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="Reazione velocita IA"/>
@@ -690,7 +688,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Lavaggio"/>
         <text name="ads_sell_dialog_total" text="Totale"/>
         <text name="ads_mobile_workshop_low_maintainability" text="WARNING: %s non e disponibile per %s nell'officina mobile a causa della bassa manutenibilita."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Sovraccarico critico! Riduci immediatamente il carico sulla macchina."/>
         <text name="ads_tutorialMode_label" text="Modalità tutorial"/>
         <text name="ads_tutorialMode_tooltip" text="Mostra suggerimenti tutorial durante il gioco. Disattivata in multigiocatore."/>
         <text name="ads_tutorialResetTips_label" text="Reimposta suggerimenti"/>
@@ -744,8 +741,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Scalda sempre la tua macchina prima di metterla al lavoro. Oltre al motore, anche molte altre parti hanno bisogno di tempo per andare in temperatura: l'olio idraulico, la trasmissione CVT e perfino il carburante, soprattutto con il gelo. Usare la macchina a freddo può causare problemi in più sistemi.&#10;&#10;Se la temperatura del motore supera i 50 gradi (122°F), tutto sarà sufficientemente caldo e la macchina potrà essere usata in sicurezza."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Angolo PDF troppo accentuato"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Attenzione: l'angolo della PDF tra la tua macchina e l'attrezzo è troppo grande. L'albero cardanico inizia a lavorare con forti pulsazioni, le vibrazioni aumentano e l'usura cresce rapidamente.&#10;&#10;Mantieni l'angolo sotto i 30 gradi e cerca di disinnestare la PDF durante le curve strette e le manovre di fine campo."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Avviso di sovraccarico"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s sta lavorando sotto forte carico. La spia che si e appena accesa sul cruscotto te lo sta segnalando.&#10;&#10;La macchina potrebbe non avere abbastanza potenza per il lavoro attuale. Prova a ridurre il carico: limita la velocita con il cruise control oppure alleggerisci l'acceleratore invece di lavorare a piena potenza."/>
         <text name="ads_tutorial_engine_overload_title" text="Sovraccarico motore"/>
         <text name="ads_tutorial_engine_overload_message" text="Il motore è sottoposto a uno sforzo enorme. Può darsi che il lavoro che stai cercando di svolgere sia semplicemente troppo per questa macchina e che dovresti pensare a un mezzo più potente. Oppure potrebbe bastare rallentare e ridurre il carico sul motore.&#10;&#10;In ogni caso, tieni presente che l'usura aumenta in modo evidente sotto questo tipo di sforzo."/>
         <text name="ads_tutorial_lugging_title" text="Motore sotto sforzo a basso regime"/>

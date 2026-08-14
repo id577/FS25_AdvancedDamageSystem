@@ -49,6 +49,30 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
     return math.abs(first - second) > (epsilon or 0)
 end
 
+local function getSystemResource(vehicle, systemId)
+    return math.clamp(
+        tonumber(ADS_Components.getComponentSystemResource(vehicle, systemId)) or 1.0,
+        0.0,
+        1.0
+    )
+end
+
+local function getFuelComponentResource(vehicle)
+    local weightedResource = 0.0
+    local totalWeight = 0.0
+    for _, componentId in ipairs({ "highPressureFuelPump", "injectorSet" }) do
+        local state = ADS_Components.getComponentState(vehicle, componentId)
+        local definition = ADS_Components.COMPONENTS_BY_ID[componentId]
+        if state ~= nil then
+            local weight = math.max(tonumber(definition ~= nil and definition.priceRatio) or 0, 0)
+            weightedResource = weightedResource + sanitizeNumber(state.resource, 1.0, 0.0, 1.0) * weight
+            totalWeight = totalWeight + weight
+        end
+    end
+
+    return totalWeight > 0 and weightedResource / totalWeight or 1.0
+end
+
 local function createOilState()
     return {
         level = M.DEFAULTS.LEVEL,
@@ -239,7 +263,7 @@ local function createFuelFilterDebugData()
     return {
         currentFuelUsageRatio = 0.0,
         consumptionFactor = 0.0,
-        fuelSystemCondition = 1.0,
+        fuelSystemResource = 1.0,
         systemWearFactor = 0.0,
         consumptionInfluence = 0.0,
         wearInfluence = 0.0,
@@ -254,7 +278,7 @@ local function createCoolantDebugData()
     return {
         level = M.DEFAULTS.LEVEL,
         quality = M.DEFAULTS.LEVEL,
-        coolingSystemCondition = 1.0,
+        coolingSystemResource = 1.0,
         systemWearFactor = 0.0,
         wearInfluence = 0.0,
         qualityMultiplier = 1.0,
@@ -977,7 +1001,7 @@ end
 --                         ENGINE
 -- ==========================================================
 
-local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
+local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
     local motorOil = spec.consumables.motorOil
     local oilFilter = spec.consumables.oilFilter
@@ -987,8 +1011,8 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
 
     local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, C.MOTOR_OIL_OVERLOAD_THRESHOLD, false, 1.05)
     local motorTempFactor = ADS_Utils.calculateQuadraticMultiplier(motorTemp, C.MOTOR_OIL_OVERHEAT_THRESHOLD, false, 120)
-    local engineCondition = spec.systems ~= nil and spec.systems.engine ~= nil and spec.systems.engine.condition or 1.0
-    local engineWearFactor = ADS_Utils.calculateQuadraticMultiplier(engineCondition or 1.0, 0.66, true)
+    local engineResource = getSystemResource(vehicle, "engine")
+    local engineWearFactor = ADS_Utils.calculateQuadraticMultiplier(engineResource, 0.66, true)
 
     local loadInfluence = motorLoadFactor * (C.MOTOR_OIL_OVERLOAD_FACTOR or 0)
     local tempInfluence = motorTempFactor * (C.MOTOR_OIL_OVERHEAT_FACTOR or 0)
@@ -1018,6 +1042,7 @@ local function updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
     dbg.dtMultiplier = dtMultiplier
     dbg.motorLoadFactor = motorLoadFactor
     dbg.motorTempFactor = motorTempFactor
+    dbg.engineResource = engineResource
     dbg.engineWearFactor = engineWearFactor
     dbg.loadInfluence = loadInfluence
     dbg.tempInfluence = tempInfluence
@@ -1125,7 +1150,7 @@ function M.updateEngineConsumables(self, dt)
     local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
-    updateMotorLubState(spec, motorLoad, motorTemp, dtMultiplier)
+    updateMotorLubState(self, spec, motorLoad, motorTemp, dtMultiplier)
     updateAirSupplyState(self, spec, speed, dtMultiplier)
 end
 
@@ -1133,7 +1158,7 @@ end
 --                HYDRAULIC AND TRANSMISSION
 -- ==========================================================
 
-local function updateTransmissionHydraulicLubState(spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
+local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, transmissionTemp, isCVT, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
     local oil = spec.consumables.transmissionHydraulicOil
     local oilFilter = spec.consumables.transmissionHydraulicOilFilter
@@ -1141,12 +1166,12 @@ local function updateTransmissionHydraulicLubState(spec, motorLoad, transmission
     spec.debugData = spec.debugData or {}
     spec.debugData.transmissionHydraulicConsumables = spec.debugData.transmissionHydraulicConsumables or {}
 
-    local transmissionCondition = math.clamp(tonumber(spec.systems ~= nil and spec.systems.transmission ~= nil and spec.systems.transmission.condition or 1.0) or 1.0, 0.0, 1.0)
-    local hydraulicsCondition = math.clamp(tonumber(spec.systems ~= nil and spec.systems.hydraulics ~= nil and spec.systems.hydraulics.condition or 1.0) or 1.0, 0.0, 1.0)
-    local averageSystemCondition = (transmissionCondition + hydraulicsCondition) * 0.5
+    local transmissionResource = getSystemResource(vehicle, "transmission")
+    local hydraulicsResource = getSystemResource(vehicle, "hydraulics")
+    local averageSystemResource = (transmissionResource + hydraulicsResource) * 0.5
     local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, C.HYDRAULIC_OIL_OVERLOAD_THRESHOLD, false, 1.05)
     local transmissionTempFactor = isCVT and ADS_Utils.calculateQuadraticMultiplier(transmissionTemp, C.HYDRAULIC_OIL_OVERHEAT_THRESHOLD, false, 120) or 0.0
-    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(averageSystemCondition, 0.66, true)
+    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(averageSystemResource, 0.66, true)
 
     local loadInfluence = motorLoadFactor * (C.HYDRAULIC_OIL_OVERLOAD_FACTOR or 0)
     local tempInfluence = transmissionTempFactor * (C.HYDRAULIC_OIL_OVERHEAT_FACTOR or 0)
@@ -1175,9 +1200,9 @@ local function updateTransmissionHydraulicLubState(spec, motorLoad, transmission
     dbg.dtMultiplier = dtMultiplier
     dbg.motorLoadFactor = motorLoadFactor
     dbg.transmissionTempFactor = transmissionTempFactor
-    dbg.transmissionCondition = transmissionCondition
-    dbg.hydraulicsCondition = hydraulicsCondition
-    dbg.averageSystemCondition = averageSystemCondition
+    dbg.transmissionResource = transmissionResource
+    dbg.hydraulicsResource = hydraulicsResource
+    dbg.averageSystemResource = averageSystemResource
     dbg.systemWearFactor = systemWearFactor
     dbg.loadInfluence = loadInfluence
     dbg.tempInfluence = tempInfluence
@@ -1213,6 +1238,7 @@ function M.updateTransmissionHydraulicConsumables(self, dt)
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
     updateTransmissionHydraulicLubState(
+        self,
         spec,
         motorLoad,
         transmissionTemp,
@@ -1240,18 +1266,14 @@ function M.updateFuelFilterConsumable(self, dt)
         0.0,
         1.0
     )
-    local fuelSystemCondition = math.clamp(
-        tonumber(spec.systems ~= nil and spec.systems.fuel ~= nil and spec.systems.fuel.condition or 1.0) or 1.0,
-        0.0,
-        1.0
-    )
+    local fuelSystemResource = getFuelComponentResource(self)
     local consumptionFactor = ADS_Utils.calculateQuadraticMultiplier(
         currentFuelUsageRatio,
         0.0,
         false,
         1.0
     )
-    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(fuelSystemCondition, 0.66, true)
+    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(fuelSystemResource, 0.66, true)
     local consumptionInfluence = consumptionFactor * (C.FUEL_FILTER_CONSUMPTION_FACTOR or 0)
     local wearInfluence = systemWearFactor * (C.FUEL_FILTER_SYSTEM_WEAR_FACTOR or 0)
     local totalMultiplier = 1.0 + consumptionInfluence + wearInfluence
@@ -1267,7 +1289,7 @@ function M.updateFuelFilterConsumable(self, dt)
     local dbg = spec.debugData.fuelFilter
     dbg.currentFuelUsageRatio = currentFuelUsageRatio
     dbg.consumptionFactor = consumptionFactor
-    dbg.fuelSystemCondition = fuelSystemCondition
+    dbg.fuelSystemResource = fuelSystemResource
     dbg.systemWearFactor = systemWearFactor
     dbg.consumptionInfluence = consumptionInfluence
     dbg.wearInfluence = wearInfluence
@@ -1308,13 +1330,9 @@ function M.updateCoolantConsumable(self, dt)
     local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
     local dtMultiplier = math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
     local coolant = spec.consumables.coolant
-    local coolingSystemCondition = math.clamp(
-        tonumber(spec.systems ~= nil and spec.systems.cooling ~= nil and spec.systems.cooling.condition or 1.0) or 1.0,
-        0.0,
-        1.0
-    )
+    local coolingSystemResource = getSystemResource(self, "cooling")
     local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(
-        coolingSystemCondition,
+        coolingSystemResource,
         0.66,
         true
     )
@@ -1338,7 +1356,7 @@ function M.updateCoolantConsumable(self, dt)
     local dbg = spec.debugData.coolant
     dbg.level = coolant.level
     dbg.quality = coolant.quality
-    dbg.coolingSystemCondition = coolingSystemCondition
+    dbg.coolingSystemResource = coolingSystemResource
     dbg.systemWearFactor = systemWearFactor
     dbg.wearInfluence = wearInfluence
     dbg.qualityMultiplier = qualityMultiplier

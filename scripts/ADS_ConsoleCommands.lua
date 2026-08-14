@@ -1178,50 +1178,6 @@ function AdvancedDamageSystem.ConsoleCommands:setPlowMaxForce(rawArgs)
     ))
 end
 
-function AdvancedDamageSystem.ConsoleCommands:resetFactorStats()
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("resetFactorStats", nil, nil, vehicle) end
-        return
-    end
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then
-        return
-    end
-
-    AdvancedDamageSystem.resetFactorStatsForVehicle(vehicle)
-
-    print(string.format("ADS: Factor stats reset for '%s'.", vehicle:getFullName()))
-end
-
-function AdvancedDamageSystem.ConsoleCommands:toggleHudDebugView(rawArgs)
-    local args = parseArguments(rawArgs)
-    local requestedMode = args and args[1] and string.lower(tostring(args[1])) or nil
-    local currentMode = tostring((ADS_Hud ~= nil and ADS_Hud.debugViewMode) or "default")
-    local nextMode = "default"
-
-    if requestedMode == nil or requestedMode == "" or requestedMode == "toggle" then
-        if currentMode == "factorStats" then
-            nextMode = "default"
-        else
-            nextMode = "factorStats"
-        end
-    elseif requestedMode == "default" or requestedMode == "normal" then
-        nextMode = "default"
-    elseif requestedMode == "stats" or requestedMode == "stat" or requestedMode == "factorstats" or requestedMode == "factor_stats" then
-        nextMode = "factorStats"
-    else
-        print("ADS Error: Usage: ads_toggleHudDebugView [default|stats|toggle]")
-        return
-    end
-
-    if ADS_Hud ~= nil then
-        ADS_Hud.debugViewMode = nextMode
-    end
-
-    print(string.format("ADS: HUD debug view mode = %s", nextMode))
-end
-
 function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs)
     if not g_currentMission:getIsServer() then
         local vehicle = self:getTargetVehicle()
@@ -1805,8 +1761,6 @@ addConsoleCommand("ads_setFuelLevel", "Sets vehicle fuel level. Usage: ads_setFu
 addConsoleCommand("ads_setHorsePower", "Sets horsepower on current vehicle. Usage: ads_setHorsePower [hp]", "setHorsePower", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setOperatingTime", "Sets operating time on current vehicle. Usage: ads_setOperatingTime [hours]", "setOperatingTime", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setPlowMaxForce", "Sets maxForce on selected/attached plow. Usage: ads_setPlowMaxForce [kN]", "setPlowMaxForce", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_resetFactorStats", "Resets accumulated factor stats for current vehicle.", "resetFactorStats", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_toggleHudDebugView", "Switch debug HUD view. Usage: ads_toggleHudDebugView [default|stats|toggle]", "toggleHudDebugView", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setExcluded", "Excludes or includes the current vehicle in ADS. Usage: ads_setExcluded <true|false>", "setExcluded", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_debug", "Enables or disables ADS debug.", "debug", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setConfigVar", "Sets ADS_Config variable. Usage: ads_setConfigVar <path> <value>", "setConfigVar", AdvancedDamageSystem.ConsoleCommands)

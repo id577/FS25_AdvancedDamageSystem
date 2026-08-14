@@ -39,8 +39,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Застосовує гарантійне покриття до ремонту нових транспортних засобів (до 20 мотогодин або 12 місяців). Безкоштовно покриваються лише оригінальні запчастини (OEM)."/>
 		<text name="ads_aiOverloadAndOverheatControl_label" text="Контроль перевантаження та перегріву ШІ"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Якщо увімкнено, працівник ШІ зменшує навантаження, щоб запобігти перевантаженню або перегріву двигуна."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="Реакція ШІ на швидкість"/>
@@ -689,7 +687,6 @@
         <text name="ads_sell_dialog_washing" text="Мийка"/>
         <text name="ads_sell_dialog_total" text="Разом"/>
         <text name="ads_mobile_workshop_low_maintainability" text="УВАГА: %s недоступний для %s у мобільній майстерні через низьку ремонтопридатність."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Критичне перевантаження! Негайно зменште навантаження на машину."/>
     
         <text name="ads_tutorialMode_label" text="Режим навчання"/>
         <text name="ads_tutorialMode_tooltip" text="Показує підказки під час гри. Вимкнено в багатокористувацькому режимі."/>
@@ -744,8 +741,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Завжди прогрівайте техніку перед роботою. Крім двигуна, прогріву потребують гідравлічне масло, варіатор і навіть паливо — особливо в морози. Робота «на холодну» спричиняє проблеми в багатьох системах одночасно.&#10;&#10;Коли температура двигуна вище 50 градусів (122°F), техніка готова до безпечного використання."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Гострий кут ВВП"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Обережно: кут вала ВВП між машиною та знаряддям занадто великий. Вал починає працювати з ривками, вібрація зростає, а знос накопичується дуже швидко.&#10;&#10;Тримайте кут менше 30 градусів і намагайтеся вимикати ВВП під час крутих поворотів."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Попередження про перевантаження"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s працює під великим навантаженням. Про це сигналізує індикатор, що спалахнув на панелі.&#10;&#10;Машині може бракувати потужності для поточного завдання. Спробуйте зменшити навантаження: обмежте швидкість круїз-контролем або скиньте газ замість роботи «в підлогу»."/>
         <text name="ads_tutorial_engine_overload_title" text="Перевантаження двигуна"/>
         <text name="ads_tutorial_engine_overload_message" text="Двигун працює з надмірним зусиллям. Можливо, поточне завдання занадто важке для цієї машини, і варто використати потужнішу техніку. Або ж просто сповільніться.&#10;&#10;У будь-якому разі пам'ятайте: знос при такому навантаженні зростає в рази."/>
         <text name="ads_tutorial_lugging_title" text="Робота «внатяжку»"/>

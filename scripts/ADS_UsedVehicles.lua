@@ -28,6 +28,8 @@ local UEY_HOURS_CONDITION_END_VALUE = math.exp(
 local RED_TAPE_BASE_MIN_HOURS = 5
 local RED_TAPE_BASE_MAX_HOURS = 15
 local RED_TAPE_REFERENCE_LIFESPAN = 100
+local ORDINARY_COMPONENT_RANDOM_AMPLITUDE = 0.10
+local SPECIAL_COMPONENT_RANDOM_AMPLITUDE = 0.20
 
 -- ==========================================================
 --                    STATE INITIALIZATION
@@ -224,29 +226,36 @@ local function getADSLifespanScale()
     return defaultSystemWear / configuredSystemWear
 end
 
-local function initializeSystemsFromReferenceHours(vehicle, referenceHours)
+local function clearInitialBreakdowns(vehicle)
+    if vehicle.removeBreakdown ~= nil then
+        vehicle:removeBreakdown()
+    else
+        local spec = vehicle.spec_AdvancedDamageSystem
+        spec.activeBreakdowns = {}
+    end
+
+    -- TODO: Generate initial component-bound breakdowns from the initialized component state.
+end
+
+function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return nil
+    if vehicle == nil or spec == nil or vehicle:getIsADSExcluded() then
+        return false
     end
 
-    local targetCondition = getUEYConditionFromReferenceHours(referenceHours)
-    for _, systemData in pairs(spec.systems or {}) do
-        if type(systemData) == "table" then
-            local randomFactor = math.random() * 0.2 + 0.9
-            systemData.condition = math.clamp(
-                UEY_HOURS_CONDITION_MIN
-                    + (targetCondition - UEY_HOURS_CONDITION_MIN) * randomFactor,
-                UEY_HOURS_CONDITION_MIN,
-                1
-            )
-            systemData.stress = 0
-            systemData.persistentWearRateState = 0
-        end
+    local initialized, targetCondition, vanillaSellPrice, configuredPrice =
+        ADS_Components.initializeFromVanillaSellPrice(
+            vehicle,
+            randomAmplitude or ORDINARY_COMPONENT_RANDOM_AMPLITUDE
+        )
+    if not initialized then
+        return false
     end
 
-    vehicle:updateConditionLevel()
-    return targetCondition
+    spec.serviceLevel = 1.0
+    clearInitialBreakdowns(vehicle)
+    vehicle:setDamageAmount(0.0, true)
+    return true, targetCondition, vanillaSellPrice, configuredPrice
 end
 
 local function getUEYModelAgeMonths(storeItem)
@@ -576,14 +585,13 @@ local function getRedTapeOperatingHoursRange(lifespanScale)
 end
 
 local function hasInitializedADSCondition(spec)
-    local baseCondition = tonumber(spec.baseConditionLevel) or 1
-    if math.abs((tonumber(spec.conditionLevel) or baseCondition) - baseCondition) > 0.0001 then
+    if math.abs((tonumber(spec.conditionLevel) or 1) - 1) > 0.0001 then
         return true
     end
 
-    for _, systemData in pairs(spec.systems or {}) do
-        if type(systemData) == "table"
-                and math.abs((tonumber(systemData.condition) or 1) - 1) > 0.0001 then
+    for _, componentState in pairs(spec.components or {}) do
+        if type(componentState) == "table"
+                and math.abs((tonumber(componentState.resource) or 1) - 1) > 0.0001 then
             return true
         end
     end
@@ -653,8 +661,13 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     spec.redTapeLifespanScale = lifespanScale
     ADS_VehicleProfile.refresh(vehicle, true)
 
-    local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
-    ADS_Components.initializeFromOperatingHours(vehicle)
+    local targetCondition = getUEYConditionFromReferenceHours(referenceOperatingHours)
+    ADS_Components.initializeFromConditionLevel(
+        vehicle,
+        targetCondition,
+        SPECIAL_COMPONENT_RANDOM_AMPLITUDE
+    )
+    clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
     vehicle:recalculateAndApplyEffects()
     vehicle:recalculateAndApplyIndicators()
@@ -753,36 +766,19 @@ local function initializeUEYVehicle(vehicle, item)
     item.operatingTime = scaledOperatingTime
     ADS_VehicleState.setTrackedOperatingTime(vehicle, scaledOperatingTime, false)
 
-    local targetCondition = initializeSystemsFromReferenceHours(vehicle, referenceOperatingHours)
-    ADS_Components.initializeFromOperatingHours(vehicle)
+    local targetCondition = ADS_Components.getConditionLevelForPrice(ueyBasePrice, configuredPrice)
+    ADS_Components.initializeFromConditionLevel(
+        vehicle,
+        targetCondition,
+        SPECIAL_COMPONENT_RANDOM_AMPLITUDE
+    )
     spec.serviceLevel = 1.0
+    clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
-    local breakdownChance = ADS_Breakdowns.resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
     setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
     resetUEYServiceBaseline(vehicle, "INITIALIZATION")
 
     local adsBasePrice = math.max(tonumber(vehicle:getSellPrice()) or 1, 1)
-    local adsRepairPrice = 0
-    local breakdownSummary = "none"
-    if ADS_Config.DEBUG then
-        adsRepairPrice = math.max(tonumber(vehicle:getServicePrice(
-            AdvancedDamageSystem.STATUS.REPAIR,
-            AdvancedDamageSystem.REPAIR_TYPES.MEDIUM,
-            AdvancedDamageSystem.PART_TYPES.OEM,
-            false,
-            AdvancedDamageSystem.WORKSHOP.DEALER,
-            true
-        )) or 0, 0)
-
-        local breakdownIds = {}
-        for breakdownId, _ in pairs(spec.activeBreakdowns or {}) do
-            breakdownIds[#breakdownIds + 1] = tostring(breakdownId)
-        end
-        table.sort(breakdownIds)
-        if #breakdownIds > 0 then
-            breakdownSummary = table.concat(breakdownIds, ",")
-        end
-    end
 
     local rawADSPrice = math.max(math.floor(adsBasePrice * priceRandomFactor), 1)
     local rawADSMinPrice = math.max(math.floor(adsBasePrice * priceRandomFactor * barterFactor), 1)
@@ -833,13 +829,10 @@ local function initializeUEYVehicle(vehicle, item)
         rawBarterFactor
     ))
     log_dbg(string.format(
-        "[UEY] ADS pricing: conditionSourceHours=%.3f targetCondition=%.4f actualCondition=%.4f breakdownChance=%.4f breakdowns=%s adsRepair=%.2f adsBase=%.2f directSell=%.2f rawPrice=%d rawMin=%d finalPrice=%d finalMin=%d immediateResaleDifference=%.2f immediateResaleProfitPossible=%s",
-        referenceOperatingHours,
+        "[UEY] ADS pricing: conditionSourcePrice=%.2f targetCondition=%.4f actualCondition=%.4f adsBase=%.2f directSell=%.2f rawPrice=%d rawMin=%d finalPrice=%d finalMin=%d immediateResaleDifference=%.2f immediateResaleProfitPossible=%s",
+        ueyBasePrice,
         targetCondition,
         tonumber(spec.conditionLevel) or 0,
-        breakdownChance,
-        breakdownSummary,
-        adsRepairPrice,
         adsBasePrice,
         immediateShopPrice,
         rawADSPrice,
@@ -920,6 +913,107 @@ function M.initializeUEYItem(vehicle, item)
 end
 
 -- ==========================================================
+--                        REINITIALIZATION
+-- ==========================================================
+
+local function getVehicleReinitializationBlockReason(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil or spec == nil or vehicle.isDeleted == true then
+        return "INVALID"
+    end
+    if not vehicle.isServer then
+        return "SERVER_ONLY"
+    end
+    if vehicle.getIsADSExcluded == nil or vehicle:getIsADSExcluded() then
+        return "EXCLUDED"
+    end
+
+    local shopConfigPropertyState = VehiclePropertyState ~= nil and VehiclePropertyState.SHOP_CONFIG or nil
+    if vehicle.propertyState == "SHOP_CONFIG"
+            or (shopConfigPropertyState ~= nil and vehicle.propertyState == shopConfigPropertyState) then
+        return "SHOP_CONFIG"
+    end
+
+    local isServiceActive = spec.currentState ~= AdvancedDamageSystem.STATUS.READY
+        and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN
+    if isServiceActive
+            or spec.plannedState ~= AdvancedDamageSystem.STATUS.READY
+            or (tonumber(spec.maintenanceTimer) or 0) > 0 then
+        return "BUSY"
+    end
+
+    if spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true then
+        return "BUSY"
+    end
+
+    return nil
+end
+
+function M.reinitializeVehicle(vehicle)
+    local blockReason = getVehicleReinitializationBlockReason(vehicle)
+    if blockReason ~= nil then
+        return false, nil, blockReason
+    end
+
+    local ok, targetCondition = M.initializeVehicleFromVanillaPrice(
+        vehicle,
+        ORDINARY_COMPONENT_RANDOM_AMPLITUDE
+    )
+    if not ok then
+        return false, nil, "INITIALIZATION_FAILED"
+    end
+
+    ADS_Maintenance.resetServiceState(vehicle)
+
+    if vehicle.spec_enterable ~= nil and vehicle.spec_enterable.setIsTabbable ~= nil then
+        vehicle.spec_enterable:setIsTabbable(true)
+    end
+
+    local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
+
+    vehicle:updateConditionLevel()
+    vehicle:recalculateAndApplyEffects()
+    vehicle:recalculateAndApplyIndicators()
+    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
+
+    if initialEntry ~= nil then
+        ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
+    end
+
+    return true, targetCondition, nil
+end
+
+function M.reinitializeAllVehicles()
+    if g_currentMission == nil or not g_currentMission:getIsServer()
+            or ADS_Main == nil or ADS_Main.vehicles == nil then
+        return 0, 0, 0
+    end
+
+    local reinitializedCount = 0
+    local busyCount = 0
+    local skippedCount = 0
+
+    for _, vehicle in pairs(ADS_Main.vehicles) do
+        local callOk, wasReinitialized, _, reason = pcall(M.reinitializeVehicle, vehicle)
+        if callOk and wasReinitialized then
+            reinitializedCount = reinitializedCount + 1
+        elseif callOk and reason == "BUSY" then
+            busyCount = busyCount + 1
+        else
+            skippedCount = skippedCount + 1
+            if not callOk then
+                print(string.format(
+                    "ADS Error: Failed to reinitialize a fleet vehicle: %s",
+                    tostring(wasReinitialized)
+                ))
+            end
+        end
+    end
+
+    return reinitializedCount, busyCount, skippedCount
+end
+
+-- ==========================================================
 --                        REGISTRATION
 -- ==========================================================
 
@@ -927,6 +1021,9 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getUEYItem = M.getUEYItem
     AdvancedDamageSystem.getRedTapeScheme = M.getRedTapeScheme
     AdvancedDamageSystem.applyUEYAgeRelatedProfile = M.applyUEYAgeRelatedProfile
+    AdvancedDamageSystem.initializeVehicleConditionFromVanillaPrice = M.initializeVehicleFromVanillaPrice
     AdvancedDamageSystem.initializeRedTapeVehicle = M.initializeRedTapeVehicle
     AdvancedDamageSystem.initializeUEYItem = M.initializeUEYItem
+    AdvancedDamageSystem.reinitializeVehicle = M.reinitializeVehicle
+    AdvancedDamageSystem.reinitializeAllVehicles = M.reinitializeAllVehicles
 end

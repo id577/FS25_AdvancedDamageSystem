@@ -10,7 +10,6 @@ M.DEFAULTS = {
     BATTERY_SOC = 1.0,
     BATTERY_TEMPERATURE = 0,
     BATTERY_VOLTAGE = 12.7,
-    ALTERNATOR_HEALTH = 1.0,
     CURRENT = 0
 }
 
@@ -48,6 +47,14 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
     local first = sanitizeNumber(firstValue, 0)
     local second = sanitizeNumber(secondValue, 0)
     return math.abs(first - second) > (epsilon or 0)
+end
+
+local function getAlternatorEfficiency(vehicle)
+    return ADS_Components.getEffectiveComponentEfficiency(
+        vehicle,
+        "alternator",
+        "ALTERNATOR_HEALTH_MODIFIER"
+    )
 end
 
 local function createBatteryDebugData()
@@ -107,7 +114,6 @@ function M.initializeState(vehicle)
     spec.batteryTerminalVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.rawSystemVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.systemVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
-    spec.alternatorHealth = M.DEFAULTS.ALTERNATOR_HEALTH
     spec.iAltAvail = M.DEFAULTS.CURRENT
     spec.iLoads = M.DEFAULTS.CURRENT
     spec.externalPowerConnection = nil
@@ -162,7 +168,6 @@ function M.normalizeState(vehicle)
         30
     )
     spec.systemVoltageV = sanitizeNumber(spec.systemVoltageV, spec.rawSystemVoltageV, 0, 30)
-    spec.alternatorHealth = sanitizeNumber(spec.alternatorHealth, M.DEFAULTS.ALTERNATOR_HEALTH, 0.0001)
     spec.iAltAvail = sanitizeNumber(spec.iAltAvail, M.DEFAULTS.CURRENT, 0, 10000)
     spec.iLoads = sanitizeNumber(spec.iLoads, M.DEFAULTS.CURRENT, 0, 10000)
     ensureBatteryDebugData(spec)
@@ -181,10 +186,6 @@ end
 -- ----------------------------------------------------------
 --                     STATE MUTATION
 -- ----------------------------------------------------------
-
-function M.setAlternatorHealth(vehicle, value)
-    vehicle.spec_AdvancedDamageSystem.alternatorHealth = value
-end
 
 function M.setExtraCurrentPeak(vehicle, value)
     vehicle.spec_AdvancedDamageSystem.extraCurrentPeak = value
@@ -490,7 +491,7 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
             end
 
             altFactor = math.max(curveFactor, 0)
-            iAltRaw = (cfg.ALT_MAX_OUTPUT or 0) * altFactor * math.max(spec.alternatorHealth or 1, 0)
+            iAltRaw = (cfg.ALT_MAX_OUTPUT or 0) * altFactor * getAlternatorEfficiency(vehicle)
 
             local loadA = math.max(iLoads or 0, 0)
             local chargeHeadroomA = math.max(iAltRaw - loadA, 0)
@@ -1248,8 +1249,8 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
         getBatteryTerminalVoltage(finalCompositeCtx.ocvV, totalAltA, totalLoadsA, networkIsCranking, finalCompositeCtx.rIntOhm)
 
     local networkAlternatorHealth = math.max(
-        tonumber(consumerCtx.spec.alternatorHealth) or 0,
-        tonumber(donorCtx.spec.alternatorHealth) or 0
+        getAlternatorEfficiency(consumerCtx.vehicle),
+        getAlternatorEfficiency(donorCtx.vehicle)
     )
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
@@ -1363,7 +1364,7 @@ function M.syncDeadBatteryEffect(self)
 
     local breakdownId = 'DEAD_BATTERY'
     if spec.batterySoc < 0.001 and self.isServer then
-        if (self:getIsMotorStarted() and spec.alternatorHealth < 0.01) or not self:getIsMotorStarted() then
+        if (self:getIsMotorStarted() and getAlternatorEfficiency(self) < 0.01) or not self:getIsMotorStarted() then
             if not self:hasBreakdown(breakdownId) and spec.externalPowerConnection == nil then
                 self:addBreakdown(breakdownId)
                 if spec.isCranking ~= nil and spec.isCranking then
@@ -1562,10 +1563,7 @@ function M.updateBatteryChargingModel(self, dt)
         getBatteryTerminalVoltage(ctx.ocvV, ctx.iAltAvail, ctx.iLoads, isCranking, rIntOhm)
     batteryTerminalV = sanitizeNumber(batteryTerminalV, ctx.ocvV, 0, 30)
 
-    local alternatorHealth = 1.0
-    if spec.systems ~= nil and spec.systems.electrical ~= nil then
-        alternatorHealth = sanitizeNumber(spec.alternatorHealth, 1.0, 0.0, 1.0)
-    end
+    local alternatorHealth = getAlternatorEfficiency(self)
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
         getSystemVoltage(ctx.isMotorStarted, batteryTerminalV, ctx.iAltAvail, ctx.iLoads, alternatorHealth)

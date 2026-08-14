@@ -860,6 +860,7 @@ end
 function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
     ADS_Breakdowns.registerOverwrittenFunctions(vehicleType)
     ADS_VehicleState.registerOverwrittenFunctions(vehicleType)
+    ADS_Components.registerOverwrittenFunctions(vehicleType)
     ADS_Wear.registerOverwrittenFunctions(vehicleType)
     ADS_Thermal.registerOverwrittenFunctions(vehicleType)
 end
@@ -1470,24 +1471,13 @@ local function registerVehicle(vehicle)
             and not wasRedTapeInitialized
             and redTapeScheme == nil
             and not spec._hasLoadedADSState
-            and vehicle:getFormattedOperatingTime() > 0.01
-            and spec.conditionLevel == spec.baseConditionLevel then
-            ADS_Wear.initializeVehicleConditionFromVanillaPrice(vehicle, true)
+            and vehicle:getFormattedOperatingTime() > 0.01 then
+            ADS_UsedVehicles.initializeVehicleFromVanillaPrice(vehicle)
         end
 
         ADS_Maintenance.ensureBaselineLogEntry(vehicle)
     end
 
-    local factorStats = ADS_Wear.ensureFactorStats(spec, vehicle)
-    local currentOperatingHours = ADS_Wear.getVehicleOperatingHours(vehicle)
-    for _, systemStats in pairs(factorStats) do
-        if type(systemStats) == "table" then
-            local operatingHours = tonumber(systemStats.operatingHours)
-            if operatingHours == nil or operatingHours < 0 then
-                systemStats.operatingHours = currentOperatingHours
-            end
-        end
-    end
 end
 
 -- ==========================================================

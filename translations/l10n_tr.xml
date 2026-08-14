@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Garanti kapsamı, yeni araçlarda yapılan onarımlar için geçerlidir (en fazla 20 çalışma saati veya 12 ay). Yalnızca orijinal ekipman üreticisi (OEÜ) ücretsiz olarak garanti kapsamındadır."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Yapay Zeka Aşırı Yük ve Aşırı Isınma Kontrolü"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Etkinleştirildiğinde, yapay zeka işçisi motorun aşırı yüklenmesini veya aşırı ısınmasını önlemek için yükü azaltır."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="Yapay Zeka Hızlı Yanıt"/>
@@ -691,7 +689,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Yıkama"/>
         <text name="ads_sell_dialog_total" text="Toplam"/>
         <text name="ads_mobile_workshop_low_maintainability" text="UYARI: Bakım kolaylığı yetersizliği nedeniyle, mobil atölyede %s için %s kullanılamamaktadır."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Kritik aşırı yük! Aracın yükünü derhal azaltın."/>
     
         <text name="ads_tutorialMode_label" text="Eğitim modu"/>
         <text name="ads_tutorialMode_tooltip" text="Oyun sırasında eğitim ipuçlarını gösterir. Çok oyunculu modda devre dışıdır."/>
@@ -746,8 +743,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Makinenizi çalıştırmadan önce daima ısıtın. Motorun yanı sıra, ısınması için zamana ihtiyaç duyan birçok başka parça da vardır: hidrolik yağı, Otomatik Şanzıman(CVT) ve hatta yakıt sıcaklığı — özellikle dondurucu soğuklarda. Makineyi soğukken çalıştırmak, birçok sistemde sorunlara yol açabilir.&#10;&#10;Motor sıcaklığı 50 derecenin üzerindeyse, her şey düzgün bir şekilde ısınmıştır ve makine güvenle kullanılabilir."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Kuyruk Mili(PTO) Açısı Çok Keskin"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Dikkat edin: Makineniz ile ek ekipman arasındaki Kuyruk Mili(PTO) açısı çok geniş. Kuyruk mili sert titreşimlerle çalışmaya başlıyor, titreşim artıyor ve aşınma hızla artıyor.&#10;&#10;Açıyı 30 derecenin altında tutun ve keskin dönüşler ile tarla kenarı manevraları sırasında Kuyruk Mili(PTO)’ni devre dışı bırakmaya çalışın."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Aşırı Yük Uyarısı"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s ağır yük altında. Gösterge panelinde az önce yanan uyarı ışığı size bunu bildiriyor.&#10;&#10;Makine, mevcut görev için yeterli güce sahip olmayabilir. Yükü azaltmayı deneyin: hız sabitleyiciyi kullanarak hızınızı sınırlayın ya da tam güçte çalışmak yerine gazdan biraz çekin."/>
         <text name="ads_tutorial_engine_overload_title" text="Motor Aşırı Yüklemesi"/>
         <text name="ads_tutorial_engine_overload_message" text="Motor çok büyük bir yük altında. Yapmaya çalıştığınız iş, bu makine için çok ağır olabilir; bu durumda daha güçlü bir ünite kullanmayı düşünmelisiniz. Ya da hızınızı düşürmek ve motora binen yükü azaltmak yeterli olabilir.&#10;&#10;Her halükarda, bu tür bir yük altında aşınmanın belirgin şekilde arttığını unutmayın."/>
         <text name="ads_tutorial_lugging_title" text="Motorun Aşırı Yük Altında Çalışması"/>

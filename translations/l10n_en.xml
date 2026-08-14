@@ -38,8 +38,6 @@
         <text name="ads_warrantyEnabled_tooltip" text="Applies warranty coverage to repairs on new vehicles (up to 20 operating hours or 12 months). Only OEM parts are covered at no cost."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="AI Overload &amp; Overheat Control"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="If enabled, the AI worker reduces load to prevent engine overload or overheating."/>
-        <text name="ads_aiDisableOnCriticalOverload_label" text="Stop AI on Critical Overload"/>
-        <text name="ads_aiDisableOnCriticalOverload_tooltip" text="Allows ADS to stop AI workers and AutoDrive during a critical overload."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
         <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
         <text name="ads_aiWorkerTargetStress_label" text="AI Speed Response"/>
@@ -691,7 +689,6 @@
         <text name="ads_sell_dialog_washing_penalty" text="Washing"/>
         <text name="ads_sell_dialog_total" text="Total"/>
         <text name="ads_mobile_workshop_low_maintainability" text="WARNING: %s is unavailable for %s in the mobile workshop due to low maintainability."/>
-        <text name="ads_breakdowns_overload_breakdown_stage2_message" text="Critical overload! Reduce the load on the vehicle immediately."/>
     
         <text name="ads_tutorialMode_label" text="Tutorial mode"/>
         <text name="ads_tutorialMode_tooltip" text="Shows tutorial tips during gameplay. Disabled in multiplayer."/>
@@ -746,8 +743,6 @@
         <text name="ads_tutorial_cold_engine_message" text="Always warm up your machine before putting it to work. Besides the engine, there are many other parts that need time to warm up as well: hydraulic oil, the CVT transmission, and even the fuel temperature — especially in freezing weather. Running the machine cold can cause problems across multiple systems.&#10;&#10;If the engine temperature is above 50 degrees (122°F), everything is warmed up properly and the machine can be used safely."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="PTO Angle Too Sharp"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Be careful: the PTO angle between your machine and the implement is too large. The driveshaft starts working with harsh pulsations, vibration increases, and wear builds up quickly.&#10;&#10;Keep the angle below 30 degrees and try to disengage the PTO during sharp turns and headland maneuvers."/>
-        <text name="ads_tutorial_overload_indicator_title" text="Overload Warning"/>
-        <text name="ads_tutorial_overload_indicator_message" text="%s is under heavy load. The warning indicator that just lit up on the dashboard is letting you know.&#10;&#10;The machine may not have enough power for the current task. Try reducing the load: limit your speed with cruise control, or ease off the throttle instead of running at full power."/>
         <text name="ads_tutorial_engine_overload_title" text="Engine Overload"/>
         <text name="ads_tutorial_engine_overload_message" text="The engine is under enormous strain. It may be that the task you are trying to do is simply too much for this machine, and you should consider using a more powerful unit. Or it may be enough to slow down and reduce the load on the engine.&#10;&#10;In any case, keep in mind that wear rises noticeably under this kind of stress."/>
         <text name="ads_tutorial_lugging_title" text="Engine Lugging"/>

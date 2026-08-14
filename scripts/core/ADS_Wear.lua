@@ -3,141 +3,6 @@ ADS_Wear = ADS_Wear or {}
 local M = ADS_Wear
 
 -- ==========================================================
---                        FACTOR STATISTICS
--- ==========================================================
-
-M.FACTOR_STATS_ALIASES = {
-    motorLubricationFactor = "molf",
-    transmissionLubricationFactor = "tlf",
-    hydraulicLubricationFactor = "hylf",
-    motorLoadFactor = "mlf",
-    airSupplyFactor = "asf",
-    coldMotorFactor = "cmf",
-    hotMotorFactor = "hmf",
-    pullOverloadFactor = "pof",
-    heavyTrailerFactor = "htf",
-    luggingFactor = "lf",
-    wheelSlipFactor = "wsf",
-    coldTransFactor = "ctf",
-    hotTransFactor = "hotf",
-    heavyLiftFactor = "hlf",
-    operatingFactor = "of",
-    coldOilFactor = "cof",
-    sharpAngleFactor = "saf",
-    highCoolingFactor = "hcf",
-    coolantQualityFactor = "cqf",
-    overheatFactor = "ohf",
-    coldShockFactor = "csf",
-
-    weatherExposureFactor = "wef",
-    lightsFactor = "ltf",
-    crankingStressFactor = "crf",
-
-    vibFactor = "vf",
-    steerLoadFactor = "slf",
-    brakeMassFactor = "bmf",
-
-    lowFuelStarvationFactor = "lff",
-    coldFuelFactor = "cff",
-    idleDepositFactor = "idf",
-    highPressureFactor = "hpf",
-    fuelFilterFactor = "fff",
-    wetCropFactor = "wcf",
-    lubricationFactor = "lubf",
-    instantDamageFactor = "idfg"
-}
-
-local function createEmptyFactorStats(systems)
-    local result = {}
-    if type(systems) ~= "table" then
-        return result
-    end
-
-    for systemKey, _ in pairs(systems) do
-        result[systemKey] = {
-            total = 0,
-            stress = 0,
-            _prevStress = 0,
-            _avgStress = 0,
-            operatingHours = -1
-        }
-    end
-
-    return result
-end
-
-local function getVehicleOperatingHours(vehicle)
-    if vehicle == nil then
-        return 0
-    end
-
-    if vehicle.getOperatingTime ~= nil then
-        local operatingTime = tonumber(vehicle:getOperatingTime())
-        if operatingTime ~= nil then
-            return operatingTime / (60 * 60 * 1000)
-        end
-    end
-
-    if vehicle.getFormattedOperatingTime ~= nil then
-        return tonumber(vehicle:getFormattedOperatingTime()) or 0
-    end
-
-    return 0
-end
-
-local function ensureFactorStats(spec, vehicle)
-    if spec == nil then
-        return {}
-    end
-
-    if type(spec.factorStats) ~= "table" then
-        spec.factorStats = {}
-    end
-
-    for systemKey, _ in pairs(spec.systems or {}) do
-        if type(spec.factorStats[systemKey]) ~= "table" then
-            spec.factorStats[systemKey] = {}
-        end
-
-        local stats = spec.factorStats[systemKey]
-        stats.total = tonumber(stats.total) or 0
-        stats.stress = tonumber(stats.stress) or 0
-        stats._prevStress = tonumber(stats._prevStress) or 0
-        stats._avgStress = tonumber(stats._avgStress) or 0
-        stats.operatingHours = tonumber(stats.operatingHours)
-        if stats.operatingHours == nil then
-            stats.operatingHours = -1
-        end
-    end
-
-    return spec.factorStats
-end
-
-function M.resetFactorStatsForVehicle(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return
-    end
-
-    local factorStats = ensureFactorStats(spec, vehicle)
-    for _, systemStats in pairs(factorStats) do
-        if type(systemStats) == "table" then
-            for key, value in pairs(systemStats) do
-                if key ~= "operatingHours" and tonumber(value) ~= nil then
-                    systemStats[key] = 0
-                end
-            end
-            systemStats.total = 0
-            systemStats.stress = 0
-            systemStats.operatingHours = getVehicleOperatingHours(vehicle)
-        end
-    end
-end
-
-M.ensureFactorStats = ensureFactorStats
-M.getVehicleOperatingHours = getVehicleOperatingHours
-
--- ==========================================================
 --                        STATE FACTORIES
 -- ==========================================================
 
@@ -315,98 +180,9 @@ function M.initializeState(vehicle)
     spec.baseConditionLevel = 1.0
     spec.serviceLevel = 1.0
     spec.systems = createDefaultSystems()
-    spec.factorStats = createEmptyFactorStats(spec.systems)
-    ensureFactorStats(spec, vehicle)
 
     spec.extraConditionWear = 0
     spec.debugData = createDebugData()
-end
-
--- ==========================================================
---                        CONDITION INITIALIZATION
--- ==========================================================
-
-local function getConditionLevelFromSellPrice(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then return end
-
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-    if storeItem == nil then
-        return 1.0
-    end
-
-    local price = StoreItemUtil.getDefaultPrice(storeItem, vehicle.configurations)
-    if price == nil or price <= 0 then
-        price = storeItem.price or vehicle:getPrice() or 0
-    end
-
-    local repaintPrice = Wearable.calculateRepaintPrice(price, vehicle:getWearTotalAmount())
-    local repairPrice = vehicle:getRepairPrice()
-    local vanillaSellPrice = Vehicle.calculateSellPrice(storeItem, vehicle.age, vehicle.operatingTime, price, repairPrice, repaintPrice)
-    local adsSellPriceForCondition = vanillaSellPrice + repairPrice + (repaintPrice * 0.75)
-    local targetCondition = math.clamp(adsSellPriceForCondition / price, 0.01, 1.0)
-    return targetCondition
-end
-
-local function getUsedVehicleInitializationWearScale()
-    local defaultSystemWear = tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR) or 0.01
-    local configuredSystemWear = tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR)
-
-    if defaultSystemWear <= 0 then
-        return 1.0
-    end
-
-    if configuredSystemWear == nil then
-        configuredSystemWear = defaultSystemWear
-    end
-
-    return math.max(configuredSystemWear, 0) / defaultSystemWear
-end
-
-local function scaleUsedVehicleCondition(referenceCondition, wearScale)
-    local referenceWear = 1 - math.clamp(tonumber(referenceCondition) or 1, 0, 1)
-    return math.clamp(1 - referenceWear * wearScale, 0.2, 1.0)
-end
-
-function M.initializeVehicleConditionFromVanillaPrice(vehicle, resetBreakdowns)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or spec == nil or vehicle:getIsADSExcluded() then
-        return false
-    end
-
-    spec.serviceLevel = 1.0
-
-    local referenceCondition = getConditionLevelFromSellPrice(vehicle)
-    local wearScale = getUsedVehicleInitializationWearScale()
-    local targetCondition = scaleUsedVehicleCondition(referenceCondition, wearScale)
-
-    for _, systemData in pairs(spec.systems or {}) do
-        if type(systemData) == "table" then
-            local randomFactor = math.random() * 0.2 + 0.9
-            local referenceSystemCondition = math.clamp(referenceCondition * randomFactor, 0.2, 1.0)
-            systemData.condition = scaleUsedVehicleCondition(referenceSystemCondition, wearScale)
-            systemData.stress = 0
-            systemData.persistentWearRateState = 0
-        end
-    end
-
-    vehicle:updateConditionLevel()
-    vehicle:setDamageAmount(0.0, true)
-
-    if resetBreakdowns then
-        local operatingTime = vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or 0
-        if operatingTime > 0 then
-            local operatingHours = vehicle.getFormattedOperatingTime ~= nil and tonumber(vehicle:getFormattedOperatingTime()) or 0
-            local defaultSystemWear = math.max(tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR) or 0.01, 0.000001)
-            local configuredSystemWear = math.max(tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR) or defaultSystemWear, 0.000001)
-            local lifespanRatio = defaultSystemWear / configuredSystemWear
-            ADS_Breakdowns.resetInitialUsedVehicleBreakdowns(vehicle, operatingHours / lifespanRatio)
-        else
-            vehicle:removeBreakdown()
-        end
-    end
-
-    return true, targetCondition
 end
 
 -- ==========================================================
@@ -497,24 +273,6 @@ function M.updateSystemConditionAndStress(self, dt, systemName, wearRate, debugF
     local stressToAdd = math.max(wearRate - baseWearRate, 0) * dtMultiplier * systemStressMultiplier * globalStressMultiplier
     systemData.stress = math.max((systemData.stress or 0) + stressToAdd, 0)
 
-    local factorStats = ensureFactorStats(spec, self)
-    local systemStats = factorStats[systemName]
-    if type(systemStats) == "table" then
-        systemStats.total = (tonumber(systemStats.total) or 0) + wearRate * dtMultiplier
-        systemStats.stress = (tonumber(systemStats.stress) or 0) + stressToAdd
-
-        if type(debugFactors) == "table" then
-            for key, value in pairs(debugFactors) do
-                local numericValue = tonumber(value)
-                local alias = M.FACTOR_STATS_ALIASES[tostring(key)]
-                if numericValue ~= nil and alias ~= nil then
-                    local factorDelta = (numericValue / reliability) * dtMultiplier
-                    systemStats[alias] = (tonumber(systemStats[alias]) or 0) + factorDelta
-                end
-            end
-        end
-    end
-
     if ADS_Config.DEBUG and systemName ~= nil then
         if spec.debugData == nil then
             spec.debugData = {}
@@ -552,12 +310,6 @@ function M.applyInstantDamageToSystem(self, system, damageAmount)
     local stressCap = math.max(spec.systems[systemKey].condition or 0, ADS_Config.WEAR.CONDITION_EFFECTIVE_FLOOR or 0)
     spec.systems[systemKey].stress = math.clamp((spec.systems[systemKey].stress or 0) + stressToAdd, 0, stressCap)
 
-    local factorStats = ensureFactorStats(spec, self)
-    local systemStats = factorStats[systemKey]
-    if type(systemStats) == "table" then
-        systemStats.total = (tonumber(systemStats.total) or 0) + dmg
-        systemStats.stress = (tonumber(systemStats.stress) or 0) + stressToAdd
-    end
 end
 
 -- ==========================================================
@@ -759,20 +511,12 @@ local function updateCVTAddonTransmissionState(vehicle, spec, systemData, system
     local newCondition = math.clamp(currentCondition - conditionToRemove, 0.001, 1.0)
     local currentStress = systemData.stress or 0
     local newStress = math.clamp(currentStress + normalizedDelta, 0, newCondition)
-    local previousStress = math.clamp(tonumber(systemData.stress) or 0, 0, math.max(currentCondition, 0.001))
-
     systemData.condition = newCondition
     systemData.stress = newStress
     spec_CVTaddon.CVTdamage = newStress / math.max(newCondition, 0.001) * 100
     spec._prevCVTdamage = spec_CVTaddon.CVTdamage
     spec._prevStress = newStress
 
-    local factorStats = ensureFactorStats(spec, vehicle)
-    local systemStats = factorStats[systemKey]
-    if type(systemStats) == "table" then
-        systemStats.total = (tonumber(systemStats.total) or 0) + conditionToRemove
-        systemStats.stress = (tonumber(systemStats.stress) or 0) + math.max(newStress - previousStress, 0)
-    end
 end
 
 local function updateTransmissionPullOverloadTimer(systemData, dynamicMotorLoad, dt, C)
@@ -1785,108 +1529,6 @@ function M.updateWorkProcessSystem(self, dt)
 end
 
 -- ==========================================================
---                        REINITIALIZATION
--- ==========================================================
-
-local function getVehicleReinitializationBlockReason(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if vehicle == nil or spec == nil or vehicle.isDeleted == true then
-        return "INVALID"
-    end
-    if not vehicle.isServer then
-        return "SERVER_ONLY"
-    end
-    if vehicle.getIsADSExcluded == nil or vehicle:getIsADSExcluded() then
-        return "EXCLUDED"
-    end
-
-    local shopConfigPropertyState = VehiclePropertyState ~= nil and VehiclePropertyState.SHOP_CONFIG or nil
-    if vehicle.propertyState == "SHOP_CONFIG"
-        or (shopConfigPropertyState ~= nil and vehicle.propertyState == shopConfigPropertyState) then
-        return "SHOP_CONFIG"
-    end
-
-    local isServiceActive = spec.currentState ~= AdvancedDamageSystem.STATUS.READY
-        and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN
-    if isServiceActive
-        or spec.plannedState ~= AdvancedDamageSystem.STATUS.READY
-        or (tonumber(spec.maintenanceTimer) or 0) > 0 then
-        return "BUSY"
-    end
-
-    if spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true then
-        return "BUSY"
-    end
-
-    return nil
-end
-
-function M.reinitializeVehicle(vehicle)
-    local blockReason = getVehicleReinitializationBlockReason(vehicle)
-    if blockReason ~= nil then
-        return false, nil, blockReason
-    end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local ok, targetCondition = M.initializeVehicleConditionFromVanillaPrice(vehicle, true)
-    if not ok then
-        return false, nil, "INITIALIZATION_FAILED"
-    end
-
-    ADS_Components.initializeFromOperatingHours(vehicle)
-
-    ADS_Maintenance.resetServiceState(vehicle)
-    M.resetFactorStatsForVehicle(vehicle)
-
-    if vehicle.spec_enterable ~= nil and vehicle.spec_enterable.setIsTabbable ~= nil then
-        vehicle.spec_enterable:setIsTabbable(true)
-    end
-
-    local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
-
-    vehicle:updateConditionLevel()
-    vehicle:recalculateAndApplyEffects()
-    vehicle:recalculateAndApplyIndicators()
-    ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
-
-    if initialEntry ~= nil then
-        ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
-    end
-
-    return true, targetCondition, nil
-end
-
-function M.reinitializeAllVehicles()
-    if g_currentMission == nil or not g_currentMission:getIsServer()
-        or ADS_Main == nil or ADS_Main.vehicles == nil then
-        return 0, 0, 0
-    end
-
-    local reinitializedCount = 0
-    local busyCount = 0
-    local skippedCount = 0
-
-    for _, vehicle in pairs(ADS_Main.vehicles) do
-        local callOk, wasReinitialized, _, reason = pcall(M.reinitializeVehicle, vehicle)
-        if callOk and wasReinitialized then
-            reinitializedCount = reinitializedCount + 1
-        elseif callOk and reason == "BUSY" then
-            busyCount = busyCount + 1
-        else
-            skippedCount = skippedCount + 1
-            if not callOk then
-                print(string.format(
-                    "ADS Error: Failed to reinitialize a fleet vehicle: %s",
-                    tostring(wasReinitialized)
-                ))
-            end
-        end
-    end
-
-    return reinitializedCount, busyCount, skippedCount
-end
-
--- ==========================================================
 --                        OVERWRITTEN FUNCTIONS
 -- ==========================================================
 
@@ -1895,21 +1537,6 @@ function M.updateDamageAmount(wearable, superFunc, dt)
 		return 0
 	else
 		return superFunc(wearable, dt)
-	end
-end
-
-function M.getSellPrice(self, superFunc)
-	if self.spec_AdvancedDamageSystem ~= nil and not self:getIsADSExcluded() then
-		local overallCondition = self:getConditionLevel() or 1.0
-        local price = self:getPrice() or 0
-        local repaintPrice = Wearable.calculateRepaintPrice(price, self:getWearTotalAmount()) * 0.25
-        local repairPrice = self:getServicePrice(
-            AdvancedDamageSystem.STATUS.REPAIR,
-            AdvancedDamageSystem.REPAIR_TYPES.MEDIUM,
-            AdvancedDamageSystem.PART_TYPES.OEM, false, AdvancedDamageSystem.WORKSHOP.DEALER, true)
-        return math.clamp(price * overallCondition - repaintPrice - repairPrice, price * 0.03, price * 0.8)
-	else
-		return superFunc(self)
 	end
 end
 
@@ -1946,20 +1573,13 @@ end
 
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateDamageAmount", M.updateDamageAmount)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", M.getSellPrice)
 end
 
 function M.installCompatibilityAliases()
-    AdvancedDamageSystem.FACTOR_STATS_ALIASES = M.FACTOR_STATS_ALIASES
-    AdvancedDamageSystem.resetFactorStatsForVehicle = M.resetFactorStatsForVehicle
-    AdvancedDamageSystem.initializeVehicleConditionFromVanillaPrice = M.initializeVehicleConditionFromVanillaPrice
-    AdvancedDamageSystem.reinitializeVehicle = M.reinitializeVehicle
-    AdvancedDamageSystem.reinitializeAllVehicles = M.reinitializeAllVehicles
     AdvancedDamageSystem.getServiceLevel = M.getServiceLevel
     AdvancedDamageSystem.getSystemConditionLevel = M.getSystemConditionLevel
     AdvancedDamageSystem.getSystemStressLevel = M.getSystemStressLevel
     AdvancedDamageSystem.updateSystemConditionAndStress = M.updateSystemConditionAndStress
     AdvancedDamageSystem.applyInstantDamageToSystem = M.applyInstantDamageToSystem
     AdvancedDamageSystem.updateDamageAmount = M.updateDamageAmount
-    AdvancedDamageSystem.getSellPrice = M.getSellPrice
 end

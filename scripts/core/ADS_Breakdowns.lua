@@ -88,31 +88,6 @@ local function hasEnteredPlayerInVehicleChain(rootVehicle)
     return false
 end
 
-local function ensureFactorStats(spec)
-    if spec == nil then
-        return {}
-    end
-
-    spec.factorStats = type(spec.factorStats) == "table" and spec.factorStats or {}
-    for systemKey in pairs(spec.systems or {}) do
-        spec.factorStats[systemKey] = type(spec.factorStats[systemKey]) == "table"
-            and spec.factorStats[systemKey]
-            or {}
-
-        local stats = spec.factorStats[systemKey]
-        stats.total = tonumber(stats.total) or 0
-        stats.stress = tonumber(stats.stress) or 0
-        stats._prevStress = tonumber(stats._prevStress) or 0
-        stats._avgStress = tonumber(stats._avgStress) or 0
-        stats.operatingHours = tonumber(stats.operatingHours)
-        if stats.operatingHours == nil then
-            stats.operatingHours = -1
-        end
-    end
-
-    return spec.factorStats
-end
-
 -- ==========================================================
 --                    SCHEMA REGISTRATION
 -- ==========================================================
@@ -471,87 +446,10 @@ local breakdownProgressMultipliers = {
     UNLOADING_AUGER_MALFUNCTION = 1.2
 }
 
-local function getBreakdownFactorWeightPercent(vehicle, systemName, ...)
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
-        return 0
-    end
-
-    local factorStats = vehicle.spec_AdvancedDamageSystem.factorStats
-    if type(factorStats) ~= "table" then
-        return 0
-    end
-
-    local targetSystem = systemName
-    if type(targetSystem) == "string" and systems[targetSystem] ~= nil then
-        targetSystem = systems[targetSystem]
-    end
-
-    local systemKey = ADS_Utils ~= nil and ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, targetSystem) or nil
-    if systemKey == nil or systemKey == "" then
-        systemKey = string.lower(tostring(targetSystem or ""))
-    end
-
-    local systemStats = factorStats[systemKey]
-    if type(systemStats) ~= "table" then
-        return 0
-    end
-
-    local requestedAliases = {}
-    local rawArgs = {...}
-    for _, arg in ipairs(rawArgs) do
-        if type(arg) == "table" then
-            for _, alias in ipairs(arg) do
-                if alias ~= nil then
-                    table.insert(requestedAliases, tostring(alias))
-                end
-            end
-        elseif arg ~= nil then
-            table.insert(requestedAliases, tostring(arg))
-        end
-    end
-
-    if #requestedAliases == 0 then
-        return 0
-    end
-
-    local numerator = 0
-    local denominator = 0
-    for statKey, statValue in pairs(systemStats) do
-        local numericValue = math.max(tonumber(statValue) or 0, 0)
-        if statKey ~= "total" and statKey ~= "stress" then
-            denominator = denominator + numericValue
-            for _, alias in ipairs(requestedAliases) do
-                if statKey == alias then
-                    numerator = numerator + numericValue
-                    break
-                end
-            end
-        end
-    end
-
-    if denominator <= 0 or numerator <= 0 then
-        return 0
-    end
-
-    return math.max((numerator / denominator) * 100, 0)
-end
-
-local BREAKDOWN_SECONDARY_FACTOR_WEIGHT = 0.35
 local BREAKDOWN_FALLBACK_WEIGHT = 1.0
 
 local function getBreakdownProbabilityWeightPercent(vehicle, systemName, primaryAliases, secondaryAliases, fallbackWeight, secondaryWeight)
-    local resolvedFallbackWeight = math.max(tonumber(fallbackWeight) or BREAKDOWN_FALLBACK_WEIGHT, 0)
-    local resolvedSecondaryWeight = math.max(tonumber(secondaryWeight) or BREAKDOWN_SECONDARY_FACTOR_WEIGHT, 0)
-
-    local primaryWeight = getBreakdownFactorWeightPercent(vehicle, systemName, primaryAliases)
-    local secondaryWeightPercent = getBreakdownFactorWeightPercent(vehicle, systemName, secondaryAliases)
-    local weightedPercent = primaryWeight + secondaryWeightPercent * resolvedSecondaryWeight
-
-    if weightedPercent <= 0 then
-        return resolvedFallbackWeight
-    end
-
-    return math.max(weightedPercent, resolvedFallbackWeight)
+    return math.max(tonumber(fallbackWeight) or BREAKDOWN_FALLBACK_WEIGHT, 0)
 end
 
 ADS_Breakdowns.BreakdownRegistry = {
@@ -755,43 +653,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 },
                 indicators = {}
             }
-        }
-    },
-
-    STRESS_OVERLOAD = {
-        part = parts.VEHICLE,
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "",
-                detectionChance = 0.0,
-                progressMultiplier = 0.0,
-                repairPrice = 0.0,
-                effects = {},
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "",
-                detectionChance = 0.0,
-                progressMultiplier = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "EMPTY_EFFECT", value = 1.0, aggregation = "boolean_or",  extraData = {message = "ads_breakdowns_overload_breakdown_stage2_message", reason = "BREAKDOWN", disableAi = true, criticalOverload = true}}
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            },
         }
     },
 
@@ -3257,134 +3118,6 @@ function M.syncCVTaddonBreakdown(vehicle)
     end
 end
 
-function M.syncOverloadWarning(vehicle, dt)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil or not vehicle.isServer then return end
-    local period = 60000
-    local wearScale = ADS_Config.WEAR.BASE_SYSTEMS_WEAR / ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR
-    local avgStressWarningThreshold = ADS_Config.BREAKDOWNS.AVG_STRESS_WARNING_THRESHOLD * ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
-    local avgStressCriticalThreshold = ADS_Config.BREAKDOWNS.AVG_STRESS_CRITICAL_THRESHOLD * ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER * wearScale
-    local sampleDurationMs = math.max(tonumber(dt) or 0, 1)
-    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
-
-    local factorStats = ensureFactorStats(spec, vehicle)
-    local stressMultipliers = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS or {}
-    local globalStressMultiplier = math.max(tonumber(ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0, 0.0)
-
-    local overloadFactorAliasesBySystem = {
-        engine = { "mlf", "hmf", "lf" },
-        transmission = { "pof", "htf", "lf", "wsf", "hotf" }
-    }
-
-    local shouldStage = 0
-    local maxAvgStress = 0
-    for systemName, systemData in pairs(factorStats) do
-        if type(systemData) == "table" then
-            local systemStressMultiplier = tonumber(stressMultipliers[systemName]) or 1.0
-            local selectedAliases = overloadFactorAliasesBySystem[tostring(systemName)]
-            local currentStress = 0
-
-            if type(selectedAliases) == "table" then
-                for _, alias in ipairs(selectedAliases) do
-                    currentStress = currentStress + math.max(tonumber(systemData[alias]) or 0, 0)
-                end
-                currentStress = currentStress * systemStressMultiplier * globalStressMultiplier
-            end
-
-            if not isMotorStarted then
-                systemData._prevStress = currentStress
-                systemData._avgStress = 0
-                systemData._avgStressSamples = {}
-
-                if ADS_Config.DEBUG and spec.debugData ~= nil and spec.debugData[systemName] ~= nil then
-                    spec.debugData[systemName]._avgStress = 0
-                end
-            else
-            local previousStress = tonumber(systemData._prevStress)
-            if previousStress == nil then
-                previousStress = currentStress
-            end
-
-            local deltaStress = math.max(currentStress - previousStress, 0)
-            local sampleRatePerHour = deltaStress * (60 * 60 * 1000) / sampleDurationMs
-            systemData._prevStress = currentStress
-
-            if type(systemData._avgStressSamples) ~= "table" then
-                systemData._avgStressSamples = {}
-            end
-
-            local samples = systemData._avgStressSamples
-            if sampleRatePerHour > 0 or #samples > 0 then
-                table.insert(samples, {
-                    durationMs = sampleDurationMs,
-                    ratePerHour = sampleRatePerHour
-                })
-            end
-
-            local totalSamplesDurationMs = 0
-            local weightedSum = 0
-            for _, sample in ipairs(samples) do
-                local durationMs = math.max(tonumber(sample.durationMs) or 0, 0)
-                local ratePerHour = tonumber(sample.ratePerHour) or 0
-                totalSamplesDurationMs = totalSamplesDurationMs + durationMs
-                weightedSum = weightedSum + ratePerHour * durationMs
-            end
-
-            while #samples > 0 and totalSamplesDurationMs > period do
-                local oldest = samples[1]
-                local oldestDurationMs = math.max(tonumber(oldest.durationMs) or 0, 0)
-                local overflowMs = totalSamplesDurationMs - period
-
-                if oldestDurationMs <= overflowMs then
-                    totalSamplesDurationMs = totalSamplesDurationMs - oldestDurationMs
-                    weightedSum = weightedSum - (tonumber(oldest.ratePerHour) or 0) * oldestDurationMs
-                    table.remove(samples, 1)
-                else
-                    oldest.durationMs = oldestDurationMs - overflowMs
-                    totalSamplesDurationMs = totalSamplesDurationMs - overflowMs
-                    weightedSum = weightedSum - (tonumber(oldest.ratePerHour) or 0) * overflowMs
-                end
-            end
-
-            if weightedSum <= 0 or totalSamplesDurationMs <= 0 then
-                systemData._avgStress = 0
-                systemData._avgStressSamples = {}
-                samples = systemData._avgStressSamples
-            else
-                systemData._avgStress = math.max(weightedSum / period, 0)
-                if systemData._avgStress > maxAvgStress then maxAvgStress = systemData._avgStress end
-            end
-
-            if ADS_Config.DEBUG and spec.debugData ~= nil and spec.debugData[systemName] ~= nil then
-                spec.debugData[systemName]._avgStress = systemData._avgStress
-            end
-
-            local affectsOverloadBreakdown = type(selectedAliases) == "table" and #selectedAliases > 0
-            if affectsOverloadBreakdown then
-                if systemData._avgStress > avgStressCriticalThreshold then
-                    shouldStage = 2
-                elseif systemData._avgStress > avgStressWarningThreshold and shouldStage == 0 then
-                    shouldStage = 1
-                end
-            end
-            end
-        end
-    end
-    local breakdownId = "STRESS_OVERLOAD"
-    local activeBreakdowns = spec.activeBreakdowns or {}
-    local currentBreakdown = activeBreakdowns[breakdownId]
-
-    if shouldStage > 0 then
-        if currentBreakdown == nil then
-            vehicle:addBreakdown(breakdownId, shouldStage)
-        elseif currentBreakdown.stage < shouldStage then
-            vehicle:changeBreakdownStage(breakdownId, shouldStage)
-        end
-    elseif currentBreakdown ~= nil and maxAvgStress < avgStressWarningThreshold * 0.5 then
-        vehicle:removeBreakdown(breakdownId)
-    end
-end
-
 -- ==========================================================
 --                    BREAKDOWN LIFECYCLE
 -- ==========================================================
@@ -3952,33 +3685,26 @@ function M.syncDisableAiWorkers(vehicle)
     if spec.activeEffects ~= nil and next(spec.activeEffects) ~= nil then
         for _, effectData in pairs(spec.activeEffects) do
             if effectData ~= nil and effectData.extraData ~= nil and effectData.extraData.disableAi then
-                local isCriticalOverload = effectData.extraData.criticalOverload == true
-                local shouldDisableAi = not isCriticalOverload
-                    or (ADS_Config.AI_WORKER.DISABLE_ON_CRITICAL_OVERLOAD
-                        and (vehicle.propertyState ~= 4 or ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION))
+                local autoDriveActive = vehicle.ad ~= nil
+                    and vehicle.ad.stateModule ~= nil
+                    and vehicle.ad.stateModule.isActive ~= nil
+                    and vehicle.ad.stateModule:isActive()
 
-                if shouldDisableAi then
-                    local autoDriveActive = vehicle.ad ~= nil
-                        and vehicle.ad.stateModule ~= nil
-                        and vehicle.ad.stateModule.isActive ~= nil
-                        and vehicle.ad.stateModule:isActive()
+                if autoDriveActive and vehicle.stopAutoDrive ~= nil then
+                    vehicle.ad.isStoppingWithError = true
 
-                    if autoDriveActive and vehicle.stopAutoDrive ~= nil then
-                        vehicle.ad.isStoppingWithError = true
-
-                        if vehicle.ad.stateModule.setLoopsDone ~= nil then
-                            vehicle.ad.stateModule:setLoopsDone(0)
-                        end
-
-                        vehicle:stopAutoDrive()
+                    if vehicle.ad.stateModule.setLoopsDone ~= nil then
+                        vehicle.ad.stateModule:setLoopsDone(0)
                     end
 
-                    if vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil then
-                        vehicle:stopCurrentAIJob(AIMessageErrorVehicleBroken.new())
-                    end
-
-                    return
+                    vehicle:stopAutoDrive()
                 end
+
+                if vehicle:getIsAIActive() and vehicle.stopCurrentAIJob ~= nil then
+                    vehicle:stopCurrentAIJob(AIMessageErrorVehicleBroken.new())
+                end
+
+                return
             end
         end
     end
@@ -5693,65 +5419,25 @@ ADS_Breakdowns.EffectApplicators.TRANASMISSION_HEAT_MODIFIER = {
 --               THERMOSTAT_HEALTH_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.THERMOSTAT_HEALTH_MODIFIER = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying THERMOSTAT_HEALTH_MODIFIER:", effectData.value)
-        ADS_Thermal.setThermostatHealth(vehicle, math.max(1.0 + effectData.value, 0.1))
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing THERMOSTAT_HEALTH_MODIFIER effect.")
-        ADS_Thermal.setThermostatHealth(vehicle, 1.0)
-    end
-}
+ADS_Breakdowns.EffectApplicators.THERMOSTAT_HEALTH_MODIFIER = {}
 
 -- ----------------------------------------------------------
 --                RADIATOR_HEALTH_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.RADIATOR_HEALTH_MODIFIER = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying RADIATOR_HEALTH_MODIFIER:", effectData.value)
-        ADS_Thermal.setRadiatorHealth(vehicle, math.max(1.0 + effectData.value, 0.1))
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing RADIATOR_HEALTH_MODIFIER effect.")
-        ADS_Thermal.setRadiatorHealth(vehicle, 1.0)
-    end
-}
+ADS_Breakdowns.EffectApplicators.RADIATOR_HEALTH_MODIFIER = {}
 
 -- ----------------------------------------------------------
 --               ALTERNATOR_HEALTH_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ALTERNATOR_HEALTH_MODIFIER = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying ALTERNATOR_HEALTH_MODIFIER:", effectData.value)
-        ADS_Electrical.setAlternatorHealth(vehicle, math.max(1.0 + effectData.value, 0.0001))
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing ALTERNATOR_HEALTH_MODIFIER effect.")
-        ADS_Electrical.setAlternatorHealth(vehicle, 1.0)
-    end
-}
+ADS_Breakdowns.EffectApplicators.ALTERNATOR_HEALTH_MODIFIER = {}
 
 -- ----------------------------------------------------------
 --                  FAN_CLUTCH_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.FAN_CLUTCH_MODIFIER = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying FAN_CLUTCH_MODIFIER:", effectData.value)
-        ADS_Thermal.setFanClutchHealth(vehicle, math.max(1.0 + effectData.value, 0.1))
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing FAN_CLUTCH_MODIFIER effect.")
-        ADS_Thermal.setFanClutchHealth(vehicle, 1.0)
-    end
-}
+ADS_Breakdowns.EffectApplicators.FAN_CLUTCH_MODIFIER = {}
 
 -- ----------------------------------------------------------
 --                THERMOSTAT_STUCK_EFFECT
