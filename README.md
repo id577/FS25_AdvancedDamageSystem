@@ -105,8 +105,8 @@ For testing and debugging, ADS includes console commands. Most commands require 
 | **ads_getDebugVehicleInfo** | Prints detailed debug information about the current vehicle. Optional argument also lists attached specializations. | `ads_getDebugVehicleInfo 1` |
 | **ads_setDirtAmount** | Sets the current vehicle's dirt level (`0.0`-`1.0`). | `ads_setDirtAmount 0.8` |
 | **ads_setFuelLevel** | Sets the current vehicle's fuel level using either a `0.0`-`1.0` value or `0`-`100` percent. | `ads_setFuelLevel 25` |
-| **ads_setConfigVar** | Changes a value inside `ADS_Config` at runtime. Intended for testing and debugging. | `ads_setConfigVar CORE.BASE_SYSTEMS_WEAR 0.02` |
-| **ads_setSpecVar** | Changes a value inside `spec_AdvancedDamageSystem` on the current vehicle. Intended for testing and debugging. | `ads_setSpecVar systems.engine.condition 0.85` |
+| **ads_setConfigVar** | Changes a value inside `ADS_Config` at runtime. Intended for testing and debugging. | `ads_setConfigVar COMPONENTS.VEHICLE_LIFESPAN 200` |
+| **ads_setSpecVar** | Changes a value inside `spec_AdvancedDamageSystem` on the current vehicle. Intended for testing and debugging. | `ads_setSpecVar components.cylinderPistonCranktrain.resource 0.85` |
 
 # Screenshots
 <img width="2560" height="1440" alt="444" src="https://github.com/user-attachments/assets/4286276b-d204-4166-886f-4eebe964fba9" />

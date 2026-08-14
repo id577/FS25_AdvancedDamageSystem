@@ -102,6 +102,7 @@ end
 
 function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
+    spec.debugData = {}
     spec.activeBreakdowns = {}
     spec.activeEffects = {}
     spec.activeIndicators = {}
@@ -672,9 +673,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 detectionChance = 0.0,
                 progressMultiplier = 5.0,
                 repairPrice = 0.0,
-                effects = {
-                    { id = "CONDITION_WEAR_MODIFIER", value = 0.33, aggregation = 'sum' }
-                }
+                effects = {}
             },
             {
                 severity = "",
@@ -2868,70 +2867,9 @@ ADS_Breakdowns.BreakdownRegistry = {
 
 }
 
-local function wrapBreakdownApplicabilityByEnabledSystem()
-    for _, entry in pairs(ADS_Breakdowns.BreakdownRegistry or {}) do
-        if type(entry) == "table" and entry.system ~= nil and type(entry.isApplicable) == "function" then
-            local originalIsApplicable = entry.isApplicable
-
-            entry.isApplicable = function(vehicle)
-                if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
-                    return false
-                end
-
-                local spec = vehicle.spec_AdvancedDamageSystem
-                local systemKey = nil
-
-                if ADS_Utils ~= nil and AdvancedDamageSystem ~= nil and AdvancedDamageSystem.SYSTEMS ~= nil then
-                    systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, entry.system)
-                end
-
-                if (systemKey == nil or systemKey == "") and type(entry.system) == "string" then
-                    systemKey = string.lower(entry.system)
-                end
-
-                if systemKey ~= nil and systemKey ~= "" then
-                    local systemData = spec.systems ~= nil and spec.systems[systemKey] or nil
-                    if type(systemData) == "table" and systemData.enabled == false then
-                        return false
-                    end
-                end
-
-                return originalIsApplicable(vehicle) == true
-            end
-        end
-    end
-end
-
-wrapBreakdownApplicabilityByEnabledSystem()
-
 -- ==========================================================
 --                    BREAKDOWN SOURCES
 -- ==========================================================
-
-function M.resetInitialUsedVehicleBreakdowns(vehicle, referenceOperatingHours)
-    vehicle:removeBreakdown()
-
-    local operatingHours = math.max(tonumber(referenceOperatingHours) or 0, 0)
-    if operatingHours <= 0 then
-        return 0
-    end
-
-    local chance = operatingHours / 100
-    chance = math.clamp(
-        chance * ADS_Config.BREAKDOWNS.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL,
-        0,
-        ADS_Config.BREAKDOWNS.USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX
-    )
-
-    if math.random() < chance then
-        local breakdownId = vehicle:getRandomBreakdown()
-        if breakdownId ~= nil then
-            vehicle:addBreakdown(breakdownId)
-        end
-    end
-
-    return chance
-end
 
 function M.syncColdEngineEffect(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -3015,7 +2953,7 @@ function M.syncInsufficientAirSupplyEffect(vehicle)
 
     local breakdownId = 'INSUFFICIENT_AIR_SUPPLY'
     local shouldBeStage = 0
-    local threshold = ADS_Config.WEAR.ENGINE_FACTOR_DATA.AIR_SUPPLY_THRESHOLD
+    local threshold = ADS_Config.FACTORS.ENGINE_FACTOR_DATA.AIR_SUPPLY_THRESHOLD
 
     local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
     if engineAirSupplyLevel < threshold then
@@ -3047,7 +2985,7 @@ function M.syncInsufficientFuelSupplyEffect(vehicle)
 
     local breakdownId = "INSUFFICIENT_FUEL_SUPPLY"
     local threshold = math.clamp(
-        tonumber(ADS_Config.WEAR.FUEL_FACTOR_DATA.FUEL_FILTER_FACTOR_THRESHOLD) or 0.5,
+        tonumber(ADS_Config.FACTORS.FUEL_FACTOR_DATA.FUEL_FILTER_FACTOR_THRESHOLD) or 0.5,
         0.0,
         1.0
     )
@@ -3223,8 +3161,8 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
 
     local resumeTimer = math.max(tonumber(options.resumeTimer) or 0, 0)
     if not currentIsActive and resumeTimer <= 0 then
-        local serviceScale = ADS_Config.WEAR.MAINTENANCE_INTERVAL
-            / ADS_Config.WEAR.DEFAULT_MAINTENANCE_INTERVAL
+        local serviceScale = ADS_Config.MAINTENANCE.INTERVAL
+            / ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
         resumeTimer = ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME * serviceScale * (math.random() + 0.5)
     end
 
@@ -5346,24 +5284,6 @@ function ADS_Breakdowns.getDischargeNodeEmptyFactorOverwrite(vehicle, superFunc,
 
     return currentFactor
 end
-
--- ----------------------------------------------------------
---                CONDITION_WEAR_MODIFIER
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.CONDITION_WEAR_MODIFIER = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying CONDITION_WEAR_MODIFIER:", effectData.value)
-        local spec = vehicle.spec_AdvancedDamageSystem
-        spec.extraConditionWear = effectData.value
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing CONDITION_WEAR_MODIFIER effect.")
-        local spec = vehicle.spec_AdvancedDamageSystem
-        spec.extraConditionWear = 0
-    end
-}
 
 -- ----------------------------------------------------------
 --            BREAKDOWN_PROBABILITIES_MODIFIER

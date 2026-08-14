@@ -882,8 +882,8 @@ function ADS_Hud:drawDashboard()
 
             local vehicleHasCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
             local isNotHeated =
-            (spec.engineTemperature < ADS_Config.WEAR.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD) or
-            (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
+            (spec.engineTemperature < ADS_Config.FACTORS.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD) or
+            (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
             (vehicleHasCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
 
             if hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and isNotHeated then targetColor = colors.COOL
@@ -996,7 +996,7 @@ function ADS_Hud:drawDashboard()
     end
 
     local motorLoadTextColor = {1, 1, 1, 1}
-    if motorLoad > ADS_Config.WEAR.ENGINE_FACTOR_DATA.MOTOR_OVERLOADED_THRESHOLD then
+    if motorLoad > ADS_Config.FACTORS.ENGINE_FACTOR_DATA.MOTOR_OVERLOADED_THRESHOLD then
         motorLoadTextColor = colors.WARNING
     end
 
@@ -1218,29 +1218,6 @@ function ADS_Hud:drawActiveVehicleHUD()
         return table.concat(list, ",")
     end
 
-    local function buildPendingSystemTransitionEntries(startMap, targetMap, currentValueGetter, formatter)
-        local entries = {}
-        startMap = startMap or {}
-        targetMap = targetMap or {}
-
-        for systemKey, startValue in pairs(startMap) do
-            local targetValue = targetMap[systemKey]
-            if targetValue ~= nil then
-                local currentValue = currentValueGetter(systemKey)
-                table.insert(entries, string.format(
-                    "%s: %s->%s (cur %s)",
-                    tostring(systemKey),
-                    formatter(startValue),
-                    formatter(targetValue),
-                    formatter(currentValue)
-                ))
-            end
-        end
-
-        table.sort(entries)
-        return entries
-    end
-
     local function localizeDebugValue(value)
         if value == nil then
             return "-"
@@ -1267,31 +1244,6 @@ function ADS_Hud:drawActiveVehicleHUD()
         end
 
         return key
-    end
-
-    local function getConditionFactorColor(value)
-        local v = math.max(value or 0, 0)
-        local green = {0.72, 1.0, 0.72, 1}
-        local yellow = {1.0, 1.0, 0.62, 1}
-        local red = {1.0, 0.62, 0.62, 1}
-
-        if v <= 0.01 then
-            local t = math.max(math.min(v / 0.01, 1), 0)
-            return {
-                green[1] + (yellow[1] - green[1]) * t,
-                green[2] + (yellow[2] - green[2]) * t,
-                green[3] + (yellow[3] - green[3]) * t,
-                1
-            }
-        end
-
-        local t = math.max(math.min((v - 0.01) / 0.01, 1), 0)
-        return {
-            yellow[1] + (red[1] - yellow[1]) * t,
-            yellow[2] + (red[2] - yellow[2]) * t,
-            yellow[3] + (red[3] - yellow[3]) * t,
-            1
-        }
     end
 
     local function getBreakdownSourceLabel(source)
@@ -1366,8 +1318,6 @@ function ADS_Hud:drawActiveVehicleHUD()
         ), {0.75, 1, 0.85, 1}, 0.95)
     end
 
-    local bcw = ADS_Config.WEAR.BASE_SYSTEMS_WEAR
-
     local function asPercent(value)
         return (value or 0) * 100
     end
@@ -1379,38 +1329,6 @@ function ADS_Hud:drawActiveVehicleHUD()
         return "x" .. formatted
     end
 
-    local function getSystemCondition(systemKey)
-        local systemData = spec.systems and spec.systems[systemKey]
-        if type(systemData) == "table" then
-            return systemData.condition or 0
-        end
-        return systemData or 0
-    end
-
-    local function getSystemStress(systemKey)
-        local systemData = spec.systems and spec.systems[systemKey]
-        if type(systemData) == "table" then
-            return systemData.stress or 0
-        end
-        return 0
-    end
-
-    local function isSystemEnabled(systemKey)
-        local systemData = spec.systems and spec.systems[systemKey]
-        if type(systemData) == "table" then
-            return systemData.enabled ~= false
-        end
-        return true
-    end
-
-    local engineDbg = spec.debugData.engine or {}
-    local transmissionDbg = spec.debugData.transmission or {}
-    local hydraulicsDbg = spec.debugData.hydraulics or {}
-    local coolingDbg = spec.debugData.cooling or {}
-    local electricalDbg = spec.debugData.electrical or {}
-    local chassisDbg = spec.debugData.chassis or {}
-    local fuelDbg = spec.debugData.fuel or {}
-    local workprocessDbg = spec.debugData.workprocess or {}
     local batteryDbg = spec.debugData.battery or {}
 
     local overviewLines = {}
@@ -1477,168 +1395,6 @@ function ADS_Hud:drawActiveVehicleHUD()
         tostring(cloggingHasDebris),
         cloggingWetnessFactor
     ), {1, 1, 1, 1}, 0.95)
-
-    local engineMaxFactor = math.max(
-        engineDbg.motorLoadFactor or 0,
-        engineDbg.airSupplyFactor or 0,
-        engineDbg.motorLubricationFactor or 0,
-        engineDbg.coldMotorFactor or 0,
-        engineDbg.hotMotorFactor or 0
-    ) * bcw
-    local transmissionMaxFactor = math.max(
-        transmissionDbg.transmissionLubricationFactor or 0,
-        transmissionDbg.pullOverloadFactor or 0,
-        transmissionDbg.heavyTrailerFactor or 0,
-        transmissionDbg.luggingFactor or 0,
-        transmissionDbg.wheelSlipFactor or 0,
-        transmissionDbg.coldTransFactor or transmissionDbg.coldMotorFactor or 0,
-        transmissionDbg.hotTransFactor or 0
-    ) * bcw
-    local hydraulicsMaxFactor = math.max(
-        hydraulicsDbg.hydraulicLubricationFactor or 0,
-        hydraulicsDbg.lubricationFactor or 0,
-        hydraulicsDbg.heavyLiftFactor or 0,
-        hydraulicsDbg.operatingFactor or 0,
-        hydraulicsDbg.vibFactor or 0,
-        hydraulicsDbg.coldOilFactor or 0,
-        hydraulicsDbg.sharpAngleFactor or 0
-    ) * bcw
-    local coolingMaxFactor = math.max(
-        coolingDbg.coolantQualityFactor or 0,
-        coolingDbg.highCoolingFactor or 0,
-        coolingDbg.overheatFactor or 0,
-        coolingDbg.coldShockFactor or 0
-    ) * bcw
-    local electricalMaxFactor = math.max(
-        electricalDbg.weatherExposureFactor or 0,
-        electricalDbg.lightsFactor or 0,
-        electricalDbg.crankingStressFactor or 0,
-        electricalDbg.overheatFactor or 0,
-        electricalDbg.vibFactor or 0
-    ) * bcw
-    local chassisMaxFactor = math.max(
-        chassisDbg.lubricationFactor or 0,
-        chassisDbg.vibFactor or 0,
-        chassisDbg.steerLoadFactor or 0,
-        chassisDbg.brakeMassFactor or 0
-    ) * bcw
-    local fuelMaxFactor = math.max(
-        fuelDbg.fuelFilterFactor or 0,
-        fuelDbg.lowFuelStarvationFactor or 0,
-        fuelDbg.coldFuelFactor or 0,
-        fuelDbg.idleDepositFactor or 0,
-        fuelDbg.highPressureFactor or 0
-    ) * bcw
-    local workprocessMaxFactor = math.max(
-        workprocessDbg.wetCropFactor or 0,
-        workprocessDbg.lubricationFactor or 0
-    ) * bcw
-
-    local function formatFactorLine(shortName, factorValue, extraInfo)
-        local currentPct = asPercent((factorValue or 0) * bcw)
-        local extraText = ""
-        if extraInfo ~= nil and tostring(extraInfo) ~= "" then
-            extraText = " (" .. tostring(extraInfo) .. ")"
-        end
-        return string.format("%s: %.2f%s", shortName, currentPct, extraText)
-    end
-
-    local avgTireGroundFrictionCoeff = tonumber(spec.avgTireGroundFrictionCoeff or 0) or 0
-
-    local function buildSystemLines(systemKey, dbg, maxFactor, factorEntries)
-        local lines = {}
-        addLine(lines, string.format(
-            "C: %.1f (-%.2f)",
-            asPercent(getSystemCondition(systemKey)),
-            asPercent((dbg.totalWearRate or 0) * bcw)
-        ), getConditionFactorColor(maxFactor), "systemDetail")
-        addLine(lines, string.format(
-            "S: %.2f (+%.2f)",
-            asPercent(getSystemStress(systemKey)),
-            asPercent(dbg.instantStressRate or 0)
-        ), {1, 1, 1, 1}, "systemDetail")
-
-        addLine(lines, string.format(
-            "B: %.2f | %.2f",
-            asPercent(dbg.breakdownProbability or 0),
-            asPercent(dbg.critBreakdownProbability or 0)
-        ), {1, 0.82, 0.82, 1}, "systemDetail")
-
-        for _, entry in ipairs(factorEntries) do
-            addLine(
-                lines,
-                formatFactorLine(entry.shortName, entry.value, entry.extraInfo),
-                {0.92, 0.96, 1.0, 1},
-                "systemDetail"
-            )
-        end
-
-        return lines
-    end
-
-    local engineLines = buildSystemLines("engine", engineDbg, engineMaxFactor, {
-        { shortName = "molf", statKey = "molf", value = engineDbg.motorLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(engineDbg.engineLubricationLevel or spec.engineLubricationLevel or 0)) },
-        { shortName = "mlf", statKey = "mlf", value = engineDbg.motorLoadFactor or 0, extraInfo = string.format("eff/ml: %.2f", engineDbg.effectiveMotorLoadRatio or 1.0) },
-        { shortName = "lf", statKey = "lf", value = engineDbg.luggingFactor or 0 },
-        { shortName = "asf", statKey = "asf", value = engineDbg.airSupplyFactor or 0, extraInfo = string.format("supply: %.1f%%", asPercent(engineDbg.engineAirSupplyLevel or spec.engineAirSupplyLevel or 0)) },
-        { shortName = "cmf", statKey = "cmf", value = engineDbg.coldMotorFactor or 0 },
-        { shortName = "hmf", statKey = "hmf", value = engineDbg.hotMotorFactor or 0 }
-    })
-
-    local transmissionLines = buildSystemLines("transmission", transmissionDbg, transmissionMaxFactor, {
-        { shortName = "tlf", statKey = "tlf", value = transmissionDbg.transmissionLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%% c/m: %.3f/%.1f", asPercent(transmissionDbg.transmissionHydraulicLubricationLevel or spec.transmissionHydraulicLubricationLevel or 0), transmissionDbg.lubricationCurveFactor or 0, transmissionDbg.lubricationMultiplier or 0) },
-        { shortName = "pof", statKey = "pof", value = transmissionDbg.pullOverloadFactor or 0, extraInfo = string.format("%.1f->%.1f", transmissionDbg.pullOverloadTimer or 0, transmissionDbg.pullOverloadTimerMin or 0) },
-        { shortName = "htf", statKey = "htf", value = transmissionDbg.heavyTrailerFactor or 0, extraInfo = string.format("hp/%s: %.1f", transmissionDbg.heavyTrailerMassBasis or "trailer", transmissionDbg.heavyTrailerMassRatio or 0) },
-        { shortName = "lf", statKey = "lf", value = transmissionDbg.luggingFactor or 0 },
-        { shortName = "wsf", statKey = "wsf", value = transmissionDbg.wheelSlipFactor or transmissionDbg.wheelSleepFactor or 0, extraInfo = string.format("s: %.1f c: %.2f", asPercent(spec.wheelSlipIntensity or 0), avgTireGroundFrictionCoeff) },
-        { shortName = "ctf", statKey = "ctf", value = (transmissionDbg.coldTransFactor or transmissionDbg.coldMotorFactor) or 0 },
-        { shortName = "hotf", statKey = "hotf", value = transmissionDbg.hotTransFactor or 0 }
-    })
-
-    local hydraulicsLines = buildSystemLines("hydraulics", hydraulicsDbg, hydraulicsMaxFactor, {
-        { shortName = "hylf", statKey = "hylf", value = hydraulicsDbg.hydraulicLubricationFactor or 0, extraInfo = string.format("lvl: %.1f%% c/m: %.3f/%.1f", asPercent(hydraulicsDbg.transmissionHydraulicLubricationLevel or spec.transmissionHydraulicLubricationLevel or 0), hydraulicsDbg.lubricationCurveFactor or 0, hydraulicsDbg.lubricationMultiplier or 0) },
-        { shortName = "lubf", statKey = "lubf", value = hydraulicsDbg.lubricationFactor or 0, extraInfo = string.format("grease: %.1f%%", asPercent(hydraulicsDbg.greaseLubricationLevel or 1)) },
-        { shortName = "hlf", statKey = "hlf", value = hydraulicsDbg.heavyLiftFactor or 0, extraInfo = string.format("mr: %.2f", asPercent(hydraulicsDbg.heavyLiftMassRatio or 0)) },
-        { shortName = "of", statKey = "of", value = hydraulicsDbg.operatingFactor or 0, extraInfo = string.format("om: %.2f t: %ds", hydraulicsDbg.operatingMassRatio or 0, math.floor(((hydraulicsDbg.operatingTimer or 0) / 1000) + 0.0001)) },
-        { shortName = "vf", statKey = "vf", value = hydraulicsDbg.vibFactor or 0, extraInfo = string.format("r/s: %.2f / %.2f", asPercent(hydraulicsDbg.vibRaw or 0), asPercent(hydraulicsDbg.vibSignal or 0)) },
-        { shortName = "cof", statKey = "cof", value = hydraulicsDbg.coldOilFactor or 0 },
-        { shortName = "saf", statKey = "saf", value = hydraulicsDbg.sharpAngleFactor or 0, extraInfo = string.format("%.1f deg", hydraulicsDbg.ptoSharpAngleDeg or 0) }
-    })
-
-    local coolingLines = buildSystemLines("cooling", coolingDbg, coolingMaxFactor, {
-        { shortName = "cqf", statKey = "cqf", value = coolingDbg.coolantQualityFactor or 0, extraInfo = string.format("qlt: %.1f%% q: %.3f", asPercent(coolingDbg.coolantQuality or 1), coolingDbg.coolantQualityCurveFactor or 0) },
-        { shortName = "hcf", statKey = "hcf", value = coolingDbg.highCoolingFactor or 0, extraInfo = string.format("ts: %.1f", asPercent(spec.thermostatState or 0)) },
-        { shortName = "ohf", statKey = "ohf", value = coolingDbg.overheatFactor or 0 },
-        { shortName = "csf", statKey = "csf", value = coolingDbg.coldShockFactor or 0 }
-    })
-
-    local electricalLines = buildSystemLines("electrical", electricalDbg, electricalMaxFactor, {
-        { shortName = "wef", statKey = "wef", value = electricalDbg.weatherExposureFactor or 0 },
-        { shortName = "ltf", statKey = "ltf", value = electricalDbg.lightsFactor or 0 },
-        { shortName = "crf", statKey = "crf", value = electricalDbg.crankingStressFactor or 0, extraInfo = string.format("c: %s, t: %ds", tostring(spec.isCranking ~= nil and spec.isCranking == true), math.floor(((electricalDbg.crankingTimer or 0) / 1000) + 0.0001)) },
-        { shortName = "ohf", statKey = "ohf", value = electricalDbg.overheatFactor or 0 },
-        { shortName = "vf", statKey = "vf", value = electricalDbg.vibFactor or 0, extraInfo = string.format("r/s: %.2f / %.2f", asPercent(electricalDbg.vibRaw or 0), asPercent(electricalDbg.vibSignal or 0)) }
-    })
-
-    local chassisLines = buildSystemLines("chassis", chassisDbg, chassisMaxFactor, {
-        { shortName = "lubf", statKey = "lubf", value = chassisDbg.lubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(chassisDbg.lubricationLevel or spec.consumables.chassisLubrication.level or 1)) },
-        { shortName = "vf", statKey = "vf", value = chassisDbg.vibFactor or 0, extraInfo = string.format("r/s: %.2f / %.2f", asPercent(chassisDbg.vibRaw or 0), asPercent(chassisDbg.vibSignal or 0)) },
-        { shortName = "slf", statKey = "slf", value = chassisDbg.steerLoadFactor or 0, extraInfo = string.format("lowSp: %.2f c: %.2f m: %s", tonumber(chassisDbg.steerLowSpeedFactor or 0) or 0, tonumber(chassisDbg.steerGroundFrictionCoeff or 0) or 0, tostring(chassisDbg.steerMoving == true)) },
-        { shortName = "bmf", statKey = "bmf", value = chassisDbg.brakeMassFactor or 0, extraInfo = string.format("hp/%s: %.1f", chassisDbg.brakeMassBasis or "trailer", chassisDbg.brakeMassRatio or 0) }
-    })
-
-    local fuelLines = buildSystemLines("fuel", fuelDbg, fuelMaxFactor, {
-        { shortName = "fff", statKey = "fff", value = fuelDbg.fuelFilterFactor or 0, extraInfo = string.format("clg: %.1f%% q: %.3f", asPercent(fuelDbg.fuelFilterClogging or 0), fuelDbg.fuelFilterCurveFactor or 0) },
-        { shortName = "lff", statKey = "lff", value = fuelDbg.lowFuelStarvationFactor or 0, extraInfo = string.format("lvl: %.2f", asPercent(fuelDbg.fuelLevel or 0)) },
-        { shortName = "cff", statKey = "cff", value = fuelDbg.coldFuelFactor or 0, extraInfo = string.format("ft: %.1f C", fuelDbg.fuelTemperature or 0) },
-        { shortName = "idf", statKey = "idf", value = fuelDbg.idleDepositFactor or 0, extraInfo = string.format("t: %.0fs", fuelDbg.idleTimer or 0) },
-        { shortName = "hpf", statKey = "hpf", value = fuelDbg.highPressureFactor or 0, extraInfo = string.format("r: %.3f", fuelDbg.currentFuelUsageRatio or 0) }
-    })
-
-    local workprocessLines = buildSystemLines("workprocess", workprocessDbg, workprocessMaxFactor, {
-        { shortName = "wcf", statKey = "wcf", value = workprocessDbg.wetCropFactor or 0 },
-        { shortName = "lubf", statKey = "lubf", value = workprocessDbg.lubricationFactor or 0, extraInfo = string.format("lvl: %.1f%%", asPercent(workprocessDbg.lubricationLevel or spec.consumables.workUnitLubrication.level or 1)) }
-    })
 
     local factorEntries = ADS_Factors ~= nil and ADS_Factors.getDisplayEntries ~= nil
         and ADS_Factors.getDisplayEntries(vehicle)
@@ -1758,7 +1514,11 @@ function ADS_Hud:drawActiveVehicleHUD()
         end
 
         table.insert(componentSections, {
-            title = getComponentDebugName(systemDefinition),
+            title = string.format(
+                "%s R:%.2f",
+                getComponentDebugName(systemDefinition),
+                tonumber(ADS_Components.getComponentSystemResource(vehicle, systemDefinition.id)) or 0
+            ),
             lines = componentLines
         })
     end
@@ -1775,7 +1535,7 @@ function ADS_Hud:drawActiveVehicleHUD()
     local motorOil = consumables.motorOil
     local transmissionHydraulicOil = consumables.transmissionHydraulicOil
     local coolant = consumables.coolant
-    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local consumablesProgressPerHour = 1 / maintenanceInterval
     local function perHourPercent(perIntervalValue)
         return math.max(tonumber(perIntervalValue) or 0, 0) * consumablesProgressPerHour * 100
@@ -2132,67 +1892,6 @@ function ADS_Hud:drawActiveVehicleHUD()
             "cur condition: %.4f",
             spec.conditionLevel or 0
         ), {1, 0.95, 0.75, 1}, 0.95)
-
-        if spec.currentState == states.OVERHAUL then
-            local overhaulSystemStart = spec.pendingOverhaulSystemStart or {}
-            local overhaulSystemTarget = spec.pendingOverhaulSystemTarget or {}
-            local overhaulStressStart = spec.pendingOverhaulSystemStressStart or {}
-            local overhaulStressTarget = spec.pendingOverhaulSystemStressTarget or {}
-            local conditionEntries = buildPendingSystemTransitionEntries(
-                overhaulSystemStart,
-                overhaulSystemTarget,
-                function(systemKey)
-                    local systemData = spec.systems and spec.systems[systemKey]
-                    return type(systemData) == "table" and (tonumber(systemData.condition) or 0) or 0
-                end,
-                function(value)
-                    return string.format("%.3f", tonumber(value) or 0)
-                end
-            )
-            local stressEntries = buildPendingSystemTransitionEntries(
-                overhaulStressStart,
-                overhaulStressTarget,
-                function(systemKey)
-                    local systemData = spec.systems and spec.systems[systemKey]
-                    return type(systemData) == "table" and (tonumber(systemData.stress) or 0) or 0
-                end,
-                function(value)
-                    return string.format("%.3f", tonumber(value) or 0)
-                end
-            )
-
-            addLine(serviceDataLines, "ovh cond:", {1, 0.95, 0.75, 1}, 0.95)
-            local conditionLines = packEntries(conditionEntries, 2, {1, 0.95, 0.75, 1}, 0.95)
-            for _, line in ipairs(conditionLines) do
-                table.insert(serviceDataLines, line)
-            end
-
-            addLine(serviceDataLines, "ovh stress:", {1, 0.95, 0.75, 1}, 0.95)
-            local stressLines = packEntries(stressEntries, 2, {1, 0.95, 0.75, 1}, 0.95)
-            for _, line in ipairs(stressLines) do
-                table.insert(serviceDataLines, line)
-            end
-        elseif spec.currentState == states.REPAIR then
-            local repairStressEntries = buildPendingSystemTransitionEntries(
-                spec.pendingRepairSystemStressStart or {},
-                spec.pendingRepairSystemStressTarget or {},
-                function(systemKey)
-                    local systemData = spec.systems and spec.systems[systemKey]
-                    return type(systemData) == "table" and (tonumber(systemData.stress) or 0) or 0
-                end,
-                function(value)
-                    return string.format("%.3f", tonumber(value) or 0)
-                end
-            )
-
-            if #repairStressEntries > 0 then
-                addLine(serviceDataLines, "rep stress:", {1, 0.95, 0.75, 1}, 0.95)
-                local repairStressLines = packEntries(repairStressEntries, 2, {1, 0.95, 0.75, 1}, 0.95)
-                for _, line in ipairs(repairStressLines) do
-                    table.insert(serviceDataLines, line)
-                end
-            end
-        end
 
         addLine(serviceDataLines, "sel: " .. listToString(pendingSelectedBreakdowns), {1, 0.95, 0.75, 1}, 0.95)
         addLine(serviceDataLines, "insp: " .. listToString(pendingInspectionQueue), {1, 0.95, 0.75, 1}, 0.95)

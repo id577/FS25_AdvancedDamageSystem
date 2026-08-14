@@ -54,18 +54,18 @@
         <text name="ads_warningMessages_tooltip" text="엔진 냉각 상태 및 과열 알림과 같은 게임 플레이 경고 메시지 표시 여부를 설정합니다."/>
         <text name="ads_mobileWorkshopRestrictions_label" text="이동식 정비소 제한"/>
         <text name="ads_serviceInterval_label" text="정비 주기"/>
-        <text name="ads_vehicleLifespan_label" text="차량 수명"/>
+        <text name="ads_vehicleLifespan_label" text="부품 수명"/>
         <text name="ads_downtimeWear_label" text="패시브 마모"/>
-        <text name="ads_systemStressRate_label" text="시스템 스트레스율"/>
+        <text name="ads_systemStressRate_label" text="요인 스트레스 배율"/>
         <text name="ads_batteryCapacity_label" text="배터리 용량"/>
         <text name="ads_thermalSensitivity_label" text="열 민감도"/>
         <text name="ads_option_off" text="꺼짐"/>
         <text name="ads_option_none" text="없음"/>
         <text name="ads_serviceInterval_tooltip" text="정비가 필요한 기준 시간을 시간 단위로 설정합니다. 실제 주기는 차량 브랜드, 연식, 이전 정비 품질에 따라 달라집니다."/>
-        <text name="ads_vehicleLifespan_tooltip" text="차량 상태가 0%에 도달하는 기준 수명을 시간 단위로 설정합니다. 상태가 0%에 가까워질수록 차량의 신뢰도가 떨어집니다."/>
+        <text name="ads_vehicleLifespan_tooltip" text="부품 자원 소모의 기본 속도를 설정합니다. 표시 시간은 추가 마모 요인이 없는 정상 운전에서 nominalLife = 1인 부품의 예상 수명입니다."/>
         <text name="ads_downtimeWear_tooltip" text="차량이 유휴 상태일 때 발생하는 패시브 마모율을 기본 마모율(차량 수명)의 백분율로 설정합니다. 예: 수명이 100시간일 때 5%로 설정하면, 약 20시간의 유휴 시간마다 각 시스템의 상태가 1%씩 감소합니다. 참고: 차량이 지붕 아래에 보관된 동안에는 패시브 마모가 발생하지 않습니다."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="활성화 시 이동식 정비소에서 수행 가능한 작업 범위가 차량의 정비 용이성에 따라 달라집니다."/>
-        <text name="ads_systemStressRate_tooltip" text="과부하, 과열, 휠 슬립 및 기타 가혹한 운행 조건에서 시스템 스트레스가 얼마나 빨리 쌓이는지 제어합니다. 스트레스는 고장 확률에 직접적인 영향을 줍니다."/>
+        <text name="ads_systemStressRate_tooltip" text="과부하, 과열, 휠 슬립 및 기타 가혹한 운전 요인이 부품에 주는 스트레스의 추가 배율입니다. 이미 활성화된 고장이 만드는 스트레스에는 영향을 주지 않습니다."/>
         <text name="ads_batteryCapacity_tooltip" text="최대 사용 가능한 배터리 용량을 조정합니다. 150 Ah에 가까운 값이 현실적이지만, 이 수준에서는 배터리 방전 문제를 거의 겪지 않을 수 있습니다."/>
         <text name="ads_alternatorMaxOutput_label" text="발전기 최대 출력 전류"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="발전기의 최대 출력 전류를 설정합니다. 값이 높을수록 배터리를 더 빠르게 충전할 수 있습니다."/>

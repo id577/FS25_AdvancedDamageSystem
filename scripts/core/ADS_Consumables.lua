@@ -1147,7 +1147,7 @@ function M.updateEngineConsumables(self, dt)
     local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
     local speed = self:getLastSpeed() or 0
    
-    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
     updateMotorLubState(self, spec, motorLoad, motorTemp, dtMultiplier)
@@ -1234,7 +1234,7 @@ function M.updateTransmissionHydraulicConsumables(self, dt)
 
     local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
     local transmissionTemp = spec.transmissionTemperature or 0
-    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
     updateTransmissionHydraulicLubState(
@@ -1259,7 +1259,7 @@ function M.updateFuelFilterConsumable(self, dt)
     end
 
     local C = ADS_Config.CONSUMABLES
-    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
     local currentFuelUsageRatio = math.clamp(
         tonumber(spec.fuelState ~= nil and spec.fuelState.currentUsageRatio or 0) or 0,
@@ -1327,7 +1327,7 @@ function M.updateCoolantConsumable(self, dt)
     end
 
     local C = ADS_Config.CONSUMABLES
-    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
     local coolant = spec.consumables.coolant
     local coolingSystemResource = getSystemResource(self, "cooling")
@@ -1382,7 +1382,7 @@ local function calculateBatteryDeepDischargeMultiplier(batterySoc, C)
 end
 
 local function calculateBatteryVibrationInfluence(vibState, C)
-    local electricalFactors = ADS_Config.WEAR.ELECTRICAL_FACTOR_DATA or {}
+    local electricalFactors = ADS_Config.FACTORS.ELECTRICAL_FACTOR_DATA or {}
     local threshold = tonumber(electricalFactors.VIB_FACTOR_THRESHOLD) or 0.08
     local maximumSignal = math.max(
         tonumber(electricalFactors.VIB_FACTOR_MAX_SIGNAL) or 0.36,
@@ -1433,7 +1433,7 @@ function M.updateBatteryConsumable(self, dt)
         ) or 0,
         0
     )
-    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
     local batteryHealth = sanitizeNumber(
         spec.consumables.battery.health,
@@ -1529,7 +1529,7 @@ function M.updateRadiatorClogging(self, dt)
             return
         end
 
-        local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+        local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
         local dirtDuration = ((washableSpec.dirtDuration or 0) / 4) * (5 / maintenanceInterval)
         local totalMultiplier = wetnessFactor * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
         dbg.totalMultiplier = totalMultiplier
@@ -1571,7 +1571,7 @@ end
 -- ==========================================================
 
 local function getLubricationDtMultiplier(dt)
-    local maintenanceInterval = math.max(tonumber(ADS_Config.WEAR.MAINTENANCE_INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     return math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
 end
 
@@ -1681,7 +1681,7 @@ end
 function M.updateChassisLubrication(self, dtMultiplier)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
-    local chassisC = ADS_Config.WEAR.CHASSIS_FACTOR_DATA
+    local chassisC = ADS_Config.FACTORS.CHASSIS_FACTOR_DATA
     local dbg = spec.debugData.lubricationPoints.chassis
     local speed = math.max(tonumber(self.getLastSpeed ~= nil and self:getLastSpeed() or 0) or 0, 0)
     local isDriving = speed > 0.003

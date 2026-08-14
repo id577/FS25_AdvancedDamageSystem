@@ -215,15 +215,15 @@ local function getUEYConditionFromReferenceHours(referenceHours)
 end
 
 local function getADSLifespanScale()
-    local defaultSystemWear = math.max(
-        tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR) or 0.01,
+    local defaultVehicleLifespan = math.max(
+        tonumber(ADS_Config.COMPONENTS.DEFAULT_VEHICLE_LIFESPAN) or 100,
         0.000001
     )
-    local configuredSystemWear = math.max(
-        tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR) or defaultSystemWear,
+    local vehicleLifespan = math.max(
+        tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN) or defaultVehicleLifespan,
         0.000001
     )
-    return defaultSystemWear / configuredSystemWear
+    return vehicleLifespan / defaultVehicleLifespan
 end
 
 local function clearInitialBreakdowns(vehicle)
@@ -252,7 +252,6 @@ function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
         return false
     end
 
-    spec.serviceLevel = 1.0
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
     return true, targetCondition, vanillaSellPrice, configuredPrice
@@ -772,7 +771,6 @@ local function initializeUEYVehicle(vehicle, item)
         targetCondition,
         SPECIAL_COMPONENT_RANDOM_AMPLITUDE
     )
-    spec.serviceLevel = 1.0
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
     setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
@@ -860,7 +858,6 @@ function M.initializeUEYItem(vehicle, item)
     end
 
     if spec.UEYItem == true then
-        spec.serviceLevel = 1.0
         local _, ageChanged = applyUEYModelAgeToVehicle(vehicle, item)
         setUEYBatteryFullyCharged(vehicle, "LOT_LOAD")
         if ageChanged then
@@ -879,7 +876,7 @@ function M.initializeUEYItem(vehicle, item)
     local hasBlockedLegacyUEYHours = spec._hasLoadedADSState
         and itemOperatingTime > 1000
         and vehicleOperatingTime <= 1000
-        and math.abs((tonumber(spec.conditionLevel) or 1) - (tonumber(spec.baseConditionLevel) or 1)) < 0.0001
+        and math.abs((tonumber(spec.conditionLevel) or 1) - 1.0) < 0.0001
     local hasLegacyGeneratedUEYState = spec._hasLoadedADSState
         and not AdvancedDamageSystem.getIsVehicleExcludedByDefault(vehicle)
         and itemOperatingTime > 1000

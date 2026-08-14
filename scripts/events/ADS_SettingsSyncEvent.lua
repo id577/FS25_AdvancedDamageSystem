@@ -17,11 +17,11 @@ end
 function ADS_SettingsSyncEvent.new()
     local self = ADS_SettingsSyncEvent.emptyNew()
 
-    self.maintenanceInterval      = ADS_Config.WEAR.MAINTENANCE_INTERVAL
-    self.baseSystemsWear           = ADS_Config.WEAR.BASE_SYSTEMS_WEAR
-    self.downtimeMultiplier        = ADS_Config.WEAR.DOWNTIME_MULTIPLIER
+    self.maintenanceInterval       = ADS_Config.MAINTENANCE.INTERVAL
+    self.vehicleLifespan           = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN
+    self.downtimeMultiplier        = ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER
     self.enableWarningMessages     = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES
-    self.systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER
+    self.systemStressGlobalMultiplier = ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER
     self.aiOverloadControl         = ADS_Config.AI_WORKER.ENABLED
     self.contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION
     self.aiWorkerTargetStress      = ADS_Config.AI_WORKER.PID.TARGET_STRESS
@@ -56,7 +56,7 @@ end
 
 function ADS_SettingsSyncEvent:writeStream(streamId, connection)
     streamWriteFloat32(streamId, self.maintenanceInterval   or 5)
-    streamWriteFloat32(streamId, self.baseSystemsWear       or 0)
+    streamWriteFloat32(streamId, self.vehicleLifespan       or 100)
     streamWriteFloat32(streamId, self.downtimeMultiplier    or 0)
     streamWriteBool(streamId,    self.enableWarningMessages or false)
     streamWriteFloat32(streamId, self.systemStressGlobalMultiplier or 1.0)
@@ -92,7 +92,7 @@ end
 
 function ADS_SettingsSyncEvent:readStream(streamId, connection)
     self.maintenanceInterval       = streamReadFloat32(streamId)
-    self.baseSystemsWear           = streamReadFloat32(streamId)
+    self.vehicleLifespan           = streamReadFloat32(streamId)
     self.downtimeMultiplier        = streamReadFloat32(streamId)
     self.enableWarningMessages     = streamReadBool(streamId)
     self.systemStressGlobalMultiplier = streamReadFloat32(streamId)
@@ -136,11 +136,11 @@ local function applyConfig(event)
         instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
     }
 
-    ADS_Config.WEAR.MAINTENANCE_INTERVAL                   = event.maintenanceInterval
-    ADS_Config.WEAR.BASE_SYSTEMS_WEAR                      = event.baseSystemsWear
-    ADS_Config.WEAR.DOWNTIME_MULTIPLIER                    = event.downtimeMultiplier
+    ADS_Config.MAINTENANCE.INTERVAL                         = event.maintenanceInterval
+    ADS_Config.COMPONENTS.VEHICLE_LIFESPAN                 = event.vehicleLifespan
+    ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER               = event.downtimeMultiplier
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES                = event.enableWarningMessages
-    ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER        = event.systemStressGlobalMultiplier
+    ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER   = event.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED       = event.aiOverloadControl
     ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION            = event.contractVehicleProtection
     ADS_Config.AI_WORKER.PID.TARGET_STRESS            = event.aiWorkerTargetStress

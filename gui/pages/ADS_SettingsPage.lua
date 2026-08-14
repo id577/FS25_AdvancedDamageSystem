@@ -43,11 +43,11 @@ local function buildPendingConfigFromAdsConfig()
     return {
         tutorialMode = ADS_Config.TUTORIAL.MODE,
 
-        maintenanceInterval = ADS_Config.WEAR.MAINTENANCE_INTERVAL,
-        baseSystemsWear = ADS_Config.WEAR.BASE_SYSTEMS_WEAR,
-        downtimeMultiplier = ADS_Config.WEAR.DOWNTIME_MULTIPLIER,
+        maintenanceInterval = ADS_Config.MAINTENANCE.INTERVAL,
+        vehicleLifespan = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN,
+        downtimeMultiplier = ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER,
         enableWarningMessages = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES,
-        systemStressGlobalMultiplier = ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
+        systemStressGlobalMultiplier = ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
         aiOverloadControl = ADS_Config.AI_WORKER.ENABLED,
         contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION,
         aiWorkerTargetStress = ADS_Config.AI_WORKER.PID.TARGET_STRESS,
@@ -338,11 +338,11 @@ function M.commitPendingConfig(current, pending)
 
     ADS_Config.TUTORIAL.MODE = pending.tutorialMode
 
-    ADS_Config.WEAR.MAINTENANCE_INTERVAL = pending.maintenanceInterval
-    ADS_Config.WEAR.BASE_SYSTEMS_WEAR = pending.baseSystemsWear
-    ADS_Config.WEAR.DOWNTIME_MULTIPLIER = pending.downtimeMultiplier
+    ADS_Config.MAINTENANCE.INTERVAL = pending.maintenanceInterval
+    ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = pending.vehicleLifespan
+    ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER = pending.downtimeMultiplier
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = pending.enableWarningMessages
-    ADS_Config.WEAR.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
+    ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED = pending.aiOverloadControl
     ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION = pending.contractVehicleProtection
     ADS_Config.AI_WORKER.PID.TARGET_STRESS = pending.aiWorkerTargetStress
@@ -499,7 +499,7 @@ function M:initializeSettingsPageControls(targetPage)
     )
 
     -- ----------------------------------------------------------
-    --                         SERVICE AND WEAR
+    --                    SERVICE AND COMPONENTS
     -- ----------------------------------------------------------
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_service_wear"))
@@ -510,9 +510,9 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_serviceInterval_label"),
         g_i18n:getText("ads_serviceInterval_tooltip")
     )
-    page.ads_conditionWear = M:addMultiTextOption(
-        page, "onConditionWearChanged",
-        M.steps.conditionWear.texts,
+    page.ads_vehicleLifespan = M:addMultiTextOption(
+        page, "onVehicleLifespanChanged",
+        M.steps.vehicleLifespan.texts,
         g_i18n:getText("ads_vehicleLifespan_label"),
         g_i18n:getText("ads_vehicleLifespan_tooltip")
     )
@@ -854,7 +854,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_alternatorMaxOutput, steps.alternatorMaxOutput.values, pending.alternatorMaxOutput)
     setIndex(currentPage.ads_idleCurrent, steps.idleCurrent.values, pending.idleCurrentA)
     setIndex(currentPage.ads_maintenanceInterval, steps.maintenanceInterval.values, pending.maintenanceInterval)
-    setIndex(currentPage.ads_conditionWear, steps.conditionWear.values, pending.baseSystemsWear)
+    setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
     setIndex(currentPage.ads_downtimeWear, steps.downtimeWear.values, pending.downtimeMultiplier)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
     setIndex(currentPage.ads_maintenanceDuration, steps.maintDuration.values, pending.globalTimeMultiplier * 100)
@@ -900,7 +900,7 @@ function M:updateADSSettings(currentPage)
         tutorialResetButton:setDisabled(disableAll or isMultiplayer)
     end
     currentPage.ads_maintenanceInterval:setDisabled(disableAll)
-    currentPage.ads_conditionWear:setDisabled(disableAll)
+    currentPage.ads_vehicleLifespan:setDisabled(disableAll)
     currentPage.ads_downtimeWear:setDisabled(disableAll)
     currentPage.ads_reinitializeVehicles:setDisabled(disableAll)
 
@@ -942,7 +942,7 @@ end
 -- ==========================================================
 
 -- ----------------------------------------------------------
---                         GENERAL AND WEAR
+--                      GENERAL AND COMPONENTS
 -- ----------------------------------------------------------
 
 function M:onMaintenanceIntervalChanged(state)
@@ -984,8 +984,8 @@ function M:onResetTutorialTipsClicked()
     end, nil, g_i18n:getText("ads_tutorialResetConfirm_message"), g_i18n:getText("ads_tutorialResetConfirm_title"))
 end
 
-function M:onConditionWearChanged(state)
-    setPendingValue("baseSystemsWear", M.steps.conditionWear.values[state])
+function M:onVehicleLifespanChanged(state)
+    setPendingValue("vehicleLifespan", M.steps.vehicleLifespan.values[state])
 end
 
 function M:onDowntimeWearChanged(state)
@@ -1393,7 +1393,7 @@ function M:generateAllSteps()
         local function addHourRange(startHour, endHour, stepHour)
             local hours = startHour
             while hours <= endHour + 0.0001 do
-                table.insert(data.values, 1.0 / hours)
+                table.insert(data.values, hours)
                 table.insert(data.texts, string.format("%d h", hours))
                 hours = hours + stepHour
             end
@@ -1405,7 +1405,7 @@ function M:generateAllSteps()
         addHourRange(2000, 10000, 1000)
         addHourRange(20000, 50000, 10000)
 
-        self.steps.conditionWear = data
+        self.steps.vehicleLifespan = data
     end
 
     do

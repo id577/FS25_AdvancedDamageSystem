@@ -5,7 +5,6 @@ local ADS_ReportDialog_mt = Class(ADS_ReportDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
 local REPORT_TABLE_MIN_ROWS_MAIN = 10
 local REPORT_TABLE_MIN_ROWS_BOTTOM = 4
-local getSystemDisplayName
 local formatRecommendationText
 local RECOMMENDATION_RULES = {
     {
@@ -107,35 +106,7 @@ local RECOMMENDATION_RULES = {
     {
         l10nKey = "ads_report_recommendation_system_overhaul",
         check = function(vehicle, reportEntry, metrics)
-            if reportEntry == nil or reportEntry.conditionData == nil then
-                return false
-            end
-
-            local overallCondition = tonumber(reportEntry.conditionData.condition)
-            if overallCondition ~= nil and overallCondition <= 0.4 then
-                return false
-            end
-
-            local minCond = 1.0
-            local targetSystemKey = nil
-            local systems = reportEntry.conditionData.systems or {}
-
-            for systemName, systemData in pairs(systems) do
-                if type(systemData) == "table" and systemData.enabled ~= false then
-                    local systemCondition = tonumber(systemData.condition)
-                    if systemCondition ~= nil and systemCondition < 0.4 and systemCondition < minCond then
-                        minCond = systemCondition
-                        targetSystemKey = systemName
-                    end
-                end
-            end
-
-            if targetSystemKey ~= nil then
-                return {
-                    params = {getSystemDisplayName(targetSystemKey)}
-                }
-            end
-
+            -- TODO(component report): recommend overhaul for a degraded component group.
             return false
         end
     }
@@ -157,18 +128,6 @@ local function getTextOrFallback(key, fallback)
         return fallback
     end
     return text
-end
-
-function getSystemDisplayName(systemKey)
-    local normalizedKey = string.lower(tostring(systemKey or ""))
-
-    for enumKey, l10nKey in pairs(AdvancedDamageSystem.SYSTEMS or {}) do
-        if type(enumKey) == "string" and string.lower(enumKey) == normalizedKey then
-            return getTextOrFallback(l10nKey, tostring(systemKey))
-        end
-    end
-
-    return tostring(systemKey or "")
 end
 
 function formatRecommendationText(l10nKey, params, fallback)
@@ -375,95 +334,27 @@ function ADS_ReportDialog:updateScreen()
 
     -- condition and service
     local condition = self.lastReport.conditionData.condition or 1.0
-    local service = self.lastReport.conditionData.service or 1.0
+    -- TODO(component report): derive maintenance status from component/consumable state.
+    local service = 1.0
     local serviceIntervalRemaining = ADS_Utils.getServiceIntervalRemainingRatio(service)
     table.insert(self.overallAssessmentData, {'ads_report_overall_assessment_condition', condition})
     table.insert(self.overallAssessmentData, {'ads_report_overall_assessment_service', serviceIntervalRemaining, service})
 
-    -- currentMTBF calculation
-    local systems = self.lastReport.conditionData.systems or {}
-    local lowestCondition = 1.0
-    local minMTBF = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.MAX_MTBF
-    local totalCurrentSystemCondition = 0.0
-    local enabledSystemsCount = 0
-    for _, systemData in pairs(systems) do
-        if systemData.enabled ~= false then
-            local systemCondition = math.max(math.min(systemData.condition or 1.0, 1.0), 0.0)
-            local mtbf = ADS_Utils.getEstimatedMTBF(systemCondition, systemData.stress)
-            minMTBF = (mtbf < minMTBF and mtbf) or minMTBF
-            lowestCondition = (systemCondition < lowestCondition and systemCondition) or lowestCondition
-            totalCurrentSystemCondition = totalCurrentSystemCondition + systemCondition
-            enabledSystemsCount = enabledSystemsCount + 1
-        end
-    end
-
-    local currentCondition = enabledSystemsCount > 0 and (totalCurrentSystemCondition / enabledSystemsCount) or condition
-
-    minMTBF = minMTBF / 60
+    -- TODO(component report): calculate MTBF and critical risk from component states.
+    local currentCondition = condition
+    local minMTBF = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.MAX_MTBF / 60
     table.insert(self.overallAssessmentData, {'ads_report_overall_assessment_mtbf', minMTBF})
 
     -- current crit failure risk
-    local critFailureRisk = ADS_Utils.getCriticalFailureChance(lowestCondition)
+    local critFailureRisk = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.CRITICAL_MIN
     table.insert(self.overallAssessmentData, {'ads_report_overall_assessment_crit_fail_risk', critFailureRisk})
     
     -- wear rate
     local reportReliability = math.max(tonumber(self.lastReport.conditionData.reliability or spec.reliability) or 1.0, 0.001)
-    local nominalWearRate = ADS_Config.WEAR.BASE_SYSTEMS_WEAR / reportReliability
+    local vehicleLifespan = math.max(tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN) or 100, 0.000001)
+    local nominalWearRate = 1.0 / vehicleLifespan / reportReliability
     local wearRate = nominalWearRate
-    local startOperatingTime = 0.0
-    local startCondition = 1.0
-    local startSystems = nil
-    local currentOperatingTime = self.lastReport.conditionData.operatingHours or 0.0
-
-    for i = #self.maintenanceLog, 1, -1 do
-        local entry = self.maintenanceLog[i]
-        if entry.id == 1 then
-            startOperatingTime = entry.conditionData.operatingHours or 0
-            startCondition = entry.conditionData.condition or 1.0
-            startSystems = entry.conditionData.systems or {}
-            break
-        elseif entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-            startOperatingTime = entry.conditionData.operatingHours or 0
-            startCondition = entry.conditionData.condition or 1.0
-            startSystems = entry.conditionData.systems or {}
-            break
-        end
-    end
-
-    local operatingTimeDiff = math.max(currentOperatingTime - startOperatingTime, 0.001)
-    local hasEnoughWearSample = currentOperatingTime >= 1.0 and operatingTimeDiff >= 1.0
-
-    if not hasEnoughWearSample then
-        wearRate = nominalWearRate
-    else
-        local totalWearRate = 0.0
-        local wearRateSystemsCount = 0
-
-        for systemKey, systemData in pairs(systems) do
-            if systemData.enabled ~= false then
-                local currentSystemCondition = math.max(math.min(systemData.condition or 1.0, 1.0), 0.0)
-                local startSystemData = startSystems ~= nil and startSystems[systemKey] or nil
-                local startSystemCondition = startCondition
-
-                if type(startSystemData) == "table" then
-                    startSystemCondition = math.max(math.min(startSystemData.condition or startCondition, 1.0), 0.0)
-                elseif type(startSystemData) == "number" then
-                    startSystemCondition = math.max(math.min(startSystemData, 1.0), 0.0)
-                end
-
-                local conditionDiff = math.max(startSystemCondition - currentSystemCondition, 0.0)
-                local systemWearRate = conditionDiff / operatingTimeDiff
-                totalWearRate = totalWearRate + systemWearRate
-                wearRateSystemsCount = wearRateSystemsCount + 1
-            end
-        end
-
-        if wearRateSystemsCount > 0 then
-            wearRate = totalWearRate / wearRateSystemsCount
-        else
-            wearRate = nominalWearRate
-        end
-    end
+    -- TODO(component report): calculate observed wear from component snapshots.
 
     table.insert(self.overallAssessmentData, {'ads_report_overall_assessment_wear_rate',  wearRate})
 
@@ -480,26 +371,7 @@ function ADS_ReportDialog:updateScreen()
 --                   SYSTEM CONDITION   
 -- ==========================================================
 
-    local systemOrder = {
-        "ENGINE",
-        "TRANSMISSION",
-        "HYDRAULICS",
-        "COOLING",
-        "ELECTRICAL",
-        "CHASSIS",
-        "WORKPROCESS",
-        "FUEL"
-    }
-
-    for _, systemEnumKey in ipairs(systemOrder) do
-        local systemKey = string.lower(systemEnumKey)
-        local systemData = systems[systemKey]
-        if type(systemData) == "table" and systemData.enabled ~= false then
-            local systemCondition = math.max(math.min(systemData.condition or 1.0, 1.0), 0.0)
-            local systemStress = math.max(math.min(systemData.stress or 0.0, 1.0), 0.0)
-            table.insert(self.systemConditionData, {AdvancedDamageSystem.SYSTEMS[systemEnumKey], systemCondition, systemStress})
-        end
-    end
+    -- TODO(component report): populate this section with component groups.
 
 -- ==========================================================
 --                      VEHICLE SPECS
@@ -877,8 +749,9 @@ function ADS_ReportDialog:populateOverallAssessmentCell(index, cell)
     local maxCrit = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES.CRITICAL_MAX
     local critDiff = maxCrit - minCrit
     local reportReliability = math.max(tonumber(self.lastReport.conditionData.reliability or spec.reliability) or 1.0, 0.001)
-    local rel = 1 / (ADS_Config.WEAR.BASE_SYSTEMS_WEAR / reportReliability)
-    local nominalWearRate = ADS_Config.WEAR.BASE_SYSTEMS_WEAR / reportReliability
+    local vehicleLifespan = math.max(tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN) or 100, 0.000001)
+    local nominalWearRate = 1.0 / vehicleLifespan / reportReliability
+    local rel = 1.0 / nominalWearRate
 
     local assessmentConfig = {
         ads_report_overall_assessment_condition =  {inverted = false, ideal = 0.8, high = 0.6, mid = 0.4, low = 0.2, stdVisible = true, isPercent = true},

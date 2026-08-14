@@ -54,18 +54,18 @@
         <text name="ads_warningMessages_tooltip" text="Ativa ou desativa mensagens de aviso de jogabilidade, como alertas de motor frio e sobreaquecimento."/>
         <text name="ads_mobileWorkshopRestrictions_label" text="Restrições da oficina móvel"/>
         <text name="ads_serviceInterval_label" text="Intervalo de manutenção"/>
-        <text name="ads_vehicleLifespan_label" text="Vida útil do veículo"/>
+        <text name="ads_vehicleLifespan_label" text="Vida útil dos componentes"/>
         <text name="ads_downtimeWear_label" text="Desgaste passivo"/>
-        <text name="ads_systemStressRate_label" text="Velocidade de acúmulo de stress"/>
+        <text name="ads_systemStressRate_label" text="Multiplicador de stress dos fatores"/>
         <text name="ads_batteryCapacity_label" text="Capacidade da bateria"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilidade térmica"/>
         <text name="ads_option_off" text="Desligado"/>
         <text name="ads_option_none" text="Nenhum"/>
         <text name="ads_serviceInterval_tooltip" text="Define o intervalo de manutenção básico em horas, após o qual a manutenção é necessária. O intervalo real depende da marca do veículo, idade e qualidade das manutenções anteriores."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Define a vida útil básica do veículo em horas, após a qual seu estado atingirá 0%. Quanto mais próximo o estado estiver de zero, menos confiável o veículo se torna."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Define a taxa básica de consumo do recurso dos componentes. As horas indicam a vida estimada de um componente com nominalLife = 1 em operação normal sem fatores adicionais de desgaste."/>
         <text name="ads_downtimeWear_tooltip" text="Define a velocidade de desgaste passivo quando um veículo fica parado, como porcentagem da taxa de desgaste básica (Vida útil do veículo). Por exemplo, 5% com a vida útil padrão de 100 horas significa que cada sistema perde cerca de 1% de estado após cerca de 20 horas parado. Nota: o desgaste passivo é desativado quando o veículo está armazenado em local coberto."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Quando ativada, a disponibilidade das diferentes intervenções na oficina móvel depende da manutenibilidade do veículo."/>
-        <text name="ads_systemStressRate_tooltip" text="Determina a velocidade com que o stress se acumula nos sistemas sob efeito de sobrecarga, sobreaquecimento, derrapagem e outras condições severas de uso. O stress influencia diretamente a probabilidade de falha: quanto mais stress um sistema acumula, mais provável se torna uma falha."/>
+        <text name="ads_systemStressRate_tooltip" text="Multiplicador adicional do stress recebido pelos componentes devido a sobrecarga, sobreaquecimento, derrapagem e outros fatores severos. Não afeta o stress gerado por uma falha já ativa."/>
         <text name="ads_batteryCapacity_tooltip" text="Ajusta a capacidade máxima utilizável da bateria. Valores próximos de 150 Ah são mais realistas, mas nesse nível você quase não encontrará problemas de descarga da bateria."/>
         <text name="ads_alternatorMaxOutput_label" text="Corrente máxima do alternador"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Define a corrente máxima de saída do alternador. Valores mais altos permitem que o alternador recarregue a bateria mais depressa."/>

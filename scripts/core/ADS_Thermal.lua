@@ -609,8 +609,14 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
     local fanDriveEfficiency = getComponentEfficiency(vehicle, "coolingFanDrive", "FAN_CLUTCH_MODIFIER")
     if fanDriveEfficiency < 1.0 then
         local speed = sanitizeNumber(vehicle:getLastSpeed(), 0, 0, 1000)
-        if speed < C.SPEED_COOLING_MIN_SPEED then
-            local speedK = 1 - speed / C.SPEED_COOLING_MIN_SPEED
+        local minimumCoolingSpeed = sanitizeNumber(
+            thermalConfig.SPEED_COOLING_MIN_SPEED,
+            15,
+            0.001,
+            1000
+        )
+        if speed < minimumCoolingSpeed then
+            local speedK = 1 - speed / minimumCoolingSpeed
             brokenFanModifier = 1 - math.min(speedK * (1 - fanDriveEfficiency), 0.5)
         end
     end
@@ -843,7 +849,7 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
     end
 
     local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
-    local wearConfig = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA
+    local wearConfig = ADS_Config.FACTORS.HYDRAULICS_FACTOR_DATA
     local heavyMassRatioThreshold = sanitizeNumber(wearConfig.HEAVY_LIFT_FACTOR_THRESHOLD, 0.6, 0, 1000)
     local fullEffectMassRatio = math.max(
         sanitizeNumber(C.HEAVY_MASS_RATIO_FULL_EFFECT, 1.0, 0, 1000),

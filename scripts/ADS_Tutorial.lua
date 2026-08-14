@@ -138,26 +138,31 @@ function M:update(dt)
             local vehicle = self.vehicle
             local isMotorStarted = vehicle:getIsMotorStarted()
             local speed = vehicle:getLastSpeed()
-            local systems = spec.systems or {}
-            local function isSystemEnabled(systemKey)
-                local systemData = systems[systemKey]
-                return type(systemData) == "table" and systemData.enabled == true
+            -- TODO(component tutorial migration):
+            --  * Replace these broad system-presence gates with exact component requirements.
+            --  * Decide whether fuel tutorials belong to engine components or a separate fuel system.
+            --  * Add a component group for work-process implements before restoring those tutorials.
+            local function hasComponentSystem(systemId)
+                return ADS_Components.getSystemComponentCount(vehicle, systemId) > 0
             end
-            local engineSystemEnabled = isSystemEnabled("engine")
-            local transmissionSystemEnabled = isSystemEnabled("transmission")
-            local hydraulicsSystemEnabled = isSystemEnabled("hydraulics")
-            local coolingSystemEnabled = isSystemEnabled("cooling")
-            local electricalSystemEnabled = isSystemEnabled("electrical")
-            local chassisSystemEnabled = isSystemEnabled("chassis")
-            local fuelSystemEnabled = isSystemEnabled("fuel")
-            local workprocessSystemEnabled = isSystemEnabled("workprocess")
+            local engineSystemEnabled = hasComponentSystem("engine")
+            local transmissionSystemEnabled = hasComponentSystem("transmission")
+            local hydraulicsSystemEnabled = hasComponentSystem("hydraulics")
+            local coolingSystemEnabled = hasComponentSystem("cooling")
+            local electricalSystemEnabled = hasComponentSystem("electrical")
+            local chassisSystemEnabled = hasComponentSystem("chassis")
+            local fuelSystemEnabled = hasComponentSystem("fuel")
+            local workprocessSystemEnabled = hasComponentSystem("workprocess")
+            local crankingTimer = spec.factorRuntime ~= nil
+                and (tonumber(spec.factorRuntime.crankingTimer) or 0)
+                or 0
             local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
             local heavyLiftMassRatio = vehicleMass > 0 and (spec.liftedMass / vehicleMass) or 0
-            local heavyLiftThreshold = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA.HEAVY_LIFT_FACTOR_THRESHOLD or 0
+            local heavyLiftThreshold = ADS_Config.FACTORS.HYDRAULICS_FACTOR_DATA.HEAVY_LIFT_FACTOR_THRESHOLD or 0
             local ptoAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
             local hasConnectedPto = spec.hasConnectedPto == true
-            local sharpAngleThreshold = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
-            local transmissionConfig = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
+            local sharpAngleThreshold = ADS_Config.FACTORS.HYDRAULICS_FACTOR_DATA.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
+            local transmissionConfig = ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA
             local chassisBrakeState = spec.chassisBrakeState or {}
             local isTruck = AdvancedDamageSystem.getVehicleCapability(vehicle, "usesTruckMassModel")
             local heavyTrailerMass = math.max(tonumber(chassisBrakeState.trailerMass or 0) or 0, 0)
@@ -437,8 +442,8 @@ function M:update(dt)
             elseif not messagedData.CRANKING
                 and electricalSystemEnabled
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-                and spec.systems.electrical.crankingTimer ~= nil
-                and spec.systems.electrical.crankingTimer >= 9000
+                -- TODO(component tutorial migration): Tune this threshold against the final cranking factor curve.
+                and crankingTimer >= 9
                 and not vehicle:hasEffect("ENGINE_HARD_START_MODIFIER") then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_cranking_message"),
@@ -497,7 +502,7 @@ function M:update(dt)
                 and isMotorStarted
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 and spec.fuelState ~= nil
-                and (tonumber(spec.fuelState.level or 0) or 0) < (ADS_Config.WEAR.FUEL_FACTOR_DATA.LOW_FUEL_THRESHOLD or 0.20) then
+                and (tonumber(spec.fuelState.level or 0) or 0) < (ADS_Config.FACTORS.FUEL_FACTOR_DATA.LOW_FUEL_THRESHOLD or 0.20) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_low_fuel_message"),
                     0,

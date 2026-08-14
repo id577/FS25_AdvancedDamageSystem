@@ -54,18 +54,18 @@
         <text name="ads_warningMessages_tooltip" text="Soğuk motor ve aşırı ısınma uyarıları gibi oyun içi uyarı mesajlarını etkinleştirir veya devre dışı bırakır."/>
         <text name="ads_mobileWorkshopRestrictions_label" text="Mobil Atölye Kısıtlamaları"/>
         <text name="ads_serviceInterval_label" text="Bakım Aralığı"/>
-        <text name="ads_vehicleLifespan_label" text="Aracın Kullanım Ömrü"/>
+        <text name="ads_vehicleLifespan_label" text="Bileşen Ömrü"/>
         <text name="ads_downtimeWear_label" text="Pasif Aşınma"/>
-        <text name="ads_systemStressRate_label" text="Sistem Stres Oranı"/>
+        <text name="ads_systemStressRate_label" text="Faktör Stresi Çarpanı"/>
         <text name="ads_batteryCapacity_label" text="Pil Kapasitesi"/>
         <text name="ads_thermalSensitivity_label" text="Termal Hassasiyet"/>
         <text name="ads_option_off" text="Kapalı"/>
         <text name="ads_option_none" text="Yok"/>
         <text name="ads_serviceInterval_tooltip" text="Bakımın yapılması gereken temel servis aralığını saat cinsinden belirler. Gerçek aralık, aracın markasına, yaşına ve önceki bakımların kalitesine göre değişiklik gösterir."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Aracın temel ömrünü saat cinsinden belirler; bu sürenin sonunda aracın durumu %0’a ulaşır. Durum sıfıra ne kadar yaklaşırsa, araç o kadar güvenilmez hale gelir."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Bileşen kaynak tüketiminin temel hızını belirler. Saat değeri, normal kullanımda ve ek aşınma faktörleri olmadan nominalLife = 1 olan bir bileşenin tahmini ömrünü gösterir."/>
         <text name="ads_downtimeWear_tooltip" text="Araç rölantideyken pasif aşınma oranını, temel aşınma oranının (Araç Ömrü) yüzdesi olarak belirler. Örneğin, varsayılan 100 saatlik ömürde %5 değerinde ayar yapıldığında, her sistem yaklaşık 20 saatlik rölanti süresinden sonra durumunun yaklaşık %1’ini kaybeder. Not: Araç kapalı bir alanda depolandığında pasif aşınma devre dışı bırakılır."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Bu özellik etkinleştirildiğinde, mobil atölyede gerçekleştirilebilecek farklı işlemlerin kapsamı, aracın bakım uygunluğuna bağlıdır."/>
-        <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma, tekerlek kayması ve diğer zorlu çalışma koşulları nedeniyle sistemlerde gerilimin ne kadar hızlı biriktiğini belirler. Gerilim, arıza olasılığını doğrudan etkiler: Bir sistem ne kadar fazla gerilim biriktirirse, arıza yapma olasılığı o kadar artar."/>
+        <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma, kayma ve diğer ağır kullanım faktörlerinin bileşenlerde oluşturduğu stres için ek çarpandır. Zaten aktif olan bir arızanın oluşturduğu stresi etkilemez."/>
         <text name="ads_batteryCapacity_tooltip" text="Kullanılabilir maksimum pil kapasitesini ayarlar. 150 Ah’ye yakın değerler daha gerçekçidir, ancak bu seviyede pil boşalması sorunlarıyla neredeyse hiç karşılaşmayabilirsiniz."/>
         <text name="ads_alternatorMaxOutput_label" text="Alternatörün Maksimum Çıkış Gücü"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Alternatörün maksimum çıkış akımını ayarlar. Daha yüksek değerler, alternatörün aküyü daha hızlı şarj etmesini sağlar."/>

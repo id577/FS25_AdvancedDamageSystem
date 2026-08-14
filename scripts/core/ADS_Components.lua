@@ -146,14 +146,22 @@ local function getVehicleOperatingHours(vehicle)
     return 0
 end
 
+local function getLifespanConfig()
+    local defaultLifespan = math.max(
+        tonumber(ADS_Config.COMPONENTS.DEFAULT_VEHICLE_LIFESPAN) or 100,
+        0.000001
+    )
+    local vehicleLifespan = math.max(
+        tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN) or defaultLifespan,
+        0.000001
+    )
+    return defaultLifespan, vehicleLifespan, defaultLifespan / vehicleLifespan
+end
+
 local function createComponentStateFromOperatingHours(definition, operatingHours)
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
-    local baseWearPerHour = math.max(
-        tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR)
-            or tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR)
-            or 0.01,
-        0
-    )
+    local _, vehicleLifespan = getLifespanConfig()
+    local baseWearPerHour = 1.0 / vehicleLifespan
     local randomFactor = 0.9 + math.random() * 0.2
     local resource = math.clamp(
         1.0 - math.max(tonumber(operatingHours) or 0, 0) * baseWearPerHour * randomFactor / nominalLife,
@@ -1646,7 +1654,7 @@ end
 --                    COMPONENT SIMULATION
 -- ==========================================================
 
-local function calculateEfficiency(definition, resource)
+function M.calculateEfficiency(definition, resource)
     local dropStart = sanitizeNumber(definition.efficiencyDropStart, 0, 0, 1)
     local minimumEfficiency = sanitizeNumber(definition.minimumEfficiency, 1, 0, 1)
     if dropStart <= 0 or resource >= dropStart then
@@ -1805,17 +1813,9 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         0.001
     )
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
-    local baseWearPerHour = math.max(
-        tonumber(ADS_Config.WEAR.BASE_SYSTEMS_WEAR)
-            or tonumber(ADS_Config.WEAR.DEFAULT_SYSTEM_WEAR)
-            or 0.01,
-        0
-    )
-    local extraConditionWear = math.max(
-        tonumber(vehicle.spec_AdvancedDamageSystem.extraConditionWear) or 0,
-        0
-    )
-
+    local defaultLifespan, vehicleLifespan, lifespanStressScale = getLifespanConfig()
+    local referenceWearPerHour = 1.0 / defaultLifespan
+    local baseWearPerHour = referenceWearPerHour * lifespanStressScale
     local isActive = not isUnderService and M.isComponentActive(vehicle, definition)
     local factorWearRate = 0.0
     local dominantFactorId = nil
@@ -1838,16 +1838,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         if isActive then
             baseActivityRate = 1.0
         elseif vehicle.spec_AdvancedDamageSystem.isUnderRoof == true then
-            baseActivityRate = math.max(tonumber(ADS_Config.WEAR.UNDER_ROOF_DOWNTIME_MULTIPLIER) or 0, 0)
+            baseActivityRate = math.max(tonumber(ADS_Config.COMPONENTS.UNDER_ROOF_DOWNTIME_MULTIPLIER) or 0, 0)
         else
-            baseActivityRate = math.max(tonumber(ADS_Config.WEAR.DOWNTIME_MULTIPLIER) or 0, 0)
+            baseActivityRate = math.max(tonumber(ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER) or 0, 0)
         end
     end
 
     local componentFailures = getComponentFailures(vehicle, definition, false)
     local activeFailures = getComponentFailures(vehicle, definition, true)
     local breakdownProgressRate = isActive and getBreakdownProgressRate(activeFailures) or 0.0
-    local rawWearPerHourScale = baseWearPerHour * (1.0 + extraConditionWear) / nominalLife
+    local rawWearPerHourScale = baseWearPerHour / nominalLife
     local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
     local resourceLossPerHour = rawResourceLossPerHour / reliabilityDivider
     local resourceLoss = resourceLossPerHour * dtHours
@@ -1856,17 +1856,29 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     state.resource = math.clamp((tonumber(state.resource) or 1.0) - resourceLoss, 0, 1)
 
     local stressMultiplier = math.max(tonumber(definition.stressMultiplier) or 20.0, 0)
+    local factorStressGlobalMultiplier = math.max(
+        tonumber(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0,
+        0
+    )
+    local effectiveResource = math.max(
+        tonumber(state.resource) or 0,
+        math.clamp(tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10, 0, 1)
+    )
     local breakdownStressToAdd = breakdownProgressRate
         * rawWearPerHourScale
         * dtHours
         * stressMultiplier
         / reliabilityDivider
-    local factorStressToAdd = rawFactorResourceLoss * stressMultiplier / reliabilityDivider
+    local factorStressToAdd = rawFactorResourceLoss
+        * stressMultiplier
+        * factorStressGlobalMultiplier
+        / reliabilityDivider
     local stressToAdd = factorStressToAdd + breakdownStressToAdd
     if stressToAdd > 0 then
-        state.stress = math.max(
+        state.stress = math.clamp(
             (tonumber(state.stress) or 0) + stressToAdd,
-            0
+            0,
+            effectiveResource
         )
         state.lastStressTime = simulationTime
     else
@@ -1877,7 +1889,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
 
-    state.efficiency = calculateEfficiency(definition, state.resource)
+    state.efficiency = M.calculateEfficiency(definition, state.resource)
 
     local failureTriggered = false
     local failureProgressed = false
@@ -1889,7 +1901,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             componentFailures
         )
         state.stress = 0.0
-    elseif state.stress >= 1.0 then
+    elseif state.stress >= effectiveResource then
         if #activeFailures > 0 then
             failureProgressed, affectedFailureId = advanceComponentFailure(vehicle, activeFailures)
         else
@@ -1902,9 +1914,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         resourceLoss = resourceLoss,
         resourceLossPerHour = resourceLossPerHour,
         reliabilityDivider = reliabilityDivider,
+        vehicleLifespan = vehicleLifespan,
+        lifespanStressScale = lifespanStressScale,
         factorResourceLoss = factorResourceLoss,
         factorStressToAdd = factorStressToAdd,
+        factorStressGlobalMultiplier = factorStressGlobalMultiplier,
         breakdownStressToAdd = breakdownStressToAdd,
+        effectiveResource = effectiveResource,
         breakdownProgressRate = breakdownProgressRate,
         factorWearRate = factorWearRate,
         dominantFactorId = dominantFactorId,
@@ -2078,6 +2094,27 @@ function M.getComponentSystemResource(vehicle, systemId)
     return spec.componentSystemResources[tostring(systemId)]
 end
 
+function M.getSystemComponentCount(vehicle, systemId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or type(spec.components) ~= "table" or systemId == nil then
+        return 0
+    end
+
+    local requestedSystemId = tostring(systemId)
+    local count = 0
+    for componentId, _ in pairs(spec.components) do
+        local definition = M.COMPONENTS_BY_ID[componentId]
+        if definition ~= nil and definition.systemId == requestedSystemId then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+function M.hasComponentSystem(vehicle, systemId)
+    return M.getSystemComponentCount(vehicle, systemId) > 0
+end
+
 function M.getConditionLevel(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -2109,6 +2146,13 @@ function M.getSellPrice(self, superFunc)
         configuredPrice * MINIMUM_SELL_PRICE_RATIO,
         configuredPrice * MAXIMUM_SELL_PRICE_RATIO
     )
+end
+
+function M.updateDamageAmount(wearable, superFunc, dt)
+    if wearable.spec_AdvancedDamageSystem ~= nil and not wearable:getIsADSExcluded() then
+        return 0
+    end
+    return superFunc(wearable, dt)
 end
 
 function M.isComponentActive(vehicle, componentOrId)
@@ -2171,6 +2215,8 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getComponentEfficiency", M.getComponentEfficiency)
     SpecializationUtil.registerFunction(vehicleType, "getEffectiveComponentEfficiency", M.getEffectiveComponentEfficiency)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
+    SpecializationUtil.registerFunction(vehicleType, "getADSSystemComponentCount", M.getSystemComponentCount)
+    SpecializationUtil.registerFunction(vehicleType, "hasADSComponentSystem", M.hasComponentSystem)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
@@ -2181,6 +2227,7 @@ end
 
 function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", M.getSellPrice)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateDamageAmount", M.updateDamageAmount)
 end
 
 function M.installCompatibilityAliases()
@@ -2192,6 +2239,9 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getComponentEfficiency = M.getComponentEfficiency
     AdvancedDamageSystem.getEffectiveComponentEfficiency = M.getEffectiveComponentEfficiency
     AdvancedDamageSystem.getComponentSystemResource = M.getComponentSystemResource
+    AdvancedDamageSystem.getSystemComponentCount = M.getSystemComponentCount
+    AdvancedDamageSystem.hasComponentSystem = M.hasComponentSystem
+    AdvancedDamageSystem.calculateComponentEfficiency = M.calculateEfficiency
     AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
     AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.isComponentActive = M.isComponentActive
@@ -2201,4 +2251,5 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getVanillaSellPriceCondition = M.getVanillaSellPriceCondition
     AdvancedDamageSystem.getConfiguredVehiclePrice = M.getConfiguredVehiclePrice
     AdvancedDamageSystem.getSellPrice = M.getSellPrice
+    AdvancedDamageSystem.updateDamageAmount = M.updateDamageAmount
 end

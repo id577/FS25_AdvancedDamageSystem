@@ -54,18 +54,18 @@
         <text name="ads_warningMessages_tooltip" text="Abilita o disabilita gli avvisi di gioco come motore freddo o surriscaldamento."/>
         <text name="ads_mobileWorkshopRestrictions_label" text="Restrizioni dell'officina mobile"/>
         <text name="ads_serviceInterval_label" text="Intervallo di manutenzione"/>
-        <text name="ads_vehicleLifespan_label" text="Durata utile del veicolo"/>
+        <text name="ads_vehicleLifespan_label" text="Durata utile dei componenti"/>
         <text name="ads_downtimeWear_label" text="Usura passiva"/>
-        <text name="ads_systemStressRate_label" text="Velocita accumulo stress di sistema"/>
+        <text name="ads_systemStressRate_label" text="Moltiplicatore stress dei fattori"/>
         <text name="ads_batteryCapacity_label" text="Capacità della batteria"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilita termica"/>
         <text name="ads_option_off" text="Disattivato"/>
         <text name="ads_option_none" text="Nessuno"/>
         <text name="ads_serviceInterval_tooltip" text="Imposta l'intervallo di manutenzione di base in ore, oltre il quale e richiesta la manutenzione. L'intervallo reale dipende dalla marca del veicolo, dalla sua eta e dalla qualita delle manutenzioni precedenti."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Imposta la durata utile di base del veicolo in ore, oltre la quale la sua condizione raggiungera lo 0%. Piu la condizione si avvicina allo zero, piu il veicolo diventa inaffidabile."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Imposta il consumo base della risorsa dei componenti. Le ore indicano la vita stimata di un componente con nominalLife = 1 durante l'uso normale senza fattori di usura aggiuntivi."/>
         <text name="ads_downtimeWear_tooltip" text="Imposta la velocita di usura passiva quando il veicolo resta fermo, come percentuale dell'usura di base (Durata utile del veicolo). Ad esempio, 5% con la durata utile predefinita di 100 ore significa che ogni sistema perde circa l'1% di condizione dopo circa 20 ore di inattivita. Nota: l'usura passiva viene disattivata quando il veicolo e ricoverato al coperto."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Quando attivata, la disponibilita delle diverse procedure nell'officina mobile dipende dalla manutenibilita del veicolo."/>
-        <text name="ads_systemStressRate_tooltip" text="Determina la velocita con cui lo stress si accumula nei sistemi a causa di sovraccarico, surriscaldamento, slittamento e altre condizioni operative gravose. Lo stress influisce direttamente sulla probabilita di guasto: piu stress si accumula in un sistema, piu aumenta il rischio di rottura."/>
+        <text name="ads_systemStressRate_tooltip" text="Moltiplicatore aggiuntivo dello stress ricevuto dai componenti per sovraccarico, surriscaldamento, slittamento e altri fattori gravosi. Non influenza lo stress generato da un guasto gia attivo."/>
         <text name="ads_batteryCapacity_tooltip" text="Regola la capacità massima effettivamente utilizzabile della batteria. Valori vicini a 150 Ah sono più realistici, ma a quel livello difficilmente incontrerai problemi di scarica della batteria."/>
         <text name="ads_alternatorMaxOutput_label" text="Corrente max alternatore"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Imposta la corrente massima in uscita dell'alternatore. Valori piu alti permettono all'alternatore di ricaricare la batteria piu velocemente."/>

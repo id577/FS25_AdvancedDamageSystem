@@ -354,7 +354,7 @@ end
 -- ==========================================================
 
 local function evaluateEngineFactors(frame, context)
-    local C = ADS_Config.WEAR.ENGINE_FACTOR_DATA
+    local C = ADS_Config.FACTORS.ENGINE_FACTOR_DATA
     if not context.isMotorStarted or context.isElectric then
         return
     end
@@ -422,7 +422,7 @@ end
 -- ==========================================================
 
 local function evaluateTransmissionFactors(frame, context, runtime, vehicle)
-    local C = ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA
+    local C = ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA
     if not context.isMotorStarted or context.isElectric then
         return
     end
@@ -495,7 +495,7 @@ end
 -- ==========================================================
 
 local function evaluateHydraulicFactors(frame, context, runtime)
-    local C = ADS_Config.WEAR.HYDRAULICS_FACTOR_DATA
+    local C = ADS_Config.FACTORS.HYDRAULICS_FACTOR_DATA
     if not context.isMotorStarted then
         return
     end
@@ -555,7 +555,7 @@ end
 -- ==========================================================
 
 local function evaluateCoolingFactors(frame, context)
-    local C = ADS_Config.WEAR.COOLING_FACTOR_DATA
+    local C = ADS_Config.FACTORS.COOLING_FACTOR_DATA
     if context.isMotorStarted and not context.isElectric then
         setFactor(frame, "coolingDemand", quadraticAbove(
             context.thermostatState,
@@ -596,7 +596,7 @@ end
 -- ==========================================================
 
 local function evaluateChassisFactors(frame, context)
-    local C = ADS_Config.WEAR.CHASSIS_FACTOR_DATA
+    local C = ADS_Config.FACTORS.CHASSIS_FACTOR_DATA
     if not context.isMotorStarted then
         return
     end
@@ -646,7 +646,7 @@ end
 -- ==========================================================
 
 local function evaluateFuelFactors(frame, context)
-    local C = ADS_Config.WEAR.FUEL_FACTOR_DATA
+    local C = ADS_Config.FACTORS.FUEL_FACTOR_DATA
     if not context.isMotorStarted or context.isElectric then
         return
     end
@@ -725,7 +725,7 @@ function M.update(vehicle, dt)
         values = createEmptyValues()
     }
 
-    updatePullOverloadRuntime(runtime, context, ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA)
+    updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA)
     updateHydraulicOperatingRuntime(runtime, context)
     updateCrankingRuntime(runtime, context)
 

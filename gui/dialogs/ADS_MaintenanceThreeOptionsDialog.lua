@@ -47,23 +47,8 @@ local function getOverhaulSystemValues()
 end
 
 local function getEnabledOverhaulSystemValues(vehicle)
-    local values = {}
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local allSystems = getOverhaulSystemValues()
-
-    if spec == nil or type(spec.systems) ~= "table" then
-        return allSystems
-    end
-
-    for _, systemL10nKey in ipairs(allSystems) do
-        local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, systemL10nKey)
-        local systemData = spec.systems[systemKey]
-        if type(systemData) == "table" and systemData.enabled ~= false then
-            table.insert(values, systemL10nKey)
-        end
-    end
-
-    return values
+    -- TODO(component workshop): build this list from applicable component groups.
+    return getOverhaulSystemValues()
 end
 
 local function getEffectiveOptionTwo(dialog)

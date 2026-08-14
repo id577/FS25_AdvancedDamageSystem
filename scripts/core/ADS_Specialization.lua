@@ -133,13 +133,6 @@ local DEFAULT_EXCLUDED_VEHICLE_NAMES = {
     ["Lizard Motorized Bike"] = true
 }
 
-local ELECTRIC_DISABLED_SYSTEMS = {
-    [AdvancedDamageSystem.SYSTEMS.ENGINE] = true,
-    [AdvancedDamageSystem.SYSTEMS.TRANSMISSION] = true,
-    [AdvancedDamageSystem.SYSTEMS.COOLING] = true,
-    [AdvancedDamageSystem.SYSTEMS.FUEL] = true
-}
-
 local SOUND_SAMPLE_NAMES = {
     "starter",
     "starterCranking",
@@ -716,7 +709,6 @@ source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_Wear.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
@@ -818,7 +810,6 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_VehicleState.installCompatibilityAliases()
     ADS_Factors.installCompatibilityAliases()
     ADS_Components.installCompatibilityAliases()
-    ADS_Wear.installCompatibilityAliases()
     ADS_UsedVehicles.installCompatibilityAliases()
     local schema = Vehicle.xmlSchema
     local schemaSavegame = Vehicle.xmlSchemaSavegame
@@ -861,7 +852,6 @@ function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
     ADS_Breakdowns.registerOverwrittenFunctions(vehicleType)
     ADS_VehicleState.registerOverwrittenFunctions(vehicleType)
     ADS_Components.registerOverwrittenFunctions(vehicleType)
-    ADS_Wear.registerOverwrittenFunctions(vehicleType)
     ADS_Thermal.registerOverwrittenFunctions(vehicleType)
 end
 
@@ -873,7 +863,6 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
 
     ADS_Breakdowns.registerFunctions(vehicleType)
     ADS_VehicleProfile.registerFunctions(vehicleType)
-    ADS_Wear.registerFunctions(vehicleType)
     ADS_VehicleState.registerFunctions(vehicleType)
     ADS_Factors.registerFunctions(vehicleType)
     ADS_Components.registerFunctions(vehicleType)
@@ -1020,25 +1009,6 @@ local function loadSoundSamples(vehicle)
     delete(xmlSoundFile)
 end
 
-local function configureSystemAvailability(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-
-    for _, systemData in pairs(spec.systems) do
-        if ELECTRIC_DISABLED_SYSTEMS[systemData.name] then
-            if AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
-                systemData.enabled = false
-            end
-        elseif systemData.name == AdvancedDamageSystem.SYSTEMS.HYDRAULICS then
-            systemData.enabled = AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled")
-        elseif systemData.name == AdvancedDamageSystem.SYSTEMS.WORKPROCESS then
-            systemData.enabled = AdvancedDamageSystem.getVehicleCapability(vehicle, "workProcessEnabled")
-        elseif systemData.name ~= AdvancedDamageSystem.SYSTEMS.ELECTRICAL
-            and systemData.name ~= AdvancedDamageSystem.SYSTEMS.CHASSIS then
-            systemData.enabled = true
-        end
-    end
-end
-
 -- ==========================================================
 --                         SAVEGAME
 -- ==========================================================
@@ -1078,11 +1048,9 @@ function AdvancedDamageSystem:onLoad(savegame)
 
     spec.adsVehicleCapabilities = nil
     spec.isExcludedByPlayer = false
-
     spec.acceleratorPedalLimit = 1.0
     ADS_UsedVehicles.initializeState(self)
 
-    ADS_Wear.initializeState(self)
     ADS_VehicleProfile.initializeState(self)
     ADS_Factors.initializeState(self)
     ADS_Components.initializeState(self)
@@ -1176,7 +1144,6 @@ function AdvancedDamageSystem:onPostLoad(savegame)
 
     ADS_Thermal.finalizeLoadedState(self)
 
-    configureSystemAvailability(self)
     ADS_Components.finalizeLoadedState(self)
     ADS_Consumables.finalizeLoadedState(self)
     ADS_VehicleState.finalizeLoadedState(self)
@@ -1531,16 +1498,16 @@ local function syncBlinkingWarning(vehicle, dt)
             end
 
             if spec.engineTemperature > -90 then
-                if spec.engineTemperature <= ADS_Config.WEAR.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and rpmLoad > 0.75 then
+                if spec.engineTemperature <= ADS_Config.FACTORS.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and rpmLoad > 0.75 then
                     candidateMessage = 'ads_spec_cold_engine_message'
-                elseif spec.engineTemperature >= ADS_Config.WEAR.ENGINE_FACTOR_DATA.OVERHEAT_MOTOR_THRESHOLD + 5 and motorLoad > 0.3 then
+                elseif spec.engineTemperature >= ADS_Config.FACTORS.ENGINE_FACTOR_DATA.OVERHEAT_MOTOR_THRESHOLD + 5 and motorLoad > 0.3 then
                     candidateMessage = 'ads_spec_overheat_engine_message'
                 end
             end
 
             if candidateMessage == nil and AdvancedDamageSystem.hasCVTTransmission(vehicle) then
                 local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
-                if transmissionTemperature >= ADS_Config.WEAR.TRANSMISSION_FACTOR_DATA.OVERHEAT_TRANSMISSION_THRESHOLD + 5 and rpmLoad > 0.75 then
+                if transmissionTemperature >= ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA.OVERHEAT_TRANSMISSION_THRESHOLD + 5 and rpmLoad > 0.75 then
                     candidateMessage = 'ads_spec_overheat_transmission_message'
                 end
             end

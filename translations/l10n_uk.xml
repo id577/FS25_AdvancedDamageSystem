@@ -55,19 +55,19 @@
         <text name="ads_warningMessages_tooltip" text="Вмикає або вимикає ігрові попереджувальні повідомлення, такі як сповіщення про холодний двигун та перегрів."/>
 		<text name="ads_mobileWorkshopRestrictions_label" text="Обмеження мобільної майстерні"/>
         <text name="ads_serviceInterval_label" text="Сервісний інтервал"/>
-        <text name="ads_vehicleLifespan_label" text="Термін служби техніки"/>
+        <text name="ads_vehicleLifespan_label" text="Ресурс компонентів"/>
         <text name="ads_downtimeWear_label" text="Пасивний знос"/>
-        <text name="ads_systemStressRate_label" text="Рівень стресу систем"/>
+        <text name="ads_systemStressRate_label" text="Стрес від факторів"/>
         <text name="ads_batteryCapacity_label" text="Ємність акумулятора"/>
         <text name="ads_thermalSensitivity_label" text="Теплова чутливість"/>
         <text name="ads_option_off" text="Вимк."/>
         <text name="ads_option_none" text="Немає"/>
         <text name="ads_serviceInterval_tooltip" text="Встановлює базовий сервісний інтервал у годинах, після якого потрібне обслуговування. Фактичний інтервал варіюється залежно від марки техніки, віку та якості попереднього обслуговування."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Встановлює базовий термін служби техніки в годинах, після якого її стан досягне 0%. Чим ближче стан до нуля, тим менш надійною стає техніка."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Задає базову швидкість витрати ресурсу компонентів. Значення в годинах показує розрахунковий строк служби компонента з nominalLife = 1 за звичайної роботи без додаткових факторів зносу."/>
         <text name="ads_downtimeWear_tooltip" text="Встановлює швидкість пасивного зносу під час простою як відсоток від базової швидкості зносу. Наприклад, 5% при терміні служби 100 годин означає, що кожна система втрачає близько 1% стану після приблизно 20 годин простою. Примітка: пасивний знос вимкнено, якщо техніка зберігається під накриттям."/>
 		
 		<text name="ads_mobileWorkshopRestrictions_tooltip" text="Якщо увімкнено, доступність процедур у мобільній майстерні залежить від ремонтопридатності техніки."/>
-        <text name="ads_systemStressRate_tooltip" text="Контролює швидкість накопичення стресу в системах від перевантаження, перегріву, пробуксовки тощо. Стрес безпосередньо впливає на ймовірність поломки."/>
+        <text name="ads_systemStressRate_tooltip" text="Додатковий множник стресу, який компоненти отримують від перевантаження, перегріву, пробуксовки та інших факторів важкої експлуатації. Не впливає на стрес від уже активних поломок."/>
         <text name="ads_batteryCapacity_tooltip" text="Регулює максимальну корисну ємність акумулятора. Значення близько 150 Аг є більш реалістичними."/>
         <text name="ads_alternatorMaxOutput_label" text="Макс. вихід генератора"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Встановлює максимальний струм генератора. Вищі значення дозволяють швидше заряджати акумулятор."/>

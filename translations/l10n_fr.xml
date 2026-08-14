@@ -54,18 +54,18 @@
         <text name="ads_warningMessages_tooltip" text="Active ou désactive les avertissements de jeu comme moteur froid ou surchauffe."/>
         <text name="ads_mobileWorkshopRestrictions_label" text="Restrictions de l'atelier mobile"/>
         <text name="ads_serviceInterval_label" text="Intervalle d'entretien"/>
-        <text name="ads_vehicleLifespan_label" text="Durée de vie du véhicule"/>
+        <text name="ads_vehicleLifespan_label" text="Durée de vie des composants"/>
         <text name="ads_downtimeWear_label" text="Usure passive"/>
-        <text name="ads_systemStressRate_label" text="Vitesse d'accumulation du stress"/>
+        <text name="ads_systemStressRate_label" text="Multiplicateur de stress des facteurs"/>
         <text name="ads_batteryCapacity_label" text="Capacité de la batterie"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilité thermique"/>
         <text name="ads_option_off" text="Arrêt"/>
         <text name="ads_option_none" text="None"/>
         <text name="ads_serviceInterval_tooltip" text="Définit l'intervalle d'entretien de base en heures, au-delà duquel un entretien est requis. L'intervalle réel dépend de la marque du véhicule, de son âge et de la qualité des entretiens précédents."/>
-        <text name="ads_vehicleLifespan_tooltip" text="Définit la durée de vie de base du véhicule en heures, après laquelle son état atteindra 0 %. Plus l'état se rapproche de zéro, plus le véhicule devient peu fiable."/>
+        <text name="ads_vehicleLifespan_tooltip" text="Définit le taux de consommation de ressource des composants. Les heures indiquent la durée de vie estimée d'un composant avec nominalLife = 1 en utilisation normale sans facteurs d'usure supplémentaires."/>
         <text name="ads_downtimeWear_tooltip" text="Définit la vitesse d'usure passive lorsqu'un véhicule reste à l'arrêt, en pourcentage du taux d'usure de base (Durée de vie du véhicule). Par exemple, 5 % avec la durée de vie par défaut de 100 heures signifie que chaque système perd environ 1 % d'état après environ 20 heures d'immobilisation. Remarque : l'usure passive est désactivée lorsque le véhicule est stocké sous abri."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Lorsqu'elle est activée, la disponibilité des différentes interventions dans l'atelier mobile dépend de la maintenabilité du véhicule."/>
-        <text name="ads_systemStressRate_tooltip" text="Détermine la vitesse à laquelle le stress s'accumule dans les systèmes sous l'effet de la surcharge, de la surchauffe, du patinage et d'autres conditions d'utilisation sévères. Le stress influe directement sur la probabilité de panne : plus un système accumule de stress, plus une panne devient probable."/>
+        <text name="ads_systemStressRate_tooltip" text="Multiplicateur supplémentaire du stress des composants causé par la surcharge, la surchauffe, le patinage et d'autres facteurs sévères. N'affecte pas le stress produit par une panne déjà active."/>
         <text name="ads_batteryCapacity_tooltip" text="Ajuste la capacité maximale réellement utilisable de la batterie. Des valeurs proches de 150 Ah sont plus réalistes, mais à ce niveau vous rencontrerez à peine des problèmes de décharge de batterie."/>
         <text name="ads_alternatorMaxOutput_label" text="Courant max. de l'alternateur"/>
         <text name="ads_alternatorMaxOutput_tooltip" text="Definit le courant de sortie maximal de l'alternateur. Des valeurs plus elevees permettent a l'alternateur de recharger la batterie plus rapidement."/>

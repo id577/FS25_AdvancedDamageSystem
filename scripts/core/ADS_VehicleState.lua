@@ -1019,7 +1019,7 @@ local function updateChassisVibState(vehicle, dt)
         vibAvgDensityType = countDensityType > 0 and (sumDensityType / countDensityType) or 0
         vibSpeedFactor = math.clamp(speed, 0.0, 50.0) / 50.0
         if vehicle.getIsOnField ~= nil and vehicle:getIsOnField() then
-            vibFieldMultiplier = tonumber(ADS_Config.WEAR.CHASSIS_FACTOR_DATA.VIB_FIELD_MULTIPLIER) or 1.3
+            vibFieldMultiplier = tonumber(ADS_Config.FACTORS.CHASSIS_FACTOR_DATA.VIB_FIELD_MULTIPLIER) or 1.3
         end
     end
 
@@ -1048,7 +1048,7 @@ local function updateChassisSteeringState(vehicle, dt)
     end
 
     local speed = tonumber(vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0) or 0
-    local C = ADS_Config.WEAR.CHASSIS_FACTOR_DATA
+    local C = ADS_Config.FACTORS.CHASSIS_FACTOR_DATA
     local steerSpeedThreshold = tonumber(C.STEER_LOAD_SPEED_THRESHOLD) or 4.0
     local steeringPosition = 0
 
@@ -1148,7 +1148,7 @@ local function updateChassisBrakingState(vehicle)
         isBrakingByAxis = movingDirection ~= 0 and axisForward ~= 0 and math.sign(movingDirection) ~= math.sign(axisForward)
     end
 
-    local brakePedalThreshold = tonumber(ADS_Config.WEAR.CHASSIS_FACTOR_DATA.BRAKE_PEDAL_THRESHOLD) or 0.15
+    local brakePedalThreshold = tonumber(ADS_Config.FACTORS.CHASSIS_FACTOR_DATA.BRAKE_PEDAL_THRESHOLD) or 0.15
     local brakePedal = math.clamp(brakePedalRaw, 0, 1)
     local isBraking = isBrakingByAxis or brakePedal > brakePedalThreshold
 
@@ -1293,14 +1293,14 @@ local function updateFuelState(vehicle, dt)
 
         fuelState.temperature = math.max(AdvancedDamageSystem.sanitizeNumber(spec.engineTemperature, environmentTemp, -80, 160) / 3.6, environmentTemp)
 
-        local idleSpeedThreshold = tonumber(ADS_Config.WEAR.FUEL_FACTOR_DATA.IDLE_DEPOSIT_SPEED_THRESHOLD) or 0.5
-        local idleLoadThreshold = tonumber(ADS_Config.WEAR.FUEL_FACTOR_DATA.IDLE_DEPOSIT_LOAD_THRESHOLD) or 0.3
+        local idleSpeedThreshold = tonumber(ADS_Config.FACTORS.FUEL_FACTOR_DATA.IDLE_DEPOSIT_SPEED_THRESHOLD) or 0.5
+        local idleLoadThreshold = tonumber(ADS_Config.FACTORS.FUEL_FACTOR_DATA.IDLE_DEPOSIT_LOAD_THRESHOLD) or 0.3
         local motorLoad = vehicle.getMotorLoadPercentage ~= nil and (vehicle:getMotorLoadPercentage() or 0) or 0
         local idleTimer = math.max(tonumber(fuelState.idleTimer) or 0, 0)
         local isIdle = (vehicle:getLastSpeed() or 0) <= idleSpeedThreshold and motorLoad <= idleLoadThreshold
 
         if isIdle then
-            idleTimer = math.min(idleTimer + (dt / 1000), ADS_Config.WEAR.FUEL_FACTOR_DATA.IDLE_DEPOSIT_FACTOR_MAX_TIMER)
+            idleTimer = math.min(idleTimer + (dt / 1000), ADS_Config.FACTORS.FUEL_FACTOR_DATA.IDLE_DEPOSIT_FACTOR_MAX_TIMER)
         else
             idleTimer = 0
         end

@@ -31,41 +31,6 @@ function ADS_Utils.calculateQuadraticMultiplier(level, threshold, lessIsWorse, c
     end
 end
 
-function ADS_Utils.getEstimatedMTBF(systemCondition, systemStress)
-    local probabilityData = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES
-    if type(systemStress) == "table" then
-        probabilityData = systemStress
-        systemStress = nil
-    end
-
-    local condition = math.max(math.min(systemCondition or 1.0, 1.0), 0.001)
-    if systemStress == nil then
-        local wear = 1 - condition
-        local exponent = math.max(probabilityData.DEGREE - probabilityData.DEGREE * wear, 0.1)
-        local calculatedMtbf = probabilityData.MAX_MTBF + (probabilityData.MIN_MTBF - probabilityData.MAX_MTBF) * (wear ^ exponent)
-        return math.max(calculatedMtbf, probabilityData.MIN_MTBF)
-    end
-
-    local stress = math.max(systemStress, 0.0)
-    local stressThreshold = probabilityData.STRESS_THRESHOLD or 0.0
-    local effectiveCondition = math.max(condition, ADS_Config.WEAR.CONDITION_EFFECTIVE_FLOOR or 0.15)
-    if stress / effectiveCondition < stressThreshold then
-        return math.huge
-    end
-
-    local stressOverload = math.max(effectiveCondition - stress, 0.001)
-    local wear = 1 - math.max(0, math.min(1, stressOverload))
-    local exponent = math.max(probabilityData.DEGREE - probabilityData.DEGREE * wear, 0.1)
-    local calculatedMtbf = probabilityData.MAX_MTBF + (probabilityData.MIN_MTBF - probabilityData.MAX_MTBF) * (wear ^ exponent)
-    local mtbfInMinutes = math.max(calculatedMtbf, probabilityData.MIN_MTBF)
-    return mtbfInMinutes
-end
-
-function ADS_Utils.getCriticalFailureChance(condition)
-    local probability = ADS_Config.BREAKDOWNS.BREAKDOWN_PROBABILITIES
-    return math.clamp((1 - condition) ^ probability.CRITICAL_DEGREE, probability.CRITICAL_MIN, probability.CRITICAL_MAX)
-end
-
 function ADS_Utils.convertHoursToHoursAndMinutes(totalHours)
     if totalHours == nil then
         return 0, 0
@@ -361,7 +326,7 @@ function ADS_Utils.formatCondition(condition, isCompleteInspection)
 end
 
 function ADS_Utils.getServiceIntervalRemainingRatio(service)
-    local threshold = math.clamp(tonumber(ADS_Config.WEAR.SERVICE_EXPIRED_THRESHOLD) or 0.5, 0.0, 0.9999)
+    local threshold = math.clamp(tonumber(ADS_Config.MAINTENANCE.SERVICE_EXPIRED_THRESHOLD) or 0.5, 0.0, 0.9999)
     local activeRange = math.max(1.0 - threshold, 0.0001)
     return math.clamp(((tonumber(service) or 0.0) - threshold) / activeRange, 0.0, 1.0)
 end
@@ -422,7 +387,7 @@ end
 
 function ADS_Utils.getFormattedServiceIntervalText(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
-    local interval = ADS_Config.WEAR.MAINTENANCE_INTERVAL * spec.reliability
+    local interval = ADS_Config.MAINTENANCE.INTERVAL * spec.reliability
     local roundedInterval = math.floor(interval * 2 + 0.5) / 2
     if roundedInterval % 1 == 0 then
         return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.0f", roundedInterval))
@@ -731,109 +696,6 @@ function ADS_Utils.getSystemNameByKey(systems, systemKey)
     return tostring(systemKey)
 end
 
-function ADS_Utils.getOrderedSystemKeys(systems)
-    local orderedKeys = {}
-    if type(systems) ~= "table" then
-        return orderedKeys
-    end
-
-    for systemKey, _ in pairs(systems) do
-        table.insert(orderedKeys, systemKey)
-    end
-
-    table.sort(orderedKeys, function(firstKey, secondKey)
-        return tostring(firstKey) < tostring(secondKey)
-    end)
-
-    return orderedKeys
-end
-
-function ADS_Utils.serializeSystemsState(systems)
-    local entries = {}
-    if systems == nil then
-        return ""
-    end
-
-    for systemKey, systemData in pairs(systems) do
-        local condition = 1.0
-        local stress = 0.0
-        local enabled = true
-
-        if type(systemData) == "table" then
-            condition = tonumber(systemData.condition) or 1.0
-            stress = tonumber(systemData.stress) or 0.0
-            enabled = ADS_Utils.normalizeBoolValue(systemData.enabled, true)
-        else
-            condition = tonumber(systemData) or 1.0
-        end
-
-        table.insert(entries, string.format("%s|%.6f|%.6f|%d", tostring(systemKey), condition, stress, enabled and 1 or 0))
-    end
-
-    table.sort(entries)
-    return table.concat(entries, ";")
-end
-
-function ADS_Utils.deserializeSystemsState(serialized)
-    local result = {}
-    if serialized == nil or serialized == "" then
-        return result
-    end
-
-    local separator = ";"
-    if not string.find(serialized, ";") then
-        separator = ","
-    end
-    local pattern = "([^" .. separator .. "]+)"
-
-    for entry in string.gmatch(serialized, pattern) do
-        local parts = {}
-        for part in string.gmatch(entry .. "|", "(.-)|") do
-            table.insert(parts, part)
-        end
-
-        local key = parts[1]
-        if key ~= nil and key ~= "" then
-            local condition = tonumber(parts[2]) or 1.0
-            local stress = tonumber(parts[3]) or 0.0
-            local enabled = ADS_Utils.normalizeBoolValue(tonumber(parts[4]), true)
-
-            result[key] = {
-                condition = condition,
-                stress = stress,
-                enabled = enabled
-            }
-        end
-    end
-
-    return result
-end
-
-function ADS_Utils.createSystemsSnapshot(systems)
-    local snapshot = {}
-    if systems == nil then
-        return snapshot
-    end
-
-    for systemKey, systemData in pairs(systems) do
-        if type(systemData) == "table" then
-            snapshot[systemKey] = {
-                condition = tonumber(systemData.condition) or 1.0,
-                stress = tonumber(systemData.stress) or 0.0,
-                enabled = ADS_Utils.normalizeBoolValue(systemData.enabled, true)
-            }
-        else
-            snapshot[systemKey] = {
-                condition = tonumber(systemData) or 1.0,
-                stress = 0.0,
-                enabled = true
-            }
-        end
-    end
-
-    return snapshot
-end
-
 function ADS_Utils.serializeNumericMap(valueMap)
     local entries = {}
     if valueMap == nil then
@@ -881,98 +743,6 @@ function ADS_Utils.getSystemKey(systems, systemName)
         return ""
     end
     return string.lower(ADS_Utils.getNameByValue(systems, systemName) or "")
-end
-
-function ADS_Utils.getEffectiveSystemWeight(vehicle, systemName, systems)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or type(spec.systems) ~= "table" or type(systemName) ~= "string" then
-        return 0
-    end
-
-    local systemWeights = ADS_Config ~= nil and ADS_Config.WEAR ~= nil and ADS_Config.WEAR.SYSTEM_WEIGHTS or nil
-    if type(systemWeights) ~= "table" then
-        return 0
-    end
-
-    local function getConfiguredWeight(systemKey)
-        if systemKey == nil then
-            return 0
-        end
-
-        local directWeight = tonumber(systemWeights[systemKey])
-        if directWeight ~= nil then
-            return math.max(directWeight, 0)
-        end
-
-        local loweredKey = string.lower(tostring(systemKey))
-        for weightedKey, weight in pairs(systemWeights) do
-            if string.lower(tostring(weightedKey)) == loweredKey then
-                return math.max(tonumber(weight) or 0, 0)
-            end
-        end
-
-        return 0
-    end
-
-    local function resolveSystemKey(name)
-        if spec.systems[name] ~= nil then
-            return name
-        end
-
-        if type(systems) == "table" then
-            local enumValue = systems[string.upper(name)]
-            if type(enumValue) == "string" then
-                local enumKey = string.lower(string.upper(name))
-                if spec.systems[enumKey] ~= nil then
-                    return enumKey
-                end
-            end
-
-            local systemKeyByValue = ADS_Utils.getNameByValue(systems, name)
-            if type(systemKeyByValue) == "string" then
-                local loweredEnumKey = string.lower(systemKeyByValue)
-                if spec.systems[loweredEnumKey] ~= nil then
-                    return loweredEnumKey
-                end
-            end
-        end
-
-        local loweredName = string.lower(name)
-        for existingKey, _ in pairs(spec.systems) do
-            if string.lower(tostring(existingKey)) == loweredName then
-                return existingKey
-            end
-        end
-
-        return loweredName
-    end
-
-    local resolvedSystemKey = resolveSystemKey(systemName)
-    local targetSystemData = spec.systems[resolvedSystemKey]
-    if targetSystemData == nil or (type(targetSystemData) == "table" and targetSystemData.enabled == false) then
-        return 0
-    end
-
-    local targetWeight = getConfiguredWeight(resolvedSystemKey)
-    if targetWeight <= 0 then
-        return 0
-    end
-
-    local totalEnabledWeight = 0
-    for existingKey, systemData in pairs(spec.systems) do
-        if type(systemData) ~= "table" or systemData.enabled ~= false then
-            local configuredWeight = getConfiguredWeight(existingKey)
-            if configuredWeight > 0 then
-                totalEnabledWeight = totalEnabledWeight + configuredWeight
-            end
-        end
-    end
-
-    if totalEnabledWeight <= 0 then
-        return 0
-    end
-
-    return targetWeight / totalEnabledWeight
 end
 
 function ADS_Utils.shallowCopy(original)
@@ -1059,7 +829,8 @@ end
 function ADS_Utils.serializeMaintenanceLogEntry(entry)
     if entry == nil then return "" end
     local cd = entry.conditionData or {}
-    local serializedSystems = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeSystemsState(ADS_Utils.createSystemsSnapshot(cd.systems)))
+    -- TODO(component report): keep the legacy stream slot empty until component snapshots are serialized.
+    local serializedSystems = ADS_Utils.encodeDelimitedString("")
     local serializedBreakdowns = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeBreakdowns(cd.activeBreakdowns or {}))
     local serializedSelectedBreakdowns = ADS_Utils.encodeDelimitedString(table.concat(cd.selectedBreakdowns or {}, ","))
     local serializedEffects = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeEffectSnapshot(cd.activeEffects))
@@ -1133,7 +904,8 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
             service = tonumber(parts[16]) or 1,
             reliability = tonumber(parts[17]) or 1,
             maintainability = tonumber(parts[18]) or 1,
-            systems = ADS_Utils.createSystemsSnapshot(ADS_Utils.deserializeSystemsState(ADS_Utils.decodeDelimitedString(parts[19] or ""))),
+            -- TODO(component report): deserialize the future component snapshot from this stream slot.
+            systems = {},
             batterySoc = tonumber(parts[20]) or 1,
             batteryHealth = tonumber(parts[25]) or 1,
             consumables = ADS_Utils.deserializeConsumablesSnapshot(

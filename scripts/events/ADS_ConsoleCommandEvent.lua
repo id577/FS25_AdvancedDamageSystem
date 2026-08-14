@@ -9,9 +9,8 @@ InitEventClass(ADS_ConsoleCommandEvent, "ADS_ConsoleCommandEvent")
 
 ADS_ConsoleCommandEvent.ALLOWED_COMMANDS = {
     setCondition = true,
-    setSystemCondition = true,
-    setSystemStress = true,
-    setSystemStressMultiplier = true,
+    setComponentResource = true,
+    setComponentStress = true,
     resetVehicle = true,
     addBreakdown = true,
     removeBreakdown = true,

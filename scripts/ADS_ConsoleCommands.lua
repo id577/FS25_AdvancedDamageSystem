@@ -247,7 +247,7 @@ function AdvancedDamageSystem.ConsoleCommands:setConfigVar(rawArgs, rawValue)
 
     if path == nil or valueToken == nil then
         print("ADS Error: Usage: ads_setConfigVar <path> <value>")
-        print("Example: ads_setConfigVar CORE.BASE_SYSTEMS_WEAR 0.02")
+        print("Example: ads_setConfigVar COMPONENTS.VEHICLE_LIFESPAN 200")
         return
     end
 
@@ -292,7 +292,7 @@ function AdvancedDamageSystem.ConsoleCommands:setSpecVar(rawArgs, rawValue)
 
     if path == nil or valueToken == nil then
         print("ADS Error: Usage: ads_setSpecVar <path> <value>")
-        print("Example: ads_setSpecVar systems.engine.condition 0.85")
+        print("Example: ads_setSpecVar components.cylinderPistonCranktrain.resource 0.85")
         return
     end
 
@@ -340,7 +340,7 @@ function AdvancedDamageSystem.ConsoleCommands:printSpecVar(rawArgs)
     local path = args and args[1] or nil
     if path == nil then
         print("ADS Error: Usage: ads_printSpecVar <path>")
-        print("Example: ads_printSpecVar systems.engine")
+        print("Example: ads_printSpecVar components.cylinderPistonCranktrain")
         return
     end
 
@@ -374,66 +374,81 @@ end
 
 
 
-function AdvancedDamageSystem.ConsoleCommands:setSystemCondition(rawArgs, rawArgTwo)
+local function resolveInstalledComponent(spec, rawComponentId)
+    if type(spec) ~= "table" or type(spec.components) ~= "table"
+            or rawComponentId == nil or rawComponentId == "" then
+        return nil, nil
+    end
+
+    if spec.components[rawComponentId] ~= nil then
+        return rawComponentId, spec.components[rawComponentId]
+    end
+
+    local normalizedId = string.lower(tostring(rawComponentId))
+    for componentId, state in pairs(spec.components) do
+        if string.lower(tostring(componentId)) == normalizedId then
+            return componentId, state
+        end
+    end
+    return nil, nil
+end
+
+local function printAvailableComponents(spec)
+    local componentIds = {}
+    for componentId, _ in pairs((spec ~= nil and spec.components) or {}) do
+        componentIds[#componentIds + 1] = tostring(componentId)
+    end
+    table.sort(componentIds)
+    print("ADS: Available components: " .. table.concat(componentIds, ", "))
+end
+
+local function applyComponentConsoleChanges(vehicle, recalculateEffects)
+    ADS_Components.recalculateSystemResources(vehicle)
+    ADS_Components.raiseDirty(vehicle)
+    if recalculateEffects and vehicle.recalculateAndApplyEffects ~= nil then
+        vehicle:recalculateAndApplyEffects()
+    end
+    if recalculateEffects and vehicle.recalculateAndApplyIndicators ~= nil then
+        vehicle:recalculateAndApplyIndicators()
+    end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:setComponentResource(rawArgs, rawArgTwo)
     if not g_currentMission:getIsServer() then
         local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setSystemCondition", rawArgs, rawArgTwo, vehicle) end
+        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setComponentResource", rawArgs, rawArgTwo, vehicle) end
         return
     end
+
     local args = parseArguments(rawArgs, rawArgTwo)
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
-    
+
     local spec = vehicle.spec_AdvancedDamageSystem
-
-    local function resolveSystemKey(rawSystem)
-        if rawSystem == nil or rawSystem == "" then
-            return nil
-        end
-
-        local normalized = string.lower(rawSystem)
-        for key, _ in pairs(spec.systems or {}) do
-            if string.lower(tostring(key)) == normalized then
-                return key
-            end
-        end
-
-        return false
-    end
-
-    local requestedSystem = args and args[1] or nil
-    if requestedSystem == nil then
-        print("ADS Error: Missing system. Usage: ads_setSystemCondition [system] [0.0-1.0]")
+    local componentId, state = resolveInstalledComponent(spec, args[1])
+    if state == nil then
+        print(string.format("ADS Error: Unknown or missing component '%s'.", tostring(args[1])))
+        printAvailableComponents(spec)
         return
     end
 
-    local systemKey = resolveSystemKey(requestedSystem)
-
-    if systemKey == false then
-        local availableSystems = {}
-        for key, _ in pairs(spec.systems or {}) do
-            table.insert(availableSystems, tostring(key))
-        end
-        table.sort(availableSystems)
-        print(string.format("ADS Error: Unknown system '%s'. Available systems: %s", tostring(requestedSystem), table.concat(availableSystems, ", ")))
-        return
-    end
-
-    local value = tonumber(args and args[2] or nil)
+    local value = tonumber(args[2])
     if value == nil or value < 0 or value > 1 then
-        print("ADS Error: Invalid value. Please provide a number between 0.0 and 1.0.")
+        print("ADS Error: Invalid resource. Please provide a number between 0.0 and 1.0.")
         return
     end
 
-    local systemData = spec.systems[systemKey]
-    if type(systemData) == "table" then
-        systemData.condition = value
-    else
-        spec.systems[systemKey] = value
-    end
-    print(string.format("ADS: Set condition for system '%s' on '%s' to %.2f.", tostring(systemKey), vehicle:getFullName(), value))
-
-    vehicle:updateConditionLevel()
+    local definition = ADS_Components.getComponentDefinition(componentId)
+    state.resource = value
+    state.efficiency = ADS_Components.calculateEfficiency(definition, value)
+    applyComponentConsoleChanges(vehicle, true)
+    print(string.format(
+        "ADS: Set resource for component '%s' on '%s' to %.3f (efficiency %.3f).",
+        componentId,
+        vehicle:getFullName(),
+        state.resource,
+        state.efficiency
+    ))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setCondition(rawArgs)
@@ -456,152 +471,52 @@ function AdvancedDamageSystem.ConsoleCommands:setCondition(rawArgs)
         return
     end
 
-    local changedSystems = 0
-
-    for _, systemData in pairs(spec.systems or {}) do
-        if type(systemData) == "table" and systemData.enabled ~= false then
-            systemData.condition = targetCondition
-            changedSystems = changedSystems + 1
-        end
+    local changedComponents = 0
+    for componentId, state in pairs(spec.components or {}) do
+        local definition = ADS_Components.getComponentDefinition(componentId)
+        state.resource = targetCondition
+        state.efficiency = ADS_Components.calculateEfficiency(definition, targetCondition)
+        changedComponents = changedComponents + 1
     end
 
-    if changedSystems == 0 then
-        print("ADS Error: No enabled systems were found on the current vehicle.")
+    if changedComponents == 0 then
+        print("ADS Error: No installed components were found on the current vehicle.")
         return
     end
 
-    vehicle:updateConditionLevel()
-    print(string.format("ADS: Set condition for %d enabled systems on '%s' to %.3f. Final overall condition: %.3f.",
-        changedSystems, vehicle:getFullName(), targetCondition, vehicle.spec_AdvancedDamageSystem.conditionLevel or 0))
+    applyComponentConsoleChanges(vehicle, true)
+    print(string.format("ADS: Set resource for %d installed components on '%s' to %.3f. Final overall condition: %.3f.",
+        changedComponents, vehicle:getFullName(), targetCondition, spec.conditionLevel or 0))
 end
 
-function AdvancedDamageSystem.ConsoleCommands:setSystemStress(rawArgs, rawArgTwo)
+function AdvancedDamageSystem.ConsoleCommands:setComponentStress(rawArgs, rawArgTwo)
     if not g_currentMission:getIsServer() then
         local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setSystemStress", rawArgs, rawArgTwo, vehicle) end
+        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setComponentStress", rawArgs, rawArgTwo, vehicle) end
         return
     end
+
     local args = parseArguments(rawArgs, rawArgTwo)
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
 
     local spec = vehicle.spec_AdvancedDamageSystem
-
-    local function resolveSystemKey(rawSystem)
-        if rawSystem == nil or rawSystem == "" then
-            return nil
-        end
-
-        local normalized = string.lower(rawSystem)
-        for key, _ in pairs(spec.systems or {}) do
-            if string.lower(tostring(key)) == normalized then
-                return key
-            end
-        end
-
-        return false
-    end
-
-    local requestedSystem = args and args[1] or nil
-    if requestedSystem == nil then
-        print("ADS Error: Missing system. Usage: ads_setSystemStress [system] [>=0.0]")
+    local componentId, state = resolveInstalledComponent(spec, args[1])
+    if state == nil then
+        print(string.format("ADS Error: Unknown or missing component '%s'.", tostring(args[1])))
+        printAvailableComponents(spec)
         return
     end
 
-    local systemKey = resolveSystemKey(requestedSystem)
-
-    if systemKey == false then
-        local availableSystems = {}
-        for key, _ in pairs(spec.systems or {}) do
-            table.insert(availableSystems, tostring(key))
-        end
-        table.sort(availableSystems)
-        print(string.format("ADS Error: Unknown system '%s'. Available systems: %s", tostring(requestedSystem), table.concat(availableSystems, ", ")))
-        return
-    end
-
-    local value = tonumber(args and args[2] or nil)
+    local value = tonumber(args[2])
     if value == nil or value < 0 then
-        print("ADS Error: Invalid value. Please provide a number >= 0.0.")
+        print("ADS Error: Invalid stress. Please provide a number >= 0.0.")
         return
     end
 
-    local systemData = spec.systems[systemKey]
-    if type(systemData) == "table" then
-        systemData.stress = value
-    else
-        spec.systems[systemKey] = { condition = systemData or 1.0, stress = value }
-    end
-    print(string.format("ADS: Set stress for system '%s' on '%s' to %.4f.", tostring(systemKey), vehicle:getFullName(), value))
-end
-
-function AdvancedDamageSystem.ConsoleCommands:setSystemStressMultiplier(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setSystemStressMultiplier", rawArgs, rawArgTwo, vehicle) end
-        return
-    end
-    local args = parseArguments(rawArgs, rawArgTwo)
-    local vehicle = self:getTargetVehicle()
-    if not vehicle then return end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local multipliers = ADS_Config.WEAR.SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS
-
-    if multipliers == nil then
-        print("ADS Error: SYSTEM_STRESS_ACCUMULATION_MULTIPLIERS is missing in config.")
-        return
-    end
-
-    local value = 1.0
-    if args and args[1] then
-        local parsedValue = tonumber(args[1])
-        if parsedValue == nil or parsedValue < 0 then
-            print("ADS Error: Invalid value. Please provide a number >= 0.0.")
-            return
-        end
-        value = parsedValue
-    end
-
-    local function resolveSystemKey(rawSystem)
-        if rawSystem == nil or rawSystem == "" then
-            return nil
-        end
-
-        local normalized = string.lower(rawSystem)
-        for key, _ in pairs(spec.systems or {}) do
-            if string.lower(tostring(key)) == normalized then
-                return key
-            end
-        end
-
-        return false
-    end
-
-    local requestedSystem = args and args[2] or nil
-    local systemKey = resolveSystemKey(requestedSystem)
-
-    if systemKey == false then
-        local availableSystems = {}
-        for key, _ in pairs(spec.systems or {}) do
-            table.insert(availableSystems, tostring(key))
-        end
-        table.sort(availableSystems)
-        print(string.format("ADS Error: Unknown system '%s'. Available systems: %s", tostring(requestedSystem), table.concat(availableSystems, ", ")))
-        return
-    end
-
-    if systemKey == nil then
-        for key, _ in pairs(multipliers) do
-            if type(key) == "string" then
-                multipliers[key] = value
-            end
-        end
-        print(string.format("ADS: Set stress accumulation multiplier for all systems to %.4f.", value))
-    else
-        multipliers[systemKey] = value
-        print(string.format("ADS: Set stress accumulation multiplier for system '%s' to %.4f.", tostring(systemKey), value))
-    end
+    state.stress = value
+    applyComponentConsoleChanges(vehicle, false)
+    print(string.format("ADS: Set stress for component '%s' on '%s' to %.4f.", componentId, vehicle:getFullName(), value))
 end
 
 
@@ -622,7 +537,6 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     end
     ADS_Components.recalculateSystemResources(vehicle)
     ADS_Components.raiseDirty(vehicle)
-    spec.serviceLevel = 1.0
     vehicle:removeBreakdown()
 
     local currentHours = vehicle:getFormattedOperatingTime()
@@ -1701,14 +1615,9 @@ function AdvancedDamageSystem.ConsoleCommands:showServiceLog(rawArgs)
                 tostring(condition.reliability),
                 tostring(condition.maintainability)
             ))
-            local systemsCount = 0
-            for _, _ in pairs(condition.systems or {}) do
-                systemsCount = systemsCount + 1
-            end
             print(string.format(
-                "    conditionData: batterySoc=%s systems=%d",
-                tostring(condition.batterySoc),
-                systemsCount
+                "    conditionData: batterySoc=%s",
+                tostring(condition.batterySoc)
             ))
             print(string.format(
                 "    conditionData: activeBreakdowns=%d selectedBreakdowns=%d",
@@ -1749,10 +1658,9 @@ end
 --                       REGISTRATION
 -- ----------------------------------------------------------
 
-addConsoleCommand("ads_setCondition", "Sets condition for all enabled systems. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_setSystemCondition", "Sets system condition. Usage: ads_setSystemCondition [system] [0.0-1.0]", "setSystemCondition", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_setSystemStress", "Sets system stress. Usage: ads_setSystemStress [system] [>=0.0]", "setSystemStress", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_setSystemStressMultiplier", "Sets stress accumulation multiplier. Usage: ads_setSystemStressMultiplier [>=0.0] [system]", "setSystemStressMultiplier", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_reinitializeVehicle", "Reinitializes ADS condition, breakdowns and maintenance log from vanilla resale price logic.", "reinitializeVehicle", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getDebugVehicleInfo", "Vehicle debug info", "getDebugVehicleInfo", AdvancedDamageSystem.ConsoleCommands)

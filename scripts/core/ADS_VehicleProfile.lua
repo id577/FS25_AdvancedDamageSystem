@@ -75,17 +75,18 @@ function M.getBrandReliability(vehicle, storeItem)
     end
 
     local yearFactor = 0
-    if year < ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR_THRESHOLD then
-        yearFactor = math.max(ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR_THRESHOLD - year, 0) * ADS_Config.WEAR.RELIABILITY_YEAR_FACTOR
+    if year < ADS_Config.VEHICLE_PROFILE.RELIABILITY_YEAR_FACTOR_THRESHOLD then
+        yearFactor = math.max(ADS_Config.VEHICLE_PROFILE.RELIABILITY_YEAR_FACTOR_THRESHOLD - year, 0)
+            * ADS_Config.VEHICLE_PROFILE.RELIABILITY_YEAR_FACTOR
     end
 
-    local modelData = ADS_Config.WEAR.BRANDS[name]
+    local modelData = ADS_Config.VEHICLE_PROFILE.BRANDS[name]
 
     if modelData ~= nil then
         return modelData[1], modelData[2]
     end
 
-    local brandData = ADS_Config.WEAR.BRANDS[brandName]
+    local brandData = ADS_Config.VEHICLE_PROFILE.BRANDS[brandName]
 
     if brandData ~= nil then
         return brandData[1], brandData[2] + yearFactor
