@@ -43,6 +43,7 @@ source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
 
 source(modDirectory .. "scripts/ADS_ThrottleControl.lua")
 source(modDirectory .. "gui/hud/ADS_Hud.lua")
+source(modDirectory .. "gui/hud/ADS_DebugPanel.lua")
 source(modDirectory .. "scripts/ADS_PlayerInput.lua")
 
 -- ----------------------------------------------------------
