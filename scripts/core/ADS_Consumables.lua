@@ -15,6 +15,31 @@ M.DEFAULTS = {
 
 M.SYNC_EPSILON = 0.005
 
+M.FLUID_KEYS = {
+    motorOil = true,
+    transmissionHydraulicOil = true,
+    coolant = true,
+    workUnitLubrication = true,
+    chassisLubrication = true,
+    loaderLubrication = true,
+    hitchLubrication = true
+}
+
+M.REPLACEABLE_KEYS = {
+    motorOil = true,
+    transmissionHydraulicOil = true,
+    coolant = true,
+    oilFilter = true,
+    transmissionHydraulicOilFilter = true,
+    airFilter = true,
+    fuelFilter = true,
+    battery = true,
+    workUnitLubrication = true,
+    chassisLubrication = true,
+    loaderLubrication = true,
+    hitchLubrication = true
+}
+
 -- ==========================================================
 --                         HELPERS
 -- ==========================================================
@@ -463,6 +488,96 @@ end
 -- ----------------------------------------------------------
 --                     STATE MUTATION
 -- ----------------------------------------------------------
+
+function M.getConsumableState(vehicle, consumableKey)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return spec ~= nil and spec.consumables ~= nil
+        and spec.consumables[consumableKey]
+        or nil
+end
+
+function M.topUpFluid(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or state.level == nil or M.FLUID_KEYS[consumableKey] ~= true
+        or not vehicle.isServer then
+        return false
+    end
+
+    local oldLevel = sanitizeNumber(state.level, 1.0, 0.0, 1.0)
+    local addedVolume = 1.0 - oldLevel
+    if addedVolume <= 0 then
+        return true
+    end
+
+    if state.quality ~= nil then
+        local oldQuality = sanitizeNumber(state.quality, 1.0, 0.0, 1.0)
+        state.quality = math.clamp(
+            oldQuality * oldLevel + addedVolume,
+            0.0,
+            1.0
+        )
+    end
+    if state.contamination ~= nil then
+        local oldContamination = sanitizeNumber(state.contamination, 0.0, 0.0, 1.0)
+        state.contamination = math.clamp(
+            oldContamination * (1.0 - addedVolume * 0.5),
+            0.0,
+            1.0
+        )
+    end
+    state.level = 1.0
+
+    updateDerivedOilState(vehicle.spec_AdvancedDamageSystem)
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.replaceConsumable(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or M.REPLACEABLE_KEYS[consumableKey] ~= true
+        or not vehicle.isServer then
+        return false
+    end
+
+    if state.level ~= nil then state.level = 1.0 end
+    if state.quality ~= nil then state.quality = 1.0 end
+    if state.contamination ~= nil then state.contamination = 0.0 end
+    if state.clogging ~= nil then state.clogging = 0.0 end
+    if state.health ~= nil then state.health = 1.0 end
+
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment ~= nil then
+        state.lastReplacementDate = {
+            day = environment.currentDayInPeriod or 1,
+            month = environment.currentPeriod or 1,
+            year = environment.currentYear or 1
+        }
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local operatingTime = tonumber(spec ~= nil and spec.realOperatingTime) or 0
+    if operatingTime <= 0 and vehicle.getOperatingTime ~= nil then
+        operatingTime = tonumber(vehicle:getOperatingTime()) or 0
+    end
+    state.lastReplacementOperatingHours = math.max(
+        (operatingTime or 0) / (60 * 60 * 1000),
+        0
+    )
+
+    updateDerivedOilState(vehicle.spec_AdvancedDamageSystem)
+    if consumableKey == "battery"
+        and ADS_Electrical ~= nil and ADS_Electrical.rechargeBattery ~= nil then
+        ADS_Electrical.rechargeBattery(vehicle)
+    end
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.replaceFluid(vehicle, consumableKey)
+    if M.FLUID_KEYS[consumableKey] ~= true then
+        return false
+    end
+    return M.replaceConsumable(vehicle, consumableKey)
+end
 
 function M.restoreEngineConsumables(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -1947,6 +2062,10 @@ end
 -- ----------------------------------------------------------
 
 function M.registerFunctions(vehicleType)
+    SpecializationUtil.registerFunction(vehicleType, "getConsumableState", M.getConsumableState)
+    SpecializationUtil.registerFunction(vehicleType, "topUpFluid", M.topUpFluid)
+    SpecializationUtil.registerFunction(vehicleType, "replaceFluid", M.replaceFluid)
+    SpecializationUtil.registerFunction(vehicleType, "replaceADSConsumable", M.replaceConsumable)
     SpecializationUtil.registerFunction(vehicleType, "updateConsumableSystems", M.updateConsumableSystems)
     SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", M.updateEngineConsumables)
     SpecializationUtil.registerFunction(
@@ -1978,4 +2097,8 @@ end
 
 function M.installCompatibilityAliases()
     AdvancedDamageSystem.updateConsumables = M.restoreEngineConsumables
+    AdvancedDamageSystem.getConsumableState = M.getConsumableState
+    AdvancedDamageSystem.topUpFluid = M.topUpFluid
+    AdvancedDamageSystem.replaceFluid = M.replaceFluid
+    AdvancedDamageSystem.replaceConsumable = M.replaceConsumable
 end

@@ -440,7 +440,8 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentResource(rawArgs, rawA
 
     local definition = ADS_Components.getComponentDefinition(componentId)
     state.resource = value
-    state.efficiency = ADS_Components.calculateEfficiency(definition, value)
+    state.condition = math.min(tonumber(state.condition) or value, value)
+    state.efficiency = ADS_Components.calculateEfficiency(definition, state.condition)
     applyComponentConsoleChanges(vehicle, true)
     print(string.format(
         "ADS: Set resource for component '%s' on '%s' to %.3f (efficiency %.3f).",
@@ -475,6 +476,7 @@ function AdvancedDamageSystem.ConsoleCommands:setCondition(rawArgs)
     for componentId, state in pairs(spec.components or {}) do
         local definition = ADS_Components.getComponentDefinition(componentId)
         state.resource = targetCondition
+        state.condition = targetCondition
         state.efficiency = ADS_Components.calculateEfficiency(definition, targetCondition)
         changedComponents = changedComponents + 1
     end
@@ -532,6 +534,7 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     local spec = vehicle.spec_AdvancedDamageSystem
     for _, componentState in pairs(spec.components or {}) do
         componentState.resource = 1.0
+        componentState.condition = 1.0
         componentState.stress = 0.0
         componentState.efficiency = 1.0
     end

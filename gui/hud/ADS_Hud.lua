@@ -22,9 +22,9 @@ function ADS_Hud:new()
 	local self = ADS_Hud:superClass().new(ADS_Hud_mt)
 	self.vehicle = nil
 
-    self.panelBackgroundRounded = self.modDirectory .. "gui/hud/panelRounded.dds"
+    self.panelBackgroundRounded = self.modDirectory .. "images/gui/hud/panelRounded.dds"
 
-    g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "gui/hud/ads_dashboardHud.xml", "ads_DashboardHud")
+    g_overlayManager:addTextureConfigFile(ADS_Hud.modDirectory .. "images/gui/hud/ads_dashboardHud.xml", "ads_DashboardHud")
     g_overlayManager:createOverlay("ads_DashboardHud.reliability", 0, 0, 0, 0)
     g_overlayManager:createOverlay("ads_DashboardHud.maintainability", 0, 0, 0, 0)
 
@@ -1120,7 +1120,6 @@ function ADS_Hud:showInfoVehicle(box)
 end
 
 Vehicle.showInfo = Utils.appendedFunction(Vehicle.showInfo, ADS_Hud.showInfoVehicle)
-
 
 
 

@@ -564,6 +564,31 @@
         <text name="ads_inspection_section_additional" text="Результаты осмотра"/>
         <text name="ads_inspection_section_filters" text="Фильтры и аккумулятор"/>
         <text name="ads_inspection_section_battery" text="Аккумулятор"/>
+        <text name="ads_ws_section_fluids" text="Технические жидкости"/>
+        <text name="ads_ws_section_filters" text="Фильтры"/>
+        <text name="ads_ws_section_lubrication" text="Смазка"/>
+        <text name="ads_ws_section_other" text="Прочее"/>
+        <text name="ads_ws_section_recommendations" text="Рекомендуемые работы"/>
+        <text name="ads_ws_overview_critical" text="Критические рекомендации"/>
+        <text name="ads_ws_overview_recommended" text="Желательные работы"/>
+        <text name="ads_ws_overview_status_fault_confirmed" text="Неисправность подтверждена"/>
+        <text name="ads_ws_overview_status_critical_wear" text="Критический износ"/>
+        <text name="ads_ws_overview_status_low_level" text="Низкий уровень"/>
+        <text name="ads_ws_overview_status_replacement_due" text="Требуется замена"/>
+        <text name="ads_ws_consumable_motor_oil" text="Моторное масло"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Трансмиссионное / гидравлическое масло"/>
+        <text name="ads_ws_consumable_coolant" text="Охлаждающая жидкость"/>
+        <text name="ads_ws_consumable_oil_filter" text="Масляный фильтр двигателя"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Фильтр трансмиссионного / гидравлического масла"/>
+        <text name="ads_ws_consumable_air_filter" text="Воздушный фильтр"/>
+        <text name="ads_ws_consumable_fuel_filter" text="Топливный фильтр"/>
+        <text name="ads_ws_consumable_work_unit_lubrication" text="Смазка рабочего агрегата"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Смазка ходовой"/>
+        <text name="ads_ws_consumable_loader_lubrication" text="Смазка погрузчика"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Смазка навески"/>
+        <text name="ads_ws_consumable_battery" text="Аккумулятор"/>
+        <text name="ads_ws_action_lubrication" text="Смазка"/>
+        <text name="ads_ws_expanded_system" text="Система"/>
         <text name="ads_inspection_operating_hours" text="Наработка"/>
         <text name="ads_inspection_age" text="Возраст"/>
         <text name="ads_inspection_service_interval" text="Текущий сервисный интервал"/>

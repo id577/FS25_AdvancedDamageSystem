@@ -9,7 +9,7 @@
             <capacity>10</capacity>
             <fillTypes>ADS_MOTOR_OIL_PREMIUM</fillTypes>
         </specs>
-        <image>icon_ads.dds</image>
+        <image>images/icon_ads.dds</image>
         <price>90</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

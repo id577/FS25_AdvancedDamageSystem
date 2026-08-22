@@ -6,8 +6,8 @@
   </Asset>
 
   <Files>
-    <File fileId="1" filename="texture.dds"/>
-    <File fileId="2" filename="texture_normal.dds"/>
+    <File fileId="1" filename="../../images/objects/airBlower/texture.dds"/>
+    <File fileId="2" filename="../../images/objects/airBlower/texture_normal.dds"/>
   </Files>
 
 

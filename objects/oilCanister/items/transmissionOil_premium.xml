@@ -9,7 +9,7 @@
             <capacity>10</capacity>
             <fillTypes>ADS_TRANSMISSION_OIL_PREMIUM</fillTypes>
         </specs>
-        <image>icon_ads.dds</image>
+        <image>images/icon_ads.dds</image>
         <price>100</price>
         <allowLeasing>false</allowLeasing>
         <canBeSold>true</canBeSold>

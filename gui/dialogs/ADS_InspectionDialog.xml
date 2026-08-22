@@ -4,155 +4,195 @@
     <RoundCorner profile="ads_dialogScreenBlocker" id="dialogScreenBlocker"/>
     <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
 
-    <GuiElement profile="ads_inspectionDialogBg" id="dialogElement">
+    <GuiElement profile="ads_dialogBg" id="dialogElement" with="anchorMiddleCenter" position="0px -50px">
         <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
         <ThreePartBitmap profile="fs25_dialogBgTop"/>
         <ThreePartBitmap profile="fs25_dialogBgBottom"/>
 
-        <GuiElement position="0px 0px" size="1000px 900px">
-            <!-- Compact vehicle information, rebuilt independently from the workshop profiles -->
-            <GuiElement profile="ads_inspectionVehicleInfoContainer">
-                <ThreePartBitmap profile="ads_inspectionVehicleInfoFrame"/>
-                <Bitmap profile="ads_inspectionVehicleInfoImage" id="vehicleImageElement" imageSize="256 256"/>
-                <Text profile="ads_inspectionVehicleInfoName" id="vehicleNameElement" text="-" textLayoutMode="scrolling"/>
-                <ThreePartBitmap profile="ads_inspectionVehicleInfoSeparator" position="238px 101px"/>
-                <ThreePartBitmap profile="ads_inspectionVehicleInfoSeparator" position="238px 67px"/>
+        <GuiElement profile="fs25_dialogContentContainer">
+            <GuiElement profile="fs25_menuHeaderPanel" absoluteSizeOffset="0px 0px">
+                <Bitmap profile="fs25_menuHeaderIconBg">
+                    <Bitmap profile="fs25_menuHeaderIcon" imageSliceId="gui.icon_vehicleDealer_machines"/>
+                </Bitmap>
+                <Text profile="fs25_menuHeaderTitle" text="$l10n_ads_inspection_dialog_title"/>
+                <RoundCorner profile="fs25_shopMoneyBoxBg" id="moneyBoxBg"/>
+                <BoxLayout profile="fs25_shopMoneyBox" id="moneyBox">
+                    <Text profile="fs25_shopBalance" id="balanceTitleElement" text="$l10n_ui_balance"/>
+                    <Text profile="fs25_shopMoney" id="balanceElement"/>
+                </BoxLayout>
+            </GuiElement>
 
-                <BoxLayout profile="ads_inspectionVehicleInfoLeftColumn">
-                    <GuiElement profile="ads_inspectionVehicleInfoRowLeft">
-                        <Text profile="ads_inspectionVehicleInfoLabelLeft" text="$l10n_ads_ws_label_value"/>
-                        <Text profile="ads_inspectionVehicleInfoValueLeft" id="vehicleValueElement" text="-" textLayoutMode="scrolling"/>
+            <GuiElement profile="adsWsVehicleInfoContainer">
+                <ThreePartBitmap profile="adsWsInfoProfileFrame" id="infoFrame"/>
+                <Bitmap profile="adsWsVehicleImageBg" id="vehicleImageBg"/>
+                <Bitmap profile="adsWsVehicleImage" id="vehicleImageElement"/>
+                <Text profile="adsWsVehicleName" id="vehicleNameElement" text="-" textLayoutMode="scrolling"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 142px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 108px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>
+
+                <BoxLayout profile="adsWsVehicleColumnLeft">
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_value"/>
+                        <Text profile="adsWsVehicleValue" id="vehicleValueElement" text="-" textLayoutMode="scrolling"/>
                     </GuiElement>
-                    <GuiElement profile="ads_inspectionVehicleInfoRowLeft">
-                        <Text profile="ads_inspectionVehicleInfoLabelLeft" text="$l10n_ads_ws_label_age"/>
-                        <Text profile="ads_inspectionVehicleInfoValueLeft" id="vehicleAgeElement" text="-"/>
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_age"/>
+                        <Text profile="adsWsVehicleValue" id="vehicleAgeElement" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="ads_inspectionVehicleInfoRowLeft">
-                        <Text profile="ads_inspectionVehicleInfoLabelLeft" text="$l10n_ads_ws_label_operating_hours"/>
-                        <Text profile="ads_inspectionVehicleInfoValueLeft" id="operatingHoursElement" text="-"/>
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_operating_hours"/>
+                        <Text profile="adsWsVehicleValue" id="operatingHoursElement" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_service_interval"/>
+                        <Text profile="adsWsVehicleValue" id="serviceIntervalValueElement" text="-"/>
                     </GuiElement>
                 </BoxLayout>
 
-                <BoxLayout profile="ads_inspectionVehicleInfoRightColumn">
-                    <GuiElement profile="ads_inspectionVehicleInfoRowRight">
-                        <Text profile="ads_inspectionVehicleInfoLabelRight" text="$l10n_ads_ws_label_service"/>
-                        <Text profile="ads_inspectionVehicleInfoValueRight" id="serviceValueElement" text="-"/>
+                <BoxLayout profile="adsWsVehicleColumnRight">
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_ws_label_service"/>
+                        <Text profile="adsWsVehicleValueRight" id="serviceValueElement" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="ads_inspectionVehicleInfoRowRight">
-                        <Text profile="ads_inspectionVehicleInfoLabelRight" text="$l10n_ads_ws_label_condition"/>
-                        <Text profile="ads_inspectionVehicleInfoValueRight" id="conditionValueElement" text="-"/>
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_ws_label_condition"/>
+                        <Text profile="adsWsVehicleValueRight" id="conditionValueElement" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="ads_inspectionVehicleInfoRowRight">
-                        <Text profile="ads_inspectionVehicleInfoLabelRight" text="$l10n_ads_ws_label_last_maintenance"/>
-                        <Text profile="ads_inspectionVehicleInfoValueRight" id="lastMaintenanceElement" text="-" textLayoutMode="scrolling"/>
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_ws_label_last_maintenance"/>
+                        <Text profile="adsWsVehicleValueRight" id="lastMaintenanceElement" text="-" textLayoutMode="scrolling"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_ws_label_maintainability"/>
+                        <Text profile="adsWsVehicleValueRight" id="maintainabilityValueElement" text="-"/>
                     </GuiElement>
                 </BoxLayout>
             </GuiElement>
 
-            <!-- Technical fluids -->
-            <GuiElement id="technicalFluidsSectionElement" position="15px 540px" size="955px 112px">
-                <Bitmap profile="ads_inspectionSectionIcon" id="technicalFluidsIconElement" position="12px 92px" size="20px 20px" imageSize="64 64"/>
-                <Text profile="ads_inspectionSectionTitle" position="40px 92px" size="903px 20px" text="$l10n_ads_inspection_section_fluids"/>
-
-                <SmoothList profile="ads_inspectionList" id="technicalFluidsList" position="8px 0px" size="939px 86px">
-                    <ListItem profile="ads_inspectionListItem" name="technicalFluidsRowTemplate" size="939px 28px">
-                        <ThreePartBitmap profile="ads_inspectionListItemGradient" name="alternating"/>
-                        <Text profile="ads_inspectionCell" position="22px 0px" size="210px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
-                        <Text profile="ads_inspectionInlineLabel" position="250px 0px" size="76px 28px" text="$l10n_ads_inspection_column_condition"/>
-                        <Text profile="ads_inspectionStatusValue" position="328px 0px" size="112px 28px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
-                        <Text profile="ads_inspectionInlineLabel" position="455px 0px" size="44px 28px" text="$l10n_ads_inspection_column_level"/>
-                        <GuiElement position="501px 0px" size="230px 28px">
-                            <RoundCorner profile="ads_inspectionBarTrack" position="0px 9px" size="220px 8px" name="inspectionLevelTrack">
-                                <RoundCorner profile="ads_inspectionBarFill" position="0px 0px" size="110px 8px" name="inspectionLevelFill"/>
-                                <RoundCorner profile="ads_inspectionBarMarker" position="109px -2px" size="2px 12px" name="inspectionLevelMarker"/>
-                                <RoundCorner profile="ads_inspectionBarLimitMarker" position="143px -2px" size="2px 12px"/>
-                                <RoundCorner profile="ads_inspectionBarLimitMarker" position="187px -2px" size="2px 12px"/>
-                            </RoundCorner>
-                            <Text profile="ads_inspectionBarLimitCenter" position="131px 1px" size="26px 9px" text="MIN"/>
-                            <Text profile="ads_inspectionBarLimitCenter" position="175px 1px" size="26px 9px" text="MAX"/>
-                        </GuiElement>
-                        <Text profile="ads_inspectionInlineLabel" position="740px 0px" size="132px 28px" text="$l10n_ads_inspection_column_since_replacement"/>
-                        <Text profile="ads_inspectionCell" position="874px 0px" size="58px 28px" name="inspectionReplacement" text="-" textLayoutMode="scrolling"/>
-                    </ListItem>
-                </SmoothList>
-                <ThreePartBitmap profile="ads_inspectionSectionLine" position="8px 86px" size="939px 1px"/>
-            </GuiElement>
-
-            <!-- Filters and battery -->
-            <GuiElement id="filtersSectionElement" position="15px 435px" size="955px 85px">
-                <Bitmap profile="ads_inspectionSectionIcon" id="filtersAndBatteryIconElement" position="12px 65px" size="20px 20px" imageSize="64 64"/>
-                <Text profile="ads_inspectionSectionTitle" position="40px 65px" size="903px 20px" text="$l10n_ads_inspection_section_filters"/>
-
-                <SmoothList profile="ads_inspectionList" id="filtersList" position="8px 29px" size="939px 28px">
-                    <ListItem profile="ads_inspectionListItem" name="filtersRowTemplate" size="939px 28px">
-                        <ThreePartBitmap profile="ads_inspectionListItemGradient" name="alternating"/>
-                        <Text profile="ads_inspectionCell" position="22px 0px" size="210px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
-                        <Text profile="ads_inspectionInlineLabel" position="250px 0px" size="76px 28px" text="$l10n_ads_inspection_column_clogging"/>
-                        <Text profile="ads_inspectionStatusValue" position="328px 0px" size="112px 28px" name="inspectionCondition" text="-"/>
-                        <Text profile="ads_inspectionInlineLabel" position="740px 0px" size="132px 28px" text="$l10n_ads_inspection_column_since_replacement"/>
-                        <Text profile="ads_inspectionCell" position="874px 0px" size="58px 28px" name="inspectionReplacement" text="-"/>
-                    </ListItem>
-                </SmoothList>
-
-                <GuiElement position="8px 0px" size="939px 28px">
-                    <ThreePartBitmap profile="ads_inspectionBatteryRowGradient"/>
-                    <Text profile="ads_inspectionCell" position="22px 0px" size="210px 28px" text="$l10n_ads_inspection_section_battery"/>
-                    <Text profile="ads_inspectionInlineLabel" position="250px 0px" size="76px 28px" text="$l10n_ads_inspection_column_condition"/>
-                    <Text profile="ads_inspectionStatusValue" id="batteryConditionElement" position="328px 0px" size="112px 28px" text="-"/>
-                    <Text profile="ads_inspectionInlineLabel" position="740px 0px" size="132px 28px" text="$l10n_ads_inspection_column_since_replacement"/>
-                    <Text profile="ads_inspectionCell" id="batteryReplacementElement" position="874px 0px" size="58px 28px" text="-"/>
+            <GuiElement profile="adsInspectionWsLowerLayout">
+                <!-- Full-width technical fluids panel. -->
+                <GuiElement profile="adsInspectionWsWidePanel" id="inspectionFluidsPanel" position="10px 370px">
+                    <RoundCorner profile="adsInspectionWsWidePanelBorder"><RoundCorner profile="adsInspectionWsWidePanelSurface"/></RoundCorner>
+                    <GuiElement profile="adsInspectionWsWideSection" id="technicalFluidsSectionElement">
+                        <Bitmap profile="adsInspectionWsSectionIcon" id="technicalFluidsIconElement" position="20px 174px" imageSize="64 64"/>
+                        <Text profile="adsInspectionWsWideSectionTitle" position="54px 173px" text="$l10n_ads_inspection_section_fluids"/>
+                        <Bitmap profile="adsInspectionWsWideSectionLine" position="20px 163px"/>
+                        <SmoothList profile="adsInspectionWsList" id="technicalFluidsList" position="20px 10px" size="1350px 148px">
+                            <ListItem profile="adsInspectionWsListItem" name="technicalFluidsRowTemplate" size="1350px 46px">
+                                <RoundCorner profile="adsInspectionWsRowSurface"/>
+                                <Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
+                                <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="300px 46px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
+                                <Text profile="adsInspectionWsCell" position="575px 0px" size="100px 46px" name="inspectionReplacement" text="-"/>
+                                <GuiElement position="750px 0px" size="540px 46px" name="inspectionLevelContainer">
+                                    <RoundCorner profile="ads_inspectionBarTrack" position="0px 19px" size="540px 8px" name="inspectionLevelTrack">
+                                        <RoundCorner profile="ads_inspectionBarFill" position="0px 0px" size="270px 8px" name="inspectionLevelFill"/>
+                                        <RoundCorner profile="ads_inspectionBarMarker" position="269px -2px" size="2px 12px" name="inspectionLevelMarker"/>
+                                        <RoundCorner profile="ads_inspectionBarLimitMarker" position="351px -2px" size="2px 12px"/>
+                                        <RoundCorner profile="ads_inspectionBarLimitMarker" position="459px -2px" size="2px 12px"/>
+                                    </RoundCorner>
+                                    <Text profile="ads_inspectionBarLimitCenter" position="340px 8px" size="24px 9px" text="MIN"/>
+                                    <Text profile="ads_inspectionBarLimitCenter" position="448px 8px" size="24px 9px" text="MAX"/>
+                                </GuiElement>
+                            </ListItem>
+                        </SmoothList>
+                    </GuiElement>
                 </GuiElement>
-                <ThreePartBitmap profile="ads_inspectionSectionLine" position="8px 59px" size="939px 1px"/>
-            </GuiElement>
 
-            <!-- Cooling and air intake -->
-            <GuiElement id="coolingAndAirSectionElement" position="15px 330px" size="955px 85px">
-                <Bitmap profile="ads_inspectionSectionIcon" id="coolingAndAirIconElement" position="12px 65px" size="20px 20px" imageSize="64 64"/>
-                <Text profile="ads_inspectionSectionTitle" position="40px 65px" size="903px 20px" text="$l10n_ads_inspection_section_cooling_air"/>
+                <!-- Filters and cooling. -->
+                <GuiElement profile="adsInspectionWsBottomPanel" id="inspectionLeftPanel" position="10px 0px">
+                    <RoundCorner profile="adsInspectionWsBottomPanelBorder"><RoundCorner profile="adsInspectionWsBottomPanelSurface"/></RoundCorner>
+                    <GuiElement profile="adsInspectionWsSection" id="filtersSectionElement">
+                        <Bitmap profile="adsInspectionWsSectionIcon" id="filtersAndBatteryIconElement" position="20px 321px" imageSize="64 64"/>
+                        <Text profile="adsInspectionWsSectionTitle" position="54px 320px" text="$l10n_ads_inspection_section_filters"/>
+                        <Bitmap profile="adsInspectionWsSectionLine" position="20px 310px"/>
+                        <SmoothList profile="adsInspectionWsList" id="filtersList" position="20px 259px" size="650px 46px">
+                            <ListItem profile="adsInspectionWsListItem" name="filtersRowTemplate" size="650px 46px">
+                                <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
+                                <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="300px 46px" name="inspectionCondition" text="-"/>
+                                <Text profile="adsInspectionWsCell" position="575px 0px" size="65px 46px" name="inspectionReplacement" text="-"/>
+                            </ListItem>
+                        </SmoothList>
+                        <GuiElement profile="adsInspectionWsStaticRow" position="20px 208px">
+                            <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" id="batteryIconElement"/>
+                            <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" text="$l10n_ads_inspection_section_battery"/>
+                            <Text profile="adsInspectionWsStatusValue" id="batteryConditionElement" position="255px 0px" size="300px 46px" text="-"/>
+                            <Text profile="adsInspectionWsCell" id="batteryReplacementElement" position="575px 0px" size="65px 46px" text="-"/>
+                        </GuiElement>
+                    </GuiElement>
+                    <GuiElement profile="adsInspectionWsSection" id="coolingAndAirSectionElement">
+                        <Bitmap profile="adsInspectionWsSectionIcon" id="coolingAndAirIconElement" position="20px 159px" imageSize="64 64"/>
+                        <Text profile="adsInspectionWsSectionTitle" position="54px 158px" text="$l10n_ads_inspection_section_cooling_air"/>
+                        <Bitmap profile="adsInspectionWsSectionLine" position="20px 148px"/>
+                        <SmoothList profile="adsInspectionWsList" id="coolingAndAirList" position="20px 46px" size="650px 97px">
+                            <ListItem profile="adsInspectionWsListItem" name="coolingAndAirRowTemplate" size="650px 46px">
+                                <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
+                                <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="375px 46px" name="inspectionCondition" text="-"/>
+                            </ListItem>
+                        </SmoothList>
+                    </GuiElement>
+                </GuiElement>
 
-                <SmoothList profile="ads_inspectionList" id="coolingAndAirList" position="8px 0px" size="939px 57px">
-                    <ListItem profile="ads_inspectionListItem" name="coolingAndAirRowTemplate" size="939px 28px">
-                        <ThreePartBitmap profile="ads_inspectionListItemGradient" name="alternating"/>
-                        <Text profile="ads_inspectionCell" position="22px 0px" size="210px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
-                        <Text profile="ads_inspectionInlineLabel" position="250px 0px" size="76px 28px" text="$l10n_ads_inspection_column_clogging"/>
-                        <Text profile="ads_inspectionStatusValue" position="328px 0px" size="112px 28px" name="inspectionCondition" text="-"/>
-                    </ListItem>
-                </SmoothList>
-                <ThreePartBitmap profile="ads_inspectionSectionLine" position="8px 59px" size="939px 1px"/>
-            </GuiElement>
-
-            <!-- Lubrication points -->
-            <GuiElement id="lubricationSectionElement" position="15px 169px" size="955px 141px">
-                <Bitmap profile="ads_inspectionSectionIcon" id="lubricationIconElement" position="12px 121px" size="20px 20px" imageSize="64 64"/>
-                <Text profile="ads_inspectionSectionTitle" position="40px 121px" size="903px 20px" text="$l10n_ads_inspection_section_lubrication"/>
-
-                <SmoothList profile="ads_inspectionList" id="lubricationList" position="8px 0px" size="939px 115px">
-                    <ListItem profile="ads_inspectionListItem" name="lubricationRowTemplate" size="939px 28px">
-                        <ThreePartBitmap profile="ads_inspectionListItemGradient" name="alternating"/>
-                        <Text profile="ads_inspectionCell" position="22px 0px" size="210px 28px" name="inspectionTitle" textLayoutMode="scrolling"/>
-                        <Text profile="ads_inspectionInlineLabel" position="250px 0px" size="76px 28px" text="$l10n_ads_inspection_column_condition"/>
-                        <Text profile="ads_inspectionStatusValue" position="328px 0px" size="112px 28px" name="inspectionCondition" text="-"/>
-                    </ListItem>
-                </SmoothList>
-                <Text profile="ads_inspectionCell" id="lubricationEmptyElement" position="30px 87px" size="905px 28px" visible="false" text="$l10n_ads_inspection_not_applicable"/>
-                <ThreePartBitmap profile="ads_inspectionSectionLine" position="8px 115px" size="939px 1px"/>
-            </GuiElement>
-
-            <!-- Visual findings -->
-            <GuiElement id="visualFindingsSectionElement" position="15px 102px" size="955px 57px">
-                <Bitmap profile="ads_inspectionSectionIcon" id="visualFindingsIconElement" position="12px 37px" size="20px 20px" imageSize="64 64"/>
-                <Text profile="ads_inspectionSectionTitle" position="40px 37px" size="903px 20px" text="$l10n_ads_inspection_section_additional"/>
-                <RoundCorner profile="ads_inspectionRowBg" position="8px 0px" size="939px 28px">
-                    <ThreePartBitmap profile="ads_inspectionStaticRowGradient"/>
-                    <Text profile="ads_inspectionCell" id="additionalText" position="22px 0px" size="905px 28px" text=""/>
-                    <Text profile="ads_inspectionCell" id="noFindingsText" position="22px 0px" size="905px 28px" text="$l10n_ads_inspection_no_suspicious_symptoms"/>
-                </RoundCorner>
-                <ThreePartBitmap profile="ads_inspectionSectionLine" position="8px 31px" size="939px 1px"/>
+                <!-- Lubrication and visual findings. -->
+                <GuiElement profile="adsInspectionWsBottomPanel" id="inspectionRightPanel" position="710px 0px">
+                    <RoundCorner profile="adsInspectionWsBottomPanelBorder"><RoundCorner profile="adsInspectionWsBottomPanelSurface"/></RoundCorner>
+                    <GuiElement profile="adsInspectionWsSection" id="lubricationSectionElement">
+                        <Bitmap profile="adsInspectionWsSectionIcon" id="lubricationIconElement" position="20px 321px" imageSize="64 64"/>
+                        <Text profile="adsInspectionWsSectionTitle" position="54px 320px" text="$l10n_ads_inspection_section_lubrication"/>
+                        <Bitmap profile="adsInspectionWsSectionLine" position="20px 310px"/>
+                        <SmoothList profile="adsInspectionWsList" id="lubricationList" position="20px 106px" size="650px 199px">
+                            <ListItem profile="adsInspectionWsListItem" name="lubricationRowTemplate" size="650px 46px">
+                                <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
+                                <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="375px 46px" name="inspectionCondition" text="-"/>
+                            </ListItem>
+                        </SmoothList>
+                        <GuiElement profile="adsInspectionWsStaticRow" id="lubricationEmptyElement" position="20px 259px" visible="false">
+                            <RoundCorner profile="adsInspectionWsRowSurface"/><Text profile="adsInspectionWsCell" position="20px 0px" size="620px 46px" text="$l10n_ads_inspection_not_applicable"/>
+                        </GuiElement>
+                    </GuiElement>
+                    <GuiElement profile="adsInspectionWsSection" id="visualFindingsSectionElement">
+                        <Bitmap profile="adsInspectionWsSectionIcon" id="visualFindingsIconElement" position="20px 77px" imageSize="64 64"/>
+                        <Text profile="adsInspectionWsSectionTitle" id="visualFindingsTitleElement" position="54px 76px" text="$l10n_ads_inspection_section_additional"/>
+                        <Bitmap profile="adsInspectionWsSectionLine" id="visualFindingsLineElement" position="20px 66px"/>
+                        <RoundCorner profile="adsInspectionWsFindingsRow" id="findingsRowElement" position="20px 10px">
+                            <Text profile="adsInspectionWsFindingsText" id="additionalText" position="16px 4px" size="618px 27px" text=""/>
+                            <Text profile="adsInspectionWsFindingsText" id="noFindingsText" position="16px 4px" size="618px 27px" text="$l10n_ads_inspection_no_suspicious_symptoms"/>
+                        </RoundCorner>
+                    </GuiElement>
+                </GuiElement>
             </GuiElement>
         </GuiElement>
 
-        <BoxLayout profile="fs25_dialogButtonBox">
-            <Button profile="buttonBack" text="$l10n_button_close" onClick="onClickBack"/>
-        </BoxLayout>
+        <BoxLayout profile="fs25_dialogButtonBox"><Button profile="buttonBack" text="$l10n_button_close" onClick="onClickBack"/></BoxLayout>
     </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsInspectionWsLowerLayout" extends="baseReference" with="anchorTopCenter"><position value="0px -228px"/><size value="1410px 580px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsWidePanel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="1390px 210px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsWidePanelBorder" extends="adsWsMainPanelBorder"><size value="1390px 210px"/></Profile>
+        <Profile name="adsInspectionWsWidePanelSurface" extends="adsWsMainPanelSurface"><size value="1386px 206px"/></Profile>
+        <Profile name="adsInspectionWsWideSection" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="1390px 210px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsBottomPanel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="690px 360px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsBottomPanelBorder" extends="adsWsMainPanelBorder"><size value="690px 360px"/></Profile>
+        <Profile name="adsInspectionWsBottomPanelSurface" extends="adsWsMainPanelSurface"><size value="686px 356px"/></Profile>
+        <Profile name="adsInspectionWsSection" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="690px 360px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsSectionIcon" extends="adsWsPanelTitleIcon"/>
+        <Profile name="adsInspectionWsSectionTitle" extends="adsWsPanelTitle"><size value="616px 28px"/></Profile>
+        <Profile name="adsInspectionWsSectionLine" extends="adsWsListHeader"><size value="650px 2px"/></Profile>
+        <Profile name="adsInspectionWsWideSectionTitle" extends="adsWsPanelTitle"><size value="1316px 28px"/></Profile>
+        <Profile name="adsInspectionWsWideSectionLine" extends="adsWsListHeader"><size value="1350px 2px"/></Profile>
+        <Profile name="adsInspectionWsList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><listItemSpacing value="5px"/></Profile>
+        <Profile name="adsInspectionWsListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="46px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsStaticRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="650px 46px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsRowSurface" extends="adsWsRowSurface" with="anchorStretchingYStretchingX"><position value="0px 0px"/><size value="100% 100%"/></Profile>
+        <Profile name="adsInspectionWsPartIcon" extends="adsWsPartIcon"><position value="11px 7px"/><size value="32px 32px"/><imageSize value="64 64"/></Profile>
+        <Profile name="adsInspectionWsCell" extends="adsWsCell"><textSize value="14px"/></Profile>
+        <Profile name="adsInspectionWsStatusValue" extends="adsInspectionWsCell"><textColor value="$preset_adsInspectionAccent"/></Profile>
+        <Profile name="adsInspectionWsFindingsRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="650px 51px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.2"/></Profile>
+        <Profile name="adsInspectionWsFindingsText" extends="adsInspectionWsCell"><textSize value="14px"/><textVerticalAlignment value="top"/><textMaxNumLines value="8"/></Profile>
+    </GuiProfiles>
 </GUI>

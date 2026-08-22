@@ -189,7 +189,7 @@ function M.loadGuiProfiles()
 
     if g_overlayManager ~= nil
         and (g_overlayManager.textureConfigs == nil or g_overlayManager.textureConfigs.ads_MenuIcon == nil) then
-        g_overlayManager:addTextureConfigFile(modDirectory .. "images/menuIcon.xml", "ads_MenuIcon")
+        g_overlayManager:addTextureConfigFile(modDirectory .. "images/gui/menu/menuIcon.xml", "ads_MenuIcon")
     end
 
     M.guiProfilesLoaded = true
@@ -378,7 +378,7 @@ function M.addShopMenuPage(frame, pageName, uvs, predicateFunc, insertAfter)
     g_shopMenu.pagingElement:updateAbsolutePosition()
     g_shopMenu.pagingElement:updatePageMapping()
     g_shopMenu:registerPage(g_shopMenu[pageName], nil, predicateFunc)
-    g_shopMenu:addPageTab(g_shopMenu[pageName], Utils.getFilename("images/menuIcon.dds", modDirectory), GuiUtils.getUVs(uvs))
+    g_shopMenu:addPageTab(g_shopMenu[pageName], Utils.getFilename("images/gui/menu/menuIcon.dds", modDirectory), GuiUtils.getUVs(uvs))
 
     for i = 1, #g_shopMenu.pageFrames do
         local child = g_shopMenu.pageFrames[i]

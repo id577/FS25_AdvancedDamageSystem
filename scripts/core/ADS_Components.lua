@@ -12,11 +12,6 @@ M.NODE_TYPES = {
     COMPONENT = "component"
 }
 
-M.OPERATIONS = {
-    REPAIR = "repair",
-    REPLACE = "replace"
-}
-
 M.ACTIVITY_MODES = {
     ALWAYS = "always",
     ENGINE_RUNNING = "engineRunning",
@@ -55,14 +50,18 @@ M.COMPLEXITY = {
     SPECIALIST = 1.00
 }
 
-M.STATE_VERSION = 1
+M.STATE_VERSION = 2
+
+local function toFailureId(componentId)
+    return string.upper(
+        tostring(componentId or "")
+            :gsub("(%l)(%u)", "%1_%2")
+            :gsub("(%u)(%u%l)", "%1_%2")
+    ) .. "_FAILURE"
+end
 
 local MINIMUM_SELL_PRICE_RATIO = 0.03
 local MAXIMUM_SELL_PRICE_RATIO = 0.80
-
-local REPAIR = { M.OPERATIONS.REPAIR }
-local REPLACE = { M.OPERATIONS.REPLACE }
-local REPAIR_OR_REPLACE = { M.OPERATIONS.REPAIR, M.OPERATIONS.REPLACE }
 
 -- ==========================================================
 --                          HELPERS
@@ -77,7 +76,6 @@ local function component(data)
     data.stressRecoveryDelay = tonumber(data.stressRecoveryDelay) or 0.15
     data.failureModes = data.failureModes or {}
     data.secondaryDamage = data.secondaryDamage or {}
-    data.allowedOperations = data.allowedOperations or REPAIR_OR_REPLACE
     data.usedPartAllowed = data.usedPartAllowed == true
     data.wearFactors = data.wearFactors or {}
     return data
@@ -120,6 +118,7 @@ local function createComponentState(componentId)
     return {
         id = componentId,
         resource = 1.0,
+        condition = 1.0,
         stress = 0.0,
         efficiency = 1.0,
         partType = getDefaultPartType(),
@@ -172,8 +171,9 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
     return {
         id = definition.id,
         resource = resource,
+        condition = resource,
         stress = 0.0,
-        efficiency = 1.0,
+        efficiency = M.calculateEfficiency(definition, resource),
         partType = getDefaultPartType(),
         lastStressTime = 0.0
     }
@@ -218,8 +218,12 @@ local function normalizeComponentState(componentId, state)
     state = type(state) == "table" and state or createComponentState(componentId)
     state.id = componentId
     state.resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+    state.condition = sanitizeNumber(state.condition, state.resource, 0.0, state.resource)
     state.stress = sanitizeNumber(state.stress, 0.0, 0.0)
-    state.efficiency = sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
+    local definition = M.COMPONENTS_BY_ID ~= nil and M.COMPONENTS_BY_ID[componentId] or nil
+    state.efficiency = definition ~= nil and M.calculateEfficiency ~= nil
+        and M.calculateEfficiency(definition, state.condition)
+        or sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
     state.partType = normalizePartType(state.partType)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
     return state
@@ -427,8 +431,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.55,
-                failureModes = { "ENGINE_JAM" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.105,
                 laborHours = 3.00,
@@ -450,8 +453,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.60,
-                failureModes = { "VALVE_TRAIN_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "CYLINDER_HEAD_VALVE_TRAIN_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.065,
                 laborHours = 2.25,
@@ -477,8 +479,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.45,
-                failureModes = { "TURBOCHARGER_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "TURBOCHARGER_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.032,
                 laborHours = 1.00,
@@ -500,8 +501,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.50,
-                failureModes = { "OIL_PUMP_MALFUNCTION" },
-                allowedOperations = REPLACE,
+                failureModes = { "ENGINE_OIL_PUMP_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.018,
                 laborHours = 1.35,
@@ -525,8 +525,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.50,
-                failureModes = { "FUEL_PUMP_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "HIGH_PRESSURE_FUEL_PUMP_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.028,
                 laborHours = 0.90,
@@ -549,8 +548,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.55,
-                failureModes = { "FUEL_INJECTOR_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "INJECTOR_SET_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.024,
                 laborHours = 0.75,
@@ -578,8 +576,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.45,
-                failureModes = { "COOLANT_LEAK" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "RADIATOR_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.020,
                 laborHours = 0.65,
@@ -601,8 +598,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.40,
                 minimumEfficiency = 0.45,
-                failureModes = {},
-                allowedOperations = REPLACE,
+                failureModes = { "COOLANT_PUMP_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.010,
                 laborHours = 0.65,
@@ -623,8 +619,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.50,
-                failureModes = { "THERMOSTAT_MALFUNCTION" },
-                allowedOperations = REPLACE,
+                failureModes = { "THERMOSTAT_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.003,
                 laborHours = 0.30,
@@ -645,8 +640,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.40,
-                failureModes = { "FAN_CLUTCH_FAILURE" },
-                allowedOperations = REPLACE,
+                failureModes = { "COOLING_FAN_DRIVE_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.009,
                 laborHours = 0.45,
@@ -674,8 +668,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.45,
-                failureModes = { "ALTERNATOR_REGULATOR_FAILURE" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "ALTERNATOR_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.009,
                 laborHours = 0.35,
@@ -698,8 +691,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.55,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "STARTER_MOTOR_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.007,
                 laborHours = 0.40,
@@ -724,8 +716,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.20,
                 minimumEfficiency = 0.70,
-                failureModes = { "ECU_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "ENGINE_CONTROL_UNIT_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.015,
                 laborHours = 0.55,
@@ -746,8 +737,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.40,
                 minimumEfficiency = 0.60,
-                failureModes = { "CORRODED_WIRING" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "ENGINE_WIRING_HARNESS_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.012,
                 laborHours = 0.85,
@@ -776,8 +766,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.35,
-                failureModes = { "MANUAL_TRANSMISSION_CLUTCH_WEAR" },
-                allowedOperations = REPLACE,
+                failureModes = { "DRY_CLUTCH_PACK_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.018,
                 laborHours = 1.75,
@@ -802,8 +791,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.40,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "POWERSHIFT_CLUTCH_PACK_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.045,
                 laborHours = 2.00,
@@ -827,8 +815,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.45,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "TORQUE_CONVERTER_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.040,
                 laborHours = 1.80,
@@ -853,8 +840,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.40,
-                failureModes = { "CVT_CHAIN_WEAR" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "CVT_VARIATOR_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.075,
                 laborHours = 2.40,
@@ -881,8 +867,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.65,
-                failureModes = { "MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "MANUAL_GEAR_SET_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.070,
                 laborHours = 2.60,
@@ -907,8 +892,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.65,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "POWERSHIFT_GEAR_SET_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.090,
                 laborHours = 2.80,
@@ -932,8 +916,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.60,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "AUTOMATIC_GEAR_SET_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.085,
                 laborHours = 2.70,
@@ -956,11 +939,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.45,
-                failureModes = {
-                    "POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION",
-                    "CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION"
-                },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.038,
                 laborHours = 1.50,
@@ -986,8 +965,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.25,
                 minimumEfficiency = 0.70,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "DIFFERENTIAL_FINAL_DRIVE_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.060,
                 laborHours = 2.20,
@@ -1010,8 +988,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.25,
                 minimumEfficiency = 0.70,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "FINAL_REDUCTION_SET_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.045,
                 laborHours = 1.80,
@@ -1036,8 +1013,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.35,
-                failureModes = { "PTO_CLUTCH_SLIP" },
-                allowedOperations = REPLACE,
+                failureModes = { "PTO_CLUTCH_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.020,
                 laborHours = 1.35,
@@ -1059,8 +1035,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.65,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "PTO_DRIVE_SHAFT_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.012,
                 laborHours = 0.65,
@@ -1087,8 +1062,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.40,
-                failureModes = { "HYDRAULIC_PUMP_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "MAIN_HYDRAULIC_PUMP_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.025,
                 laborHours = 0.85,
@@ -1110,8 +1084,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.50,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "HYDRAULIC_VALVE_BLOCK_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.020,
                 laborHours = 0.85,
@@ -1136,8 +1109,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.35,
-                failureModes = { "HYDRAULIC_CYLINDER_INTERNAL_LEAK" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "HITCH_LIFT_CYLINDERS_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.015,
                 laborHours = 0.75,
@@ -1158,8 +1130,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.65,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "THREE_POINT_HITCH_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.020,
                 laborHours = 0.75,
@@ -1185,8 +1156,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.60,
                 minimumEfficiency = 0.30,
-                failureModes = { "BRAKE_MALFUNCTION" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "BRAKE_MECHANISMS_FAILURE" },
                 usedPartAllowed = false,
                 priceRatio = 0.016,
                 laborHours = 0.80,
@@ -1209,8 +1179,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.40,
                 minimumEfficiency = 0.55,
-                failureModes = { "STEERING_LINKAGE_WEAR" },
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "STEERING_MECHANISM_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.020,
                 laborHours = 0.90,
@@ -1236,8 +1205,7 @@ M.REGISTRY = {
                 },
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.65,
-                failureModes = {},
-                allowedOperations = REPAIR_OR_REPLACE,
+                failureModes = { "FRONT_DRIVE_AXLE_FAILURE" },
                 usedPartAllowed = true,
                 priceRatio = 0.070,
                 laborHours = 2.20,
@@ -1272,6 +1240,15 @@ local function indexRegistry()
                 componentDefinition.order = componentIndex
                 componentDefinition.systemId = systemDefinition.id
                 componentDefinition.assemblyId = assemblyDefinition.id
+                local expectedFailureId = toFailureId(componentDefinition.id)
+                if #(componentDefinition.failureModes or {}) ~= 1
+                    or componentDefinition.failureModes[1] ~= expectedFailureId then
+                    print(string.format(
+                        "[ADS_COMPONENTS] Component '%s' must use failure '%s'",
+                        tostring(componentDefinition.id),
+                        expectedFailureId
+                    ))
+                end
                 M.COMPONENTS_BY_ID[componentDefinition.id] = componentDefinition
                 table.insert(M.ORDERED_COMPONENTS, componentDefinition)
             end
@@ -1291,7 +1268,7 @@ function M.recalculateSystemResources(vehicle)
         return {}
     end
 
-    local resources = {}
+    local conditions = {}
     local components = spec.components or {}
     local overallWeightedResource = 0.0
     local overallPriceRatio = 0.0
@@ -1308,16 +1285,16 @@ function M.recalculateSystemResources(vehicle)
             for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
                 local state = components[componentDefinition.id]
                 if state ~= nil then
-                    local resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+                    local condition = sanitizeNumber(state.condition, state.resource, 0.0, 1.0)
                     local priceRatio = math.max(tonumber(componentDefinition.priceRatio) or 0.0, 0.0)
 
-                    weightedResource = weightedResource + resource * priceRatio
+                    weightedResource = weightedResource + condition * priceRatio
                     totalPriceRatio = totalPriceRatio + priceRatio
-                    resourceSum = resourceSum + resource
+                    resourceSum = resourceSum + condition
                     componentCount = componentCount + 1
-                    overallWeightedResource = overallWeightedResource + resource * priceRatio
+                    overallWeightedResource = overallWeightedResource + condition * priceRatio
                     overallPriceRatio = overallPriceRatio + priceRatio
-                    overallResourceSum = overallResourceSum + resource
+                    overallResourceSum = overallResourceSum + condition
                     overallComponentCount = overallComponentCount + 1
                 end
             end
@@ -1325,14 +1302,14 @@ function M.recalculateSystemResources(vehicle)
 
         if componentCount > 0 then
             if totalPriceRatio > 0 then
-                resources[systemDefinition.id] = weightedResource / totalPriceRatio
+                conditions[systemDefinition.id] = weightedResource / totalPriceRatio
             else
-                resources[systemDefinition.id] = resourceSum / componentCount
+                conditions[systemDefinition.id] = resourceSum / componentCount
             end
         end
     end
 
-    spec.componentSystemResources = resources
+    spec.componentSystemResources = conditions
     if overallComponentCount == 0 then
         spec.conditionLevel = 1.0
     elseif overallPriceRatio > 0 then
@@ -1340,7 +1317,7 @@ function M.recalculateSystemResources(vehicle)
     else
         spec.conditionLevel = math.clamp(overallResourceSum / overallComponentCount, 0.0, 1.0)
     end
-    return resources
+    return conditions
 end
 
 function M.updateConditionLevel(vehicle)
@@ -1373,6 +1350,7 @@ local function serializeState(components)
         table.insert(entries, table.concat({
             ADS_Utils.encodeDelimitedString(componentId),
             string.format("%.6f", state.resource),
+            string.format("%.6f", state.condition),
             string.format("%.6f", state.stress),
             string.format("%.6f", state.efficiency),
             ADS_Utils.encodeDelimitedString(state.partType),
@@ -1395,13 +1373,14 @@ local function deserializeState(serialized)
         end
 
         local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
-        if M.COMPONENTS_BY_ID[componentId] ~= nil then
+        if #fields == 7 and M.COMPONENTS_BY_ID[componentId] ~= nil then
             result[componentId] = normalizeComponentState(componentId, {
                 resource = fields[2],
-                stress = fields[3],
-                efficiency = fields[4],
-                partType = ADS_Utils.decodeDelimitedString(fields[5] or ""),
-                lastStressTime = fields[6]
+                condition = fields[3],
+                stress = fields[4],
+                efficiency = fields[5],
+                partType = ADS_Utils.decodeDelimitedString(fields[6] or ""),
+                lastStressTime = fields[7]
             })
         end
     end
@@ -1531,11 +1510,13 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
 
     local initializedState = {}
     for _, entry in ipairs(entries) do
+        local condition = math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0)
         initializedState[entry.definition.id] = {
             id = entry.definition.id,
-            resource = math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0),
+            resource = condition,
+            condition = condition,
             stress = 0.0,
-            efficiency = 1.0,
+            efficiency = M.calculateEfficiency(entry.definition, condition),
             partType = getDefaultPartType(),
             lastStressTime = 0.0
         }
@@ -1633,7 +1614,14 @@ function M.loadState(vehicle, xmlFile, key)
         return
     end
 
-    local serializedState = xmlFile:getValue(key .. "#componentsState", "")
+    local loadedVersion = sanitizeNumber(
+        xmlFile:getValue(key .. "#componentStateVersion", 0),
+        0,
+        0
+    )
+    local serializedState = loadedVersion == M.STATE_VERSION
+        and xmlFile:getValue(key .. "#componentsState", "")
+        or ""
     local loadedState = deserializeState(serializedState)
     spec.components = reconcileApplicableState(vehicle, loadedState)
     spec._hasLoadedComponentState = serializedState ~= "" and next(loadedState) ~= nil
@@ -1643,9 +1631,9 @@ function M.loadState(vehicle, xmlFile, key)
         0
     )
     spec.componentStateVersion = sanitizeNumber(
-        xmlFile:getValue(key .. "#componentStateVersion", M.STATE_VERSION),
-        M.STATE_VERSION,
-        1
+        loadedVersion,
+        0,
+        M.STATE_VERSION
     )
     M.recalculateSystemResources(vehicle)
 end
@@ -1654,14 +1642,19 @@ end
 --                    COMPONENT SIMULATION
 -- ==========================================================
 
-function M.calculateEfficiency(definition, resource)
-    local dropStart = sanitizeNumber(definition.efficiencyDropStart, 0, 0, 1)
-    local minimumEfficiency = sanitizeNumber(definition.minimumEfficiency, 1, 0, 1)
-    if dropStart <= 0 or resource >= dropStart then
+function M.calculateEfficiency(definition, condition)
+    if definition == nil then
         return 1.0
     end
 
-    local remainingRatio = math.clamp(resource / dropStart, 0, 1)
+    condition = sanitizeNumber(condition, 1.0, 0.0, 1.0)
+    local dropStart = sanitizeNumber(definition.efficiencyDropStart, 0, 0, 1)
+    local minimumEfficiency = sanitizeNumber(definition.minimumEfficiency, 1, 0, 1)
+    if dropStart <= 0 or condition >= dropStart then
+        return 1.0
+    end
+
+    local remainingRatio = math.clamp(condition / dropStart, 0, 1)
     local consumedEfficiencyRange = 1.0 - remainingRatio
     return 1.0 - (1.0 - minimumEfficiency) * consumedEfficiencyRange * consumedEfficiencyRange
 end
@@ -1854,6 +1847,11 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
     local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider
     state.resource = math.clamp((tonumber(state.resource) or 1.0) - resourceLoss, 0, 1)
+    state.condition = math.clamp(
+        (tonumber(state.condition) or state.resource) - resourceLoss,
+        0,
+        state.resource
+    )
 
     local stressMultiplier = math.max(tonumber(definition.stressMultiplier) or 20.0, 0)
     local factorStressGlobalMultiplier = math.max(
@@ -1861,7 +1859,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         0
     )
     local effectiveResource = math.max(
-        tonumber(state.resource) or 0,
+        tonumber(state.condition) or 0,
         math.clamp(tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10, 0, 1)
     )
     local breakdownStressToAdd = breakdownProgressRate
@@ -1889,12 +1887,12 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
 
-    state.efficiency = M.calculateEfficiency(definition, state.resource)
+    state.efficiency = M.calculateEfficiency(definition, state.condition)
 
     local failureTriggered = false
     local failureProgressed = false
     local affectedFailureId = nil
-    if state.resource <= 0 then
+    if state.condition <= 0 then
         failureProgressed, affectedFailureId = forceMaximumComponentFailure(
             vehicle,
             definition,
@@ -2051,6 +2049,130 @@ end
 function M.getComponentState(vehicle, componentId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
+end
+
+function M.getComponentCondition(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    if state == nil then
+        return nil
+    end
+    return sanitizeNumber(state.condition, state.resource, 0.0, 1.0)
+end
+
+function M.setComponentCondition(vehicle, componentId, condition)
+    local state = M.getComponentState(vehicle, componentId)
+    local definition = M.getComponentDefinition(componentId)
+    if state == nil or definition == nil or not vehicle.isServer then
+        return false
+    end
+
+    state.condition = sanitizeNumber(condition, state.condition, 0.0, state.resource)
+    state.efficiency = M.calculateEfficiency(definition, state.condition)
+    M.recalculateSystemResources(vehicle)
+    M.raiseDirty(vehicle)
+    return true
+end
+
+local function getComponentBreakdownIds(vehicle, componentId)
+    local result = {}
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    for breakdownId, breakdown in pairs(spec ~= nil and spec.activeBreakdowns or {}) do
+        if type(breakdown) == "table" and breakdown.componentId == componentId then
+            result[#result + 1] = breakdownId
+        end
+    end
+    table.sort(result)
+    return result
+end
+
+function M.repairComponent(vehicle, componentId, breakdownId)
+    local state = M.getComponentState(vehicle, componentId)
+    local definition = M.getComponentDefinition(componentId)
+    local breakdown = vehicle ~= nil and vehicle.getActiveBreakdowns ~= nil
+        and vehicle:getActiveBreakdowns()[breakdownId]
+        or nil
+    if state == nil or definition == nil or breakdown == nil or not vehicle.isServer
+        or breakdown.componentId ~= componentId
+        or not ADS_Breakdowns.isBreakdownOperationAllowed(
+            vehicle,
+            breakdownId,
+            ADS_Breakdowns.OPERATIONS.REPAIR
+        ) then
+        return false
+    end
+
+    state.condition = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+    state.stress = 0.0
+    state.lastStressTime = sanitizeNumber(
+        vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
+        0.0,
+        0.0
+    )
+    state.efficiency = M.calculateEfficiency(definition, state.condition)
+    vehicle:removeBreakdown(breakdownId)
+    M.recalculateSystemResources(vehicle)
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.replaceComponent(vehicle, componentId, partType)
+    local state = M.getComponentState(vehicle, componentId)
+    local definition = M.getComponentDefinition(componentId)
+    if state == nil or definition == nil or not vehicle.isServer then
+        return false
+    end
+
+    state.resource = 1.0
+    state.condition = 1.0
+    state.stress = 0.0
+    state.efficiency = 1.0
+    state.partType = normalizePartType(partType)
+    state.lastStressTime = sanitizeNumber(
+        vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
+        0.0,
+        0.0
+    )
+
+    local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
+    if #breakdownIds > 0 then
+        vehicle:removeBreakdown(table.unpack(breakdownIds))
+    end
+    M.recalculateSystemResources(vehicle)
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.getComponentConditionState(vehicle, componentId)
+    local condition = M.getComponentCondition(vehicle, componentId)
+    if condition == nil then
+        return AdvancedDamageSystem.STATES.UNKNOWN
+    elseif condition < 0.20 then
+        return AdvancedDamageSystem.STATES.TERRIBLE
+    elseif condition < 0.40 then
+        return AdvancedDamageSystem.STATES.BAD
+    elseif condition < 0.60 then
+        return AdvancedDamageSystem.STATES.NORMAL
+    elseif condition < 0.80 then
+        return AdvancedDamageSystem.STATES.GOOD
+    end
+    return AdvancedDamageSystem.STATES.EXCELLENT
+end
+
+function M.createComponentSnapshot(vehicle)
+    local snapshot = {}
+    for componentId, state in pairs(
+        vehicle ~= nil and vehicle.spec_AdvancedDamageSystem.components or {}
+    ) do
+        snapshot[componentId] = {
+            resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0),
+            condition = sanitizeNumber(state.condition, state.resource, 0.0, 1.0),
+            stress = sanitizeNumber(state.stress, 0.0, 0.0),
+            efficiency = sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0),
+            partType = state.partType,
+            conditionState = M.getComponentConditionState(vehicle, componentId)
+        }
+    end
+    return snapshot
 end
 
 function M.hasComponent(vehicle, componentId)
@@ -2213,6 +2335,12 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getComponentState", M.getComponentState)
     SpecializationUtil.registerFunction(vehicleType, "hasADSComponent", M.hasComponent)
     SpecializationUtil.registerFunction(vehicleType, "getComponentEfficiency", M.getComponentEfficiency)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentCondition", M.getComponentCondition)
+    SpecializationUtil.registerFunction(vehicleType, "setComponentCondition", M.setComponentCondition)
+    SpecializationUtil.registerFunction(vehicleType, "repairADSComponent", M.repairComponent)
+    SpecializationUtil.registerFunction(vehicleType, "replaceADSComponent", M.replaceComponent)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentConditionState", M.getComponentConditionState)
+    SpecializationUtil.registerFunction(vehicleType, "createComponentSnapshot", M.createComponentSnapshot)
     SpecializationUtil.registerFunction(vehicleType, "getEffectiveComponentEfficiency", M.getEffectiveComponentEfficiency)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
     SpecializationUtil.registerFunction(vehicleType, "getADSSystemComponentCount", M.getSystemComponentCount)
@@ -2237,6 +2365,12 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getComponentState = M.getComponentState
     AdvancedDamageSystem.hasComponent = M.hasComponent
     AdvancedDamageSystem.getComponentEfficiency = M.getComponentEfficiency
+    AdvancedDamageSystem.getComponentCondition = M.getComponentCondition
+    AdvancedDamageSystem.setComponentCondition = M.setComponentCondition
+    AdvancedDamageSystem.repairComponent = M.repairComponent
+    AdvancedDamageSystem.replaceComponent = M.replaceComponent
+    AdvancedDamageSystem.getComponentConditionState = M.getComponentConditionState
+    AdvancedDamageSystem.createComponentSnapshot = M.createComponentSnapshot
     AdvancedDamageSystem.getEffectiveComponentEfficiency = M.getEffectiveComponentEfficiency
     AdvancedDamageSystem.getComponentSystemResource = M.getComponentSystemResource
     AdvancedDamageSystem.getSystemComponentCount = M.getSystemComponentCount

@@ -9,7 +9,7 @@
             <capacity>10</capacity>
             <fillTypes>ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM</fillTypes>
         </specs>
-        <image>icon_ads.dds</image>
+        <image>images/icon_ads.dds</image>
         <price>35</price>
         <allowLeasing>false</allowLeasing>
         <showInStore>false</showInStore>

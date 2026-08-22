@@ -568,7 +568,7 @@ function ADS_ReportDialog:updateScreen()
         high = 130
     })
 
-    if ADS_Breakdowns.BreakdownRegistry.HYDRAULIC_PUMP_MALFUNCTION.isApplicable(self.vehicle) then
+    if ADS_Breakdowns.BreakdownRegistry.MAIN_HYDRAULIC_PUMP_FAILURE.isApplicable(self.vehicle) then
         local hydraulicEfficiencyModifier = 1.0 + (getEffectValue(activeEffects, "HYDRAULIC_SPEED_MODIFIER") or 0)
         addVehicleSpec({
             key = "ads_report_system_condition_hydraulic",

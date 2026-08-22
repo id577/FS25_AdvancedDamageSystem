@@ -17,6 +17,11 @@ local DIPSTICK_GOOD_MAX_LEVEL = 1.1
 local DIPSTICK_MIN_POSITION = 0.65
 local DIPSTICK_MAX_POSITION = 0.85
 local DIPSTICK_DISPLAY_MAX_LEVEL = 1.5
+local HARDCODED_REPLACEMENT_HOURS = "4.3 h"
+local LUBRICATION_ROW_HEIGHT = 46
+local LUBRICATION_ROW_SPACING = 5
+local LUBRICATION_LIST_TOP = 305
+local BOTTOM_PANEL_HEIGHT = 360
 
 local SECTION_ICONS = {
     technicalFluidsIconElement = "badge_fluids.dds",
@@ -24,6 +29,21 @@ local SECTION_ICONS = {
     coolingAndAirIconElement = "badge_cooling_air.dds",
     lubricationIconElement = "badge_lubrication.dds",
     visualFindingsIconElement = "badge_visual_findings.dds"
+}
+
+local ROW_ICON_DIRECTORY = "images/gui/icons/service/"
+local ROW_ICONS = {
+    engineOil = "consumables/motorOil.dds",
+    hydraulicFluid = "consumables/transmissionHydraulicOil.dds",
+    coolant = "consumables/coolant.dds",
+    airFilter = "consumables/airFilter.dds",
+    battery = "consumables/battery.dds",
+    radiator = "components/radiator.dds",
+    airIntake = "consumables/airFilter.dds",
+    workUnitLubrication = "consumables/workUnitLubrication.dds",
+    chassisLubrication = "consumables/chassisLubrication.dds",
+    loaderLubrication = "consumables/loaderLubrication.dds",
+    hitchLubrication = "consumables/hitchLubrication.dds"
 }
 
 local STATUS_PRIORITY = {
@@ -205,6 +225,7 @@ local function applyBreakdownInspectionFindings(dialog, additionalLines)
         local findings = stageData ~= nil and stageData.inspection or nil
 
         for _, finding in ipairs(findings or {}) do
+            if ADS_Breakdowns.isEntryApplicable(dialog.vehicle, finding) then
             if finding.target ~= nil and finding.status ~= nil then
                 local row = getRowByTarget(dialog, finding.target)
                 if row ~= nil then
@@ -217,6 +238,7 @@ local function applyBreakdownInspectionFindings(dialog, additionalLines)
                 end
             end
             appendAdditionalLine(additionalLines, finding.additional)
+            end
         end
     end
 end
@@ -269,6 +291,15 @@ local function applyConsumableFindings(dialog, additionalLines)
 end
 
 local function configureBar(cell, row)
+    local container = cell:getAttribute("inspectionLevelContainer")
+    local showBar = row.showBar == true
+    if container ~= nil then
+        container:setVisible(showBar)
+    end
+    if not showBar then
+        return
+    end
+
     local track = cell:getAttribute("inspectionLevelTrack")
     local fill = cell:getAttribute("inspectionLevelFill")
     local marker = cell:getAttribute("inspectionLevelMarker")
@@ -294,11 +325,17 @@ end
 function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
+    if dialog.vehicleImageBg ~= nil and dialog.vehicleImageBg.setImageFilename ~= nil then
+        dialog.vehicleImageBg:setImageFilename(modDirectory .. "images/gui/workshopVehicleBackground.dds")
+    end
     for elementName, filename in pairs(SECTION_ICONS) do
         local element = dialog[elementName]
         if element ~= nil and element.setImageFilename ~= nil then
-            element:setImageFilename(modDirectory .. "gui/icons/inspection/" .. filename)
+            element:setImageFilename(modDirectory .. "images/gui/icons/inspection/" .. filename)
         end
+    end
+    if dialog.batteryIconElement ~= nil then
+        dialog.batteryIconElement:setImageFilename(modDirectory .. ROW_ICON_DIRECTORY .. ROW_ICONS.battery)
     end
     ADS_InspectionDialog.INSTANCE = dialog
 end
@@ -394,6 +431,73 @@ function ADS_InspectionDialog:updateVehicleSummary()
     self.conditionValueElement:setText(ADS_Utils.formatCondition(condition, isCompleteConditionInspection))
     self.conditionValueElement:setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
     self.lastMaintenanceElement:setText(ADS_Utils.formatTimeAgo(vehicle:getLastMaintenanceDate()))
+    self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
+        tonumber(vehicle:getHoursSinceLastMaintenance()) or 0,
+        tonumber(vehicle:getMaintenanceInterval()) or 0
+    ))
+
+    local maintainability = vehicle.spec_AdvancedDamageSystem.maintainability or 1
+    self.maintainabilityValueElement:setText(ADS_Utils.formatMaintainability(maintainability))
+    self.maintainabilityValueElement:setTextColor(ADS_Utils.getValueColor(
+        maintainability,
+        1.2,
+        1.1,
+        1.0,
+        0.9,
+        false
+    ))
+
+    if g_currentMission ~= nil then
+        local balanceText = g_i18n:formatMoney(math.floor(g_currentMission:getMoney()), 0, true, false)
+        self.balanceElement:setText(balanceText)
+        ADS_Utils.updateMoneyBoxLayout(
+            self.balanceTitleElement,
+            self.balanceElement,
+            self.moneyBox,
+            self.moneyBoxBg,
+            g_i18n:getText("ui_balance"),
+            balanceText
+        )
+    end
+end
+
+function ADS_InspectionDialog:updateLubricationLayout()
+    local rowCount = #self.lubricationData
+    local hasLubrication = rowCount > 0
+    local listHeight = hasLubrication
+        and rowCount * LUBRICATION_ROW_HEIGHT + (rowCount - 1) * LUBRICATION_ROW_SPACING
+        or 0
+    local lastRowBottom = hasLubrication and (LUBRICATION_LIST_TOP - listHeight) or BOTTOM_PANEL_HEIGHT
+
+    self.lubricationSectionElement:setVisible(hasLubrication)
+    self.lubricationList:setVisible(hasLubrication)
+    self.lubricationEmptyElement:setVisible(false)
+
+    if hasLubrication then
+        local _, listHeightY = getNormalizedScreenValues(0, listHeight)
+        local _, listPositionY = getNormalizedScreenValues(0, lastRowBottom)
+        self.lubricationList:setSize(nil, listHeightY)
+        self.lubricationList:setPosition(nil, listPositionY)
+    end
+
+    local iconPositionPx = lastRowBottom - 48
+    local titlePositionPx = iconPositionPx - 1
+    local linePositionPx = iconPositionPx - 11
+    local findingsHeightPx = math.max(linePositionPx - 15, 32)
+    local findingsTextHeightPx = math.max(findingsHeightPx - 14, 16)
+
+    local _, iconPositionY = getNormalizedScreenValues(0, iconPositionPx)
+    local _, titlePositionY = getNormalizedScreenValues(0, titlePositionPx)
+    local _, linePositionY = getNormalizedScreenValues(0, linePositionPx)
+    local _, findingsHeightY = getNormalizedScreenValues(0, findingsHeightPx)
+    local _, findingsTextHeightY = getNormalizedScreenValues(0, findingsTextHeightPx)
+
+    self.visualFindingsIconElement:setPosition(nil, iconPositionY)
+    self.visualFindingsTitleElement:setPosition(nil, titlePositionY)
+    self.visualFindingsLineElement:setPosition(nil, linePositionY)
+    self.findingsRowElement:setSize(nil, findingsHeightY)
+    self.additionalText:setSize(nil, findingsTextHeightY)
+    self.noFindingsText:setSize(nil, findingsTextHeightY)
 end
 
 function ADS_InspectionDialog:updateScreen()
@@ -414,7 +518,6 @@ function ADS_InspectionDialog:updateScreen()
     local motorOil = consumables.motorOil or {}
     local hydraulicOil = consumables.transmissionHydraulicOil or {}
     local coolant = consumables.coolant or {}
-    local replacementPlaceholder = g_i18n:getText("ads_inspection_placeholder")
     local cleanPlaceholder = g_i18n:getText("ads_inspection_status_clean")
     local serviceablePlaceholder = g_i18n:getText("ads_inspection_status_serviceable")
     local lubricatedPlaceholder = g_i18n:getText("ads_inspection_status_lubricated")
@@ -422,42 +525,49 @@ function ADS_InspectionDialog:updateScreen()
     self.technicalFluidsData = {
         {
             target = "engineOil",
+            iconKey = "engineOil",
             title = g_i18n:getText("ads_inspection_engine_oil"),
             value = tonumber(motorOil.level) or 1,
             condition = serviceablePlaceholder,
-            replacement = replacementPlaceholder,
+            replacement = HARDCODED_REPLACEMENT_HOURS,
             supported = engineSupported,
             higherIsBetter = true,
-            barMode = "dipstick"
+            barMode = "dipstick",
+            showBar = true
         },
         {
             target = "hydraulicFluid",
+            iconKey = "hydraulicFluid",
             title = g_i18n:getText("ads_inspection_hydraulic_fluid"),
             value = tonumber(hydraulicOil.level) or 1,
             condition = serviceablePlaceholder,
-            replacement = replacementPlaceholder,
+            replacement = HARDCODED_REPLACEMENT_HOURS,
             supported = hydraulicsSupported,
             higherIsBetter = true,
-            barMode = "dipstick"
+            barMode = "dipstick",
+            showBar = true
         },
         {
             target = "coolant",
+            iconKey = "coolant",
             title = g_i18n:getText("ads_inspection_coolant"),
             value = tonumber(coolant.level) or 1,
             condition = serviceablePlaceholder,
-            replacement = replacementPlaceholder,
+            replacement = HARDCODED_REPLACEMENT_HOURS,
             supported = engineSupported,
             higherIsBetter = true,
-            barMode = "dipstick"
+            barMode = "dipstick",
+            showBar = true
         }
     }
 
     self.filtersData = {
         {
             target = "airFilter",
+            iconKey = "airFilter",
             title = g_i18n:getText("ads_inspection_air_filter"),
             condition = cleanPlaceholder,
-            replacement = replacementPlaceholder,
+            replacement = HARDCODED_REPLACEMENT_HOURS,
             supported = engineSupported
         },
     }
@@ -465,12 +575,14 @@ function ADS_InspectionDialog:updateScreen()
     self.coolingAndAirData = {
         {
             target = "radiator",
+            iconKey = "radiator",
             title = g_i18n:getText("ads_inspection_radiator"),
             condition = cleanPlaceholder,
             supported = blowOutSupported
         },
         {
             target = "airIntake",
+            iconKey = "airIntake",
             title = g_i18n:getText("ads_inspection_air_duct"),
             condition = cleanPlaceholder,
             supported = blowOutSupported
@@ -483,19 +595,17 @@ function ADS_InspectionDialog:updateScreen()
             table.insert(self.lubricationData, {
                 title = g_i18n:getText(point.titleKey),
                 condition = lubricatedPlaceholder,
+                iconKey = point.consumableKey,
                 supported = true
             })
         end
     end
 
-    local visibleLubricationRows = math.max(math.min(#self.lubricationData, #LUBRICATION_POINTS), 1)
-    local findingsPositionPx = 102 + (#LUBRICATION_POINTS - visibleLubricationRows) * 29
-    local _, findingsPositionY = getNormalizedScreenValues(0, findingsPositionPx)
-    self.visualFindingsSectionElement:setPosition(nil, findingsPositionY)
+    self:updateLubricationLayout()
 
     self.batteryConditionElement:setText(serviceablePlaceholder)
     self.batteryConditionElement:setTextColor(unpack(BAR_COLOR_OK))
-    self.batteryReplacementElement:setText(replacementPlaceholder)
+    self.batteryReplacementElement:setText(HARDCODED_REPLACEMENT_HOURS)
 
     local additionalLines = {}
     applyBreakdownInspectionFindings(self, additionalLines)
@@ -517,7 +627,7 @@ function ADS_InspectionDialog:updateScreen()
     end
 
     self.lubricationList:setVisible(#self.lubricationData > 0)
-    self.lubricationEmptyElement:setVisible(#self.lubricationData == 0)
+    self.lubricationEmptyElement:setVisible(false)
 end
 
 local function getListData(self, list)
@@ -545,6 +655,12 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         return
     end
 
+    local iconElement = cell:getAttribute("inspectionIcon")
+    local iconFilename = ROW_ICONS[row.iconKey]
+    if iconElement ~= nil and iconFilename ~= nil then
+        iconElement:setImageFilename(modDirectory .. ROW_ICON_DIRECTORY .. iconFilename)
+    end
+
     local titleElement = cell:getAttribute("inspectionTitle")
     if titleElement ~= nil then
         titleElement:setText(row.title or "")
@@ -553,6 +669,7 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
 
     local conditionElement = cell:getAttribute("inspectionCondition")
     if conditionElement ~= nil then
+        conditionElement:setVisible(row.showCondition ~= false)
         conditionElement:setText(row.supported == false and g_i18n:getText("ads_inspection_not_applicable") or row.condition or "-")
         conditionElement:setTextColor(unpack(row.supported == false
             and MUTED_TEXT_COLOR
@@ -561,6 +678,7 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
 
     local replacementElement = cell:getAttribute("inspectionReplacement")
     if replacementElement ~= nil then
+        replacementElement:setVisible(row.showReplacement ~= false)
         replacementElement:setText(row.supported == false and g_i18n:getText("ads_inspection_not_applicable") or row.replacement or "-")
         replacementElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
     end

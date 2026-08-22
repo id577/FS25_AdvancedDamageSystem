@@ -187,6 +187,40 @@
         <text name="ads_breakdowns_part_fuel_line" text="Fuel line"/>
         <text name="ads_breakdowns_part_harvest_processing_system" text="Harvest processing system"/>
         <text name="ads_breakdowns_part_unloading_auger" text="Unloading auger"/>
+
+        <text name="ads_component_cylinder_piston_cranktrain" text="Cylinder-piston and crank mechanism"/>
+        <text name="ads_component_cylinder_head_valve_train" text="Cylinder head and valve train"/>
+        <text name="ads_component_turbocharger" text="Turbocharger"/>
+        <text name="ads_component_engine_oil_pump" text="Engine oil pump"/>
+        <text name="ads_component_high_pressure_fuel_pump" text="High-pressure fuel pump"/>
+        <text name="ads_component_injector_set" text="Fuel injector set"/>
+        <text name="ads_component_radiator" text="Radiator"/>
+        <text name="ads_component_coolant_pump" text="Coolant pump"/>
+        <text name="ads_component_thermostat" text="Thermostat"/>
+        <text name="ads_component_cooling_fan_drive" text="Cooling fan drive"/>
+        <text name="ads_component_alternator" text="Alternator"/>
+        <text name="ads_component_starter_motor" text="Starter motor"/>
+        <text name="ads_component_engine_control_unit" text="Engine control unit"/>
+        <text name="ads_component_engine_wiring_harness" text="Engine wiring harness"/>
+        <text name="ads_component_dry_clutch_pack" text="Dry clutch pack"/>
+        <text name="ads_component_powershift_clutch_pack" text="Powershift clutch pack"/>
+        <text name="ads_component_torque_converter" text="Torque converter"/>
+        <text name="ads_component_cvt_variator" text="CVT variator"/>
+        <text name="ads_component_manual_gear_set" text="Manual gearbox gear set"/>
+        <text name="ads_component_powershift_gear_set" text="Powershift gear set"/>
+        <text name="ads_component_automatic_gear_set" text="Automatic transmission gear set"/>
+        <text name="ads_component_transmission_hydraulic_control" text="Transmission hydraulic control"/>
+        <text name="ads_component_differential_final_drive" text="Differential and final drive"/>
+        <text name="ads_component_final_reduction_set" text="Final reduction gear set"/>
+        <text name="ads_component_pto_clutch" text="PTO clutch"/>
+        <text name="ads_component_pto_drive_shaft" text="PTO drive shaft"/>
+        <text name="ads_component_main_hydraulic_pump" text="Main hydraulic pump"/>
+        <text name="ads_component_hydraulic_valve_block" text="Hydraulic valve block"/>
+        <text name="ads_component_hitch_lift_cylinders" text="Hitch lift cylinders"/>
+        <text name="ads_component_three_point_hitch" text="Three-point hitch"/>
+        <text name="ads_component_brake_mechanisms" text="Brake mechanisms"/>
+        <text name="ads_component_steering_mechanism" text="Steering mechanism"/>
+        <text name="ads_component_front_drive_axle" text="Front drive axle"/>
         <text name="ads_breakdowns_quick_fix_stage" text="Patched"/>
         <text name="ads_breakdowns_defected_parts_stage" text="Defective"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="The unit is functioning normally, but diagnostics have revealed a defective part. Due to a critically low safety margin, preventive replacement is recommended to avoid sudden failure."/>
@@ -571,6 +605,31 @@
         <text name="ads_inspection_section_additional" text="Visual Findings"/>
         <text name="ads_inspection_section_filters" text="Filters and Battery"/>
         <text name="ads_inspection_section_battery" text="Battery"/>
+        <text name="ads_ws_section_fluids" text="Technical Fluids"/>
+        <text name="ads_ws_section_filters" text="Filters"/>
+        <text name="ads_ws_section_lubrication" text="Lubrication"/>
+        <text name="ads_ws_section_other" text="Other"/>
+        <text name="ads_ws_section_recommendations" text="Recommended Work"/>
+        <text name="ads_ws_overview_critical" text="Critical Recommendations"/>
+        <text name="ads_ws_overview_recommended" text="Recommended Work"/>
+        <text name="ads_ws_overview_status_fault_confirmed" text="Fault Confirmed"/>
+        <text name="ads_ws_overview_status_critical_wear" text="Critical Wear"/>
+        <text name="ads_ws_overview_status_low_level" text="Low Level"/>
+        <text name="ads_ws_overview_status_replacement_due" text="Replacement Due"/>
+        <text name="ads_ws_consumable_motor_oil" text="Engine oil"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Transmission / hydraulic oil"/>
+        <text name="ads_ws_consumable_coolant" text="Coolant"/>
+        <text name="ads_ws_consumable_oil_filter" text="Engine oil filter"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Transmission / hydraulic oil filter"/>
+        <text name="ads_ws_consumable_air_filter" text="Air filter"/>
+        <text name="ads_ws_consumable_fuel_filter" text="Fuel filter"/>
+        <text name="ads_ws_consumable_work_unit_lubrication" text="Work unit lubrication"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Chassis lubrication"/>
+        <text name="ads_ws_consumable_loader_lubrication" text="Loader lubrication"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Hitch lubrication"/>
+        <text name="ads_ws_consumable_battery" text="Battery"/>
+        <text name="ads_ws_action_lubrication" text="Lubrication"/>
+        <text name="ads_ws_expanded_system" text="System"/>
         <text name="ads_inspection_operating_hours" text="Operating Hours"/>
         <text name="ads_inspection_age" text="Age"/>
         <text name="ads_inspection_service_interval" text="Current Service Interval"/>

@@ -31,6 +31,11 @@ M.SOURCES = {
     COMPONENT_STRESS = 4
 }
 
+M.OPERATIONS = {
+    REPAIR = "repair",
+    REPLACE = "replace"
+}
+
 if AdvancedDamageSystem ~= nil then
     AdvancedDamageSystem.BREAKDOWN_SOURCES = M.SOURCES
 end
@@ -386,30 +391,30 @@ ADS_Breakdowns.PARTS = {
 local parts = ADS_Breakdowns.PARTS
 
 local breakdownPriceMultipliers = {
-    ECU_MALFUNCTION = 0.60,
-    CORRODED_WIRING = 0.45,
-    ALTERNATOR_REGULATOR_FAILURE = 0.75,
-    TURBOCHARGER_MALFUNCTION = 1.00,
-    OIL_PUMP_MALFUNCTION = 1.50,
-    VALVE_TRAIN_MALFUNCTION = 1.60,
-    MANUAL_TRANSMISSION_CLUTCH_WEAR = 1.30,
-    MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION = 1.10,
-    POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION = 2.40,
-    CVT_CHAIN_WEAR = 2.60,
-    CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION = 2.80,
+    ENGINE_CONTROL_UNIT_FAILURE = 0.60,
+    ENGINE_WIRING_HARNESS_FAILURE = 0.45,
+    ALTERNATOR_FAILURE = 0.75,
+    TURBOCHARGER_FAILURE = 1.00,
+    ENGINE_OIL_PUMP_FAILURE = 1.50,
+    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = 1.60,
+    DRY_CLUTCH_PACK_FAILURE = 1.30,
+    MANUAL_GEAR_SET_FAILURE = 1.10,
+    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = 2.40,
+    CVT_VARIATOR_FAILURE = 2.60,
+    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = 2.80,
     CVT_ADDON_MALFUNCTION = 3.0,
-    HYDRAULIC_PUMP_MALFUNCTION = 0.90,
-    HYDRAULIC_CYLINDER_INTERNAL_LEAK = 1.0,
-    PTO_CLUTCH_SLIP = 1.25,
-    BRAKE_MALFUNCTION = 0.35,
+    MAIN_HYDRAULIC_PUMP_FAILURE = 0.90,
+    HITCH_LIFT_CYLINDERS_FAILURE = 1.0,
+    PTO_CLUTCH_FAILURE = 1.25,
+    BRAKE_MECHANISMS_FAILURE = 0.35,
     BEARING_WEAR = 0.55,
-    STEERING_LINKAGE_WEAR = 0.45,
+    STEERING_MECHANISM_FAILURE = 0.45,
     TRACK_TENSIONER_MALFUNCTION = 0.80,
-    THERMOSTAT_MALFUNCTION = 0.50,
-    COOLANT_LEAK = 0.80,
-    FAN_CLUTCH_FAILURE = 0.65,
-    FUEL_PUMP_MALFUNCTION = 0.55,
-    FUEL_INJECTOR_MALFUNCTION = 0.80,
+    THERMOSTAT_FAILURE = 0.50,
+    RADIATOR_FAILURE = 0.80,
+    COOLING_FAN_DRIVE_FAILURE = 0.65,
+    HIGH_PRESSURE_FUEL_PUMP_FAILURE = 0.55,
+    INJECTOR_SET_FAILURE = 0.80,
     FUEL_FILTER_CLOGGING = 0.35,
     FUEL_LINE_AIR_LEAK = 0.45,
     HARVEST_PROCESSING_SYSTEM_WEAR = 0.85,
@@ -417,30 +422,30 @@ local breakdownPriceMultipliers = {
 }
 
 local breakdownProgressMultipliers = {
-    ECU_MALFUNCTION = 1.00,
-    CORRODED_WIRING = 0.9,
-    ALTERNATOR_REGULATOR_FAILURE = 1.1,
-    TURBOCHARGER_MALFUNCTION = 1.1,
-    OIL_PUMP_MALFUNCTION = 1.3,
-    VALVE_TRAIN_MALFUNCTION = 1.4,
-    MANUAL_TRANSMISSION_CLUTCH_WEAR = 1.00,
-    MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION = 1.3,
-    POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION = 1.1,
-    CVT_CHAIN_WEAR = 1.2,
-    CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION = 1.1,
+    ENGINE_CONTROL_UNIT_FAILURE = 1.00,
+    ENGINE_WIRING_HARNESS_FAILURE = 0.9,
+    ALTERNATOR_FAILURE = 1.1,
+    TURBOCHARGER_FAILURE = 1.1,
+    ENGINE_OIL_PUMP_FAILURE = 1.3,
+    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = 1.4,
+    DRY_CLUTCH_PACK_FAILURE = 1.00,
+    MANUAL_GEAR_SET_FAILURE = 1.3,
+    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = 1.1,
+    CVT_VARIATOR_FAILURE = 1.2,
+    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = 1.1,
     CVT_ADDON_MALFUNCTION = 1.4,
-    HYDRAULIC_PUMP_MALFUNCTION = 1.1,
-    HYDRAULIC_CYLINDER_INTERNAL_LEAK = 0.6,
-    PTO_CLUTCH_SLIP = 0.75,
-    BRAKE_MALFUNCTION = 0.9,
+    MAIN_HYDRAULIC_PUMP_FAILURE = 1.1,
+    HITCH_LIFT_CYLINDERS_FAILURE = 0.6,
+    PTO_CLUTCH_FAILURE = 0.75,
+    BRAKE_MECHANISMS_FAILURE = 0.9,
     BEARING_WEAR = 1.2,
-    STEERING_LINKAGE_WEAR = 1.2,
+    STEERING_MECHANISM_FAILURE = 1.2,
     TRACK_TENSIONER_MALFUNCTION = 1.3,
-    THERMOSTAT_MALFUNCTION = 1.4,
-    COOLANT_LEAK = 0.6,
-    FAN_CLUTCH_FAILURE = 0.9,
-    FUEL_PUMP_MALFUNCTION = 1.1,
-    FUEL_INJECTOR_MALFUNCTION = 1.1,
+    THERMOSTAT_FAILURE = 1.4,
+    RADIATOR_FAILURE = 0.6,
+    COOLING_FAN_DRIVE_FAILURE = 0.9,
+    HIGH_PRESSURE_FUEL_PUMP_FAILURE = 1.1,
+    INJECTOR_SET_FAILURE = 1.1,
     FUEL_FILTER_CLOGGING = 1.2,
     FUEL_LINE_AIR_LEAK = 0.8,
     HARVEST_PROCESSING_SYSTEM_WEAR = 1.35,
@@ -451,6 +456,85 @@ local BREAKDOWN_FALLBACK_WEIGHT = 1.0
 
 local function getBreakdownProbabilityWeightPercent(vehicle, systemName, primaryAliases, secondaryAliases, fallbackWeight, secondaryWeight)
     return math.max(tonumber(fallbackWeight) or BREAKDOWN_FALLBACK_WEIGHT, 0)
+end
+
+local function getTransmissionType(vehicle)
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil then
+        return ADS_VehicleProfile.getTransmissionType(vehicle)
+    end
+    return AdvancedDamageSystem.TRANSMISSION_TYPES.UNKNOWN
+end
+
+local function isPowershiftTransmission(vehicle)
+    local transmissionType = getTransmissionType(vehicle)
+    return transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
+        or transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
+        or transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+end
+
+local function isVariableTransmission(vehicle)
+    return getTransmissionType(vehicle) == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+end
+
+function M.isEntryApplicable(vehicle, entry)
+    if type(entry) ~= "table" or entry.isApplicable == nil then
+        return true
+    end
+    if type(entry.isApplicable) == "function" then
+        return entry.isApplicable(vehicle) == true
+    end
+    return entry.isApplicable == true
+end
+
+local function createEmptyComponentFailure(componentId, systemName, partName)
+    return {
+        isSelectable = true,
+        componentId = componentId,
+        system = systemName,
+        part = partName or systemName,
+        isApplicable = function(vehicle)
+            return ADS_Components ~= nil
+                and ADS_Components.hasComponent ~= nil
+                and ADS_Components.hasComponent(vehicle, componentId)
+        end,
+        probability = function(vehicle)
+            return BREAKDOWN_FALLBACK_WEIGHT
+        end,
+        stages = {
+            {
+                severity = "ads_breakdowns_severity_minor",
+                description = "ads_log_repair_desc_generic",
+                detectionChance = 1.0,
+                progressMultiplier = 2.0,
+                repairPrice = 1.0,
+                effects = {}
+            },
+            {
+                severity = "ads_breakdowns_severity_moderate",
+                description = "ads_log_repair_desc_generic",
+                detectionChance = 1.0,
+                progressMultiplier = 1.0,
+                repairPrice = 2.0,
+                effects = {}
+            },
+            {
+                severity = "ads_breakdowns_severity_major",
+                description = "ads_log_repair_desc_generic",
+                detectionChance = 1.0,
+                progressMultiplier = 0.5,
+                repairPrice = 4.0,
+                effects = {}
+            },
+            {
+                severity = "ads_breakdowns_severity_critical",
+                description = "ads_log_repair_desc_generic",
+                detectionChance = 1.0,
+                progressMultiplier = 0.0,
+                repairPrice = 8.0,
+                effects = {}
+            }
+        }
+    }
 end
 
 ADS_Breakdowns.BreakdownRegistry = {
@@ -774,8 +858,8 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    ENGINE_JAM = {
-        isSelectable = false,
+    CYLINDER_PISTON_CRANKTRAIN_FAILURE = {
+        isSelectable = true,
         system = systems.ENGINE,
         part = parts.ENGINE,
         isApplicable = function(vehicle)
@@ -812,7 +896,7 @@ ADS_Breakdowns.BreakdownRegistry = {
 --                 SELECTABLE: ELECTRICAL
 -- ----------------------------------------------------------
 
-    ECU_MALFUNCTION = {
+    ENGINE_CONTROL_UNIT_FAILURE = {
         isSelectable = true,
         system = systems.ELECTRICAL,
         part = parts.ECU,
@@ -831,8 +915,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_ecu_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.ECU_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.ECU_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
                     { id = "DARK_EXHAUST_EFFECT", value = 0.40, aggregation = "max" },
@@ -860,8 +944,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_ecu_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.ECU_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.ECU_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.20, aggregation = "sum" },
                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.2, aggregation = "sum" },
@@ -875,8 +959,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_ecu_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.ECU_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.ECU_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.5, aggregation = "sum" },
@@ -893,7 +977,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_ecu_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.ECU_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or",  extraData = {starter = true, message = "ads_breakdowns_ecu_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true}}
                 },
@@ -904,7 +988,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    CORRODED_WIRING = {
+    ENGINE_WIRING_HARNESS_FAILURE = {
         isSelectable = true,
         system = systems.ELECTRICAL,
         part = parts.WIRING,
@@ -920,8 +1004,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_corroded_wiring_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.CORRODED_WIRING,
-                repairPrice = 1.0 * breakdownPriceMultipliers.CORRODED_WIRING,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "LIGHTS_FLICKER_CHANCE", value = 1.0, extraData = {timer = 0, status = 'IDLE', duration = 200, maskBackup = 0}, aggregation = "min"},
                     { id = "ENGINE_HARD_START_MODIFIER", value = 3, extraData = { timer = 0, status = 'IDLE'}, aggregation = "max"},
@@ -932,8 +1016,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_corroded_wiring_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.CORRODED_WIRING,
-                repairPrice = 2.0 * breakdownPriceMultipliers.CORRODED_WIRING,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "LIGHTS_FLICKER_CHANCE", value = 0.33, extraData = {timer = 0, status = 'IDLE', duration = 300, maskBackup = 0}, aggregation = "min" },
                     { id = "ENGINE_STALLS_CHANCE", value = 30.0, aggregation = "min" },
@@ -951,8 +1035,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_corroded_wiring_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.CORRODED_WIRING,
-                repairPrice = 4.0 * breakdownPriceMultipliers.CORRODED_WIRING,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
                     { id = "LIGHTS_FAILURE", value = 1.0, aggregation = "boolean_or" },
@@ -972,7 +1056,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_corroded_wiring_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.CORRODED_WIRING,
+                repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "LIGHTS_FAILURE", value = 1.0, aggregation = "boolean_or" },
                     { id = "ENGINE_FAILURE", value = 1.0, extraData = {starter = false, message = "ads_breakdowns_corroded_wiring_stage4_message", reason = "BREAKDOWN", disableAi = true}, aggregation = "boolean_or"}
@@ -987,7 +1071,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    ALTERNATOR_REGULATOR_FAILURE = {
+    ALTERNATOR_FAILURE = {
         isSelectable = true,
         system = systems.ELECTRICAL,
         part = parts.ALTERNATOR_REGULATOR,
@@ -1002,8 +1086,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_alternator_regulator_failure_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.ALTERNATOR_REGULATOR_FAILURE,
-                repairPrice = 1.0 * breakdownPriceMultipliers.ALTERNATOR_REGULATOR_FAILURE,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.ALTERNATOR_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.2, aggregation = "min" }
                 }
@@ -1012,8 +1096,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_alternator_regulator_failure_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.ALTERNATOR_REGULATOR_FAILURE,
-                repairPrice = 2.0 * breakdownPriceMultipliers.ALTERNATOR_REGULATOR_FAILURE,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.ALTERNATOR_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.5, aggregation = "min" },
                     { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 2.0, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
@@ -1026,8 +1110,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_alternator_regulator_failure_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.ALTERNATOR_REGULATOR_FAILURE,
-                repairPrice = 4.0 * breakdownPriceMultipliers.ALTERNATOR_REGULATOR_FAILURE,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.ALTERNATOR_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.7, aggregation = "min" },
                     { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 1.0, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
@@ -1044,7 +1128,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_alternator_regulator_failure_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.ALTERNATOR_REGULATOR_FAILURE,
+                repairPrice = 8.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -1.0, aggregation = "min" },
                     { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 0.3, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
@@ -1063,7 +1147,17 @@ ADS_Breakdowns.BreakdownRegistry = {
 --                         ENGINE
 -- ----------------------------------------------------------
 
-    TURBOCHARGER_MALFUNCTION = {
+    COOLANT_PUMP_FAILURE = createEmptyComponentFailure(
+        "coolantPump",
+        systems.COOLING
+    ),
+
+    STARTER_MOTOR_FAILURE = createEmptyComponentFailure(
+        "starterMotor",
+        systems.ELECTRICAL
+    ),
+
+    TURBOCHARGER_FAILURE = {
         isSelectable = true,
         system = systems.ENGINE,
         part = parts.TURBOCHARGER,
@@ -1080,8 +1174,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_turbocharger_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.TURBOCHARGER_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.TURBOCHARGER_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.TURBOCHARGER_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum" },
                     { id = "TURBO_WHISTLE_NOISE_EFFECT", value = 0.25, aggregation = "max" },
@@ -1091,8 +1185,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_turbocharger_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.TURBOCHARGER_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.TURBOCHARGER_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.TURBOCHARGER_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.20, aggregation = "sum" },
@@ -1106,8 +1200,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_turbocharger_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.TURBOCHARGER_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.TURBOCHARGER_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.TURBOCHARGER_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.40, aggregation = "sum" },
@@ -1126,7 +1220,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_turbocharger_wear_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.TURBOCHARGER_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.50, aggregation = "sum" },
                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.60, aggregation = "sum" },
@@ -1142,7 +1236,7 @@ ADS_Breakdowns.BreakdownRegistry = {
             }
     },
 
-    OIL_PUMP_MALFUNCTION = {
+    ENGINE_OIL_PUMP_FAILURE = {
         isSelectable = true,
         system = systems.ENGINE,
         part = parts.OIL_PUMP,
@@ -1157,8 +1251,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_oil_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.OIL_PUMP_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.OIL_PUMP_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.ENGINE_OIL_PUMP_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
                     { id = "ENGINE_KNOCKING_NOISE_EFFECT", value = 0.30, aggregation = "max" },
@@ -1173,8 +1267,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_oil_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.OIL_PUMP_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.OIL_PUMP_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.ENGINE_OIL_PUMP_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
                     { id = "ENGINE_KNOCKING_NOISE_EFFECT", value = 0.5, aggregation = "max" },
@@ -1191,8 +1285,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_oil_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.OIL_PUMP_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.OIL_PUMP_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.ENGINE_OIL_PUMP_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.45, aggregation = "sum" },
                     { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
@@ -1211,7 +1305,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_oil_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.OIL_PUMP_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_oil_pump_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} },
                 },
@@ -1226,7 +1320,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    VALVE_TRAIN_MALFUNCTION = {
+    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = {
         isSelectable = true,
         system = systems.ENGINE,
         part = parts.VALVE_TRAIN,
@@ -1241,8 +1335,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_valve_train_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.VALVE_TRAIN_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.VALVE_TRAIN_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.04, aggregation = "sum" },
                     { id = "VALVE_TRAIN_NOISE_EFFECT", value = 0.5, aggregation = "max" },
@@ -1254,8 +1348,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_valve_train_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.VALVE_TRAIN_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.VALVE_TRAIN_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
                     { id = "VALVE_TRAIN_NOISE_EFFECT", value = 0.7, aggregation = "max" },
@@ -1270,8 +1364,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_valve_train_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.VALVE_TRAIN_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.VALVE_TRAIN_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
                     { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
@@ -1288,7 +1382,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_valve_train_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.VALVE_TRAIN_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_valve_train_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} },
                 },
@@ -1303,7 +1397,7 @@ ADS_Breakdowns.BreakdownRegistry = {
 --                      TRANSMISSION
 -- ----------------------------------------------------------
 
-    MANUAL_TRANSMISSION_CLUTCH_WEAR = {
+    DRY_CLUTCH_PACK_FAILURE = {
         isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.CLUTCH,
@@ -1322,8 +1416,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_transmission_slip_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.MANUAL_TRANSMISSION_CLUTCH_WEAR,
-                repairPrice = 1.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_CLUTCH_WEAR,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.DRY_CLUTCH_PACK_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                     { id = "TRANSMISSION_SLIP_EFFECT", value = 0.20, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
                 }
@@ -1332,8 +1426,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_transmission_slip_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.MANUAL_TRANSMISSION_CLUTCH_WEAR,
-                repairPrice = 2.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_CLUTCH_WEAR,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.DRY_CLUTCH_PACK_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                      { id = "TRANSMISSION_SLIP_EFFECT", value = 0.40, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
                      { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.20, aggregation = "sum" }
@@ -1345,8 +1439,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_transmission_slip_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.MANUAL_TRANSMISSION_CLUTCH_WEAR,
-                repairPrice = 4.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_CLUTCH_WEAR,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.DRY_CLUTCH_PACK_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                      { id = "TRANSMISSION_SLIP_EFFECT", value = 0.60, extraData = {accumulatedMod = 0.0}, aggregation = "max"},
                      { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.50, aggregation = "sum" }
@@ -1359,7 +1453,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_transmission_slip_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_CLUTCH_WEAR,
+                repairPrice = 8.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                      { id = "TRANSMISSION_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_transmission_slip_stage4_message", disableAi = true}, aggregation = "max" }
                 },
@@ -1369,7 +1463,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION = {
+    MANUAL_GEAR_SET_FAILURE = {
         isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.SYNCHRONIZER,
@@ -1387,8 +1481,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.MANUAL_GEAR_SET_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                     { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.10, extraData = {timer = 0, status = 'IDLE', duration = 1500}, aggregation = "max"},
                     { id = "GEAR_REJECTION_CHANCE", value = 20.0, extraData = {timer = 0, status = 'IDLE', duration = 2000 }, aggregation = "min"}
@@ -1398,8 +1492,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.MANUAL_GEAR_SET_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                      { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.20, extraData = {timer = 0, status = 'IDLE', duration = 1800}, aggregation = "max"},
                      { id = "GEAR_REJECTION_CHANCE", value = 10.0, extraData = {timer = 0, status = 'IDLE', duration = 2000 }, aggregation = "min"}
@@ -1409,8 +1503,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.MANUAL_GEAR_SET_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                      { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.50, extraData = {timer = 0, status = 'IDLE', duration = 2200}, aggregation = "max"},
                      { id = "GEAR_REJECTION_CHANCE", value = 3.0, extraData = {timer = 0, status = 'IDLE', duration = 2000 }, aggregation = "min"}
@@ -1421,7 +1515,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.MANUAL_TRANSMISSION_SYNCHRONIZER_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                      { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 1.00, extraData = {timer = 0, status = 'IDLE', duration = 2200, message = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_message", disableAi = true}, aggregation = "max"}
                 }
@@ -1429,7 +1523,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION = {
+    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = {
         isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.POWERSHIFT_HYDRAULIC_PUMP,
@@ -1447,8 +1541,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                     { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.2, extraData = {timer = 0, status = "IDLE", duration = 700, backup = 0}, aggregation = "max"}
                 }
@@ -1457,8 +1551,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                      { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.5, extraData = {timer = 0, status = "IDLE", duration = 1000, backup = 0}, aggregation = "max"}
                 },
@@ -1470,8 +1564,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                      { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.99, extraData = {timer = 0, status = "IDLE", duration = 1500, backup = 0}, aggregation = "max"}
                 },
@@ -1487,7 +1581,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.POWERSHIFT_HYDRAULIC_PUMP_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                      { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 1.0, extraData = {timer = 0, status = "IDLE", duration = 0, disableAi = true}, aggregation = "max"}
                 },
@@ -1501,7 +1595,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    CVT_CHAIN_WEAR = {
+    CVT_VARIATOR_FAILURE = {
         isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.CVT_CHAIN,
@@ -1520,8 +1614,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_cvt_chain_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.CVT_CHAIN_WEAR,
-                repairPrice = 1.0 * breakdownPriceMultipliers.CVT_CHAIN_WEAR,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.CVT_VARIATOR_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                     { id = "CVT_SLIP_EFFECT", value = 0.1, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
                     { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.05, aggregation = "sum" }
@@ -1531,8 +1625,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_cvt_chain_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.CVT_CHAIN_WEAR,
-                repairPrice = 2.0 * breakdownPriceMultipliers.CVT_CHAIN_WEAR,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.CVT_VARIATOR_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                      { id = "CVT_SLIP_EFFECT", value = 0.2, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
                      { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.20, aggregation = "sum" },
@@ -1546,8 +1640,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_cvt_chain_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.CVT_CHAIN_WEAR,
-                repairPrice = 4.0 * breakdownPriceMultipliers.CVT_CHAIN_WEAR,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.CVT_VARIATOR_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                      { id = "CVT_SLIP_EFFECT", value = 0.5, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
                      { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.25, aggregation = "sum" },
@@ -1562,7 +1656,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_cvt_chain_wear_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.CVT_CHAIN_WEAR,
+                repairPrice = 8.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                      { id = "CVT_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_cvt_chain_wear_stage4_message", disableAi = true}, aggregation = "max" }
                 },
@@ -1573,7 +1667,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION = {
+    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = {
         isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.CVT_HYDRAULIC_CONTROL_VALVE,
@@ -1592,8 +1686,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
+                repairPrice = 1.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                     { id = "CVT_PRESSURE_DROP_CHANCE", value = 2.0, aggregation = "max", extraData = {timer = 0, duration = 200, status = 'IDLE'}},
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
@@ -1604,8 +1698,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
+                repairPrice = 2.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                     { id = "CVT_PRESSURE_DROP_CHANCE", value = 1.0, aggregation = "max", extraData = {timer = 0, duration = 250, status = 'IDLE'}},
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.1, aggregation = "sum" },
@@ -1621,8 +1715,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
+                repairPrice = 4.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                     { id = "CVT_PRESSURE_DROP_CHANCE", value = 0.5, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE'}},
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.2, aggregation = "sum" },
@@ -1641,7 +1735,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.CVT_HYDRAULIC_CONTROL_VALVE_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                      { id = "CVT_MAX_RATIO_MODIFIER", value = 0.8, aggregation = "max" },
                      { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.15, aggregation = "sum" },
@@ -1658,6 +1752,42 @@ ADS_Breakdowns.BreakdownRegistry = {
             }
         }
     },
+
+    POWERSHIFT_CLUTCH_PACK_FAILURE = createEmptyComponentFailure(
+        "powershiftClutchPack",
+        systems.TRANSMISSION,
+        parts.CLUTCH
+    ),
+
+    TORQUE_CONVERTER_FAILURE = createEmptyComponentFailure(
+        "torqueConverter",
+        systems.TRANSMISSION
+    ),
+
+    POWERSHIFT_GEAR_SET_FAILURE = createEmptyComponentFailure(
+        "powershiftGearSet",
+        systems.TRANSMISSION
+    ),
+
+    AUTOMATIC_GEAR_SET_FAILURE = createEmptyComponentFailure(
+        "automaticGearSet",
+        systems.TRANSMISSION
+    ),
+
+    DIFFERENTIAL_FINAL_DRIVE_FAILURE = createEmptyComponentFailure(
+        "differentialFinalDrive",
+        systems.TRANSMISSION
+    ),
+
+    FINAL_REDUCTION_SET_FAILURE = createEmptyComponentFailure(
+        "finalReductionSet",
+        systems.TRANSMISSION
+    ),
+
+    PTO_DRIVE_SHAFT_FAILURE = createEmptyComponentFailure(
+        "ptoDriveShaft",
+        systems.TRANSMISSION
+    ),
 
     CVT_ADDON_MALFUNCTION = {
         isSelectable = true,
@@ -1727,7 +1857,7 @@ ADS_Breakdowns.BreakdownRegistry = {
 --                       HYDRAULICS
 -- ----------------------------------------------------------
 
-    HYDRAULIC_PUMP_MALFUNCTION = {
+    MAIN_HYDRAULIC_PUMP_FAILURE = {
         isSelectable = true,
         system = systems.HYDRAULICS,
         part = parts.HYDRAULIC_PUMP,
@@ -1744,8 +1874,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.HYDRAULIC_PUMP_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.HYDRAULIC_PUMP_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.20, aggregation = "min" }
                 }
@@ -1754,8 +1884,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.HYDRAULIC_PUMP_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.HYDRAULIC_PUMP_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.40, aggregation = "min" }
                 },
@@ -1767,8 +1897,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.HYDRAULIC_PUMP_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.HYDRAULIC_PUMP_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.75, aggregation = "min" }
                 },
@@ -1781,7 +1911,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.HYDRAULIC_PUMP_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -1.0, extraData = {message = 'ads_breakdowns_hydraulic_pump_malfunction_stage4_message', disableAi = true}, aggregation = "min" }
                 },
@@ -1792,7 +1922,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    HYDRAULIC_CYLINDER_INTERNAL_LEAK  = {
+    HITCH_LIFT_CYLINDERS_FAILURE  = {
         isSelectable = true,
         system = systems.HYDRAULICS,
         part = parts.HYDRAULIC_CYLINDER,
@@ -1809,8 +1939,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.HYDRAULIC_CYLINDER_INTERNAL_LEAK,
-                repairPrice = 1.0 * breakdownPriceMultipliers.HYDRAULIC_CYLINDER_INTERNAL_LEAK,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.10, aggregation = "min" },
                     { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 0.01, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.5} }
@@ -1823,8 +1953,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.HYDRAULIC_CYLINDER_INTERNAL_LEAK,
-                repairPrice = 2.0 * breakdownPriceMultipliers.HYDRAULIC_CYLINDER_INTERNAL_LEAK,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.30, aggregation = "min" },
                     { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 0.03, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.4}}
@@ -1840,8 +1970,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.HYDRAULIC_CYLINDER_INTERNAL_LEAK,
-                repairPrice = 4.0 * breakdownPriceMultipliers.HYDRAULIC_CYLINDER_INTERNAL_LEAK,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.55, aggregation = "min" },
                     { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 0.05, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.2} }
@@ -1858,7 +1988,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.HYDRAULIC_CYLINDER_INTERNAL_LEAK,
+                repairPrice = 8.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -7.0, extraData = {message = 'ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message', disableAi = true}, aggregation = "min" },
                     { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 1.0, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.0} }
@@ -1873,7 +2003,17 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    PTO_CLUTCH_SLIP   = {
+    HYDRAULIC_VALVE_BLOCK_FAILURE = createEmptyComponentFailure(
+        "hydraulicValveBlock",
+        systems.HYDRAULICS
+    ),
+
+    THREE_POINT_HITCH_FAILURE = createEmptyComponentFailure(
+        "threePointHitch",
+        systems.HYDRAULICS
+    ),
+
+    PTO_CLUTCH_FAILURE   = {
         isSelectable = true,
         system = systems.HYDRAULICS,
         part = parts.PTO_CLUTCH,
@@ -1888,8 +2028,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_pto_clutch_slip_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.PTO_CLUTCH_SLIP,
-                repairPrice = 1.0 * breakdownPriceMultipliers.PTO_CLUTCH_SLIP,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.PTO_CLUTCH_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.2, aggregation = "max" },
                     { id = "PTO_AUTO_DISENGAGE_CHANCE", value = 24, aggregation = "min", extraData = {status = 'IDLE'} }
@@ -1899,8 +2039,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_pto_clutch_slip_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.PTO_CLUTCH_SLIP,
-                repairPrice = 2.0 * breakdownPriceMultipliers.PTO_CLUTCH_SLIP,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.PTO_CLUTCH_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.4, aggregation = "max" },
                     { id = "PTO_AUTO_DISENGAGE_CHANCE", value = 12, aggregation = "min", extraData = {status = 'IDLE'}}
@@ -1913,8 +2053,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_pto_clutch_slip_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.PTO_CLUTCH_SLIP,
-                repairPrice = 4.0 * breakdownPriceMultipliers.PTO_CLUTCH_SLIP,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.PTO_CLUTCH_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.6, aggregation = "max" },
                     { id = "PTO_AUTO_DISENGAGE_CHANCE", value = 6.0, aggregation = "min", extraData = {status = 'IDLE'} }
@@ -1928,7 +2068,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_pto_clutch_slip_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.PTO_CLUTCH_SLIP,
+                repairPrice = 8.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_FAILURE", value = 1.0, aggregation = "max", extraData = {message = "ads_breakdowns_pto_clutch_slip_stage4_message", reason = "BREAKDOWN", disableAi = true}},
                 },
@@ -1944,7 +2084,7 @@ ADS_Breakdowns.BreakdownRegistry = {
 --                        CHASSIS
 -- ----------------------------------------------------------
 
-    BRAKE_MALFUNCTION = {
+    BRAKE_MECHANISMS_FAILURE = {
         isSelectable = true,
         system = systems.CHASSIS,
         part = parts.BRAKE_SYSTEM,
@@ -1959,8 +2099,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_brake_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.BRAKE_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.BRAKE_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.BRAKE_MECHANISMS_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -0.30, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
                 }
@@ -1969,8 +2109,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_brake_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.BRAKE_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.BRAKE_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.BRAKE_MECHANISMS_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -0.45, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
                 },
@@ -1982,8 +2122,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_brake_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.BRAKE_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.BRAKE_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.BRAKE_MECHANISMS_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -0.70, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
                 },
@@ -1996,7 +2136,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_brake_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.BRAKE_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -1.0, aggregation = "min", extraData = {message = "ads_breakdowns_brake_malfunction_stage4_message", disableAi = true, timer = 0, soundPlayed = false} }
                 },
@@ -2081,7 +2221,12 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    STEERING_LINKAGE_WEAR = {
+    FRONT_DRIVE_AXLE_FAILURE = createEmptyComponentFailure(
+        "frontDriveAxle",
+        systems.CHASSIS
+    ),
+
+    STEERING_MECHANISM_FAILURE = {
         isSelectable = true,
         system = systems.CHASSIS,
         part = parts.STEERING_LINKAGE,
@@ -2096,8 +2241,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_steering_linkage_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.STEERING_LINKAGE_WEAR,
-                repairPrice = 1.0 * breakdownPriceMultipliers.STEERING_LINKAGE_WEAR,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.STEERING_MECHANISM_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.003, aggregation = "max" },
                     { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.10, aggregation = "max" },
@@ -2107,8 +2252,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_steering_linkage_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.STEERING_LINKAGE_WEAR,
-                repairPrice = 2.0 * breakdownPriceMultipliers.STEERING_LINKAGE_WEAR,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.STEERING_MECHANISM_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.01, aggregation = "max" },
                     { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.25, aggregation = "max" },
@@ -2120,8 +2265,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_steering_linkage_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.STEERING_LINKAGE_WEAR,
-                repairPrice = 4.0 * breakdownPriceMultipliers.STEERING_LINKAGE_WEAR,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.STEERING_MECHANISM_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.03, aggregation = "max" },
                     { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.45, aggregation = "max" },
@@ -2135,7 +2280,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_steering_linkage_wear_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.STEERING_LINKAGE_WEAR,
+                repairPrice = 8.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.99, aggregation = "max", extraData = {message="ads_breakdowns_steering_linkage_wear_stage4_message", disableAi=true} },
                 },
@@ -2238,7 +2383,7 @@ ADS_Breakdowns.BreakdownRegistry = {
 --                        COOLING
 -- ----------------------------------------------------------
 
-    THERMOSTAT_MALFUNCTION = {
+    THERMOSTAT_FAILURE = {
         isSelectable = true,
         system = systems.COOLING,
         part = parts.THERMOSTAT,
@@ -2253,8 +2398,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_thermostat_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.THERMOSTAT_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.THERMOSTAT_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.THERMOSTAT_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.3, aggregation = "min"}
                 }
@@ -2263,8 +2408,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_thermostat_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.THERMOSTAT_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.THERMOSTAT_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.THERMOSTAT_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.6, aggregation = "min"}
                 },
@@ -2276,8 +2421,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_thermostat_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.THERMOSTAT_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.THERMOSTAT_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.THERMOSTAT_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.8, aggregation = "min"}
                 },
@@ -2290,7 +2435,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_thermostat_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.THERMOSTAT_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_STUCK_EFFECT", value = -1.0, aggregation = "min"}
                 },
@@ -2301,7 +2446,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    COOLANT_LEAK = {
+    RADIATOR_FAILURE = {
         isSelectable = true,
         system = systems.COOLING,
         part = parts.COOLING_SYSTEM,
@@ -2316,8 +2461,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_coolant_leak_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.COOLANT_LEAK,
-                repairPrice = 1.0 * breakdownPriceMultipliers.COOLANT_LEAK,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.RADIATOR_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.1, aggregation = "min"}
                 },
@@ -2329,8 +2474,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_coolant_leak_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.COOLANT_LEAK,
-                repairPrice = 2.0 * breakdownPriceMultipliers.COOLANT_LEAK,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.RADIATOR_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.2, aggregation = "min"}
                 },
@@ -2345,8 +2490,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_coolant_leak_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.COOLANT_LEAK,
-                repairPrice = 4.0 * breakdownPriceMultipliers.COOLANT_LEAK,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.RADIATOR_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.4, aggregation = "min"}
                 },
@@ -2362,7 +2507,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_coolant_leak_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.COOLANT_LEAK,
+                repairPrice = 8.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.6, aggregation = "min"}
                 },
@@ -2376,7 +2521,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    FAN_CLUTCH_FAILURE = {
+    COOLING_FAN_DRIVE_FAILURE = {
         isSelectable = true,
         system = systems.COOLING,
         part = parts.FAN_CLUTCH,
@@ -2391,8 +2536,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fun_clutch_failure_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.FAN_CLUTCH_FAILURE,
-                repairPrice = 1.0 * breakdownPriceMultipliers.FAN_CLUTCH_FAILURE,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.COOLING_FAN_DRIVE_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.1, aggregation = "min"},
                     { id = "FAN_CLUTCH_NOISE_EFFECT", value = 0.6, aggregation = "max" }
@@ -2402,8 +2547,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fun_clutch_failure_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.FAN_CLUTCH_FAILURE,
-                repairPrice = 2.0 * breakdownPriceMultipliers.FAN_CLUTCH_FAILURE,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.COOLING_FAN_DRIVE_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.2, aggregation = "min"},
                     { id = "FAN_CLUTCH_NOISE_EFFECT", value = 0.8, aggregation = "max" }
@@ -2416,8 +2561,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fun_clutch_failure_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.FAN_CLUTCH_FAILURE,
-                repairPrice = 4.0 * breakdownPriceMultipliers.FAN_CLUTCH_FAILURE,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.COOLING_FAN_DRIVE_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.3, aggregation = "min"},
                     { id = "FAN_CLUTCH_NOISE_EFFECT", value = 1.0, aggregation = "max" }
@@ -2431,7 +2576,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_fun_clutch_failure_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.FAN_CLUTCH_FAILURE,
+                repairPrice = 8.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.5, aggregation = "min"},
                 },
@@ -2446,7 +2591,7 @@ ADS_Breakdowns.BreakdownRegistry = {
 --                      FUEL SYSTEM
 -- ----------------------------------------------------------
 
-    FUEL_PUMP_MALFUNCTION = {
+    HIGH_PRESSURE_FUEL_PUMP_FAILURE = {
         isSelectable = true,
         system = systems.FUEL,
         part = parts.FUEL_PUMP,
@@ -2461,8 +2606,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fuel_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.FUEL_PUMP_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.FUEL_PUMP_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
@@ -2475,8 +2620,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fuel_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.FUEL_PUMP_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.FUEL_PUMP_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1600, rpmBackup = 0} },
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
@@ -2503,8 +2648,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fuel_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.FUEL_PUMP_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.FUEL_PUMP_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0} },
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
@@ -2522,7 +2667,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_fuel_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.FUEL_PUMP_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_pump_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} }
                 },
@@ -2533,7 +2678,7 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
-    FUEL_INJECTOR_MALFUNCTION = {
+    INJECTOR_SET_FAILURE = {
         isSelectable = true,
         system = systems.FUEL,
         part = parts.FUEL_INJECTORS,
@@ -2548,8 +2693,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fuel_injector_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.FUEL_INJECTOR_MALFUNCTION,
-                repairPrice = 1.0 * breakdownPriceMultipliers.FUEL_INJECTOR_MALFUNCTION,
+                progressMultiplier = 2.0 * breakdownProgressMultipliers.INJECTOR_SET_FAILURE,
+                repairPrice = 1.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.08, aggregation = "sum" },
@@ -2561,8 +2706,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fuel_injector_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.FUEL_INJECTOR_MALFUNCTION,
-                repairPrice = 2.0 * breakdownPriceMultipliers.FUEL_INJECTOR_MALFUNCTION,
+                progressMultiplier = 1.0 * breakdownProgressMultipliers.INJECTOR_SET_FAILURE,
+                repairPrice = 2.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0} },
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.20, aggregation = "sum" },
@@ -2578,8 +2723,8 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fuel_injector_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.FUEL_INJECTOR_MALFUNCTION,
-                repairPrice = 4.0 * breakdownPriceMultipliers.FUEL_INJECTOR_MALFUNCTION,
+                progressMultiplier = 0.5 * breakdownProgressMultipliers.INJECTOR_SET_FAILURE,
+                repairPrice = 4.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
@@ -2596,7 +2741,7 @@ ADS_Breakdowns.BreakdownRegistry = {
                 description = "ads_breakdowns_fuel_injector_malfunction_stage4_description",
                 detectionChance = 1.0,
                 progressMultiplier = 0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.FUEL_INJECTOR_MALFUNCTION,
+                repairPrice = 8.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_injector_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} }
                 },
@@ -2867,6 +3012,165 @@ ADS_Breakdowns.BreakdownRegistry = {
 
 }
 
+local COMPONENT_FAILURE_IDS = {
+    CYLINDER_PISTON_CRANKTRAIN_FAILURE = "cylinderPistonCranktrain",
+    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = "cylinderHeadValveTrain",
+    TURBOCHARGER_FAILURE = "turbocharger",
+    ENGINE_OIL_PUMP_FAILURE = "engineOilPump",
+    HIGH_PRESSURE_FUEL_PUMP_FAILURE = "highPressureFuelPump",
+    INJECTOR_SET_FAILURE = "injectorSet",
+    RADIATOR_FAILURE = "radiator",
+    COOLANT_PUMP_FAILURE = "coolantPump",
+    THERMOSTAT_FAILURE = "thermostat",
+    COOLING_FAN_DRIVE_FAILURE = "coolingFanDrive",
+    ALTERNATOR_FAILURE = "alternator",
+    STARTER_MOTOR_FAILURE = "starterMotor",
+    ENGINE_CONTROL_UNIT_FAILURE = "engineControlUnit",
+    ENGINE_WIRING_HARNESS_FAILURE = "engineWiringHarness",
+    DRY_CLUTCH_PACK_FAILURE = "dryClutchPack",
+    POWERSHIFT_CLUTCH_PACK_FAILURE = "powershiftClutchPack",
+    TORQUE_CONVERTER_FAILURE = "torqueConverter",
+    CVT_VARIATOR_FAILURE = "cvtVariator",
+    MANUAL_GEAR_SET_FAILURE = "manualGearSet",
+    POWERSHIFT_GEAR_SET_FAILURE = "powershiftGearSet",
+    AUTOMATIC_GEAR_SET_FAILURE = "automaticGearSet",
+    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = "transmissionHydraulicControl",
+    DIFFERENTIAL_FINAL_DRIVE_FAILURE = "differentialFinalDrive",
+    FINAL_REDUCTION_SET_FAILURE = "finalReductionSet",
+    PTO_CLUTCH_FAILURE = "ptoClutch",
+    PTO_DRIVE_SHAFT_FAILURE = "ptoDriveShaft",
+    MAIN_HYDRAULIC_PUMP_FAILURE = "mainHydraulicPump",
+    HYDRAULIC_VALVE_BLOCK_FAILURE = "hydraulicValveBlock",
+    HITCH_LIFT_CYLINDERS_FAILURE = "hitchLiftCylinders",
+    THREE_POINT_HITCH_FAILURE = "threePointHitch",
+    BRAKE_MECHANISMS_FAILURE = "brakeMechanisms",
+    STEERING_MECHANISM_FAILURE = "steeringMechanism",
+    FRONT_DRIVE_AXLE_FAILURE = "frontDriveAxle"
+}
+
+local function componentIsInstalled(vehicle, componentId)
+    return ADS_Components ~= nil
+        and ADS_Components.hasComponent ~= nil
+        and ADS_Components.hasComponent(vehicle, componentId)
+end
+
+local function markEffectsApplicable(effects, applicability)
+    for _, effect in ipairs(effects or {}) do
+        effect.isApplicable = applicability
+    end
+end
+
+local function appendApplicableEntries(target, source, applicability)
+    target = target or {}
+    for _, entry in ipairs(source or {}) do
+        local copy = ADS_Utils.deepCopy(entry)
+        copy.isApplicable = applicability
+        table.insert(target, copy)
+    end
+    return target
+end
+
+local function mergeTransmissionHydraulicFailure()
+    local registry = ADS_Breakdowns.BreakdownRegistry
+    local definition = registry.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE
+    local cvtDefinition = registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT
+    if definition == nil or cvtDefinition == nil then
+        return
+    end
+
+    definition.isApplicable = function(vehicle)
+        return componentIsInstalled(vehicle, "transmissionHydraulicControl")
+    end
+    definition.probability = function(vehicle)
+        return getBreakdownProbabilityWeightPercent(
+            vehicle,
+            systems.TRANSMISSION,
+            {"hotf"},
+            {"pof", "ctf", "sf"}
+        )
+    end
+
+    for stageIndex, stage in ipairs(definition.stages or {}) do
+        local cvtStage = (cvtDefinition.stages or {})[stageIndex]
+        markEffectsApplicable(stage.effects, isPowershiftTransmission)
+        for _, finding in ipairs(stage.inspection or {}) do
+            finding.isApplicable = isPowershiftTransmission
+        end
+        if cvtStage ~= nil then
+            stage.effects = appendApplicableEntries(
+                stage.effects,
+                cvtStage.effects,
+                isVariableTransmission
+            )
+            stage.inspection = appendApplicableEntries(
+                stage.inspection,
+                cvtStage.inspection,
+                isVariableTransmission
+            )
+            -- Keep the existing powershift description key. The effect and
+            -- inspection entries below are selected by transmission type.
+        end
+    end
+
+    registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = nil
+end
+
+local function initializeComponentFailures()
+    mergeTransmissionHydraulicFailure()
+    for failureId, componentId in pairs(COMPONENT_FAILURE_IDS) do
+        local definition = ADS_Breakdowns.BreakdownRegistry[failureId]
+        if definition == nil then
+            print(string.format(
+                "[ADS_BREAKDOWNS] Missing component failure '%s' for component '%s'",
+                failureId,
+                componentId
+            ))
+        else
+            local boundComponentId = componentId
+            local previousApplicability = definition.isApplicable
+            definition.componentId = componentId
+            definition.isApplicable = function(vehicle)
+                if not componentIsInstalled(vehicle, boundComponentId) then
+                    return false
+                end
+                if previousApplicability == nil then
+                    return true
+                end
+                return previousApplicability(vehicle) == true
+            end
+            if #(definition.stages or {}) == 0 then
+                print(string.format(
+                    "[ADS_BREAKDOWNS] Component failure '%s' has no stages",
+                    failureId
+                ))
+            end
+        end
+    end
+end
+
+initializeComponentFailures()
+
+local function initializeStageOperations()
+    for _, definition in pairs(ADS_Breakdowns.BreakdownRegistry) do
+        if definition.isSelectable == true then
+            for _, stage in ipairs(definition.stages or {}) do
+                if stage.allowedOperations == nil then
+                    if stage.severity == "ads_breakdowns_severity_critical" then
+                        stage.allowedOperations = { M.OPERATIONS.REPLACE }
+                    else
+                        stage.allowedOperations = {
+                            M.OPERATIONS.REPAIR,
+                            M.OPERATIONS.REPLACE
+                        }
+                    end
+                end
+            end
+        end
+    end
+end
+
+initializeStageOperations()
+
 -- ==========================================================
 --                    BREAKDOWN SOURCES
 -- ==========================================================
@@ -2940,7 +3244,7 @@ function M.syncOverheatProtection(vehicle, dt)
             local engineFailedEffect = spec.activeEffects.ENGINE_FAILURE
             if rawEngineTemp > 125 and not engineFailedEffect then
                 if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, 3) then
-                    vehicle:addBreakdown('ENGINE_JAM')
+                    vehicle:addBreakdown('CYLINDER_PISTON_CRANKTRAIN_FAILURE')
                 end
             end
         end
@@ -3173,13 +3477,37 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
         isActive = currentIsActive,
         resumeTimer = resumeTimer,
         source = options.source or M.SOURCES.RANDOM,
-        componentId = options.componentId
+        componentId = options.componentId or registryEntry.componentId
     }
 
     self:recalculateAndApplyEffects()
 
     M.raiseDirty(self)
     return true
+end
+
+function M.getBreakdownStageDefinition(vehicle, breakdownId)
+    local breakdown = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
+        and vehicle.spec_AdvancedDamageSystem.activeBreakdowns[breakdownId]
+        or nil
+    local definition = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+    if breakdown == nil or definition == nil then
+        return nil
+    end
+    return (definition.stages or {})[breakdown.stage]
+end
+
+function M.isBreakdownOperationAllowed(vehicle, breakdownId, operation)
+    local stage = M.getBreakdownStageDefinition(vehicle, breakdownId)
+    if stage == nil then
+        return false
+    end
+    for _, allowedOperation in ipairs(stage.allowedOperations or {}) do
+        if allowedOperation == operation then
+            return true
+        end
+    end
+    return false
 end
 
 function M.suspendBreakdown(self, breakdownId, resumeTimer)
@@ -3393,6 +3721,7 @@ function M.recalculateAndApplyEffects(self)
 
             if stageData.effects then
                 for _, effectData in ipairs(stageData.effects) do
+                    if M.isEntryApplicable(self, effectData) then
                     local effectId = effectData.id
                     local strategy = effectData.aggregation or "sum"
 
@@ -3470,6 +3799,7 @@ function M.recalculateAndApplyEffects(self)
                                 end
                             end
                         end
+                    end
                     end
                 end
             end
@@ -6407,6 +6737,8 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "hasEffect", M.hasEffect)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", M.setBreakdownVisible)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownSelectedForRepair", M.setBreakdownSelectedForRepair)
+    SpecializationUtil.registerFunction(vehicleType, "getBreakdownStageDefinition", M.getBreakdownStageDefinition)
+    SpecializationUtil.registerFunction(vehicleType, "isBreakdownOperationAllowed", M.isBreakdownOperationAllowed)
 end
 
 -- ----------------------------------------------------------
@@ -6443,6 +6775,8 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.changeBreakdownStage = M.changeBreakdownStage
     AdvancedDamageSystem.getActiveBreakdowns = M.getActiveBreakdowns
     AdvancedDamageSystem.hasEffect = M.hasEffect
+    AdvancedDamageSystem.getBreakdownStageDefinition = M.getBreakdownStageDefinition
+    AdvancedDamageSystem.isBreakdownOperationAllowed = M.isBreakdownOperationAllowed
 end
 
 

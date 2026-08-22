@@ -822,6 +822,54 @@ function ADS_Utils.deserializeConsumablesSnapshot(serialized)
     return snapshot
 end
 
+function ADS_Utils.serializeComponentSnapshot(components)
+    local entries = {}
+
+    for componentId, state in pairs(components or {}) do
+        if type(state) == "table" then
+            entries[#entries + 1] = table.concat({
+                ADS_Utils.encodeDelimitedString(componentId),
+                string.format("%.6f", tonumber(state.resource) or 1),
+                string.format("%.6f", tonumber(state.condition) or 1),
+                string.format("%.6f", tonumber(state.stress) or 0),
+                string.format("%.6f", tonumber(state.efficiency) or 1),
+                ADS_Utils.encodeDelimitedString(state.partType or ""),
+                ADS_Utils.encodeDelimitedString(state.conditionState or "")
+            }, ",")
+        end
+    end
+
+    table.sort(entries)
+    return table.concat(entries, ";")
+end
+
+function ADS_Utils.deserializeComponentSnapshot(serialized)
+    local result = {}
+
+    for entry in string.gmatch(tostring(serialized or ""), "([^;]+)") do
+        local fields = {}
+        for field in string.gmatch(entry .. ",", "(.-),") do
+            fields[#fields + 1] = field
+        end
+
+        if #fields == 7 then
+            local componentId = ADS_Utils.decodeDelimitedString(fields[1])
+            if componentId ~= "" then
+                result[componentId] = {
+                    resource = tonumber(fields[2]) or 1,
+                    condition = tonumber(fields[3]) or 1,
+                    stress = tonumber(fields[4]) or 0,
+                    efficiency = tonumber(fields[5]) or 1,
+                    partType = ADS_Utils.decodeDelimitedString(fields[6]),
+                    conditionState = ADS_Utils.decodeDelimitedString(fields[7])
+                }
+            end
+        end
+    end
+
+    return result
+end
+
 -- ==========================================================
 --           MAINTENANCE LOG STREAM SERIALIZATION
 -- ==========================================================
@@ -829,8 +877,9 @@ end
 function ADS_Utils.serializeMaintenanceLogEntry(entry)
     if entry == nil then return "" end
     local cd = entry.conditionData or {}
-    -- TODO(component report): keep the legacy stream slot empty until component snapshots are serialized.
-    local serializedSystems = ADS_Utils.encodeDelimitedString("")
+    local serializedComponents = ADS_Utils.encodeDelimitedString(
+        ADS_Utils.serializeComponentSnapshot(cd.components)
+    )
     local serializedBreakdowns = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeBreakdowns(cd.activeBreakdowns or {}))
     local serializedSelectedBreakdowns = ADS_Utils.encodeDelimitedString(table.concat(cd.selectedBreakdowns or {}, ","))
     local serializedEffects = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeEffectSnapshot(cd.activeEffects))
@@ -864,14 +913,20 @@ function ADS_Utils.serializeMaintenanceLogEntry(entry)
         tostring(cd.service or 1),
         tostring(cd.reliability or 1),
         tostring(cd.maintainability or 1),
-        serializedSystems,
+        serializedComponents,
         tostring(cd.batterySoc or 1),
         serializedEffects,
         serializedBreakdowns,
         serializedSelectedBreakdowns,
         serializedIndicators,
         tostring(cd.batteryHealth or 1),
-        serializedConsumables
+        serializedConsumables,
+        ADS_Utils.encodeDelimitedString(entry.procedureType or ""),
+        ADS_Utils.encodeDelimitedString(entry.targetId or ""),
+        ADS_Utils.encodeDelimitedString(entry.breakdownId or ""),
+        tostring(entry.workOrderId or 0),
+        tostring(entry.inspectionLevel or 0),
+        ADS_Utils.encodeDelimitedString(entry.inspectionSnapshot or "")
     }
     return table.concat(parts, "|")
 end
@@ -904,7 +959,9 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
             service = tonumber(parts[16]) or 1,
             reliability = tonumber(parts[17]) or 1,
             maintainability = tonumber(parts[18]) or 1,
-            -- TODO(component report): deserialize the future component snapshot from this stream slot.
+            components = ADS_Utils.deserializeComponentSnapshot(
+                ADS_Utils.decodeDelimitedString(parts[19] or "")
+            ),
             systems = {},
             batterySoc = tonumber(parts[20]) or 1,
             batteryHealth = tonumber(parts[25]) or 1,
@@ -915,7 +972,13 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
             selectedBreakdowns = ADS_Utils.parseCsvList(ADS_Utils.decodeDelimitedString(parts[23] or "")),
             activeEffects = ADS_Utils.deserializeEffectSnapshot(ADS_Utils.decodeDelimitedString(parts[21] or "")),
             activeIndicators = {}
-        }
+        },
+        procedureType = ADS_Utils.decodeDelimitedString(parts[27] or ""),
+        targetId = ADS_Utils.decodeDelimitedString(parts[28] or ""),
+        breakdownId = ADS_Utils.decodeDelimitedString(parts[29] or ""),
+        workOrderId = tonumber(parts[30]) or 0,
+        inspectionLevel = tonumber(parts[31]) or 0,
+        inspectionSnapshot = ADS_Utils.decodeDelimitedString(parts[32] or "")
     }
     for _, indicatorId in ipairs(ADS_Utils.parseCsvList(ADS_Utils.decodeDelimitedString(parts[24] or ""))) do
         if indicatorId ~= nil and indicatorId ~= "" then

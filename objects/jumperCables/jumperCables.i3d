@@ -6,7 +6,7 @@
   </Asset>
 
   <Files>
-    <File fileId="1" filename="texture.dds"/>
+    <File fileId="1" filename="../../images/objects/jumperCables/texture.dds"/>
   </Files>
 
 
