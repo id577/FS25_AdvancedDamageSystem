@@ -145,7 +145,9 @@
         <text name="ads_log_description" text="Описание"/>
         <text name="ads_log_price" text="Стоимость"/>
         <text name="ads_log_button_show_report" text="Показать отчет"/>
+        <text name="ads_log_button_report" text="Отчёт"/>
         <text name="ads_log_empty" text="В журнале нет записей"/>
+        <text name="ads_log_test_entry_description" text="Полное ТО • моторное масло и фильтры; смазка шасси; замена охлаждающей жидкости"/>
         <text name="ads_breakdowns_severity_permanent" text="Постоянная"/>
         <text name="ads_breakdowns_severity_reduce_power" text="Снижение мощности"/>
         <text name="ads_breakdowns_severity_shutdown" text="Остановка двигателя"/>
@@ -589,6 +591,64 @@
         <text name="ads_ws_consumable_battery" text="Аккумулятор"/>
         <text name="ads_ws_action_lubrication" text="Смазка"/>
         <text name="ads_ws_expanded_system" text="Система"/>
+        <text name="ads_ws_detail_current_condition" text="Текущее состояние"/>
+        <text name="ads_ws_detail_wear" text="Износ"/>
+        <text name="ads_ws_detail_efficiency" text="Эффективность"/>
+        <text name="ads_ws_detail_level" text="Уровень"/>
+        <text name="ads_ws_detail_quality" text="Качество"/>
+        <text name="ads_ws_detail_contamination" text="Загрязнение"/>
+        <text name="ads_ws_detail_clogging" text="Засорение"/>
+        <text name="ads_ws_detail_service_type" text="Тип обслуживания"/>
+        <text name="ads_ws_detail_lubrication" text="Смазка"/>
+        <text name="ads_ws_detail_fluid" text="Жидкость"/>
+        <text name="ads_ws_detail_consumable" text="Расходник"/>
+        <text name="ads_ws_detail_repair_complexity" text="Сложность ремонта"/>
+        <text name="ads_ws_detail_available_actions" text="Доступные действия"/>
+        <text name="ads_ws_detail_repair" text="Ремонт"/>
+        <text name="ads_ws_detail_replace" text="Замена"/>
+        <text name="ads_ws_detail_add" text="Добавить"/>
+        <text name="ads_ws_detail_added" text="Добавлено"/>
+        <text name="ads_ws_detail_repair_description" text="Восстановить рабочее состояние"/>
+        <text name="ads_ws_detail_replace_description" text="Установить новый компонент — состояние 100%"/>
+        <text name="ads_ws_detail_top_up_and_replace" text="Доливка / Замена"/>
+        <text name="ads_ws_detail_top_up" text="Долить"/>
+        <text name="ads_ws_detail_lubricate" text="Смазать"/>
+        <text name="ads_ws_detail_top_up_description" text="Восстановить уровень жидкости без изменения её качества"/>
+        <text name="ads_ws_detail_replace_fluid_description" text="Заменить жидкость и восстановить уровень и качество"/>
+        <text name="ads_ws_detail_replace_consumable_description" text="Установить новый расходник — состояние 100%"/>
+        <text name="ads_ws_detail_lubricate_description" text="Восстановить уровень смазки и снизить износ компонентов"/>
+        <text name="ads_ws_detail_fluid_attention_description" text="Состояние жидкости требует внимания. Доливка восстановит уровень, замена — уровень и качество."/>
+        <text name="ads_ws_detail_fluid_normal_description" text="Уровень и качество жидкости находятся в нормальном рабочем диапазоне."/>
+        <text name="ads_ws_detail_filter_attention_description" text="Фильтр загрязнён. Замена восстановит нормальный поток и эффективность фильтрации."/>
+        <text name="ads_ws_detail_filter_normal_description" text="Фильтр исправен и обеспечивает нормальный поток."/>
+        <text name="ads_ws_detail_battery_attention_description" text="Состояние аккумулятора ухудшилось. Замена восстановит надёжность запуска и электросистемы."/>
+        <text name="ads_ws_detail_battery_normal_description" text="Состояние аккумулятора и надёжность электросистемы в норме."/>
+        <text name="ads_ws_detail_lubrication_attention_description" text="Уровень смазки недостаточен. Обслуживание восстановит смазку и снизит износ компонентов."/>
+        <text name="ads_ws_detail_lubrication_normal_description" text="В точке смазки сейчас достаточно смазочного материала."/>
+        <text name="ads_ws_package_heading" text="Пакеты ТО"/>
+        <text name="ads_ws_package_basic" text="Базовое ТО"/>
+        <text name="ads_ws_package_basic_description" text="Масло + фильтр / Смазка"/>
+        <text name="ads_ws_package_seasonal" text="Сезонное ТО"/>
+        <text name="ads_ws_package_seasonal_description" text="Базовое + топливный и гидравлический фильтры"/>
+        <text name="ads_ws_package_full" text="Полное ТО"/>
+        <text name="ads_ws_package_full_description" text="Все жидкости / Все фильтры / Смазка"/>
+        <text name="ads_ws_package_add_set" text="Добавить набор"/>
+        <text name="ads_ws_quality_consumables" text="Расходники"/>
+        <text name="ads_ws_quality_components" text="Запчасти"/>
+        <text name="ads_ws_quality_apply" text="Применить"/>
+        <text name="ads_ws_quality_lizard" text="Lizard"/>
+        <text name="ads_ws_quality_original" text="Original"/>
+        <text name="ads_ws_quality_premium" text="Премиум"/>
+        <text name="ads_ws_detail_complexity_low" text="Низкая"/>
+        <text name="ads_ws_detail_complexity_medium" text="Средняя"/>
+        <text name="ads_ws_detail_complexity_high" text="Высокая"/>
+        <text name="ads_ws_detail_complexity_specialist" text="Требуется специалист"/>
+        <text name="ads_ws_detail_condition_excellent_description" text="Значительный износ не обнаружен. Компонент работает с полной эффективностью."/>
+        <text name="ads_ws_detail_condition_good_description" text="Присутствует небольшой износ. Компонент полностью работоспособен."/>
+        <text name="ads_ws_detail_condition_normal_description" text="Умеренный износ. Компонент работоспособен, но дальнейшая эксплуатация увеличит износ и риск отказа."/>
+        <text name="ads_ws_detail_condition_bad_description" text="Сильный износ. Эффективность и надежность могут быть снижены; рекомендуется ремонт."/>
+        <text name="ads_ws_detail_condition_terrible_description" text="Критический износ. Риск отказа высок, дальнейшая эксплуатация не рекомендуется."/>
+        <text name="ads_ws_detail_condition_unknown_description" text="Компонент не осмотрен. Подробные данные о состоянии недоступны."/>
         <text name="ads_inspection_operating_hours" text="Наработка"/>
         <text name="ads_inspection_age" text="Возраст"/>
         <text name="ads_inspection_service_interval" text="Текущий сервисный интервал"/>

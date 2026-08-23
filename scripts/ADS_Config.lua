@@ -354,6 +354,69 @@ ADS_Config = {
             OWN_ALWAYS_AVAILABLE = true,
             OPEN_HOUR = 8,
             CLOSE_HOUR = 19,
+
+            -- Workshop maintenance presets. The interval shown in the UI is
+            -- MAINTENANCE.INTERVAL multiplied by intervalMultiplier.
+            -- Consumable action IDs follow this format:
+            -- consumable_<CONSUMABLE_CATALOG id>_<replace|top_up|lubricate>.
+            -- Add, remove or reorder IDs here to change a package contents.
+            SERVICE_PACKAGES = {
+                {
+                    id = "basic",
+                    intervalMultiplier = 1,
+                    titleKey = "ads_ws_package_basic",
+                    title = "Basic service",
+                    descriptionKey = "ads_ws_package_basic_description",
+                    description = "Oil + filter / Lubrication",
+                    icon = "workshop_basic_service.dds",
+                    actionIds = {
+                        "consumable_motorOil_replace",
+                        "consumable_oilFilter_replace",
+                        "consumable_workUnitLubrication_lubricate",
+                        "consumable_chassisLubrication_lubricate",
+                        "consumable_loaderLubrication_lubricate",
+                        "consumable_hitchLubrication_lubricate"
+                    }
+                },
+                {
+                    id = "seasonal",
+                    intervalMultiplier = 2,
+                    titleKey = "ads_ws_package_seasonal",
+                    title = "Seasonal service",
+                    descriptionKey = "ads_ws_package_seasonal_description",
+                    description = "Basic + fuel and hydraulic filters",
+                    icon = "workshop_seasonal_service.dds",
+                    actionIds = {
+                        "consumable_motorOil_replace",
+                        "consumable_oilFilter_replace",
+                        "consumable_workUnitLubrication_lubricate",
+                        "consumable_chassisLubrication_lubricate",
+                        "consumable_loaderLubrication_lubricate",
+                        "consumable_hitchLubrication_lubricate",
+                        "consumable_fuelFilter_replace",
+                        "consumable_transmissionHydraulicOilFilter_replace"
+                    }
+                },
+                {
+                    id = "full",
+                    intervalMultiplier = 4,
+                    titleKey = "ads_ws_package_full",
+                    title = "Full service",
+                    descriptionKey = "ads_ws_package_full_description",
+                    description = "All fluids / All filters / Lubrication",
+                    icon = "workshop_full_service.dds",
+                    actionIds = {
+                        "consumable_motorOil_replace",
+                        "consumable_transmissionHydraulicOil_replace",
+                        "consumable_coolant_replace",
+                        "consumable_oilFilter_replace",
+                        "consumable_transmissionHydraulicOilFilter_replace",
+                        "consumable_airFilter_replace",
+                        "consumable_fuelFilter_replace",
+                        "consumable_chassisLubrication_lubricate"
+                    }
+                }
+            },
             PRICE_MULTIPLIERS = {
                 [1] = 1.0, DEALER = 1.0,
                 [2] = 1.2, MOBILE = 1.2,
@@ -390,6 +453,13 @@ ADS_Config = {
 
         GLOBAL_SERVICE_PRICE_MULTIPLIER = 1.0,
         GLOBAL_SERVICE_TIME_MULTIPLIER = 1.0,
+
+        -- Price multipliers used by the workshop work-order quality selector.
+        CONSUMABLE_QUALITY_PRICE_MULTIPLIERS = {
+            LIZARD = 0.75,
+            ORIGINAL = 1.0,
+            PREMIUM = 1.25
+        },
 
         INSPECTION_TIME = 1 * 3600000,
         INSPECTION_TIME_MULTIPLIERS = {

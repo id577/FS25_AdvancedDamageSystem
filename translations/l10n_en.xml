@@ -147,7 +147,9 @@
         <text name="ads_log_description" text="Description"/>
         <text name="ads_log_price" text="Cost"/>
         <text name="ads_log_button_show_report" text="Show Report"/>
+        <text name="ads_log_button_report" text="Report"/>
         <text name="ads_log_empty" text="Log is empty"/>
+        <text name="ads_log_test_entry_description" text="Full service • Engine oil and filters; chassis lubrication; coolant replacement"/>
 
         <text name="ads_breakdowns_severity_permanent" text="Permanent"/>
         <text name="ads_breakdowns_severity_reduce_power" text="Reduce Power"/>
@@ -630,6 +632,64 @@
         <text name="ads_ws_consumable_battery" text="Battery"/>
         <text name="ads_ws_action_lubrication" text="Lubrication"/>
         <text name="ads_ws_expanded_system" text="System"/>
+        <text name="ads_ws_detail_current_condition" text="Current condition"/>
+        <text name="ads_ws_detail_wear" text="Wear"/>
+        <text name="ads_ws_detail_efficiency" text="Efficiency"/>
+        <text name="ads_ws_detail_level" text="Level"/>
+        <text name="ads_ws_detail_quality" text="Quality"/>
+        <text name="ads_ws_detail_contamination" text="Contamination"/>
+        <text name="ads_ws_detail_clogging" text="Clogging"/>
+        <text name="ads_ws_detail_service_type" text="Service type"/>
+        <text name="ads_ws_detail_lubrication" text="Lubrication"/>
+        <text name="ads_ws_detail_fluid" text="Fluid"/>
+        <text name="ads_ws_detail_consumable" text="Consumable"/>
+        <text name="ads_ws_detail_repair_complexity" text="Repair complexity"/>
+        <text name="ads_ws_detail_available_actions" text="Available actions"/>
+        <text name="ads_ws_detail_repair" text="Repair"/>
+        <text name="ads_ws_detail_replace" text="Replace"/>
+        <text name="ads_ws_detail_add" text="Add"/>
+        <text name="ads_ws_detail_added" text="Added"/>
+        <text name="ads_ws_detail_repair_description" text="Restore serviceable condition"/>
+        <text name="ads_ws_detail_replace_description" text="Install a new component - 100% condition"/>
+        <text name="ads_ws_detail_top_up_and_replace" text="Top up / Replace"/>
+        <text name="ads_ws_detail_top_up" text="Top up"/>
+        <text name="ads_ws_detail_lubricate" text="Lubricate"/>
+        <text name="ads_ws_detail_top_up_description" text="Restore the fluid level without changing its quality"/>
+        <text name="ads_ws_detail_replace_fluid_description" text="Replace the fluid and restore level and quality"/>
+        <text name="ads_ws_detail_replace_consumable_description" text="Install a new consumable - 100% condition"/>
+        <text name="ads_ws_detail_lubricate_description" text="Restore the lubrication level and reduce component wear"/>
+        <text name="ads_ws_detail_fluid_attention_description" text="Fluid condition requires attention. Top up restores the level; replacement restores level and quality."/>
+        <text name="ads_ws_detail_fluid_normal_description" text="Fluid level and quality are within the normal operating range."/>
+        <text name="ads_ws_detail_filter_attention_description" text="The filter is restricted by contamination. Replacement restores full flow and filtration efficiency."/>
+        <text name="ads_ws_detail_filter_normal_description" text="The filter remains serviceable and provides normal flow."/>
+        <text name="ads_ws_detail_battery_attention_description" text="Battery health is reduced. Replacement restores starting and electrical reliability."/>
+        <text name="ads_ws_detail_battery_normal_description" text="Battery health and electrical reliability are normal."/>
+        <text name="ads_ws_detail_lubrication_attention_description" text="Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."/>
+        <text name="ads_ws_detail_lubrication_normal_description" text="The lubrication point currently has a sufficient lubricant level."/>
+        <text name="ads_ws_package_heading" text="Service packages"/>
+        <text name="ads_ws_package_basic" text="Basic service"/>
+        <text name="ads_ws_package_basic_description" text="Oil + filter / Lubrication"/>
+        <text name="ads_ws_package_seasonal" text="Seasonal service"/>
+        <text name="ads_ws_package_seasonal_description" text="Basic + fuel and hydraulic filters"/>
+        <text name="ads_ws_package_full" text="Full service"/>
+        <text name="ads_ws_package_full_description" text="All fluids / All filters / Lubrication"/>
+        <text name="ads_ws_package_add_set" text="Add set"/>
+        <text name="ads_ws_quality_consumables" text="Consumables"/>
+        <text name="ads_ws_quality_components" text="Parts"/>
+        <text name="ads_ws_quality_apply" text="Apply"/>
+        <text name="ads_ws_quality_lizard" text="Lizard"/>
+        <text name="ads_ws_quality_original" text="Original"/>
+        <text name="ads_ws_quality_premium" text="Premium"/>
+        <text name="ads_ws_detail_complexity_low" text="Low"/>
+        <text name="ads_ws_detail_complexity_medium" text="Medium"/>
+        <text name="ads_ws_detail_complexity_high" text="High"/>
+        <text name="ads_ws_detail_complexity_specialist" text="Specialist"/>
+        <text name="ads_ws_detail_condition_excellent_description" text="No significant wear detected. The component operates at full efficiency."/>
+        <text name="ads_ws_detail_condition_good_description" text="Light wear is present. The component remains fully serviceable."/>
+        <text name="ads_ws_detail_condition_normal_description" text="Moderate wear. The component remains operational; continued use will increase wear and failure risk."/>
+        <text name="ads_ws_detail_condition_bad_description" text="Heavy wear. Efficiency and reliability may be reduced; service is recommended."/>
+        <text name="ads_ws_detail_condition_terrible_description" text="Critical wear. Failure risk is high and continued operation is not recommended."/>
+        <text name="ads_ws_detail_condition_unknown_description" text="The component has not been inspected. Detailed condition data is unavailable."/>
         <text name="ads_inspection_operating_hours" text="Operating Hours"/>
         <text name="ads_inspection_age" text="Age"/>
         <text name="ads_inspection_service_interval" text="Current Service Interval"/>

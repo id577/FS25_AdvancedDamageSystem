@@ -133,23 +133,29 @@
                     <ListItem profile="adsWsServiceListItem" name="overviewRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
                         <Bitmap profile="adsWsServicePartIcon" name="partIcon"/>
-                        <Text profile="adsWsCell" position="47px 0px" size="263px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCellNotice" position="310px 0px" size="200px 37px" name="partStatus"/>
-                        <Text profile="adsWsCell" position="510px 0px" size="130px 37px" name="partSystem" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsCell" position="47px 0px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsCellNotice" position="407px 0px" size="233px 37px" name="partStatus"/>
                         <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
-                        <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
-                        <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
+                        <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="primaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="primaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
+                        <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="secondaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="secondaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
                     </ListItem>
-                    <ListItem profile="adsWsServiceListItemExpanded" name="overviewExpandedRowTemplate">
+                    <ListItem profile="adsWsRepairServiceListItemExpanded" name="overviewExpandedRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
-                        <Bitmap profile="adsWsServicePartIconExpanded" name="partIcon"/>
-                        <Text profile="adsWsCell" position="47px 33px" size="463px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCellNotice" position="510px 33px" size="130px 37px" name="partStatus"/>
-                        <Text profile="adsWsExpandedLabel" position="47px 4px" text="$l10n_ads_ws_expanded_system"/>
-                        <Text profile="adsWsExpandedValue" position="117px 4px" name="partSystem" textLayoutMode="scrolling"/>
-                        <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
-                        <Button profile="adsWsExpandedRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
-                        <Button profile="adsWsExpandedRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
+                        <Bitmap profile="adsWsRepairExpandedPartIcon" name="partIcon"/>
+                        <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsRepairExpandedHeaderNotice" position="407px 188px" size="233px 37px" name="partStatus"/>
+                        <Button profile="adsWsRepairExpandedCollapseButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
+                        <RoundCorner profile="adsWsRepairDetailSurface"/><Bitmap profile="adsWsRepairDetailDivider"/>
+                        <Text profile="adsWsRepairDetailHeading" position="18px 153px" size="310px 18px" name="currentConditionTitle" text="$l10n_ads_ws_detail_current_condition"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 128px" name="metricOneLabel"/><Text profile="adsWsRepairDetailValueNotice" position="108px 128px" name="metricOneValue"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 106px" name="metricTwoLabel"/><Text profile="adsWsRepairDetailValueNotice" position="108px 106px" name="metricTwoValue"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 84px" name="metricThreeLabel"/><Text profile="adsWsRepairDetailValue" position="108px 84px" name="metricThreeValue"/>
+                        <Text profile="adsWsRepairDetailDescription" position="18px 37px" name="conditionDescription"/>
+                        <Text profile="adsWsRepairDetailLabelWide" position="18px 12px" name="detailFooterLabel"/><Text profile="adsWsRepairDetailValueNotice" position="128px 12px" size="196px 22px" name="detailFooterValue"/>
+                        <Text profile="adsWsRepairDetailHeading" position="350px 153px" size="400px 18px" name="availableActionsTitle" text="$l10n_ads_ws_detail_available_actions"/>
+                        <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="primaryActionSurface"/><RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/><Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                     </ListItem>
                 </SmoothList>
             </GuiElement>
@@ -162,7 +168,43 @@
                 <Bitmap profile="adsWsPanelTitleIcon" id="maintenanceTitleIcon" imageSize="64 64"/>
                 <Text profile="adsWsPanelTitle" text="Maintenance"/>
                 <Bitmap profile="adsWsListHeader"/>
-                <SmoothList profile="adsWsServiceList" id="maintenanceList" listSectionHeader="serviceSectionHeader" onClick="onClickServiceRow">
+                <GuiElement profile="adsWsServicePackagesContainer" id="servicePackagesContainer">
+                    <Text profile="adsWsServicePackagesHeading" text="$l10n_ads_ws_package_heading"/>
+                    <Button profile="adsWsServicePackageCardLeft" id="servicePackageButton1" name="basic" onClick="onClickServicePackage">
+                        <RoundCorner profile="adsWsServicePackageCardSurface"/>
+                        <Bitmap profile="adsWsServicePackageIcon" id="servicePackageIcon1"/>
+                        <Text profile="adsWsServicePackageInterval" id="servicePackageInterval1" text="5 H"/>
+                        <Text profile="adsWsServicePackagePrice" id="servicePackagePrice1" text="-"/>
+                        <Text profile="adsWsServicePackageTitle" id="servicePackageTitle1" text="BASIC SERVICE"/>
+                        <Text profile="adsWsServicePackageDuration" id="servicePackageDuration1" text="-"/>
+                        <Text profile="adsWsServicePackageDescription" id="servicePackageDescription1" text="Oil + filter / Lubrication"/>
+                        <RoundCorner profile="adsWsServicePackageActionSurface"/>
+                        <Text profile="adsWsServicePackageAction" id="servicePackageAction1" text="ADD SET"/>
+                    </Button>
+                    <Button profile="adsWsServicePackageCardCenter" id="servicePackageButton2" name="seasonal" onClick="onClickServicePackage">
+                        <RoundCorner profile="adsWsServicePackageCardSurface"/>
+                        <Bitmap profile="adsWsServicePackageIcon" id="servicePackageIcon2"/>
+                        <Text profile="adsWsServicePackageInterval" id="servicePackageInterval2" text="10 H"/>
+                        <Text profile="adsWsServicePackagePrice" id="servicePackagePrice2" text="-"/>
+                        <Text profile="adsWsServicePackageTitle" id="servicePackageTitle2" text="SEASONAL SERVICE"/>
+                        <Text profile="adsWsServicePackageDuration" id="servicePackageDuration2" text="-"/>
+                        <Text profile="adsWsServicePackageDescription" id="servicePackageDescription2" text="Basic + fuel and hydraulic filters"/>
+                        <RoundCorner profile="adsWsServicePackageActionSurface"/>
+                        <Text profile="adsWsServicePackageAction" id="servicePackageAction2" text="ADD SET"/>
+                    </Button>
+                    <Button profile="adsWsServicePackageCardRight" id="servicePackageButton3" name="full" onClick="onClickServicePackage">
+                        <RoundCorner profile="adsWsServicePackageCardSurface"/>
+                        <Bitmap profile="adsWsServicePackageIcon" id="servicePackageIcon3"/>
+                        <Text profile="adsWsServicePackageInterval" id="servicePackageInterval3" text="20 H"/>
+                        <Text profile="adsWsServicePackagePrice" id="servicePackagePrice3" text="-"/>
+                        <Text profile="adsWsServicePackageTitle" id="servicePackageTitle3" text="FULL SERVICE"/>
+                        <Text profile="adsWsServicePackageDuration" id="servicePackageDuration3" text="-"/>
+                        <Text profile="adsWsServicePackageDescription" id="servicePackageDescription3" text="All fluids / All filters / Lubrication"/>
+                        <RoundCorner profile="adsWsServicePackageActionSurface"/>
+                        <Text profile="adsWsServicePackageAction" id="servicePackageAction3" text="ADD SET"/>
+                    </Button>
+                </GuiElement>
+                <SmoothList profile="adsWsMaintenanceServiceList" id="maintenanceList" listSectionHeader="serviceSectionHeader" onClick="onClickServiceRow">
                     <ListItem profile="adsWsServiceSectionHeader" name="serviceSectionHeader">
                         <Text profile="adsWsServiceSectionTitle" name="title"/>
                         <Bitmap profile="adsWsServiceSectionDivider"/>
@@ -170,23 +212,29 @@
                     <ListItem profile="adsWsServiceListItem" name="maintenanceRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
                         <Bitmap profile="adsWsServicePartIcon" name="partIcon"/>
-                        <Text profile="adsWsCell" position="47px 0px" size="263px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCellNotice" position="310px 0px" size="200px 37px" name="partStatus"/>
-                        <Text profile="adsWsCell" position="510px 0px" size="130px 37px" name="partSystem" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsCell" position="47px 0px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsCellNotice" position="407px 0px" size="233px 37px" name="partStatus"/>
                         <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
-                        <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
-                        <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
+                        <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="primaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="primaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
+                        <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="secondaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="secondaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
                     </ListItem>
-                    <ListItem profile="adsWsServiceListItemExpanded" name="maintenanceExpandedRowTemplate">
+                    <ListItem profile="adsWsRepairServiceListItemExpanded" name="maintenanceExpandedRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
-                        <Bitmap profile="adsWsServicePartIconExpanded" name="partIcon"/>
-                        <Text profile="adsWsCell" position="47px 33px" size="463px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCellNotice" position="510px 33px" size="130px 37px" name="partStatus"/>
-                        <Text profile="adsWsExpandedLabel" position="47px 4px" text="$l10n_ads_ws_expanded_system"/>
-                        <Text profile="adsWsExpandedValue" position="117px 4px" name="partSystem" textLayoutMode="scrolling"/>
-                        <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
-                        <Button profile="adsWsExpandedRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
-                        <Button profile="adsWsExpandedRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
+                        <Bitmap profile="adsWsRepairExpandedPartIcon" name="partIcon"/>
+                        <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsRepairExpandedHeaderNotice" position="407px 188px" size="233px 37px" name="partStatus"/>
+                        <Button profile="adsWsRepairExpandedCollapseButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
+                        <RoundCorner profile="adsWsRepairDetailSurface"/><Bitmap profile="adsWsRepairDetailDivider"/>
+                        <Text profile="adsWsRepairDetailHeading" position="18px 153px" size="310px 18px" name="currentConditionTitle" text="$l10n_ads_ws_detail_current_condition"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 128px" name="metricOneLabel"/><Text profile="adsWsRepairDetailValueNotice" position="108px 128px" name="metricOneValue"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 106px" name="metricTwoLabel"/><Text profile="adsWsRepairDetailValueNotice" position="108px 106px" name="metricTwoValue"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 84px" name="metricThreeLabel"/><Text profile="adsWsRepairDetailValue" position="108px 84px" name="metricThreeValue"/>
+                        <Text profile="adsWsRepairDetailDescription" position="18px 37px" name="conditionDescription"/>
+                        <Text profile="adsWsRepairDetailLabelWide" position="18px 12px" name="detailFooterLabel"/><Text profile="adsWsRepairDetailValueNotice" position="128px 12px" size="196px 22px" name="detailFooterValue"/>
+                        <Text profile="adsWsRepairDetailHeading" position="350px 153px" size="400px 18px" name="availableActionsTitle" text="$l10n_ads_ws_detail_available_actions"/>
+                        <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="primaryActionSurface"/><RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/><Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                     </ListItem>
                 </SmoothList>
             </GuiElement>
@@ -207,23 +255,46 @@
                     <ListItem profile="adsWsServiceListItem" name="repairRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
                         <Bitmap profile="adsWsServicePartIcon" name="partIcon"/>
-                        <Text profile="adsWsCell" position="47px 0px" size="263px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCell" position="310px 0px" size="200px 37px" name="partSystem" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCellNotice" position="510px 0px" size="130px 37px" name="partStatus"/>
+                        <Text profile="adsWsCell" position="47px 0px" size="400px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsCellNotice" position="447px 0px" size="193px 37px" name="partStatus"/>
                         <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
-                        <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
-                        <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
+                        <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="primaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="primaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
+                        <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="secondaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="secondaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
                     </ListItem>
-                    <ListItem profile="adsWsServiceListItemExpanded" name="repairExpandedRowTemplate">
+                    <ListItem profile="adsWsRepairServiceListItemExpanded" name="repairExpandedRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
-                        <Bitmap profile="adsWsServicePartIconExpanded" name="partIcon"/>
-                        <Text profile="adsWsCell" position="47px 33px" size="463px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCellNotice" position="510px 33px" size="130px 37px" name="partStatus"/>
-                        <Text profile="adsWsExpandedLabel" position="47px 4px" text="$l10n_ads_ws_expanded_system"/>
-                        <Text profile="adsWsExpandedValue" position="117px 4px" name="partSystem" textLayoutMode="scrolling"/>
-                        <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
-                        <Button profile="adsWsExpandedRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
-                        <Button profile="adsWsExpandedRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
+                        <Bitmap profile="adsWsRepairExpandedPartIcon" name="partIcon"/>
+                        <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="400px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsRepairExpandedHeaderNotice" position="447px 188px" size="193px 37px" name="partStatus"/>
+                        <Button profile="adsWsRepairExpandedCollapseButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
+
+                        <RoundCorner profile="adsWsRepairDetailSurface"/>
+                        <Bitmap profile="adsWsRepairDetailDivider"/>
+                        <Text profile="adsWsRepairDetailHeading" position="18px 153px" size="310px 18px" name="currentConditionTitle" text="$l10n_ads_ws_detail_current_condition"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 128px" name="metricOneLabel"/><Text profile="adsWsRepairDetailValueNotice" position="108px 128px" name="metricOneValue"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 106px" name="metricTwoLabel"/><Text profile="adsWsRepairDetailValueNotice" position="108px 106px" name="metricTwoValue"/>
+                        <Text profile="adsWsRepairDetailLabel" position="18px 84px" name="metricThreeLabel"/><Text profile="adsWsRepairDetailValue" position="108px 84px" name="metricThreeValue"/>
+                        <Text profile="adsWsRepairDetailDescription" position="18px 37px" name="conditionDescription"/>
+                        <Text profile="adsWsRepairDetailLabelWide" position="18px 12px" name="detailFooterLabel"/><Text profile="adsWsRepairDetailValueNotice" position="128px 12px" size="196px 22px" name="detailFooterValue"/>
+
+                        <Text profile="adsWsRepairDetailHeading" position="350px 153px" size="400px 18px" name="availableActionsTitle" text="$l10n_ads_ws_detail_available_actions"/>
+                        <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="primaryActionSurface"/>
+                        <RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/>
+                        <Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle" text="$l10n_ads_ws_detail_repair"/>
+                        <Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription" text="$l10n_ads_ws_detail_repair_description"/>
+                        <Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/>
+                        <Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice" text="-"/>
+                        <Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration" text="-"/>
+                        <Button profile="adsWsRepairAddButtonLeft" name="primaryAction" text="$l10n_ads_ws_detail_add" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+
+                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/>
+                        <Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle" text="$l10n_ads_ws_detail_replace"/>
+                        <Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription" text="$l10n_ads_ws_detail_replace_description"/>
+                        <Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/>
+                        <Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice" text="-"/>
+                        <Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration" text="-"/>
+                        <Button profile="adsWsRepairAddButtonRight" name="secondaryAction" text="$l10n_ads_ws_detail_add" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                     </ListItem>
                 </SmoothList>
             </GuiElement>
@@ -238,17 +309,27 @@
                 <Bitmap profile="adsWsOrderTitleIcon" id="orderTitleIcon" imageSize="64 64"/>
                 <Text profile="adsWsOrderTitle" text="Work Order"/>
                 <Bitmap profile="adsWsOrderHeader"/>
-                <GuiElement profile="adsWsOrderRows">
-                    <Text profile="adsWsEmptyText" id="orderEmptyText" text="Nothing added yet" visible="false" position="0px 122px" size="320px 50px"/>
-                    <GuiElement profile="adsWsOrderRow" id="orderRow1" position="0px 273px"><RoundCorner profile="adsWsOrderRowSurface"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon1"/><Text profile="adsWsOrderName" id="orderName1"/><Text profile="adsWsOrderPrice" id="orderPrice1"/><Button profile="adsWsRemoveButton" id="removeOrderButton1" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon1"/></Button></GuiElement>
-                    <GuiElement profile="adsWsOrderRowAlt" id="orderRow2" position="0px 234px"><RoundCorner profile="adsWsOrderRowSurfaceAlt"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon2"/><Text profile="adsWsOrderName" id="orderName2"/><Text profile="adsWsOrderPrice" id="orderPrice2"/><Button profile="adsWsRemoveButton" id="removeOrderButton2" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon2"/></Button></GuiElement>
-                    <GuiElement profile="adsWsOrderRow" id="orderRow3" position="0px 195px"><RoundCorner profile="adsWsOrderRowSurface"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon3"/><Text profile="adsWsOrderName" id="orderName3"/><Text profile="adsWsOrderPrice" id="orderPrice3"/><Button profile="adsWsRemoveButton" id="removeOrderButton3" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon3"/></Button></GuiElement>
-                    <GuiElement profile="adsWsOrderRowAlt" id="orderRow4" position="0px 156px"><RoundCorner profile="adsWsOrderRowSurfaceAlt"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon4"/><Text profile="adsWsOrderName" id="orderName4"/><Text profile="adsWsOrderPrice" id="orderPrice4"/><Button profile="adsWsRemoveButton" id="removeOrderButton4" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon4"/></Button></GuiElement>
-                    <GuiElement profile="adsWsOrderRow" id="orderRow5" position="0px 117px"><RoundCorner profile="adsWsOrderRowSurface"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon5"/><Text profile="adsWsOrderName" id="orderName5"/><Text profile="adsWsOrderPrice" id="orderPrice5"/><Button profile="adsWsRemoveButton" id="removeOrderButton5" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon5"/></Button></GuiElement>
-                    <GuiElement profile="adsWsOrderRowAlt" id="orderRow6" position="0px 78px"><RoundCorner profile="adsWsOrderRowSurfaceAlt"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon6"/><Text profile="adsWsOrderName" id="orderName6"/><Text profile="adsWsOrderPrice" id="orderPrice6"/><Button profile="adsWsRemoveButton" id="removeOrderButton6" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon6"/></Button></GuiElement>
-                    <GuiElement profile="adsWsOrderRow" id="orderRow7" position="0px 39px"><RoundCorner profile="adsWsOrderRowSurface"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon7"/><Text profile="adsWsOrderName" id="orderName7"/><Text profile="adsWsOrderPrice" id="orderPrice7"/><Button profile="adsWsRemoveButton" id="removeOrderButton7" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon7"/></Button></GuiElement>
-                    <GuiElement profile="adsWsOrderRowAlt" id="orderRow8" position="0px 0px"><RoundCorner profile="adsWsOrderRowSurfaceAlt"/><Bitmap profile="adsWsOrderPartIcon" id="orderIcon8"/><Text profile="adsWsOrderName" id="orderName8"/><Text profile="adsWsOrderPrice" id="orderPrice8"/><Button profile="adsWsRemoveButton" id="removeOrderButton8" onClick="onClickRemoveOrder"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsWsRemoveButtonIcon" id="removeOrderIcon8"/></Button></GuiElement>
+                <GuiElement profile="adsWsQualityControls">
+                    <Text profile="adsWsQualityControlLabelLeft" text="$l10n_ads_ws_quality_consumables"/>
+                    <Text profile="adsWsQualityControlLabelCenter" text="$l10n_ads_ws_quality_components"/>
+                    <MultiTextOption profile="adsWsGlobalConsumableQuality" id="globalConsumableQuality" onClick="onClickGlobalConsumableQuality" texts="Lizard|Original|Premium"/>
+                    <MultiTextOption profile="adsWsGlobalComponentQuality" id="globalComponentQuality" onClick="onClickGlobalComponentQuality" texts="Used|Aftermarket|OEM|Premium"/>
+                    <Button profile="adsWsApplyQualityButton" id="applyQualityButton" text="$l10n_ads_ws_quality_apply" onClick="onClickApplyQuality"><RoundCorner profile="adsWsApplyQualitySurface"/></Button>
                 </GuiElement>
+                <Text profile="adsWsOrderEmptyText" id="orderEmptyText" text="Nothing added yet" visible="false"/>
+                <SmoothList profile="adsWsOrderList" id="orderList">
+                    <ListItem profile="adsWsOrderListItem" name="orderRowTemplate">
+                        <RoundCorner profile="adsWsOrderRowSurface"/>
+                        <Bitmap profile="adsWsOrderPartIcon" name="orderIcon"/>
+                        <Text profile="adsWsOrderName" name="orderName"/>
+                        <Text profile="adsWsOrderPrice" name="orderPrice"/>
+                        <MultiTextOption profile="adsWsOrderQualityOption" name="orderQuality" onClick="onClickOrderQuality" texts="1|2|3|4"/>
+                        <Button profile="adsWsRemoveButton" name="removeOrder" onClick="onClickRemoveOrder">
+                            <RoundCorner profile="adsWsRemoveButtonSurface"/>
+                            <Bitmap profile="adsWsRemoveButtonIcon" name="removeOrderIcon"/>
+                        </Button>
+                    </ListItem>
+                </SmoothList>
                 <GuiElement profile="adsWsOrderFooter">
                     <RoundCorner profile="adsWsFooterSurface" id="footerSurface"/>
                     <Bitmap profile="adsWsFooterDivider"/>
@@ -328,8 +409,25 @@
         <Profile name="adsWsListHeader" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 528px"/><size value="770px 2px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.32 0.32 0.32 0.9"/></Profile>
         <Profile name="adsWsRows" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 317px"/><size value="770px 430px"/></Profile>
         <Profile name="adsWsServiceList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 20px"/><size value="770px 498px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsWsMaintenanceServiceList" extends="adsWsServiceList"><size value="770px 351px"/></Profile>
+        <Profile name="adsWsServicePackagesContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 379px"/><size value="770px 142px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsServicePackagesHeading" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 122px"/><size value="770px 18px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsServicePackageCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 4px"/><size value="248px 112px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsServicePackageCardLeft" extends="adsWsServicePackageCard"/>
+        <Profile name="adsWsServicePackageCardCenter" extends="adsWsServicePackageCard"><position value="261px 4px"/></Profile>
+        <Profile name="adsWsServicePackageCardRight" extends="adsWsServicePackageCard"><position value="522px 4px"/></Profile>
+        <Profile name="adsWsServicePackageCardSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.045 0.045 0.043 1"/><colorFocused value="0.085 0.09 0.065 1"/><colorHighlighted value="0.085 0.09 0.065 1"/><colorSelected value="0.075 0.095 0.025 1"/><colorDisabled value="0.025 0.025 0.024 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsWsServicePackageIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 64px"/><size value="40px 40px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.88 0.88 0.88 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.32 0.32 0.31 1"/></Profile>
+        <Profile name="adsWsServicePackageInterval" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 86px"/><size value="172px 20px"/><textSize value="14px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textFocusedColor value="$preset_fs25_colorMainHighlight"/><textHighlightedColor value="$preset_fs25_colorMainHighlight"/><textSelectedColor value="$preset_fs25_colorMainHighlight"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsServicePackagePrice" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 86px"/><size value="172px 20px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsServicePackageTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 65px"/><size value="172px 18px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionText"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsWsServicePackageDuration" extends="adsWsServicePackagePrice"><position value="62px 65px"/><size value="172px 18px"/><textSize value="9px"/></Profile>
+        <Profile name="adsWsServicePackageDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 42px"/><size value="172px 18px"/><textSize value="9px"/><textColor value="$preset_adsInspectionMutedText"/><textFocusedColor value="$preset_adsInspectionText"/><textHighlightedColor value="$preset_adsInspectionText"/><textSelectedColor value="$preset_adsInspectionText"/><textDisabledColor value="0.30 0.30 0.29 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsWsServicePackageActionSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 8px"/><size value="172px 28px"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><colorSelected value="0.28 0.36 0.06 1"/><colorDisabled value="0.10 0.10 0.095 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsWsServicePackageAction" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 8px"/><size value="172px 28px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textSelectedColor value="$preset_adsInspectionText"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsServiceListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="37px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsServiceListItemExpanded" extends="adsWsServiceListItem"><height value="70px"/></Profile>
+        <Profile name="adsWsRepairServiceListItemExpanded" extends="adsWsServiceListItem"><height value="225px"/></Profile>
         <Profile name="adsWsServiceSectionHeader" extends="fs25_calendarListItem" with="anchorTopStretchingX"><height value="30px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsServiceSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 7px"/><size value="762px 18px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsServiceSectionDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 1px"/><size value="762px 1px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.32 0.32 0.32 0.9"/></Profile>
@@ -351,6 +449,8 @@
         <Profile name="adsWsCellWarning" extends="adsWsCell"><textColor value="1 0.52 0.02 1"/></Profile>
         <Profile name="adsWsCellNotice" extends="adsWsCell"><textColor value="0.95 0.78 0.02 1"/></Profile>
         <Profile name="adsWsCellOk" extends="adsWsCell"><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsWsRepairExpandedHeaderCell" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/></Profile>
+        <Profile name="adsWsRepairExpandedHeaderNotice" extends="adsWsRepairExpandedHeaderCell"><textColor value="0.95 0.78 0.02 1"/></Profile>
         <Profile name="adsWsActionButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="645px 7px"/><size value="115px 32px"/><focusOnHighlight value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsRowActionButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="34px 34px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsRowActionButtonLeft" extends="adsWsRowActionButton"><position value="687px 6px"/></Profile>
@@ -360,30 +460,70 @@
         <Profile name="adsWsExpandedRowActionButtonLeft" extends="adsWsRowActionButton"><position value="687px 2px"/></Profile>
         <Profile name="adsWsExpandedRowActionButtonRight" extends="adsWsRowActionButton"><position value="726px 2px"/></Profile>
         <Profile name="adsWsRowActionSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="34px 34px"/><color value="0.075 0.075 0.07 1"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="0.028 0.028 0.026 1"/><cornerSize value="0.16"/></Profile>
+        <Profile name="adsWsRowActionSelectedSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="34px 34px"/><visible value="false"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.16"/></Profile>
         <Profile name="adsWsRowActionIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="7px 7px"/><size value="20px 20px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.82 0.82 0.82 1"/><imageFocusedColor value="$preset_fs25_colorMainDark"/><imageHighlightedColor value="$preset_fs25_colorMainDark"/><imageSelectedColor value="$preset_fs25_colorMainDark"/><imageDisabledColor value="0.25 0.25 0.24 0.55"/></Profile>
         <Profile name="adsWsButtonBg" extends="baseReference" with="anchorStretchingYStretchingX"><imageSliceId value="gui.3dShop_button_middle"/><imageColor value="$preset_fs25_colorGreyDark"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorGreyDark"/><imageDisabledColor value="$preset_fs25_colorGreyDark"/><startImageSize value="8px 0px"/><startImageSliceId value="gui.3dShop_button_left"/><startImageColor value="$preset_fs25_colorGreyDark"/><startImageFocusedColor value="$preset_fs25_colorMainHighlight"/><startImageHighlightedColor value="$preset_fs25_colorMainHighlight"/><startImageSelectedColor value="$preset_fs25_colorGreyDark"/><startImageDisabledColor value="$preset_fs25_colorGreyDark"/><endImageSize value="8px 0px"/><endImageSliceId value="gui.3dShop_button_right"/><endImageColor value="$preset_fs25_colorGreyDark"/><endImageFocusedColor value="$preset_fs25_colorMainHighlight"/><endImageHighlightedColor value="$preset_fs25_colorMainHighlight"/><endImageSelectedColor value="$preset_fs25_colorGreyDark"/><endImageDisabledColor value="$preset_fs25_colorGreyDark"/></Profile>
         <Profile name="adsWsPartIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="9px 5px"/><size value="36px 36px"/><imageSize value="64 64"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWsServicePartIcon" extends="adsWsPartIcon"><position value="8px 3px"/><size value="31px 31px"/></Profile>
         <Profile name="adsWsServicePartIconExpanded" extends="adsWsServicePartIcon"><position value="8px 19px"/></Profile>
+        <Profile name="adsWsRepairExpandedPartIcon" extends="adsWsServicePartIcon"><position value="8px 191px"/></Profile>
         <Profile name="adsWsExpandedLabel" extends="adsWsCell"><size value="66px 24px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
         <Profile name="adsWsExpandedValue" extends="adsWsCell"><size value="520px 24px"/><textSize value="11px"/></Profile>
         <Profile name="adsWsExpandButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="650px 1.5px"/><size value="32px 34px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imagePressedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsRepairExpandedCollapseButton" extends="adsWsExpandButton"><position value="728px 189px"/></Profile>
         <Profile name="adsWsExpandIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="6px 7px"/><size value="20px 20px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.82 0.82 0.82 1"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imagePressedColor value="$preset_fs25_colorMainHighlight"/></Profile>
+
+        <Profile name="adsWsRepairDetailSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 4px"/><size value="762px 180px"/><color value="0.012 0.012 0.011 1"/><cornerSize value="0.12"/></Profile>
+        <Profile name="adsWsRepairDetailDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="338px 12px"/><size value="1px 158px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.18 0.18 0.17 1"/></Profile>
+        <Profile name="adsWsRepairDetailHeading" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsRepairDetailLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="88px 22px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsRepairDetailLabelWide" extends="adsWsRepairDetailLabel"><size value="108px 22px"/></Profile>
+        <Profile name="adsWsRepairDetailValue" extends="adsWsRepairDetailLabel"><size value="216px 22px"/><textBold value="false"/></Profile>
+        <Profile name="adsWsRepairDetailValueNotice" extends="adsWsRepairDetailValue"><textColor value="0.95 0.78 0.02 1"/></Profile>
+        <Profile name="adsWsRepairDetailDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="306px 39px"/><textSize value="10px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="top"/><textMaxNumLines value="3"/></Profile>
+        <Profile name="adsWsRepairActionCardSurfaceLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="350px 14px"/><size value="195px 132px"/><color value="0.055 0.055 0.052 1"/><cornerSize value="0.12"/></Profile>
+        <Profile name="adsWsRepairActionCardSurfaceRight" extends="adsWsRepairActionCardSurfaceLeft"><position value="555px 14px"/></Profile>
+        <Profile name="adsWsRepairActionIconLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 118px"/><size value="20px 20px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.9 0.9 0.9 1"/></Profile>
+        <Profile name="adsWsRepairActionIconRight" extends="adsWsRepairActionIconLeft"><position value="567px 118px"/></Profile>
+        <Profile name="adsWsRepairActionTitleLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 116px"/><size value="143px 24px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsRepairActionTitleRight" extends="adsWsRepairActionTitleLeft"><position value="595px 116px"/></Profile>
+        <Profile name="adsWsRepairActionDescriptionLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 86px"/><size value="171px 30px"/><textSize value="9px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="top"/><textMaxNumLines value="2"/></Profile>
+        <Profile name="adsWsRepairActionDescriptionRight" extends="adsWsRepairActionDescriptionLeft"><position value="567px 86px"/></Profile>
+        <Profile name="adsWsRepairActionDividerLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 81px"/><size value="171px 1px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.32 0.32 0.32 0.9"/></Profile>
+        <Profile name="adsWsRepairActionDividerRight" extends="adsWsRepairActionDividerLeft"><position value="567px 81px"/></Profile>
+        <Profile name="adsWsRepairActionPriceLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 59px"/><size value="95px 20px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsRepairActionPriceRight" extends="adsWsRepairActionPriceLeft"><position value="567px 59px"/></Profile>
+        <Profile name="adsWsRepairActionDurationLeft" extends="adsWsRepairActionPriceLeft"><position value="457px 59px"/><size value="76px 20px"/><textAlignment value="right"/></Profile>
+        <Profile name="adsWsRepairActionDurationRight" extends="adsWsRepairActionDurationLeft"><position value="662px 59px"/></Profile>
+        <Profile name="adsWsRepairAddButtonLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 23px"/><size value="171px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textSelectedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="0.42 0.42 0.40 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsRepairAddButtonRight" extends="adsWsRepairAddButtonLeft"><position value="567px 23px"/></Profile>
+        <Profile name="adsWsRepairAddButtonSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><colorSelected value="0.30 0.38 0.07 1"/><colorDisabled value="0.12 0.12 0.11 1"/><cornerSize value="0.14"/></Profile>
 
         <Profile name="adsWsOrderTitleIcon" extends="adsWsPanelTitleIcon"/>
         <Profile name="adsWsOrderTitle" extends="adsWsPanelTitle"><position value="54px 540px"/><size value="278px 28px"/><textOffset value="4px 0px"/></Profile>
         <Profile name="adsWsOrderHeader" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 528px"/><size value="320px 2px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.32 0.32 0.32 0.9"/></Profile>
-        <Profile name="adsWsOrderRows" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 208px"/><size value="320px 308px"/></Profile>
-        <Profile name="adsWsOrderRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="320px 35px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsWsOrderRowAlt" extends="adsWsOrderRow"><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsWsOrderRowSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="280px 35px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.18"/></Profile>
-        <Profile name="adsWsOrderRowSurfaceAlt" extends="adsWsOrderRowSurface"/>
-        <Profile name="adsWsOrderPartIcon" extends="adsWsPartIcon"><position value="5px 3px"/><size value="28px 28px"/></Profile>
-        <Profile name="adsWsOrderName" extends="adsWsCell"><position value="38px 0px"/><size value="178px 35px"/><textSize value="10px"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsWsOrderPrice" extends="adsWsCell"><position value="216px 0px"/><size value="57px 35px"/><textSize value="10px"/><textAlignment value="right"/></Profile>
-        <Profile name="adsWsRemoveButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="285px 0px"/><size value="35px 35px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><iconSize value="19px 19px"/><iconUVs value="0 0 1 1"/><iconColor value="0.78 0.78 0.78 1"/><iconFocusedColor value="1 1 1 1"/><iconHighlightedColor value="1 1 1 1"/></Profile>
-        <Profile name="adsWsRemoveButtonSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="35px 35px"/><color value="0.18 0.045 0.035 1"/><colorFocused value="0.58 0.07 0.05 1"/><colorHighlighted value="0.58 0.07 0.05 1"/><colorPressed value="0.42 0.035 0.025 1"/><cornerSize value="0.18"/></Profile>
-        <Profile name="adsWsRemoveButtonIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 8px"/><size value="19px 19px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.78 0.78 0.78 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWsQualityControls" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 484px"/><size value="320px 36px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsQualityControlLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 24px"/><size value="108px 11px"/><textSize value="7px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsQualityControlLabelLeft" extends="adsWsQualityControlLabel"/>
+        <Profile name="adsWsQualityControlLabelCenter" extends="adsWsQualityControlLabel"><position value="112px 24px"/></Profile>
+        <Profile name="adsWsGlobalQualityOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="108px 22px"/><defaultProfileText value="adsWsGlobalQualityOptionText"/></Profile>
+        <Profile name="adsWsGlobalQualityOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 0px"/><size value="72px 22px"/><textSize value="9px"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsGlobalConsumableQuality" extends="adsWsGlobalQualityOption"/>
+        <Profile name="adsWsGlobalComponentQuality" extends="adsWsGlobalQualityOption"><position value="112px 0px"/></Profile>
+        <Profile name="adsWsApplyQualityButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="224px 0px"/><size value="96px 22px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsApplyQualitySurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsWsOrderEmptyText" extends="adsWsEmptyText"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 310px"/><size value="320px 64px"/></Profile>
+        <Profile name="adsWsOrderList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 208px"/><size value="320px 268px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsWsOrderListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="40px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsOrderRowSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="270px 40px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsWsOrderPartIcon" extends="adsWsPartIcon"><position value="5px 4px"/><size value="32px 32px"/></Profile>
+        <Profile name="adsWsOrderName" extends="adsWsCell"><position value="44px 11px"/><size value="158px 17px"/><textSize value="11px"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsWsOrderPrice" extends="adsWsCell"><position value="205px 11px"/><size value="58px 17px"/><textSize value="9px"/><textAlignment value="right"/></Profile>
+        <Profile name="adsWsOrderQualityOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="44px 3px"/><size value="140px 18px"/><defaultProfileText value="adsWsOrderQualityOptionText"/></Profile>
+        <Profile name="adsWsOrderQualityOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 0px"/><size value="104px 18px"/><textSize value="9px"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsRemoveButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="276px 0px"/><size value="44px 40px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><iconSize value="18px 18px"/><iconUVs value="0 0 1 1"/><iconColor value="0.78 0.78 0.78 1"/><iconFocusedColor value="1 1 1 1"/><iconHighlightedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsWsRemoveButtonSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.18 0.045 0.035 1"/><colorFocused value="0.58 0.07 0.05 1"/><colorHighlighted value="0.58 0.07 0.05 1"/><colorPressed value="0.42 0.035 0.025 1"/><cornerSize value="0.18"/></Profile>
+        <Profile name="adsWsRemoveButtonIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="13px 11px"/><size value="18px 18px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.78 0.78 0.78 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/></Profile>
         <Profile name="adsWsOrderFooter" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="360px 216px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsFooterSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 102px"/><size value="340px 80px"/><color value="0.0035 0.0035 0.0032 1"/><cornerSize value="0"/></Profile>
         <Profile name="adsWsFooterDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 192px"/><size value="340px 1px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.32 0.32 0.32 0.85"/></Profile>

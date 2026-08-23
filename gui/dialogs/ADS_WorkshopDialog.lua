@@ -5,27 +5,27 @@ local ADS_WorkshopDialog_mt = Class(ADS_WorkshopDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
 
 local ORDER_ITEMS = {
-    {id = "turbocharger_repair", name = "TURBOCHARGER REPAIR", price = 5800, hours = 2.4, icon = "components/turbocharger.dds"},
-    {id = "turbocharger_replace", name = "TURBOCHARGER REPLACEMENT", price = 7600, hours = 2.8, icon = "components/turbocharger.dds"},
-    {id = "motor_oil_top_up", name = "MOTOR OIL TOP UP", price = 120, hours = 0.1, icon = "consumables/motorOil.dds"},
-    {id = "motor_oil_replace", name = "MOTOR OIL REPLACEMENT", price = 240, hours = 0.2, icon = "consumables/motorOil.dds"},
-    {id = "air_filter_replace", name = "AIR FILTER REPLACEMENT", price = 340, hours = 0.3, icon = "consumables/airFilter.dds"},
-    {id = "brake_mechanisms_repair", name = "BRAKE MECHANISMS REPAIR", price = 2100, hours = 1.5, icon = "components/brakeMechanisms.dds"},
-    {id = "brake_mechanisms_replace", name = "BRAKE MECHANISMS REPLACEMENT", price = 720, hours = 0.8, icon = "components/brakeMechanisms.dds"},
-    {id = "hydraulic_oil_top_up", name = "HYDRAULIC OIL TOP UP", price = 150, hours = 0.1, icon = "consumables/transmissionHydraulicOil.dds"},
-    {id = "hydraulic_oil_replace", name = "HYDRAULIC OIL REPLACEMENT", price = 380, hours = 0.3, icon = "consumables/transmissionHydraulicOil.dds"},
-    {id = "battery_replace", name = "BATTERY REPLACEMENT", price = 460, hours = 0.4, icon = "consumables/battery.dds"},
-    {id = "coolant_top_up", name = "COOLANT TOP UP", price = 90, hours = 0.1, icon = "consumables/coolant.dds"},
-    {id = "coolant_replace", name = "COOLANT REPLACEMENT", price = 260, hours = 0.2, icon = "consumables/coolant.dds"},
-    {id = "fuel_filter_replace", name = "FUEL FILTER REPLACEMENT", price = 310, hours = 0.3, icon = "consumables/fuelFilter.dds"},
-    {id = "oil_pump_repair", name = "OIL PUMP REPAIR", price = 1450, hours = 1.2, icon = "components/engineOilPump.dds"},
-    {id = "oil_pump_replace", name = "OIL PUMP REPLACEMENT", price = 1900, hours = 1.5, icon = "components/engineOilPump.dds"},
-    {id = "alternator_repair", name = "ALTERNATOR REPAIR", price = 980, hours = 0.9, icon = "components/alternator.dds"},
-    {id = "alternator_replace", name = "ALTERNATOR REPLACEMENT", price = 1250, hours = 1.1, icon = "components/alternator.dds"},
-    {id = "radiator_repair", name = "RADIATOR REPAIR", price = 1100, hours = 1.0, icon = "components/radiator.dds"},
-    {id = "radiator_replace", name = "RADIATOR REPLACEMENT", price = 1650, hours = 1.3, icon = "components/radiator.dds"},
-    {id = "starter_motor_repair", name = "STARTER MOTOR REPAIR", price = 760, hours = 0.7, icon = "components/starterMotor.dds"},
-    {id = "starter_motor_replace", name = "STARTER MOTOR REPLACEMENT", price = 1080, hours = 0.9, icon = "components/starterMotor.dds"}
+    {id = "turbocharger_repair", name = "Turbocharger repair", price = 5800, hours = 2.4, icon = "components/turbocharger.dds"},
+    {id = "turbocharger_replace", name = "Turbocharger replacement", price = 7600, hours = 2.8, icon = "components/turbocharger.dds"},
+    {id = "motor_oil_top_up", name = "Motor oil top up", price = 120, hours = 0.1, icon = "consumables/motorOil.dds"},
+    {id = "motor_oil_replace", name = "Motor oil replacement", price = 240, hours = 0.2, icon = "consumables/motorOil.dds"},
+    {id = "air_filter_replace", name = "Air filter replacement", price = 340, hours = 0.3, icon = "consumables/airFilter.dds"},
+    {id = "brake_mechanisms_repair", name = "Brake mechanisms repair", price = 2100, hours = 1.5, icon = "components/brakeMechanisms.dds"},
+    {id = "brake_mechanisms_replace", name = "Brake mechanisms replacement", price = 720, hours = 0.8, icon = "components/brakeMechanisms.dds"},
+    {id = "hydraulic_oil_top_up", name = "Hydraulic oil top up", price = 150, hours = 0.1, icon = "consumables/transmissionHydraulicOil.dds"},
+    {id = "hydraulic_oil_replace", name = "Hydraulic oil replacement", price = 380, hours = 0.3, icon = "consumables/transmissionHydraulicOil.dds"},
+    {id = "battery_replace", name = "Battery replacement", price = 460, hours = 0.4, icon = "consumables/battery.dds"},
+    {id = "coolant_top_up", name = "Coolant top up", price = 90, hours = 0.1, icon = "consumables/coolant.dds"},
+    {id = "coolant_replace", name = "Coolant replacement", price = 260, hours = 0.2, icon = "consumables/coolant.dds"},
+    {id = "fuel_filter_replace", name = "Fuel filter replacement", price = 310, hours = 0.3, icon = "consumables/fuelFilter.dds"},
+    {id = "oil_pump_repair", name = "Oil pump repair", price = 1450, hours = 1.2, icon = "components/engineOilPump.dds"},
+    {id = "oil_pump_replace", name = "Oil pump replacement", price = 1900, hours = 1.5, icon = "components/engineOilPump.dds"},
+    {id = "alternator_repair", name = "Alternator repair", price = 980, hours = 0.9, icon = "components/alternator.dds"},
+    {id = "alternator_replace", name = "Alternator replacement", price = 1250, hours = 1.1, icon = "components/alternator.dds"},
+    {id = "radiator_repair", name = "Radiator repair", price = 1100, hours = 1.0, icon = "components/radiator.dds"},
+    {id = "radiator_replace", name = "Radiator replacement", price = 1650, hours = 1.3, icon = "components/radiator.dds"},
+    {id = "starter_motor_repair", name = "Starter motor repair", price = 760, hours = 0.7, icon = "components/starterMotor.dds"},
+    {id = "starter_motor_replace", name = "Starter motor replacement", price = 1080, hours = 0.9, icon = "components/starterMotor.dds"}
 }
 
 local SERVICE_ICON_DIRECTORY = modDirectory .. "images/gui/icons/service/"
@@ -53,6 +53,15 @@ local EXCLUSIVE_ACTIONS = {
 }
 
 local INSPECTION_DURATION_MS = 3000
+local MAX_SERVICE_PACKAGES = 3
+local QUALITY_TYPE_CONSUMABLE = "consumable"
+local QUALITY_TYPE_COMPONENT = "component"
+
+local CONSUMABLE_QUALITY_OPTIONS = {
+    {value = "LIZARD", textKey = "ads_ws_quality_lizard", fallback = "Lizard"},
+    {value = "ORIGINAL", textKey = "ads_ws_quality_original", fallback = "Original"},
+    {value = "PREMIUM", textKey = "ads_ws_quality_premium", fallback = "Premium"}
+}
 
 local CONSUMABLE_CATALOG = {
     {id = "motorOil", nameKey = "ads_ws_consumable_motor_oil", name = "Engine oil", fluid = true, sectionId = "fluids"},
@@ -84,6 +93,11 @@ end
 local function registerOrderItem(item)
     local existing = ORDER_ITEM_BY_ID[item.id]
     if existing ~= nil then
+        existing.name = item.name
+        existing.price = item.price
+        existing.hours = item.hours
+        existing.icon = item.icon
+        existing.qualityType = item.qualityType
         return existing
     end
     ORDER_ITEMS[#ORDER_ITEMS + 1] = item
@@ -99,8 +113,215 @@ local function getLocalizedText(key, fallback)
     return text
 end
 
-local function getLocalizedUpperText(key, fallback)
-    return string.upper(getLocalizedText(key, fallback))
+local function formatOrderActionName(subject, actionKey, actionFallback)
+    return string.format(
+        "%s - %s",
+        subject,
+        getLocalizedText(actionKey, actionFallback)
+    )
+end
+
+local function getComponentQualityOptions()
+    local partTypes = AdvancedDamageSystem.PART_TYPES
+    return {
+        {value = partTypes.USED, textKey = partTypes.USED, fallback = "Used"},
+        {value = partTypes.AFTERMARKET, textKey = partTypes.AFTERMARKET, fallback = "Aftermarket"},
+        {value = partTypes.OEM, textKey = partTypes.OEM, fallback = "OEM"},
+        {value = partTypes.PREMIUM, textKey = partTypes.PREMIUM, fallback = "Premium"}
+    }
+end
+
+local function getQualityOptions(qualityType)
+    if qualityType == QUALITY_TYPE_COMPONENT then
+        return getComponentQualityOptions()
+    elseif qualityType == QUALITY_TYPE_CONSUMABLE then
+        return CONSUMABLE_QUALITY_OPTIONS
+    end
+    return {}
+end
+
+local function getQualityOptionIndex(qualityType, quality)
+    for index, option in ipairs(getQualityOptions(qualityType)) do
+        if option.value == quality then
+            return index
+        end
+    end
+    return 1
+end
+
+local function getLocalizedQualityTexts(qualityType)
+    local texts = {}
+    for _, option in ipairs(getQualityOptions(qualityType)) do
+        texts[#texts + 1] = getLocalizedText(option.textKey, option.fallback)
+    end
+    return texts
+end
+
+local function getDefaultQualityForType(self, qualityType)
+    if qualityType == QUALITY_TYPE_COMPONENT then
+        return self.defaultComponentQuality or AdvancedDamageSystem.PART_TYPES.OEM
+    elseif qualityType == QUALITY_TYPE_CONSUMABLE then
+        return self.defaultConsumableQuality or "ORIGINAL"
+    end
+    return nil
+end
+
+local function getOrderItemQuality(self, item)
+    if item == nil or item.qualityType == nil then
+        return nil
+    end
+    return self.orderQualityById[item.id] or getDefaultQualityForType(self, item.qualityType)
+end
+
+local function getQualityPriceMultiplier(qualityType, quality)
+    local maintenanceConfig = ADS_Config.MAINTENANCE
+    if qualityType == QUALITY_TYPE_CONSUMABLE then
+        local multipliers = maintenanceConfig.CONSUMABLE_QUALITY_PRICE_MULTIPLIERS or {}
+        return tonumber(multipliers[quality]) or 1
+    elseif qualityType == QUALITY_TYPE_COMPONENT then
+        local multipliers = maintenanceConfig.PARTS_PRICE_MULTIPLIERS or {}
+        local partTypes = AdvancedDamageSystem.PART_TYPES
+        if quality == partTypes.USED then
+            return tonumber(multipliers.USED) or 1
+        elseif quality == partTypes.AFTERMARKET then
+            return tonumber(multipliers.AFTERMARKET) or 1
+        elseif quality == partTypes.PREMIUM then
+            return tonumber(multipliers.PREMIUM) or 1
+        end
+        return tonumber(multipliers.OEM) or 1
+    end
+    return 1
+end
+
+local function getOrderItemPrice(self, item, qualityOverride)
+    if item == nil then
+        return 0
+    end
+    local quality = qualityOverride or getOrderItemQuality(self, item)
+    local multiplier = getQualityPriceMultiplier(item.qualityType, quality)
+    return math.floor((tonumber(item.price) or 0) * multiplier + 0.5)
+end
+
+local COMPONENT_CONDITION_DESCRIPTION = {
+    ["ads_spec_state_excellent"] = {
+        key = "ads_ws_detail_condition_excellent_description",
+        fallback = "No significant wear detected. The component operates at full efficiency."
+    },
+    ["ads_spec_state_good"] = {
+        key = "ads_ws_detail_condition_good_description",
+        fallback = "Light wear is present. The component remains fully serviceable."
+    },
+    ["ads_spec_state_normal"] = {
+        key = "ads_ws_detail_condition_normal_description",
+        fallback = "Moderate wear. The component remains operational; continued use will increase wear and failure risk."
+    },
+    ["ads_spec_state_bad"] = {
+        key = "ads_ws_detail_condition_bad_description",
+        fallback = "Heavy wear. Efficiency and reliability may be reduced; service is recommended."
+    },
+    ["ads_spec_state_terrible"] = {
+        key = "ads_ws_detail_condition_terrible_description",
+        fallback = "Critical wear. Failure risk is high and continued operation is not recommended."
+    }
+}
+
+local function getComponentConditionDescription(conditionState)
+    local description = COMPONENT_CONDITION_DESCRIPTION[conditionState]
+    if description == nil then
+        return getLocalizedText(
+            "ads_ws_detail_condition_unknown_description",
+            "The component has not been inspected. Detailed condition data is unavailable."
+        )
+    end
+    return getLocalizedText(description.key, description.fallback)
+end
+
+local function getRepairComplexityText(complexity)
+    complexity = tonumber(complexity) or 0
+    if complexity >= 0.875 then
+        return getLocalizedText("ads_ws_detail_complexity_specialist", "Specialist")
+    elseif complexity >= 0.625 then
+        return getLocalizedText("ads_ws_detail_complexity_high", "High")
+    elseif complexity >= 0.375 then
+        return getLocalizedText("ads_ws_detail_complexity_medium", "Medium")
+    end
+    return getLocalizedText("ads_ws_detail_complexity_low", "Low")
+end
+
+local function getConditionStateForValue(value)
+    value = tonumber(value)
+    if value == nil then
+        return AdvancedDamageSystem.STATES.UNKNOWN
+    elseif value < 0.20 then
+        return AdvancedDamageSystem.STATES.TERRIBLE
+    elseif value < 0.40 then
+        return AdvancedDamageSystem.STATES.BAD
+    elseif value < 0.60 then
+        return AdvancedDamageSystem.STATES.NORMAL
+    elseif value < 0.80 then
+        return AdvancedDamageSystem.STATES.GOOD
+    end
+    return AdvancedDamageSystem.STATES.EXCELLENT
+end
+
+local function formatPercent(value, inverse)
+    local normalized = tonumber(value)
+    if normalized == nil then
+        return getLocalizedText(AdvancedDamageSystem.STATES.UNKNOWN, "Unknown")
+    end
+    normalized = math.clamp(normalized, 0, 1)
+    if inverse then
+        normalized = 1 - normalized
+    end
+    return string.format("%d%%", math.floor(normalized * 100 + 0.5))
+end
+
+local function cloneServiceRow(source, status)
+    if source == nil then
+        return nil
+    end
+    local row = {}
+    for key, value in pairs(source) do
+        if key == "detailMetrics" and type(value) == "table" then
+            row.detailMetrics = {}
+            for index, metric in ipairs(value) do
+                row.detailMetrics[index] = {label = metric.label, value = metric.value}
+            end
+        else
+            row[key] = value
+        end
+    end
+    row.status = status or row.status
+    return row
+end
+
+local function setCellAttributeText(cell, attributeName, value)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element ~= nil then
+        element:setText(value or "")
+    end
+end
+
+local function setCellAttributeVisible(cell, attributeName, visible)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element ~= nil then
+        element:setVisible(visible)
+    end
+end
+
+local function setCellAttributePositionPx(cell, attributeName, x, y)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element ~= nil then
+        element:setPosition(unpack(GuiUtils.getNormalizedScreenValues(
+            string.format("%dpx %dpx", x, y),
+            element.position
+        )))
+    end
+end
+
+local function formatOrderItemHours(item)
+    local unit = getLocalizedText("ads_ws_hours_unit", "h")
+    return string.format("%.1f %s", tonumber(item ~= nil and item.hours) or 0, string.upper(unit))
 end
 
 local function formatClock(hourValue)
@@ -110,6 +331,35 @@ end
 
 local function getOrderId(element)
     return element ~= nil and (element.adsOrderId or element.name) or nil
+end
+
+local function getServicePackageDefinitions()
+    local workshopConfig = ADS_Config ~= nil
+        and ADS_Config.MAINTENANCE ~= nil
+        and ADS_Config.MAINTENANCE.WORKSHOP or nil
+    return workshopConfig ~= nil and workshopConfig.SERVICE_PACKAGES or {}
+end
+
+local function getServicePackageDefinition(packageId)
+    for _, definition in ipairs(getServicePackageDefinitions()) do
+        if definition.id == packageId then
+            return definition
+        end
+    end
+    return nil
+end
+
+local function formatServicePackageInterval(multiplier)
+    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    local baseInterval = tonumber(maintenanceConfig ~= nil and maintenanceConfig.INTERVAL)
+        or tonumber(maintenanceConfig ~= nil and maintenanceConfig.DEFAULT_INTERVAL)
+        or 5
+    local interval = math.max(baseInterval * (tonumber(multiplier) or 1), 0)
+    local roundedInterval = math.floor(interval * 10 + 0.5) / 10
+    local value = math.abs(roundedInterval - math.floor(roundedInterval + 0.5)) < 0.001
+        and string.format("%d", math.floor(roundedInterval + 0.5))
+        or string.format("%.1f", roundedInterval)
+    return string.format("%s %s", value, string.upper(getLocalizedText("ads_ws_hours_unit", "h")))
 end
 
 function ADS_WorkshopDialog.register()
@@ -127,6 +377,10 @@ function ADS_WorkshopDialog.new(target, customMt)
     dialog.lastObservedStatus = nil
     dialog.activePage = "overview"
     dialog.orderSelection = {}
+    dialog.orderQualityById = {}
+    dialog.orderListItems = {}
+    dialog.defaultConsumableQuality = "ORIGINAL"
+    dialog.defaultComponentQuality = AdvancedDamageSystem.PART_TYPES.OEM
     dialog.inspectionComplete = false
     dialog.inspectionInProgress = false
     dialog.inspectionElapsed = 0
@@ -300,6 +554,8 @@ function ADS_WorkshopDialog:buildServiceData()
     self.overviewSections = {}
 
     local maintenanceSectionById = {}
+    local maintenanceRowById = {}
+    local repairRowById = {}
     for _, definition in ipairs(MAINTENANCE_SECTIONS) do
         local section = {
             id = definition.id,
@@ -314,7 +570,8 @@ function ADS_WorkshopDialog:buildServiceData()
     local consumableStates = spec ~= nil and spec.consumables or {}
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
         local displayName = getLocalizedText(definition.nameKey, definition.name)
-        local condition = getConsumableCondition(consumableStates[definition.id])
+        local consumableState = consumableStates[definition.id]
+        local condition = getConsumableCondition(consumableState)
         local isLubrication = definition.sectionId == "lubrication"
         local replaceId = "consumable_" .. definition.id .. "_replace"
         local topUpId = definition.fluid and ("consumable_" .. definition.id .. "_top_up") or nil
@@ -323,17 +580,18 @@ function ADS_WorkshopDialog:buildServiceData()
         if not isLubrication then
             replaceItem = registerOrderItem({
                 id = replaceId,
-                name = string.upper(displayName) .. " REPLACEMENT",
+                name = formatOrderActionName(displayName, "ads_ws_detail_replace", "Replace"),
                 price = math.floor(getVehicleBasePrice(self.vehicle) * priceScale + 0.5),
                 hours = definition.fluid and 0.5 or 0.4,
-                icon = "consumables/" .. definition.id .. ".dds"
+                icon = "consumables/" .. definition.id .. ".dds",
+                qualityType = QUALITY_TYPE_CONSUMABLE
             })
         end
         local topUpItem = nil
         if topUpId ~= nil and not isLubrication then
             topUpItem = registerOrderItem({
                 id = topUpId,
-                name = string.upper(displayName) .. " TOP UP",
+                name = formatOrderActionName(displayName, "ads_ws_detail_top_up", "Top up"),
                 price = math.floor(replaceItem.price * 0.45 + 0.5),
                 hours = 0.2,
                 icon = replaceItem.icon
@@ -346,22 +604,104 @@ function ADS_WorkshopDialog:buildServiceData()
         if isLubrication then
             lubricationItem = registerOrderItem({
                 id = lubricationId,
-                name = getLocalizedText("ads_ws_action_lubrication", "Lubrication"),
+                name = displayName,
                 price = math.floor(getVehicleBasePrice(self.vehicle) * priceScale + 0.5),
                 hours = 0.2,
                 icon = "consumables/" .. definition.id .. ".dds"
             })
         end
+        local detailKind = isLubrication and "lubrication"
+            or (definition.fluid and "fluid"
+                or (definition.id == "battery" and "battery" or "filter"))
+        local detailMetrics = {}
+        if detailKind == "fluid" then
+            detailMetrics = {
+                {label = getLocalizedText("ads_ws_detail_level", "Level"), value = formatPercent(consumableState ~= nil and consumableState.level)},
+                {label = getLocalizedText("ads_ws_detail_quality", "Quality"), value = formatPercent(consumableState ~= nil and consumableState.quality)}
+            }
+            if consumableState ~= nil and consumableState.contamination ~= nil then
+                detailMetrics[#detailMetrics + 1] = {
+                    label = getLocalizedText("ads_ws_detail_contamination", "Contamination"),
+                    value = formatPercent(consumableState.contamination)
+                }
+            end
+        elseif detailKind == "filter" then
+            detailMetrics = {
+                {label = getLocalizedText("ads_ws_label_condition", "Condition"), value = formatPercent(condition)},
+                {label = getLocalizedText("ads_ws_detail_clogging", "Clogging"), value = formatPercent(consumableState ~= nil and consumableState.clogging)}
+            }
+        elseif detailKind == "battery" then
+            detailMetrics = {
+                {label = getLocalizedText("ads_ws_label_condition", "Condition"), value = formatPercent(condition)}
+            }
+        else
+            detailMetrics = {
+                {label = getLocalizedText("ads_ws_detail_level", "Level"), value = formatPercent(consumableState ~= nil and consumableState.level)}
+            }
+        end
+
+        local conditionState = getConditionStateForValue(condition)
+        local descriptionKey = condition ~= nil and condition < 0.6
+            and ("ads_ws_detail_" .. detailKind .. "_attention_description")
+            or ("ads_ws_detail_" .. detailKind .. "_normal_description")
+        local descriptionFallback = ({
+            fluid = condition ~= nil and condition < 0.6
+                and "Fluid condition requires attention. Top up restores the level; replacement restores level and quality."
+                or "Fluid level and quality are within the normal operating range.",
+            filter = condition ~= nil and condition < 0.6
+                and "The filter is restricted by contamination. Replacement restores full flow and filtration efficiency."
+                or "The filter remains serviceable and provides normal flow.",
+            battery = condition ~= nil and condition < 0.6
+                and "Battery health is reduced. Replacement restores starting and electrical reliability."
+                or "Battery health and electrical reliability are normal.",
+            lubrication = condition ~= nil and condition < 0.6
+                and "Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."
+                or "The lubrication point currently has a sufficient lubricant level."
+        })[detailKind]
+
+        local primaryId = nil
+        local secondaryId = nil
+        local primaryActionKind = nil
+        local secondaryActionKind = nil
+        if isLubrication then
+            primaryId = lubricationItem.id
+            primaryActionKind = "lubricate"
+        elseif topUpItem ~= nil then
+            primaryId = topUpItem.id
+            primaryActionKind = "topUp"
+            secondaryId = replaceItem.id
+            secondaryActionKind = "replaceFluid"
+        elseif replaceItem ~= nil then
+            primaryId = replaceItem.id
+            primaryActionKind = "replaceConsumable"
+        end
+
         local row = {
             name = displayName,
             status = condition ~= nil and string.format("%d%%", math.floor(condition * 100 + 0.5)) or "Available",
-            system = definition.fluid and "Fluid" or "Consumable",
+            system = isLubrication and getLocalizedText("ads_ws_detail_lubrication", "Lubrication")
+                or (definition.fluid and getLocalizedText("ads_ws_detail_fluid", "Fluid")
+                    or getLocalizedText("ads_ws_detail_consumable", "Consumable")),
             icon = (replaceItem or lubricationItem).icon,
             lubrication = isLubrication,
-            primaryId = isLubrication and nil or (topUpItem ~= nil and topUpItem.id or nil),
-            secondaryId = isLubrication and lubricationItem.id or (replaceItem ~= nil and replaceItem.id or nil)
+            primaryId = primaryId,
+            secondaryId = secondaryId,
+            primaryActionKind = primaryActionKind,
+            secondaryActionKind = secondaryActionKind,
+            detailKind = detailKind,
+            detailMetrics = detailMetrics,
+            detailDescription = getLocalizedText(descriptionKey, descriptionFallback),
+            detailFooterLabel = getLocalizedText("ads_ws_detail_service_type", "Service type"),
+            detailFooterValue = isLubrication
+                and getLocalizedText("ads_ws_detail_lubricate", "Lubricate")
+                or (topUpItem ~= nil
+                    and getLocalizedText("ads_ws_detail_top_up_and_replace", "Top up / Replace")
+                    or getLocalizedText("ads_ws_detail_replace", "Replace")),
+            conditionState = conditionState,
+            condition = condition
         }
         self.maintenanceData[#self.maintenanceData + 1] = row
+        maintenanceRowById[definition.id] = row
         local section = maintenanceSectionById[definition.sectionId]
         if section ~= nil then
             section.items[#section.items + 1] = row
@@ -384,17 +724,26 @@ function ADS_WorkshopDialog:buildServiceData()
         ), 50)
         registerOrderItem({
             id = repairId,
-            name = getLocalizedUpperText(definition.name, definition.id) .. " REPAIR",
+            name = formatOrderActionName(
+                getLocalizedText(definition.name, definition.id),
+                "ads_ws_detail_repair",
+                "Repair"
+            ),
             price = math.max(math.floor(replacementPrice * 0.55 + 0.5), 25),
             hours = math.max((tonumber(definition.laborHours) or 0.5) * 0.75, 0.1),
             icon = "components/" .. definition.id .. ".dds"
         })
         registerOrderItem({
             id = replaceId,
-            name = getLocalizedUpperText(definition.name, definition.id) .. " REPLACEMENT",
+            name = formatOrderActionName(
+                getLocalizedText(definition.name, definition.id),
+                "ads_ws_detail_replace",
+                "Replace"
+            ),
             price = replacementPrice,
             hours = math.max(tonumber(definition.laborHours) or 0.5, 0.1),
-            icon = "components/" .. definition.id .. ".dds"
+            icon = "components/" .. definition.id .. ".dds",
+            qualityType = QUALITY_TYPE_COMPONENT
         })
         EXCLUSIVE_ACTIONS[repairId] = replaceId
         EXCLUSIVE_ACTIONS[replaceId] = repairId
@@ -412,9 +761,41 @@ function ADS_WorkshopDialog:buildServiceData()
             icon = "components/" .. definition.id .. ".dds",
             lubrication = false,
             primaryId = repairId,
-            secondaryId = replaceId
+            secondaryId = replaceId,
+            primaryActionKind = "repair",
+            secondaryActionKind = "replaceComponent",
+            componentId = definition.id,
+            resource = state ~= nil and math.clamp(tonumber(state.resource) or 1, 0, 1) or nil,
+            condition = condition,
+            efficiency = state ~= nil and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil,
+            conditionState = state ~= nil and ADS_Components.getComponentConditionState(
+                self.vehicle,
+                definition.id
+            ) or AdvancedDamageSystem.STATES.UNKNOWN,
+            repairComplexity = definition.repairComplexity,
+            detailMetrics = {
+                {label = getLocalizedText("ads_ws_detail_wear", "Wear"), value = formatPercent(state ~= nil and state.resource, true)},
+                {
+                    label = getLocalizedText("ads_ws_label_condition", "Condition"),
+                    value = condition ~= nil and string.format(
+                        "%d%% - %s",
+                        math.floor(condition * 100 + 0.5),
+                        getLocalizedText(state ~= nil and ADS_Components.getComponentConditionState(
+                            self.vehicle,
+                            definition.id
+                        ) or AdvancedDamageSystem.STATES.UNKNOWN, "Unknown")
+                    ) or getLocalizedText(AdvancedDamageSystem.STATES.UNKNOWN, "Unknown")
+                },
+                {label = getLocalizedText("ads_ws_detail_efficiency", "Efficiency"), value = formatPercent(state ~= nil and state.efficiency)}
+            },
+            detailDescription = getComponentConditionDescription(state ~= nil
+                and ADS_Components.getComponentConditionState(self.vehicle, definition.id)
+                or AdvancedDamageSystem.STATES.UNKNOWN),
+            detailFooterLabel = getLocalizedText("ads_ws_detail_repair_complexity", "Repair complexity"),
+            detailFooterValue = getRepairComplexityText(definition.repairComplexity)
         }
         self.repairData[#self.repairData + 1] = row
+        repairRowById[definition.id] = row
 
         local section = self.repairSections[#self.repairSections]
         if section == nil or section.id ~= definition.systemId then
@@ -424,53 +805,37 @@ function ADS_WorkshopDialog:buildServiceData()
         section.items[#section.items + 1] = row
     end
 
+    local criticalItems = {}
+    local recommendedItems = {}
+    local function addOverviewItem(target, source, status)
+        local row = cloneServiceRow(source, status)
+        if row ~= nil then
+            target[#target + 1] = row
+        end
+    end
+    addOverviewItem(criticalItems, repairRowById.turbocharger,
+        getLocalizedText("ads_ws_overview_status_fault_confirmed", "Fault confirmed"))
+    addOverviewItem(criticalItems, repairRowById.brakeMechanisms,
+        getLocalizedText("ads_ws_overview_status_critical_wear", "Critical wear"))
+    addOverviewItem(recommendedItems, maintenanceRowById.motorOil,
+        getLocalizedText("ads_ws_overview_status_low_level", "Low level"))
+    addOverviewItem(recommendedItems, maintenanceRowById.airFilter,
+        getLocalizedText("ads_ws_overview_status_replacement_due", "Replacement due"))
+
     self.overviewSections = {
         {
             id = "critical",
             title = getLocalizedText("ads_ws_overview_critical", "Critical recommendations"),
             titleColor = {0.9, 0.16, 0.12, 1},
             statusColor = {0.9, 0.16, 0.12, 1},
-            items = {
-                {
-                    name = getLocalizedText("ads_component_turbocharger", "Turbocharger"),
-                    status = getLocalizedText("ads_ws_overview_status_fault_confirmed", "Fault confirmed"),
-                    system = getLocalizedText("ads_spec_system_engine", "Engine"),
-                    icon = "components/turbocharger.dds",
-                    primaryId = "turbocharger_repair",
-                    secondaryId = "turbocharger_replace"
-                },
-                {
-                    name = getLocalizedText("ads_component_brake_mechanisms", "Brake mechanisms"),
-                    status = getLocalizedText("ads_ws_overview_status_critical_wear", "Critical wear"),
-                    system = getLocalizedText("ads_spec_system_chassis", "Chassis"),
-                    icon = "components/brakeMechanisms.dds",
-                    primaryId = "brake_mechanisms_repair",
-                    secondaryId = "brake_mechanisms_replace"
-                }
-            }
+            items = criticalItems
         },
         {
             id = "recommended",
             title = getLocalizedText("ads_ws_overview_recommended", "Recommended work"),
             titleColor = {0.95, 0.78, 0.02, 1},
             statusColor = {0.95, 0.78, 0.02, 1},
-            items = {
-                {
-                    name = getLocalizedText("ads_ws_consumable_motor_oil", "Engine oil"),
-                    status = getLocalizedText("ads_ws_overview_status_low_level", "Low level"),
-                    system = getLocalizedText("ads_spec_system_engine", "Engine"),
-                    icon = "consumables/motorOil.dds",
-                    primaryId = "motor_oil_top_up",
-                    secondaryId = "motor_oil_replace"
-                },
-                {
-                    name = getLocalizedText("ads_ws_consumable_air_filter", "Air filter"),
-                    status = getLocalizedText("ads_ws_overview_status_replacement_due", "Replacement due"),
-                    system = getLocalizedText("ads_spec_system_engine", "Engine"),
-                    icon = "consumables/airFilter.dds",
-                    secondaryId = "air_filter_replace"
-                }
-            }
+            items = recommendedItems
         }
     }
 end
@@ -482,6 +847,10 @@ function ADS_WorkshopDialog:setupServiceLists()
             list:setDelegate(self)
             list:reloadData()
         end
+    end
+    if self.orderList ~= nil then
+        self.orderList:setDataSource(self)
+        self.orderList:setDelegate(self)
     end
 end
 
@@ -497,6 +866,9 @@ local function getServiceListSections(self, list)
 end
 
 function ADS_WorkshopDialog:getNumberOfSections(list)
+    if list == self.orderList then
+        return 1
+    end
     local sections = getServiceListSections(self, list)
     return sections ~= nil and #sections or 0
 end
@@ -521,12 +893,18 @@ function ADS_WorkshopDialog:populateSectionHeader(list, section, cell)
 end
 
 function ADS_WorkshopDialog:getNumberOfItemsInSection(list, section)
+    if list == self.orderList then
+        return #(self.orderListItems or {})
+    end
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     return sectionData ~= nil and #sectionData.items or 0
 end
 
 function ADS_WorkshopDialog:getCellTypeForItemInSection(list, section, index)
+    if list == self.orderList then
+        return "orderRowTemplate"
+    end
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local row = sectionData ~= nil and sectionData.items[index] or nil
@@ -549,7 +927,7 @@ function ADS_WorkshopDialog:onClickServiceRow(list, section, index)
     end
 
     self.expandedServiceRows[row] = not (self.expandedServiceRows[row] == true)
-    list:reloadData()
+    list:reloadData(true)
 end
 
 function ADS_WorkshopDialog:onClickExpandServiceRow(button)
@@ -560,10 +938,10 @@ function ADS_WorkshopDialog:onClickExpandServiceRow(button)
     end
 
     self.expandedServiceRows[row] = not (self.expandedServiceRows[row] == true)
-    list:reloadData()
+    list:reloadData(true)
 end
 
-local function configureDynamicAction(self, button, icon, actionId, iconFilename)
+local function configureDynamicAction(self, button, icon, surface, selectedSurface, actionId, iconFilename)
     if button == nil or icon == nil then
         return
     end
@@ -575,12 +953,210 @@ local function configureDynamicAction(self, button, icon, actionId, iconFilename
     button.adsOrderId = actionId
     local selected = self.orderSelection[actionId] == true
     local exclusiveId = EXCLUSIVE_ACTIONS[actionId]
+    local disabled = not selected and exclusiveId ~= nil and self.orderSelection[exclusiveId] == true
+    button:setDisabled(disabled)
     button:setSelected(selected)
-    button:setDisabled(not selected and exclusiveId ~= nil and self.orderSelection[exclusiveId] == true)
+    if surface ~= nil and surface.setSelected ~= nil then
+        surface:setSelected(selected)
+    end
+    if icon.setSelected ~= nil then
+        icon:setSelected(selected)
+    end
+    if selectedSurface ~= nil then
+        selectedSurface:setVisible(selected)
+    end
     icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. iconFilename)
+    if surface ~= nil and surface.setImageColor ~= nil then
+        if selected then
+            surface:setImageColor(nil, 0.455, 0.565, 0.115, 1)
+        else
+            surface:setImageColor(nil, 0.075, 0.075, 0.07, 1)
+        end
+    end
+end
+
+local ACTION_PRESENTATIONS = {
+    repair = {
+        titleKey = "ads_ws_detail_repair",
+        title = "Repair",
+        descriptionKey = "ads_ws_detail_repair_description",
+        description = "Restore serviceable condition",
+        icon = "workshop_repair.dds"
+    },
+    replaceComponent = {
+        titleKey = "ads_ws_detail_replace",
+        title = "Replace",
+        descriptionKey = "ads_ws_detail_replace_description",
+        description = "Install a new component - 100% condition",
+        icon = "workshop_part_replacement.dds"
+    },
+    topUp = {
+        titleKey = "ads_ws_detail_top_up",
+        title = "Top up",
+        descriptionKey = "ads_ws_detail_top_up_description",
+        description = "Restore the fluid level without changing its quality",
+        icon = "workshop_fluid_top_up.dds"
+    },
+    replaceFluid = {
+        titleKey = "ads_ws_detail_replace",
+        title = "Replace",
+        descriptionKey = "ads_ws_detail_replace_fluid_description",
+        description = "Replace the fluid and restore level and quality",
+        icon = "workshop_fluid_replacement.dds"
+    },
+    replaceConsumable = {
+        titleKey = "ads_ws_detail_replace",
+        title = "Replace",
+        descriptionKey = "ads_ws_detail_replace_consumable_description",
+        description = "Install a new consumable - 100% condition",
+        icon = "workshop_part_replacement.dds"
+    },
+    lubricate = {
+        titleKey = "ads_ws_detail_lubricate",
+        title = "Lubricate",
+        descriptionKey = "ads_ws_detail_lubricate_description",
+        description = "Restore the lubrication level and reduce component wear",
+        icon = "workshop_lubrication.dds"
+    }
+}
+
+local function getActionPresentation(row, prefix)
+    local kind = row ~= nil and row[prefix .. "ActionKind"] or nil
+    return kind ~= nil and ACTION_PRESENTATIONS[kind] or nil
+end
+
+local function getActionIconFilename(row, prefix)
+    local presentation = getActionPresentation(row, prefix)
+    return presentation ~= nil and presentation.icon or "workshop_part_replacement.dds"
+end
+
+local function setActionCardVisible(cell, prefix, visible)
+    for _, suffix in ipairs({
+        "ActionSurface",
+        "ActionIcon",
+        "ActionTitle",
+        "ActionDescription",
+        "ActionDivider",
+        "ActionPrice",
+        "ActionDuration",
+        "Action"
+    }) do
+        setCellAttributeVisible(cell, prefix .. suffix, visible)
+    end
+end
+
+local function populateServiceDetails(self, cell, row)
+    if cell:getAttribute("currentConditionTitle") == nil then
+        return
+    end
+
+    setCellAttributeText(cell, "currentConditionTitle", getLocalizedText(
+        "ads_ws_detail_current_condition",
+        "Current condition"
+    ))
+    setCellAttributeText(cell, "availableActionsTitle", getLocalizedText(
+        "ads_ws_detail_available_actions",
+        "Available actions"
+    ))
+
+    local metricAttributes = {
+        {label = "metricOneLabel", value = "metricOneValue"},
+        {label = "metricTwoLabel", value = "metricTwoValue"},
+        {label = "metricThreeLabel", value = "metricThreeValue"}
+    }
+    for index, attributes in ipairs(metricAttributes) do
+        local metric = row.detailMetrics ~= nil and row.detailMetrics[index] or nil
+        setCellAttributeText(cell, attributes.label, metric ~= nil and metric.label or "")
+        setCellAttributeText(cell, attributes.value, metric ~= nil and metric.value or "")
+        setCellAttributeVisible(cell, attributes.label, metric ~= nil)
+        setCellAttributeVisible(cell, attributes.value, metric ~= nil)
+    end
+    local metricCount = math.min(row.detailMetrics ~= nil and #row.detailMetrics or 0, #metricAttributes)
+    setCellAttributePositionPx(cell, "conditionDescription", 18, 37 + (3 - metricCount) * 22)
+    setCellAttributeText(cell, "conditionDescription", row.detailDescription or "")
+    setCellAttributeText(cell, "detailFooterLabel", row.detailFooterLabel or "")
+    setCellAttributeText(cell, "detailFooterValue", row.detailFooterValue or "")
+
+    local primaryItem = row.primaryId ~= nil and ORDER_ITEM_BY_ID[row.primaryId] or nil
+    local secondaryItem = row.secondaryId ~= nil and ORDER_ITEM_BY_ID[row.secondaryId] or nil
+    local actionCards = {
+        {prefix = "primary", item = primaryItem, actionId = row.primaryId},
+        {prefix = "secondary", item = secondaryItem, actionId = row.secondaryId}
+    }
+
+    for _, action in ipairs(actionCards) do
+        local presentation = getActionPresentation(row, action.prefix)
+        local visible = action.item ~= nil and presentation ~= nil
+        setActionCardVisible(cell, action.prefix, visible)
+        if visible then
+            setCellAttributeText(cell, action.prefix .. "ActionTitle", getLocalizedText(
+                presentation.titleKey,
+                presentation.title
+            ))
+            setCellAttributeText(cell, action.prefix .. "ActionDescription", getLocalizedText(
+                presentation.descriptionKey,
+                presentation.description
+            ))
+            setCellAttributeText(cell, action.prefix .. "ActionPrice", g_i18n:formatMoney(
+                getOrderItemPrice(self, action.item),
+                0,
+                true,
+                false
+            ))
+            setCellAttributeText(cell, action.prefix .. "ActionDuration", formatOrderItemHours(action.item))
+            setCellAttributeText(cell, action.prefix .. "Action", self.orderSelection[action.actionId]
+                and getLocalizedText("ads_ws_detail_added", "Added")
+                or getLocalizedText("ads_ws_detail_add", "Add"))
+        end
+    end
 end
 
 function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, cell)
+    if list == self.orderList then
+        local item = self.orderListItems ~= nil and self.orderListItems[index] or nil
+        if item == nil then
+            return
+        end
+
+        local icon = cell:getAttribute("orderIcon")
+        local name = cell:getAttribute("orderName")
+        local price = cell:getAttribute("orderPrice")
+        local qualityOption = cell:getAttribute("orderQuality")
+        local removeButton = cell:getAttribute("removeOrder")
+        local removeIcon = cell:getAttribute("removeOrderIcon")
+
+        if icon ~= nil then
+            icon:setImageFilename(SERVICE_ICON_DIRECTORY .. item.icon)
+        end
+        if name ~= nil then
+            name:setText(item.name)
+        end
+        if price ~= nil then
+            price:setText(g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false))
+        end
+        if removeButton ~= nil then
+            removeButton.adsOrderId = item.id
+            removeButton.name = item.id
+        end
+        if removeIcon ~= nil then
+            removeIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_cart.dds")
+        end
+
+        local hasQuality = item.qualityType ~= nil
+        if qualityOption ~= nil then
+            qualityOption:setVisible(hasQuality)
+            qualityOption.adsOrderId = hasQuality and item.id or nil
+            qualityOption.adsQualityType = hasQuality and item.qualityType or nil
+            if hasQuality then
+                local quality = getOrderItemQuality(self, item)
+                self.orderQualityById[item.id] = quality
+                qualityOption:setTexts(getLocalizedQualityTexts(item.qualityType))
+                qualityOption:setState(getQualityOptionIndex(item.qualityType, quality))
+            end
+        end
+        return
+    end
+
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local row = sectionData ~= nil and sectionData.items[index] or nil
@@ -591,7 +1167,6 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     local icon = cell:getAttribute("partIcon")
     local name = cell:getAttribute("partName")
     local status = cell:getAttribute("partStatus")
-    local system = cell:getAttribute("partSystem")
     local expandButton = cell:getAttribute("expandButton")
     local expandIcon = cell:getAttribute("expandIcon")
     if icon ~= nil then icon:setImageFilename(SERVICE_ICON_DIRECTORY .. row.icon) end
@@ -603,7 +1178,6 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
             status:setTextColor(statusColor[1], statusColor[2], statusColor[3], statusColor[4])
         end
     end
-    if system ~= nil then system:setText(row.system) end
     if expandButton ~= nil then
         expandButton.adsServiceRow = row
         expandButton.adsServiceList = list
@@ -614,23 +1188,28 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
             .. (expanded and "workshop_collapse.dds" or "workshop_expand.dds"))
     end
 
-    local lubricationIcon = row.lubrication and "workshop_lubrication.dds" or nil
     configureDynamicAction(
         self,
         cell:getAttribute("primaryAction"),
         cell:getAttribute("primaryActionIcon"),
+        cell:getAttribute("primaryActionButtonSurface"),
+        cell:getAttribute("primaryActionSelectedSurface"),
         row.primaryId,
-        lubricationIcon or (list == self.maintenanceList and "workshop_fluid_top_up.dds" or "workshop_repair.dds")
+        getActionIconFilename(row, "primary")
     )
     configureDynamicAction(
         self,
         cell:getAttribute("secondaryAction"),
         cell:getAttribute("secondaryActionIcon"),
+        cell:getAttribute("secondaryActionButtonSurface"),
+        cell:getAttribute("secondaryActionSelectedSurface"),
         row.secondaryId,
-        lubricationIcon or (list == self.maintenanceList and (row.primaryId ~= nil
-            and "workshop_fluid_replacement.dds" or "workshop_part_replacement.dds")
-            or "workshop_part_replacement.dds")
+        getActionIconFilename(row, "secondary")
     )
+
+    if self.expandedServiceRows[row] == true then
+        populateServiceDetails(self, cell, row)
+    end
 end
 
 function ADS_WorkshopDialog:updateHeaderTime()
@@ -669,6 +1248,10 @@ function ADS_WorkshopDialog:onOpen()
     self.isDialogOpen = true
     self.activePage = "overview"
     self.orderSelection = {}
+    self.orderQualityById = {}
+    self.orderListItems = {}
+    self.defaultConsumableQuality = "ORIGINAL"
+    self.defaultComponentQuality = AdvancedDamageSystem.PART_TYPES.OEM
     self.expandedServiceRows = {}
     self.inspectionComplete = false
     self.inspectionInProgress = false
@@ -676,6 +1259,7 @@ function ADS_WorkshopDialog:onOpen()
     self.headerTimeElapsed = 0
     self:buildServiceData()
     self:setupServiceLists()
+    self:setupQualityControls()
     self:setActivePage(self.activePage)
     self:updateInspectionState()
     self:syncOrderControls()
@@ -707,8 +1291,12 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.headerFinishIcon, "workshop_finish_time.dds"}
     }
 
-    for index = 1, 8 do
-        table.insert(icons, {self["removeOrderIcon" .. index], "workshop_cart.dds"})
+    local servicePackages = getServicePackageDefinitions()
+    for index = 1, MAX_SERVICE_PACKAGES do
+        local definition = servicePackages[index]
+        if definition ~= nil and definition.icon ~= nil then
+            table.insert(icons, {self["servicePackageIcon" .. index], definition.icon})
+        end
     end
 
     for _, entry in ipairs(icons) do
@@ -842,43 +1430,98 @@ function ADS_WorkshopDialog:onClickNavigation(button)
     end
 end
 
-function ADS_WorkshopDialog:getOrderRows()
-    return {
-        self.orderRow1, self.orderRow2, self.orderRow3, self.orderRow4,
-        self.orderRow5, self.orderRow6, self.orderRow7, self.orderRow8
-    }
-end
-
 function ADS_WorkshopDialog:getActionButtons()
     return {}
 end
 
+function ADS_WorkshopDialog:updateServicePackageControls()
+    local definitions = getServicePackageDefinitions()
+    for index = 1, MAX_SERVICE_PACKAGES do
+        local definition = definitions[index]
+        local button = self["servicePackageButton" .. index]
+        local intervalText = self["servicePackageInterval" .. index]
+        local titleText = self["servicePackageTitle" .. index]
+        local descriptionText = self["servicePackageDescription" .. index]
+        local priceText = self["servicePackagePrice" .. index]
+        local durationText = self["servicePackageDuration" .. index]
+        local actionText = self["servicePackageAction" .. index]
+
+        if button ~= nil then
+            button:setVisible(definition ~= nil)
+            if definition ~= nil then
+                button.adsServicePackageId = definition.id
+                local availableActionCount = 0
+                local totalPrice = 0
+                local totalHours = 0
+                for _, actionId in ipairs(definition.actionIds or {}) do
+                    local item = ORDER_ITEM_BY_ID[actionId]
+                    if item ~= nil then
+                        availableActionCount = availableActionCount + 1
+                        totalPrice = totalPrice + getOrderItemPrice(
+                            self,
+                            item,
+                            getDefaultQualityForType(self, item.qualityType)
+                        )
+                        totalHours = totalHours + (tonumber(item.hours) or 0)
+                    end
+                end
+                button:setSelected(false)
+                button:setDisabled(availableActionCount == 0)
+
+                if intervalText ~= nil then
+                    intervalText:setText(formatServicePackageInterval(definition.intervalMultiplier))
+                end
+                if titleText ~= nil then
+                    titleText:setText(getLocalizedText(definition.titleKey, definition.title))
+                end
+                if descriptionText ~= nil then
+                    descriptionText:setText(getLocalizedText(
+                        definition.descriptionKey,
+                        definition.description
+                    ))
+                end
+                if priceText ~= nil then
+                    priceText:setText(g_i18n:formatMoney(totalPrice, 0, true, false))
+                end
+                if durationText ~= nil then
+                    durationText:setText(formatOrderItemHours({hours = totalHours}))
+                end
+                if actionText ~= nil then
+                    actionText:setText(getLocalizedText("ads_ws_package_add_set", "Add set"))
+                end
+            end
+        end
+    end
+end
+
+function ADS_WorkshopDialog:setupQualityControls()
+    if self.globalConsumableQuality ~= nil then
+        self.globalConsumableQuality:setTexts(getLocalizedQualityTexts(QUALITY_TYPE_CONSUMABLE))
+        self.globalConsumableQuality:setState(getQualityOptionIndex(
+            QUALITY_TYPE_CONSUMABLE,
+            self.defaultConsumableQuality
+        ))
+    end
+    if self.globalComponentQuality ~= nil then
+        self.globalComponentQuality:setTexts(getLocalizedQualityTexts(QUALITY_TYPE_COMPONENT))
+        self.globalComponentQuality:setState(getQualityOptionIndex(
+            QUALITY_TYPE_COMPONENT,
+            self.defaultComponentQuality
+        ))
+    end
+end
+
 function ADS_WorkshopDialog:syncOrderControls()
-    local rows = self:getOrderRows()
-    local selectedItems = {}
-    local hasSelectedItems = false
+    self.orderListItems = {}
 
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] == true then
-            table.insert(selectedItems, item)
-            hasSelectedItems = true
+            table.insert(self.orderListItems, item)
         end
     end
 
-    for index, row in ipairs(rows) do
-        local item = selectedItems[index]
-        row:setVisible(item ~= nil)
-        if item ~= nil then
-            row.name = item.id
-            local nameElement = self["orderName" .. index]
-            local priceElement = self["orderPrice" .. index]
-            local iconElement = self["orderIcon" .. index]
-            local removeButton = self["removeOrderButton" .. index]
-            if nameElement ~= nil then nameElement:setText(item.name) end
-            if priceElement ~= nil then priceElement:setText(g_i18n:formatMoney(item.price, 0, true, false)) end
-            if iconElement ~= nil then iconElement:setImageFilename(SERVICE_ICON_DIRECTORY .. item.icon) end
-            if removeButton ~= nil then removeButton.name = item.id end
-        end
+    if self.orderList ~= nil then
+        self.orderList:reloadData(true)
     end
 
     for _, button in ipairs(self:getActionButtons()) do
@@ -894,8 +1537,9 @@ function ADS_WorkshopDialog:syncOrderControls()
     end
 
     if self.orderEmptyText ~= nil then
-        self.orderEmptyText:setVisible(not hasSelectedItems)
+        self.orderEmptyText:setVisible(#self.orderListItems == 0)
     end
+    self:updateServicePackageControls()
 end
 
 function ADS_WorkshopDialog:refreshOrderSummary()
@@ -904,7 +1548,7 @@ function ADS_WorkshopDialog:refreshOrderSummary()
 
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] then
-            totalPrice = totalPrice + item.price
+            totalPrice = totalPrice + getOrderItemPrice(self, item)
             totalHours = totalHours + item.hours
         end
     end
@@ -923,8 +1567,48 @@ function ADS_WorkshopDialog:onClickOrderAction(button)
     local exclusiveId = EXCLUSIVE_ACTIONS[id]
     if selected and exclusiveId ~= nil then
         self.orderSelection[exclusiveId] = false
+        self.orderQualityById[exclusiveId] = nil
     end
     self.orderSelection[id] = selected
+    local item = ORDER_ITEM_BY_ID[id]
+    if selected and item ~= nil and item.qualityType ~= nil then
+        self.orderQualityById[id] = getDefaultQualityForType(self, item.qualityType)
+    elseif not selected then
+        self.orderQualityById[id] = nil
+    end
+    self:syncOrderControls()
+    self:refreshOrderSummary()
+    self:setupServiceLists()
+    self:updateHeaderTime()
+end
+
+function ADS_WorkshopDialog:onClickServicePackage(button)
+    local packageId = button ~= nil and (button.adsServicePackageId or button.name) or nil
+    local definition = getServicePackageDefinition(packageId)
+    if definition == nil or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
+        return
+    end
+
+    local addedAny = false
+    for _, actionId in ipairs(definition.actionIds or {}) do
+        if ORDER_ITEM_BY_ID[actionId] ~= nil then
+            local exclusiveId = EXCLUSIVE_ACTIONS[actionId]
+            if exclusiveId ~= nil then
+                self.orderSelection[exclusiveId] = false
+                self.orderQualityById[exclusiveId] = nil
+            end
+            self.orderSelection[actionId] = true
+            local item = ORDER_ITEM_BY_ID[actionId]
+            if item.qualityType ~= nil then
+                self.orderQualityById[actionId] = getDefaultQualityForType(self, item.qualityType)
+            end
+            addedAny = true
+        end
+    end
+    if not addedAny then
+        return
+    end
+
     self:syncOrderControls()
     self:refreshOrderSummary()
     self:setupServiceLists()
@@ -938,6 +1622,7 @@ function ADS_WorkshopDialog:onClickRemoveOrder(button)
     end
 
     self.orderSelection[id] = false
+    self.orderQualityById[id] = nil
     self:syncOrderControls()
     self:refreshOrderSummary()
     self:setupServiceLists()
@@ -946,11 +1631,62 @@ end
 
 function ADS_WorkshopDialog:onClickClearOrder()
     self.orderSelection = {}
+    self.orderQualityById = {}
 
     self:syncOrderControls()
     self:refreshOrderSummary()
     self:setupServiceLists()
     self:updateHeaderTime()
+end
+
+function ADS_WorkshopDialog:onClickGlobalConsumableQuality(state)
+    local option = self.globalConsumableQuality
+    local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
+    local definition = getQualityOptions(QUALITY_TYPE_CONSUMABLE)[index]
+    if definition ~= nil then
+        self.defaultConsumableQuality = definition.value
+        self:updateServicePackageControls()
+    end
+end
+
+function ADS_WorkshopDialog:onClickGlobalComponentQuality(state)
+    local option = self.globalComponentQuality
+    local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
+    local definition = getQualityOptions(QUALITY_TYPE_COMPONENT)[index]
+    if definition ~= nil then
+        self.defaultComponentQuality = definition.value
+        self:updateServicePackageControls()
+    end
+end
+
+function ADS_WorkshopDialog:onClickApplyQuality()
+    for _, item in ipairs(ORDER_ITEMS) do
+        if self.orderSelection[item.id] == true and item.qualityType ~= nil then
+            self.orderQualityById[item.id] = getDefaultQualityForType(self, item.qualityType)
+        end
+    end
+    self:syncOrderControls()
+    self:refreshOrderSummary()
+    self:setupServiceLists()
+end
+
+function ADS_WorkshopDialog:onClickOrderQuality(state, option)
+    local actionId = option ~= nil and option.adsOrderId or nil
+    local qualityType = option ~= nil and option.adsQualityType or nil
+    local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
+    local definition = getQualityOptions(qualityType)[index]
+    if actionId == nil or definition == nil then
+        return
+    end
+    self.orderQualityById[actionId] = definition.value
+    local item = ORDER_ITEM_BY_ID[actionId]
+    local cell = option ~= nil and option.parent or nil
+    local price = cell ~= nil and cell.getAttribute ~= nil and cell:getAttribute("orderPrice") or nil
+    if price ~= nil and item ~= nil then
+        price:setText(g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false))
+    end
+    self:refreshOrderSummary()
+    self:setupServiceLists()
 end
 
 function ADS_WorkshopDialog:onClickStartWork()

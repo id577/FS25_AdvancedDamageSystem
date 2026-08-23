@@ -22,64 +22,77 @@
                 </BoxLayout>
             </GuiElement>
             
-            <!-- =============================================================== -->
-            <!-- VEHICLE INFO                                                    -->
-            <!-- =============================================================== -->
-            <GuiElement profile="ads_logInfoContainer">
-               <ThreePartBitmap profile="ads_containerFrame"/>
-                    <Text profile="ads_headerBoldText" id="vehicleNameValue" text="John Deere 1900" position="30px 60px" size="100% 40px"/>
+            <!-- Vehicle summary, shared visually with the workshop. -->
+            <GuiElement profile="adsWsVehicleInfoContainer">
+                <ThreePartBitmap profile="adsWsInfoProfileFrame" id="infoFrame"/>
+                <Bitmap profile="adsWsVehicleImageBg" id="vehicleImageBg"/>
+                <Bitmap profile="adsWsVehicleImage" id="vehicleImage"/>
+                <Text profile="adsWsVehicleName" id="vehicleNameValue" text="-" textLayoutMode="scrolling"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 142px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 108px"/>
+                <ThreePartBitmap profile="adsWsVehicleSeparator" position="390px 74px"/>
 
-                    <Text profile="ads_textBold" id="totalCostTitle" text="$l10n_ads_log_total_cost_title" position="30px 100px"/>
-                    <Text profile="fs25_textDefault" id="totalCostValue" text="-" position="250px 100px" textBold="false"/>
+                <BoxLayout profile="adsWsVehicleColumnLeft">
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_value"/>
+                        <Text profile="adsWsVehicleValue" id="vehicleValueElement" text="-" textLayoutMode="scrolling"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_age"/>
+                        <Text profile="adsWsVehicleValue" id="vehicleAgeElement" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_operating_hours"/>
+                        <Text profile="adsWsVehicleValue" id="operatingHoursValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRow">
+                        <Text profile="adsWsVehicleLabel" text="$l10n_ads_ws_label_service_interval"/>
+                        <Text profile="adsWsVehicleValue" id="serviceIntervalValueElement" text="-"/>
+                    </GuiElement>
+                </BoxLayout>
 
-                    <Text profile="ads_textBold" id="costPerMonthTitle" text="$l10n_ads_log_cost_per_month_title" position="500px 100px"/>
-                    <Text profile="fs25_textDefault" id="costPerMonthValue" text="-" position="750px 100px"/>
-
-                    <Text profile="ads_textBold" id="ownershipMonthsTitle" text="$l10n_ads_log_ownership_months_title" position="970px 100px"/>
-                    <Text profile="fs25_textDefault" id="ownershipMonthsValue" text="-" position="1220px 100px"/>
-
-                    <Text profile="ads_textBold" id="totalBreakdownsCountTitle" text="$l10n_ads_log_total_breakdowns_count_title" position="30px 60px"/>
-                    <Text profile="fs25_textDefault" id="totalBreakdownsCountValue" text="-" position="250px 60px"/>
-
-                    <Text profile="ads_textBold" id="averageBreakdownsIntervalTitle" text="$l10n_ads_log_average_breakdowns_interval_title" position="500px 60px"/>
-                    <Text profile="fs25_textDefault" id="averageBreakdownsIntervalValue" text="-" position="750px 60px"/>
-
-                    <Text profile="ads_textBold" id="averageMaintenanceIntervalTitle" text="$l10n_ads_log_average_maintenance_interval_title" position="970px 60px"/>
-                    <Text profile="fs25_textDefault" id="averageMaintenanceIntervalValue" text="-" position="1220px 60px"/>
-
-                    <ThreePartBitmap profile="ads_textSeporator" position="-5px 85px" size="1350px 1dp" />
-
+                <BoxLayout profile="adsWsVehicleColumnRight">
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_log_total_cost_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="totalCostValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_log_cost_per_month_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="costPerMonthValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_log_ownership_months_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="ownershipMonthsValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWsVehicleRowRight">
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_log_total_breakdowns_count_title"/>
+                        <Text profile="adsWsVehicleValueRight" id="totalBreakdownsCountValue" text="-"/>
+                    </GuiElement>
+                </BoxLayout>
             </GuiElement>
 
             <!-- =============================================================== -->
             <!-- log TABLE (EXPANDED)                                        -->
             <!-- =============================================================== -->
-            <GuiElement profile="ads_logTableContainer">
-               <ThreePartBitmap profile="ads_containerFrame"/>
+            <GuiElement profile="adsLogWorkshopTableContainer">
+                <RoundCorner profile="adsLogMainPanelBorder">
+                    <RoundCorner profile="adsLogMainPanelSurface"/>
+                </RoundCorner>
                 
-                <!-- HEADER -->
-                <Bitmap profile="ads_tableList" id="tableHeaderBox" position="50px -30px" size="1290px 50px">
-                    <Text profile="ads_tableHeaderLeft" position="20px 0px" size="100px 40.77px" text="$l10n_ads_log_date"/>
-                    <Text profile="ads_tableHeaderLeft" position="120px 0px" size="160px 40.77px" text="$l10n_ads_log_hours"/>
-                    <Text profile="ads_tableHeaderLeft" position="280px 0px" size="180px 40.77px" text="$l10n_ads_log_type"/>
-                    <Text profile="ads_tableHeaderLeft" position="460px 0px" size="700px 40.77px" text="$l10n_ads_log_description"/>
-                    <Text profile="ads_tableHeaderLeft" position="1160px 0px" size="120px 40.77px" text="$l10n_ads_log_price" textAlignment="right"/>
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px 2px" />
-                </Bitmap>
-                
-                <SmoothList profile="ads_tableList" id="logTable" position="50px -85px" size="1290px 510px">
-                    <ListItem profile="ads_tableListItemSelected" name="logRowTemplate" size="1290px 40.77px" onClick="onRowClick">
-                        <Text profile="ads_tableRowCellLeft" position="20px 0px" size="100px 40.77px" name="logDate" />
-                        <Text profile="ads_tableRowCellLeft" position="120px 0px" size="160px 40.77px" name="logHours" />
-                        <Text profile="ads_tableRowCellLeftUpper" position="280px 0px" size="180px 40.77px" name="logType" />
-                        <Text profile="ads_tableRowCellLeft" position="460px 0px" size="700px 40.77px" name="logDescription" textLayoutMode="scrolling"/>
-                        <Text profile="ads_tableRowCellLeft" position="1160px 0px" size="120px 40.77px" name="logPrice" textAlignment="right"/>
+                <SmoothList profile="adsLogList" id="logTable">
+                    <ListItem profile="adsLogRowItem" name="logRowTemplate" onClick="onRowClick">
+                        <RoundCorner profile="adsLogRowSurface"/>
+                        <Bitmap profile="adsLogRowEntryIcon" name="logEntryIcon"/>
+                        <Text profile="adsLogRowText" position="54px 0px" size="100px 46px" name="logDate"/>
+                        <Text profile="adsLogRowText" position="154px 0px" size="110px 46px" name="logHours"/>
+                        <Text profile="adsLogRowText" position="264px 0px" size="856px 46px" name="logDescription" textLayoutMode="scrolling"/>
+                        <Text profile="adsLogRowPrice" position="1140px 0px" size="135px 46px" name="logPrice"/>
+                        <Button profile="adsLogRowReportButton" name="logReport" onClick="onClickRowReport">
+                            <RoundCorner profile="adsLogRowReportSurface"/>
+                            <Bitmap profile="adsLogRowReportIcon" name="logReportIcon"/>
+                        </Button>
                     </ListItem>
                 </SmoothList>
-
-                <ThreePartBitmap profile="fs25_listSliderBox" position="-50px 0px" size="6px 500px" with="anchorTopRight">
-                    <Slider profile="fs25_listSlider" dataElementId="logTable" id="tableSlider" />
-                </ThreePartBitmap>
                 
                 <Text profile="ads_textHeaderGrey" id="emptylogText" text="$l10n_ads_log_empty" position="0px 300px" size="100% 50px"/>
             </GuiElement>
@@ -87,9 +100,23 @@
 
         <!-- Buttons -->
         <BoxLayout profile="fs25_dialogButtonBox">
-            <Button profile="buttonActivate" text="$l10n_ads_log_button_show_report" onClick="onClickShowReport" id="showReportButton"/>
             <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/>
         </BoxLayout>
         
     </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsLogWorkshopTableContainer" extends="baseReference" with="anchorTopCenter"><position value="0px -215px"/><size value="1410px 605px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogMainPanelBorder" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 10px"/><size value="1390px 585px"/><color value="0.02217 0.02315 0.02029 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsLogMainPanelSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="1386px 581px"/><color value="0.01521 0.01521 0.01444 1"/><cornerSize value="0.24"/></Profile>
+        <Profile name="adsLogList" extends="ads_tableList"><position value="30px -30px"/><size value="1350px 545px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsLogRowItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="46px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogRowSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.025 0.025 0.025 0.98"/><colorFocused value="0.055 0.06 0.045 1"/><colorHighlighted value="0.055 0.06 0.045 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsLogRowEntryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 7px"/><size value="32px 32px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
+        <Profile name="adsLogRowText" extends="adsWsCell"><textSize value="14px"/><textColor value="$preset_adsInspectionText"/></Profile>
+        <Profile name="adsLogRowPrice" extends="adsLogRowText"><textBold value="true"/><textAlignment value="right"/></Profile>
+        <Profile name="adsLogRowReportButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1294px 5px"/><size value="36px 36px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imagePressedColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogRowReportSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorGreyDark"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorPressed value="0.30 0.38 0.07 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsLogRowReportIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="6px 6px"/><size value="24px 24px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/><imageFocusedColor value="$preset_fs25_colorMainDark"/><imageHighlightedColor value="$preset_fs25_colorMainDark"/></Profile>
+    </GuiProfiles>
 </GUI>

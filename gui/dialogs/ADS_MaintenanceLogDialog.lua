@@ -69,6 +69,26 @@ local function getResolvedBreakdownsCount(logEntries)
     return total
 end
 
+local function createTestLogEntry()
+    return {
+        id = -1,
+        isTestEntry = true,
+        isVisible = true,
+        isCompleted = true,
+        date = {
+            day = 18,
+            month = 8,
+            year = 26
+        },
+        type = AdvancedDamageSystem.STATUS.MAINTENANCE,
+        conditionData = {
+            operatingHours = 81.4
+        },
+        price = 1240,
+        testDescriptionKey = "ads_log_test_entry_description"
+    }
+end
+
 function ADS_MaintenanceLogDialog.register()
     local dialog = ADS_MaintenanceLogDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.xml", "ADS_MaintenanceLogDialog", dialog)
@@ -92,25 +112,19 @@ function ADS_MaintenanceLogDialog:getSelectedLogEntry()
     return self.logData[entryIndex]
 end
 
-function ADS_MaintenanceLogDialog:updateShowReportButtonState()
-    if self.showReportButton == nil then
-        return
-    end
-
-    local entry = self:getSelectedLogEntry()
-    self.showReportButton.disabled = not (entry ~= nil and ADS_Maintenance.getIsLogEntryHasReport(entry))
-end
-
 function ADS_MaintenanceLogDialog:rebuildVisibleLogData()
     self.logData = {}
-    if self.logDataAll == nil then
-        return
+    if self.logDataAll ~= nil then
+        for _, entry in ipairs(self.logDataAll) do
+            if isLogEntryVisible(entry) then
+                table.insert(self.logData, entry)
+            end
+        end
     end
 
-    for _, entry in ipairs(self.logDataAll) do
-        if isLogEntryVisible(entry) then
-            table.insert(self.logData, entry)
-        end
+    -- UI-only example until the first real log entry is created.
+    if #self.logData == 0 then
+        table.insert(self.logData, createTestLogEntry())
     end
 end
 
@@ -147,18 +161,63 @@ function ADS_MaintenanceLogDialog:updateScreen()
         g_i18n:getText("ui_balance"),
         balanceText
     )
-    self.vehicleNameValue:setText(g_i18n:getText('ads_log_title') .. " " .. self.vehicle:getFullName())
+    if self.vehicleImageBg ~= nil then
+        self.vehicleImageBg:setImageFilename(modDirectory .. "images/gui/workshopVehicleBackground.dds")
+    end
+    if self.vehicleImage ~= nil then
+        self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
+    end
+    self.vehicleNameValue:setText(self.vehicle:getFullName())
+    self.operatingHoursValue:setText(string.format(
+        "%s %s",
+        self.vehicle:getFormattedOperatingTime(),
+        g_i18n:getText("ads_ws_hours_unit")
+    ))
+    self.vehicleAgeElement:setText(string.format(
+        "%d %s",
+        math.floor(tonumber(self.vehicle.age) or 0),
+        g_i18n:getText("ads_ws_age_unit")
+    ))
 
+    local sellPrice = self.vehicle.getSellPrice ~= nil and tonumber(self.vehicle:getSellPrice()) or 0
+    local purchasePrice = self.vehicle.getPrice ~= nil and tonumber(self.vehicle:getPrice()) or sellPrice
+    local currentValue = math.min(
+        math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER),
+        purchasePrice
+    )
+    local currentValueText = g_i18n:formatMoney(currentValue, 0, true, false)
+    local storeItem = g_storeManager ~= nil
+        and g_storeManager:getItemByXMLFilename(self.vehicle.configFileName) or nil
+    local newPrice = nil
+    if storeItem ~= nil then
+        newPrice = StoreItemUtil.getDefaultPrice(storeItem, self.vehicle.configurations)
+        if newPrice == nil or newPrice <= 0 then
+            newPrice = storeItem.price
+        end
+    end
+    if newPrice ~= nil and newPrice > 0 then
+        self.vehicleValueElement:setText(string.format(
+            "%s / %s",
+            currentValueText,
+            g_i18n:formatMoney(newPrice, 0, true, false)
+        ))
+    else
+        self.vehicleValueElement:setText(currentValueText)
+    end
+    self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
+        tonumber(self.vehicle:getHoursSinceLastMaintenance()) or 0,
+        tonumber(self.vehicle:getMaintenanceInterval()) or 0
+    ))
+
+    local summaryEntries = #self.logDataAll > 0 and self.logDataAll or self.logData
     local totalCost = 0
-    local totalBreakdowns = getResolvedBreakdownsCount(self.logDataAll)
+    local totalBreakdowns = getResolvedBreakdownsCount(summaryEntries)
     local purchaseDate = {}
-    local purchaseHours = 0
 
-    for _, entry in pairs(self.logDataAll) do
+    for _, entry in pairs(summaryEntries) do
         totalCost = totalCost + (entry.price or 0)
         if entry.id == 1 then
             purchaseDate = entry.date or {}
-            purchaseHours = entry.conditionData and entry.conditionData.operatingHours or 0
         end
     end
 
@@ -172,40 +231,10 @@ function ADS_MaintenanceLogDialog:updateScreen()
     local age = math.max(1, (currentMonth + (currentYear - 1) * 12) - (pMonth + (pYear - 1) * 12))
     
     local costPerMonth = totalCost / age
-    local avgBreakdownInterval = totalBreakdowns > 0 and math.max(((self.vehicle:getFormattedOperatingTime() - (purchaseHours or 0)) / totalBreakdowns), 0) or 0
-    local averageMaintenanceInterval = 0
 
     self.costPerMonthValue:setText(g_i18n:formatMoney(costPerMonth, 0, true, false) .. " / " .. g_i18n:getText("ads_ws_age_unit"))
     self.ownershipMonthsValue:setText(tostring(age) .. " " .. g_i18n:getText("ads_ws_age_unit"))
     self.totalBreakdownsCountValue:setText(string.format("%d", totalBreakdowns))
-    if totalBreakdowns > 0 then
-        self.averageBreakdownsIntervalValue:setText(string.format("%.1f", avgBreakdownInterval) .. " " .. g_i18n:getText("ads_spec_hour_s"))
-    else
-        self.averageBreakdownsIntervalValue:setText("-")
-    end
-
-    local maintenanceCount = 0
-    for _, entry in pairs(self.logDataAll) do
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE then
-            maintenanceCount = maintenanceCount + 1
-        end
-    end
-
-    if maintenanceCount > 0 then
-        local sumMaintenanceInterval = 0
-        local lastServiceHours = purchaseHours or 0
-        for i = 1, #self.logDataAll do
-            local nextEntry = self.logDataAll[i]
-            if nextEntry.type == AdvancedDamageSystem.STATUS.MAINTENANCE then
-                if nextEntry.conditionData and nextEntry.conditionData.operatingHours then
-                    sumMaintenanceInterval = sumMaintenanceInterval + (nextEntry.conditionData.operatingHours - lastServiceHours)
-                    lastServiceHours = nextEntry.conditionData.operatingHours
-                end
-            end
-        end
-        averageMaintenanceInterval = math.max(sumMaintenanceInterval / maintenanceCount, 0)
-        self.averageMaintenanceIntervalValue:setText(string.format("%.1f", averageMaintenanceInterval) .. " " .. g_i18n:getText("ads_spec_hour_s"))
-    end
 
     self.logTable:setDataSource(self)
     self.logTable:setDelegate(self)
@@ -219,8 +248,6 @@ function ADS_MaintenanceLogDialog:updateScreen()
     else
         self.selectedLogIndex = nil
     end
-
-    self:updateShowReportButtonState()
 
     local isEmpty = #self.logData == 0
     self.logTable:setVisible(not isEmpty)
@@ -241,6 +268,13 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
     local spec = self.vehicle.spec_AdvancedDamageSystem
 
     if entry == nil then return end
+
+    cell:getAttribute("logEntryIcon"):setImageFilename(
+        modDirectory .. "images/gui/icons/workshop/workshop_service_log_entry.dds"
+    )
+    cell:getAttribute("logReportIcon"):setImageFilename(
+        modDirectory .. "images/gui/icons/workshop/workshop_report.dds"
+    )
 
     -- date
     local yearStr = "00"
@@ -279,9 +313,6 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
         color = {1.0, 0.5, 0.0, 1}
     end
     
-    cell:getAttribute("logType"):setText(typeText)
-    cell:getAttribute("logType"):setTextColor(unpack(color))
-
     -- description
     local descText = ""
     local repairedParts = {}
@@ -310,7 +341,9 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
         end
     end
    
-    if entry.isCompleted == false then
+    if entry.isTestEntry == true then
+        descText = g_i18n:getText(entry.testDescriptionKey or "ads_log_test_entry_description")
+    elseif entry.isCompleted == false then
         descText = g_i18n:getText("ads_log_cancelled_desc")
     else
         -- repair
@@ -348,10 +381,18 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
         end
     end
 
+    if entry.isTestEntry ~= true then
+        if descText ~= "" then
+            descText = string.format("%s • %s", typeText, descText)
+        else
+            descText = typeText
+        end
+    end
+
     cell:getAttribute("logDescription"):setText(descText)
     
     cell:getAttribute("logPrice"):setText(g_i18n:formatMoney(entry.price or 0, 0, true, false))
-    color = {0.88, 0.12, 0.12, 1}
+    color = {0.72, 0.82, 0.08, 1}
     cell:getAttribute("logPrice"):setTextColor(unpack(color))
 end
 
@@ -370,17 +411,10 @@ function ADS_MaintenanceLogDialog:onRowClick(row)
     if self.logTable ~= nil then
         self.logTable:setSelectedItem(1, row.indexInSection, false, false)
     end
-    self:updateShowReportButtonState()
 end
 
-function ADS_MaintenanceLogDialog:onClickShowReport()
-    local entry = self:getSelectedLogEntry()
-    if entry ~= nil and ADS_Maintenance.getIsLogEntryHasReport(entry) then
-        ADS_ReportDialog.show(self.vehicle, entry)
-        return
-    end
-
-    InfoDialog.show(g_i18n:getText("ads_ws_no_report_message"))
+function ADS_MaintenanceLogDialog:onClickRowReport()
+    -- The per-entry report view will be connected in a later iteration.
 end
 
 function ADS_MaintenanceLogDialog:onOpen(superFunc)
