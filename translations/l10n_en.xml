@@ -124,8 +124,33 @@
         <text name="ads_ws_no_last_report_message" text="There are no reports yet"/>
         <text name="ads_ws_no_report_message" text="There is no report"/>
         <text name="ads_ws_no_log_empty_message" text="Log is empty yet"/>
-        <text name="ads_ws_cancel_confirm_title" text="Cancel %s?"/>
-        <text name="ads_ws_cancel_confirm_text" text="Current progress will be saved as-is. No money will be refunded."/>
+        <text name="ads_ws_start_work" text="Start work"/>
+        <text name="ads_ws_cancel_work" text="Cancel work"/>
+        <text name="ads_ws_start_title" text="START WORK"/>
+        <text name="ads_ws_start_question" text="Are you sure you want to start the following work?"/>
+        <text name="ads_ws_cancel_title" text="CANCEL WORK"/>
+        <text name="ads_ws_cancel_question" text="Cancel the current work order? Completed work will remain applied. You will be refunded for work not yet completed."/>
+        <text name="ads_ws_confirm_selected_work" text="SELECTED WORK"/>
+        <text name="ads_ws_confirm_completed" text="COMPLETED"/>
+        <text name="ads_ws_confirm_completed_empty" text="No work has been completed yet"/>
+        <text name="ads_ws_confirm_not_completed" text="NOT COMPLETED"/>
+        <text name="ads_ws_confirm_charged_completed" text="CHARGED FOR COMPLETED WORK"/>
+        <text name="ads_ws_confirm_refund" text="REFUND"/>
+        <text name="ads_ws_shop_supplies" text="Workshop supplies and diagnostics"/>
+        <text name="ads_ws_liters_unit" text="L"/>
+        <text name="ads_ws_order_total" text="TOTAL"/>
+        <text name="ads_ws_order_duration" text="DURATION"/>
+        <text name="ads_ws_order_finish" text="FINISH TIME"/>
+        <text name="ads_ws_remaining_work" text="Not completed"/>
+        <text name="ads_ws_refund" text="Refund"/>
+        <text name="ads_ws_error_workshopClosed" text="The workshop is currently closed."/>
+        <text name="ads_ws_error_insufficientFunds" text="There is not enough money to start this work order."/>
+        <text name="ads_ws_error_invalidConsumableQuality" text="The selected consumable quality is invalid."/>
+        <text name="ads_ws_error_fluidTopUpNotRequired" text="Top-up is available only when the fluid level is below 90%."/>
+        <text name="ads_ws_error_repairNotAllowed" text="One of the selected components cannot be repaired."/>
+        <text name="ads_ws_error_componentAlreadyRepaired" text="One of the selected components does not require repair."/>
+        <text name="ads_ws_error_mobileRepairNotAllowed" text="One of the selected components cannot be serviced by a mobile workshop."/>
+        <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
 
         <text name="ads_log_header_title" text="Maintenance Log"/>
         <text name="ads_log_title" text="Technical Maintenance Log"/>
@@ -631,6 +656,21 @@
         <text name="ads_ws_consumable_hitch_lubrication" text="Hitch lubrication"/>
         <text name="ads_ws_consumable_battery" text="Battery"/>
         <text name="ads_ws_action_lubrication" text="Lubrication"/>
+        <text name="ads_ws_work_status_active" text="Work in progress..."/>
+        <text name="ads_ws_work_status_current_operation" text="Current operation: %s"/>
+        <text name="ads_ws_work_status_active_unknown" text="Preparing the next operation"/>
+        <text name="ads_ws_work_status_paused" text="All work is paused because the workshop is closed."/>
+        <text name="ads_ws_work_status_resume" text="Work will resume at %s."/>
+        <text name="ads_ws_work_status_inspection" text="The vehicle inspection is in progress."/>
+        <text name="ads_ws_progress_action_inspection" text="vehicle inspection"/>
+        <text name="ads_ws_progress_action_repair" text="repair"/>
+        <text name="ads_ws_progress_action_replace_component" text="component replacement"/>
+        <text name="ads_ws_progress_action_top_up_fluid" text="fluid top-up"/>
+        <text name="ads_ws_progress_action_replace_fluid" text="fluid replacement"/>
+        <text name="ads_ws_progress_action_replace_consumable" text="consumable replacement"/>
+        <text name="ads_ws_progress_action_lubricate" text="lubrication"/>
+        <text name="ads_ws_progress_action_repaint" text="repainting"/>
+        <text name="ads_ws_progress_action_overhaul" text="overhaul"/>
         <text name="ads_ws_expanded_system" text="System"/>
         <text name="ads_ws_detail_current_condition" text="Current condition"/>
         <text name="ads_ws_detail_wear" text="Wear"/>
@@ -643,7 +683,7 @@
         <text name="ads_ws_detail_lubrication" text="Lubrication"/>
         <text name="ads_ws_detail_fluid" text="Fluid"/>
         <text name="ads_ws_detail_consumable" text="Consumable"/>
-        <text name="ads_ws_detail_repair_complexity" text="Repair complexity"/>
+        <text name="ads_ws_detail_labor_hours" text="Repair / replacement time"/>
         <text name="ads_ws_detail_available_actions" text="Available actions"/>
         <text name="ads_ws_detail_repair" text="Repair"/>
         <text name="ads_ws_detail_replace" text="Replace"/>
@@ -680,10 +720,6 @@
         <text name="ads_ws_quality_lizard" text="Lizard"/>
         <text name="ads_ws_quality_original" text="Original"/>
         <text name="ads_ws_quality_premium" text="Premium"/>
-        <text name="ads_ws_detail_complexity_low" text="Low"/>
-        <text name="ads_ws_detail_complexity_medium" text="Medium"/>
-        <text name="ads_ws_detail_complexity_high" text="High"/>
-        <text name="ads_ws_detail_complexity_specialist" text="Specialist"/>
         <text name="ads_ws_detail_condition_excellent_description" text="No significant wear detected. The component operates at full efficiency."/>
         <text name="ads_ws_detail_condition_good_description" text="Light wear is present. The component remains fully serviceable."/>
         <text name="ads_ws_detail_condition_normal_description" text="Moderate wear. The component remains operational; continued use will increase wear and failure risk."/>

@@ -18,6 +18,48 @@ local function isLoggableRepairBreakdownId(breakdownId)
     return breakdownId ~= nil
 end
 
+local CONSUMABLE_NAME_KEYS = {
+    motorOil = "ads_ws_consumable_motor_oil",
+    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    coolant = "ads_ws_consumable_coolant",
+    oilFilter = "ads_ws_consumable_oil_filter",
+    transmissionHydraulicOilFilter = "ads_ws_consumable_transmission_hydraulic_filter",
+    airFilter = "ads_ws_consumable_air_filter",
+    fuelFilter = "ads_ws_consumable_fuel_filter",
+    workUnitLubrication = "ads_ws_consumable_work_unit_lubrication",
+    chassisLubrication = "ads_ws_consumable_chassis_lubrication",
+    loaderLubrication = "ads_ws_consumable_loader_lubrication",
+    hitchLubrication = "ads_ws_consumable_hitch_lubrication",
+    battery = "ads_ws_consumable_battery"
+}
+
+local PROCEDURE_NAME_KEYS = {
+    repairComponent = "ads_ws_detail_repair",
+    replaceComponent = "ads_ws_detail_replace",
+    topUpFluid = "ads_ws_detail_top_up",
+    replaceFluid = "ads_ws_detail_replace",
+    replaceConsumable = "ads_ws_detail_replace",
+    lubricate = "ads_ws_detail_lubricate"
+}
+
+local function getWorkOrderProcedureDescription(entry)
+    local procedureType = entry ~= nil and entry.procedureType or nil
+    if procedureType == nil or procedureType == "" then
+        return nil
+    end
+    local actionKey = PROCEDURE_NAME_KEYS[procedureType]
+    local action = actionKey ~= nil and g_i18n:getText(actionKey) or procedureType
+    local component = ADS_Components.getComponentDefinition(entry.targetId)
+    local targetKey = component ~= nil and component.name
+        or CONSUMABLE_NAME_KEYS[entry.targetId]
+    local target = targetKey ~= nil and g_i18n:getText(targetKey) or entry.targetId
+    local description = string.format("%s: %s", action, target)
+    if entry.optionTwo ~= nil and entry.optionTwo ~= "" and entry.optionTwo ~= "NONE" then
+        description = description .. " (" .. g_i18n:getText(entry.optionTwo) .. ")"
+    end
+    return description
+end
+
 local function isLogEntryVisible(entry)
     if entry == nil then
         return false
@@ -341,10 +383,13 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
         end
     end
    
+    local procedureDescription = getWorkOrderProcedureDescription(entry)
     if entry.isTestEntry == true then
         descText = g_i18n:getText(entry.testDescriptionKey or "ads_log_test_entry_description")
     elseif entry.isCompleted == false then
         descText = g_i18n:getText("ads_log_cancelled_desc")
+    elseif procedureDescription ~= nil then
+        descText = procedureDescription
     else
         -- repair
         if entry.type == S.REPAIR then

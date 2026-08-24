@@ -1,0 +1,142 @@
+ADS_WorkOrderRequestEvent = {}
+local ADS_WorkOrderRequestEvent_mt = Class(ADS_WorkOrderRequestEvent, Event)
+
+InitEventClass(ADS_WorkOrderRequestEvent, "ADS_WorkOrderRequestEvent")
+
+ADS_WorkOrderResultEvent = {}
+local ADS_WorkOrderResultEvent_mt = Class(ADS_WorkOrderResultEvent, Event)
+InitEventClass(ADS_WorkOrderResultEvent, "ADS_WorkOrderResultEvent")
+
+function ADS_WorkOrderResultEvent.emptyNew()
+    return Event.new(ADS_WorkOrderResultEvent_mt)
+end
+
+function ADS_WorkOrderResultEvent.new(success, errorCode)
+    local self = ADS_WorkOrderResultEvent.emptyNew()
+    self.success = success == true
+    self.errorCode = errorCode or ""
+    return self
+end
+
+function ADS_WorkOrderResultEvent:writeStream(streamId, connection)
+    streamWriteBool(streamId, self.success)
+    streamWriteString(streamId, self.errorCode)
+end
+
+function ADS_WorkOrderResultEvent:readStream(streamId, connection)
+    self.success = streamReadBool(streamId)
+    self.errorCode = streamReadString(streamId)
+    self:run(connection)
+end
+
+function ADS_WorkOrderResultEvent:run(connection)
+    if not connection:getIsServer() then
+        return
+    end
+    local dialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
+    if dialog ~= nil and dialog.isDialogOpen then
+        if self.success then
+            if dialog.clearOrderSelection ~= nil then
+                dialog:clearOrderSelection()
+            end
+        else
+            dialog.workOrderRequestPending = false
+        end
+        dialog:syncOrderControls()
+    end
+    if not self.success then
+        local key = "ads_ws_error_" .. tostring(self.errorCode)
+        local message = g_i18n:getText(key)
+        if message == nil or message == "" or message == key then
+            message = tostring(self.errorCode ~= "" and self.errorCode or "Unable to update work order")
+        end
+        InfoDialog.show(message)
+    end
+end
+
+function ADS_WorkOrderRequestEvent.emptyNew()
+    return Event.new(ADS_WorkOrderRequestEvent_mt)
+end
+
+function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors)
+    local self = ADS_WorkOrderRequestEvent.emptyNew()
+    self.vehicle = vehicle
+    self.workshopType = workshopType
+    self.descriptors = descriptors or {}
+    return self
+end
+
+function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
+    NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    streamWriteString(streamId, self.workshopType or "")
+    streamWriteUInt16(streamId, math.min(#self.descriptors, 128))
+    for index = 1, math.min(#self.descriptors, 128) do
+        local descriptor = self.descriptors[index]
+        streamWriteString(streamId, descriptor.type or "")
+        streamWriteString(streamId, descriptor.targetId or "")
+        streamWriteString(streamId, descriptor.partType or "")
+        streamWriteString(streamId, descriptor.consumableQuality or "")
+        streamWriteUInt8(streamId, math.max(math.min(
+            math.floor(tonumber(descriptor.inspectionLevel) or 0),
+            255
+        ), 0))
+    end
+end
+
+function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
+    self.vehicle = NetworkUtil.readNodeObject(streamId)
+    self.workshopType = streamReadString(streamId)
+    self.descriptors = {}
+    local count = math.min(streamReadUInt16(streamId), 128)
+    for _ = 1, count do
+        local descriptor = {
+            type = streamReadString(streamId),
+            targetId = streamReadString(streamId),
+            partType = streamReadString(streamId),
+            consumableQuality = streamReadString(streamId),
+            inspectionLevel = streamReadUInt8(streamId)
+        }
+        if descriptor.partType == "" then
+            descriptor.partType = nil
+        end
+        if descriptor.consumableQuality == "" then
+            descriptor.consumableQuality = nil
+        end
+        self.descriptors[#self.descriptors + 1] = descriptor
+    end
+    if self.workshopType == "" then
+        self.workshopType = nil
+    end
+    self:run(connection)
+end
+
+local function canManageVehicle(connection, vehicle)
+    if connection:getIsServer() or vehicle == nil or not vehicle:getIsSynchronized()
+        or vehicle.spec_AdvancedDamageSystem == nil then
+        return false
+    end
+    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
+    local farm = g_farmManager:getFarmByUserId(userId)
+    return farm ~= nil and farm.farmId == vehicle:getOwnerFarmId()
+end
+
+function ADS_WorkOrderRequestEvent:run(connection)
+    if canManageVehicle(connection, self.vehicle) then
+        local success, result = self.vehicle:submitWorkOrder(
+            self.workshopType,
+            self.descriptors
+        )
+        connection:sendEvent(ADS_WorkOrderResultEvent.new(
+            success,
+            success and "" or tostring(result or "workOrderFailed")
+        ))
+    end
+end
+
+function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors)
+    if g_client ~= nil then
+        g_client:getServerConnection():sendEvent(
+            ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors)
+        )
+    end
+end

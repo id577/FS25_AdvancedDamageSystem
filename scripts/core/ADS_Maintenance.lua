@@ -6,6 +6,26 @@ local M = ADS_Maintenance
 --                        CONSTANTS
 -- ==========================================================
 
+AdvancedDamageSystem.WORKSHOP = {
+    DEALER = "ads_spec_workshop_dealer",
+    MOBILE = "ads_spec_workshop_mobile",
+    OWN = "ads_spec_workshop_own",
+    [1] = "ads_spec_workshop_dealer",
+    [2] = "ads_spec_workshop_mobile",
+    [3] = "ads_spec_workshop_own"
+}
+
+AdvancedDamageSystem.PART_TYPES = {
+    OEM = "ads_spec_part_types_oem",
+    USED = "ads_spec_part_types_used",
+    AFTERMARKET = "ads_spec_part_types_aftermarket",
+    PREMIUM = "ads_spec_part_types_premium",
+    [1] = "ads_spec_part_types_oem",
+    [2] = "ads_spec_part_types_used",
+    [3] = "ads_spec_part_types_aftermarket",
+    [4] = "ads_spec_part_types_premium"
+}
+
 M.DEFAULTS = {
     CURRENT_STATE = AdvancedDamageSystem.STATUS.READY,
     PLANNED_STATE = AdvancedDamageSystem.STATUS.READY,
@@ -17,7 +37,7 @@ M.DEFAULTS = {
 }
 
 M.SYNC_EPSILON = {
-    TIMER = 1.0,
+    TIMER = 500.0,
     PROGRESS = 500.0,
     OPERATING_HOURS = 0.001
 }
@@ -45,6 +65,7 @@ M.PROCEDURE_TYPES = {
     TOP_UP_FLUID = "topUpFluid",
     REPLACE_FLUID = "replaceFluid",
     REPLACE_CONSUMABLE = "replaceConsumable",
+    LUBRICATE = "lubricate",
     REPAINT = "repaint",
     OVERHAUL = "overhaul"
 }
@@ -56,24 +77,15 @@ M.INSPECTION_LEVELS = {
 }
 
 M.PROCEDURE_PRIORITY = {
-    [M.PROCEDURE_TYPES.INSPECTION] = 0,
-    [M.PROCEDURE_TYPES.REPAIR_COMPONENT] = 10,
-    [M.PROCEDURE_TYPES.REPLACE_COMPONENT] = 11,
-    [M.PROCEDURE_TYPES.REPLACE_CONSUMABLE] = 20,
-    [M.PROCEDURE_TYPES.REPLACE_FLUID] = 21,
-    [M.PROCEDURE_TYPES.TOP_UP_FLUID] = 30,
+    [M.PROCEDURE_TYPES.REPLACE_COMPONENT] = 10,
+    [M.PROCEDURE_TYPES.REPAIR_COMPONENT] = 20,
+    [M.PROCEDURE_TYPES.INSPECTION] = 30,
+    [M.PROCEDURE_TYPES.REPLACE_CONSUMABLE] = 31,
+    [M.PROCEDURE_TYPES.REPLACE_FLUID] = 32,
+    [M.PROCEDURE_TYPES.TOP_UP_FLUID] = 33,
+    [M.PROCEDURE_TYPES.LUBRICATE] = 34,
     [M.PROCEDURE_TYPES.REPAINT] = 40,
     [M.PROCEDURE_TYPES.OVERHAUL] = 50
-}
-
-M.PROCEDURE_DEFAULTS = {
-    REPAIR_LABOR_RATIO = 0.6,
-    TOP_UP_FLUID_PRICE_RATIO = 0.001,
-    TOP_UP_FLUID_LABOR_HOURS = 0.25,
-    REPLACE_FLUID_PRICE_RATIO = 0.003,
-    REPLACE_FLUID_LABOR_HOURS = 1.0,
-    REPLACE_CONSUMABLE_PRICE_RATIO = 0.002,
-    REPLACE_CONSUMABLE_LABOR_HOURS = 0.75
 }
 
 -- ==========================================================
@@ -255,7 +267,10 @@ local function serializeProcedure(procedure)
         string.format("%.3f", tonumber(procedure.duration) or 0),
         string.format("%.3f", tonumber(procedure.remainingTime) or 0),
         ADS_Utils.encodeDelimitedString(procedure.status or M.PROCEDURE_STATUS.PENDING),
-        procedure.paid == true and "1" or "0"
+        procedure.paid == true and "1" or "0",
+        ADS_Utils.encodeDelimitedString(procedure.consumableQuality or ""),
+        string.format("%.6f", tonumber(procedure.materialPrice) or 0),
+        string.format("%.6f", tonumber(procedure.laborPrice) or 0)
     }, ",")
 end
 
@@ -264,7 +279,7 @@ local function deserializeProcedure(serialized)
     for field in string.gmatch(tostring(serialized or "") .. ",", "(.-),") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 11 then
+    if #fields ~= 11 and #fields ~= 14 then
         return nil
     end
     return {
@@ -278,7 +293,11 @@ local function deserializeProcedure(serialized)
         duration = math.max(tonumber(fields[8]) or 0, 0),
         remainingTime = math.max(tonumber(fields[9]) or 0, 0),
         status = ADS_Utils.decodeDelimitedString(fields[10]),
-        paid = fields[11] == "1"
+        paid = fields[11] == "1",
+        consumableQuality = #fields >= 12
+            and ADS_Utils.decodeDelimitedString(fields[12]) or nil,
+        materialPrice = #fields >= 13 and math.max(tonumber(fields[13]) or 0, 0) or 0,
+        laborPrice = #fields >= 14 and math.max(tonumber(fields[14]) or 0, 0) or 0
     }
 end
 
@@ -317,7 +336,8 @@ local function serializeWorkOrder(workOrder)
         string.format("%.6f", tonumber(workOrder.totalPrice) or 0),
         string.format("%.3f", tonumber(workOrder.totalDuration) or 0),
         ADS_Utils.encodeDelimitedString(serializeProcedureList(workOrder.procedures)),
-        ADS_Utils.encodeDelimitedString(serializeProcedureList(workOrder.completedProcedures))
+        ADS_Utils.encodeDelimitedString(serializeProcedureList(workOrder.completedProcedures)),
+        string.format("%.6f", tonumber(workOrder.suppliesPrice) or 0)
     }, "|")
 end
 
@@ -329,7 +349,8 @@ local function deserializeWorkOrder(serialized)
     for field in string.gmatch(serialized .. "|", "(.-)|") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 10 or tonumber(fields[1]) ~= M.WORK_ORDER_VERSION then
+    if (#fields ~= 10 and #fields ~= 11)
+        or tonumber(fields[1]) ~= M.WORK_ORDER_VERSION then
         return nil
     end
     return {
@@ -342,8 +363,31 @@ local function deserializeWorkOrder(serialized)
         totalPrice = math.max(tonumber(fields[7]) or 0, 0),
         totalDuration = math.max(tonumber(fields[8]) or 0, 0),
         procedures = deserializeProcedureList(ADS_Utils.decodeDelimitedString(fields[9])),
-        completedProcedures = deserializeProcedureList(ADS_Utils.decodeDelimitedString(fields[10]))
+        completedProcedures = deserializeProcedureList(ADS_Utils.decodeDelimitedString(fields[10])),
+        suppliesPrice = #fields >= 11 and math.max(tonumber(fields[11]) or 0, 0) or 0
     }
+end
+
+local function getWorkOrderDirtySignature(workOrder)
+    if workOrder == nil then
+        return ""
+    end
+    local parts = {
+        tostring(workOrder.id or 0),
+        tostring(workOrder.status or ""),
+        tostring(workOrder.paidAmount or 0),
+        tostring(#(workOrder.procedures or {})),
+        tostring(#(workOrder.completedProcedures or {}))
+    }
+    for _, procedure in ipairs(workOrder.procedures or {}) do
+        parts[#parts + 1] = table.concat({
+            tostring(procedure.id or 0),
+            tostring(procedure.type or ""),
+            tostring(procedure.status or ""),
+            procedure.paid == true and "1" or "0"
+        }, ",")
+    end
+    return table.concat(parts, "|")
 end
 
 -- ==========================================================
@@ -436,7 +480,11 @@ function M.normalizeState(vehicle)
             totalPrice = totalPrice + math.max(tonumber(procedure.price) or 0, 0)
             totalDuration = totalDuration + math.max(tonumber(procedure.duration) or 0, 0)
         end
-        spec.workOrder.totalPrice = totalPrice
+        spec.workOrder.suppliesPrice = math.max(
+            tonumber(spec.workOrder.suppliesPrice) or 0,
+            0
+        )
+        spec.workOrder.totalPrice = totalPrice + spec.workOrder.suppliesPrice
         spec.workOrder.totalDuration = totalDuration
         if spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
             spec.workshopType = spec.workOrder.workshopType
@@ -945,7 +993,7 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncMaintenance_progressStep = spec.pendingProgressStepIndex
     spec._lastSyncMaintenance_progressTotal = spec.pendingProgressTotalTime
     spec._lastSyncMaintenance_lastOperatingHours = spec.lastMaintenanceOperatingHours
-    spec._lastSyncMaintenance_workOrder = serializeWorkOrder(spec.workOrder)
+    spec._lastSyncMaintenance_workOrder = getWorkOrderDirtySignature(spec.workOrder)
     spec._lastSyncMaintenance_nextWorkOrderId = spec.nextWorkOrderId
     spec._lastSyncMaintenance_inspectionSnapshot = spec.lastInspectionSnapshot
 end
@@ -983,7 +1031,7 @@ function M.markDirty(vehicle)
             spec.lastMaintenanceOperatingHours,
             M.SYNC_EPSILON.OPERATING_HOURS
         )
-        or spec._lastSyncMaintenance_workOrder ~= serializeWorkOrder(spec.workOrder)
+        or spec._lastSyncMaintenance_workOrder ~= getWorkOrderDirtySignature(spec.workOrder)
         or spec._lastSyncMaintenance_nextWorkOrderId ~= spec.nextWorkOrderId
         or spec._lastSyncMaintenance_inspectionSnapshot ~= spec.lastInspectionSnapshot then
         return M.raiseDirty(vehicle)
@@ -1207,11 +1255,6 @@ function M.getBreakdownRepairPrice(vehicle, breakdownId, breakdownStage, partTyp
         / spec.maintainability
 end
 
-local function getWorkshopMultiplier(workshopType)
-    local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, workshopType)
-    return ADS_Config.MAINTENANCE.WORKSHOP.PRICE_MULTIPLIERS[key] or 1
-end
-
 local function getPartMultiplier(partType)
     local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, partType)
     return ADS_Config.MAINTENANCE.PARTS_PRICE_MULTIPLIERS[key] or 1
@@ -1240,7 +1283,20 @@ end
 local function updateWorkOrderTotals(workOrder)
     local pendingPrice, pendingDuration = getProcedureTotals(workOrder.procedures)
     local completedPrice, completedDuration = getProcedureTotals(workOrder.completedProcedures)
-    workOrder.totalPrice = pendingPrice + completedPrice
+    local materialTotal = 0
+    for _, procedures in ipairs({workOrder.procedures, workOrder.completedProcedures}) do
+        for _, procedure in ipairs(procedures or {}) do
+            if procedure.type ~= M.PROCEDURE_TYPES.LUBRICATE then
+                materialTotal = materialTotal + math.max(
+                    tonumber(procedure.materialPrice) or 0,
+                    0
+                )
+            end
+        end
+    end
+    workOrder.suppliesPrice = ADS_WorkshopPricing ~= nil
+        and ADS_WorkshopPricing.calculateShopSupplies(materialTotal) or 0
+    workOrder.totalPrice = pendingPrice + completedPrice + workOrder.suppliesPrice
     workOrder.totalDuration = pendingDuration + completedDuration
 end
 
@@ -1251,15 +1307,9 @@ local function normalizeProcedureDescriptor(descriptor)
         targetId = descriptor.targetId ~= nil and tostring(descriptor.targetId) or "",
         breakdownId = descriptor.breakdownId ~= nil and tostring(descriptor.breakdownId) or "",
         partType = descriptor.partType,
+        consumableQuality = descriptor.consumableQuality,
         inspectionLevel = math.floor(tonumber(descriptor.inspectionLevel) or 0)
     }
-end
-
-local function getBreakdownTarget(vehicle, breakdownId)
-    local breakdowns = vehicle ~= nil and vehicle.getActiveBreakdowns ~= nil
-        and vehicle:getActiveBreakdowns()
-        or {}
-    return breakdowns[breakdownId]
 end
 
 local function hasDuplicateProcedure(workOrder, procedure)
@@ -1292,13 +1342,15 @@ end
 
 local function hasFluidProcedureConflict(workOrder, procedure)
     if procedure.type ~= M.PROCEDURE_TYPES.TOP_UP_FLUID
-        and procedure.type ~= M.PROCEDURE_TYPES.REPLACE_FLUID then
+        and procedure.type ~= M.PROCEDURE_TYPES.REPLACE_FLUID
+        and procedure.type ~= M.PROCEDURE_TYPES.LUBRICATE then
         return false
     end
     for _, existing in ipairs(workOrder.procedures or {}) do
         if existing.targetId == procedure.targetId
             and (existing.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
-                or existing.type == M.PROCEDURE_TYPES.REPLACE_FLUID) then
+                or existing.type == M.PROCEDURE_TYPES.REPLACE_FLUID
+                or existing.type == M.PROCEDURE_TYPES.LUBRICATE) then
             return true
         end
     end
@@ -1308,15 +1360,32 @@ end
 local function calculateProcedurePriceAndDuration(vehicle, procedure, workshopType)
     local config = ADS_Config.MAINTENANCE
     local definition = ADS_Components.getComponentDefinition(procedure.targetId)
-    local componentState = ADS_Components.getComponentState(vehicle, procedure.targetId)
-    local vehiclePrice = math.max(tonumber(vehicle:getPrice()) or 0, 0)
+    local workshopDefinition = definition ~= nil and definition.workshop or nil
+    local laborHours = workshopDefinition ~= nil and workshopDefinition.laborHours or nil
+    local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
+        and ADS_Components.getConfiguredVehiclePrice(vehicle)
+        or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
+    newPrice = math.max(tonumber(newPrice) or 0, 0)
     local maintainability = math.max(
         tonumber(vehicle.spec_AdvancedDamageSystem.maintainability) or 1,
         0.001
     )
-    local workshopMultiplier = getWorkshopMultiplier(workshopType)
+    local componentPriceRatio = math.max(tonumber(
+        workshopDefinition ~= nil and workshopDefinition.priceRatio
+    ) or 0, 0)
+    local componentBasePrice = newPrice * componentPriceRatio
+    local minimumComponentLaborHours = math.max(
+        tonumber(config.COMPONENT_MIN_LABOR_HOURS) or 0,
+        0
+    )
+    local laborPriceRatio = math.max(
+        tonumber(config.COMPONENT_LABOR_PRICE_RATIO_PER_HOUR) or 0,
+        0
+    )
     local price = 0
     local duration = 0
+    local materialPrice = 0
+    local laborPrice = 0
 
     if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
         local inspectionType = getInspectionType(procedure.inspectionLevel)
@@ -1342,68 +1411,55 @@ local function calculateProcedurePriceAndDuration(vehicle, procedure, workshopTy
                 * (config.INSPECTION_TIME_MULTIPLIERS[inspectionKey] or 1)
                 / maintainability
     elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
-        local breakdown = getBreakdownTarget(vehicle, procedure.breakdownId)
-        local stage = breakdown ~= nil and breakdown.stage or nil
-        price = M.getBreakdownRepairPrice(
-            vehicle,
-            procedure.breakdownId,
-            stage,
-            componentState ~= nil and componentState.partType or nil,
-            workshopType
-        )
-        duration = math.max(tonumber(definition ~= nil and definition.laborHours) or 1, 0.1)
-            * M.PROCEDURE_DEFAULTS.REPAIR_LABOR_RATIO
+        local repairLaborHours = math.max(tonumber(
+            laborHours ~= nil and laborHours.repair
+        ) or minimumComponentLaborHours, minimumComponentLaborHours)
+        price = componentBasePrice
+            * laborPriceRatio
+            * repairLaborHours
+            / maintainability
+        duration = repairLaborHours
             * 3600000
-            * config.GLOBAL_SERVICE_TIME_MULTIPLIER
             / maintainability
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
         local partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
-        price = vehiclePrice
-            * math.max(tonumber(definition ~= nil and definition.priceRatio) or 0, 0)
-            * getPartMultiplier(partType)
-            * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-            * workshopMultiplier
-            / maintainability
-        duration = math.max(tonumber(definition ~= nil and definition.laborHours) or 1, 0.1)
+        local replacementLaborHours = math.max(tonumber(
+            laborHours ~= nil and laborHours.replacement
+        ) or minimumComponentLaborHours, minimumComponentLaborHours)
+        price = (
+            componentBasePrice * getPartMultiplier(partType)
+            + componentBasePrice * laborPriceRatio * replacementLaborHours
+        ) / maintainability
+        duration = replacementLaborHours
             * 3600000
-            * config.GLOBAL_SERVICE_TIME_MULTIPLIER
             / maintainability
-    elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
-        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
-        local missingLevel = 1 - math.clamp(tonumber(state ~= nil and state.level) or 1, 0, 1)
-        price = vehiclePrice
-            * M.PROCEDURE_DEFAULTS.TOP_UP_FLUID_PRICE_RATIO
-            * missingLevel
-            * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-            * workshopMultiplier
-        duration = M.PROCEDURE_DEFAULTS.TOP_UP_FLUID_LABOR_HOURS
-            * missingLevel
-            * 3600000
-            * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-            / maintainability
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID then
-        price = vehiclePrice
-            * M.PROCEDURE_DEFAULTS.REPLACE_FLUID_PRICE_RATIO
-            * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-            * workshopMultiplier
-        duration = M.PROCEDURE_DEFAULTS.REPLACE_FLUID_LABOR_HOURS
-            * 3600000
-            * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-            / maintainability
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
-        price = vehiclePrice
-            * M.PROCEDURE_DEFAULTS.REPLACE_CONSUMABLE_PRICE_RATIO
-            * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-            * workshopMultiplier
-        duration = M.PROCEDURE_DEFAULTS.REPLACE_CONSUMABLE_LABOR_HOURS
-            * 3600000
-            * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-            / maintainability
+    elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
+        or procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
+        or procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
+        or procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
+        local quote, errorCode = ADS_WorkshopPricing.calculateConsumableProcedure(
+            vehicle,
+            procedure.type,
+            procedure.targetId,
+            procedure.consumableQuality,
+            workshopType
+        )
+        if quote == nil then
+            return nil, nil, errorCode
+        end
+        price = quote.totalPrice
+        duration = quote.duration
+        materialPrice = quote.materialPrice
+        laborPrice = quote.laborPrice
     else
         return nil, nil, "unsupportedProcedure"
     end
 
-    return math.max(price, 0), math.max(duration, 1000)
+    return math.max(price, 0),
+        math.max(duration, 1000),
+        nil,
+        math.max(materialPrice, 0),
+        math.max(laborPrice, 0)
 end
 
 function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
@@ -1412,6 +1468,17 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
     end
 
     procedure = normalizeProcedureDescriptor(procedure)
+    workshopType = workshopType or vehicle.spec_AdvancedDamageSystem.workshopType
+    if procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
+        or procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
+        or procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
+        procedure.consumableQuality = ADS_WorkshopPricing.normalizeQuality(
+            procedure.consumableQuality
+        )
+        if procedure.consumableQuality == nil then
+            return false, "invalidConsumableQuality"
+        end
+    end
     if procedure.type == M.PROCEDURE_TYPES.REPAINT
         or procedure.type == M.PROCEDURE_TYPES.OVERHAUL then
         return false, "unsupportedProcedure"
@@ -1420,17 +1487,21 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
             return false, "invalidInspectionLevel"
         end
     elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
-        local breakdown = getBreakdownTarget(vehicle, procedure.breakdownId)
-        if ADS_Components.getComponentState(vehicle, procedure.targetId) == nil then
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        local state = ADS_Components.getComponentState(vehicle, procedure.targetId)
+        local minimumRepairResource = tonumber(
+            ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
+        ) or 0.30
+        if definition == nil or state == nil then
             return false, "componentNotFound"
-        elseif breakdown == nil or breakdown.componentId ~= procedure.targetId then
-            return false, "breakdownNotFound"
-        elseif not ADS_Breakdowns.isBreakdownOperationAllowed(
-            vehicle,
-            procedure.breakdownId,
-            ADS_Breakdowns.OPERATIONS.REPAIR
-        ) then
+        elseif definition.workshop == nil or definition.workshop.repairAllowed ~= true
+            or (tonumber(state.resource) or 0) < minimumRepairResource then
             return false, "repairNotAllowed"
+        elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
+            and definition.workshop.mobileRepairAllowed ~= true then
+            return false, "mobileRepairNotAllowed"
+        elseif (tonumber(state.condition) or 1) >= (tonumber(state.resource) or 1) then
+            return false, "componentAlreadyRepaired"
         end
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
         local definition = ADS_Components.getComponentDefinition(procedure.targetId)
@@ -1441,52 +1512,58 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
         if ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, procedure.partType) == nil then
             return false, "invalidPartType"
         elseif procedure.partType == AdvancedDamageSystem.PART_TYPES.USED
-            and definition.usedPartAllowed ~= true then
+            and definition.workshop.usedPartAllowed ~= true then
             return false, "usedPartNotAllowed"
-        end
-        if procedure.breakdownId ~= "" then
-            local breakdown = getBreakdownTarget(vehicle, procedure.breakdownId)
-            if breakdown == nil or breakdown.componentId ~= procedure.targetId then
-                return false, "breakdownNotFound"
-            elseif not ADS_Breakdowns.isBreakdownOperationAllowed(
-                vehicle,
-                procedure.breakdownId,
-                ADS_Breakdowns.OPERATIONS.REPLACE
-            ) then
-                return false, "replacementNotAllowed"
-            end
+        elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
+            and definition.workshop.mobileRepairAllowed ~= true then
+            return false, "mobileRepairNotAllowed"
         end
     elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
         local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
-        if state == nil or state.level == nil or ADS_Consumables.FLUID_KEYS[procedure.targetId] ~= true then
+        if state == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or state.level == nil
+            or ADS_Consumables.FLUID_KEYS[procedure.targetId] ~= true then
             return false, "fluidNotFound"
-        elseif (tonumber(state.level) or 1) >= 1 then
-            return false, "fluidAlreadyFull"
+        elseif not ADS_Consumables.canTopUpFluid(vehicle, procedure.targetId) then
+            return false, "fluidTopUpNotRequired"
         end
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID then
         if ADS_Consumables.getConsumableState(vehicle, procedure.targetId) == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
             or ADS_Consumables.FLUID_KEYS[procedure.targetId] ~= true then
             return false, "fluidNotFound"
         end
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
         if ADS_Consumables.getConsumableState(vehicle, procedure.targetId) == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
             or ADS_Consumables.REPLACEABLE_KEYS[procedure.targetId] ~= true
             or ADS_Consumables.FLUID_KEYS[procedure.targetId] == true then
             return false, "consumableNotFound"
+        end
+    elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
+        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
+        if state == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or ADS_Consumables.LUBRICATION_KEYS[procedure.targetId] ~= true
+            or state.level == nil then
+            return false, "lubricationPointNotFound"
+        elseif (tonumber(state.level) or 1) >= 1 then
+            return false, "lubricationAlreadyFull"
         end
     else
         return false, "invalidProcedureType"
     end
 
-    local price, duration, errorCode = calculateProcedurePriceAndDuration(
+    local price, duration, errorCode, materialPrice, laborPrice = calculateProcedurePriceAndDuration(
         vehicle,
         procedure,
-        workshopType or vehicle.spec_AdvancedDamageSystem.workshopType
+        workshopType
     )
     if price == nil or duration == nil then
         return false, errorCode or "calculationFailed"
     end
-    return true, procedure, price, duration
+    return true, procedure, price, duration, materialPrice, laborPrice
 end
 
 -- ----------------------------------------------------------
@@ -1638,6 +1715,55 @@ function M.getServiceFinishTime(vehicle, serviceType, optionOne, optionTwo, opti
     return finishDayTimeAbsolute % 24, finishDay - currentDay
 end
 
+function M.getWorkOrderCalendarDuration(vehicle, workDurationMs, workshopType)
+    local workDurationHours = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
+    if workDurationHours <= 0 then
+        return 0
+    end
+    if ADS_Main ~= nil and ADS_Main.isWorkshopTypeAlwaysAvailable ~= nil
+        and ADS_Main:isWorkshopTypeAlwaysAvailable(workshopType) then
+        return workDurationHours
+    end
+
+    local workshopHours = ADS_Config.MAINTENANCE.WORKSHOP
+    local currentHour = (g_currentMission.environment.dayTime / 3600000) % 24
+    local totalElapsedHours = 0
+    local timeRemaining = workDurationHours
+    if currentHour >= workshopHours.CLOSE_HOUR then
+        totalElapsedHours = totalElapsedHours + (24 - currentHour) + workshopHours.OPEN_HOUR
+        currentHour = workshopHours.OPEN_HOUR
+    elseif currentHour < workshopHours.OPEN_HOUR then
+        totalElapsedHours = totalElapsedHours + workshopHours.OPEN_HOUR - currentHour
+        currentHour = workshopHours.OPEN_HOUR
+    end
+
+    while timeRemaining > 0 do
+        local availableToday = workshopHours.CLOSE_HOUR - currentHour
+        if timeRemaining <= availableToday then
+            totalElapsedHours = totalElapsedHours + timeRemaining
+            timeRemaining = 0
+        else
+            totalElapsedHours = totalElapsedHours + availableToday
+                + (24 - workshopHours.CLOSE_HOUR)
+                + workshopHours.OPEN_HOUR
+            timeRemaining = timeRemaining - availableToday
+            currentHour = workshopHours.OPEN_HOUR
+        end
+    end
+    return totalElapsedHours
+end
+
+function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType)
+    local currentHour = (g_currentMission.environment.dayTime / 3600000) % 24
+    local calendarDuration = M.getWorkOrderCalendarDuration(
+        vehicle,
+        workDurationMs,
+        workshopType
+    )
+    local absoluteFinish = currentHour + calendarDuration
+    return absoluteFinish % 24, math.floor(absoluteFinish / 24)
+end
+
 -- ==========================================================
 --                     WORK ORDER API
 -- ==========================================================
@@ -1742,7 +1868,9 @@ local function finishWorkOrderLifecycle(vehicle, status)
     end
     spec.maintenanceTimer = 0
     spec.pendingProgressStepIndex = #(workOrder ~= nil and workOrder.completedProcedures or {})
-    spec.pendingProgressElapsedTime = spec.pendingProgressTotalTime or 0
+    if status == M.WORK_ORDER_STATUS.COMPLETED then
+        spec.pendingProgressElapsedTime = spec.pendingProgressTotalTime or 0
+    end
     spec.currentState = AdvancedDamageSystem.STATUS.READY
     spec.plannedState = AdvancedDamageSystem.STATUS.READY
     setVehicleWorkshopLock(vehicle, false)
@@ -1793,7 +1921,7 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
         vehicle,
         serviceType,
         inspectionType or procedure.type,
-        procedure.partType or "NONE",
+        procedure.partType or procedure.consumableQuality or "NONE",
         false,
         procedure.price,
         true,
@@ -1808,6 +1936,11 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
     )
     local entry = vehicle.spec_AdvancedDamageSystem.maintenanceLog[#vehicle.spec_AdvancedDamageSystem.maintenanceLog]
     if entry ~= nil then
+        if procedure.resolvedBreakdownIds ~= nil then
+            entry.conditionData.selectedBreakdowns = ADS_Utils.deepCopy(
+                procedure.resolvedBreakdownIds
+            )
+        end
         if inspectionSnapshot ~= nil then
             local snapshot = deserializeInspectionSnapshot(inspectionSnapshot)
             entry.conditionData.activeBreakdowns = snapshot.breakdowns or {}
@@ -1832,8 +1965,22 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         vehicle.spec_AdvancedDamageSystem.lastInspectionSnapshot = inspectionSnapshot
         success = true
     elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
-        success = vehicle:repairADSComponent(procedure.targetId, procedure.breakdownId)
+        procedure.resolvedBreakdownIds = {}
+        for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+            if breakdown.componentId == procedure.targetId then
+                procedure.resolvedBreakdownIds[#procedure.resolvedBreakdownIds + 1] = breakdownId
+            end
+        end
+        table.sort(procedure.resolvedBreakdownIds)
+        success = vehicle:repairADSComponent(procedure.targetId)
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        procedure.resolvedBreakdownIds = {}
+        for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+            if breakdown.componentId == procedure.targetId then
+                procedure.resolvedBreakdownIds[#procedure.resolvedBreakdownIds + 1] = breakdownId
+            end
+        end
+        table.sort(procedure.resolvedBreakdownIds)
         success = vehicle:replaceADSComponent(procedure.targetId, procedure.partType)
     elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
         success = vehicle:topUpFluid(procedure.targetId)
@@ -1841,6 +1988,8 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         success = vehicle:replaceFluid(procedure.targetId)
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
         success = vehicle:replaceADSConsumable(procedure.targetId)
+    elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
+        success = vehicle:lubricateADSPoint(procedure.targetId)
     end
 
     if not success then
@@ -1880,6 +2029,7 @@ function M.createWorkOrder(vehicle, workshopType)
         paidAmount = 0,
         totalPrice = 0,
         totalDuration = 0,
+        suppliesPrice = 0,
         procedures = {},
         completedProcedures = {}
     }
@@ -1907,7 +2057,7 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT then
         return nil, "workOrderNotEditable"
     end
-    local valid, procedure, price, duration = M.validateWorkOrderProcedure(
+    local valid, procedure, price, duration, materialPrice, laborPrice = M.validateWorkOrderProcedure(
         vehicle,
         descriptor,
         workOrder.workshopType
@@ -1924,6 +2074,8 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
 
     procedure.id = workOrder.nextProcedureId
     procedure.price = price
+    procedure.materialPrice = materialPrice or 0
+    procedure.laborPrice = laborPrice or 0
     procedure.duration = duration
     procedure.remainingTime = duration
     procedure.status = M.PROCEDURE_STATUS.PENDING
@@ -2026,6 +2178,36 @@ function M.startWorkOrder(vehicle)
     return true, workOrder
 end
 
+function M.submitWorkOrder(vehicle, workshopType, descriptors)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
+        return false, "serverOnly"
+    elseif type(descriptors) ~= "table" or #descriptors == 0 then
+        return false, "emptyWorkOrder"
+    end
+
+    local workOrder, errorCode = M.createWorkOrder(vehicle, workshopType)
+    if workOrder == nil then
+        return false, errorCode
+    end
+
+    for _, descriptor in ipairs(descriptors) do
+        local procedure, procedureError = M.addWorkOrderProcedure(vehicle, descriptor)
+        if procedure == nil then
+            vehicle.spec_AdvancedDamageSystem.workOrder = nil
+            M.raiseDirty(vehicle)
+            return false, procedureError
+        end
+    end
+
+    local started, result = M.startWorkOrder(vehicle)
+    if not started then
+        vehicle.spec_AdvancedDamageSystem.workOrder = nil
+        M.raiseDirty(vehicle)
+        return false, result
+    end
+    return true, result
+end
+
 function M.cancelWorkOrder(vehicle)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
@@ -2106,7 +2288,7 @@ function M.processWorkOrder(vehicle, dt)
     if #workOrder.procedures == 0 then
         finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.COMPLETED)
     else
-        M.raiseDirty(vehicle)
+        M.markDirty(vehicle)
     end
     return true
 end
@@ -3089,6 +3271,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "removeWorkOrderProcedure", M.removeWorkOrderProcedure)
     SpecializationUtil.registerFunction(vehicleType, "validateWorkOrderProcedure", M.validateWorkOrderProcedure)
     SpecializationUtil.registerFunction(vehicleType, "startWorkOrder", M.startWorkOrder)
+    SpecializationUtil.registerFunction(vehicleType, "submitWorkOrder", M.submitWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "processWorkOrder", M.processWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "cancelWorkOrder", M.cancelWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "initService", M.initService)
@@ -3125,6 +3308,7 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.removeWorkOrderProcedure = M.removeWorkOrderProcedure
     AdvancedDamageSystem.validateWorkOrderProcedure = M.validateWorkOrderProcedure
     AdvancedDamageSystem.startWorkOrder = M.startWorkOrder
+    AdvancedDamageSystem.submitWorkOrder = M.submitWorkOrder
     AdvancedDamageSystem.processWorkOrder = M.processWorkOrder
     AdvancedDamageSystem.cancelWorkOrder = M.cancelWorkOrder
     AdvancedDamageSystem.initService = M.initService

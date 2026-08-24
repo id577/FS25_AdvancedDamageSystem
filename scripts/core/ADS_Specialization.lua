@@ -56,26 +56,6 @@ AdvancedDamageSystem = {
         [8] = "ads_spec_system_fuel"
     },
 
-    WORKSHOP = {
-        DEALER = "ads_spec_workshop_dealer",
-        MOBILE = "ads_spec_workshop_mobile",
-        OWN = "ads_spec_workshop_own",
-        [1] = "ads_spec_workshop_dealer",
-        [2] = "ads_spec_workshop_mobile",
-        [3] = "ads_spec_workshop_own"
-    },
-
-    PART_TYPES = {
-        OEM = "ads_spec_part_types_oem",
-        USED = "ads_spec_part_types_used",
-        AFTERMARKET = "ads_spec_part_types_aftermarket",
-        PREMIUM = "ads_spec_part_types_premium",
-        [1] = "ads_spec_part_types_oem",
-        [2] = "ads_spec_part_types_used",
-        [3] = "ads_spec_part_types_aftermarket",
-        [4] = "ads_spec_part_types_premium"
-    },
-
     INSPECTION_TYPES = {
         STANDARD = "ads_spec_inspection_standard",
         VISUAL = "ads_spec_inspection_visual",
@@ -712,6 +692,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_WorkshopPricing.lua")
 source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
 
 -- ==========================================================
@@ -815,6 +796,8 @@ function AdvancedDamageSystem.initSpecialization()
     local schemaSavegame = Vehicle.xmlSchemaSavegame
 
     schema:setXMLSpecializationType("AdvancedDamageSystem")
+
+    ADS_VehicleProfile.registerXMLPaths(schema)
 
     local baseKey = "vehicles.vehicle(?).AdvancedDamageSystem"
     schemaSavegame:register(XMLValueType.BOOL,   baseKey .. "#isExcludedByPlayer", "Player-controlled ADS exclusion flag")

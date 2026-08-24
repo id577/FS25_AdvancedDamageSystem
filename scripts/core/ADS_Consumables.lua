@@ -40,6 +40,28 @@ M.REPLACEABLE_KEYS = {
     hitchLubrication = true
 }
 
+M.LUBRICATION_KEYS = {
+    workUnitLubrication = true,
+    chassisLubrication = true,
+    loaderLubrication = true,
+    hitchLubrication = true
+}
+
+M.APPLICABILITY_BY_KEY = {
+    motorOil = { systemIds = { "engine" } },
+    oilFilter = { systemIds = { "engine" } },
+    airFilter = { systemIds = { "engine" } },
+    fuelFilter = { systemIds = { "engine" } },
+    transmissionHydraulicOil = { systemIds = { "transmission", "hydraulics" } },
+    transmissionHydraulicOilFilter = { systemIds = { "transmission", "hydraulics" } },
+    coolant = { systemIds = { "cooling" } },
+    battery = { systemIds = { "electrical" } },
+    workUnitLubrication = { capability = "workUnitLubricationEnabled" },
+    chassisLubrication = { capability = "frontAxleSteeringLubricationEnabled" },
+    loaderLubrication = { capability = "loaderEquipmentLubricationEnabled" },
+    hitchLubrication = { capability = "hitchLubricationEnabled" }
+}
+
 -- ==========================================================
 --                         HELPERS
 -- ==========================================================
@@ -89,7 +111,11 @@ local function getFuelComponentResource(vehicle)
         local state = ADS_Components.getComponentState(vehicle, componentId)
         local definition = ADS_Components.COMPONENTS_BY_ID[componentId]
         if state ~= nil then
-            local weight = math.max(tonumber(definition ~= nil and definition.priceRatio) or 0, 0)
+            local weight = math.max(tonumber(
+                definition ~= nil
+                    and definition.workshop ~= nil
+                    and definition.workshop.priceRatio
+            ) or 0, 0)
             weightedResource = weightedResource + sanitizeNumber(state.resource, 1.0, 0.0, 1.0) * weight
             totalWeight = totalWeight + weight
         end
@@ -206,14 +232,6 @@ local function createLubricationPointDebugData()
     }
 end
 
-local function calculateTransmissionHydraulicLubricationLevel(oilState)
-    local oil = oilState or {}
-    local level = sanitizeNumber(oil.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
-    local quality = sanitizeNumber(oil.quality, M.DEFAULTS.LEVEL, 0.0, 1.0)
-    local contamination = sanitizeNumber(oil.contamination, M.DEFAULTS.CONTAMINATION, 0.0, 1.0)
-    return math.clamp(math.min(level, quality) - contamination, 0.01, 1.0)
-end
-
 local function normalizeLowerIsWorse(value, sourceThreshold, normalizedThreshold)
     value = sanitizeNumber(value, M.DEFAULTS.LEVEL, 0.0, 1.0)
     sourceThreshold = sanitizeNumber(sourceThreshold, 0.5, 0.0001, 0.9999)
@@ -225,6 +243,23 @@ local function normalizeLowerIsWorse(value, sourceThreshold, normalizedThreshold
 
     return normalizedThreshold
         + (1.0 - normalizedThreshold) * (value - sourceThreshold) / (1.0 - sourceThreshold)
+end
+
+local function calculateTransmissionHydraulicLubricationLevel(oilState)
+    local oil = oilState or {}
+    local C = ADS_Config.CONSUMABLES
+    local level = sanitizeNumber(oil.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
+    local quality = sanitizeNumber(oil.quality, M.DEFAULTS.LEVEL, 0.0, 1.0)
+    local contamination = sanitizeNumber(oil.contamination, M.DEFAULTS.CONTAMINATION, 0.0, 1.0)
+    local rawLubrication = math.clamp(math.min(level, quality) - contamination, 0.01, 1.0)
+
+    -- Preserve the existing degradation rate and time-to-damage while moving
+    -- all transmission/hydraulic bad-lubrication effects from 75% to 50%.
+    return normalizeLowerIsWorse(
+        rawLubrication,
+        C.HYDRAULIC_OIL_RAW_BAD_LUBRICATION_THRESHOLD,
+        C.HYDRAULIC_OIL_BAD_LUBRICATION_THRESHOLD
+    )
 end
 
 local function calculateMotorOilLubricationLevel(oilState)
@@ -496,10 +531,45 @@ function M.getConsumableState(vehicle, consumableKey)
         or nil
 end
 
+function M.isConsumableApplicable(vehicle, consumableKey)
+    if M.getConsumableState(vehicle, consumableKey) == nil then
+        return false
+    end
+
+    local rule = M.APPLICABILITY_BY_KEY[consumableKey]
+    if rule == nil then
+        return false
+    end
+    if rule.capability ~= nil then
+        return AdvancedDamageSystem.getVehicleCapability(vehicle, rule.capability)
+    end
+    for _, systemId in ipairs(rule.systemIds or {}) do
+        if ADS_Components.hasComponentSystem(vehicle, systemId) then
+            return true
+        end
+    end
+    return false
+end
+
+function M.canTopUpFluid(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or state.level == nil
+        or M.FLUID_KEYS[consumableKey] ~= true
+        or not M.isConsumableApplicable(vehicle, consumableKey) then
+        return false
+    end
+    local maximumLevel = math.clamp(
+        tonumber(ADS_Config.CONSUMABLES.FLUID_TOP_UP_MAX_LEVEL) or 0.90,
+        0,
+        1
+    )
+    return (tonumber(state.level) or 1) < maximumLevel
+end
+
 function M.topUpFluid(vehicle, consumableKey)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.level == nil or M.FLUID_KEYS[consumableKey] ~= true
-        or not vehicle.isServer then
+        or not vehicle.isServer or not M.canTopUpFluid(vehicle, consumableKey) then
         return false
     end
 
@@ -577,6 +647,19 @@ function M.replaceFluid(vehicle, consumableKey)
         return false
     end
     return M.replaceConsumable(vehicle, consumableKey)
+end
+
+function M.lubricatePoint(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or state.level == nil
+        or M.LUBRICATION_KEYS[consumableKey] ~= true
+        or not vehicle.isServer then
+        return false
+    end
+
+    state.level = 1.0
+    M.raiseDirty(vehicle)
+    return true
 end
 
 function M.restoreEngineConsumables(vehicle)
@@ -2066,6 +2149,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "topUpFluid", M.topUpFluid)
     SpecializationUtil.registerFunction(vehicleType, "replaceFluid", M.replaceFluid)
     SpecializationUtil.registerFunction(vehicleType, "replaceADSConsumable", M.replaceConsumable)
+    SpecializationUtil.registerFunction(vehicleType, "lubricateADSPoint", M.lubricatePoint)
     SpecializationUtil.registerFunction(vehicleType, "updateConsumableSystems", M.updateConsumableSystems)
     SpecializationUtil.registerFunction(vehicleType, "updateEngineConsumables", M.updateEngineConsumables)
     SpecializationUtil.registerFunction(
@@ -2101,4 +2185,5 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.topUpFluid = M.topUpFluid
     AdvancedDamageSystem.replaceFluid = M.replaceFluid
     AdvancedDamageSystem.replaceConsumable = M.replaceConsumable
+    AdvancedDamageSystem.lubricatePoint = M.lubricatePoint
 end

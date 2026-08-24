@@ -31,11 +31,6 @@ M.SOURCES = {
     COMPONENT_STRESS = 4
 }
 
-M.OPERATIONS = {
-    REPAIR = "repair",
-    REPLACE = "replace"
-}
-
 if AdvancedDamageSystem ~= nil then
     AdvancedDamageSystem.BREAKDOWN_SOURCES = M.SOURCES
 end
@@ -3150,27 +3145,6 @@ end
 
 initializeComponentFailures()
 
-local function initializeStageOperations()
-    for _, definition in pairs(ADS_Breakdowns.BreakdownRegistry) do
-        if definition.isSelectable == true then
-            for _, stage in ipairs(definition.stages or {}) do
-                if stage.allowedOperations == nil then
-                    if stage.severity == "ads_breakdowns_severity_critical" then
-                        stage.allowedOperations = { M.OPERATIONS.REPLACE }
-                    else
-                        stage.allowedOperations = {
-                            M.OPERATIONS.REPAIR,
-                            M.OPERATIONS.REPLACE
-                        }
-                    end
-                end
-            end
-        end
-    end
-end
-
-initializeStageOperations()
-
 -- ==========================================================
 --                    BREAKDOWN SOURCES
 -- ==========================================================
@@ -3495,19 +3469,6 @@ function M.getBreakdownStageDefinition(vehicle, breakdownId)
         return nil
     end
     return (definition.stages or {})[breakdown.stage]
-end
-
-function M.isBreakdownOperationAllowed(vehicle, breakdownId, operation)
-    local stage = M.getBreakdownStageDefinition(vehicle, breakdownId)
-    if stage == nil then
-        return false
-    end
-    for _, allowedOperation in ipairs(stage.allowedOperations or {}) do
-        if allowedOperation == operation then
-            return true
-        end
-    end
-    return false
 end
 
 function M.suspendBreakdown(self, breakdownId, resumeTimer)
@@ -6738,7 +6699,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", M.setBreakdownVisible)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownSelectedForRepair", M.setBreakdownSelectedForRepair)
     SpecializationUtil.registerFunction(vehicleType, "getBreakdownStageDefinition", M.getBreakdownStageDefinition)
-    SpecializationUtil.registerFunction(vehicleType, "isBreakdownOperationAllowed", M.isBreakdownOperationAllowed)
 end
 
 -- ----------------------------------------------------------
@@ -6776,7 +6736,6 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getActiveBreakdowns = M.getActiveBreakdowns
     AdvancedDamageSystem.hasEffect = M.hasEffect
     AdvancedDamageSystem.getBreakdownStageDefinition = M.getBreakdownStageDefinition
-    AdvancedDamageSystem.isBreakdownOperationAllowed = M.isBreakdownOperationAllowed
 end
 
 

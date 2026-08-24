@@ -43,13 +43,6 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle"
 }
 
-M.COMPLEXITY = {
-    LOW = 0.25,
-    MEDIUM = 0.50,
-    HIGH = 0.75,
-    SPECIALIST = 1.00
-}
-
 M.STATE_VERSION = 2
 
 local function toFailureId(componentId)
@@ -76,7 +69,26 @@ local function component(data)
     data.stressRecoveryDelay = tonumber(data.stressRecoveryDelay) or 0.15
     data.failureModes = data.failureModes or {}
     data.secondaryDamage = data.secondaryDamage or {}
-    data.usedPartAllowed = data.usedPartAllowed == true
+    data.workshop = data.workshop or {}
+    data.workshop.laborHours = data.workshop.laborHours or {}
+    local maintenanceConfig = ADS_Config.MAINTENANCE
+    local minimumLaborHours = tonumber(maintenanceConfig.COMPONENT_MIN_LABOR_HOURS) or 0
+    local maximumLaborHours = math.max(
+        tonumber(maintenanceConfig.COMPONENT_MAX_LABOR_HOURS) or minimumLaborHours,
+        minimumLaborHours
+    )
+    data.workshop.laborHours.repair = math.clamp(
+        tonumber(data.workshop.laborHours.repair) or minimumLaborHours,
+        minimumLaborHours,
+        maximumLaborHours
+    )
+    data.workshop.laborHours.replacement = math.clamp(
+        tonumber(data.workshop.laborHours.replacement) or minimumLaborHours,
+        minimumLaborHours,
+        maximumLaborHours
+    )
+    data.workshop.repairAllowed = data.workshop.repairAllowed ~= false
+    data.workshop.usedPartAllowed = data.workshop.usedPartAllowed == true
     data.wearFactors = data.wearFactors or {}
     return data
 end
@@ -432,12 +444,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.55,
                 failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.105,
-                laborHours = 3.00,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.70,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.70,
+                    laborHours = {
+                        repair = 4.0,
+                        replacement = 3.0
+                    },
+                    priceRatio = 0.105,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "cylinderHeadValveTrain",
@@ -454,12 +471,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.60,
                 failureModes = { "CYLINDER_HEAD_VALVE_TRAIN_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.065,
-                laborHours = 2.25,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.65,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.65,
+                    laborHours = {
+                        repair = 4.0,
+                        replacement = 2.5
+                    },
+                    priceRatio = 0.065,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             })
         }),
         assembly("engineAirAndLubrication", "ads_component_assembly_engine_air_lubrication", nil, {
@@ -480,12 +502,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.45,
                 failureModes = { "TURBOCHARGER_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.032,
-                laborHours = 1.00,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.45,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.45,
+                    laborHours = {
+                        repair = 2.0,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.032,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             }),
             component({
                 id = "engineOilPump",
@@ -502,12 +529,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.50,
                 failureModes = { "ENGINE_OIL_PUMP_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.018,
-                laborHours = 1.35,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.70,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.70,
+                    laborHours = {
+                        repair = 2.5,
+                        replacement = 1.5
+                    },
+                    priceRatio = 0.018,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = false
+                }
             })
         }),
         assembly("fuelInjection", "ads_component_assembly_fuel_injection", nil, {
@@ -526,12 +558,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.50,
                 failureModes = { "HIGH_PRESSURE_FUEL_PUMP_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.028,
-                laborHours = 0.90,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.70,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.70,
+                    laborHours = {
+                        repair = 2.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.028,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "injectorSet",
@@ -549,12 +586,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.55,
                 failureModes = { "INJECTOR_SET_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.024,
-                laborHours = 0.75,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.65,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.65,
+                    laborHours = {
+                        repair = 2.0,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.024,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = false
+                }
             })
         })
     }),
@@ -577,12 +619,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.45,
                 failureModes = { "RADIATOR_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.020,
-                laborHours = 0.65,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.30,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.30,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.020,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             }),
             component({
                 id = "coolantPump",
@@ -599,12 +646,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.40,
                 minimumEfficiency = 0.45,
                 failureModes = { "COOLANT_PUMP_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.010,
-                laborHours = 0.65,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.50,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.50,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.010,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = true
+                }
             }),
             component({
                 id = "thermostat",
@@ -620,12 +672,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.50,
                 failureModes = { "THERMOSTAT_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.003,
-                laborHours = 0.30,
-                repairComplexity = M.COMPLEXITY.LOW,
-                diagnosticDifficulty = 0.55,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.55,
+                    laborHours = {
+                        repair = 1.0,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.003,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = true
+                }
             }),
             component({
                 id = "coolingFanDrive",
@@ -641,12 +698,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.40,
                 failureModes = { "COOLING_FAN_DRIVE_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.009,
-                laborHours = 0.45,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.45,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.45,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.009,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             })
         })
     }),
@@ -669,12 +731,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.45,
                 failureModes = { "ALTERNATOR_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.009,
-                laborHours = 0.35,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.40,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.40,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.009,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             }),
             component({
                 id = "starterMotor",
@@ -692,12 +759,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.55,
                 failureModes = { "STARTER_MOTOR_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.007,
-                laborHours = 0.40,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.35,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.35,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.007,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             })
         }),
         assembly("engineElectronics", "ads_component_assembly_engine_electronics", M.APPLICABILITY.COMBUSTION_ENGINE, {
@@ -717,12 +789,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.20,
                 minimumEfficiency = 0.70,
                 failureModes = { "ENGINE_CONTROL_UNIT_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.015,
-                laborHours = 0.55,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.85,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.85,
+                    laborHours = {
+                        repair = 2.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.015,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "engineWiringHarness",
@@ -738,12 +815,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.40,
                 minimumEfficiency = 0.60,
                 failureModes = { "ENGINE_WIRING_HARNESS_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.012,
-                laborHours = 0.85,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.90,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.90,
+                    laborHours = {
+                        repair = 2.0,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.012,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = true
+                }
             })
         })
     }),
@@ -767,12 +849,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.35,
                 failureModes = { "DRY_CLUTCH_PACK_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.018,
-                laborHours = 1.75,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.25,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.25,
+                    laborHours = {
+                        repair = 3.0,
+                        replacement = 2.0
+                    },
+                    priceRatio = 0.018,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "powershiftClutchPack",
@@ -792,12 +879,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.40,
                 failureModes = { "POWERSHIFT_CLUTCH_PACK_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.045,
-                laborHours = 2.00,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.70,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.70,
+                    laborHours = {
+                        repair = 3.5,
+                        replacement = 2.0
+                    },
+                    priceRatio = 0.045,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "torqueConverter",
@@ -816,12 +908,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.45,
                 failureModes = { "TORQUE_CONVERTER_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.040,
-                laborHours = 1.80,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.65,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.65,
+                    laborHours = {
+                        repair = 3.5,
+                        replacement = 2.0
+                    },
+                    priceRatio = 0.040,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "cvtVariator",
@@ -841,12 +938,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.40,
                 failureModes = { "CVT_VARIATOR_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.075,
-                laborHours = 2.40,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.75,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.75,
+                    laborHours = {
+                        repair = 4.0,
+                        replacement = 2.5
+                    },
+                    priceRatio = 0.075,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = false
+                }
             })
         }),
         assembly("gearbox", "ads_component_assembly_gearbox", nil, {
@@ -868,12 +970,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.65,
                 failureModes = { "MANUAL_GEAR_SET_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.070,
-                laborHours = 2.60,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.65,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.65,
+                    laborHours = {
+                        repair = 4.0,
+                        replacement = 2.5
+                    },
+                    priceRatio = 0.070,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "powershiftGearSet",
@@ -893,12 +1000,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.65,
                 failureModes = { "POWERSHIFT_GEAR_SET_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.090,
-                laborHours = 2.80,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.75,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.75,
+                    laborHours = {
+                        repair = 4.0,
+                        replacement = 3.0
+                    },
+                    priceRatio = 0.090,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "automaticGearSet",
@@ -917,12 +1029,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.60,
                 failureModes = { "AUTOMATIC_GEAR_SET_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.085,
-                laborHours = 2.70,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.75,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.75,
+                    laborHours = {
+                        repair = 4.0,
+                        replacement = 2.5
+                    },
+                    priceRatio = 0.085,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "transmissionHydraulicControl",
@@ -940,12 +1057,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.45,
                 failureModes = { "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.038,
-                laborHours = 1.50,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.85,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.85,
+                    laborHours = {
+                        repair = 3.0,
+                        replacement = 1.5
+                    },
+                    priceRatio = 0.038,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = false
+                }
             })
         }),
         assembly("finalDrive", "ads_component_assembly_final_drive", nil, {
@@ -966,12 +1088,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.25,
                 minimumEfficiency = 0.70,
                 failureModes = { "DIFFERENTIAL_FINAL_DRIVE_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.060,
-                laborHours = 2.20,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.70,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.70,
+                    laborHours = {
+                        repair = 3.5,
+                        replacement = 2.0
+                    },
+                    priceRatio = 0.060,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "finalReductionSet",
@@ -989,12 +1116,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.25,
                 minimumEfficiency = 0.70,
                 failureModes = { "FINAL_REDUCTION_SET_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.045,
-                laborHours = 1.80,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.65,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.65,
+                    laborHours = {
+                        repair = 3.0,
+                        replacement = 2.0
+                    },
+                    priceRatio = 0.045,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             })
         }),
         assembly("ptoDrive", "ads_component_assembly_pto_drive", M.APPLICABILITY.PTO, {
@@ -1014,12 +1146,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.35,
                 failureModes = { "PTO_CLUTCH_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.020,
-                laborHours = 1.35,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.35,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.35,
+                    laborHours = {
+                        repair = 2.5,
+                        replacement = 1.5
+                    },
+                    priceRatio = 0.020,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = false
+                }
             }),
             component({
                 id = "ptoDriveShaft",
@@ -1036,12 +1173,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.65,
                 failureModes = { "PTO_DRIVE_SHAFT_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.012,
-                laborHours = 0.65,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.35,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.35,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.012,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             })
         })
     }),
@@ -1063,12 +1205,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.40,
                 failureModes = { "MAIN_HYDRAULIC_PUMP_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.025,
-                laborHours = 0.85,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.60,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.60,
+                    laborHours = {
+                        repair = 2.0,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.025,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             }),
             component({
                 id = "hydraulicValveBlock",
@@ -1085,12 +1232,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.45,
                 minimumEfficiency = 0.50,
                 failureModes = { "HYDRAULIC_VALVE_BLOCK_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.020,
-                laborHours = 0.85,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.85,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.85,
+                    laborHours = {
+                        repair = 2.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.020,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             })
         }),
         assembly("rearHitch", "ads_component_assembly_rear_hitch", M.APPLICABILITY.THREE_POINT_HITCH, {
@@ -1110,12 +1262,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.35,
                 failureModes = { "HITCH_LIFT_CYLINDERS_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.015,
-                laborHours = 0.75,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.45,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.45,
+                    laborHours = {
+                        repair = 2.0,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.015,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = true
+                }
             }),
             component({
                 id = "threePointHitch",
@@ -1131,12 +1288,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.65,
                 failureModes = { "THREE_POINT_HITCH_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.020,
-                laborHours = 0.75,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.25,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.25,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.020,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             })
         })
     }),
@@ -1157,12 +1319,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.60,
                 minimumEfficiency = 0.30,
                 failureModes = { "BRAKE_MECHANISMS_FAILURE" },
-                usedPartAllowed = false,
-                priceRatio = 0.016,
-                laborHours = 0.80,
-                repairComplexity = M.COMPLEXITY.MEDIUM,
-                diagnosticDifficulty = 0.20,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.20,
+                    laborHours = {
+                        repair = 1.5,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.016,
+                    usedPartAllowed = false,
+                    mobileRepairAllowed = true
+                }
             })
         }),
         assembly("steering", "ads_component_assembly_steering", M.APPLICABILITY.STEERING, {
@@ -1180,12 +1347,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.40,
                 minimumEfficiency = 0.55,
                 failureModes = { "STEERING_MECHANISM_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.020,
-                laborHours = 0.90,
-                repairComplexity = M.COMPLEXITY.HIGH,
-                diagnosticDifficulty = 0.50,
-                mobileRepairAllowed = true
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.50,
+                    laborHours = {
+                        repair = 2.0,
+                        replacement = 1.0
+                    },
+                    priceRatio = 0.020,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = true
+                }
             })
         }),
         assembly("frontAxle", "ads_component_assembly_front_axle", M.APPLICABILITY.FRONT_DRIVEN_AXLE, {
@@ -1206,12 +1378,17 @@ M.REGISTRY = {
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.65,
                 failureModes = { "FRONT_DRIVE_AXLE_FAILURE" },
-                usedPartAllowed = true,
-                priceRatio = 0.070,
-                laborHours = 2.20,
-                repairComplexity = M.COMPLEXITY.SPECIALIST,
-                diagnosticDifficulty = 0.65,
-                mobileRepairAllowed = false
+                workshop = {
+                    repairAllowed = true,
+                    diagnosticDifficulty = 0.65,
+                    laborHours = {
+                        repair = 3.5,
+                        replacement = 2.0
+                    },
+                    priceRatio = 0.070,
+                    usedPartAllowed = true,
+                    mobileRepairAllowed = false
+                }
             })
         })
     })
@@ -1286,7 +1463,10 @@ function M.recalculateSystemResources(vehicle)
                 local state = components[componentDefinition.id]
                 if state ~= nil then
                     local condition = sanitizeNumber(state.condition, state.resource, 0.0, 1.0)
-                    local priceRatio = math.max(tonumber(componentDefinition.priceRatio) or 0.0, 0.0)
+                    local priceRatio = math.max(
+                        tonumber(componentDefinition.workshop.priceRatio) or 0.0,
+                        0.0
+                    )
 
                     weightedResource = weightedResource + condition * priceRatio
                     totalPriceRatio = totalPriceRatio + priceRatio
@@ -1463,7 +1643,7 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
     local totalPriceRatio = 0.0
 
     for _, definition in ipairs(definitions) do
-        local priceRatio = math.max(tonumber(definition.priceRatio) or 0.0, 0.0)
+        local priceRatio = math.max(tonumber(definition.workshop.priceRatio) or 0.0, 0.0)
         local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
         local randomFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
         entries[#entries + 1] = {
@@ -2085,19 +2265,16 @@ local function getComponentBreakdownIds(vehicle, componentId)
     return result
 end
 
-function M.repairComponent(vehicle, componentId, breakdownId)
+function M.repairComponent(vehicle, componentId)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
-    local breakdown = vehicle ~= nil and vehicle.getActiveBreakdowns ~= nil
-        and vehicle:getActiveBreakdowns()[breakdownId]
-        or nil
-    if state == nil or definition == nil or breakdown == nil or not vehicle.isServer
-        or breakdown.componentId ~= componentId
-        or not ADS_Breakdowns.isBreakdownOperationAllowed(
-            vehicle,
-            breakdownId,
-            ADS_Breakdowns.OPERATIONS.REPAIR
-        ) then
+    local minimumRepairResource = tonumber(
+        ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
+    ) or 0.30
+    if state == nil or definition == nil or not vehicle.isServer
+        or definition.workshop == nil
+        or definition.workshop.repairAllowed ~= true
+        or (tonumber(state.resource) or 0) < minimumRepairResource then
         return false
     end
 
@@ -2109,7 +2286,10 @@ function M.repairComponent(vehicle, componentId, breakdownId)
         0.0
     )
     state.efficiency = M.calculateEfficiency(definition, state.condition)
-    vehicle:removeBreakdown(breakdownId)
+    local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
+    if #breakdownIds > 0 then
+        vehicle:removeBreakdown(table.unpack(breakdownIds))
+    end
     M.recalculateSystemResources(vehicle)
     M.raiseDirty(vehicle)
     return true
@@ -2122,6 +2302,8 @@ function M.replaceComponent(vehicle, componentId, partType)
         return false
     end
 
+    -- TODO(workshop part quality): apply the selected part quality to the
+    -- restored resource/condition once quality balance is implemented.
     state.resource = 1.0
     state.condition = 1.0
     state.stress = 0.0

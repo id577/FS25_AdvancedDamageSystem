@@ -2,6 +2,54 @@ ADS_VehicleProfile = ADS_VehicleProfile or {}
 
 local M = ADS_VehicleProfile
 
+M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
+
+-- Calibrated against manufacturer service/refill data across compact and row-crop
+-- tractors, articulated/track tractors, combines, trucks, telehandlers and wheel
+-- loaders. The formulas intentionally estimate service-fill quantities, not the
+-- geometrical volume of every hose and cooler in a hydraulic circuit.
+M.FLUID_CAPACITY_LIMITS = {
+    light = {
+        motorOil = {3.5, 15}, transmissionHydraulicOil = {4, 25}, coolant = {6, 25}
+    },
+    truck = {
+        motorOil = {18, 60}, transmissionHydraulicOil = {12, 65}, coolant = {25, 90}
+    },
+    tractor = {
+        motorOil = {5, 40}, transmissionHydraulicOil = {20, 150}, coolant = {7, 60}
+    },
+    heavyTractor = {
+        motorOil = {25, 90}, transmissionHydraulicOil = {150, 450}, coolant = {35, 150}
+    },
+    harvester = {
+        motorOil = {12, 65}, transmissionHydraulicOil = {50, 200}, coolant = {25, 110}
+    },
+    compactLoader = {
+        motorOil = {6, 20}, transmissionHydraulicOil = {20, 85}, coolant = {10, 40}
+    },
+    skidSteer = {
+        motorOil = {6, 18}, transmissionHydraulicOil = {18, 55}, coolant = {9, 35}
+    },
+    telehandler = {
+        motorOil = {7, 25}, transmissionHydraulicOil = {50, 160}, coolant = {12, 55}
+    },
+    loader = {
+        motorOil = {8, 140}, transmissionHydraulicOil = {35, 900}, coolant = {12, 260}
+    },
+    agricultural = {
+        motorOil = {7, 60}, transmissionHydraulicOil = {30, 220}, coolant = {15, 110}
+    }
+}
+
+M.TRANSMISSION_CAPACITY_FACTORS = {
+    manual = 0.92,
+    manual_powershift = 1.00,
+    automatic = 1.05,
+    powershift = 1.02,
+    variable = 1.10,
+    unknown = 1.00
+}
+
 -- ==========================================================
 --                          HELPERS
 -- ==========================================================
@@ -36,6 +84,249 @@ local function resolveVehicleYear(vehicle)
     end
 
     return year
+end
+
+local function sanitizePositiveNumber(value)
+    local number = tonumber(value)
+    if type(number) ~= "number" or number ~= number
+        or number == math.huge or number == -math.huge or number <= 0 then
+        return nil
+    end
+    return number
+end
+
+local function getSelectedConfigurationValue(value, configurationIndex)
+    if type(value) ~= "table" then
+        return sanitizePositiveNumber(value)
+    end
+
+    local selectedValue = value[configurationIndex] or value[1]
+    if type(selectedValue) == "table" then
+        selectedValue = selectedValue.value or selectedValue.power or selectedValue[1]
+    end
+    return sanitizePositiveNumber(selectedValue)
+end
+
+local function resolveHorsepower(vehicle)
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local motorPowerKw = sanitizePositiveNumber(motor ~= nil and motor.peakMotorPower or nil)
+    if motorPowerKw ~= nil then
+        return motorPowerKw * 1.36, "motor"
+    end
+
+    local motorConfigIndex = math.max(
+        tonumber(vehicle ~= nil and vehicle.configurations ~= nil and vehicle.configurations.motor) or 1,
+        1
+    )
+    local storeItem = g_storeManager ~= nil and vehicle ~= nil and vehicle.configFileName ~= nil
+        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+        or nil
+    local storePower = getSelectedConfigurationValue(
+        storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.power or nil,
+        motorConfigIndex
+    )
+    if storePower ~= nil then
+        return storePower, "store"
+    end
+
+    return nil, "massFallback"
+end
+
+local function resolveOwnMassTons(vehicle)
+    local storeItem = g_storeManager ~= nil and vehicle ~= nil and vehicle.configFileName ~= nil
+        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+        or nil
+    local storeWeight = getSelectedConfigurationValue(
+        storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.weight or nil,
+        1
+    )
+    if storeWeight ~= nil then
+        -- Store weights are normally kilograms. Unlike the live physics mass,
+        -- this value is not inflated by fuel, grain or other current fill levels.
+        return storeWeight > 100 and storeWeight / 1000 or storeWeight
+    end
+
+    local massTons = sanitizePositiveNumber(
+        vehicle ~= nil and vehicle.getTotalMass ~= nil and vehicle:getTotalMass(true) or nil
+    )
+    return massTons or 1.0
+end
+
+local function containsAny(value, fragments)
+    local normalized = string.lower(tostring(value or ""))
+    for _, fragment in ipairs(fragments) do
+        if string.find(normalized, fragment, 1, true) ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
+local function hasStoreCategory(capabilities, fragments)
+    for _, categoryName in ipairs(capabilities ~= nil and capabilities.storeCategories or {}) do
+        if containsAny(categoryName, fragments) then
+            return true
+        end
+    end
+    return false
+end
+
+local function resolveFluidCapacityFamily(vehicle, horsepower, massTons)
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle) or {}
+    local vehicleType = capabilities.resolvedVehicleType or capabilities.baseVehicleType or ""
+
+    if vehicleType == "truck" or containsAny(vehicleType, {"truck", "lorry"})
+        or hasStoreCategory(capabilities, {"trucks"}) then
+        return "truck"
+    end
+    if containsAny(vehicleType, {"car", "pickup", "motorbike", "motorcycle"}) then
+        return "light"
+    end
+    if containsAny(vehicleType, {"telehandler", "tele_handler", "teleloader"})
+        or hasStoreCategory(capabilities, {"teleload", "telehandler"}) then
+        return "telehandler"
+    end
+    if containsAny(vehicleType, {"skidsteer", "skid_steer"})
+        or hasStoreCategory(capabilities, {"skidsteer"}) then
+        return "skidSteer"
+    end
+    if containsAny(vehicleType, {"loader", "excavator", "forwarder", "feller", "woodharvester"})
+        or hasStoreCategory(capabilities, {"wheelloader", "frontloadervehicle", "forestryforwarder", "forestryexcavator"}) then
+        return massTons < 8 and "compactLoader" or "loader"
+    end
+    if containsAny(vehicleType, {"combine", "harvester", "balerdrivable", "selfpropelledmower", "woodcrusher"})
+        or capabilities.hasHarvestProcessingSystem == true
+        or hasStoreCategory(capabilities, {"harvester", "combine", "forageharvester", "cottonharvester"}) then
+        return "harvester"
+    end
+    if containsAny(vehicleType, {"tractor"}) then
+        local isHeavy = horsepower >= 350 or massTons >= 14
+            or (capabilities.hasCrawlerTracks == true and (horsepower >= 250 or massTons >= 10))
+        return isHeavy and "heavyTractor" or "tractor"
+    end
+
+    return "agricultural"
+end
+
+local function resolveFallbackHorsepower(family, massTons)
+    local hpPerTon = {
+        light = 70,
+        truck = 35,
+        tractor = 22,
+        heavyTractor = 22,
+        harvester = 22,
+        compactLoader = 18,
+        skidSteer = 24,
+        telehandler = 15,
+        loader = 14,
+        agricultural = 20
+    }
+    return math.max(massTons * (hpPerTon[family] or 20), 20)
+end
+
+local function adaptiveRoundCapacity(value)
+    local step = 10
+    if value < 50 then
+        step = 0.5
+    elseif value < 150 then
+        step = 1
+    elseif value < 300 then
+        step = 5
+    end
+    return math.floor(value / step + 0.5) * step
+end
+
+local function finalizeCalculatedCapacity(value, limits)
+    return adaptiveRoundCapacity(math.clamp(value, limits[1], limits[2]))
+end
+
+local function finalizeOverrideCapacity(value)
+    local capacity = sanitizePositiveNumber(value)
+    if capacity == nil then
+        return nil
+    end
+    return math.floor(math.clamp(capacity, 0.1, 2000) * 10 + 0.5) / 10
+end
+
+local function getFluidCapacityOverrides(vehicle)
+    local xmlFile = vehicle ~= nil and vehicle.xmlFile or nil
+    if xmlFile == nil or xmlFile.getValue == nil then
+        return {}
+    end
+
+    local key = M.FLUID_CAPACITY_XML_KEY
+    return {
+        motorOilLiters = finalizeOverrideCapacity(xmlFile:getValue(key .. "#motorOil")),
+        transmissionHydraulicOilLiters = finalizeOverrideCapacity(
+            xmlFile:getValue(key .. "#transmissionHydraulicOil")
+        ),
+        coolantLiters = finalizeOverrideCapacity(xmlFile:getValue(key .. "#coolant"))
+    }
+end
+
+local function calculateRawFluidCapacities(family, horsepower, massTons, transmissionType)
+    local motorOil = 0
+    local transmissionHydraulicOil = 0
+    local coolant = 0
+    local transmissionFactor = M.TRANSMISSION_CAPACITY_FACTORS[transmissionType]
+        or M.TRANSMISSION_CAPACITY_FACTORS.unknown
+
+    if family == "light" then
+        motorOil = 2.5 + horsepower * 0.012 + massTons * 0.15
+        transmissionHydraulicOil = (4 + horsepower * 0.018 + massTons * 0.20) * transmissionFactor
+        coolant = 5 + horsepower * 0.020 + massTons * 0.20
+    elseif family == "truck" then
+        motorOil = 12 + horsepower * 0.050 + massTons * 0.10
+        transmissionHydraulicOil = (8 + horsepower * 0.035 + massTons * 0.25) * transmissionFactor
+        coolant = 18 + horsepower * 0.040 + massTons * 0.15
+            + math.max(horsepower - 550, 0) * 0.080
+    elseif family == "tractor" then
+        motorOil = 2 + horsepower * 0.090 + massTons * 0.10
+            + math.max(horsepower - 130, 0) * 0.045
+            - math.max(80 - horsepower, 0) * 0.035
+        transmissionHydraulicOil = (16 + horsepower * 0.160 + massTons * 3.0) * transmissionFactor
+        coolant = 3 + horsepower * 0.110 + massTons * 0.20
+            + math.max(math.min(horsepower - 100, 30), 0) * 0.060
+            - math.max(70 - horsepower, 0) * 0.050
+    elseif family == "heavyTractor" then
+        motorOil = 8 + horsepower * 0.045 + massTons * 0.10
+            + math.max(horsepower - 550, 0) * 0.100
+        transmissionHydraulicOil = (50 + horsepower * 0.210 + massTons * 2.8) * transmissionFactor
+        coolant = 6 + horsepower * 0.070 + massTons * 0.45
+            + math.max(horsepower - 650, 0) * 0.180
+    elseif family == "harvester" then
+        motorOil = 5 + horsepower * 0.060 + massTons * 0.10
+            + math.max(horsepower - 400, 0) * 0.040
+        transmissionHydraulicOil = (15 + horsepower * 0.090 + massTons * 1.8) * transmissionFactor
+        coolant = 12 + horsepower * 0.110 + massTons * 0.15
+    elseif family == "compactLoader" then
+        motorOil = 4 + horsepower * 0.040 + massTons * 0.25
+        transmissionHydraulicOil = 18 + horsepower * 0.080 + massTons * 4.0
+        coolant = 4 + horsepower * 0.050 + massTons * 0.70
+    elseif family == "skidSteer" then
+        motorOil = 4 + horsepower * 0.040 + massTons * 0.25
+        transmissionHydraulicOil = 12 + horsepower * 0.080 + massTons * 2.0
+        coolant = 5 + horsepower * 0.060 + massTons * 0.80
+    elseif family == "telehandler" then
+        motorOil = 4 + horsepower * 0.045 + massTons * 0.25
+        transmissionHydraulicOil = 30 + horsepower * 0.100 + massTons * 8.5
+        coolant = 6 + horsepower * 0.070 + massTons * 0.70
+    elseif family == "loader" then
+        local extraHeavyMass = math.max(massTons - 40, 0)
+        motorOil = 4 + horsepower * 0.040 + massTons * 0.25
+            + math.max(massTons - 20, 0) * 0.45
+            - math.max(massTons - 50, 0) * 0.30
+        transmissionHydraulicOil = 25 + horsepower * 0.100 + massTons * 5.5
+            - math.max(massTons - 50, 0) * 1.20
+        coolant = 35 + horsepower * 0.040 + massTons * 0.30
+            + math.max(massTons - 50, 0) * 3.5
+    else
+        motorOil = 4 + horsepower * 0.080 + massTons * 0.15
+        transmissionHydraulicOil = (18 + horsepower * 0.130 + massTons * 3.5) * transmissionFactor
+        coolant = 7 + horsepower * 0.090 + massTons * 0.30
+    end
+
+    return motorOil, transmissionHydraulicOil, coolant
 end
 
 -- ==========================================================
@@ -197,6 +488,101 @@ function M.getTransmissionType(vehicle)
 end
 
 -- ==========================================================
+--                    FLUID CAPACITY PROFILE
+-- ==========================================================
+
+function M.registerXMLPaths(schema)
+    local key = M.FLUID_CAPACITY_XML_KEY
+    schema:register(XMLValueType.FLOAT, key .. "#motorOil", "Motor oil service-fill capacity in litres")
+    schema:register(
+        XMLValueType.FLOAT,
+        key .. "#transmissionHydraulicOil",
+        "Combined transmission and hydraulic service-fill capacity in litres"
+    )
+    schema:register(XMLValueType.FLOAT, key .. "#coolant", "Cooling-system capacity in litres")
+end
+
+function M.resolveFluidCapacities(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local profile = getProfile(vehicle)
+    if spec == nil or profile == nil then
+        return nil
+    end
+
+    local massTons = math.clamp(resolveOwnMassTons(vehicle), 0.1, 250)
+    local horsepower, horsepowerSource = resolveHorsepower(vehicle)
+    local provisionalHorsepower = horsepower or math.max(massTons * 20, 20)
+    local family = resolveFluidCapacityFamily(vehicle, provisionalHorsepower, massTons)
+    if horsepower == nil then
+        horsepower = resolveFallbackHorsepower(family, massTons)
+    end
+    horsepower = math.clamp(horsepower, 1, 2500)
+
+    -- Re-evaluate after the family-specific power fallback; this matters for a
+    -- malformed heavy vehicle whose motor does not expose peakMotorPower.
+    family = resolveFluidCapacityFamily(vehicle, horsepower, massTons)
+    local transmissionType = M.getTransmissionType(vehicle)
+    local motorOil, transmissionHydraulicOil, coolant = calculateRawFluidCapacities(
+        family,
+        horsepower,
+        massTons,
+        transmissionType
+    )
+    local limits = M.FLUID_CAPACITY_LIMITS[family] or M.FLUID_CAPACITY_LIMITS.agricultural
+    local overrides = getFluidCapacityOverrides(vehicle)
+    local isElectric = AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+
+    local calculatedCapacities = {
+        motorOilLiters = isElectric and 0
+            or finalizeCalculatedCapacity(motorOil, limits.motorOil),
+        transmissionHydraulicOilLiters = finalizeCalculatedCapacity(
+            transmissionHydraulicOil,
+            limits.transmissionHydraulicOil
+        ),
+        coolantLiters = isElectric and 0
+            or finalizeCalculatedCapacity(coolant, limits.coolant)
+    }
+
+    spec.fluidCapacities = {
+        motorOilLiters = overrides.motorOilLiters or calculatedCapacities.motorOilLiters,
+        transmissionHydraulicOilLiters = overrides.transmissionHydraulicOilLiters
+            or calculatedCapacities.transmissionHydraulicOilLiters,
+        coolantLiters = overrides.coolantLiters or calculatedCapacities.coolantLiters
+    }
+    profile.fluidCapacities = spec.fluidCapacities
+    profile.fluidCapacityCalculation = {
+        family = family,
+        horsepower = horsepower,
+        horsepowerSource = horsepowerSource,
+        ownMassTons = massTons,
+        transmissionType = transmissionType,
+        motorOilSource = overrides.motorOilLiters ~= nil and "xml" or "calculated",
+        transmissionHydraulicOilSource = overrides.transmissionHydraulicOilLiters ~= nil
+            and "xml" or "calculated",
+        coolantSource = overrides.coolantLiters ~= nil and "xml" or "calculated"
+    }
+
+    return spec.fluidCapacities
+end
+
+
+function M.getFluidCapacity(vehicle, fluidKey)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capacities = spec ~= nil and spec.fluidCapacities or nil
+    if capacities == nil then
+        return 0
+    end
+
+    local aliases = {
+        motorOil = "motorOilLiters",
+        transmissionHydraulicOil = "transmissionHydraulicOilLiters",
+        coolant = "coolantLiters"
+    }
+    local capacityKey = aliases[fluidKey] or fluidKey
+    return math.max(tonumber(capacities[capacityKey]) or 0, 0)
+end
+
+-- ==========================================================
 --                     STATE INITIALIZATION
 -- ==========================================================
 
@@ -222,11 +608,20 @@ function M.refresh(vehicle, resolveTransmission)
 end
 
 function M.initializeState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec ~= nil then
+        spec.fluidCapacities = {
+            motorOilLiters = 0,
+            transmissionHydraulicOilLiters = 0,
+            coolantLiters = 0
+        }
+    end
     M.refresh(vehicle, false)
 end
 
 function M.finalizeLoadedState(vehicle)
     M.refresh(vehicle, true)
+    M.resolveFluidCapacities(vehicle)
 end
 
 -- ==========================================================
@@ -235,6 +630,7 @@ end
 
 function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getTransmissionType", M.getTransmissionType)
+    SpecializationUtil.registerFunction(vehicleType, "getADSFluidCapacity", M.getFluidCapacity)
 end
 
 function M.installCompatibilityAliases()
@@ -243,4 +639,6 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getTransmissionNameFromXML = M.getTransmissionNameFromXML
     AdvancedDamageSystem.initializeVehicleProfile = M.initializeState
     AdvancedDamageSystem.refreshVehicleProfile = M.refresh
+    AdvancedDamageSystem.resolveFluidCapacities = M.resolveFluidCapacities
+    AdvancedDamageSystem.getFluidCapacity = M.getFluidCapacity
 end

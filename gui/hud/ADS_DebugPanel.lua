@@ -573,6 +573,22 @@ function M.drawActiveVehicleHUD(self)
         return math.max(tonumber(perIntervalValue) or 0, 0) * consumablesProgressPerHour * 100
     end
 
+    local fluidCapacities = spec.fluidCapacities or {}
+    local function formatCapacityLiters(value)
+        local capacity = math.max(tonumber(value) or 0, 0)
+        if math.abs(capacity - math.floor(capacity + 0.5)) < 0.001 then
+            return string.format("%.0f", capacity)
+        end
+        return string.format("%.1f", capacity)
+    end
+    local fluidCapacityLines = {}
+    addLine(fluidCapacityLines, string.format(
+        "Fluid capacities: Motor oil %s L | Transmission/Hydraulic %s L | Coolant %s L",
+        formatCapacityLiters(fluidCapacities.motorOilLiters),
+        formatCapacityLiters(fluidCapacities.transmissionHydraulicOilLiters),
+        formatCapacityLiters(fluidCapacities.coolantLiters)
+    ), {1.0, 0.92, 0.62, 1}, 0.95)
+
     local engineLubLines = {}
     addLine(engineLubLines, string.format(
         "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | ctm: %.1f%% (+%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
@@ -932,6 +948,7 @@ function M.drawActiveVehicleHUD(self)
 
     local overviewSection = {title = "Overall", lines = overviewLines}
     local sections = {
+        {title = "", lines = fluidCapacityLines, showTitle = false},
         {title = "Engine Lub", lines = engineLubLines},
         {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines},
         {title = "Fuel Filter", lines = fuelFilterLines},
@@ -940,7 +957,7 @@ function M.drawActiveVehicleHUD(self)
         {title = "", lines = {}, showTitle = false},
         {title = "Engine Temp", lines = engineTempLines}
     }
-    local lubricationSectionInsertIndex = 3
+    local lubricationSectionInsertIndex = 4
     for _, lubricationSection in ipairs(lubricationPointSections) do
         table.insert(sections, lubricationSectionInsertIndex, lubricationSection)
         lubricationSectionInsertIndex = lubricationSectionInsertIndex + 1

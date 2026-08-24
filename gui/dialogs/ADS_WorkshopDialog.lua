@@ -4,53 +4,12 @@ ADS_WorkshopDialog.INSTANCE = nil
 local ADS_WorkshopDialog_mt = Class(ADS_WorkshopDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
 
-local ORDER_ITEMS = {
-    {id = "turbocharger_repair", name = "Turbocharger repair", price = 5800, hours = 2.4, icon = "components/turbocharger.dds"},
-    {id = "turbocharger_replace", name = "Turbocharger replacement", price = 7600, hours = 2.8, icon = "components/turbocharger.dds"},
-    {id = "motor_oil_top_up", name = "Motor oil top up", price = 120, hours = 0.1, icon = "consumables/motorOil.dds"},
-    {id = "motor_oil_replace", name = "Motor oil replacement", price = 240, hours = 0.2, icon = "consumables/motorOil.dds"},
-    {id = "air_filter_replace", name = "Air filter replacement", price = 340, hours = 0.3, icon = "consumables/airFilter.dds"},
-    {id = "brake_mechanisms_repair", name = "Brake mechanisms repair", price = 2100, hours = 1.5, icon = "components/brakeMechanisms.dds"},
-    {id = "brake_mechanisms_replace", name = "Brake mechanisms replacement", price = 720, hours = 0.8, icon = "components/brakeMechanisms.dds"},
-    {id = "hydraulic_oil_top_up", name = "Hydraulic oil top up", price = 150, hours = 0.1, icon = "consumables/transmissionHydraulicOil.dds"},
-    {id = "hydraulic_oil_replace", name = "Hydraulic oil replacement", price = 380, hours = 0.3, icon = "consumables/transmissionHydraulicOil.dds"},
-    {id = "battery_replace", name = "Battery replacement", price = 460, hours = 0.4, icon = "consumables/battery.dds"},
-    {id = "coolant_top_up", name = "Coolant top up", price = 90, hours = 0.1, icon = "consumables/coolant.dds"},
-    {id = "coolant_replace", name = "Coolant replacement", price = 260, hours = 0.2, icon = "consumables/coolant.dds"},
-    {id = "fuel_filter_replace", name = "Fuel filter replacement", price = 310, hours = 0.3, icon = "consumables/fuelFilter.dds"},
-    {id = "oil_pump_repair", name = "Oil pump repair", price = 1450, hours = 1.2, icon = "components/engineOilPump.dds"},
-    {id = "oil_pump_replace", name = "Oil pump replacement", price = 1900, hours = 1.5, icon = "components/engineOilPump.dds"},
-    {id = "alternator_repair", name = "Alternator repair", price = 980, hours = 0.9, icon = "components/alternator.dds"},
-    {id = "alternator_replace", name = "Alternator replacement", price = 1250, hours = 1.1, icon = "components/alternator.dds"},
-    {id = "radiator_repair", name = "Radiator repair", price = 1100, hours = 1.0, icon = "components/radiator.dds"},
-    {id = "radiator_replace", name = "Radiator replacement", price = 1650, hours = 1.3, icon = "components/radiator.dds"},
-    {id = "starter_motor_repair", name = "Starter motor repair", price = 760, hours = 0.7, icon = "components/starterMotor.dds"},
-    {id = "starter_motor_replace", name = "Starter motor replacement", price = 1080, hours = 0.9, icon = "components/starterMotor.dds"}
-}
+local ORDER_ITEMS = {}
 
 local SERVICE_ICON_DIRECTORY = modDirectory .. "images/gui/icons/service/"
 local WORKSHOP_ICON_DIRECTORY = modDirectory .. "images/gui/icons/workshop/"
 
-local EXCLUSIVE_ACTIONS = {
-    turbocharger_repair = "turbocharger_replace",
-    turbocharger_replace = "turbocharger_repair",
-    motor_oil_top_up = "motor_oil_replace",
-    motor_oil_replace = "motor_oil_top_up",
-    brake_mechanisms_repair = "brake_mechanisms_replace",
-    brake_mechanisms_replace = "brake_mechanisms_repair",
-    hydraulic_oil_top_up = "hydraulic_oil_replace",
-    hydraulic_oil_replace = "hydraulic_oil_top_up",
-    coolant_top_up = "coolant_replace",
-    coolant_replace = "coolant_top_up",
-    oil_pump_repair = "oil_pump_replace",
-    oil_pump_replace = "oil_pump_repair",
-    alternator_repair = "alternator_replace",
-    alternator_replace = "alternator_repair",
-    radiator_repair = "radiator_replace",
-    radiator_replace = "radiator_repair",
-    starter_motor_repair = "starter_motor_replace",
-    starter_motor_replace = "starter_motor_repair"
-}
+local EXCLUSIVE_ACTIONS = {}
 
 local INSPECTION_DURATION_MS = 3000
 local MAX_SERVICE_PACKAGES = 3
@@ -98,6 +57,12 @@ local function registerOrderItem(item)
         existing.hours = item.hours
         existing.icon = item.icon
         existing.qualityType = item.qualityType
+        existing.partPrice = item.partPrice
+        existing.laborPrice = item.laborPrice
+        existing.maintainability = item.maintainability
+        existing.procedureType = item.procedureType
+        existing.targetId = item.targetId
+        existing.disabled = item.disabled
         return existing
     end
     ORDER_ITEMS[#ORDER_ITEMS + 1] = item
@@ -176,8 +141,8 @@ end
 local function getQualityPriceMultiplier(qualityType, quality)
     local maintenanceConfig = ADS_Config.MAINTENANCE
     if qualityType == QUALITY_TYPE_CONSUMABLE then
-        local multipliers = maintenanceConfig.CONSUMABLE_QUALITY_PRICE_MULTIPLIERS or {}
-        return tonumber(multipliers[quality]) or 1
+        return ADS_WorkshopPricing ~= nil
+            and ADS_WorkshopPricing.getQualityMultiplier(quality) or 1
     elseif qualityType == QUALITY_TYPE_COMPONENT then
         local multipliers = maintenanceConfig.PARTS_PRICE_MULTIPLIERS or {}
         local partTypes = AdvancedDamageSystem.PART_TYPES
@@ -193,13 +158,70 @@ local function getQualityPriceMultiplier(qualityType, quality)
     return 1
 end
 
+local function getConsumableOrderQuote(self, item, quality)
+    if item == nil or ADS_WorkshopPricing == nil
+        or not ADS_WorkshopPricing.isPricedConsumable(item.targetId) then
+        return nil
+    end
+    return ADS_WorkshopPricing.calculateConsumableProcedure(
+        self.vehicle,
+        item.procedureType,
+        item.targetId,
+        quality,
+        self.workshopType
+    )
+end
+
 local function getOrderItemPrice(self, item, qualityOverride)
     if item == nil then
         return 0
     end
     local quality = qualityOverride or getOrderItemQuality(self, item)
+    local quote = getConsumableOrderQuote(self, item, quality)
+    if quote ~= nil then
+        return quote.totalPrice
+    end
     local multiplier = getQualityPriceMultiplier(item.qualityType, quality)
+    if item.partPrice ~= nil then
+        local maintainability = math.max(tonumber(item.maintainability) or 1, 0.001)
+        return math.floor((
+            (tonumber(item.partPrice) or 0) * multiplier
+            + (tonumber(item.laborPrice) or 0)
+        ) / maintainability + 0.5)
+    end
     return math.floor((tonumber(item.price) or 0) * multiplier + 0.5)
+end
+
+local function getOrderItemMaterialPrice(self, item, qualityOverride)
+    if item ~= nil and item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE then
+        return 0
+    end
+    local quality = qualityOverride or getOrderItemQuality(self, item)
+    local quote = getConsumableOrderQuote(self, item, quality)
+    return quote ~= nil and math.max(tonumber(quote.materialPrice) or 0, 0) or 0
+end
+
+local function formatExpandedActionPrice(self, item)
+    local priceText = g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
+    local procedureTypes = ADS_Maintenance ~= nil and ADS_Maintenance.PROCEDURE_TYPES or nil
+    local isFluidProcedure = procedureTypes ~= nil
+        and (item.procedureType == procedureTypes.TOP_UP_FLUID
+            or item.procedureType == procedureTypes.REPLACE_FLUID)
+    if not isFluidProcedure then
+        return priceText
+    end
+
+    local quote = getConsumableOrderQuote(self, item, getOrderItemQuality(self, item))
+    if quote == nil then
+        return priceText
+    end
+    local liters = math.max(tonumber(quote.quantity) or 0, 0)
+    return string.format(
+        "%s (%s %s)",
+        priceText,
+        g_i18n:formatNumber(liters, 1),
+        getLocalizedText("ads_ws_liters_unit", "L")
+    )
 end
 
 local COMPONENT_CONDITION_DESCRIPTION = {
@@ -234,18 +256,6 @@ local function getComponentConditionDescription(conditionState)
         )
     end
     return getLocalizedText(description.key, description.fallback)
-end
-
-local function getRepairComplexityText(complexity)
-    complexity = tonumber(complexity) or 0
-    if complexity >= 0.875 then
-        return getLocalizedText("ads_ws_detail_complexity_specialist", "Specialist")
-    elseif complexity >= 0.625 then
-        return getLocalizedText("ads_ws_detail_complexity_high", "High")
-    elseif complexity >= 0.375 then
-        return getLocalizedText("ads_ws_detail_complexity_medium", "Medium")
-    end
-    return getLocalizedText("ads_ws_detail_complexity_low", "Low")
 end
 
 local function getConditionStateForValue(value)
@@ -321,7 +331,10 @@ end
 
 local function formatOrderItemHours(item)
     local unit = getLocalizedText("ads_ws_hours_unit", "h")
-    return string.format("%.1f %s", tonumber(item ~= nil and item.hours) or 0, string.upper(unit))
+    local hours = tonumber(item ~= nil and item.hours) or 0
+    local roundedToTenth = math.floor(hours * 10 + 0.5) / 10
+    local format = math.abs(hours - roundedToTenth) < 0.001 and "%.1f %s" or "%.2f %s"
+    return string.format(format, hours, string.upper(unit))
 end
 
 local function formatClock(hourValue)
@@ -331,6 +344,177 @@ end
 
 local function getOrderId(element)
     return element ~= nil and (element.adsOrderId or element.name) or nil
+end
+
+local function ensureTrailingColon(text)
+    return tostring(text or ""):gsub("%s*:%s*$", "") .. ":"
+end
+
+local function getSelectedOrderTotals(self)
+    local totalPrice = 0
+    local totalHours = 0
+    local materialTotal = 0
+    for _, item in ipairs(ORDER_ITEMS) do
+        if self.orderSelection[item.id] == true then
+            totalPrice = totalPrice + getOrderItemPrice(self, item)
+            materialTotal = materialTotal + getOrderItemMaterialPrice(self, item)
+            totalHours = totalHours + (tonumber(item.hours) or 0)
+        end
+    end
+    local suppliesPrice = ADS_WorkshopPricing ~= nil
+        and ADS_WorkshopPricing.calculateShopSupplies(materialTotal) or 0
+    return totalPrice + suppliesPrice, totalHours, suppliesPrice
+end
+
+local function getSelectedProcedureDescriptors(self)
+    local descriptors = {}
+    for _, item in ipairs(ORDER_ITEMS) do
+        if self.orderSelection[item.id] == true and item.procedureType ~= nil
+            and item.disabled ~= true then
+            descriptors[#descriptors + 1] = {
+                type = item.procedureType,
+                targetId = item.targetId,
+                partType = item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
+                    and getOrderItemQuality(self, item) or nil,
+                consumableQuality = item.qualityType == QUALITY_TYPE_CONSUMABLE
+                    and getOrderItemQuality(self, item) or nil
+            }
+        end
+    end
+    return descriptors
+end
+
+local function getOrderItemForProcedure(procedure)
+    for _, item in ipairs(ORDER_ITEMS) do
+        if item.procedureType == procedure.type and item.targetId == procedure.targetId then
+            return item
+        end
+    end
+    return nil
+end
+
+local function getRunningWorkOrder(vehicle)
+    local workOrder = vehicle ~= nil and vehicle.getWorkOrder ~= nil
+        and vehicle:getWorkOrder() or nil
+    return workOrder ~= nil
+        and workOrder.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+        and workOrder or nil
+end
+
+local function getActiveWorkshopType(self)
+    local workOrder = getRunningWorkOrder(self.vehicle)
+    return workOrder ~= nil and workOrder.workshopType or self.workshopType
+end
+
+local function getIsWorkshopOpen(self)
+    return ADS_Main == nil or ADS_Main.isWorkshopTypeOpen == nil
+        or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self))
+end
+
+local PROCEDURE_STATUS_PRESENTATIONS = nil
+
+local function getProcedureStatusPresentation(procedureType)
+    if PROCEDURE_STATUS_PRESENTATIONS == nil then
+        local procedureTypes = ADS_Maintenance ~= nil and ADS_Maintenance.PROCEDURE_TYPES or nil
+        if procedureTypes == nil then
+            return nil
+        end
+        PROCEDURE_STATUS_PRESENTATIONS = {
+            [procedureTypes.INSPECTION] = {
+                key = "ads_ws_progress_action_inspection",
+                fallback = "vehicle inspection"
+            },
+            [procedureTypes.REPAIR_COMPONENT] = {
+                key = "ads_ws_progress_action_repair",
+                fallback = "repair"
+            },
+            [procedureTypes.REPLACE_COMPONENT] = {
+                key = "ads_ws_progress_action_replace_component",
+                fallback = "component replacement"
+            },
+            [procedureTypes.TOP_UP_FLUID] = {
+                key = "ads_ws_progress_action_top_up_fluid",
+                fallback = "fluid top-up"
+            },
+            [procedureTypes.REPLACE_FLUID] = {
+                key = "ads_ws_progress_action_replace_fluid",
+                fallback = "fluid replacement"
+            },
+            [procedureTypes.REPLACE_CONSUMABLE] = {
+                key = "ads_ws_progress_action_replace_consumable",
+                fallback = "consumable replacement"
+            },
+            [procedureTypes.LUBRICATE] = {
+                key = "ads_ws_progress_action_lubricate",
+                fallback = "lubrication"
+            },
+            [procedureTypes.REPAINT] = {
+                key = "ads_ws_progress_action_repaint",
+                fallback = "repainting"
+            },
+            [procedureTypes.OVERHAUL] = {
+                key = "ads_ws_progress_action_overhaul",
+                fallback = "overhaul"
+            }
+        }
+    end
+    return PROCEDURE_STATUS_PRESENTATIONS[procedureType]
+end
+
+local function getProcedureTargetName(procedure)
+    if procedure == nil or procedure.targetId == nil or procedure.targetId == "" then
+        return nil
+    end
+    local component = ADS_Components ~= nil
+        and ADS_Components.getComponentDefinition ~= nil
+        and ADS_Components.getComponentDefinition(procedure.targetId) or nil
+    if component ~= nil then
+        return getLocalizedText(component.name, procedure.targetId)
+    end
+    for _, consumable in ipairs(CONSUMABLE_CATALOG) do
+        if consumable.id == procedure.targetId then
+            return getLocalizedText(consumable.nameKey, consumable.name)
+        end
+    end
+    return tostring(procedure.targetId)
+end
+
+local function getProcedureOperationText(procedure)
+    if procedure == nil then
+        return getLocalizedText(
+            "ads_ws_work_status_active_unknown",
+            "Preparing the next operation"
+        )
+    end
+    local presentation = getProcedureStatusPresentation(procedure.type)
+    local action = presentation ~= nil
+        and getLocalizedText(presentation.key, presentation.fallback)
+        or tostring(procedure.type or "-")
+    local target = getProcedureTargetName(procedure)
+    return target ~= nil and string.format("%s — %s", action, target) or action
+end
+
+local function getWorkshopPausedStatusTexts()
+    local openHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR) or 8
+    return getLocalizedText(
+        "ads_ws_work_status_paused",
+        "All work is paused because the workshop is closed."
+    ), string.format(
+        getLocalizedText(
+            "ads_ws_work_status_resume",
+            "Work will resume at %s."
+        ),
+        formatClock(openHour)
+    )
+end
+
+local function setWorkProgressStatus(self, statusText, operationText)
+    if self.workProgressStatusText ~= nil then
+        self.workProgressStatusText:setText(statusText or "")
+    end
+    if self.workProgressOperationText ~= nil then
+        self.workProgressOperationText:setText(operationText or "")
+    end
 end
 
 local function getServicePackageDefinitions()
@@ -391,6 +575,10 @@ function ADS_WorkshopDialog.new(target, customMt)
     dialog.overviewSections = {}
     dialog.expandedServiceRows = {}
     dialog.headerTimeElapsed = 0
+    dialog.workOrderRequestPending = false
+    dialog.lastObservedWorkOrderStatus = nil
+    dialog.lastObservedCompletedCount = 0
+    dialog.lastWorkshopOpen = nil
     return dialog
 end
 
@@ -516,18 +704,80 @@ function ADS_WorkshopDialog:updateServiceProgressText()
     if self.vehicle == nil or self.vehicle.spec_AdvancedDamageSystem == nil then
         return
     end
+    local spec = self.vehicle.spec_AdvancedDamageSystem
+    local workOrder = getRunningWorkOrder(self.vehicle)
+    if workOrder ~= nil then
+        local total = math.max(tonumber(spec.pendingProgressTotalTime) or 0, 1)
+        local elapsed = math.clamp(tonumber(spec.pendingProgressElapsedTime) or 0, 0, total)
+        if self.inspectionProgressText ~= nil then
+            self.inspectionProgressText:setText(string.format(
+                "%d%%",
+                math.floor(elapsed / total * 100 + 0.5)
+            ))
+        end
+        if getIsWorkshopOpen(self) then
+            setWorkProgressStatus(
+                self,
+                getLocalizedText("ads_ws_work_status_active", "Work in progress..."),
+                string.format(
+                    getLocalizedText(
+                        "ads_ws_work_status_current_operation",
+                        "Current operation: %s"
+                    ),
+                    getProcedureOperationText(
+                        workOrder.procedures ~= nil and workOrder.procedures[1] or nil
+                    )
+                )
+            )
+        else
+            setWorkProgressStatus(self, getWorkshopPausedStatusTexts())
+        end
+    elseif self.inspectionInProgress then
+        if getIsWorkshopOpen(self) then
+            setWorkProgressStatus(
+                self,
+                getLocalizedText(
+                    "ads_ws_work_status_inspection",
+                    "The vehicle inspection is in progress."
+                ),
+                ""
+            )
+        else
+            setWorkProgressStatus(self, getWorkshopPausedStatusTexts())
+        end
+    else
+        setWorkProgressStatus(self, "", "")
+    end
 end
 
 function ADS_WorkshopDialog:onCreate()
 end
 
 local function getVehicleBasePrice(vehicle)
+    if ADS_Components ~= nil and ADS_Components.getConfiguredVehiclePrice ~= nil then
+        local configuredPrice = ADS_Components.getConfiguredVehiclePrice(vehicle)
+        if configuredPrice ~= nil and configuredPrice > 0 then
+            return configuredPrice
+        end
+    end
     local storeItem = vehicle ~= nil and g_storeManager ~= nil
         and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
         or nil
     return math.max(tonumber(storeItem ~= nil and storeItem.price)
         or tonumber(vehicle ~= nil and vehicle.getPrice ~= nil and vehicle:getPrice())
         or 50000, 1)
+end
+
+local function getWorkshopMaintainability(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return math.max(tonumber(spec ~= nil and spec.maintainability) or 1, 0.001)
+end
+
+local function getComponentLaborPriceRatio()
+    local config = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    return math.max(tonumber(
+        config ~= nil and config.COMPONENT_LABOR_PRICE_RATIO_PER_HOUR
+    ) or 0, 0)
 end
 
 local function getConsumableCondition(state)
@@ -546,7 +796,22 @@ local function getConsumableCondition(state)
     ), 0, 1)
 end
 
+local function formatConsumableStatus(state, condition)
+    local conditionText = formatPercent(condition)
+    if state ~= nil and state.quality ~= nil then
+        return string.format(
+            "%s / %s",
+            conditionText,
+            formatPercent(state.quality)
+        )
+    end
+    return conditionText
+end
+
 function ADS_WorkshopDialog:buildServiceData()
+    ORDER_ITEMS = {}
+    ORDER_ITEM_BY_ID = {}
+    EXCLUSIVE_ACTIONS = {}
     self.maintenanceData = {}
     self.repairData = {}
     self.maintenanceSections = {}
@@ -554,8 +819,6 @@ function ADS_WorkshopDialog:buildServiceData()
     self.overviewSections = {}
 
     local maintenanceSectionById = {}
-    local maintenanceRowById = {}
-    local repairRowById = {}
     for _, definition in ipairs(MAINTENANCE_SECTIONS) do
         local section = {
             id = definition.id,
@@ -568,33 +831,65 @@ function ADS_WorkshopDialog:buildServiceData()
 
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
     local consumableStates = spec ~= nil and spec.consumables or {}
+    local maintainability = getWorkshopMaintainability(self.vehicle)
+    local applicableConsumables = {}
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
+        if ADS_Consumables.isConsumableApplicable(self.vehicle, definition.id) then
+            applicableConsumables[#applicableConsumables + 1] = definition
+        end
+    end
+    for _, definition in ipairs(applicableConsumables) do
         local displayName = getLocalizedText(definition.nameKey, definition.name)
         local consumableState = consumableStates[definition.id]
         local condition = getConsumableCondition(consumableState)
         local isLubrication = definition.sectionId == "lubrication"
         local replaceId = "consumable_" .. definition.id .. "_replace"
         local topUpId = definition.fluid and ("consumable_" .. definition.id .. "_top_up") or nil
-        local priceScale = definition.fluid and 0.0028 or 0.0045
         local replaceItem = nil
         if not isLubrication then
+            local replaceProcedureType = definition.fluid
+                and ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
+                or ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE
+            local replaceQuote = ADS_WorkshopPricing.calculateConsumableProcedure(
+                self.vehicle,
+                replaceProcedureType,
+                definition.id,
+                self.defaultConsumableQuality,
+                self.workshopType
+            )
             replaceItem = registerOrderItem({
                 id = replaceId,
                 name = formatOrderActionName(displayName, "ads_ws_detail_replace", "Replace"),
-                price = math.floor(getVehicleBasePrice(self.vehicle) * priceScale + 0.5),
-                hours = definition.fluid and 0.5 or 0.4,
+                price = replaceQuote ~= nil and replaceQuote.totalPrice or 0,
+                hours = replaceQuote ~= nil and replaceQuote.laborHours or 0,
                 icon = "consumables/" .. definition.id .. ".dds",
-                qualityType = QUALITY_TYPE_CONSUMABLE
+                qualityType = QUALITY_TYPE_CONSUMABLE,
+                procedureType = replaceProcedureType,
+                targetId = definition.id
             })
         end
         local topUpItem = nil
         if topUpId ~= nil and not isLubrication then
+            local topUpQuote = ADS_WorkshopPricing.calculateConsumableProcedure(
+                self.vehicle,
+                ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
+                definition.id,
+                self.defaultConsumableQuality,
+                self.workshopType
+            )
             topUpItem = registerOrderItem({
                 id = topUpId,
                 name = formatOrderActionName(displayName, "ads_ws_detail_top_up", "Top up"),
-                price = math.floor(replaceItem.price * 0.45 + 0.5),
-                hours = 0.2,
-                icon = replaceItem.icon
+                price = topUpQuote ~= nil and topUpQuote.totalPrice or 0,
+                hours = topUpQuote ~= nil and topUpQuote.laborHours or 0,
+                icon = replaceItem.icon,
+                qualityType = QUALITY_TYPE_CONSUMABLE,
+                procedureType = ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
+                targetId = definition.id,
+                disabled = not ADS_Consumables.canTopUpFluid(
+                    self.vehicle,
+                    definition.id
+                )
             })
             EXCLUSIVE_ACTIONS[topUpId] = replaceId
             EXCLUSIVE_ACTIONS[replaceId] = topUpId
@@ -602,12 +897,23 @@ function ADS_WorkshopDialog:buildServiceData()
         local lubricationId = "consumable_" .. definition.id .. "_lubricate"
         local lubricationItem = nil
         if isLubrication then
+            local lubricationQuote = ADS_WorkshopPricing.calculateConsumableProcedure(
+                self.vehicle,
+                ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
+                definition.id,
+                nil,
+                self.workshopType
+            )
             lubricationItem = registerOrderItem({
                 id = lubricationId,
                 name = displayName,
-                price = math.floor(getVehicleBasePrice(self.vehicle) * priceScale + 0.5),
-                hours = 0.2,
-                icon = "consumables/" .. definition.id .. ".dds"
+                price = lubricationQuote ~= nil and lubricationQuote.totalPrice or 0,
+                hours = lubricationQuote ~= nil and lubricationQuote.laborHours or 0,
+                icon = "consumables/" .. definition.id .. ".dds",
+                procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
+                targetId = definition.id,
+                disabled = consumableState == nil
+                    or (tonumber(consumableState.level) or 1) >= 1
             })
         end
         local detailKind = isLubrication and "lubrication"
@@ -678,7 +984,7 @@ function ADS_WorkshopDialog:buildServiceData()
 
         local row = {
             name = displayName,
-            status = condition ~= nil and string.format("%d%%", math.floor(condition * 100 + 0.5)) or "Available",
+            status = formatConsumableStatus(consumableState, condition),
             system = isLubrication and getLocalizedText("ads_ws_detail_lubrication", "Lubrication")
                 or (definition.fluid and getLocalizedText("ads_ws_detail_fluid", "Fluid")
                     or getLocalizedText("ads_ws_detail_consumable", "Consumable")),
@@ -701,27 +1007,69 @@ function ADS_WorkshopDialog:buildServiceData()
             condition = condition
         }
         self.maintenanceData[#self.maintenanceData + 1] = row
-        maintenanceRowById[definition.id] = row
         local section = maintenanceSectionById[definition.sectionId]
         if section ~= nil then
             section.items[#section.items + 1] = row
         end
     end
 
-    local applicableComponents = ADS_Components ~= nil and ADS_Components.getOrderedComponents ~= nil
-        and ADS_Components.getOrderedComponents()
+    local populatedMaintenanceSections = {}
+    for _, section in ipairs(self.maintenanceSections) do
+        if #section.items > 0 then
+            populatedMaintenanceSections[#populatedMaintenanceSections + 1] = section
+        end
+    end
+    self.maintenanceSections = populatedMaintenanceSections
+
+    local applicableComponents = ADS_Components ~= nil and ADS_Components.getApplicableComponents ~= nil
+        and ADS_Components.getApplicableComponents(self.vehicle)
         or {}
-    local vehiclePrice = getVehicleBasePrice(self.vehicle)
+    local installedComponents = {}
     for _, definition in ipairs(applicableComponents) do
+        if ADS_Components.getComponentState(self.vehicle, definition.id) ~= nil then
+            installedComponents[#installedComponents + 1] = definition
+        end
+    end
+    local vehiclePrice = getVehicleBasePrice(self.vehicle)
+    local laborPriceRatio = getComponentLaborPriceRatio()
+    local minimumLaborHours = math.max(tonumber(
+        ADS_Config.MAINTENANCE.COMPONENT_MIN_LABOR_HOURS
+    ) or 0, 0)
+    for _, definition in ipairs(installedComponents) do
+        local workshopDefinition = definition.workshop or {}
+        local laborHours = workshopDefinition.laborHours or {}
         local state = ADS_Components.getComponentState(self.vehicle, definition.id)
         local condition = state ~= nil and math.clamp(
             tonumber(state.condition) or tonumber(state.resource) or 1, 0, 1
         ) or nil
         local repairId = "component_" .. definition.id .. "_repair"
         local replaceId = "component_" .. definition.id .. "_replace"
-        local replacementPrice = math.max(math.floor(
-            vehiclePrice * math.max(tonumber(definition.priceRatio) or 0.005, 0.001) + 0.5
-        ), 50)
+        local basePartPrice = vehiclePrice
+            * math.max(tonumber(workshopDefinition.priceRatio) or 0, 0)
+        local repairLaborHours = math.max(
+            tonumber(laborHours.repair) or minimumLaborHours,
+            minimumLaborHours
+        )
+        local replacementLaborHours = math.max(
+            tonumber(laborHours.replacement) or minimumLaborHours,
+            minimumLaborHours
+        )
+        local repairPrice = basePartPrice
+            * laborPriceRatio
+            * repairLaborHours
+            / maintainability
+        local replacementLaborPrice = basePartPrice
+            * laborPriceRatio
+            * replacementLaborHours
+        local minimumRepairResource = tonumber(
+            ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
+        ) or 0.30
+        local repairAllowed = workshopDefinition.repairAllowed == true
+            and state ~= nil
+            and (tonumber(state.resource) or 0) >= minimumRepairResource
+            and (tonumber(state.condition) or 1) < (tonumber(state.resource) or 1)
+            and (self.workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE
+                or workshopDefinition.mobileRepairAllowed == true)
         registerOrderItem({
             id = repairId,
             name = formatOrderActionName(
@@ -729,9 +1077,12 @@ function ADS_WorkshopDialog:buildServiceData()
                 "ads_ws_detail_repair",
                 "Repair"
             ),
-            price = math.max(math.floor(replacementPrice * 0.55 + 0.5), 25),
-            hours = math.max((tonumber(definition.laborHours) or 0.5) * 0.75, 0.1),
-            icon = "components/" .. definition.id .. ".dds"
+            price = repairPrice,
+            hours = repairLaborHours / maintainability,
+            icon = "components/" .. definition.id .. ".dds",
+            procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
+            targetId = definition.id,
+            disabled = not repairAllowed
         })
         registerOrderItem({
             id = replaceId,
@@ -740,10 +1091,17 @@ function ADS_WorkshopDialog:buildServiceData()
                 "ads_ws_detail_replace",
                 "Replace"
             ),
-            price = replacementPrice,
-            hours = math.max(tonumber(definition.laborHours) or 0.5, 0.1),
+            price = (basePartPrice + replacementLaborPrice) / maintainability,
+            partPrice = basePartPrice,
+            laborPrice = replacementLaborPrice,
+            maintainability = maintainability,
+            hours = replacementLaborHours / maintainability,
             icon = "components/" .. definition.id .. ".dds",
-            qualityType = QUALITY_TYPE_COMPONENT
+            qualityType = QUALITY_TYPE_COMPONENT,
+            procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
+            targetId = definition.id,
+            disabled = self.workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
+                and workshopDefinition.mobileRepairAllowed ~= true
         })
         EXCLUSIVE_ACTIONS[repairId] = replaceId
         EXCLUSIVE_ACTIONS[replaceId] = repairId
@@ -772,30 +1130,28 @@ function ADS_WorkshopDialog:buildServiceData()
                 self.vehicle,
                 definition.id
             ) or AdvancedDamageSystem.STATES.UNKNOWN,
-            repairComplexity = definition.repairComplexity,
             detailMetrics = {
                 {label = getLocalizedText("ads_ws_detail_wear", "Wear"), value = formatPercent(state ~= nil and state.resource, true)},
                 {
                     label = getLocalizedText("ads_ws_label_condition", "Condition"),
-                    value = condition ~= nil and string.format(
-                        "%d%% - %s",
-                        math.floor(condition * 100 + 0.5),
-                        getLocalizedText(state ~= nil and ADS_Components.getComponentConditionState(
-                            self.vehicle,
-                            definition.id
-                        ) or AdvancedDamageSystem.STATES.UNKNOWN, "Unknown")
-                    ) or getLocalizedText(AdvancedDamageSystem.STATES.UNKNOWN, "Unknown")
+                    value = formatPercent(condition)
                 },
                 {label = getLocalizedText("ads_ws_detail_efficiency", "Efficiency"), value = formatPercent(state ~= nil and state.efficiency)}
             },
             detailDescription = getComponentConditionDescription(state ~= nil
                 and ADS_Components.getComponentConditionState(self.vehicle, definition.id)
                 or AdvancedDamageSystem.STATES.UNKNOWN),
-            detailFooterLabel = getLocalizedText("ads_ws_detail_repair_complexity", "Repair complexity"),
-            detailFooterValue = getRepairComplexityText(definition.repairComplexity)
+            detailFooterLabel = getLocalizedText(
+                "ads_ws_detail_labor_hours",
+                "Repair / replacement time"
+            ),
+            detailFooterValue = string.format(
+                "%s / %s",
+                formatOrderItemHours({hours = repairLaborHours / maintainability}),
+                formatOrderItemHours({hours = replacementLaborHours / maintainability})
+            )
         }
         self.repairData[#self.repairData + 1] = row
-        repairRowById[definition.id] = row
 
         local section = self.repairSections[#self.repairSections]
         if section == nil or section.id ~= definition.systemId then
@@ -807,20 +1163,32 @@ function ADS_WorkshopDialog:buildServiceData()
 
     local criticalItems = {}
     local recommendedItems = {}
+    local workshopConfig = ADS_Config.MAINTENANCE.WORKSHOP
+    local criticalThreshold = tonumber(workshopConfig.CRITICAL_CONDITION_THRESHOLD) or 0
+    local recommendedThreshold = math.max(
+        tonumber(workshopConfig.RECOMMENDED_CONDITION_THRESHOLD) or criticalThreshold,
+        criticalThreshold
+    )
     local function addOverviewItem(target, source, status)
         local row = cloneServiceRow(source, status)
         if row ~= nil then
             target[#target + 1] = row
         end
     end
-    addOverviewItem(criticalItems, repairRowById.turbocharger,
-        getLocalizedText("ads_ws_overview_status_fault_confirmed", "Fault confirmed"))
-    addOverviewItem(criticalItems, repairRowById.brakeMechanisms,
-        getLocalizedText("ads_ws_overview_status_critical_wear", "Critical wear"))
-    addOverviewItem(recommendedItems, maintenanceRowById.motorOil,
-        getLocalizedText("ads_ws_overview_status_low_level", "Low level"))
-    addOverviewItem(recommendedItems, maintenanceRowById.airFilter,
-        getLocalizedText("ads_ws_overview_status_replacement_due", "Replacement due"))
+    for _, row in ipairs(self.repairData) do
+        if row.condition ~= nil and row.condition < criticalThreshold then
+            addOverviewItem(criticalItems, row)
+        elseif row.condition ~= nil and row.condition < recommendedThreshold then
+            addOverviewItem(recommendedItems, row)
+        end
+    end
+    for _, row in ipairs(self.maintenanceData) do
+        if row.condition ~= nil and row.condition < criticalThreshold then
+            addOverviewItem(criticalItems, row)
+        elseif row.condition ~= nil and row.condition < recommendedThreshold then
+            addOverviewItem(recommendedItems, row)
+        end
+    end
 
     self.overviewSections = {
         {
@@ -953,7 +1321,11 @@ local function configureDynamicAction(self, button, icon, surface, selectedSurfa
     button.adsOrderId = actionId
     local selected = self.orderSelection[actionId] == true
     local exclusiveId = EXCLUSIVE_ACTIONS[actionId]
-    local disabled = not selected and exclusiveId ~= nil and self.orderSelection[exclusiveId] == true
+    local item = ORDER_ITEM_BY_ID[actionId]
+    local disabled = not getIsWorkshopOpen(self)
+        or getRunningWorkOrder(self.vehicle) ~= nil
+        or (item ~= nil and item.disabled == true)
+        or (not selected and exclusiveId ~= nil and self.orderSelection[exclusiveId] == true)
     button:setDisabled(disabled)
     button:setSelected(selected)
     if surface ~= nil and surface.setSelected ~= nil then
@@ -1097,12 +1469,11 @@ local function populateServiceDetails(self, cell, row)
                 presentation.descriptionKey,
                 presentation.description
             ))
-            setCellAttributeText(cell, action.prefix .. "ActionPrice", g_i18n:formatMoney(
-                getOrderItemPrice(self, action.item),
-                0,
-                true,
-                false
-            ))
+            setCellAttributeText(
+                cell,
+                action.prefix .. "ActionPrice",
+                formatExpandedActionPrice(self, action.item)
+            )
             setCellAttributeText(cell, action.prefix .. "ActionDuration", formatOrderItemHours(action.item))
             setCellAttributeText(cell, action.prefix .. "Action", self.orderSelection[action.actionId]
                 and getLocalizedText("ads_ws_detail_added", "Added")
@@ -1137,6 +1508,8 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         if removeButton ~= nil then
             removeButton.adsOrderId = item.id
             removeButton.name = item.id
+            removeButton:setDisabled(not getIsWorkshopOpen(self)
+                or getRunningWorkOrder(self.vehicle) ~= nil)
         end
         if removeIcon ~= nil then
             removeIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_cart.dds")
@@ -1145,6 +1518,8 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         local hasQuality = item.qualityType ~= nil
         if qualityOption ~= nil then
             qualityOption:setVisible(hasQuality)
+            qualityOption:setDisabled(not getIsWorkshopOpen(self)
+                or getRunningWorkOrder(self.vehicle) ~= nil)
             qualityOption.adsOrderId = hasQuality and item.id or nil
             qualityOption.adsQualityType = hasQuality and item.qualityType or nil
             if hasQuality then
@@ -1219,8 +1594,10 @@ function ADS_WorkshopDialog:updateHeaderTime()
     local currentHour = (tonumber(g_currentMission.environment.dayTime) or 0) / 3600000 % 24
     local openHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR) or 8
     local closeHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR) or 18
-    local isOpen = ADS_Main == nil or ADS_Main.isWorkshopTypeOpen == nil
-        or ADS_Main:isWorkshopTypeOpen(self.workshopType)
+    local isOpen = getIsWorkshopOpen(self)
+    local workshopStateChanged = self.lastWorkshopOpen ~= nil
+        and self.lastWorkshopOpen ~= isOpen
+    self.lastWorkshopOpen = isOpen
     self.headerClockText:setText(formatClock(currentHour))
     self.headerStatusText:setText(isOpen
         and ("OPEN UNTIL " .. formatClock(closeHour))
@@ -1230,16 +1607,28 @@ function ADS_WorkshopDialog:updateHeaderTime()
         self.headerStatusDot:setImageColor(nil, isOpen and 0.455 or 0.8, isOpen and 0.565 or 0.18, isOpen and 0.115 or 0.12, 1)
     end
 
-    local totalHours = 0
-    for _, item in ipairs(ORDER_ITEMS) do
-        if self.orderSelection[item.id] then
-            totalHours = totalHours + item.hours
-        end
-    end
-    self.headerFinishText:setText(totalHours > 0
-        and ("WORK ENDS AT " .. formatClock(currentHour + totalHours))
+    local runningWorkOrder = getRunningWorkOrder(self.vehicle)
+    local _, selectedHours = getSelectedOrderTotals(self)
+    local durationMs = runningWorkOrder ~= nil
+        and math.max(tonumber(self.vehicle.spec_AdvancedDamageSystem.maintenanceTimer) or 0, 0)
+        or selectedHours * 3600000
+    local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
+        self.vehicle,
+        durationMs,
+        runningWorkOrder ~= nil and runningWorkOrder.workshopType or self.workshopType
+    )
+    local finishText = durationMs > 0
+        and ADS_Utils.formatFinishTime(finishTime, finishDays) or "--:--"
+    self.headerFinishText:setText(durationMs > 0
+        and ("WORK ENDS AT " .. finishText)
         or "WORK ENDS AT --:--")
-    self.orderFinishTimeText:setText(totalHours > 0 and formatClock(currentHour + totalHours) or "--:--")
+    self.orderFinishTimeText:setText(finishText)
+    if workshopStateChanged then
+        self:setupServiceLists()
+        self:updateInspectionState()
+        self:syncOrderControls()
+    end
+    self:updateServiceProgressText()
 end
 
 function ADS_WorkshopDialog:onOpen()
@@ -1257,7 +1646,16 @@ function ADS_WorkshopDialog:onOpen()
     self.inspectionInProgress = false
     self.inspectionElapsed = 0
     self.headerTimeElapsed = 0
+    self.workOrderRequestPending = false
+    self.lastWorkshopOpen = nil
     self:buildServiceData()
+    local workOrder = getRunningWorkOrder(self.vehicle)
+    if workOrder ~= nil then
+        self.activePage = "overview"
+    end
+    self.lastObservedWorkOrderStatus = workOrder ~= nil and workOrder.status or nil
+    self.lastObservedCompletedCount = workOrder ~= nil
+        and #(workOrder.completedProcedures or {}) or 0
     self:setupServiceLists()
     self:setupQualityControls()
     self:setActivePage(self.activePage)
@@ -1364,27 +1762,31 @@ end
 function ADS_WorkshopDialog:updateInspectionState()
     local inspected = self.inspectionComplete == true
     local inProgress = self.inspectionInProgress == true
+    local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
+    local workshopOpen = getIsWorkshopOpen(self)
     if self.overviewList ~= nil then
-        self.overviewList:setVisible(inspected and not inProgress)
+        self.overviewList:setVisible(inspected and not inProgress and not workInProgress)
         self.overviewList:reloadData()
     end
     if self.overviewEmptyText ~= nil then
-        self.overviewEmptyText:setVisible(not inspected and not inProgress)
+        self.overviewEmptyText:setVisible(not inspected and not inProgress and not workInProgress)
     end
     if self.overviewInspectionButton ~= nil then
-        self.overviewInspectionButton:setVisible(not inspected and not inProgress)
-        self.overviewInspectionButton:setDisabled(inProgress)
+        self.overviewInspectionButton:setVisible(not inspected and not inProgress and not workInProgress)
+        self.overviewInspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
     end
     if self.inspectionButton ~= nil then
-        self.inspectionButton:setDisabled(inProgress)
+        self.inspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
     end
     if self.inspectionProgressContainer ~= nil then
-        self.inspectionProgressContainer:setVisible(inProgress)
+        self.inspectionProgressContainer:setVisible(inProgress or workInProgress)
     end
+    self:updateServiceProgressText()
 end
 
 function ADS_WorkshopDialog:onClickInspection()
-    if self.inspectionInProgress then
+    if not getIsWorkshopOpen(self) or self.inspectionInProgress
+        or getRunningWorkOrder(self.vehicle) ~= nil then
         return
     end
 
@@ -1396,6 +1798,7 @@ function ADS_WorkshopDialog:onClickInspection()
         self.inspectionProgressText:setText("0%")
     end
     self:updateInspectionState()
+    self:syncOrderControls()
 end
 
 function ADS_WorkshopDialog:update(dt)
@@ -1407,7 +1810,35 @@ function ADS_WorkshopDialog:update(dt)
         self:updateHeaderTime()
     end
 
+    local workOrder = self.vehicle ~= nil and self.vehicle.getWorkOrder ~= nil
+        and self.vehicle:getWorkOrder() or nil
+    local runningWorkOrder = getRunningWorkOrder(self.vehicle)
+    local workOrderStatus = workOrder ~= nil and workOrder.status or nil
+    local completedCount = workOrder ~= nil and #(workOrder.completedProcedures or {}) or 0
+    if workOrderStatus ~= self.lastObservedWorkOrderStatus
+        or completedCount ~= self.lastObservedCompletedCount then
+        self.lastObservedWorkOrderStatus = workOrderStatus
+        self.lastObservedCompletedCount = completedCount
+        self.workOrderRequestPending = false
+        if runningWorkOrder == nil then
+            self.orderSelection = {}
+            self.orderQualityById = {}
+        end
+        self:buildServiceData()
+        self:setupServiceLists()
+        self:syncOrderControls()
+        self:refreshOrderSummary()
+        self:updateInspectionState()
+    end
+    if runningWorkOrder ~= nil then
+        self:updateServiceProgressText()
+    end
+
     if not self.inspectionInProgress then
+        return
+    end
+
+    if not getIsWorkshopOpen(self) then
         return
     end
 
@@ -1421,6 +1852,7 @@ function ADS_WorkshopDialog:update(dt)
         self.inspectionInProgress = false
         self.inspectionComplete = true
         self:updateInspectionState()
+        self:syncOrderControls()
     end
 end
 
@@ -1453,20 +1885,26 @@ function ADS_WorkshopDialog:updateServicePackageControls()
                 local availableActionCount = 0
                 local totalPrice = 0
                 local totalHours = 0
+                local materialTotal = 0
                 for _, actionId in ipairs(definition.actionIds or {}) do
                     local item = ORDER_ITEM_BY_ID[actionId]
-                    if item ~= nil then
+                    if item ~= nil and item.disabled ~= true then
                         availableActionCount = availableActionCount + 1
-                        totalPrice = totalPrice + getOrderItemPrice(
-                            self,
-                            item,
-                            getDefaultQualityForType(self, item.qualityType)
-                        )
+                        local quality = getDefaultQualityForType(self, item.qualityType)
+                        totalPrice = totalPrice + getOrderItemPrice(self, item, quality)
+                        materialTotal = materialTotal
+                            + getOrderItemMaterialPrice(self, item, quality)
                         totalHours = totalHours + (tonumber(item.hours) or 0)
                     end
                 end
+                if ADS_WorkshopPricing ~= nil then
+                    totalPrice = totalPrice
+                        + ADS_WorkshopPricing.calculateShopSupplies(materialTotal)
+                end
                 button:setSelected(false)
-                button:setDisabled(availableActionCount == 0)
+                button:setDisabled(availableActionCount == 0
+                    or not getIsWorkshopOpen(self)
+                    or getRunningWorkOrder(self.vehicle) ~= nil)
 
                 if intervalText ~= nil then
                     intervalText:setText(formatServicePackageInterval(definition.intervalMultiplier))
@@ -1539,18 +1977,57 @@ function ADS_WorkshopDialog:syncOrderControls()
     if self.orderEmptyText ~= nil then
         self.orderEmptyText:setVisible(#self.orderListItems == 0)
     end
+    local running = getRunningWorkOrder(self.vehicle) ~= nil
+    local workshopOpen = getIsWorkshopOpen(self)
+    if self.startWorkButton ~= nil then
+        local buttonText = running
+            and getLocalizedText("ads_ws_cancel_work", "Cancel work")
+            or getLocalizedText("ads_ws_start_work", "Start work")
+        self.startWorkButton:setText(utf8ToUpper(buttonText))
+        self.startWorkButton:setDisabled((not running
+            and (#self.orderListItems == 0 or self.inspectionInProgress == true))
+            or not workshopOpen
+            or self.workOrderRequestPending == true)
+    end
+    if self.startWorkButtonBg ~= nil then
+        self.startWorkButtonBg:setVisible(not running)
+    end
+    if self.cancelWorkButtonBg ~= nil then
+        self.cancelWorkButtonBg:setVisible(running)
+    end
+    if self.clearOrderButton ~= nil then
+        self.clearOrderButton:setDisabled(not workshopOpen
+            or running or #self.orderListItems == 0)
+    end
+    for _, control in ipairs({
+        self.globalConsumableQuality,
+        self.globalComponentQuality,
+        self.applyQualityButton
+    }) do
+        if control ~= nil then
+            control:setDisabled(not workshopOpen or running)
+        end
+    end
     self:updateServicePackageControls()
 end
 
-function ADS_WorkshopDialog:refreshOrderSummary()
-    local totalPrice = 0
-    local totalHours = 0
+function ADS_WorkshopDialog:clearOrderSelection()
+    self.orderSelection = {}
+    self.orderQualityById = {}
+    self.orderListItems = {}
+    self:syncOrderControls()
+    self:refreshOrderSummary()
+    self:setupServiceLists()
+end
 
-    for _, item in ipairs(ORDER_ITEMS) do
-        if self.orderSelection[item.id] then
-            totalPrice = totalPrice + getOrderItemPrice(self, item)
-            totalHours = totalHours + item.hours
-        end
+function ADS_WorkshopDialog:refreshOrderSummary()
+    local totalPrice, totalHours = getSelectedOrderTotals(self)
+    local runningWorkOrder = getRunningWorkOrder(self.vehicle)
+    if runningWorkOrder ~= nil then
+        totalPrice = tonumber(runningWorkOrder.totalPrice) or totalPrice
+        totalHours = math.max(tonumber(
+            self.vehicle.spec_AdvancedDamageSystem.maintenanceTimer
+        ) or 0, 0) / 3600000
     end
 
     self.orderTotalText:setText(g_i18n:formatMoney(totalPrice, 0, true, false))
@@ -1559,7 +2036,11 @@ end
 
 function ADS_WorkshopDialog:onClickOrderAction(button)
     local id = getOrderId(button)
-    if id == nil or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
+    local item = id ~= nil and ORDER_ITEM_BY_ID[id] or nil
+    if id == nil or not getIsWorkshopOpen(self)
+        or getRunningWorkOrder(self.vehicle) ~= nil
+        or item == nil or item.disabled == true
+        or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
         return
     end
 
@@ -1570,7 +2051,6 @@ function ADS_WorkshopDialog:onClickOrderAction(button)
         self.orderQualityById[exclusiveId] = nil
     end
     self.orderSelection[id] = selected
-    local item = ORDER_ITEM_BY_ID[id]
     if selected and item ~= nil and item.qualityType ~= nil then
         self.orderQualityById[id] = getDefaultQualityForType(self, item.qualityType)
     elseif not selected then
@@ -1585,13 +2065,15 @@ end
 function ADS_WorkshopDialog:onClickServicePackage(button)
     local packageId = button ~= nil and (button.adsServicePackageId or button.name) or nil
     local definition = getServicePackageDefinition(packageId)
-    if definition == nil or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
+    if definition == nil or not getIsWorkshopOpen(self)
+        or getRunningWorkOrder(self.vehicle) ~= nil
+        or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
         return
     end
 
     local addedAny = false
     for _, actionId in ipairs(definition.actionIds or {}) do
-        if ORDER_ITEM_BY_ID[actionId] ~= nil then
+        if ORDER_ITEM_BY_ID[actionId] ~= nil and ORDER_ITEM_BY_ID[actionId].disabled ~= true then
             local exclusiveId = EXCLUSIVE_ACTIONS[actionId]
             if exclusiveId ~= nil then
                 self.orderSelection[exclusiveId] = false
@@ -1617,7 +2099,8 @@ end
 
 function ADS_WorkshopDialog:onClickRemoveOrder(button)
     local id = getOrderId(button)
-    if id == nil then
+    if id == nil or not getIsWorkshopOpen(self)
+        or getRunningWorkOrder(self.vehicle) ~= nil then
         return
     end
 
@@ -1630,16 +2113,17 @@ function ADS_WorkshopDialog:onClickRemoveOrder(button)
 end
 
 function ADS_WorkshopDialog:onClickClearOrder()
-    self.orderSelection = {}
-    self.orderQualityById = {}
-
-    self:syncOrderControls()
-    self:refreshOrderSummary()
-    self:setupServiceLists()
+    if not getIsWorkshopOpen(self) or getRunningWorkOrder(self.vehicle) ~= nil then
+        return
+    end
+    self:clearOrderSelection()
     self:updateHeaderTime()
 end
 
 function ADS_WorkshopDialog:onClickGlobalConsumableQuality(state)
+    if not getIsWorkshopOpen(self) then
+        return
+    end
     local option = self.globalConsumableQuality
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
     local definition = getQualityOptions(QUALITY_TYPE_CONSUMABLE)[index]
@@ -1650,6 +2134,9 @@ function ADS_WorkshopDialog:onClickGlobalConsumableQuality(state)
 end
 
 function ADS_WorkshopDialog:onClickGlobalComponentQuality(state)
+    if not getIsWorkshopOpen(self) then
+        return
+    end
     local option = self.globalComponentQuality
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
     local definition = getQualityOptions(QUALITY_TYPE_COMPONENT)[index]
@@ -1660,6 +2147,9 @@ function ADS_WorkshopDialog:onClickGlobalComponentQuality(state)
 end
 
 function ADS_WorkshopDialog:onClickApplyQuality()
+    if not getIsWorkshopOpen(self) or getRunningWorkOrder(self.vehicle) ~= nil then
+        return
+    end
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] == true and item.qualityType ~= nil then
             self.orderQualityById[item.id] = getDefaultQualityForType(self, item.qualityType)
@@ -1671,6 +2161,9 @@ function ADS_WorkshopDialog:onClickApplyQuality()
 end
 
 function ADS_WorkshopDialog:onClickOrderQuality(state, option)
+    if not getIsWorkshopOpen(self) or getRunningWorkOrder(self.vehicle) ~= nil then
+        return
+    end
     local actionId = option ~= nil and option.adsOrderId or nil
     local qualityType = option ~= nil and option.adsQualityType or nil
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
@@ -1690,6 +2183,174 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
 end
 
 function ADS_WorkshopDialog:onClickStartWork()
+    if self.vehicle == nil or not getIsWorkshopOpen(self)
+        or self.workOrderRequestPending or self.inspectionInProgress then
+        return
+    end
+
+    local runningWorkOrder = getRunningWorkOrder(self.vehicle)
+    if runningWorkOrder ~= nil then
+        local completedItems = {}
+        local remainingItems = {}
+        -- Shop supplies are charged once when work starts and are not refunded.
+        local chargedForCompleted = math.max(
+            tonumber(runningWorkOrder.suppliesPrice) or 0,
+            0
+        )
+        local refund = 0
+
+        for _, procedure in ipairs(runningWorkOrder.completedProcedures or {}) do
+            local item = getOrderItemForProcedure(procedure)
+            completedItems[#completedItems + 1] = {
+                name = item ~= nil and item.name or getProcedureOperationText(procedure)
+            }
+            if procedure.paid == true then
+                chargedForCompleted = chargedForCompleted
+                    + math.max(tonumber(procedure.price) or 0, 0)
+            end
+        end
+
+        for _, procedure in ipairs(runningWorkOrder.procedures or {}) do
+            local item = getOrderItemForProcedure(procedure)
+            local refundablePrice = 0
+            if procedure.paid == true
+                and procedure.status ~= ADS_Maintenance.PROCEDURE_STATUS.COMPLETED then
+                refundablePrice = math.max(tonumber(procedure.price) or 0, 0)
+                refund = refund + refundablePrice
+            end
+            remainingItems[#remainingItems + 1] = {
+                name = item ~= nil and item.name or getProcedureOperationText(procedure),
+                refund = g_i18n:formatMoney(refundablePrice, 0, true, false)
+            }
+        end
+
+        ADS_WorkOrderConfirmationDialog.show({
+            mode = "cancel",
+            title = getLocalizedText("ads_ws_cancel_title", "Cancel work"),
+            question = getLocalizedText(
+                "ads_ws_cancel_question",
+                "Do you really want to stop the work?"
+            ),
+            completedProcedures = completedItems,
+            procedures = remainingItems,
+            confirmText = getLocalizedText("ads_ws_cancel_work", "Cancel work"),
+            financial = {
+                charged = g_i18n:formatMoney(chargedForCompleted, 0, true, false),
+                refund = g_i18n:formatMoney(refund, 0, true, false)
+            },
+            callback = function()
+                if g_server ~= nil then
+                    local success, errorCode = self.vehicle:cancelWorkOrder()
+                    if not success then
+                        InfoDialog.show(getLocalizedText(
+                            "ads_ws_error_" .. tostring(errorCode),
+                            tostring(errorCode or "Unable to cancel work")
+                        ))
+                    end
+                else
+                    ADS_WorkOrderCancelEvent.send(self.vehicle)
+                    self.workOrderRequestPending = true
+                end
+                self:syncOrderControls()
+            end
+        })
+        return
+    end
+
+    local descriptors = getSelectedProcedureDescriptors(self)
+    if #descriptors == 0 then
+        return
+    end
+    for _, descriptor in ipairs(descriptors) do
+        local valid, errorCode = ADS_Maintenance.validateWorkOrderProcedure(
+            self.vehicle,
+            descriptor,
+            self.workshopType
+        )
+        if not valid then
+            InfoDialog.show(getLocalizedText(
+                "ads_ws_error_" .. tostring(errorCode),
+                tostring(errorCode or "Invalid procedure")
+            ))
+            return
+        end
+    end
+    local totalPrice, totalHours, suppliesPrice = getSelectedOrderTotals(self)
+    local farm = g_farmManager ~= nil
+        and g_farmManager:getFarmById(self.vehicle:getOwnerFarmId()) or nil
+    local balance = farm ~= nil and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
+    if (tonumber(balance) or 0) < totalPrice then
+        InfoDialog.show(g_i18n:getText("shop_messageNotEnoughMoneyToBuy"))
+        return
+    end
+
+    local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
+        self.vehicle,
+        totalHours * 3600000,
+        self.workshopType
+    )
+    local confirmationItems = {}
+    for _, item in ipairs(self.orderListItems or {}) do
+        confirmationItems[#confirmationItems + 1] = {
+            name = item.name,
+            icon = item.icon ~= nil and SERVICE_ICON_DIRECTORY .. item.icon or nil,
+            duration = ADS_Utils.formatDuration(tonumber(item.hours) or 0),
+            price = g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
+        }
+    end
+    if suppliesPrice > 0 then
+        confirmationItems[#confirmationItems + 1] = {
+            name = getLocalizedText("ads_ws_shop_supplies", "Workshop supplies and diagnostics"),
+            duration = "",
+            price = g_i18n:formatMoney(suppliesPrice, 0, true, false)
+        }
+    end
+
+    ADS_WorkOrderConfirmationDialog.show({
+        mode = "start",
+        title = getLocalizedText("ads_ws_start_title", "Start work"),
+        question = getLocalizedText(
+            "ads_ws_start_question",
+            "Start the selected work? Payment will be charged immediately."
+        ),
+        procedures = confirmationItems,
+        confirmText = getLocalizedText("ads_ws_start_work", "Start work"),
+        summary = {
+            total = g_i18n:formatMoney(totalPrice, 0, true, false),
+            duration = ADS_Utils.formatDuration(totalHours),
+            finish = ADS_Utils.formatFinishTime(finishTime, finishDays)
+        },
+        callback = function()
+            local success = true
+            local errorCode = nil
+            if g_server ~= nil then
+                success, errorCode = self.vehicle:submitWorkOrder(
+                    self.workshopType,
+                    descriptors
+                )
+            else
+                ADS_WorkOrderRequestEvent.send(
+                    self.vehicle,
+                    self.workshopType,
+                    descriptors
+                )
+                self.workOrderRequestPending = true
+            end
+            if not success then
+                InfoDialog.show(getLocalizedText(
+                    "ads_ws_error_" .. tostring(errorCode),
+                    tostring(errorCode or "Unable to start work")
+                ))
+            else
+                if g_server ~= nil then
+                    self:clearOrderSelection()
+                end
+                self:setActivePage("overview")
+            end
+            self:syncOrderControls()
+            self:updateInspectionState()
+        end
+    })
 end
 
 function ADS_WorkshopDialog:onClickPrototypeAction()

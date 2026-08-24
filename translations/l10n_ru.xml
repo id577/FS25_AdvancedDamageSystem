@@ -123,8 +123,33 @@
         <text name="ads_ws_no_last_report_message" text="Отчетов пока нет"/>
         <text name="ads_ws_no_report_message" text="Отчет отсутствует"/>
         <text name="ads_ws_no_log_empty_message" text="Журнал пока пуст"/>
-        <text name="ads_ws_cancel_confirm_title" text="Отменить %s?"/>
-        <text name="ads_ws_cancel_confirm_text" text="Текущий прогресс будет зафиксирован. Деньги за работу не возвращаются."/>
+        <text name="ads_ws_start_work" text="Начать работу"/>
+        <text name="ads_ws_cancel_work" text="Отменить работу"/>
+        <text name="ads_ws_start_title" text="НАЧАТЬ РАБОТУ"/>
+        <text name="ads_ws_start_question" text="Вы действительно хотите начать выполнение следующих работ?"/>
+        <text name="ads_ws_cancel_title" text="ОТМЕНИТЬ РАБОТУ"/>
+        <text name="ads_ws_cancel_question" text="Отменить текущие работы? Результаты завершённых операций сохранятся. Средства за невыполненные работы будут возвращены."/>
+        <text name="ads_ws_confirm_selected_work" text="ВЫБРАННЫЕ РАБОТЫ"/>
+        <text name="ads_ws_confirm_completed" text="ВЫПОЛНЕНО"/>
+        <text name="ads_ws_confirm_completed_empty" text="Ни одна работа еще не завершена"/>
+        <text name="ads_ws_confirm_not_completed" text="НЕ ВЫПОЛНЕНО"/>
+        <text name="ads_ws_confirm_charged_completed" text="СПИСАНО ЗА ВЫПОЛНЕННЫЕ РАБОТЫ"/>
+        <text name="ads_ws_confirm_refund" text="К ВОЗВРАТУ"/>
+        <text name="ads_ws_shop_supplies" text="Материалы мастерской и диагностика"/>
+        <text name="ads_ws_liters_unit" text="л"/>
+        <text name="ads_ws_order_total" text="ИТОГО"/>
+        <text name="ads_ws_order_duration" text="ДЛИТЕЛЬНОСТЬ"/>
+        <text name="ads_ws_order_finish" text="ВРЕМЯ ЗАВЕРШЕНИЯ"/>
+        <text name="ads_ws_remaining_work" text="Не выполнено"/>
+        <text name="ads_ws_refund" text="К возврату"/>
+        <text name="ads_ws_error_workshopClosed" text="Мастерская сейчас закрыта."/>
+        <text name="ads_ws_error_insufficientFunds" text="Недостаточно денег для запуска заказ-наряда."/>
+        <text name="ads_ws_error_invalidConsumableQuality" text="Выбрано недопустимое качество расходника."/>
+        <text name="ads_ws_error_fluidTopUpNotRequired" text="Доливка доступна только при уровне жидкости ниже 90%."/>
+        <text name="ads_ws_error_repairNotAllowed" text="Один из выбранных компонентов нельзя ремонтировать."/>
+        <text name="ads_ws_error_componentAlreadyRepaired" text="Один из выбранных компонентов не нуждается в ремонте."/>
+        <text name="ads_ws_error_mobileRepairNotAllowed" text="Один из выбранных компонентов нельзя обслужить в мобильной мастерской."/>
+        <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_log_header_title" text="Журнал ТО"/>
         <text name="ads_log_title" text="Журнал технического обслуживания"/>
         <text name="ads_log_total_cost_title" text="Потрачено всего"/>
@@ -590,6 +615,21 @@
         <text name="ads_ws_consumable_hitch_lubrication" text="Смазка навески"/>
         <text name="ads_ws_consumable_battery" text="Аккумулятор"/>
         <text name="ads_ws_action_lubrication" text="Смазка"/>
+        <text name="ads_ws_work_status_active" text="Работа выполняется..."/>
+        <text name="ads_ws_work_status_current_operation" text="Текущая операция: %s"/>
+        <text name="ads_ws_work_status_active_unknown" text="Подготовка следующей операции"/>
+        <text name="ads_ws_work_status_paused" text="Все работы приостановлены: мастерская закрыта."/>
+        <text name="ads_ws_work_status_resume" text="Выполнение возобновится в %s."/>
+        <text name="ads_ws_work_status_inspection" text="Выполняется осмотр техники."/>
+        <text name="ads_ws_progress_action_inspection" text="осмотр техники"/>
+        <text name="ads_ws_progress_action_repair" text="ремонт"/>
+        <text name="ads_ws_progress_action_replace_component" text="замена компонента"/>
+        <text name="ads_ws_progress_action_top_up_fluid" text="доливка жидкости"/>
+        <text name="ads_ws_progress_action_replace_fluid" text="замена жидкости"/>
+        <text name="ads_ws_progress_action_replace_consumable" text="замена расходника"/>
+        <text name="ads_ws_progress_action_lubricate" text="смазка"/>
+        <text name="ads_ws_progress_action_repaint" text="покраска"/>
+        <text name="ads_ws_progress_action_overhaul" text="капитальный ремонт"/>
         <text name="ads_ws_expanded_system" text="Система"/>
         <text name="ads_ws_detail_current_condition" text="Текущее состояние"/>
         <text name="ads_ws_detail_wear" text="Износ"/>
@@ -602,7 +642,7 @@
         <text name="ads_ws_detail_lubrication" text="Смазка"/>
         <text name="ads_ws_detail_fluid" text="Жидкость"/>
         <text name="ads_ws_detail_consumable" text="Расходник"/>
-        <text name="ads_ws_detail_repair_complexity" text="Сложность ремонта"/>
+        <text name="ads_ws_detail_labor_hours" text="Время ремонта / замены"/>
         <text name="ads_ws_detail_available_actions" text="Доступные действия"/>
         <text name="ads_ws_detail_repair" text="Ремонт"/>
         <text name="ads_ws_detail_replace" text="Замена"/>
@@ -639,10 +679,6 @@
         <text name="ads_ws_quality_lizard" text="Lizard"/>
         <text name="ads_ws_quality_original" text="Original"/>
         <text name="ads_ws_quality_premium" text="Премиум"/>
-        <text name="ads_ws_detail_complexity_low" text="Низкая"/>
-        <text name="ads_ws_detail_complexity_medium" text="Средняя"/>
-        <text name="ads_ws_detail_complexity_high" text="Высокая"/>
-        <text name="ads_ws_detail_complexity_specialist" text="Требуется специалист"/>
         <text name="ads_ws_detail_condition_excellent_description" text="Значительный износ не обнаружен. Компонент работает с полной эффективностью."/>
         <text name="ads_ws_detail_condition_good_description" text="Присутствует небольшой износ. Компонент полностью работоспособен."/>
         <text name="ads_ws_detail_condition_normal_description" text="Умеренный износ. Компонент работоспособен, но дальнейшая эксплуатация увеличит износ и риск отказа."/>

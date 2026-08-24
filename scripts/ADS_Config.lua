@@ -75,7 +75,7 @@ ADS_Config = {
         },
 
         TRANSMISSION_FACTOR_DATA = {
-            LUBRICATION_THRESHOLD = 0.75,
+            LUBRICATION_THRESHOLD = 0.5,
             PULL_OVERLOAD_THRESHOLD = 0.85,
             PULL_OVERLOAD_TIMER_THRESHOLD = 60,
             PULL_OVERLOAD_TIMER_MAX_EFFECT = 90,
@@ -270,6 +270,9 @@ ADS_Config = {
 -- ==========================================================
 
     CONSUMABLES = {
+        -- Workshop top-up is available only below this fluid level.
+        FLUID_TOP_UP_MAX_LEVEL = 0.90,
+
         MOTOR_OIL_BURN_RATE = 0.05,
         MOTOR_OIL_QUALITY_DEGRADATION_RATE = 0.2,
         MOTOR_OIL_CONTAMINATION_RATE = 0.1,
@@ -294,6 +297,8 @@ ADS_Config = {
         HYDRAULIC_OIL_SYSTEM_WEAR_FACTOR = 1.0,
         HYDRAULIC_OIL_OVERLOAD_THRESHOLD = 0.85,
         HYDRAULIC_OIL_OVERHEAT_THRESHOLD = 95,
+        HYDRAULIC_OIL_RAW_BAD_LUBRICATION_THRESHOLD = 0.75,
+        HYDRAULIC_OIL_BAD_LUBRICATION_THRESHOLD = 0.5,
 
         FUEL_FILTER_CLOGGING_RATE = 0.20,
         FUEL_FILTER_CONSUMPTION_FACTOR = 1.0,
@@ -354,6 +359,8 @@ ADS_Config = {
             OWN_ALWAYS_AVAILABLE = true,
             OPEN_HOUR = 8,
             CLOSE_HOUR = 19,
+            CRITICAL_CONDITION_THRESHOLD = 0.20,
+            RECOMMENDED_CONDITION_THRESHOLD = 0.60,
 
             -- Workshop maintenance presets. The interval shown in the UI is
             -- MAINTENANCE.INTERVAL multiplied by intervalMultiplier.
@@ -454,11 +461,113 @@ ADS_Config = {
         GLOBAL_SERVICE_PRICE_MULTIPLIER = 1.0,
         GLOBAL_SERVICE_TIME_MULTIPLIER = 1.0,
 
-        -- Price multipliers used by the workshop work-order quality selector.
-        CONSUMABLE_QUALITY_PRICE_MULTIPLIERS = {
-            LIZARD = 0.75,
-            ORIGINAL = 1.0,
-            PREMIUM = 1.25
+        -- Component workshop pricing.
+        -- Labor costs 20% of the component base price per normative hour.
+        COMPONENT_MIN_LABOR_HOURS = 1.0,
+        COMPONENT_MAX_LABOR_HOURS = 4.0,
+        COMPONENT_MIN_REPAIR_RESOURCE = 0.30,
+        COMPONENT_LABOR_PRICE_RATIO_PER_HOUR = 0.20,
+
+        -- Consumable workshop pricing constants. Calculation code lives in
+        -- scripts/core/ADS_WorkshopPricing.lua; no prices are duplicated in UI.
+        CONSUMABLE_PRICING = {
+            DEFAULT_QUALITY = "ORIGINAL",
+            REFERENCE_VEHICLE_PRICE = 100000,
+
+            -- Used by filters and batteries. Fluids use explicit prices per litre.
+            QUALITY_MULTIPLIERS = {
+                LIZARD = 0.75,
+                ORIGINAL = 1.0,
+                PREMIUM = 1.25
+            },
+
+            LABOR_RATES_PER_HOUR = {
+                DEALER = 120,
+                MOBILE = 150,
+                OWN = 80
+            },
+
+            SHOP_SUPPLIES = {
+                MATERIAL_RATE = 0.10,
+                MINIMUM_PER_ORDER = 40
+            },
+
+            FLUIDS = {
+                motorOil = {
+                    PRICE_PER_LITER = {LIZARD = 4.5, ORIGINAL = 6.5, PREMIUM = 9.0},
+                    LABOR_HOURS = {TOP_UP = 0.40, REPLACE = 0.40}
+                },
+                transmissionHydraulicOil = {
+                    PRICE_PER_LITER = {LIZARD = 5.5, ORIGINAL = 7.5, PREMIUM = 10.0},
+                    LABOR_HOURS = {TOP_UP = 1.20, REPLACE = 1.20}
+                },
+                coolant = {
+                    PRICE_PER_LITER = {LIZARD = 3.5, ORIGINAL = 5.5, PREMIUM = 8.0},
+                    LABOR_HOURS = {TOP_UP = 0.80, REPLACE = 0.80}
+                }
+            },
+
+            FILTERS = {
+                oilFilter = {
+                    BASE_PRICE = 70,
+                    VEHICLE_PRICE_EXPONENT = 0.25,
+                    SCALE_MIN = 0.75,
+                    SCALE_MAX = 1.60,
+                    LABOR_HOURS = 0.20
+                },
+                fuelFilter = {
+                    BASE_PRICE = 90,
+                    VEHICLE_PRICE_EXPONENT = 0.25,
+                    SCALE_MIN = 0.75,
+                    SCALE_MAX = 1.60,
+                    LABOR_HOURS = 0.35
+                },
+                airFilter = {
+                    BASE_PRICE = 140,
+                    VEHICLE_PRICE_EXPONENT = 0.35,
+                    SCALE_MIN = 0.70,
+                    SCALE_MAX = 1.90,
+                    LABOR_HOURS = 0.25
+                },
+                transmissionHydraulicOilFilter = {
+                    BASE_PRICE = 180,
+                    VEHICLE_PRICE_EXPONENT = 0.40,
+                    SCALE_MIN = 0.70,
+                    SCALE_MAX = 2.00,
+                    LABOR_HOURS = 0.50
+                }
+            },
+
+            BATTERY = {
+                BASE_PRICE = 100,
+                PRICE_PER_AH = 1.0,
+                VEHICLE_PRICE_EXPONENT = 0.15,
+                SCALE_MIN = 0.90,
+                SCALE_MAX = 1.30,
+                LABOR_HOURS = 0.50
+            },
+
+            -- Grease service is priced by the group of lubrication points.
+            -- It does not scale with vehicle price or consumable quality and
+            -- is excluded from the minimum workshop-supplies charge.
+            LUBRICATION = {
+                hitchLubrication = {
+                    MATERIAL_PRICE = 1,
+                    LABOR_HOURS = 0.10
+                },
+                chassisLubrication = {
+                    MATERIAL_PRICE = 2,
+                    LABOR_HOURS = 0.20
+                },
+                loaderLubrication = {
+                    MATERIAL_PRICE = 3,
+                    LABOR_HOURS = 0.25
+                },
+                workUnitLubrication = {
+                    MATERIAL_PRICE = 5,
+                    LABOR_HOURS = 0.40
+                }
+            }
         },
 
         INSPECTION_TIME = 1 * 3600000,
@@ -516,9 +625,9 @@ ADS_Config = {
 
         PARTS_PRICE_MULTIPLIERS = {
             [1] = 1.0,  OEM         = 1.0,
-            [2] = 0.33, USED        = 0.33,
-            [3] = 0.66, AFTERMARKET = 0.66,
-            [4] = 1.20, PREMIUM     = 1.20,
+            [2] = 0.50, USED        = 0.50,
+            [3] = 0.75, AFTERMARKET = 0.75,
+            [4] = 1.25, PREMIUM     = 1.25,
         },
         REPAIR_PRICE_MULTIPLIERS = {
             [1] = 0.2, LOW    = 0.2,
@@ -614,7 +723,7 @@ ADS_Config = {
             POWERSHIFT_MAX_HEAT = 0.85,
             POWERSHIFT_MIN_HEAT = 0.10,
 
-            BAD_LUBRICATION_THRESHOLD = 0.75,
+            BAD_LUBRICATION_THRESHOLD = 0.5,
             MANUAL_BAD_LUBRICATION_EXTRA_HEAT = 0.10,
             MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT = 0.25,
             AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT = 0.30,
@@ -650,7 +759,7 @@ ADS_Config = {
             MOVEMENT_HEAT_MIN = 0.50,
             MOVEMENT_HEAT_MAX = 0.75,
             HEAVY_MASS_RATIO_FULL_EFFECT = 1.0,
-            BAD_LUBRICATION_THRESHOLD = 0.75,
+            BAD_LUBRICATION_THRESHOLD = 0.5,
             BAD_LUBRICATION_EXTRA_HEAT = 0.35
         }
     },
