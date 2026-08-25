@@ -111,6 +111,13 @@
         <text name="ads_ws_button_show" text="Show"/>
         <text name="ads_ws_age_unit" text="months"/>
         <text name="ads_ws_hours_unit" text="h"/>
+        <text name="ads_service_interval_button" text="Service interval"/>
+        <text name="ads_service_interval_title" text="SERVICE INTERVAL"/>
+        <text name="ads_service_interval_counter_title" text="SERVICE COUNTER"/>
+        <text name="ads_service_interval_counter_description" text="Operating time since the last counter reset"/>
+        <text name="ads_service_interval_reset" text="Reset to 0.0 h"/>
+        <text name="ads_service_interval_set_title" text="SET SERVICE INTERVAL"/>
+        <text name="ads_service_interval_apply" text="Apply changes"/>
         <text name="ads_ws_option_yes" text="Yes"/>
         <text name="ads_ws_option_no" text="No"/>
         <text name="ads_ws_status_open" text="Workshop is open"/>

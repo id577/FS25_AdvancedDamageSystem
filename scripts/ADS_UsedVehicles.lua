@@ -542,8 +542,8 @@ local function resetUEYServiceBaseline(vehicle, reason)
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
     ADS_LogEntrySyncEvent.replaceOnClients(vehicle, initialEntry)
 
-    local hoursSinceMaintenance = vehicle:getHoursSinceLastMaintenance()
-    local maintenanceInterval = vehicle:getMaintenanceInterval()
+    local hoursSinceMaintenance = vehicle:getServiceIntervalElapsedHours()
+    local maintenanceInterval = vehicle:getServiceInterval()
     local intervalRatio = maintenanceInterval > 0 and hoursSinceMaintenance / maintenanceInterval or 0
     log_dbg(string.format(
         "[UEY] Maintenance baseline '%s': reason=%s operatingHours=%.3f hoursSinceMaintenance=%.3f interval=%.3f ratio=%.4f version=%d",

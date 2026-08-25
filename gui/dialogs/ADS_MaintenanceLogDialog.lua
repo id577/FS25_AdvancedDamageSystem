@@ -247,8 +247,8 @@ function ADS_MaintenanceLogDialog:updateScreen()
         self.vehicleValueElement:setText(currentValueText)
     end
     self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
-        tonumber(self.vehicle:getHoursSinceLastMaintenance()) or 0,
-        tonumber(self.vehicle:getMaintenanceInterval()) or 0
+        tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0,
+        tonumber(self.vehicle:getServiceInterval()) or 0
     ))
 
     local summaryEntries = #self.logDataAll > 0 and self.logDataAll or self.logData

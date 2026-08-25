@@ -110,6 +110,13 @@
         <text name="ads_ws_button_show" text="Показать"/>
         <text name="ads_ws_age_unit" text="мес."/>
         <text name="ads_ws_hours_unit" text="ч"/>
+        <text name="ads_service_interval_button" text="Сервисный интервал"/>
+        <text name="ads_service_interval_title" text="СЕРВИСНЫЙ ИНТЕРВАЛ"/>
+        <text name="ads_service_interval_counter_title" text="СЧЁТЧИК СЕРВИСА"/>
+        <text name="ads_service_interval_counter_description" text="Наработка с момента последнего сброса счётчика"/>
+        <text name="ads_service_interval_reset" text="Сбросить до 0,0 ч"/>
+        <text name="ads_service_interval_set_title" text="НАСТРОЙКА СЕРВИСНОГО ИНТЕРВАЛА"/>
+        <text name="ads_service_interval_apply" text="Применить изменения"/>
         <text name="ads_ws_option_yes" text="Да"/>
         <text name="ads_ws_option_no" text="Нет"/>
         <text name="ads_ws_status_open" text="Мастерская открыта"/>

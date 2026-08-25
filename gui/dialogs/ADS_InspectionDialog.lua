@@ -432,8 +432,8 @@ function ADS_InspectionDialog:updateVehicleSummary()
     self.conditionValueElement:setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
     self.lastMaintenanceElement:setText(ADS_Utils.formatTimeAgo(vehicle:getLastMaintenanceDate()))
     self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
-        tonumber(vehicle:getHoursSinceLastMaintenance()) or 0,
-        tonumber(vehicle:getMaintenanceInterval()) or 0
+        tonumber(vehicle:getServiceIntervalElapsedHours()) or 0,
+        tonumber(vehicle:getServiceInterval()) or 0
     ))
 
     local maintainability = vehicle.spec_AdvancedDamageSystem.maintainability or 1
@@ -697,4 +697,10 @@ end
 
 function ADS_InspectionDialog:onClickBack()
     self:close()
+end
+
+function ADS_InspectionDialog:onClickServiceInterval()
+    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
+        ADS_ServiceIntervalDialog.show(self.vehicle)
+    end
 end

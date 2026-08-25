@@ -799,8 +799,8 @@ function ADS_Hud:drawDashboard()
     local spec = vehicle.spec_AdvancedDamageSystem
     local colors = ADS_Breakdowns.COLORS
     local activeIndicators = spec.activeIndicators
-    local hoursSinceMaintenance = vehicle:getHoursSinceLastMaintenance() or 0
-    local maintenanceInterval = vehicle:getMaintenanceInterval() or 0
+    local hoursSinceMaintenance = vehicle:getServiceIntervalElapsedHours() or 0
+    local maintenanceInterval = vehicle:getServiceInterval() or 0
     local isServiceOverdue = maintenanceInterval > 0 and hoursSinceMaintenance > maintenanceInterval
     local function calculateIndicatorTargetColor(hudIndicatorId, mutateActiveState)
         local targetColor = colors.DEFAULT

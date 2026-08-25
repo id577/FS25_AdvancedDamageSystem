@@ -172,8 +172,8 @@ local function buildVehicleRow(vehicle)
     local priceValue = currentValue
     local lastInspectionDate = vehicle:getLastInspectionDate()
     local lastMaintenanceDate = vehicle:getLastMaintenanceDate()
-    local intervalCurrent = vehicle:getHoursSinceLastMaintenance()
-    local intervalTotal = vehicle:getMaintenanceInterval()
+    local intervalCurrent = vehicle:getServiceIntervalElapsedHours()
+    local intervalTotal = vehicle:getServiceInterval()
     local operatingHours = getVehicleOperatingHoursValue(vehicle)
     local intervalColor = {1, 1, 1, 1}
     local intervalRatio = intervalTotal ~= nil and intervalTotal > 0 and ((intervalCurrent or 0) / intervalTotal) or 0

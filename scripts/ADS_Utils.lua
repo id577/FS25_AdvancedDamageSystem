@@ -386,8 +386,9 @@ end
 
 
 function ADS_Utils.getFormattedServiceIntervalText(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local interval = ADS_Config.MAINTENANCE.INTERVAL * spec.reliability
+    local interval = vehicle ~= nil and vehicle.getServiceInterval ~= nil
+        and vehicle:getServiceInterval()
+        or ADS_Config.MAINTENANCE.INTERVAL
     local roundedInterval = math.floor(interval * 2 + 0.5) / 2
     if roundedInterval % 1 == 0 then
         return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.0f", roundedInterval))

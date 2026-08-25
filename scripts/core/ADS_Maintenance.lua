@@ -36,6 +36,9 @@ M.DEFAULTS = {
     PROGRESS_ELAPSED_TIME = 0
 }
 
+M.MIN_SERVICE_INTERVAL_HOURS = 1
+M.MAX_SERVICE_INTERVAL_HOURS = 1000
+
 M.SYNC_EPSILON = {
     TIMER = 500.0,
     PROGRESS = 500.0,
@@ -111,17 +114,28 @@ local function getSafeMissionTimeScale()
     return timeScale
 end
 
-local function getCurrentOperatingHours(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local operatingHours = spec ~= nil
-        and (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000)
-        or 0
-
-    if operatingHours <= 0 and vehicle ~= nil and vehicle.getFormattedOperatingTime ~= nil then
-        operatingHours = tonumber(vehicle:getFormattedOperatingTime()) or 0
+local function getServiceCounterOperatingHours(vehicle)
+    if vehicle ~= nil and vehicle.getOperatingTime ~= nil then
+        return math.max((tonumber(vehicle:getOperatingTime()) or 0) / (60 * 60 * 1000), 0)
     end
 
-    return math.max(operatingHours, 0)
+    if vehicle ~= nil and vehicle.getFormattedOperatingTime ~= nil then
+        return math.max(tonumber(vehicle:getFormattedOperatingTime()) or 0, 0)
+    end
+
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    return math.max(spec ~= nil
+        and (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000)
+        or 0, 0)
+end
+
+local function getDefaultServiceInterval()
+    return AdvancedDamageSystem.sanitizeNumber(
+        ADS_Config.MAINTENANCE.INTERVAL,
+        ADS_Config.MAINTENANCE.DEFAULT_INTERVAL or 5,
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    )
 end
 
 local function canRaiseDirtyFlag(vehicle, spec, flag)
@@ -209,7 +223,9 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.INT, baseKey .. "#pendingProgressStepIndex", "Pending Progress Step Index")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressTotalTime", "Pending Progress Total Time")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressElapsedTime", "Pending Progress Elapsed Time")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastMaintenanceOperatingHours", "Operating hours at the last maintenance")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalHours", "Player-selected service interval")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalResetOperatingHours", "Operating hours at the last player reset")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastMaintenanceOperatingHours", "Legacy service interval baseline")
     schemaSavegame:register(XMLValueType.INT, baseKey .. "#nextWorkOrderId", "Next work order identifier")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#workOrder", "Active workshop work order")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#lastInspectionSnapshot", "Last inspection snapshot")
@@ -411,7 +427,8 @@ function M.initializeState(vehicle)
     spec.lastInspectedPower = 1
     spec.lastInspectedBrake = 1
     spec.lastInspectedYieldReduction = 1
-    spec.lastMaintenanceOperatingHours = 0
+    spec.serviceIntervalHours = getDefaultServiceInterval()
+    spec.serviceIntervalResetOperatingHours = 0
     spec.nextWorkOrderId = 1
     spec.workOrder = nil
     spec.lastInspectionSnapshot = nil
@@ -453,8 +470,14 @@ function M.normalizeState(vehicle)
     spec.pendingProgressStepIndex = math.max(math.floor(tonumber(spec.pendingProgressStepIndex) or 0), 0)
     spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0)
     spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0)
-    spec.lastMaintenanceOperatingHours = AdvancedDamageSystem.sanitizeNumber(
-        spec.lastMaintenanceOperatingHours,
+    spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalHours,
+        getDefaultServiceInterval(),
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    )
+    spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalResetOperatingHours,
         0,
         0
     )
@@ -531,10 +554,17 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex or 0)
     xmlFile:setValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime or 0)
     xmlFile:setValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime or 0)
-    xmlFile:setValue(
-        key .. "#lastMaintenanceOperatingHours",
-        AdvancedDamageSystem.sanitizeNumber(spec.lastMaintenanceOperatingHours, 0, 0)
-    )
+    xmlFile:setValue(key .. "#serviceIntervalHours", AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalHours,
+        getDefaultServiceInterval(),
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    ))
+    xmlFile:setValue(key .. "#serviceIntervalResetOperatingHours", AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalResetOperatingHours,
+        0,
+        0
+    ))
     xmlFile:setValue(key .. "#nextWorkOrderId", spec.nextWorkOrderId or 1)
     xmlFile:setValue(key .. "#workOrder", serializeWorkOrder(spec.workOrder))
     xmlFile:setValue(
@@ -571,8 +601,36 @@ function M.loadState(vehicle, xmlFile, key)
     spec.pendingProgressStepIndex = xmlFile:getValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex)
     spec.pendingProgressTotalTime = xmlFile:getValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime)
     spec.pendingProgressElapsedTime = xmlFile:getValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime)
-    spec.lastMaintenanceOperatingHours = AdvancedDamageSystem.sanitizeNumber(
-        xmlFile:getValue(key .. "#lastMaintenanceOperatingHours", 0),
+    local savedServiceInterval = xmlFile:getValue(key .. "#serviceIntervalHours")
+    spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
+        savedServiceInterval,
+        getDefaultServiceInterval(),
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    )
+
+    local savedResetOperatingHours = xmlFile:getValue(key .. "#serviceIntervalResetOperatingHours")
+    if savedResetOperatingHours == nil then
+        local legacyResetOperatingHours = xmlFile:getValue(key .. "#lastMaintenanceOperatingHours")
+        if legacyResetOperatingHours ~= nil then
+            local currentCounterHours = getServiceCounterOperatingHours(vehicle)
+            local legacyRealHours = math.max(
+                (tonumber(spec.realOperatingTime) or 0) / (60 * 60 * 1000),
+                0
+            )
+            local legacyScale = 1
+            if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
+                legacyScale = getSafeMissionTimeScale()
+            end
+            local legacyElapsedHours = math.max(
+                (legacyRealHours - (tonumber(legacyResetOperatingHours) or 0)) * legacyScale,
+                0
+            )
+            savedResetOperatingHours = math.max(currentCounterHours - legacyElapsedHours, 0)
+        end
+    end
+    spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
+        savedResetOperatingHours,
         0,
         0
     )
@@ -897,7 +955,17 @@ local function writeProgress(vehicle, streamId)
     streamWriteInt32(streamId, spec.pendingProgressStepIndex or 0)
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.lastMaintenanceOperatingHours, 0, 0))
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalHours,
+        getDefaultServiceInterval(),
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    ))
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalResetOperatingHours,
+        0,
+        0
+    ))
 end
 
 local function readProgress(vehicle, streamId)
@@ -905,7 +973,17 @@ local function readProgress(vehicle, streamId)
     spec.pendingProgressStepIndex = streamReadInt32(streamId)
     spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
     spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-    spec.lastMaintenanceOperatingHours = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
+    spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
+        streamReadFloat32(streamId),
+        getDefaultServiceInterval(),
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    )
+    spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
+        streamReadFloat32(streamId),
+        0,
+        0
+    )
 end
 
 local function writeWorkOrder(vehicle, streamId)
@@ -992,7 +1070,8 @@ function M.initializeSyncState(vehicle)
     spec._lastSyncMaintenance_progressElapsed = spec.pendingProgressElapsedTime
     spec._lastSyncMaintenance_progressStep = spec.pendingProgressStepIndex
     spec._lastSyncMaintenance_progressTotal = spec.pendingProgressTotalTime
-    spec._lastSyncMaintenance_lastOperatingHours = spec.lastMaintenanceOperatingHours
+    spec._lastSyncMaintenance_serviceIntervalHours = spec.serviceIntervalHours
+    spec._lastSyncMaintenance_serviceIntervalResetHours = spec.serviceIntervalResetOperatingHours
     spec._lastSyncMaintenance_workOrder = getWorkOrderDirtySignature(spec.workOrder)
     spec._lastSyncMaintenance_nextWorkOrderId = spec.nextWorkOrderId
     spec._lastSyncMaintenance_inspectionSnapshot = spec.lastInspectionSnapshot
@@ -1027,8 +1106,13 @@ function M.markDirty(vehicle)
             M.SYNC_EPSILON.PROGRESS
         )
         or syncFloatChanged(
-            spec._lastSyncMaintenance_lastOperatingHours,
-            spec.lastMaintenanceOperatingHours,
+            spec._lastSyncMaintenance_serviceIntervalHours,
+            spec.serviceIntervalHours,
+            M.SYNC_EPSILON.OPERATING_HOURS
+        )
+        or syncFloatChanged(
+            spec._lastSyncMaintenance_serviceIntervalResetHours,
+            spec.serviceIntervalResetOperatingHours,
             M.SYNC_EPSILON.OPERATING_HOURS
         )
         or spec._lastSyncMaintenance_workOrder ~= getWorkOrderDirtySignature(spec.workOrder)
@@ -2767,13 +2851,6 @@ function M.completeService(vehicle)
         ADS_Consumables.restoreAfterMaintenance(vehicle)
     end
 
-    local resetsMaintenanceInterval = serviceType == states.MAINTENANCE
-        or (serviceType == states.OVERHAUL
-            and optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL)
-    if resetsMaintenanceInterval then
-        spec.lastMaintenanceOperatingHours = getCurrentOperatingHours(vehicle)
-    end
-
     if serviceType == states.OVERHAUL and optionThree == true then
         resetVehicleRepaintWear(vehicle)
     end
@@ -3191,43 +3268,91 @@ function M.getLastInspectionOperatingHours(vehicle)
     return 0
 end
 
-function M.getLastMaintenanceOperatingHours(vehicle)
+function M.getServiceIntervalResetOperatingHours(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
         return 0
     end
-    return AdvancedDamageSystem.sanitizeNumber(spec.lastMaintenanceOperatingHours, 0, 0)
+    return AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalResetOperatingHours,
+        0,
+        0
+    )
 end
 
-function M.getMaintenanceInterval(vehicle)
+function M.getServiceInterval(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
         return 0
     end
-    local gameTimeCoefficient = 1
-    if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
-        gameTimeCoefficient = getSafeMissionTimeScale()
+    return AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalHours,
+        getDefaultServiceInterval(),
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    )
+end
+
+function M.getServiceIntervalElapsedHours(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0
+    end
+    return math.max(
+        getServiceCounterOperatingHours(vehicle) - M.getServiceIntervalResetOperatingHours(vehicle),
+        0
+    )
+end
+
+function M.applyServiceIntervalState(vehicle, intervalHours, resetOperatingHours)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
     end
 
-    return ADS_Config.MAINTENANCE.INTERVAL
-        * spec.reliability
-        * gameTimeCoefficient
+    spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
+        intervalHours,
+        getDefaultServiceInterval(),
+        M.MIN_SERVICE_INTERVAL_HOURS,
+        M.MAX_SERVICE_INTERVAL_HOURS
+    )
+    spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
+        resetOperatingHours,
+        0,
+        0
+    )
+    return true
+end
+
+function M.updateServiceInterval(vehicle, intervalHours, shouldSetInterval, shouldResetCounter)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then
+        return false
+    end
+
+    if shouldSetInterval == true then
+        spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
+            intervalHours,
+            M.getServiceInterval(vehicle),
+            M.MIN_SERVICE_INTERVAL_HOURS,
+            M.MAX_SERVICE_INTERVAL_HOURS
+        )
+    end
+    if shouldResetCounter == true then
+        spec.serviceIntervalResetOperatingHours = getServiceCounterOperatingHours(vehicle)
+    end
+
+    M.raiseDirty(vehicle)
+    return true
+end
+
+-- Compatibility wrappers for integrations which used the previous API names.
+function M.getMaintenanceInterval(vehicle)
+    return M.getServiceInterval(vehicle)
 end
 
 function M.getHoursSinceLastMaintenance(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return 0
-    end
-    local gameTimeCoefficient = 1
-    if g_modIsLoaded ~= nil and g_modIsLoaded["FS25_ingameTimeOperatingHours"] then
-        gameTimeCoefficient = getSafeMissionTimeScale()
-    end
-
-    return math.max(
-        (getCurrentOperatingHours(vehicle) - M.getLastMaintenanceOperatingHours(vehicle)) * gameTimeCoefficient,
-        0
-    )
+    return M.getServiceIntervalElapsedHours(vehicle)
 end
 
 function M.getLastServiceOptions(vehicle)
@@ -3290,6 +3415,11 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getLastInspectedService", M.getLastInspectedService)
     SpecializationUtil.registerFunction(vehicleType, "getLastInspectionDate", M.getLastInspectionDate)
     SpecializationUtil.registerFunction(vehicleType, "getLastMaintenanceDate", M.getLastMaintenanceDate)
+    SpecializationUtil.registerFunction(vehicleType, "getServiceInterval", M.getServiceInterval)
+    SpecializationUtil.registerFunction(vehicleType, "getServiceIntervalElapsedHours", M.getServiceIntervalElapsedHours)
+    SpecializationUtil.registerFunction(vehicleType, "getServiceIntervalResetOperatingHours", M.getServiceIntervalResetOperatingHours)
+    SpecializationUtil.registerFunction(vehicleType, "applyServiceIntervalState", M.applyServiceIntervalState)
+    SpecializationUtil.registerFunction(vehicleType, "updateServiceInterval", M.updateServiceInterval)
     SpecializationUtil.registerFunction(vehicleType, "getMaintenanceInterval", M.getMaintenanceInterval)
     SpecializationUtil.registerFunction(vehicleType, "getHoursSinceLastMaintenance", M.getHoursSinceLastMaintenance)
     SpecializationUtil.registerFunction(vehicleType, "getLastServiceOptions", M.getLastServiceOptions)
@@ -3328,7 +3458,11 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getLastInspectionDate = M.getLastInspectionDate
     AdvancedDamageSystem.getLastMaintenanceDate = M.getLastMaintenanceDate
     AdvancedDamageSystem.getLastInspectionOperatingHours = M.getLastInspectionOperatingHours
-    AdvancedDamageSystem.getLastMaintenanceOperatingHours = M.getLastMaintenanceOperatingHours
+    AdvancedDamageSystem.getServiceInterval = M.getServiceInterval
+    AdvancedDamageSystem.getServiceIntervalElapsedHours = M.getServiceIntervalElapsedHours
+    AdvancedDamageSystem.getServiceIntervalResetOperatingHours = M.getServiceIntervalResetOperatingHours
+    AdvancedDamageSystem.applyServiceIntervalState = M.applyServiceIntervalState
+    AdvancedDamageSystem.updateServiceInterval = M.updateServiceInterval
     AdvancedDamageSystem.getMaintenanceInterval = M.getMaintenanceInterval
     AdvancedDamageSystem.getHoursSinceLastMaintenance = M.getHoursSinceLastMaintenance
     AdvancedDamageSystem.getLastServiceOptions = M.getLastServiceOptions

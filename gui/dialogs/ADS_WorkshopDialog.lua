@@ -669,8 +669,8 @@ function ADS_WorkshopDialog:updateScreen()
     self.conditionValueElement:setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
     self.lastMaintenanceElement:setText(ADS_Utils.formatTimeAgo(self.vehicle:getLastMaintenanceDate()))
     self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
-        tonumber(self.vehicle:getHoursSinceLastMaintenance()) or 0,
-        tonumber(self.vehicle:getMaintenanceInterval()) or 0
+        tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0,
+        tonumber(self.vehicle:getServiceInterval()) or 0
     ))
 
     local maintainability = self.vehicle.spec_AdvancedDamageSystem.maintainability or 1
@@ -2354,6 +2354,12 @@ function ADS_WorkshopDialog:onClickStartWork()
 end
 
 function ADS_WorkshopDialog:onClickPrototypeAction()
+end
+
+function ADS_WorkshopDialog:onClickServiceInterval()
+    if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
+        ADS_ServiceIntervalDialog.show(self.vehicle)
+    end
 end
 
 function ADS_WorkshopDialog:onClickShowLog()
