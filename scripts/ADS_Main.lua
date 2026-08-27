@@ -26,6 +26,7 @@ source(modDirectory .. "scripts/ADS_Tutorial.lua")
 --                         GUI
 -- ----------------------------------------------------------
 
+source(modDirectory .. "gui/elements/ADS_SegmentedOptionElement.lua")
 source(modDirectory .. "gui/dialogs/ADS_WorkshopDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReportDialog.lua")
@@ -34,6 +35,7 @@ source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
 source(modDirectory .. "gui/dialogs/ADS_WorkOrderConfirmationDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_InspectionSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
 source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
 
@@ -190,7 +192,7 @@ function M.loadGuiProfiles()
 
     if g_overlayManager ~= nil
         and (g_overlayManager.textureConfigs == nil or g_overlayManager.textureConfigs.ads_MenuIcon == nil) then
-        g_overlayManager:addTextureConfigFile(modDirectory .. "images/gui/menu/menuIcon.xml", "ads_MenuIcon")
+        g_overlayManager:addTextureConfigFile(modDirectory .. "images/icons/menu/menuIcon.xml", "ads_MenuIcon")
     end
 
     M.guiProfilesLoaded = true
@@ -283,6 +285,7 @@ function M:onStartMission()
     ADS_SellItemDialog.register()
     ADS_WorkOrderConfirmationDialog.register()
     ADS_ServiceIntervalDialog.register()
+    ADS_InspectionSetupDialog.register()
     ADS_WelcomeDialog.register()
 
     local mission = g_currentMission
@@ -379,7 +382,7 @@ function M.addShopMenuPage(frame, pageName, uvs, predicateFunc, insertAfter)
     g_shopMenu.pagingElement:updateAbsolutePosition()
     g_shopMenu.pagingElement:updatePageMapping()
     g_shopMenu:registerPage(g_shopMenu[pageName], nil, predicateFunc)
-    g_shopMenu:addPageTab(g_shopMenu[pageName], Utils.getFilename("images/gui/menu/menuIcon.dds", modDirectory), GuiUtils.getUVs(uvs))
+    g_shopMenu:addPageTab(g_shopMenu[pageName], Utils.getFilename("images/icons/menu/menuIcon.dds", modDirectory), GuiUtils.getUVs(uvs))
 
     for i = 1, #g_shopMenu.pageFrames do
         local child = g_shopMenu.pageFrames[i]

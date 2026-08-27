@@ -204,7 +204,7 @@ function ADS_MaintenanceLogDialog:updateScreen()
         balanceText
     )
     if self.vehicleImageBg ~= nil then
-        self.vehicleImageBg:setImageFilename(modDirectory .. "images/gui/workshopVehicleBackground.dds")
+        self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
     end
     if self.vehicleImage ~= nil then
         self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
@@ -312,10 +312,10 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
     if entry == nil then return end
 
     cell:getAttribute("logEntryIcon"):setImageFilename(
-        modDirectory .. "images/gui/icons/workshop/workshop_service_log_entry.dds"
+        modDirectory .. "images/icons/workshop/workshop_service_log_entry.dds"
     )
     cell:getAttribute("logReportIcon"):setImageFilename(
-        modDirectory .. "images/gui/icons/workshop/workshop_report.dds"
+        modDirectory .. "images/icons/workshop/workshop_report.dds"
     )
 
     -- date

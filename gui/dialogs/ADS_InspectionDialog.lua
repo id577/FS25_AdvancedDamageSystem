@@ -31,7 +31,7 @@ local SECTION_ICONS = {
     visualFindingsIconElement = "badge_visual_findings.dds"
 }
 
-local ROW_ICON_DIRECTORY = "images/gui/icons/service/"
+local ROW_ICON_DIRECTORY = "images/icons/service/"
 local ROW_ICONS = {
     engineOil = "consumables/motorOil.dds",
     hydraulicFluid = "consumables/transmissionHydraulicOil.dds",
@@ -326,12 +326,12 @@ function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
     if dialog.vehicleImageBg ~= nil and dialog.vehicleImageBg.setImageFilename ~= nil then
-        dialog.vehicleImageBg:setImageFilename(modDirectory .. "images/gui/workshopVehicleBackground.dds")
+        dialog.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
     end
     for elementName, filename in pairs(SECTION_ICONS) do
         local element = dialog[elementName]
         if element ~= nil and element.setImageFilename ~= nil then
-            element:setImageFilename(modDirectory .. "images/gui/icons/inspection/" .. filename)
+            element:setImageFilename(modDirectory .. "images/icons/inspection/" .. filename)
         end
     end
     if dialog.batteryIconElement ~= nil then

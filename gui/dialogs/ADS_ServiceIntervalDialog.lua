@@ -3,7 +3,7 @@ ADS_ServiceIntervalDialog.INSTANCE = nil
 
 local ADS_ServiceIntervalDialog_mt = Class(ADS_ServiceIntervalDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
-local iconDirectory = modDirectory .. "images/gui/icons/workshop/"
+local iconDirectory = modDirectory .. "images/icons/workshop/"
 
 local MIN_INTERVAL = 1
 local MAX_INTERVAL = 1000

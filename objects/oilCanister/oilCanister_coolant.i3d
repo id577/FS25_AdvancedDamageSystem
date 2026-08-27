@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="iso-8859-1"?>
+<?xml version="1.0" encoding="iso-8859-1"?>
 
 <i3D name="oilCanister_coolant.i3d" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
   <Asset>
@@ -6,18 +6,18 @@
   </Asset>
 
   <Files>
-    <File fileId="13" filename="../../images/objects/oilCanister/labels/label_coolant_lizard.dds"/>
-    <File fileId="15" filename="../../images/objects/oilCanister/labels/label_coolant_original.dds"/>
-    <File fileId="16" filename="../../images/objects/oilCanister/labels/label_coolant_premium.dds"/>
-    <File fileId="17" filename="../../images/objects/oilCanister/labels/label_hydraulic_fluid_lizard.dds"/>
-    <File fileId="18" filename="../../images/objects/oilCanister/labels/label_hydraulic_fluid_original.dds"/>
-    <File fileId="19" filename="../../images/objects/oilCanister/labels/label_hydraulic_fluid_premium.dds"/>
-    <File fileId="20" filename="../../images/objects/oilCanister/labels/label_motor_oil_lizard.dds"/>
-    <File fileId="21" filename="../../images/objects/oilCanister/labels/label_motor_oil_original.dds"/>
-    <File fileId="22" filename="../../images/objects/oilCanister/labels/label_motor_oil_premium.dds"/>
-    <File fileId="23" filename="../../images/objects/oilCanister/labels/label_transmission_oil_lizard.dds"/>
-    <File fileId="24" filename="../../images/objects/oilCanister/labels/label_transmission_oil_original.dds"/>
-    <File fileId="25" filename="../../images/objects/oilCanister/labels/label_transmission_oil_premium.dds"/>
+    <File fileId="13" filename="../../images/textures/oilCanister/labels/label_coolant_lizard.dds"/>
+    <File fileId="15" filename="../../images/textures/oilCanister/labels/label_coolant_original.dds"/>
+    <File fileId="16" filename="../../images/textures/oilCanister/labels/label_coolant_premium.dds"/>
+    <File fileId="17" filename="../../images/textures/oilCanister/labels/label_hydraulic_fluid_lizard.dds"/>
+    <File fileId="18" filename="../../images/textures/oilCanister/labels/label_hydraulic_fluid_original.dds"/>
+    <File fileId="19" filename="../../images/textures/oilCanister/labels/label_hydraulic_fluid_premium.dds"/>
+    <File fileId="20" filename="../../images/textures/oilCanister/labels/label_motor_oil_lizard.dds"/>
+    <File fileId="21" filename="../../images/textures/oilCanister/labels/label_motor_oil_original.dds"/>
+    <File fileId="22" filename="../../images/textures/oilCanister/labels/label_motor_oil_premium.dds"/>
+    <File fileId="23" filename="../../images/textures/oilCanister/labels/label_transmission_oil_lizard.dds"/>
+    <File fileId="24" filename="../../images/textures/oilCanister/labels/label_transmission_oil_original.dds"/>
+    <File fileId="25" filename="../../images/textures/oilCanister/labels/label_transmission_oil_premium.dds"/>
   </Files>
 
 

@@ -28,21 +28,23 @@
                 </SmoothList>
 
                 <RoundCorner profile="adsWorkOrderStartSummarySurface"/>
-                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 112px">
+                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 136px">
                     <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
                     <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_total"/>
                     <Text profile="adsWorkOrderSummaryValue" id="startTotalValue" text="-"/>
                 </GuiElement>
-                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 70px">
+                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 100px">
                     <Bitmap profile="adsWorkOrderSummaryIcon" id="startDurationIcon"/>
                     <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_duration"/>
                     <Text profile="adsWorkOrderSummaryValue" id="startDurationValue" text="-"/>
                 </GuiElement>
-                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 28px">
+                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 64px">
                     <Bitmap profile="adsWorkOrderSummaryIcon" id="startFinishIcon"/>
                     <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_finish"/>
                     <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
                 </GuiElement>
+                <Text profile="adsWorkOrderResetIntervalLabel" text="$l10n_ads_ws_reset_service_interval_question"/>
+                <BinaryOption profile="adsWorkOrderResetIntervalOption" id="resetServiceIntervalOption" useYesNoTexts="true" onClick="onClickResetServiceIntervalOption"/>
             </GuiElement>
 
             <!-- Running-work cancellation confirmation. -->
@@ -107,11 +109,13 @@
         <Profile name="adsWorkOrderProcedureDuration" extends="adsWorkOrderProcedureName"><position value="300px 0px"/><size value="140px 41px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/></Profile>
         <Profile name="adsWorkOrderProcedurePrice" extends="adsWorkOrderProcedureDuration"><position value="450px 0px"/><size value="80px 41px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/></Profile>
 
-        <Profile name="adsWorkOrderStartSummarySurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 20px"/><size value="540px 155px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsWorkOrderStartSummarySurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 55px"/><size value="540px 120px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
         <Profile name="adsWorkOrderSummaryRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 31px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWorkOrderSummaryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 3px"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWorkOrderSummaryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="250px 31px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWorkOrderSummaryValue" extends="adsWorkOrderSummaryLabel"><position value="330px 0px"/><size value="200px 31px"/><textSize value="13px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="right"/></Profile>
+        <Profile name="adsWorkOrderResetIntervalLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 13px"/><size value="210px 28px"/><textSize value="15px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWorkOrderResetIntervalOption" extends="fs25_settingsBinaryOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="240px 13px"/><size value="320px 28px"/></Profile>
 
         <Profile name="adsWorkOrderCancelCompletedTitle" extends="adsWorkOrderSectionTitle"><position value="20px 410px"/><textColor value="0.46 0.62 0.12 1"/></Profile>
         <Profile name="adsWorkOrderCompletedList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 312px"/><size value="540px 88px"/><listItemSpacing value="4px"/></Profile>

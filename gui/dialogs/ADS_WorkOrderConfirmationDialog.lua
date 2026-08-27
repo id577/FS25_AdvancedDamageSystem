@@ -6,7 +6,7 @@ local ADS_WorkOrderConfirmationDialog_mt = Class(
     MessageDialog
 )
 local modDirectory = g_currentModDirectory
-local workshopIconDirectory = modDirectory .. "images/gui/icons/workshop/"
+local workshopIconDirectory = modDirectory .. "images/icons/workshop/"
 
 local function setImageFilename(element, filename)
     if element ~= nil and filename ~= nil and element.setImageFilename ~= nil then
@@ -50,6 +50,8 @@ function ADS_WorkOrderConfirmationDialog.new(target, customMt)
     dialog.completedProcedureData = {}
     dialog.pendingProcedureData = {}
     dialog.confirmCallback = nil
+    dialog.vehicle = nil
+    dialog.resetServiceInterval = false
     return dialog
 end
 
@@ -70,6 +72,7 @@ function ADS_WorkOrderConfirmationDialog.show(data)
     local dialog = ADS_WorkOrderConfirmationDialog.INSTANCE
     dialog.mode = data.mode == "cancel" and "cancel" or "start"
     dialog.confirmCallback = data.callback
+    dialog.vehicle = data.vehicle
 
     local isCancel = dialog.mode == "cancel"
     dialog.startDialog:setVisible(not isCancel)
@@ -95,6 +98,12 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         dialog.startProcedureData = data.procedures or {}
         dialog.startTitleElement:setText(data.title or "")
         dialog.startQuestionText:setText(data.question or "")
+        dialog.resetServiceInterval = data.resetServiceInterval == true
+        dialog.resetServiceIntervalOption:setIsChecked(
+            dialog.resetServiceInterval,
+            true,
+            false
+        )
 
         local summary = data.summary or {}
         dialog.startTotalValue:setText(summary.total or getInfoValue(data.infoData, 1))
@@ -167,10 +176,22 @@ end
 
 function ADS_WorkOrderConfirmationDialog:onClickConfirm()
     local callback = self.confirmCallback
+    local vehicle = self.vehicle
+    local shouldResetServiceInterval = self.mode == "start"
+        and self.resetServiceInterval == true
     self:close()
+    local callbackResult = nil
     if callback ~= nil then
-        callback()
+        callbackResult = callback()
     end
+    if shouldResetServiceInterval and callbackResult ~= false
+        and vehicle ~= nil and ADS_ServiceIntervalRequestEvent ~= nil then
+        ADS_ServiceIntervalRequestEvent.send(vehicle, 0, false, true)
+    end
+end
+
+function ADS_WorkOrderConfirmationDialog:onClickResetServiceIntervalOption()
+    self.resetServiceInterval = self.resetServiceIntervalOption:getIsChecked()
 end
 
 function ADS_WorkOrderConfirmationDialog:onClickBack()
@@ -182,5 +203,7 @@ function ADS_WorkOrderConfirmationDialog:onClose(superFunc)
     self.startProcedureData = {}
     self.completedProcedureData = {}
     self.pendingProcedureData = {}
+    self.vehicle = nil
+    self.resetServiceInterval = false
     ADS_WorkOrderConfirmationDialog:superClass().onClose(self)
 end

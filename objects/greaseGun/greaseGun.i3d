@@ -6,8 +6,8 @@
   </Asset>
 
   <Files>
-    <File fileId="1" filename="../../images/objects/greaseGun/texture.dds"/>
-    <File fileId="2" filename="../../images/objects/greaseGun/texture_normal.dds"/>
+    <File fileId="1" filename="../../images/textures/greaseGun/texture.dds"/>
+    <File fileId="2" filename="../../images/textures/greaseGun/texture_normal.dds"/>
   </Files>
 
 

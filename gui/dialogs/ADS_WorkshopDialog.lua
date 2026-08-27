@@ -6,8 +6,8 @@ local modDirectory = g_currentModDirectory
 
 local ORDER_ITEMS = {}
 
-local SERVICE_ICON_DIRECTORY = modDirectory .. "images/gui/icons/service/"
-local WORKSHOP_ICON_DIRECTORY = modDirectory .. "images/gui/icons/workshop/"
+local SERVICE_ICON_DIRECTORY = modDirectory .. "images/icons/service/"
+local WORKSHOP_ICON_DIRECTORY = modDirectory .. "images/icons/workshop/"
 
 local EXCLUSIVE_ACTIONS = {}
 
@@ -1667,7 +1667,7 @@ end
 
 function ADS_WorkshopDialog:loadWorkshopIcons()
     if self.vehicleImageBg ~= nil and self.vehicleImageBg.setImageFilename ~= nil then
-        self.vehicleImageBg:setImageFilename(modDirectory .. "images/gui/workshopVehicleBackground.dds")
+        self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
     end
 
     local icons = {
@@ -1790,6 +1790,11 @@ function ADS_WorkshopDialog:onClickInspection()
         return
     end
 
+    ADS_InspectionSetupDialog.show(self.vehicle)
+end
+
+-- Kept as the existing inspection entry point for the later gameplay hookup.
+function ADS_WorkshopDialog:startInspectionProgress()
     self.inspectionComplete = false
     self.inspectionInProgress = true
     self.inspectionElapsed = 0
@@ -2306,8 +2311,19 @@ function ADS_WorkshopDialog:onClickStartWork()
         }
     end
 
+    local resetServiceIntervalByDefault = false
+    for _, descriptor in ipairs(descriptors) do
+        if descriptor.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
+            and descriptor.targetId == "motorOil" then
+            resetServiceIntervalByDefault = true
+            break
+        end
+    end
+
     ADS_WorkOrderConfirmationDialog.show({
         mode = "start",
+        vehicle = self.vehicle,
+        resetServiceInterval = resetServiceIntervalByDefault,
         title = getLocalizedText("ads_ws_start_title", "Start work"),
         question = getLocalizedText(
             "ads_ws_start_question",
@@ -2349,6 +2365,7 @@ function ADS_WorkshopDialog:onClickStartWork()
             end
             self:syncOrderControls()
             self:updateInspectionState()
+            return success
         end
     })
 end

@@ -9,7 +9,7 @@
             <capacity>10</capacity>
             <fillTypes>ADS_HYDRAULIC_FLUID_LIZARD ADS_HYDRAULIC_FLUID_ORIGINAL ADS_HYDRAULIC_FLUID_PREMIUM</fillTypes>
         </specs>
-        <image>images/icon_ads.dds</image>
+        <image>images/icons/mod/icon_ads.dds</image>
         <price>50</price>
         <allowLeasing>false</allowLeasing>
         <showInStore>false</showInStore>
