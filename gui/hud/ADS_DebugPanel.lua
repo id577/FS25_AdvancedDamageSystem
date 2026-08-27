@@ -57,15 +57,17 @@ function M.initialize(hud)
         commands = nil
     }
 
-    hud.managerDebugPanel = {
-        x = 0.766,
-        y = 0.70,
-        width = 0.22,
-        padding = 0.01,
-        lineHeight = 0.012,
-        background = hud.panelBackgroundRounded,
-        isVisible = false
+    hud.debugMouse = {
+        cursorActive = false,
+        isDragging = false,
+        pressedButton = nil,
+        dragOffsetX = 0,
+        dragOffsetY = 0,
+        savedCameras = nil,
+        hoverId = nil
     }
+
+    M.getSectionStates(hud)
 end
 
 function M.setVisible(hud, isVisible)
@@ -77,11 +79,20 @@ function M.onVehicleChanged(hud, vehicle)
         return
     end
 
+    if hud.debugMouse ~= nil and hud.debugMouse.cursorActive then
+        M.setCursorActive(hud, false)
+    end
+
     local cache = hud.activeVehicleDebugCache
     cache.lastUpdateTime = -math.huge
     cache.vehicle = nil
     cache.background = nil
     cache.commands = nil
+    cache.buttons = nil
+
+    if hud.debugMouse ~= nil then
+        hud.debugMouse.hoverId = nil
+    end
 end
 
 function M.draw(hud)
@@ -90,6 +101,228 @@ function M.draw(hud)
         and hud.vehicle ~= nil
         and hud.activeVehicleDebugPanel.isVisible then
         M.drawActiveVehicleHUD(hud)
+    end
+end
+
+-- =====================================================================================
+--                              MOUSE MODE
+-- =====================================================================================
+
+local function isInteractionAllowed(hud)
+    return ADS_Config ~= nil
+        and ADS_Config.DEBUG
+        and g_currentMission ~= nil
+        and g_currentMission.isMasterUser
+        and hud.vehicle ~= nil
+        and hud.activeVehicleDebugPanel ~= nil
+        and hud.activeVehicleDebugPanel.isVisible == true
+end
+
+local function applyCameraRotation(vehicle, enableRotation, saved)
+    saved = saved or {}
+
+    if vehicle == nil or vehicle.spec_enterable == nil or vehicle.spec_enterable.cameras == nil then
+        return enableRotation and nil or saved
+    end
+
+    for _, camera in ipairs(vehicle.spec_enterable.cameras) do
+        if enableRotation then
+            local entry = saved[camera]
+            if entry ~= nil then
+                camera.isRotatable = entry.wasRotatable
+            end
+        else
+            saved[camera] = { wasRotatable = camera.isRotatable }
+            camera.isRotatable = false
+        end
+    end
+
+    return enableRotation and nil or saved
+end
+
+local function isInsideRect(posX, posY, rect)
+    if rect == nil then
+        return false
+    end
+
+    return posX >= rect.x
+        and posX <= rect.x + rect.width
+        and posY >= rect.y
+        and posY <= rect.y + rect.height
+end
+
+local function translateCache(cache, dx, dy)
+    if cache == nil then
+        return
+    end
+
+    local background = cache.background
+    if background ~= nil then
+        background.x = background.x + dx
+        background.y = background.y + dy
+    end
+
+    local commands = cache.commands
+    if commands ~= nil then
+        for _, command in ipairs(commands) do
+            command.x = command.x + dx
+            command.y = command.y + dy
+        end
+    end
+
+    local buttons = cache.buttons
+    if buttons ~= nil then
+        for _, buttonRect in ipairs(buttons) do
+            buttonRect.x = buttonRect.x + dx
+            buttonRect.y = buttonRect.y + dy
+        end
+    end
+end
+
+function M.getIsCursorActive(hud)
+    return hud ~= nil and hud.debugMouse ~= nil and hud.debugMouse.cursorActive == true
+end
+
+function M.getSectionStates(hud)
+    if hud.debugSectionStates == nil then
+        hud.debugSectionStates = {
+            overview = false,
+            clogging = false,
+            factors = false,
+            components = false,
+            consumables = false,
+            temperature = false,
+            drivetrain = false,
+            electrical = false,
+            implements = false,
+            service = false,
+            breakdowns = false,
+            effects = false,
+            aiCruise = false
+        }
+    end
+
+    return hud.debugSectionStates
+end
+
+function M.setCursorActive(hud, active)
+    local state = hud.debugMouse
+    if state == nil or state.cursorActive == active then
+        return
+    end
+
+    if active then
+        if g_inputBinding ~= nil then
+            g_inputBinding:setShowMouseCursor(true)
+        end
+        state.savedCameras = applyCameraRotation(hud.vehicle, false, state.savedCameras)
+    else
+        applyCameraRotation(hud.vehicle, true, state.savedCameras)
+        state.savedCameras = nil
+        if g_inputBinding ~= nil then
+            g_inputBinding:setShowMouseCursor(false)
+        end
+    end
+
+    state.isDragging = false
+    state.cursorActive = active
+end
+
+function M.onMouseEvent(hud, posX, posY, isDown, isUp, button)
+    local state = hud.debugMouse
+    if state == nil then
+        return
+    end
+
+    if g_gui ~= nil and g_gui:getIsGuiVisible() then
+        state.hoverId = nil
+        state.pressedButton = nil
+        state.isDragging = false
+        return
+    end
+
+    if not isInteractionAllowed(hud) then
+        if state.cursorActive then
+            M.setCursorActive(hud, false)
+        end
+        state.hoverId = nil
+        state.pressedButton = nil
+        state.isDragging = false
+        return
+    end
+
+    if state.cursorActive
+        and g_inputBinding ~= nil
+        and g_inputBinding.getShowMouseCursor ~= nil
+        and not g_inputBinding:getShowMouseCursor() then
+        g_inputBinding:setShowMouseCursor(true)
+    end
+
+    state.hoverId = nil
+    if state.cursorActive then
+        for _, buttonRect in ipairs(hud.activeVehicleDebugCache.buttons or {}) do
+            if isInsideRect(posX, posY, buttonRect) then
+                state.hoverId = buttonRect.id
+                break
+            end
+        end
+    end
+
+    if isDown then
+        if state.pressedButton == nil then
+            state.pressedButton = button
+
+            if button == Input.MOUSE_BUTTON_RIGHT then
+                M.setCursorActive(hud, not state.cursorActive)
+            elseif button == Input.MOUSE_BUTTON_LEFT and state.cursorActive then
+                local hitButton = nil
+                for _, buttonRect in ipairs(hud.activeVehicleDebugCache.buttons or {}) do
+                    if isInsideRect(posX, posY, buttonRect) then
+                        hitButton = buttonRect
+                        break
+                    end
+                end
+
+                if hitButton ~= nil then
+                    local sectionStates = M.getSectionStates(hud)
+                    sectionStates[hitButton.id] = not sectionStates[hitButton.id]
+
+                    local cache = hud.activeVehicleDebugCache
+                    cache.lastUpdateTime = -math.huge
+                    cache.commands = nil
+                    cache.background = nil
+                    cache.buttons = nil
+                else
+                    local panel = hud.activeVehicleDebugPanel
+                    local background = hud.activeVehicleDebugCache.background
+                    if panel ~= nil and isInsideRect(posX, posY, background) then
+                        state.isDragging = true
+                        state.dragOffsetX = posX - panel.x
+                        state.dragOffsetY = posY - panel.y
+                    end
+                end
+            end
+        end
+    elseif isUp then
+        if state.pressedButton == Input.MOUSE_BUTTON_LEFT then
+            state.isDragging = false
+        end
+        state.pressedButton = nil
+    end
+
+    if state.isDragging then
+        local panel = hud.activeVehicleDebugPanel
+        local background = hud.activeVehicleDebugCache.background
+        local height = background ~= nil and background.height or 0.3
+        local newX = math.clamp(posX - state.dragOffsetX, 0.002, math.max(1 - panel.width - 0.002, 0.002))
+        local newY = math.clamp(posY - state.dragOffsetY, 0.002, math.max(1 - height - 0.002, 0.002))
+        local dx, dy = newX - panel.x, newY - panel.y
+
+        if math.abs(dx) > 0.0000001 or math.abs(dy) > 0.0000001 then
+            panel.x = newX
+            panel.y = newY
+            translateCache(hud.activeVehicleDebugCache, dx, dy)
+        end
     end
 end
 
@@ -125,6 +358,16 @@ function M.renderActiveVehicleDebugCache(self, cache)
             background.height,
             color
         )
+    end
+
+    local hoverId = self.debugMouse ~= nil and self.debugMouse.hoverId or nil
+    if hoverId ~= nil and cache.buttons ~= nil then
+        for _, buttonRect in ipairs(cache.buttons) do
+            if buttonRect.id == hoverId then
+                drawFilledRect(buttonRect.x, buttonRect.y, buttonRect.width, buttonRect.height, 1, 1, 1, 0.09)
+                break
+            end
+        end
     end
 
     local commands = cache.commands
@@ -180,9 +423,36 @@ function M.drawActiveVehicleHUD(self)
     local activeHeaderSize = activeFontSize
     local activeNormalSize = activeFontSize
     local activeLineHeight = panel.lineHeight + fontStep
-    local sectionGap = activeLineHeight * 0.65
+    local sectionGap = activeLineHeight
 
     local queuedCommands = {}
+    local registeredButtons = {}
+    local sectionStates = M.getSectionStates(self)
+
+    local function isSectionExpanded(groupId)
+        return groupId ~= nil and sectionStates[groupId] == true
+    end
+
+    local function getToggleMarker(groupId)
+        if groupId == nil then
+            return ""
+        end
+        return sectionStates[groupId] == true and "[-] " or "[+] "
+    end
+
+    local function registerButton(groupId, x, y, width, height)
+        if groupId == nil then
+            return
+        end
+
+        table.insert(registeredButtons, {
+            id = groupId,
+            x = x,
+            y = y,
+            width = width,
+            height = height
+        })
+    end
 
     local function queueText(x, y, size, text, color, isBold)
         table.insert(queuedCommands, {
@@ -358,6 +628,7 @@ function M.drawActiveVehicleHUD(self)
     local batteryDbg = spec.debugData.battery or {}
 
     local overviewLines = {}
+    local cloggingLines = {}
     local vehicleCapabilities = spec.adsVehicleCapabilities or {}
     local weatherFactor = tonumber((ADS_Main ~= nil and ADS_Main.currentWeatherFactor) or 1.0) or 1.0
     local dirtLevel = tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0
@@ -411,7 +682,7 @@ function M.drawActiveVehicleHUD(self)
         capabilityFlag(vehicleCapabilities.steeringLinkageBreakdowns)
     ), {0.8, 0.9, 1, 1}, 0.90)
 
-    addLine(overviewLines, string.format(
+    addLine(cloggingLines, string.format(
         "Clogging: Dirt %.2f%% | Rad: %.2f%% (%s) | field: %s, dust: %s, derbis: %s, wtf: %.3f",
         asPercent(dirtLevel),
         asPercent(radiatorClogging),
@@ -722,7 +993,7 @@ function M.drawActiveVehicleHUD(self)
                 tonumber(dbg.totalMultiplier) or 1
             ), {0.92, 0.82, 0.55, 1}, 0.95)
         end
-        table.insert(lubricationPointSections, {title = title, lines = lines})
+        table.insert(lubricationPointSections, {title = title, lines = lines, group = "consumables"})
     end
 
     addLubricationPointSection("Work Unit Grease", "workUnitLubricationEnabled", "workUnitLubricationLevel", "workUnit", "work")
@@ -946,16 +1217,16 @@ function M.drawActiveVehicleHUD(self)
         addLine(serviceDataLines, "rep: " .. listToString(pendingRepairQueue), {1, 0.95, 0.75, 1}, 0.95)
     end
 
-    local overviewSection = {title = "Overall", lines = overviewLines}
+    local overviewSection = {title = "Overall", lines = overviewLines, showTitle = false}
+    local cloggingSection = {title = "Clogging", lines = cloggingLines, showTitle = false}
     local sections = {
-        {title = "", lines = fluidCapacityLines, showTitle = false},
-        {title = "Engine Lub", lines = engineLubLines},
-        {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines},
-        {title = "Fuel Filter", lines = fuelFilterLines},
-        {title = "Coolant", lines = coolantLines},
-        {title = "Battery Wear", lines = batteryConsumableLines},
-        {title = "", lines = {}, showTitle = false},
-        {title = "Engine Temp", lines = engineTempLines}
+        {title = "", lines = fluidCapacityLines, showTitle = false, group = "consumables", groupTitle = "Consumables"},
+        {title = "Engine Lub", lines = engineLubLines, group = "consumables"},
+        {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines, group = "consumables"},
+        {title = "Fuel Filter", lines = fuelFilterLines, group = "consumables"},
+        {title = "Coolant", lines = coolantLines, group = "consumables"},
+        {title = "Battery Wear", lines = batteryConsumableLines, group = "consumables"},
+        {title = "Engine Temp", lines = engineTempLines, group = "temperature", groupTitle = "Temperatures"}
     }
     local lubricationSectionInsertIndex = 4
     for _, lubricationSection in ipairs(lubricationPointSections) do
@@ -963,7 +1234,6 @@ function M.drawActiveVehicleHUD(self)
         lubricationSectionInsertIndex = lubricationSectionInsertIndex + 1
     end
     local implementLines = {}
-    addLine(implementLines, "", {1, 1, 1, 1}, 0.95)
     addLine(implementLines, string.format(
         "Implements: lowered: %s | operating: %s | lifted: %s | operatingMass: %.1f | liftedMass: %.1f | connectedPto: %s | ptoActive: %s | harvesting: %s",
         tostring(spec.isImplementLowered == true),
@@ -994,26 +1264,26 @@ function M.drawActiveVehicleHUD(self)
     end
 
     if showTransmissionSection then
-        table.insert(sections, {title = string.format("Tran Temp (%s)", transmissionType), lines = transmissionTempLines})
+        table.insert(sections, {title = string.format("Tran Temp (%s)", transmissionType), lines = transmissionTempLines, group = "temperature"})
     end
 
-    table.insert(sections, {title = "Drivetrain", lines = drivetrainLines})
-    table.insert(sections, {title = "Battery", lines = batteryLines, showTitle = false})
+    table.insert(sections, {title = "Drivetrain", lines = drivetrainLines, showTitle = false, group = "drivetrain", groupTitle = "Drivetrain"})
+    table.insert(sections, {title = "Battery", lines = batteryLines, showTitle = false, group = "electrical", groupTitle = "Electrical"})
     if isUnderService then
-        table.insert(sections, {title = "Service Data", lines = serviceDataLines})
+        table.insert(sections, {title = "Service Data", lines = serviceDataLines, showTitle = false, group = "service", groupTitle = "Service Data"})
     end
     if #breakdownEntries > 0 then
-        table.insert(sections, {title = "Active Breakdowns", lines = breakdownLines})
+        table.insert(sections, {title = "Active Breakdowns", lines = breakdownLines, showTitle = false, group = "breakdowns", groupTitle = "Active Breakdowns"})
     end
     if #effectEntries > 0 then
-        table.insert(sections, {title = "Active Effects", lines = effectLines})
+        table.insert(sections, {title = "Active Effects", lines = effectLines, showTitle = false, group = "effects", groupTitle = "Active Effects"})
     end
 
     if #aiCruiseLines > 0 then
-        table.insert(sections, {title = "AI Cruise Control", lines = aiCruiseLines})
+        table.insert(sections, {title = "AI Cruise Control", lines = aiCruiseLines, showTitle = false, group = "aiCruise", groupTitle = "AI Cruise Control"})
     end
 
-    table.insert(sections, {title = "Implements", lines = implementLines, showTitle = false})
+    table.insert(sections, {title = "Implements", lines = implementLines, showTitle = false, group = "implements", groupTitle = "Implements"})
 
     local factorColumns = math.min(8, math.max(#factorSections, 1))
     local factorGapX = 0.00012
@@ -1049,21 +1319,58 @@ function M.drawActiveVehicleHUD(self)
         and (componentMaxLines + 1) * activeLineHeight
         or 0
 
-    local totalSectionHeight = 0
-    local allLinearSections = {}
-    table.insert(allLinearSections, overviewSection)
+    local groupedSections = {}
+    local sectionOrder = {}
     for _, section in ipairs(sections) do
-        table.insert(allLinearSections, section)
+        local groupId = section.group
+        if groupId == nil then
+            table.insert(sectionOrder, { section = section })
+        elseif groupedSections[groupId] == nil then
+            local group = {
+                id = groupId,
+                title = section.groupTitle or section.title,
+                sections = { section }
+            }
+            groupedSections[groupId] = group
+            table.insert(sectionOrder, { group = group })
+        else
+            table.insert(groupedSections[groupId].sections, section)
+        end
     end
 
-    for _, section in ipairs(allLinearSections) do
-        totalSectionHeight = totalSectionHeight + (math.max(#section.lines, 1) * activeLineHeight)
+    -- Expanded sections own one trailing blank line; collapsed headers stay compact.
+    local totalSectionHeight = activeLineHeight
+    if isSectionExpanded("overview") then
+        totalSectionHeight = totalSectionHeight + #overviewSection.lines * activeLineHeight + sectionGap
+    end
+    totalSectionHeight = totalSectionHeight + activeLineHeight
+    if isSectionExpanded("clogging") then
+        totalSectionHeight = totalSectionHeight + #cloggingSection.lines * activeLineHeight + sectionGap
+    end
+    for _, entry in ipairs(sectionOrder) do
+        if entry.group ~= nil then
+            totalSectionHeight = totalSectionHeight + activeLineHeight
+            if isSectionExpanded(entry.group.id) then
+                for _, section in ipairs(entry.group.sections) do
+                    totalSectionHeight = totalSectionHeight + math.max(#section.lines, 1) * activeLineHeight
+                end
+                totalSectionHeight = totalSectionHeight + sectionGap
+            end
+        else
+            totalSectionHeight = totalSectionHeight + math.max(#entry.section.lines, 1) * activeLineHeight
+        end
     end
     if #factorSections > 0 then
-        totalSectionHeight = totalSectionHeight + sectionGap + totalFactorHeight + sectionGap
+        totalSectionHeight = totalSectionHeight + activeLineHeight
+        if isSectionExpanded("factors") then
+            totalSectionHeight = totalSectionHeight + totalFactorHeight + sectionGap
+        end
     end
     if #componentSections > 0 then
-        totalSectionHeight = totalSectionHeight + totalComponentHeight + sectionGap
+        totalSectionHeight = totalSectionHeight + activeLineHeight
+        if isSectionExpanded("components") then
+            totalSectionHeight = totalSectionHeight + totalComponentHeight + sectionGap
+        end
     end
 
     local dynamicHeight = (panel.padding * 2) + activeHeaderSize + totalSectionHeight + 0.02
@@ -1107,93 +1414,123 @@ function M.drawActiveVehicleHUD(self)
         end
     end
 
-    drawSection(overviewSection)
+    local function drawGroup(groupId, title, groupSections)
+        registerButton(groupId, textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+        queueText(textStartX, currentY, activeNormalSize, getToggleMarker(groupId) .. title .. ":", {1, 1, 1, 1}, true)
+        currentY = currentY - activeLineHeight
+
+        if isSectionExpanded(groupId) then
+            for _, section in ipairs(groupSections) do
+                drawSection(section)
+            end
+            currentY = currentY - sectionGap
+        end
+    end
+
+    drawGroup("overview", "Overall", { overviewSection })
+    drawGroup("clogging", "Clogging", { cloggingSection })
 
     if #factorSections > 0 then
-        currentY = currentY - sectionGap
-        local gridStartX = textStartX
-        local gridAvailableWidth = panel.width - panel.padding * 2
-        local cardWidth = (gridAvailableWidth - (factorColumns - 1) * factorGapX) / factorColumns
-        local rowY = currentY
+        registerButton("factors", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+        queueText(textStartX, currentY, activeNormalSize, getToggleMarker("factors") .. "Factors:", {1, 1, 1, 1}, true)
+        currentY = currentY - activeLineHeight
+        if isSectionExpanded("factors") then
+            local gridStartX = textStartX
+            local gridAvailableWidth = panel.width - panel.padding * 2
+            local cardWidth = (gridAvailableWidth - (factorColumns - 1) * factorGapX) / factorColumns
+            local rowY = currentY
 
-        for row = 1, factorRows do
-            local rowHeight = rowHeights[row] or activeLineHeight
-            for col = 1, factorColumns do
-                local index = (row - 1) * factorColumns + col
-                local section = factorSections[index]
-                if section ~= nil then
-                    local cardX = gridStartX + (col - 1) * (cardWidth + factorGapX)
-                    local cardY = rowY
-                    queueText(cardX, cardY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
+            for row = 1, factorRows do
+                local rowHeight = rowHeights[row] or activeLineHeight
+                for col = 1, factorColumns do
+                    local index = (row - 1) * factorColumns + col
+                    local section = factorSections[index]
+                    if section ~= nil then
+                        local cardX = gridStartX + (col - 1) * (cardWidth + factorGapX)
+                        local cardY = rowY
+                        queueText(cardX, cardY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
 
-                    local cardLineY = cardY - activeLineHeight
-                    for _, line in ipairs(section.lines) do
-                        local lineText = line.text or ""
-                        local lineColor = line.color or {1, 1, 1, 1}
-                        local lineSize = activeNormalSize * (line.sizeScale or 1.0)
-                        if line.segments ~= nil then
-                            local segmentX = cardX + 0.003
-                            for _, segment in ipairs(line.segments) do
-                                local segmentText = segment.text or ""
-                                queueText(
-                                    segmentX,
-                                    cardLineY,
-                                    lineSize,
-                                    segmentText,
-                                    segment.color or lineColor,
-                                    false
-                                )
-                                segmentX = segmentX + getTextWidth(lineSize, segmentText)
+                        local cardLineY = cardY - activeLineHeight
+                        for _, line in ipairs(section.lines) do
+                            local lineText = line.text or ""
+                            local lineColor = line.color or {1, 1, 1, 1}
+                            local lineSize = activeNormalSize * (line.sizeScale or 1.0)
+                            if line.segments ~= nil then
+                                local segmentX = cardX + 0.003
+                                for _, segment in ipairs(line.segments) do
+                                    local segmentText = segment.text or ""
+                                    queueText(
+                                        segmentX,
+                                        cardLineY,
+                                        lineSize,
+                                        segmentText,
+                                        segment.color or lineColor,
+                                        false
+                                    )
+                                    segmentX = segmentX + getTextWidth(lineSize, segmentText)
+                                end
+                            else
+                                queueText(cardX + 0.003, cardLineY, lineSize, lineText, lineColor, false)
                             end
-                        else
-                            queueText(cardX + 0.003, cardLineY, lineSize, lineText, lineColor, false)
+                            cardLineY = cardLineY - activeLineHeight
                         end
+                    end
+                end
+
+                rowY = rowY - rowHeight
+                if row < factorRows then
+                    rowY = rowY - factorGapY
+                end
+            end
+
+            currentY = currentY - totalFactorHeight
+            currentY = currentY - sectionGap
+        end
+    end
+
+    if #componentSections > 0 then
+        registerButton("components", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+        queueText(textStartX, currentY, activeNormalSize, getToggleMarker("components") .. "Components:", {1, 1, 1, 1}, true)
+        currentY = currentY - activeLineHeight
+        if isSectionExpanded("components") then
+            local gridStartX = textStartX
+            local gridAvailableWidth = panel.width - panel.padding * 2
+            local cardWidth = (gridAvailableWidth - (componentColumns - 1) * componentGapX) / componentColumns
+
+            for col = 1, componentColumns do
+                local section = componentSections[col]
+                if section ~= nil then
+                    local cardX = gridStartX + (col - 1) * (cardWidth + componentGapX)
+                    queueText(cardX, currentY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
+
+                    local cardLineY = currentY - activeLineHeight
+                    for _, line in ipairs(section.lines) do
+                        queueText(
+                            cardX,
+                            cardLineY,
+                            activeNormalSize * (line.sizeScale or 1.0),
+                            line.text or "",
+                            line.color or {1, 1, 1, 1},
+                            false
+                        )
                         cardLineY = cardLineY - activeLineHeight
                     end
                 end
             end
 
-            rowY = rowY - rowHeight
-            if row < factorRows then
-                rowY = rowY - factorGapY
-            end
+            currentY = currentY - totalComponentHeight
+            currentY = currentY - sectionGap
         end
-
-        currentY = currentY - totalFactorHeight
-        currentY = currentY - sectionGap
     end
 
-    if #componentSections > 0 then
-        local gridStartX = textStartX
-        local gridAvailableWidth = panel.width - panel.padding * 2
-        local cardWidth = (gridAvailableWidth - (componentColumns - 1) * componentGapX) / componentColumns
-
-        for col = 1, componentColumns do
-            local section = componentSections[col]
-            if section ~= nil then
-                local cardX = gridStartX + (col - 1) * (cardWidth + componentGapX)
-                queueText(cardX, currentY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
-
-                local cardLineY = currentY - activeLineHeight
-                for _, line in ipairs(section.lines) do
-                    queueText(
-                        cardX,
-                        cardLineY,
-                        activeNormalSize * (line.sizeScale or 1.0),
-                        line.text or "",
-                        line.color or {1, 1, 1, 1},
-                        false
-                    )
-                    cardLineY = cardLineY - activeLineHeight
-                end
-            end
+    for _, entry in ipairs(sectionOrder) do
+        if entry.group ~= nil then
+            local group = entry.group
+            drawGroup(group.id, group.title, group.sections)
+        else
+            drawSection(entry.section)
+            currentY = currentY - sectionGap
         end
-
-        currentY = currentY - totalComponentHeight - sectionGap
-    end
-
-    for _, section in ipairs(sections) do
-        drawSection(section)
     end
 
     cache.lastUpdateTime = now
@@ -1207,79 +1544,7 @@ function M.drawActiveVehicleHUD(self)
         color = {0, 0, 0, 0.7}
     } or nil
     cache.commands = queuedCommands
+    cache.buttons = registeredButtons
 
     M.renderActiveVehicleDebugCache(self, cache)
-end
-
--- =====================================================================================
---                             DEBUG HUD INACTIVE
--- =====================================================================================
-
-function M.drawManagerHUD(self)
-    if ADS_Main == nil or ADS_Main.vehicles == nil or next(ADS_Main.vehicles) == nil then
-        return
-    end
-
-    local panel = self.managerDebugPanel
-    local textSettings = self.text
-
-    local vehicleLines = {}
-    for vehicleId, vehicle in pairs(ADS_Main.vehicles) do
-        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
-            local line = string.format("%s | condition: %.2f%%",
-                                        vehicle:getFullName(),
-                                        vehicle:getConditionLevel() * 100)
-            table.insert(vehicleLines, line)
-        end
-    end
-
-    if #vehicleLines == 0 then
-        return
-    end
-
-    table.sort(vehicleLines)
-
-    local maxVehicleLines = 20
-    local shownVehicleCount = math.min(#vehicleLines, maxVehicleLines)
-    local hiddenVehicleCount = math.max(#vehicleLines - shownVehicleCount, 0)
-    local hasOverflowLine = hiddenVehicleCount > 0
-
-    local totalLines = shownVehicleCount + 1 + (hasOverflowLine and 1 or 0)
-    local dynamicHeight = (panel.padding * 2) + textSettings.headerSize + (totalLines * panel.lineHeight)
-    local panelY = panel.y - dynamicHeight
-
-    if panel.background ~= nil then
-        self:drawPanelBackground(
-            panel.background,
-            panel.x,
-            panelY,
-            panel.width,
-            dynamicHeight,
-            {0, 0, 0, 0.7}
-        )
-    end
-
-    setTextColor(unpack(textSettings.color))
-    
-    local textStartX = panel.x + panel.padding
-    local currentY = panel.y - panel.padding - 0.005
-
-    setTextAlignment(RenderText.ALIGN_LEFT)
-    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_TOP)
-    setTextBold(true)
-    renderText(textStartX, currentY, textSettings.headerSize, "ADS Monitored Vehicles")
-    setTextBold(false)
-
-    for i = 1, shownVehicleCount do
-        local line = vehicleLines[i]
-        currentY = currentY - panel.lineHeight
-        renderText(textStartX, currentY, textSettings.normalSize, line)
-    end
-
-    if hasOverflowLine then
-        currentY = currentY - panel.lineHeight
-        renderText(textStartX, currentY, textSettings.normalSize, string.format("and %d more vehicles...", hiddenVehicleCount))
-    end
-
-    setTextColor(1, 1, 1, 1)
 end

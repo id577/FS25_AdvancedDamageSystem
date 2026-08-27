@@ -84,10 +84,8 @@
                                 <Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
                                 <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="300px 46px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
-                                <GuiElement position="575px 5px" size="145px 36px" name="inspectionReplacement">
-                                    <RoundCorner profile="adsInspectionWsValuePill"/>
-                                    <Text profile="adsInspectionWsPillText" name="inspectionReplacementText" text="-"/>
-                                </GuiElement>
+                                <RoundCorner profile="adsInspectionWsValuePill" position="575px 5px" size="60px 22px" name="inspectionReplacement"/>
+                                <Text profile="adsInspectionWsPillText" position="575px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
                                 <GuiElement position="750px 0px" size="420px 46px" name="inspectionLevelContainer">
                                     <RoundCorner profile="ads_inspectionBarTrack" position="0px 19px" size="420px 8px" name="inspectionLevelTrack">
                                         <RoundCorner profile="ads_inspectionBarFill" position="0px 0px" size="210px 8px" name="inspectionLevelFill"/>
@@ -98,10 +96,8 @@
                                     <Text profile="ads_inspectionBarLimitCenter" position="262px 8px" size="24px 9px" text="MIN"/>
                                     <Text profile="ads_inspectionBarLimitCenter" position="346px 8px" size="24px 9px" text="MAX"/>
                                 </GuiElement>
-                                <GuiElement position="1190px 5px" size="140px 36px" name="inspectionCapacity">
-                                    <RoundCorner profile="adsInspectionWsValuePill"/>
-                                    <Text profile="adsInspectionWsPillText" name="inspectionCapacityText" text="-"/>
-                                </GuiElement>
+                                <RoundCorner profile="adsInspectionWsValuePill" position="1244px 5px" size="60px 22px" name="inspectionCapacity"/>
+                                <Text profile="adsInspectionWsPillText" position="1244px 11px" size="60px 22px" name="inspectionCapacityText" text="-"/>
                             </ListItem>
                         </SmoothList>
                     </GuiElement>
@@ -119,14 +115,16 @@
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
                                 <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="300px 46px" name="inspectionCondition" text="-"/>
-                                <Text profile="adsInspectionWsCell" position="575px 0px" size="65px 46px" name="inspectionReplacement" text="-"/>
+                                <RoundCorner profile="adsInspectionWsValuePill" position="575px 5px" size="60px 22px" name="inspectionReplacement"/>
+                                <Text profile="adsInspectionWsPillText" position="575px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
                             </ListItem>
                         </SmoothList>
                         <GuiElement profile="adsInspectionWsStaticRow" position="20px 208px">
                             <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" id="batteryIconElement"/>
                             <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" text="$l10n_ads_inspection_section_battery"/>
                             <Text profile="adsInspectionWsStatusValue" id="batteryConditionElement" position="255px 0px" size="300px 46px" text="-"/>
-                            <Text profile="adsInspectionWsCell" id="batteryReplacementElement" position="575px 0px" size="65px 46px" text="-"/>
+                            <RoundCorner profile="adsInspectionWsValuePill" position="575px 5px" size="60px 22px"/>
+                            <Text profile="adsInspectionWsPillText" id="batteryReplacementElement" position="575px 11px" size="60px 22px" text="-"/>
                         </GuiElement>
                     </GuiElement>
                     <GuiElement profile="adsInspectionWsSection" id="coolingAndAirSectionElement">
@@ -204,7 +202,7 @@
         <Profile name="adsInspectionWsStatusValue" extends="adsInspectionWsCell"><textColor value="$preset_adsInspectionAccent"/></Profile>
         <Profile name="adsInspectionWsFindingsRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="650px 51px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.2"/></Profile>
         <Profile name="adsInspectionWsFindingsText" extends="adsInspectionWsCell"><textSize value="14px"/><textVerticalAlignment value="top"/><textMaxNumLines value="8"/></Profile>
-        <Profile name="adsInspectionWsValuePill" extends="baseReference"><color value="0.015 0.015 0.015 0.98"/><cornerSize value="0.2"/></Profile>
-        <Profile name="adsInspectionWsPillText" extends="adsInspectionWsCell"><textSize value="12px"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionWsValuePill" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><color value="0.015 0.015 0.015 0.98"/><cornerSize value="0.85"/></Profile>
+        <Profile name="adsInspectionWsPillText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="12px"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textColor value="$preset_adsInspectionText"/></Profile>
     </GuiProfiles>
 </GUI>

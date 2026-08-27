@@ -62,6 +62,15 @@ function ADS_LogEntrySyncEvent:run(connection)
         table.insert(spec.maintenanceLog, entry)
         spec.lastLogEntry = entry
     end
+
+    local workshopDialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
+    if workshopDialog ~= nil and workshopDialog.vehicle == vehicle
+        and workshopDialog.isDialogOpen then
+        workshopDialog:updateScreen()
+        workshopDialog:buildServiceData()
+        workshopDialog:setupServiceLists()
+        workshopDialog:updateInspectionState()
+    end
 end
 
 

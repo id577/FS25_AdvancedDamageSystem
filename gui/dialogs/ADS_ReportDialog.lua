@@ -260,11 +260,33 @@ function ADS_ReportDialog.show(vehicle, logEntry)
     
     local dialog = ADS_ReportDialog.INSTANCE
     local spec = vehicle.spec_AdvancedDamageSystem
+    local reportEntry = ADS_Utils.deepCopy(logEntry)
+    if reportEntry.inspectionSnapshot ~= nil and reportEntry.inspectionSnapshot ~= "" then
+        local snapshot = vehicle.getInspectionSnapshotFromLogEntry ~= nil
+            and vehicle:getInspectionSnapshotFromLogEntry(reportEntry) or nil
+        if snapshot ~= nil then
+            reportEntry.conditionData = reportEntry.conditionData or {}
+            reportEntry.conditionData.condition = snapshot.condition
+            reportEntry.conditionData.service = snapshot.service
+                or reportEntry.conditionData.service
+            reportEntry.conditionData.activeBreakdowns = snapshot.breakdowns or {}
+            reportEntry.conditionData.consumables = snapshot.consumables
+            reportEntry.conditionData.components = snapshot.components
+            local inspectedBattery = snapshot.consumables ~= nil
+                and snapshot.consumables.battery or nil
+            reportEntry.conditionData.batterySoc = inspectedBattery ~= nil
+                and (tonumber(inspectedBattery.charge)
+                    or reportEntry.conditionData.batterySoc) or nil
+            reportEntry.conditionData.batteryHealth = inspectedBattery ~= nil
+                and (tonumber(inspectedBattery.health)
+                    or reportEntry.conditionData.batteryHealth) or nil
+        end
+    end
 
     dialog.maintenanceLog = spec.maintenanceLog or {}
     dialog.vehicle = vehicle
-    dialog.lastReport = logEntry
-    dialog.isCompleteInspection = ADS_Maintenance.getIsCompleteReport(logEntry)
+    dialog.lastReport = reportEntry
+    dialog.isCompleteInspection = ADS_Maintenance.getIsCompleteReport(reportEntry)
 
     dialog.overallAssessmentData = {}
     dialog.systemConditionData = {}
@@ -287,6 +309,16 @@ function ADS_ReportDialog:updateScreen()
     self.breakdownsData = {}
     self.recommendationsData = {}
 
+    -- Work-order inspections already persist the domain-limited snapshot in
+    -- conditionData. Report rendering must use it instead of current vehicle
+    -- component values, otherwise a historical report changes over time.
+    local reportConditionData = self.lastReport.conditionData or {}
+    local reportComponents = reportConditionData.components or {}
+    local function getReportComponentEfficiency(componentId)
+        local state = reportComponents[componentId]
+        return math.clamp(tonumber(state ~= nil and state.efficiency) or 1, 0, 1)
+    end
+
     local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true, false)
     self.balanceElement:setText(balanceText)
     ADS_Utils.updateMoneyBoxLayout(
@@ -302,7 +334,11 @@ function ADS_ReportDialog:updateScreen()
 --                          HEADER  
 -- ==========================================================
     -- title
-    self.reportTitle:setText(g_i18n:getText("ads_report_header_title") .. " #" .. self.lastReport.id - 1)
+    self.reportTitle:setText(string.format(
+        "%s #%d",
+        g_i18n:getText("ads_report_header_title"),
+        math.max(math.floor(tonumber(self.lastReport.id) or 1) - 1, 0)
+    ))
 
     -- name
     self.vehicleNameValue:setText(self.vehicle:getFullName())
@@ -334,8 +370,7 @@ function ADS_ReportDialog:updateScreen()
 
     -- condition and service
     local condition = self.lastReport.conditionData.condition or 1.0
-    -- TODO(component report): derive maintenance status from component/consumable state.
-    local service = 1.0
+    local service = self.lastReport.conditionData.service or 1.0
     local serviceIntervalRemaining = ADS_Utils.getServiceIntervalRemainingRatio(service)
     table.insert(self.overallAssessmentData, {'ads_report_overall_assessment_condition', condition})
     table.insert(self.overallAssessmentData, {'ads_report_overall_assessment_service', serviceIntervalRemaining, service})
@@ -371,7 +406,42 @@ function ADS_ReportDialog:updateScreen()
 --                   SYSTEM CONDITION   
 -- ==========================================================
 
-    -- TODO(component report): populate this section with component groups.
+    local systemTotals = {}
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(self.vehicle)) do
+        local state = reportComponents[definition.id]
+        if state ~= nil then
+            local systemData = systemTotals[definition.systemId]
+            if systemData == nil then
+                local systemDefinition = ADS_Components.SYSTEMS_BY_ID[definition.systemId]
+                systemData = {
+                    nameKey = systemDefinition ~= nil and systemDefinition.name
+                        or definition.systemId,
+                    resource = 0,
+                    stress = 0,
+                    count = 0
+                }
+                systemTotals[definition.systemId] = systemData
+            end
+            systemData.resource = systemData.resource
+                + math.clamp(tonumber(state.resource) or 1, 0, 1)
+            systemData.stress = systemData.stress
+                + math.max(tonumber(state.stress) or 0, 0)
+            systemData.count = systemData.count + 1
+        end
+    end
+    local orderedSystemIds = {}
+    for systemId in pairs(systemTotals) do
+        orderedSystemIds[#orderedSystemIds + 1] = systemId
+    end
+    table.sort(orderedSystemIds)
+    for _, systemId in ipairs(orderedSystemIds) do
+        local data = systemTotals[systemId]
+        table.insert(self.systemConditionData, {
+            data.nameKey,
+            data.resource / math.max(data.count, 1),
+            data.stress / math.max(data.count, 1)
+        })
+    end
 
 -- ==========================================================
 --                      VEHICLE SPECS
@@ -381,27 +451,11 @@ function ADS_ReportDialog:updateScreen()
     local nominalBatteryCapacityAh = ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 0
     local batterySoc = clampUnitRatio(self.lastReport.conditionData.batterySoc or 1)
     local batteryHealth = clampUnitRatio(self.lastReport.conditionData.batteryHealth or 1)
-    local alternatorEfficiency = ADS_Components.getEffectiveComponentEfficiency(
-        self.vehicle,
-        "alternator",
-        "ALTERNATOR_HEALTH_MODIFIER"
-    )
-    local thermostatEfficiency = ADS_Components.getEffectiveComponentEfficiency(
-        self.vehicle,
-        "thermostat",
-        "THERMOSTAT_HEALTH_MODIFIER"
-    )
-    local radiatorEfficiency = ADS_Components.getEffectiveComponentEfficiency(
-        self.vehicle,
-        "radiator",
-        "RADIATOR_HEALTH_MODIFIER"
-    )
-    local fanDriveEfficiency = ADS_Components.getEffectiveComponentEfficiency(
-        self.vehicle,
-        "coolingFanDrive",
-        "FAN_CLUTCH_MODIFIER"
-    )
-    local coolantPumpEfficiency = ADS_Components.getComponentEfficiency(self.vehicle, "coolantPump")
+    local alternatorEfficiency = getReportComponentEfficiency("alternator")
+    local thermostatEfficiency = getReportComponentEfficiency("thermostat")
+    local radiatorEfficiency = getReportComponentEfficiency("radiator")
+    local fanDriveEfficiency = getReportComponentEfficiency("coolingFanDrive")
+    local coolantPumpEfficiency = getReportComponentEfficiency("coolantPump")
 
     local function addVehicleSpec(data)
         table.insert(self.vehicleSpecData, data)
@@ -894,7 +948,6 @@ function ADS_ReportDialog:populateVehicleSpecCell(index, cell)
 
     local key = data.key or data[1]
     local kind = data.kind or "ratio"
-    local forceNumericPercent = key == "ads_report_vehicle_spec_battery_charge"
     local ratioValue = clampUnitRatio(data.ratio or data.value or data[2] or 0)
     local val = ratioValue * 100
     local cfg = {
@@ -942,9 +995,14 @@ function ADS_ReportDialog:populateVehicleSpecCell(index, cell)
             if kind == "text" then
                 displayText = g_i18n:getText(data.textKey or "")
             elseif kind == "pair" then
-                displayText = string.format("%.1f | %.1f %s", data.currentValue or 0, data.nominalValue or 0, data.unit or "")
-            elseif forceNumericPercent then
-                displayText = string.format("%.1f %%", val)
+                displayText = ADS_Utils.getValueLabel(
+                    val,
+                    cfg.ideal,
+                    cfg.high,
+                    cfg.mid,
+                    cfg.low,
+                    table.unpack(stateTexts)
+                )
             elseif cfg.inverted then
                 displayText = ADS_Utils.getValueLabelInverted(val, cfg.ideal, cfg.low, cfg.mid, cfg.high, table.unpack(stateTexts))
             else

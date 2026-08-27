@@ -202,8 +202,10 @@ local function buildVehicleRow(vehicle)
         workingHours = formatVehicleOperatingHours(vehicle),
         workingHoursValue = operatingHours,
         condition = ADS_Utils.formatCondition(conditionValue, isCompleteInspection),
-        conditionValue = conditionValue or 0,
-        conditionColor = {ADS_Utils.getValueColor(conditionValue, 0.8, 0.6, 0.4, 0.2, false)},
+        conditionValue = conditionValue or -1,
+        conditionColor = conditionValue ~= nil
+            and {ADS_Utils.getValueColor(conditionValue, 0.8, 0.6, 0.4, 0.2, false)}
+            or {0.65, 0.65, 0.65, 1},
         interval = ADS_Utils.formatOperatingHours(intervalCurrent, intervalTotal),
         intervalValue = intervalCurrent or 0,
         intervalColor = intervalColor,

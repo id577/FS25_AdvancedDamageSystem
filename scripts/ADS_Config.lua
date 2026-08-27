@@ -62,6 +62,8 @@ ADS_Config = {
 -- ==========================================================
 
     FACTORS = {
+        MAX_INTENSITY = 1.0,
+
         ENGINE_FACTOR_DATA = {
             MOTOR_LUBRICATION_THRESHOLD = 0.5,
             MOTOR_OVERLOADED_THRESHOLD = 0.85,

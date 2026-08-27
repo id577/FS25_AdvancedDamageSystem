@@ -71,8 +71,8 @@
                         <Text profile="adsWsVehicleValueRight" id="conditionValueElement" text="-"/>
                     </GuiElement>
                     <GuiElement profile="adsWsVehicleRowRight">
-                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_ws_label_last_maintenance"/>
-                        <Text profile="adsWsVehicleValueRight" id="lastMaintenanceElement" text="-" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_ws_label_last_inspection"/>
+                        <Text profile="adsWsVehicleValueRight" id="lastInspectionElement" text="-" textLayoutMode="scrolling"/>
                     </GuiElement>
                     <GuiElement profile="adsWsVehicleRowRight">
                         <Text profile="adsWsVehicleLabelRight" text="$l10n_ads_ws_label_maintainability"/>
@@ -119,7 +119,7 @@
                 <Bitmap profile="adsWsPanelTitleIcon" id="overviewTitleIcon" imageSize="64 64"/>
                 <Text profile="adsWsPanelTitle" text="Recommendations"/>
                 <Bitmap profile="adsWsListHeader"/>
-                <Text profile="adsWsEmptyText" id="overviewEmptyText" text="No recommendations available. Perform an inspection." position="20px 260px" size="770px 50px"/>
+                <Text profile="adsWsEmptyText" id="overviewEmptyText" text="$l10n_ads_ws_overview_empty_before_inspection" position="20px 260px" size="770px 50px"/>
                 <Button profile="adsWsOverviewInspectionButton" id="overviewInspectionButton" text="INSPECT" onClick="onClickInspection"><ThreePartBitmap profile="adsWsInspectionButtonBg"/><Bitmap profile="adsWsOverviewInspectionIcon" id="overviewInspectionIcon"/></Button>
                 <GuiElement profile="adsWsInspectionProgressContainer" id="inspectionProgressContainer" visible="false">
                     <Animation profile="adsWsInspectionProgressSpinner"/>
@@ -156,8 +156,8 @@
                         <Text profile="adsWsRepairDetailLabelWide" position="18px 12px" name="detailFooterLabel"/><Text profile="adsWsRepairDetailValueNotice" position="128px 12px" size="196px 22px" name="detailFooterValue"/>
                         <Text profile="adsWsRepairDetailHeading" position="350px 153px" size="400px 18px" name="availableActionsTitle" text="$l10n_ads_ws_detail_available_actions"/>
                         <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="primaryActionSurface"/><RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
-                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
-                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/><Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconLeft" name="primaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconLeft" name="primaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconRight" name="secondaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconRight" name="secondaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/><Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                     </ListItem>
                 </SmoothList>
             </GuiElement>
@@ -235,8 +235,8 @@
                         <Text profile="adsWsRepairDetailLabelWide" position="18px 12px" name="detailFooterLabel"/><Text profile="adsWsRepairDetailValueNotice" position="128px 12px" size="196px 22px" name="detailFooterValue"/>
                         <Text profile="adsWsRepairDetailHeading" position="350px 153px" size="400px 18px" name="availableActionsTitle" text="$l10n_ads_ws_detail_available_actions"/>
                         <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="primaryActionSurface"/><RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
-                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
-                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/><Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconLeft" name="primaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconLeft" name="primaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconRight" name="secondaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconRight" name="secondaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/><Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                     </ListItem>
                 </SmoothList>
             </GuiElement>
@@ -257,8 +257,8 @@
                     <ListItem profile="adsWsServiceListItem" name="repairRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
                         <Bitmap profile="adsWsServicePartIcon" name="partIcon"/>
-                        <Text profile="adsWsCell" position="47px 0px" size="400px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsCellNotice" position="447px 0px" size="193px 37px" name="partStatus"/>
+                        <Text profile="adsWsCell" position="47px 0px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsCellNotice" position="407px 0px" size="193px 37px" name="partStatus"/>
                         <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
                         <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="primaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="primaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/></Button>
                         <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="secondaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="secondaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/></Button>
@@ -266,8 +266,8 @@
                     <ListItem profile="adsWsRepairServiceListItemExpanded" name="repairExpandedRowTemplate">
                         <RoundCorner profile="adsWsRowSurface"/>
                         <Bitmap profile="adsWsRepairExpandedPartIcon" name="partIcon"/>
-                        <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="400px 37px" name="partName" textLayoutMode="scrolling"/>
-                        <Text profile="adsWsRepairExpandedHeaderNotice" position="447px 188px" size="193px 37px" name="partStatus"/>
+                        <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
+                        <Text profile="adsWsRepairExpandedHeaderNotice" position="407px 188px" size="193px 37px" name="partStatus"/>
                         <Button profile="adsWsRepairExpandedCollapseButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
 
                         <RoundCorner profile="adsWsRepairDetailSurface"/>
@@ -286,7 +286,9 @@
                         <Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle" text="$l10n_ads_ws_detail_repair"/>
                         <Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription" text="$l10n_ads_ws_detail_repair_description"/>
                         <Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/>
+                        <Bitmap profile="adsWsRepairActionPriceIconLeft" name="primaryActionPriceIcon"/>
                         <Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice" text="-"/>
+                        <Bitmap profile="adsWsRepairActionDurationIconLeft" name="primaryActionDurationIcon"/>
                         <Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration" text="-"/>
                         <Button profile="adsWsRepairAddButtonLeft" name="primaryAction" text="$l10n_ads_ws_detail_add" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
 
@@ -294,7 +296,9 @@
                         <Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle" text="$l10n_ads_ws_detail_replace"/>
                         <Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription" text="$l10n_ads_ws_detail_replace_description"/>
                         <Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/>
+                        <Bitmap profile="adsWsRepairActionPriceIconRight" name="secondaryActionPriceIcon"/>
                         <Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice" text="-"/>
+                        <Bitmap profile="adsWsRepairActionDurationIconRight" name="secondaryActionDurationIcon"/>
                         <Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration" text="-"/>
                         <Button profile="adsWsRepairAddButtonRight" name="secondaryAction" text="$l10n_ads_ws_detail_add" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                     </ListItem>
@@ -496,10 +500,15 @@
         <Profile name="adsWsRepairActionDescriptionRight" extends="adsWsRepairActionDescriptionLeft"><position value="567px 86px"/></Profile>
         <Profile name="adsWsRepairActionDividerLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 81px"/><size value="171px 1px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.32 0.32 0.32 0.9"/></Profile>
         <Profile name="adsWsRepairActionDividerRight" extends="adsWsRepairActionDividerLeft"><position value="567px 81px"/></Profile>
-        <Profile name="adsWsRepairActionPriceLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 59px"/><size value="123px 20px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsRepairActionPriceRight" extends="adsWsRepairActionPriceLeft"><position value="567px 59px"/></Profile>
-        <Profile name="adsWsRepairActionDurationLeft" extends="adsWsRepairActionPriceLeft"><position value="485px 59px"/><size value="48px 20px"/><textAlignment value="right"/></Profile>
-        <Profile name="adsWsRepairActionDurationRight" extends="adsWsRepairActionDurationLeft"><position value="690px 59px"/></Profile>
+        <Profile name="adsWsRepairActionMetaIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="15px 15px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.88 0.88 0.88 1"/></Profile>
+        <Profile name="adsWsRepairActionPriceIconLeft" extends="adsWsRepairActionMetaIcon"><position value="362px 61.5px"/></Profile>
+        <Profile name="adsWsRepairActionPriceIconRight" extends="adsWsRepairActionPriceIconLeft"><position value="567px 61.5px"/></Profile>
+        <Profile name="adsWsRepairActionDurationIconLeft" extends="adsWsRepairActionMetaIcon"><position value="481px 61.5px"/></Profile>
+        <Profile name="adsWsRepairActionDurationIconRight" extends="adsWsRepairActionDurationIconLeft"><position value="686px 61.5px"/></Profile>
+        <Profile name="adsWsRepairActionPriceLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="381px 59px"/><size value="96px 20px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsRepairActionPriceRight" extends="adsWsRepairActionPriceLeft"><position value="586px 59px"/></Profile>
+        <Profile name="adsWsRepairActionDurationLeft" extends="adsWsRepairActionPriceLeft"><position value="500px 59px"/><size value="33px 20px"/><textAlignment value="right"/></Profile>
+        <Profile name="adsWsRepairActionDurationRight" extends="adsWsRepairActionDurationLeft"><position value="705px 59px"/></Profile>
         <Profile name="adsWsRepairAddButtonLeft" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="362px 23px"/><size value="171px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textSelectedColor value="$preset_fs25_colorMainLight"/><textDisabledColor value="0.42 0.42 0.40 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsRepairAddButtonRight" extends="adsWsRepairAddButtonLeft"><position value="567px 23px"/></Profile>
         <Profile name="adsWsRepairAddButtonSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><colorSelected value="0.30 0.38 0.07 1"/><colorDisabled value="0.12 0.12 0.11 1"/><cornerSize value="0.14"/></Profile>

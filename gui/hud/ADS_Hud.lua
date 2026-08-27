@@ -314,7 +314,9 @@ function ADS_Hud:draw()
         return
     end
 
-    self:updateNotificationMouseInput()
+    if not ADS_DebugPanel.getIsCursorActive(self) then
+        self:updateNotificationMouseInput()
+    end
 
     self:drawNotificationPanel()
     ADS_DebugPanel.draw(self)
@@ -1060,19 +1062,24 @@ SpeedMeterDisplay.draw = function(self, ...)
         useCustomValue = true
         if selectedTool.spec_AdvancedDamageSystem ~= nil then
             local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
-            condition = math.clamp(condition or 0, 0, 1)
-            if isCompleteInspection then
+            if condition == nil then
+                customDamageAmount = 0
+            elseif isCompleteInspection then
+                condition = math.clamp(condition, 0, 1)
                 customDamageAmount = 1 - condition
-            elseif condition > 0.8 then
-                customDamageAmount = 0.0
-            elseif condition > 0.6 then
-                customDamageAmount = 0.25
-            elseif condition > 0.4 then
-                customDamageAmount = 0.5
-            elseif condition > 0.2 then
-                customDamageAmount = 0.75
             else
-                customDamageAmount = 1.0
+                condition = math.clamp(condition, 0, 1)
+                if condition > 0.8 then
+                    customDamageAmount = 0.0
+                elseif condition > 0.6 then
+                    customDamageAmount = 0.25
+                elseif condition > 0.4 then
+                    customDamageAmount = 0.5
+                elseif condition > 0.2 then
+                    customDamageAmount = 0.75
+                else
+                    customDamageAmount = 1.0
+                end
             end
         else
             customDamageAmount = selectedTool:getDamageAmount()

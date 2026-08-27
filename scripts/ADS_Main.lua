@@ -318,6 +318,14 @@ function M:onStartMission()
     end
 end
 
+function M:mouseEvent(posX, posY, isDown, isUp, button)
+    local hud = M.hud
+
+    if hud ~= nil then
+        ADS_DebugPanel.onMouseEvent(hud, posX, posY, isDown, isUp, button)
+    end
+end
+
 -- ==========================================================
 --                         SHOP INTEGRATION
 -- ==========================================================
@@ -477,7 +485,11 @@ function M.populateCellForItemInSection(self, superFunc, list, section, index, c
             superFunc(self, list, section, index, cell)
             local condition, isCompleteInspection = vehicle:getLastInspectedCondition()
             cell:getAttribute("damage"):setText(ADS_Utils.formatCondition(condition, isCompleteInspection))
-            cell:getAttribute("damage"):setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
+            if condition ~= nil then
+                cell:getAttribute("damage"):setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
+            else
+                cell:getAttribute("damage"):setTextColor(0.65, 0.65, 0.65, 1)
+            end
         else
             superFunc(self, list, section, index, cell)
         end

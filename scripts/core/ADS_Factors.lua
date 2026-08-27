@@ -7,7 +7,7 @@ local M = ADS_Factors
 -- ==========================================================
 
 M.FRAME_VERSION = 1
-M.MAX_INTENSITY = 8.0
+M.MAX_INTENSITY = ADS_Config.FACTORS.MAX_INTENSITY
 
 M.DEFINITIONS = {
     { id = "engineLubricationDeficit",              abbreviation = "eLub",    group = "engine" },
@@ -382,7 +382,8 @@ local function evaluateEngineFactors(frame, context)
         )
         local currentDiff = math.clamp(context.dynamicMotorLoad - context.rpmRatio, 0, 1)
         local aiMultiplier = context.isAIActive and 0.5 or 1.0
-        setFactor(frame, "lugging", quadraticAbove(currentDiff, minDiff, 0.6) * aiMultiplier)
+        local baseIntensity = math.min(quadraticAbove(currentDiff, minDiff, 0.6), 1.0)
+        setFactor(frame, "lugging", baseIntensity * aiMultiplier)
     end
 
     local airDeficit = quadraticBelow(

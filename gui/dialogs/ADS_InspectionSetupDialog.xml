@@ -13,10 +13,10 @@
             <Text profile="adsInspectionSetupTitle" text="$l10n_ads_inspection_setup_title"/>
             <Text profile="adsInspectionSetupSubtitle" text="$l10n_ads_inspection_setup_subtitle"/>
 
-            <Text profile="adsInspectionSetupSectionTitle" position="20px 510px" text="$l10n_ads_inspection_setup_type_title"/>
-            <Bitmap profile="adsInspectionSetupDivider" position="20px 503px"/>
+            <Text profile="adsInspectionSetupSectionTitle" position="20px 520px" text="$l10n_ads_inspection_setup_type_title"/>
+            <Bitmap profile="adsInspectionSetupDivider" position="20px 513px"/>
 
-            <Button profile="adsInspectionSetupCard" id="quickCard" name="quick" position="20px 295px" onClick="onClickInspectionType">
+            <Button profile="adsInspectionSetupCard" id="quickCard" name="quick" position="20px 305px" onClick="onClickInspectionType">
                 <RoundCorner profile="adsInspectionSetupCardBorder"/>
                 <RoundCorner profile="adsInspectionSetupCardSurface"/>
                 <Bitmap profile="adsInspectionSetupCardIcon" id="quickIcon"/>
@@ -26,10 +26,10 @@
                 <Bitmap profile="adsInspectionSetupCardPriceIcon" id="quickPriceIcon"/>
                 <Text profile="adsInspectionSetupCardPrice" id="quickPriceText" text="-"/>
                 <Bitmap profile="adsInspectionSetupCardTimeIcon" id="quickTimeIcon"/>
-                <Text profile="adsInspectionSetupCardTime" text="$l10n_ads_inspection_setup_quick_duration"/>
+                <Text profile="adsInspectionSetupCardTime" id="quickTimeText" text="$l10n_ads_inspection_setup_quick_duration"/>
             </Button>
 
-            <Button profile="adsInspectionSetupCard" id="standardCard" name="standard" position="290px 295px" onClick="onClickInspectionType">
+            <Button profile="adsInspectionSetupCard" id="standardCard" name="standard" position="290px 305px" onClick="onClickInspectionType">
                 <RoundCorner profile="adsInspectionSetupCardBorder"/>
                 <RoundCorner profile="adsInspectionSetupCardSurface"/>
                 <Bitmap profile="adsInspectionSetupCardIcon" id="standardIcon"/>
@@ -39,10 +39,10 @@
                 <Bitmap profile="adsInspectionSetupCardPriceIcon" id="standardPriceIcon"/>
                 <Text profile="adsInspectionSetupCardPrice" id="standardPriceText" text="-"/>
                 <Bitmap profile="adsInspectionSetupCardTimeIcon" id="standardTimeIcon"/>
-                <Text profile="adsInspectionSetupCardTime" text="$l10n_ads_inspection_setup_standard_duration"/>
+                <Text profile="adsInspectionSetupCardTime" id="standardTimeText" text="$l10n_ads_inspection_setup_standard_duration"/>
             </Button>
 
-            <Button profile="adsInspectionSetupCard" id="fullCard" name="full" position="560px 295px" onClick="onClickInspectionType">
+            <Button profile="adsInspectionSetupCard" id="fullCard" name="full" position="560px 305px" onClick="onClickInspectionType">
                 <RoundCorner profile="adsInspectionSetupCardBorder"/>
                 <RoundCorner profile="adsInspectionSetupCardSurface"/>
                 <Bitmap profile="adsInspectionSetupCardIcon" id="fullIcon"/>
@@ -52,10 +52,18 @@
                 <Bitmap profile="adsInspectionSetupCardPriceIcon" id="fullPriceIcon"/>
                 <Text profile="adsInspectionSetupCardPrice" id="fullPriceText" text="-"/>
                 <Bitmap profile="adsInspectionSetupCardTimeIcon" id="fullTimeIcon"/>
-                <Text profile="adsInspectionSetupCardTime" text="$l10n_ads_inspection_setup_full_duration"/>
+                <Text profile="adsInspectionSetupCardTime" id="fullTimeText" text="$l10n_ads_inspection_setup_full_duration"/>
             </Button>
 
-            <RoundCorner profile="adsInspectionSetupSummary" position="20px 165px">
+            <RoundCorner profile="adsInspectionSetupFollowup" position="20px 155px">
+                <Text profile="adsInspectionSetupFollowupTitle" text="$l10n_ads_inspection_setup_followup_title"/>
+                <Text profile="adsInspectionSetupFollowupLabel" position="20px 48px" text="$l10n_ads_inspection_setup_auto_repair"/>
+                <MultiTextOption profile="adsInspectionSetupFollowupOption" id="repairOption" position="410px 45px" onClick="onClickRepairOption"/>
+                <Text profile="adsInspectionSetupFollowupLabel" position="20px 12px" text="$l10n_ads_inspection_setup_auto_maintenance"/>
+                <MultiTextOption profile="adsInspectionSetupFollowupOption" id="maintenanceOption" position="410px 9px" onClick="onClickMaintenanceOption"/>
+            </RoundCorner>
+
+            <RoundCorner profile="adsInspectionSetupSummary" position="20px 35px">
                 <Bitmap profile="adsInspectionSetupSummaryIcon" id="summaryTotalIcon" position="20px 75px"/>
                 <Text profile="adsInspectionSetupSummaryLabel" position="56px 75px" text="$l10n_ads_ws_order_total"/>
                 <Text profile="adsInspectionSetupSummaryValue" id="summaryTotalValue" position="560px 75px" text="-"/>
@@ -69,20 +77,6 @@
                 <Text profile="adsInspectionSetupSummaryValue" id="summaryFinishValue" position="560px 11px" text="-"/>
             </RoundCorner>
 
-            <Text profile="adsInspectionSetupSectionTitle" position="20px 126px" text="$l10n_ads_inspection_setup_followup_title"/>
-            <Bitmap profile="adsInspectionSetupDivider" position="20px 119px"/>
-
-            <RoundCorner profile="adsInspectionSetupFollowupRow" position="20px 70px">
-                <Bitmap profile="adsInspectionSetupFollowupIcon" id="repairFollowupIcon"/>
-                <Text profile="adsInspectionSetupFollowupLabel" text="$l10n_ads_inspection_setup_auto_repair"/>
-                <ADSSegmentedOption profile="adsInspectionSetupTripleOption" id="repairOption" onClick="onClickRepairOption"/>
-            </RoundCorner>
-
-            <RoundCorner profile="adsInspectionSetupFollowupRow" position="20px 20px">
-                <Bitmap profile="adsInspectionSetupFollowupIcon" id="maintenanceFollowupIcon"/>
-                <Text profile="adsInspectionSetupFollowupLabel" text="$l10n_ads_inspection_setup_auto_maintenance"/>
-                <ADSSegmentedOption profile="adsInspectionSetupQuadOption" id="maintenanceOption" onClick="onClickMaintenanceOption"/>
-            </RoundCorner>
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox">
@@ -92,11 +86,11 @@
     </GuiElement>
 
     <GuiProfiles>
-        <Profile name="adsInspectionSetupDialog" extends="fs25_dialogBg"><size value="850px 705px"/></Profile>
+        <Profile name="adsInspectionSetupDialog" extends="fs25_dialogBg"><size value="850px 715px"/></Profile>
 
-        <Profile name="adsInspectionSetupHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 540px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsInspectionSetupTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 566px"/><size value="722px 32px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsInspectionSetupSubtitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 540px"/><size value="722px 24px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 550px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsInspectionSetupTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 576px"/><size value="722px 32px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupSubtitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 550px"/><size value="722px 24px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsInspectionSetupSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="790px 24px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsInspectionSetupDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="790px 1px"/><imageColor value="0.45 0.45 0.45 1"/><startImageSize value="30px 0px"/><startImageSliceId value="gui.list_divider"/><endImageSize value="30px 0px"/><endImageInvertX value="true"/><endImageSliceId value="gui.list_divider"/></Profile>
 
@@ -117,23 +111,11 @@
         <Profile name="adsInspectionSetupSummaryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="300px 25px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsInspectionSetupSummaryValue" extends="adsInspectionSetupSummaryLabel"><size value="200px 25px"/><textSize value="13px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="right"/></Profile>
 
-        <Profile name="adsInspectionSetupFollowupRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="790px 42px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.16"/></Profile>
-        <Profile name="adsInspectionSetupFollowupIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 6px"/><size value="30px 30px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsInspectionSetupFollowupLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="56px 3px"/><size value="244px 36px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textMaxNumLines value="2"/></Profile>
-
-        <Profile name="adsInspectionSetupTripleOption" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="315px 3px"/><size value="455px 36px"/><optionCount value="3"/><focusOnHighlight value="false"/><autoAddDefaultElements value="true"/><defaultProfileBgThreePart value="fs25_binaryOptionBg"/><defaultProfileButtonLeft value="adsInspectionSetupTripleLeft"/><defaultProfileButtonMiddle1 value="adsInspectionSetupTripleMiddle"/><defaultProfileButtonMiddle2 value="adsInspectionSetupTripleHidden"/><defaultProfileButtonRight value="adsInspectionSetupTripleRight"/><defaultProfileSliderThreePart value="adsInspectionSetupTripleSlider"/></Profile>
-        <Profile name="adsInspectionSetupTripleLeft" extends="fs25_binaryOptionLeft"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="151.667px 36px"/><textSize value="12px"/></Profile>
-        <Profile name="adsInspectionSetupTripleMiddle" extends="adsInspectionSetupTripleLeft"><position value="151.667px 0px"/></Profile>
-        <Profile name="adsInspectionSetupTripleHidden" extends="adsInspectionSetupTripleMiddle"/>
-        <Profile name="adsInspectionSetupTripleRight" extends="adsInspectionSetupTripleLeft"><position value="303.333px 0px"/></Profile>
-        <Profile name="adsInspectionSetupTripleSlider" extends="fs25_binaryOptionSlider"><size value="151.667px 36px"/></Profile>
-
-        <Profile name="adsInspectionSetupQuadOption" extends="adsInspectionSetupTripleOption"><optionCount value="4"/><defaultProfileButtonLeft value="adsInspectionSetupQuadLeft"/><defaultProfileButtonMiddle1 value="adsInspectionSetupQuadMiddle1"/><defaultProfileButtonMiddle2 value="adsInspectionSetupQuadMiddle2"/><defaultProfileButtonRight value="adsInspectionSetupQuadRight"/><defaultProfileSliderThreePart value="adsInspectionSetupQuadSlider"/></Profile>
-        <Profile name="adsInspectionSetupQuadLeft" extends="fs25_binaryOptionLeft"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="113.75px 36px"/><textSize value="12px"/></Profile>
-        <Profile name="adsInspectionSetupQuadMiddle1" extends="adsInspectionSetupQuadLeft"><position value="113.75px 0px"/></Profile>
-        <Profile name="adsInspectionSetupQuadMiddle2" extends="adsInspectionSetupQuadLeft"><position value="227.5px 0px"/></Profile>
-        <Profile name="adsInspectionSetupQuadRight" extends="adsInspectionSetupQuadLeft"><position value="341.25px 0px"/></Profile>
-        <Profile name="adsInspectionSetupQuadSlider" extends="fs25_binaryOptionSlider"><size value="113.75px 36px"/></Profile>
+        <Profile name="adsInspectionSetupFollowup" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="790px 125px"/><color value="0.004 0.004 0.004 1"/><cornerSize value="0.10"/></Profile>
+        <Profile name="adsInspectionSetupFollowupTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 92px"/><size value="750px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupFollowupLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupFollowupOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="350px 30px"/><defaultProfileText value="adsInspectionSetupFollowupOptionText"/></Profile>
+        <Profile name="adsInspectionSetupFollowupOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
 
         <Profile name="adsInspectionSetupButtonBack" extends="buttonBack"><focusOnHighlight value="false"/></Profile>
         <Profile name="adsInspectionSetupButtonOK" extends="buttonOK"><focusOnHighlight value="false"/></Profile>

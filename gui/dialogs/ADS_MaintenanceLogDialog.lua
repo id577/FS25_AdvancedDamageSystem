@@ -317,6 +317,12 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
     cell:getAttribute("logReportIcon"):setImageFilename(
         modDirectory .. "images/icons/workshop/workshop_report.dds"
     )
+    local reportButton = cell:getAttribute("logReport")
+    if reportButton ~= nil then
+        reportButton.adsLogIndex = index
+        reportButton:setDisabled(entry.isTestEntry == true
+            or not ADS_Maintenance.getIsLogEntryHasReport(entry))
+    end
 
     -- date
     local yearStr = "00"
@@ -458,8 +464,15 @@ function ADS_MaintenanceLogDialog:onRowClick(row)
     end
 end
 
-function ADS_MaintenanceLogDialog:onClickRowReport()
-    -- The per-entry report view will be connected in a later iteration.
+function ADS_MaintenanceLogDialog:onClickRowReport(button)
+    if button ~= nil and button.adsLogIndex ~= nil then
+        self.selectedLogIndex = button.adsLogIndex
+    end
+    local entry = self:getSelectedLogEntry()
+    if entry ~= nil and entry.isTestEntry ~= true
+        and ADS_Maintenance.getIsLogEntryHasReport(entry) then
+        ADS_ReportDialog.show(self.vehicle, entry)
+    end
 end
 
 function ADS_MaintenanceLogDialog:onOpen(superFunc)

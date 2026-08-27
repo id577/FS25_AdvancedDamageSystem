@@ -198,6 +198,15 @@ local function getStatusColor(statusKey, fallbackValue)
     return getBarColor(clamp01(fallbackValue, 1), true, true)
 end
 
+local function getFluidCapacityText(vehicle, fluidKey)
+    local capacity = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacity ~= nil
+        and ADS_VehicleProfile.getFluidCapacity(vehicle, fluidKey)
+        or 0
+    capacity = math.floor(math.max(tonumber(capacity) or 0, 0) * 10 + 0.5) / 10
+    local capacityText = capacity % 1 == 0 and string.format("%d", capacity) or string.format("%.1f", capacity)
+    return string.format("%s %s", capacityText, g_i18n:getText("ads_ws_liters_unit"))
+end
+
 local function getRowByTarget(dialog, target)
     local targetAliases = {
         transmissionOil = "hydraulicFluid"
@@ -416,20 +425,29 @@ function ADS_InspectionDialog:updateVehicleSummary()
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
 
     local inspectedService, isCompleteServiceInspection = vehicle:getLastInspectedService()
-    local serviceIntervalRemaining = ADS_Utils.getServiceIntervalRemainingRatio(inspectedService)
+    local hasInspectedService = inspectedService ~= nil
+    local serviceIntervalRemaining = ADS_Utils.getServiceIntervalRemainingRatio(inspectedService or 0)
     self.serviceValueElement:setText(ADS_Utils.formatService(inspectedService, isCompleteServiceInspection))
-    self.serviceValueElement:setTextColor(ADS_Utils.getValueColor(
-        serviceIntervalRemaining,
-        0.9,
-        0.5,
-        0.2,
-        0.001,
-        isCompleteServiceInspection == true
-    ))
+    if hasInspectedService then
+        self.serviceValueElement:setTextColor(ADS_Utils.getValueColor(
+            serviceIntervalRemaining,
+            0.9,
+            0.5,
+            0.2,
+            0.001,
+            isCompleteServiceInspection == true
+        ))
+    else
+        self.serviceValueElement:setTextColor(0.65, 0.65, 0.65, 1)
+    end
 
     local condition, isCompleteConditionInspection = vehicle:getLastInspectedCondition()
     self.conditionValueElement:setText(ADS_Utils.formatCondition(condition, isCompleteConditionInspection))
-    self.conditionValueElement:setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
+    if condition ~= nil then
+        self.conditionValueElement:setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
+    else
+        self.conditionValueElement:setTextColor(0.65, 0.65, 0.65, 1)
+    end
     self.lastMaintenanceElement:setText(ADS_Utils.formatTimeAgo(vehicle:getLastMaintenanceDate()))
     self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
         tonumber(vehicle:getServiceIntervalElapsedHours()) or 0,
@@ -530,6 +548,7 @@ function ADS_InspectionDialog:updateScreen()
             value = tonumber(motorOil.level) or 1,
             condition = serviceablePlaceholder,
             replacement = HARDCODED_REPLACEMENT_HOURS,
+            capacity = getFluidCapacityText(vehicle, "motorOil"),
             supported = engineSupported,
             higherIsBetter = true,
             barMode = "dipstick",
@@ -542,6 +561,7 @@ function ADS_InspectionDialog:updateScreen()
             value = tonumber(hydraulicOil.level) or 1,
             condition = serviceablePlaceholder,
             replacement = HARDCODED_REPLACEMENT_HOURS,
+            capacity = getFluidCapacityText(vehicle, "transmissionHydraulicOil"),
             supported = hydraulicsSupported,
             higherIsBetter = true,
             barMode = "dipstick",
@@ -554,6 +574,7 @@ function ADS_InspectionDialog:updateScreen()
             value = tonumber(coolant.level) or 1,
             condition = serviceablePlaceholder,
             replacement = HARDCODED_REPLACEMENT_HOURS,
+            capacity = getFluidCapacityText(vehicle, "coolant"),
             supported = engineSupported,
             higherIsBetter = true,
             barMode = "dipstick",
@@ -676,11 +697,29 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
             or getStatusColor(row.conditionStatusKey, row.conditionLevel)))
     end
 
-    local replacementElement = cell:getAttribute("inspectionReplacement")
+    local replacementElement = cell:getAttribute("inspectionReplacementText")
+    if replacementElement == nil then
+        local replacementContainer = cell:getAttribute("inspectionReplacement")
+        replacementElement = replacementContainer ~= nil and replacementContainer.setText ~= nil
+            and replacementContainer
+            or replacementContainer ~= nil and replacementContainer.getAttribute ~= nil
+                and replacementContainer:getAttribute("inspectionReplacementText")
+            or nil
+    end
     if replacementElement ~= nil then
         replacementElement:setVisible(row.showReplacement ~= false)
-        replacementElement:setText(row.supported == false and g_i18n:getText("ads_inspection_not_applicable") or row.replacement or "-")
+        replacementElement:setText(row.supported == false and "-" or row.replacement or "-")
         replacementElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
+    end
+
+    local capacityElement = cell:getAttribute("inspectionCapacityText")
+    if capacityElement == nil then
+        local capacityContainer = cell:getAttribute("inspectionCapacity")
+        capacityElement = capacityContainer ~= nil and capacityContainer:getAttribute("inspectionCapacityText") or nil
+    end
+    if capacityElement ~= nil then
+        capacityElement:setText(row.supported == false and "-" or row.capacity or "-")
+        capacityElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
     end
 
     configureBar(cell, row)

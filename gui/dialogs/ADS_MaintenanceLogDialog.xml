@@ -87,7 +87,7 @@
                         <Text profile="adsLogRowText" position="154px 0px" size="110px 46px" name="logHours"/>
                         <Text profile="adsLogRowText" position="264px 0px" size="856px 46px" name="logDescription" textLayoutMode="scrolling"/>
                         <Text profile="adsLogRowPrice" position="1140px 0px" size="135px 46px" name="logPrice"/>
-                        <Button profile="adsLogRowReportButton" name="logReport" onClick="onClickRowReport">
+                        <Button profile="adsLogRowReportButton" id="logReport" name="logReport" onClick="onClickRowReport">
                             <RoundCorner profile="adsLogRowReportSurface"/>
                             <Bitmap profile="adsLogRowReportIcon" name="logReportIcon"/>
                         </Button>

@@ -176,17 +176,11 @@ end
 
 function ADS_WorkOrderConfirmationDialog:onClickConfirm()
     local callback = self.confirmCallback
-    local vehicle = self.vehicle
     local shouldResetServiceInterval = self.mode == "start"
         and self.resetServiceInterval == true
     self:close()
-    local callbackResult = nil
     if callback ~= nil then
-        callbackResult = callback()
-    end
-    if shouldResetServiceInterval and callbackResult ~= false
-        and vehicle ~= nil and ADS_ServiceIntervalRequestEvent ~= nil then
-        ADS_ServiceIntervalRequestEvent.send(vehicle, 0, false, true)
+        callback(shouldResetServiceInterval)
     end
 end
 

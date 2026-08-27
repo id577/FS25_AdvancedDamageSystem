@@ -58,17 +58,19 @@ function ADS_WorkOrderRequestEvent.emptyNew()
     return Event.new(ADS_WorkOrderRequestEvent_mt)
 end
 
-function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors)
+function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, resetServiceInterval)
     local self = ADS_WorkOrderRequestEvent.emptyNew()
     self.vehicle = vehicle
     self.workshopType = workshopType
     self.descriptors = descriptors or {}
+    self.resetServiceInterval = resetServiceInterval == true
     return self
 end
 
 function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
     streamWriteString(streamId, self.workshopType or "")
+    streamWriteBool(streamId, self.resetServiceInterval)
     streamWriteUInt16(streamId, math.min(#self.descriptors, 128))
     for index = 1, math.min(#self.descriptors, 128) do
         local descriptor = self.descriptors[index]
@@ -86,6 +88,7 @@ end
 function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
     self.workshopType = streamReadString(streamId)
+    self.resetServiceInterval = streamReadBool(streamId)
     self.descriptors = {}
     local count = math.min(streamReadUInt16(streamId), 128)
     for _ = 1, count do
@@ -124,7 +127,8 @@ function ADS_WorkOrderRequestEvent:run(connection)
     if canManageVehicle(connection, self.vehicle) then
         local success, result = self.vehicle:submitWorkOrder(
             self.workshopType,
-            self.descriptors
+            self.descriptors,
+            self.resetServiceInterval
         )
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
             success,
@@ -133,10 +137,15 @@ function ADS_WorkOrderRequestEvent:run(connection)
     end
 end
 
-function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors)
+function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval)
     if g_client ~= nil then
         g_client:getServerConnection():sendEvent(
-            ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors)
+            ADS_WorkOrderRequestEvent.new(
+                vehicle,
+                workshopType,
+                descriptors,
+                resetServiceInterval
+            )
         )
     end
 end

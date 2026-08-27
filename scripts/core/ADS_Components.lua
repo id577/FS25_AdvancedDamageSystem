@@ -65,8 +65,7 @@ local function component(data)
     data.applicability = data.applicability or M.APPLICABILITY.ALWAYS
     data.activityMode = data.activityMode or M.ACTIVITY_MODES.ALWAYS
     data.stressMultiplier = tonumber(data.stressMultiplier) or 20.0
-    data.stressRecoveryRate = tonumber(data.stressRecoveryRate) or 0.10
-    data.stressRecoveryDelay = tonumber(data.stressRecoveryDelay) or 0.15
+    data.stressRecoveryDelay = tonumber(data.stressRecoveryDelay) or 0.10
     data.failureModes = data.failureModes or {}
     data.secondaryDamage = data.secondaryDamage or {}
     data.workshop = data.workshop or {}
@@ -183,7 +182,7 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
     return {
         id = definition.id,
         resource = resource,
-        condition = resource,
+        condition = 1.0,
         stress = 0.0,
         efficiency = M.calculateEfficiency(definition, resource),
         partType = getDefaultPartType(),
@@ -230,11 +229,12 @@ local function normalizeComponentState(componentId, state)
     state = type(state) == "table" and state or createComponentState(componentId)
     state.id = componentId
     state.resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
-    state.condition = sanitizeNumber(state.condition, state.resource, 0.0, state.resource)
+    -- Reserved for damage caused by breakdowns. Component wear does not change it.
+    state.condition = sanitizeNumber(state.condition, 1.0, 0.0, 1.0)
     state.stress = sanitizeNumber(state.stress, 0.0, 0.0)
     local definition = M.COMPONENTS_BY_ID ~= nil and M.COMPONENTS_BY_ID[componentId] or nil
     state.efficiency = definition ~= nil and M.calculateEfficiency ~= nil
-        and M.calculateEfficiency(definition, state.condition)
+        and M.calculateEfficiency(definition, state.resource)
         or sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
     state.partType = normalizePartType(state.partType)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
@@ -843,7 +843,7 @@ M.REGISTRY = {
                     pullOverload = 1.12,
                     heavyTrailer = 1.30,
                     wheelSlip = 4.50,
-                    lugging = 10.00,
+                    lugging = 6.00,
                     transmissionOverheat = 30.00
                 },
                 efficiencyDropStart = 0.55,
@@ -1445,7 +1445,7 @@ function M.recalculateSystemResources(vehicle)
         return {}
     end
 
-    local conditions = {}
+    local resources = {}
     local components = spec.components or {}
     local overallWeightedResource = 0.0
     local overallPriceRatio = 0.0
@@ -1462,19 +1462,19 @@ function M.recalculateSystemResources(vehicle)
             for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
                 local state = components[componentDefinition.id]
                 if state ~= nil then
-                    local condition = sanitizeNumber(state.condition, state.resource, 0.0, 1.0)
+                    local resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
                     local priceRatio = math.max(
                         tonumber(componentDefinition.workshop.priceRatio) or 0.0,
                         0.0
                     )
 
-                    weightedResource = weightedResource + condition * priceRatio
+                    weightedResource = weightedResource + resource * priceRatio
                     totalPriceRatio = totalPriceRatio + priceRatio
-                    resourceSum = resourceSum + condition
+                    resourceSum = resourceSum + resource
                     componentCount = componentCount + 1
-                    overallWeightedResource = overallWeightedResource + condition * priceRatio
+                    overallWeightedResource = overallWeightedResource + resource * priceRatio
                     overallPriceRatio = overallPriceRatio + priceRatio
-                    overallResourceSum = overallResourceSum + condition
+                    overallResourceSum = overallResourceSum + resource
                     overallComponentCount = overallComponentCount + 1
                 end
             end
@@ -1482,14 +1482,14 @@ function M.recalculateSystemResources(vehicle)
 
         if componentCount > 0 then
             if totalPriceRatio > 0 then
-                conditions[systemDefinition.id] = weightedResource / totalPriceRatio
+                resources[systemDefinition.id] = weightedResource / totalPriceRatio
             else
-                conditions[systemDefinition.id] = resourceSum / componentCount
+                resources[systemDefinition.id] = resourceSum / componentCount
             end
         end
     end
 
-    spec.componentSystemResources = conditions
+    spec.componentSystemResources = resources
     if overallComponentCount == 0 then
         spec.conditionLevel = 1.0
     elseif overallPriceRatio > 0 then
@@ -1497,7 +1497,7 @@ function M.recalculateSystemResources(vehicle)
     else
         spec.conditionLevel = math.clamp(overallResourceSum / overallComponentCount, 0.0, 1.0)
     end
-    return conditions
+    return resources
 end
 
 function M.updateConditionLevel(vehicle)
@@ -1690,13 +1690,13 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
 
     local initializedState = {}
     for _, entry in ipairs(entries) do
-        local condition = math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0)
+        local resource = math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0)
         initializedState[entry.definition.id] = {
             id = entry.definition.id,
-            resource = condition,
-            condition = condition,
+            resource = resource,
+            condition = 1.0,
             stress = 0.0,
-            efficiency = M.calculateEfficiency(entry.definition, condition),
+            efficiency = M.calculateEfficiency(entry.definition, resource),
             partType = getDefaultPartType(),
             lastStressTime = 0.0
         }
@@ -1822,19 +1822,19 @@ end
 --                    COMPONENT SIMULATION
 -- ==========================================================
 
-function M.calculateEfficiency(definition, condition)
+function M.calculateEfficiency(definition, resource)
     if definition == nil then
         return 1.0
     end
 
-    condition = sanitizeNumber(condition, 1.0, 0.0, 1.0)
+    resource = sanitizeNumber(resource, 1.0, 0.0, 1.0)
     local dropStart = sanitizeNumber(definition.efficiencyDropStart, 0, 0, 1)
     local minimumEfficiency = sanitizeNumber(definition.minimumEfficiency, 1, 0, 1)
-    if dropStart <= 0 or condition >= dropStart then
+    if dropStart <= 0 or resource >= dropStart then
         return 1.0
     end
 
-    local remainingRatio = math.clamp(condition / dropStart, 0, 1)
+    local remainingRatio = math.clamp(resource / dropStart, 0, 1)
     local consumedEfficiencyRange = 1.0 - remainingRatio
     return 1.0 - (1.0 - minimumEfficiency) * consumedEfficiencyRange * consumedEfficiencyRange
 end
@@ -2027,11 +2027,6 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
     local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider
     state.resource = math.clamp((tonumber(state.resource) or 1.0) - resourceLoss, 0, 1)
-    state.condition = math.clamp(
-        (tonumber(state.condition) or state.resource) - resourceLoss,
-        0,
-        state.resource
-    )
 
     local stressMultiplier = math.max(tonumber(definition.stressMultiplier) or 20.0, 0)
     local factorStressGlobalMultiplier = math.max(
@@ -2039,7 +2034,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         0
     )
     local effectiveResource = math.max(
-        tonumber(state.condition) or 0,
+        tonumber(state.resource) or 0,
         math.clamp(tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10, 0, 1)
     )
     local breakdownStressToAdd = breakdownProgressRate
@@ -2062,17 +2057,17 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     else
         local recoveryDelay = math.max(tonumber(definition.stressRecoveryDelay) or 0, 0)
         if simulationTime - (tonumber(state.lastStressTime) or 0) >= recoveryDelay then
-            local recoveryRate = math.max(tonumber(definition.stressRecoveryRate) or 0, 0)
+            local recoveryRate = 10.0 / vehicleLifespan
             state.stress = math.max((tonumber(state.stress) or 0) - recoveryRate * dtHours, 0)
         end
     end
 
-    state.efficiency = M.calculateEfficiency(definition, state.condition)
+    state.efficiency = M.calculateEfficiency(definition, state.resource)
 
     local failureTriggered = false
     local failureProgressed = false
     local affectedFailureId = nil
-    if state.condition <= 0 then
+    if state.resource <= 0 then
         failureProgressed, affectedFailureId = forceMaximumComponentFailure(
             vehicle,
             definition,
@@ -2236,7 +2231,7 @@ function M.getComponentCondition(vehicle, componentId)
     if state == nil then
         return nil
     end
-    return sanitizeNumber(state.condition, state.resource, 0.0, 1.0)
+    return sanitizeNumber(state.condition, 1.0, 0.0, 1.0)
 end
 
 function M.setComponentCondition(vehicle, componentId, condition)
@@ -2246,9 +2241,7 @@ function M.setComponentCondition(vehicle, componentId, condition)
         return false
     end
 
-    state.condition = sanitizeNumber(condition, state.condition, 0.0, state.resource)
-    state.efficiency = M.calculateEfficiency(definition, state.condition)
-    M.recalculateSystemResources(vehicle)
+    state.condition = sanitizeNumber(condition, state.condition, 0.0, 1.0)
     M.raiseDirty(vehicle)
     return true
 end
@@ -2278,14 +2271,14 @@ function M.repairComponent(vehicle, componentId)
         return false
     end
 
-    state.condition = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+    state.condition = 1.0
     state.stress = 0.0
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
         0.0,
         0.0
     )
-    state.efficiency = M.calculateEfficiency(definition, state.condition)
+    state.efficiency = M.calculateEfficiency(definition, state.resource)
     local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
     if #breakdownIds > 0 then
         vehicle:removeBreakdown(table.unpack(breakdownIds))
@@ -2340,6 +2333,30 @@ function M.getComponentConditionState(vehicle, componentId)
     return AdvancedDamageSystem.STATES.EXCELLENT
 end
 
+function M.getComponentResource(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    if state == nil then
+        return nil
+    end
+    return sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+end
+
+function M.getComponentResourceState(vehicle, componentId)
+    local resource = M.getComponentResource(vehicle, componentId)
+    if resource == nil then
+        return AdvancedDamageSystem.STATES.UNKNOWN
+    elseif resource < 0.20 then
+        return AdvancedDamageSystem.STATES.TERRIBLE
+    elseif resource < 0.40 then
+        return AdvancedDamageSystem.STATES.BAD
+    elseif resource < 0.60 then
+        return AdvancedDamageSystem.STATES.NORMAL
+    elseif resource < 0.80 then
+        return AdvancedDamageSystem.STATES.GOOD
+    end
+    return AdvancedDamageSystem.STATES.EXCELLENT
+end
+
 function M.createComponentSnapshot(vehicle)
     local snapshot = {}
     for componentId, state in pairs(
@@ -2347,11 +2364,11 @@ function M.createComponentSnapshot(vehicle)
     ) do
         snapshot[componentId] = {
             resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0),
-            condition = sanitizeNumber(state.condition, state.resource, 0.0, 1.0),
+            condition = sanitizeNumber(state.condition, 1.0, 0.0, 1.0),
             stress = sanitizeNumber(state.stress, 0.0, 0.0),
             efficiency = sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0),
             partType = state.partType,
-            conditionState = M.getComponentConditionState(vehicle, componentId)
+            resourceState = M.getComponentResourceState(vehicle, componentId)
         }
     end
     return snapshot
@@ -2517,6 +2534,8 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getComponentState", M.getComponentState)
     SpecializationUtil.registerFunction(vehicleType, "hasADSComponent", M.hasComponent)
     SpecializationUtil.registerFunction(vehicleType, "getComponentEfficiency", M.getComponentEfficiency)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentResource", M.getComponentResource)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentResourceState", M.getComponentResourceState)
     SpecializationUtil.registerFunction(vehicleType, "getComponentCondition", M.getComponentCondition)
     SpecializationUtil.registerFunction(vehicleType, "setComponentCondition", M.setComponentCondition)
     SpecializationUtil.registerFunction(vehicleType, "repairADSComponent", M.repairComponent)
@@ -2547,6 +2566,8 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getComponentState = M.getComponentState
     AdvancedDamageSystem.hasComponent = M.hasComponent
     AdvancedDamageSystem.getComponentEfficiency = M.getComponentEfficiency
+    AdvancedDamageSystem.getComponentResource = M.getComponentResource
+    AdvancedDamageSystem.getComponentResourceState = M.getComponentResourceState
     AdvancedDamageSystem.getComponentCondition = M.getComponentCondition
     AdvancedDamageSystem.setComponentCondition = M.setComponentCondition
     AdvancedDamageSystem.repairComponent = M.repairComponent

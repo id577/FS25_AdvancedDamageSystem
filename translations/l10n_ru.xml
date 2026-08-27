@@ -95,6 +95,7 @@
         <text name="ads_ws_label_service_interval" text="Интервал ТО"/>
         <text name="ads_ws_label_last_maintenance" text="Последнее ТО"/>
         <text name="ads_ws_label_last_inspection" text="Последний осмотр"/>
+        <text name="ads_ws_state_outdated" text="данные устарели"/>
         <text name="ads_ws_table_header_part" text="Компонент"/>
         <text name="ads_ws_table_header_description" text="Описание"/>
         <text name="ads_ws_table_header_stage" text="Стадия"/>
@@ -137,6 +138,7 @@
         <text name="ads_ws_cancel_title" text="ОТМЕНИТЬ РАБОТУ"/>
         <text name="ads_ws_cancel_question" text="Отменить текущие работы? Результаты завершённых операций сохранятся. Средства за невыполненные работы будут возвращены."/>
         <text name="ads_ws_confirm_selected_work" text="ВЫБРАННЫЕ РАБОТЫ"/>
+        <text name="ads_ws_reset_service_interval_question" text="Сбросить сервисный интервал?"/>
         <text name="ads_ws_confirm_completed" text="ВЫПОЛНЕНО"/>
         <text name="ads_ws_confirm_completed_empty" text="Ни одна работа еще не завершена"/>
         <text name="ads_ws_confirm_not_completed" text="НЕ ВЫПОЛНЕНО"/>
@@ -592,6 +594,28 @@
         <text name="ads_field_inspection_cancelled" text="Осмотр отменен"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Заглушите двигатель перед осмотром"/>
         <text name="ads_inspection_dialog_title" text="Предсменный визуальный осмотр"/>
+        <text name="ads_inspection_setup_title" text="НАЧАТЬ ОСМОТР"/>
+        <text name="ads_inspection_setup_subtitle" text="Выберите глубину осмотра и дополнительные действия после него."/>
+        <text name="ads_inspection_setup_type_title" text="ТИП ОСМОТРА"/>
+        <text name="ads_inspection_setup_quick_title" text="БЫСТРЫЙ / ВИЗУАЛЬНЫЙ"/>
+        <text name="ads_inspection_setup_quick_description" text="Видимые повреждения, уровни жидкостей и базовые проверки"/>
+        <text name="ads_inspection_setup_quick_duration" text="15 МИН"/>
+        <text name="ads_inspection_setup_standard_title" text="СТАНДАРТНЫЙ"/>
+        <text name="ads_inspection_setup_standard_description" text="Жидкости, фильтры, износ и рабочие системы"/>
+        <text name="ads_inspection_setup_standard_duration" text="45 МИН"/>
+        <text name="ads_inspection_setup_full_title" text="ПОЛНАЯ ДИАГНОСТИКА"/>
+        <text name="ads_inspection_setup_full_description" text="Полное сканирование систем и поиск скрытых неисправностей"/>
+        <text name="ads_inspection_setup_full_duration" text="1 Ч 30 МИН"/>
+        <text name="ads_inspection_setup_followup_title" text="АВТОМАТИЧЕСКИЕ ДЕЙСТВИЯ"/>
+        <text name="ads_inspection_setup_auto_repair" text="Автоматически устранять обнаруженные неисправности"/>
+        <text name="ads_inspection_setup_auto_maintenance" text="Выполнить обслуживание после осмотра"/>
+        <text name="ads_inspection_setup_option_no" text="НЕТ"/>
+        <text name="ads_inspection_setup_option_critical" text="КРИТИЧЕСКИЕ"/>
+        <text name="ads_inspection_setup_option_all" text="ВСЕ"/>
+        <text name="ads_inspection_setup_option_basic" text="БАЗОВОЕ"/>
+        <text name="ads_inspection_setup_option_seasonal" text="СЕЗОННОЕ"/>
+        <text name="ads_inspection_setup_option_full" text="ПОЛНОЕ"/>
+        <text name="ads_inspection_setup_start" text="НАЧАТЬ ОСМОТР"/>
         <text name="ads_inspection_section_fluids" text="Технические жидкости"/>
         <text name="ads_inspection_section_cooling_air" text="Охлаждение и воздухозабор"/>
         <text name="ads_inspection_section_lubrication" text="Точки смазки"/>
@@ -605,6 +629,8 @@
         <text name="ads_ws_section_recommendations" text="Рекомендуемые работы"/>
         <text name="ads_ws_overview_critical" text="Критические рекомендации"/>
         <text name="ads_ws_overview_recommended" text="Желательные работы"/>
+        <text name="ads_ws_overview_empty_before_inspection" text="Проведите осмотр, чтобы оценить состояние техники."/>
+        <text name="ads_ws_overview_empty_after_inspection" text="Рекомендации по обслуживанию отсутствуют."/>
         <text name="ads_ws_overview_status_fault_confirmed" text="Неисправность подтверждена"/>
         <text name="ads_ws_overview_status_critical_wear" text="Критический износ"/>
         <text name="ads_ws_overview_status_low_level" text="Низкий уровень"/>
@@ -641,10 +667,58 @@
         <text name="ads_ws_detail_current_condition" text="Текущее состояние"/>
         <text name="ads_ws_detail_wear" text="Износ"/>
         <text name="ads_ws_detail_efficiency" text="Эффективность"/>
+        <text name="ads_state_component_wear_none" text="Отсутствует"/>
+        <text name="ads_state_component_wear_insignificant" text="Незначительный"/>
+        <text name="ads_state_component_wear_low" text="Низкий"/>
+        <text name="ads_state_component_wear_moderate" text="Умеренный"/>
+        <text name="ads_state_component_wear_high" text="Высокий"/>
+        <text name="ads_state_component_wear_critical" text="Критический"/>
+        <text name="ads_state_component_wear_complete" text="Полный"/>
+        <text name="ads_state_component_efficiency_nominal" text="Номинальная"/>
+        <text name="ads_state_component_efficiency_reduced" text="Сниженная"/>
+        <text name="ads_state_component_efficiency_insufficient" text="Недостаточная"/>
+        <text name="ads_state_component_efficiency_unsatisfactory" text="Неудовлетворительная"/>
+        <text name="ads_state_component_efficiency_critical" text="Критическая"/>
+        <text name="ads_state_component_efficiency_inoperable" text="Неработоспособная"/>
+        <text name="ads_state_component_overall_broken" text="Неисправен"/>
+        <text name="ads_state_component_overall_full_resource" text="Полный ресурс"/>
+        <text name="ads_state_component_overall_high_resource" text="Высокий ресурс"/>
+        <text name="ads_state_component_overall_good_resource" text="Хороший ресурс"/>
+        <text name="ads_state_component_overall_average_resource" text="Средний ресурс"/>
+        <text name="ads_state_component_overall_low_resource" text="Низкий ресурс"/>
+        <text name="ads_state_component_overall_critical_resource" text="Критический ресурс"/>
+        <text name="ads_state_component_overall_resource_exhausted" text="Ресурс исчерпан"/>
         <text name="ads_ws_detail_level" text="Уровень"/>
         <text name="ads_ws_detail_quality" text="Качество"/>
+        <text name="ads_state_fluid_quality_excellent" text="Отличное"/>
+        <text name="ads_state_fluid_quality_good" text="Хорошее"/>
+        <text name="ads_state_fluid_quality_satisfactory" text="Удовлетворительное"/>
+        <text name="ads_state_fluid_quality_critical" text="Критическое"/>
+        <text name="ads_state_fluid_quality_unacceptable" text="Недопустимое"/>
+        <text name="ads_state_fluid_level_normal" text="В норме"/>
+        <text name="ads_state_fluid_level_near_minimum" text="Близок к минимуму"/>
+        <text name="ads_state_fluid_level_below_normal" text="Ниже нормы"/>
+        <text name="ads_state_fluid_overall_replace_required" text="Требуется замена"/>
+        <text name="ads_state_fluid_overall_top_up_required" text="Требуется доливка"/>
+        <text name="ads_state_fluid_overall_replacement_soon" text="Скоро замена"/>
+        <text name="ads_state_fluid_overall_near_minimum" text="Близок к минимуму"/>
+        <text name="ads_state_fluid_overall_normal" text="В норме"/>
+        <text name="ads_state_filter_contamination_none" text="Отсутствует"/>
+        <text name="ads_state_filter_contamination_insignificant" text="Незначительное"/>
+        <text name="ads_state_filter_contamination_moderate" text="Умеренное"/>
+        <text name="ads_state_filter_contamination_high" text="Высокое"/>
+        <text name="ads_state_filter_contamination_critical" text="Критическое"/>
+        <text name="ads_state_battery_health_normal" text="В норме"/>
+        <text name="ads_state_battery_health_near_worn" text="Близка к износу"/>
+        <text name="ads_state_battery_health_worn" text="Изношена"/>
+        <text name="ads_state_battery_charge_normal" text="Заряжен"/>
+        <text name="ads_state_battery_charge_low" text="Низкий заряд"/>
+        <text name="ads_state_battery_charge_critical" text="Критически разряжен"/>
+        <text name="ads_state_lubrication_level_required" text="Требуется смазка"/>
+        <text name="ads_state_lubrication_level_soon" text="Скоро потребуется смазка"/>
+        <text name="ads_state_lubrication_level_normal" text="В норме"/>
         <text name="ads_ws_detail_contamination" text="Загрязнение"/>
-        <text name="ads_ws_detail_clogging" text="Засорение"/>
+        <text name="ads_ws_detail_battery_charge" text="Заряд"/>
         <text name="ads_ws_detail_service_type" text="Тип обслуживания"/>
         <text name="ads_ws_detail_lubrication" text="Смазка"/>
         <text name="ads_ws_detail_fluid" text="Жидкость"/>
@@ -672,6 +746,7 @@
         <text name="ads_ws_detail_battery_normal_description" text="Состояние аккумулятора и надёжность электросистемы в норме."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Уровень смазки недостаточен. Обслуживание восстановит смазку и снизит износ компонентов."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="В точке смазки сейчас достаточно смазочного материала."/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="Расходный материал не осмотрен. Данные о его состоянии недоступны."/>
         <text name="ads_ws_package_heading" text="Пакеты ТО"/>
         <text name="ads_ws_package_basic" text="Базовое ТО"/>
         <text name="ads_ws_package_basic_description" text="Масло + фильтр / Смазка"/>

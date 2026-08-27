@@ -96,6 +96,7 @@
         <text name="ads_ws_label_service_interval" text="Service Interval"/>
         <text name="ads_ws_label_last_maintenance" text="Last maintenance"/>
         <text name="ads_ws_label_last_inspection" text="Last inspection"/>
+        <text name="ads_ws_state_outdated" text="outdated"/>
         <text name="ads_ws_table_header_part" text="Part"/>
         <text name="ads_ws_table_header_description" text="Description"/>
         <text name="ads_ws_table_header_stage" text="Stage"/>
@@ -138,6 +139,7 @@
         <text name="ads_ws_cancel_title" text="CANCEL WORK"/>
         <text name="ads_ws_cancel_question" text="Cancel the current work order? Completed work will remain applied. You will be refunded for work not yet completed."/>
         <text name="ads_ws_confirm_selected_work" text="SELECTED WORK"/>
+        <text name="ads_ws_reset_service_interval_question" text="Reset service interval?"/>
         <text name="ads_ws_confirm_completed" text="COMPLETED"/>
         <text name="ads_ws_confirm_completed_empty" text="No work has been completed yet"/>
         <text name="ads_ws_confirm_not_completed" text="NOT COMPLETED"/>
@@ -633,6 +635,28 @@
         <text name="ads_field_inspection_cancelled" text="Inspection cancelled"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Stop the engine before inspection"/>
         <text name="ads_inspection_dialog_title" text="Pre-Shift Visual Inspection"/>
+        <text name="ads_inspection_setup_title" text="START INSPECTION"/>
+        <text name="ads_inspection_setup_subtitle" text="Choose inspection depth and optional follow-up actions."/>
+        <text name="ads_inspection_setup_type_title" text="INSPECTION TYPE"/>
+        <text name="ads_inspection_setup_quick_title" text="QUICK / VISUAL"/>
+        <text name="ads_inspection_setup_quick_description" text="Visible damage, fluid levels and basic checks"/>
+        <text name="ads_inspection_setup_quick_duration" text="15 MIN"/>
+        <text name="ads_inspection_setup_standard_title" text="STANDARD"/>
+        <text name="ads_inspection_setup_standard_description" text="Fluids, filters, wear and operating systems"/>
+        <text name="ads_inspection_setup_standard_duration" text="45 MIN"/>
+        <text name="ads_inspection_setup_full_title" text="FULL DIAGNOSTICS"/>
+        <text name="ads_inspection_setup_full_description" text="Complete system scan and hidden fault detection"/>
+        <text name="ads_inspection_setup_full_duration" text="1 H 30 MIN"/>
+        <text name="ads_inspection_setup_followup_title" text="AUTOMATIC FOLLOW-UP"/>
+        <text name="ads_inspection_setup_auto_repair" text="Repair detected faults automatically"/>
+        <text name="ads_inspection_setup_auto_maintenance" text="Perform maintenance after inspection"/>
+        <text name="ads_inspection_setup_option_no" text="NO"/>
+        <text name="ads_inspection_setup_option_critical" text="CRITICAL ONLY"/>
+        <text name="ads_inspection_setup_option_all" text="ALL"/>
+        <text name="ads_inspection_setup_option_basic" text="BASIC"/>
+        <text name="ads_inspection_setup_option_seasonal" text="SEASONAL"/>
+        <text name="ads_inspection_setup_option_full" text="FULL"/>
+        <text name="ads_inspection_setup_start" text="START INSPECTION"/>
         <text name="ads_inspection_section_fluids" text="Technical Fluids"/>
         <text name="ads_inspection_section_cooling_air" text="Cooling and Air Intake"/>
         <text name="ads_inspection_section_lubrication" text="Lubrication Points"/>
@@ -646,6 +670,8 @@
         <text name="ads_ws_section_recommendations" text="Recommended Work"/>
         <text name="ads_ws_overview_critical" text="Critical Recommendations"/>
         <text name="ads_ws_overview_recommended" text="Recommended Work"/>
+        <text name="ads_ws_overview_empty_before_inspection" text="Perform an inspection to assess the vehicle."/>
+        <text name="ads_ws_overview_empty_after_inspection" text="No maintenance recommendations."/>
         <text name="ads_ws_overview_status_fault_confirmed" text="Fault Confirmed"/>
         <text name="ads_ws_overview_status_critical_wear" text="Critical Wear"/>
         <text name="ads_ws_overview_status_low_level" text="Low Level"/>
@@ -682,10 +708,58 @@
         <text name="ads_ws_detail_current_condition" text="Current condition"/>
         <text name="ads_ws_detail_wear" text="Wear"/>
         <text name="ads_ws_detail_efficiency" text="Efficiency"/>
+        <text name="ads_state_component_wear_none" text="None"/>
+        <text name="ads_state_component_wear_insignificant" text="Insignificant"/>
+        <text name="ads_state_component_wear_low" text="Low"/>
+        <text name="ads_state_component_wear_moderate" text="Moderate"/>
+        <text name="ads_state_component_wear_high" text="High"/>
+        <text name="ads_state_component_wear_critical" text="Critical"/>
+        <text name="ads_state_component_wear_complete" text="Complete"/>
+        <text name="ads_state_component_efficiency_nominal" text="Nominal"/>
+        <text name="ads_state_component_efficiency_reduced" text="Reduced"/>
+        <text name="ads_state_component_efficiency_insufficient" text="Insufficient"/>
+        <text name="ads_state_component_efficiency_unsatisfactory" text="Unsatisfactory"/>
+        <text name="ads_state_component_efficiency_critical" text="Critical"/>
+        <text name="ads_state_component_efficiency_inoperable" text="Inoperable"/>
+        <text name="ads_state_component_overall_broken" text="Faulty"/>
+        <text name="ads_state_component_overall_full_resource" text="Full service life"/>
+        <text name="ads_state_component_overall_high_resource" text="High service life"/>
+        <text name="ads_state_component_overall_good_resource" text="Good service life"/>
+        <text name="ads_state_component_overall_average_resource" text="Average service life"/>
+        <text name="ads_state_component_overall_low_resource" text="Low service life"/>
+        <text name="ads_state_component_overall_critical_resource" text="Critical service life"/>
+        <text name="ads_state_component_overall_resource_exhausted" text="Service life exhausted"/>
         <text name="ads_ws_detail_level" text="Level"/>
         <text name="ads_ws_detail_quality" text="Quality"/>
+        <text name="ads_state_fluid_quality_excellent" text="Excellent"/>
+        <text name="ads_state_fluid_quality_good" text="Good"/>
+        <text name="ads_state_fluid_quality_satisfactory" text="Satisfactory"/>
+        <text name="ads_state_fluid_quality_critical" text="Critical"/>
+        <text name="ads_state_fluid_quality_unacceptable" text="Unacceptable"/>
+        <text name="ads_state_fluid_level_normal" text="Normal"/>
+        <text name="ads_state_fluid_level_near_minimum" text="Near minimum"/>
+        <text name="ads_state_fluid_level_below_normal" text="Below normal"/>
+        <text name="ads_state_fluid_overall_replace_required" text="Replacement required"/>
+        <text name="ads_state_fluid_overall_top_up_required" text="Top-up required"/>
+        <text name="ads_state_fluid_overall_replacement_soon" text="Replace soon"/>
+        <text name="ads_state_fluid_overall_near_minimum" text="Near minimum"/>
+        <text name="ads_state_fluid_overall_normal" text="Normal"/>
+        <text name="ads_state_filter_contamination_none" text="None"/>
+        <text name="ads_state_filter_contamination_insignificant" text="Insignificant"/>
+        <text name="ads_state_filter_contamination_moderate" text="Moderate"/>
+        <text name="ads_state_filter_contamination_high" text="High"/>
+        <text name="ads_state_filter_contamination_critical" text="Critical"/>
+        <text name="ads_state_battery_health_normal" text="Normal"/>
+        <text name="ads_state_battery_health_near_worn" text="Near end of life"/>
+        <text name="ads_state_battery_health_worn" text="Worn out"/>
+        <text name="ads_state_battery_charge_normal" text="Charged"/>
+        <text name="ads_state_battery_charge_low" text="Low charge"/>
+        <text name="ads_state_battery_charge_critical" text="Critically discharged"/>
+        <text name="ads_state_lubrication_level_required" text="Lubrication required"/>
+        <text name="ads_state_lubrication_level_soon" text="Lubrication required soon"/>
+        <text name="ads_state_lubrication_level_normal" text="Normal"/>
         <text name="ads_ws_detail_contamination" text="Contamination"/>
-        <text name="ads_ws_detail_clogging" text="Clogging"/>
+        <text name="ads_ws_detail_battery_charge" text="Charge"/>
         <text name="ads_ws_detail_service_type" text="Service type"/>
         <text name="ads_ws_detail_lubrication" text="Lubrication"/>
         <text name="ads_ws_detail_fluid" text="Fluid"/>
@@ -713,6 +787,7 @@
         <text name="ads_ws_detail_battery_normal_description" text="Battery health and electrical reliability are normal."/>
         <text name="ads_ws_detail_lubrication_attention_description" text="Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="The lubrication point currently has a sufficient lubricant level."/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="The consumable has not been inspected. Condition data is unavailable."/>
         <text name="ads_ws_package_heading" text="Service packages"/>
         <text name="ads_ws_package_basic" text="Basic service"/>
         <text name="ads_ws_package_basic_description" text="Oil + filter / Lubrication"/>

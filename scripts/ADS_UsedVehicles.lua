@@ -590,8 +590,7 @@ local function hasInitializedADSCondition(spec)
 
     for _, componentState in pairs(spec.components or {}) do
         if type(componentState) == "table"
-                and (math.abs((tonumber(componentState.resource) or 1) - 1) > 0.0001
-                    or math.abs((tonumber(componentState.condition) or 1) - 1) > 0.0001) then
+                and math.abs((tonumber(componentState.resource) or 1) - 1) > 0.0001 then
             return true
         end
     end
