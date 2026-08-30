@@ -54,7 +54,8 @@ function M.initialize(hud)
         lastUpdateTime = -math.huge,
         vehicle = nil,
         background = nil,
-        commands = nil
+        commands = nil,
+        rectangles = nil
     }
 
     hud.debugMouse = {
@@ -88,6 +89,7 @@ function M.onVehicleChanged(hud, vehicle)
     cache.vehicle = nil
     cache.background = nil
     cache.commands = nil
+    cache.rectangles = nil
     cache.buttons = nil
 
     if hud.debugMouse ~= nil then
@@ -167,6 +169,14 @@ local function translateCache(cache, dx, dy)
         for _, command in ipairs(commands) do
             command.x = command.x + dx
             command.y = command.y + dy
+        end
+    end
+
+    local rectangles = cache.rectangles
+    if rectangles ~= nil then
+        for _, rectangle in ipairs(rectangles) do
+            rectangle.x = rectangle.x + dx
+            rectangle.y = rectangle.y + dy
         end
     end
 
@@ -370,6 +380,20 @@ function M.renderActiveVehicleDebugCache(self, cache)
         end
     end
 
+    for _, rectangle in ipairs(cache.rectangles or {}) do
+        local color = rectangle.color or {1, 1, 1, 1}
+        drawFilledRect(
+            rectangle.x,
+            rectangle.y,
+            rectangle.width,
+            rectangle.height,
+            color[1],
+            color[2],
+            color[3],
+            color[4] or 1
+        )
+    end
+
     local commands = cache.commands
     if commands == nil or #commands == 0 then
         return
@@ -426,6 +450,7 @@ function M.drawActiveVehicleHUD(self)
     local sectionGap = activeLineHeight
 
     local queuedCommands = {}
+    local queuedRectangles = {}
     local registeredButtons = {}
     local sectionStates = M.getSectionStates(self)
 
@@ -462,6 +487,16 @@ function M.drawActiveVehicleHUD(self)
             text = text,
             color = color or {1, 1, 1, 1},
             bold = isBold == true
+        })
+    end
+
+    local function queueRectangle(x, y, width, height, color)
+        table.insert(queuedRectangles, {
+            x = x,
+            y = y,
+            width = width,
+            height = height,
+            color = color or {1, 1, 1, 1}
         })
     end
 
@@ -696,63 +731,96 @@ function M.drawActiveVehicleHUD(self)
     local factorEntries = ADS_Factors ~= nil and ADS_Factors.getDisplayEntries ~= nil
         and ADS_Factors.getDisplayEntries(vehicle)
         or {}
-    local factorLines = {}
-    local factorRow = {}
+    local factorColumnDefinitions = {
+        {
+            groups = {
+                {id = "engine", label = "ENGINE"},
+                {id = "thermal", label = "THERMAL"},
+                {id = "electrical", label = "ELECTRICAL"}
+            }
+        },
+        {
+            groups = {
+                {id = "drivetrain", label = "DRIVETRAIN"},
+                {id = "environment", label = "ENVIRONMENT"}
+            }
+        },
+        {
+            groups = {
+                {id = "hydraulics", label = "HYDRAULICS"},
+                {id = "cooling", label = "COOLING"},
+                {id = "workprocess", label = "WORK PROCESS"}
+            }
+        },
+        {
+            groups = {
+                {id = "chassis", label = "CHASSIS"},
+                {id = "fuel", label = "FUEL"}
+            }
+        }
+    }
+    local factorsByGroup = {}
     local activeFactorCount = 0
     local maxFactorIntensity = 0
+    local maxFactorEntry = nil
 
     local function getFactorIntensityColor(intensity)
         local t = math.clamp(tonumber(intensity) or 0, 0, 1)
-        return {
-            0.92 + 0.08 * t,
-            0.96 - 0.76 * t,
-            1.00 - 0.80 * t,
-            1
-        }
+        if t <= 0.0001 then
+            return {0.46, 0.49, 0.54, 0.82}
+        elseif t < 0.25 then
+            return {0.42, 0.76, 1.00, 1}
+        elseif t < 0.50 then
+            return {1.00, 0.86, 0.30, 1}
+        elseif t < 0.75 then
+            return {1.00, 0.55, 0.16, 1}
+        end
+        return {1.00, 0.24, 0.18, 1}
     end
 
-    for index, entry in ipairs(factorEntries) do
-        local intensity = math.max(tonumber(entry.intensity) or 0, 0)
+    for _, columnDefinition in ipairs(factorColumnDefinitions) do
+        for _, groupDefinition in ipairs(columnDefinition.groups) do
+            factorsByGroup[groupDefinition.id] = {}
+        end
+    end
+
+    for _, entry in ipairs(factorEntries) do
+        local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
+        entry.intensity = intensity
+        entry.color = getFactorIntensityColor(intensity)
         if intensity > 0.0001 then
             activeFactorCount = activeFactorCount + 1
         end
-        maxFactorIntensity = math.max(maxFactorIntensity, intensity)
-        table.insert(factorRow, {
-            text = string.format(
-                "%s%s:%.2f",
-                #factorRow > 0 and " | " or "",
-                tostring(entry.abbreviation or entry.id or "?"),
-                intensity
-            ),
-            color = getFactorIntensityColor(intensity)
-        })
-
-        if #factorRow >= 20 or index == #factorEntries then
-            table.insert(factorLines, {
-                text = "",
-                color = {0.92, 0.96, 1.0, 1},
-                sizeScale = 1.0,
-                segments = factorRow
-            })
-            factorRow = {}
+        if intensity > maxFactorIntensity or maxFactorEntry == nil then
+            maxFactorIntensity = intensity
+            maxFactorEntry = entry
         end
+        factorsByGroup[entry.group] = factorsByGroup[entry.group] or {}
+        table.insert(factorsByGroup[entry.group], entry)
     end
 
-    if #factorLines == 0 then
-        addLine(factorLines, "No factors registered", {0.92, 0.96, 1.0, 1})
+    local factorContentLineCount = 0
+    for _, columnDefinition in ipairs(factorColumnDefinitions) do
+        local columnLineCount = 0
+        for _, groupDefinition in ipairs(columnDefinition.groups) do
+            local groupEntries = factorsByGroup[groupDefinition.id] or {}
+            if #groupEntries > 0 then
+                columnLineCount = columnLineCount + 1 + #groupEntries
+            end
+        end
+        columnDefinition.lineCount = columnLineCount
+        factorContentLineCount = math.max(factorContentLineCount, columnLineCount)
     end
 
     local factorFrame = spec.factorFrame or {}
     local factorSectionTitle = string.format(
-        "Factors [g:%d active:%d/%d max:%.3f]",
-        math.floor(tonumber(factorFrame.generation) or 0),
+        "Factors  active %d/%d | max: %s %.3f | frame: %d",
         activeFactorCount,
         #factorEntries,
-        maxFactorIntensity
+        tostring(activeFactorCount > 0 and maxFactorEntry ~= nil and (maxFactorEntry.debugName or maxFactorEntry.id) or "-"),
+        maxFactorIntensity,
+        math.floor(tonumber(factorFrame.generation) or 0)
     )
-    local factorSections = {
-        {title = factorSectionTitle, lines = factorLines}
-    }
 
     local function getComponentDebugName(definition)
         if definition == nil then
@@ -1298,29 +1366,8 @@ function M.drawActiveVehicleHUD(self)
 
     table.insert(sections, {title = "Implements", lines = implementLines, showTitle = false, group = "implements", groupTitle = "Implements"})
 
-    local factorColumns = math.min(8, math.max(#factorSections, 1))
     local factorGapX = 0.00012
-    local factorGapY = sectionGap * 0.16
-    local factorRows = (#factorSections > 0) and math.ceil(#factorSections / factorColumns) or 0
-    local rowHeights = {}
-    local totalFactorHeight = 0
-
-    for row = 1, factorRows do
-        local rowMaxLines = 0
-        for col = 1, factorColumns do
-            local index = (row - 1) * factorColumns + col
-            local section = factorSections[index]
-            if section ~= nil then
-                rowMaxLines = math.max(rowMaxLines, #section.lines)
-            end
-        end
-        local rowHeight = (rowMaxLines + 1) * activeLineHeight
-        rowHeights[row] = rowHeight
-        totalFactorHeight = totalFactorHeight + rowHeight
-    end
-    if factorRows > 1 then
-        totalFactorHeight = totalFactorHeight + (factorRows - 1) * factorGapY
-    end
+    local totalFactorHeight = factorContentLineCount * activeLineHeight
 
     local componentColumns = 6
     local componentGapX = factorGapX
@@ -1373,7 +1420,7 @@ function M.drawActiveVehicleHUD(self)
             totalSectionHeight = totalSectionHeight + math.max(#entry.section.lines, 1) * activeLineHeight
         end
     end
-    if #factorSections > 0 then
+    if #factorEntries > 0 then
         totalSectionHeight = totalSectionHeight + activeLineHeight
         if isSectionExpanded("factors") then
             totalSectionHeight = totalSectionHeight + totalFactorHeight + sectionGap
@@ -1443,56 +1490,97 @@ function M.drawActiveVehicleHUD(self)
     drawGroup("overview", "Overall", { overviewSection })
     drawGroup("clogging", "Clogging", { cloggingSection })
 
-    if #factorSections > 0 then
+    if #factorEntries > 0 then
         registerButton("factors", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
-        queueText(textStartX, currentY, activeNormalSize, getToggleMarker("factors") .. "Factors:", {1, 1, 1, 1}, true)
+        queueText(
+            textStartX,
+            currentY,
+            activeNormalSize,
+            getToggleMarker("factors") .. factorSectionTitle .. ":",
+            {1, 1, 1, 1},
+            true
+        )
         currentY = currentY - activeLineHeight
         if isSectionExpanded("factors") then
-            local gridStartX = textStartX
-            local gridAvailableWidth = panel.width - panel.padding * 2
-            local cardWidth = (gridAvailableWidth - (factorColumns - 1) * factorGapX) / factorColumns
-            local rowY = currentY
+            local factorGridWidth = panel.width - panel.padding * 2
+            local factorColumnGap = 0.006
+            local factorColumnWidth = (factorGridWidth - factorColumnGap * 3) / 4
+            local factorLineSize = activeNormalSize * 0.88
+            local factorBarWidth = 0.034
+            local factorBarHeight = activeLineHeight * 0.25
+            local factorBarLabelWidth = 0
+            for _, entry in ipairs(factorEntries) do
+                local label = string.format(
+                    "%s %.3f",
+                    tostring(entry.debugName or entry.id or "?"),
+                    math.clamp(tonumber(entry.intensity) or 0, 0, 1)
+                )
+                factorBarLabelWidth = math.max(
+                    factorBarLabelWidth,
+                    getTextWidth(factorLineSize, label)
+                )
+            end
+            local factorBarOffset = 0.002
+                + factorBarLabelWidth
+                + getTextWidth(factorLineSize, "    ")
 
-            for row = 1, factorRows do
-                local rowHeight = rowHeights[row] or activeLineHeight
-                for col = 1, factorColumns do
-                    local index = (row - 1) * factorColumns + col
-                    local section = factorSections[index]
-                    if section ~= nil then
-                        local cardX = gridStartX + (col - 1) * (cardWidth + factorGapX)
-                        local cardY = rowY
-                        queueText(cardX, cardY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
+            for columnIndex, columnDefinition in ipairs(factorColumnDefinitions) do
+                local columnX = textStartX
+                    + (columnIndex - 1) * (factorColumnWidth + factorColumnGap)
+                local columnY = currentY
 
-                        local cardLineY = cardY - activeLineHeight
-                        for _, line in ipairs(section.lines) do
-                            local lineText = line.text or ""
-                            local lineColor = line.color or {1, 1, 1, 1}
-                            local lineSize = activeNormalSize * (line.sizeScale or 1.0)
-                            if line.segments ~= nil then
-                                local segmentX = cardX + 0.003
-                                for _, segment in ipairs(line.segments) do
-                                    local segmentText = segment.text or ""
-                                    queueText(
-                                        segmentX,
-                                        cardLineY,
-                                        lineSize,
-                                        segmentText,
-                                        segment.color or lineColor,
-                                        false
-                                    )
-                                    segmentX = segmentX + getTextWidth(lineSize, segmentText)
-                                end
-                            else
-                                queueText(cardX + 0.003, cardLineY, lineSize, lineText, lineColor, false)
+                for _, groupDefinition in ipairs(columnDefinition.groups) do
+                    local groupEntries = factorsByGroup[groupDefinition.id] or {}
+                    if #groupEntries > 0 then
+                        queueText(
+                            columnX,
+                            columnY,
+                            factorLineSize,
+                            groupDefinition.label,
+                            {0.82, 0.90, 1.0, 1},
+                            true
+                        )
+                        columnY = columnY - activeLineHeight
+
+                        for _, entry in ipairs(groupEntries) do
+                            local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
+                            local isActive = intensity > 0.0001
+                            local factorColor = entry.color or getFactorIntensityColor(intensity)
+                            local formulaColor = isActive
+                                and {0.82, 0.86, 0.92, 1}
+                                or {0.34, 0.36, 0.40, 0.78}
+                            local nameAndValue = string.format(
+                                "%s %.3f",
+                                tostring(entry.debugName or entry.id or "?"),
+                                intensity
+                            )
+                            local barX = columnX + factorBarOffset
+                            local barY = columnY - activeLineHeight * 0.56
+                            local formulaX = barX + factorBarWidth + 0.002
+
+                            queueText(
+                                columnX + 0.002,
+                                columnY,
+                                factorLineSize,
+                                nameAndValue,
+                                factorColor,
+                                false
+                            )
+                            queueRectangle(barX, barY, factorBarWidth, factorBarHeight, {0.13, 0.14, 0.17, 0.95})
+                            if isActive then
+                                queueRectangle(barX, barY, factorBarWidth * intensity, factorBarHeight, factorColor)
                             end
-                            cardLineY = cardLineY - activeLineHeight
+                            queueText(
+                                formulaX,
+                                columnY,
+                                factorLineSize,
+                                tostring(entry.diagnostic or ""),
+                                formulaColor,
+                                false
+                            )
+                            columnY = columnY - activeLineHeight
                         end
                     end
-                end
-
-                rowY = rowY - rowHeight
-                if row < factorRows then
-                    rowY = rowY - factorGapY
                 end
             end
 
@@ -1557,6 +1645,7 @@ function M.drawActiveVehicleHUD(self)
         color = {0, 0, 0, 0.7}
     } or nil
     cache.commands = queuedCommands
+    cache.rectangles = queuedRectangles
     cache.buttons = registeredButtons
 
     M.renderActiveVehicleDebugCache(self, cache)

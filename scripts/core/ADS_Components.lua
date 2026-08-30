@@ -584,8 +584,7 @@ M.REGISTRY = {
                     lowFuelStarvation = 1.00,
                     coldFuel = 6.00,
                     idleDeposit = 0.64,
-                    highFuelDemand = 0.90,
-                    fuelFilterRestriction = 4.00
+                    highFuelDemand = 0.90
                 },
                 efficiencyDropStart = 0.50,
                 minimumEfficiency = 0.55,

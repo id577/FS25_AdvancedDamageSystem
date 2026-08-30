@@ -295,7 +295,10 @@ ADS_Config = {
         },
 
         FUEL_FILTER_RESTRICTION = {
-            CLOGGING_THRESHOLD = 0.50
+            CLOGGING_THRESHOLD = 0.50,
+            FULL_EFFECT_CLOGGING = 1.0,
+            FULL_EFFECT_FUEL_USAGE_RATIO = 1.0,
+            MINIMUM_FUEL_USAGE_INFLUENCE = 0.25
         },
 
         LOW_FUEL_STARVATION = {
@@ -316,7 +319,9 @@ ADS_Config = {
         },
 
         HIGH_FUEL_DEMAND = {
-            USAGE_RATIO_THRESHOLD = 0.8
+            USAGE_RATIO_THRESHOLD = 0.8,
+            FULL_EFFECT_USAGE_RATIO = 1.0,
+            SMOOTHING_TIME_SECONDS = 2.0
         }
     },
 

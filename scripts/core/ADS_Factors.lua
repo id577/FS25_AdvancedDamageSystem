@@ -6,47 +6,47 @@ local M = ADS_Factors
 --                         CONSTANTS
 -- ==========================================================
 
-M.FRAME_VERSION = 8
+M.FRAME_VERSION = 9
 M.MAX_INTENSITY = ADS_Config.FACTORS.MAX_INTENSITY
 
 M.DEFINITIONS = {
-    { id = "engineLubricationDeficit",              abbreviation = "eLub",    group = "engine" },
-    { id = "engineLoad",                            abbreviation = "eLoad",   group = "engine" },
-    { id = "lugging",                               abbreviation = "lug",     group = "drivetrain" },
-    { id = "airRestriction",                        abbreviation = "air",     group = "engine" },
-    { id = "coldEngine",                            abbreviation = "eCold",   group = "engine" },
-    { id = "engineOverheat",                        abbreviation = "eHot",    group = "thermal" },
-    { id = "transmissionLubricationStress",          abbreviation = "tLub",    group = "drivetrain" },
-    { id = "finalDriveLubricationStress",            abbreviation = "fdLub",   group = "drivetrain" },
-    { id = "pullOverload",                          abbreviation = "pull",    group = "drivetrain" },
-    { id = "heavyTrailer",                          abbreviation = "trail",   group = "drivetrain" },
-    { id = "wheelSlip",                             abbreviation = "slip",    group = "drivetrain" },
-    { id = "coldTransmission",                      abbreviation = "tCold",   group = "drivetrain" },
-    { id = "transmissionOverheat",                  abbreviation = "tHot",    group = "drivetrain" },
-    { id = "hydraulicLubricationDeficit",            abbreviation = "hLub",    group = "hydraulics" },
-    { id = "hydraulicMotionLoad",                   abbreviation = "hMove",   group = "hydraulics" },
-    { id = "coldHydraulicOil",                      abbreviation = "hCold",   group = "hydraulics" },
-    { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics" },
-    { id = "vibration",                             abbreviation = "vib",     group = "chassis" },
-    { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain" },
-    { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics" },
-    { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling" },
-    { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling" },
-    { id = "coolantLevelDeficit",                   abbreviation = "coolL",   group = "cooling" },
-    { id = "coldCoolantLoad",                       abbreviation = "cCold",   group = "thermal" },
-    { id = "alternatorLoad",                       abbreviation = "alt",     group = "electrical" },
-    { id = "weatherExposure",                       abbreviation = "weath",   group = "environment" },
-    { id = "cranking",                              abbreviation = "crank",   group = "electrical" },
-    { id = "brakeLoad",                             abbreviation = "brake",   group = "chassis" },
-    { id = "steeringLoad",                          abbreviation = "steer",   group = "chassis" },
-    { id = "steeringAxleGreaseDeficit",             abbreviation = "saGrs",   group = "chassis" },
-    { id = "lowFuelStarvation",                     abbreviation = "fuelLo",  group = "fuel" },
-    { id = "coldFuel",                              abbreviation = "fCold",   group = "fuel" },
-    { id = "idleDeposit",                           abbreviation = "idle",    group = "engine" },
-    { id = "highFuelDemand",                        abbreviation = "fuelHi",  group = "fuel" },
-    { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel" },
-    { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess" },
-    { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess" }
+    { id = "engineLubricationDeficit",              abbreviation = "eLub",    group = "engine",      debugName = "Engine lubrication" },
+    { id = "engineLoad",                            abbreviation = "eLoad",   group = "engine",      debugName = "Engine load" },
+    { id = "lugging",                               abbreviation = "lug",     group = "drivetrain",  debugName = "Lugging" },
+    { id = "airRestriction",                        abbreviation = "air",     group = "engine",      debugName = "Air restriction" },
+    { id = "coldEngine",                            abbreviation = "eCold",   group = "engine",      debugName = "Cold engine" },
+    { id = "engineOverheat",                        abbreviation = "eHot",    group = "thermal",     debugName = "Engine overheat" },
+    { id = "transmissionLubricationStress",          abbreviation = "tLub",    group = "drivetrain",  debugName = "Transmission oil" },
+    { id = "finalDriveLubricationStress",            abbreviation = "fdLub",   group = "drivetrain",  debugName = "Final drive oil" },
+    { id = "pullOverload",                          abbreviation = "pull",    group = "drivetrain",  debugName = "Pull overload" },
+    { id = "heavyTrailer",                          abbreviation = "trail",   group = "drivetrain",  debugName = "Heavy trailer" },
+    { id = "wheelSlip",                             abbreviation = "slip",    group = "drivetrain",  debugName = "Wheel slip" },
+    { id = "coldTransmission",                      abbreviation = "tCold",   group = "drivetrain",  debugName = "Cold transmission" },
+    { id = "transmissionOverheat",                  abbreviation = "tHot",    group = "drivetrain",  debugName = "Transmission heat" },
+    { id = "hydraulicLubricationDeficit",            abbreviation = "hLub",    group = "hydraulics",  debugName = "Hydraulic oil" },
+    { id = "hydraulicMotionLoad",                   abbreviation = "hMove",   group = "hydraulics",  debugName = "Hydraulic motion" },
+    { id = "coldHydraulicOil",                      abbreviation = "hCold",   group = "hydraulics",  debugName = "Cold hydraulic oil" },
+    { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Heavy lift" },
+    { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
+    { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
+    { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics",  debugName = "Hitch grease" },
+    { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = "Cooling demand" },
+    { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling",     debugName = "Coolant quality" },
+    { id = "coolantLevelDeficit",                   abbreviation = "coolL",   group = "cooling",     debugName = "Coolant level" },
+    { id = "coldCoolantLoad",                       abbreviation = "cCold",   group = "thermal",     debugName = "Cold coolant load" },
+    { id = "alternatorLoad",                       abbreviation = "alt",     group = "electrical",  debugName = "Alternator load" },
+    { id = "weatherExposure",                       abbreviation = "weath",   group = "environment", debugName = "Weather exposure" },
+    { id = "cranking",                              abbreviation = "crank",   group = "electrical",  debugName = "Cranking" },
+    { id = "brakeLoad",                             abbreviation = "brake",   group = "chassis",     debugName = "Brake load" },
+    { id = "steeringLoad",                          abbreviation = "steer",   group = "chassis",     debugName = "Steering load" },
+    { id = "steeringAxleGreaseDeficit",             abbreviation = "saGrs",   group = "chassis",     debugName = "Steering grease" },
+    { id = "lowFuelStarvation",                     abbreviation = "fuelLo",  group = "fuel",        debugName = "Low fuel" },
+    { id = "coldFuel",                              abbreviation = "fCold",   group = "fuel",        debugName = "Cold fuel" },
+    { id = "idleDeposit",                           abbreviation = "idle",    group = "engine",      debugName = "Idle deposits" },
+    { id = "highFuelDemand",                        abbreviation = "fuelHi",  group = "fuel",        debugName = "Fuel demand" },
+    { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel",        debugName = "Fuel filter" },
+    { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop" },
+    { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" }
 }
 
 M.FACTOR_ALIASES = {
@@ -281,7 +281,7 @@ local function buildContext(vehicle, dt)
         steeringMoving = steerState.isMoving == true,
         steeringRateFactor = sanitizeNumber(steerState.rateFactor, 0, 0),
         fuelLevel = sanitizeNumber(fuelState.level, 0, 0, 1),
-        fuelUsageRatio = sanitizeNumber(fuelState.currentUsageRatio, 0, 0),
+        fuelUsageRatio = sanitizeNumber(fuelState.smoothedUsageRatio, 0, 0, 1),
         fuelTemperature = sanitizeNumber(fuelState.temperature, 20, -100, 150),
         engineDepositLevel = getNestedNumber(spec, "consumables", "engineDeposits", "level", 0),
         isTurnedOn = vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true,
@@ -289,6 +289,82 @@ local function buildContext(vehicle, dt)
         weatherIntensity = getWeatherIntensity(spec),
         alternatorLoad = getAlternatorLoad(vehicle),
         capabilities = capabilities
+    }
+end
+
+local function buildDiagnostics(context, runtime)
+    local totalMass = math.max(context.totalMass, 0.001)
+    local operatingMassRatio = context.operatingMass / totalMass
+    local liftedMassRatio = context.liftedMass / totalMass
+    local aiValue = context.isAIActive and 1 or 0
+
+    return {
+        engineLubricationDeficit = string.format("lube%.2f x L%.2f", context.engineLubricationLevel, context.dynamicMotorLoad),
+        engineLoad = string.format("L%.2f", context.dynamicMotorLoad),
+        lugging = string.format("L%.2f-R%.2f AI%d", context.dynamicMotorLoad, context.rpmRatio, aiValue),
+        airRestriction = string.format("air%.2f x L%.2f", context.engineAirSupplyLevel, context.dynamicMotorLoad),
+        coldEngine = string.format("T%.0f x R%.2f AI%d", context.engineTemperature, context.rpmRatio, aiValue),
+        engineOverheat = string.format("T%.0f x L%.2f", context.engineTemperature, context.motorLoad),
+        transmissionLubricationStress = string.format(
+            "oil%.2f L%.2f R%.2f S%.2f",
+            context.transmissionHydraulicLubricationLevel,
+            context.dynamicMotorLoad,
+            context.rpmRatio,
+            context.wheelSlipIntensity
+        ),
+        finalDriveLubricationStress = string.format(
+            "oil%.2f L%.2f V%.1f S%.2f",
+            context.transmissionHydraulicLubricationLevel,
+            context.dynamicMotorLoad,
+            context.speed,
+            context.wheelSlipIntensity
+        ),
+        pullOverload = string.format("t%.1fs x L%.2f", runtime.pullOverloadTimer, context.dynamicMotorLoad),
+        heavyTrailer = string.format("%.1fhp/t %.1ft x L%.2f", context.hpMassRatio, context.trailerMass / 1000, context.motorLoad),
+        wheelSlip = string.format(
+            "S%.2f F%.2f L%.2f V%.1f",
+            context.wheelSlipIntensity,
+            context.groundFrictionCoefficient,
+            context.motorLoad,
+            context.speed
+        ),
+        coldTransmission = string.format("T%.0f x R%.2f", context.transmissionTemperature, context.rpmRatio),
+        transmissionOverheat = string.format(
+            "T%.0f L%.2f R%.2f S%.2f",
+            context.transmissionTemperature,
+            context.dynamicMotorLoad,
+            context.rpmRatio,
+            context.wheelSlipIntensity
+        ),
+        hydraulicLubricationDeficit = string.format("oil%.2f", context.transmissionHydraulicLubricationLevel),
+        hydraulicMotionLoad = string.format("M%.2f x t%.1fs", operatingMassRatio, runtime.hydraulicMotionLoadTimer),
+        coldHydraulicOil = string.format("T%.0f x M%.2f", context.transmissionTemperature, operatingMassRatio),
+        heavyLift = string.format("M%.2f", liftedMassRatio),
+        vibration = string.format("sig%.3f x fld%.2f", context.vibration, context.vibrationFieldMultiplier),
+        ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
+        hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
+        coolingDemand = string.format("therm%.2f", context.thermostatState),
+        coolantQualityDeficit = string.format("quality%.2f", context.coolantQuality),
+        coolantLevelDeficit = string.format("level%.2f", context.coolantLevel),
+        coldCoolantLoad = string.format("T%.0f x R%.2f AI%d", context.engineTemperature, context.rpmRatio, aiValue),
+        alternatorLoad = string.format("out%.2f", context.alternatorLoad),
+        weatherExposure = string.format("weather%.2f", context.weatherIntensity),
+        cranking = string.format("t%.1fs", runtime.crankingTimer),
+        brakeLoad = string.format("%.1fhp/t V%.1f P%.2f", context.hpMassRatio, context.speed, context.brakePedal),
+        steeringLoad = string.format(
+            "V%.1f R%.2f F%.2f",
+            context.speed,
+            context.steeringRateFactor,
+            context.groundFrictionCoefficient
+        ),
+        steeringAxleGreaseDeficit = string.format("grease%.2f", context.chassisLubricationLevel),
+        lowFuelStarvation = string.format("fuel%.2f x L%.2f", context.fuelLevel, context.motorLoad),
+        coldFuel = string.format("T%.0f x L%.2f", context.fuelTemperature, context.motorLoad),
+        idleDeposit = string.format("dep%.2f", context.engineDepositLevel),
+        highFuelDemand = string.format("usage%.2f", context.fuelUsageRatio),
+        fuelFilterRestriction = string.format("clog%.2f x use%.2f", context.fuelFilterClogging, context.fuelUsageRatio),
+        wetCrop = string.format("harv%d x wet%.2f", context.isHarvesting and 1 or 0, context.weatherIntensity),
+        workUnitLubricationDeficit = string.format("grease%.2f", context.workUnitLubricationLevel)
     }
 end
 
@@ -307,7 +383,8 @@ function M.initializeState(vehicle)
         version = M.FRAME_VERSION,
         generation = 0,
         dt = 0,
-        values = createEmptyValues()
+        values = createEmptyValues(),
+        diagnostics = {}
     }
 end
 
@@ -1103,17 +1180,34 @@ local function evaluateFuelFactors(frame, context)
 
     setFactor(frame, "idleDeposit", context.engineDepositLevel)
 
-    setFactor(frame, "highFuelDemand", quadraticAbove(
-        context.fuelUsageRatio,
-        sanitizeNumber(F.HIGH_FUEL_DEMAND.USAGE_RATIO_THRESHOLD, 0.8),
-        1.0
-    ))
+    local highFuelDemandC = F.HIGH_FUEL_DEMAND
+    local highFuelDemandUsageRatio = math.clamp(context.fuelUsageRatio, 0, 1)
+    setFactor(frame, "highFuelDemand", math.min(quadraticAbove(
+        highFuelDemandUsageRatio,
+        sanitizeNumber(highFuelDemandC.USAGE_RATIO_THRESHOLD, 0.8),
+        sanitizeNumber(highFuelDemandC.FULL_EFFECT_USAGE_RATIO, 1.0)
+    ), 1))
 
-    setFactor(frame, "fuelFilterRestriction", quadraticAbove(
+    local fuelFilterRestrictionC = F.FUEL_FILTER_RESTRICTION
+    local fuelFilterCloggingSeverity = math.min(quadraticAbove(
         context.fuelFilterClogging,
-        sanitizeNumber(F.FUEL_FILTER_RESTRICTION.CLOGGING_THRESHOLD, 0.5),
-        1.0
-    ))
+        sanitizeNumber(fuelFilterRestrictionC.CLOGGING_THRESHOLD, 0.5),
+        sanitizeNumber(fuelFilterRestrictionC.FULL_EFFECT_CLOGGING, 1.0)
+    ), 1)
+    local fuelFilterUsageSeverity = math.min(quadraticAbove(
+        math.clamp(context.fuelUsageRatio, 0, 1),
+        0,
+        sanitizeNumber(fuelFilterRestrictionC.FULL_EFFECT_FUEL_USAGE_RATIO, 1.0)
+    ), 1)
+    local minimumFuelUsageInfluence = sanitizeNumber(
+        fuelFilterRestrictionC.MINIMUM_FUEL_USAGE_INFLUENCE,
+        0.25,
+        0,
+        1
+    )
+    local fuelFilterUsageInfluence = minimumFuelUsageInfluence
+        + (1 - minimumFuelUsageInfluence) * fuelFilterUsageSeverity
+    setFactor(frame, "fuelFilterRestriction", fuelFilterCloggingSeverity * fuelFilterUsageInfluence)
 end
 
 -- ==========================================================
@@ -1125,10 +1219,20 @@ local function evaluateWorkProcessFactors(frame, context)
         return
     end
 
+    -- TODO(work-process component balance — wetCrop): Perform the initial balance only
+    -- after cutter, feeding, threshing, and cleaning components are added. Replace the
+    -- discrete weather-type input with actual crop/ground wetness combined with material
+    -- throughput or work load, and produce one final clamped 0..1 intensity. Apply it only
+    -- to affected work-unit components; avoid duplicating engine, transmission, or PTO load.
     if context.isHarvesting and context.weatherIntensity > 0 then
         setFactor(frame, "wetCrop", context.weatherIntensity)
     end
 
+    -- TODO(work-process component balance — workUnitLubricationDeficit): Perform the
+    -- initial balance after lubricated work-unit components are defined. Keep lubrication
+    -- deficit separate from crop moisture and mechanical load, move the deficit threshold
+    -- and full-effect level to ADS_Config, and assign differentiated multipliers only to
+    -- bearings, chains, knife drives, and other components that depend on this lubricant.
     if context.capabilities.workUnitLubricationEnabled == true then
         setFactor(frame, "workUnitLubricationDeficit", quadraticBelow(context.workUnitLubricationLevel, 0.5, 0))
     end
@@ -1150,7 +1254,8 @@ function M.update(vehicle, dt)
         version = M.FRAME_VERSION,
         generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
         dt = sanitizeNumber(dt, 0, 0),
-        values = createEmptyValues()
+        values = createEmptyValues(),
+        diagnostics = {}
     }
 
     updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
@@ -1166,6 +1271,7 @@ function M.update(vehicle, dt)
     evaluateChassisFactors(frame, context)
     evaluateFuelFactors(frame, context)
     evaluateWorkProcessFactors(frame, context)
+    frame.diagnostics = buildDiagnostics(context, runtime)
 
     spec.factorFrame = frame
     return frame
@@ -1197,9 +1303,13 @@ function M.getDisplayEntries(vehicle)
             id = definition.id,
             abbreviation = definition.abbreviation,
             group = definition.group,
+            debugName = definition.debugName,
             intensity = frame ~= nil and frame.values ~= nil
                 and sanitizeNumber(frame.values[definition.id], 0, 0)
-                or 0
+                or 0,
+            diagnostic = frame ~= nil and frame.diagnostics ~= nil
+                and tostring(frame.diagnostics[definition.id] or "")
+                or ""
         })
     end
     return entries

@@ -74,6 +74,7 @@ local function createFuelState()
     return {
         level = 0,
         currentUsageRatio = 0,
+        smoothedUsageRatio = 0,
         temperature = 0
     }
 end
@@ -1302,6 +1303,22 @@ local function updateFuelState(vehicle, dt)
         and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
         fuelState.currentUsageRatio = resolveFuelUsageRatio()
 
+        local highFuelDemandConfig = ADS_Config.FACTORS.HIGH_FUEL_DEMAND
+        local smoothingTimeSeconds = math.max(
+            tonumber(highFuelDemandConfig.SMOOTHING_TIME_SECONDS) or 2.0,
+            0
+        )
+        local smoothingTarget = math.clamp(fuelState.currentUsageRatio, 0, 1)
+        if smoothingTimeSeconds > 0 then
+            local dtSeconds = math.max((tonumber(dt) or 0) / 1000, 0)
+            local smoothingAlpha = dtSeconds / (smoothingTimeSeconds + dtSeconds)
+            local previousValue = math.clamp(tonumber(fuelState.smoothedUsageRatio) or 0, 0, 1)
+            fuelState.smoothedUsageRatio = previousValue
+                + (smoothingTarget - previousValue) * smoothingAlpha
+        else
+            fuelState.smoothedUsageRatio = smoothingTarget
+        end
+
         local environmentTemp = 20
         if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil and g_currentMission.environment.weather.forecast ~= nil then
             local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
@@ -1327,6 +1344,7 @@ local function updateFuelState(vehicle, dt)
 
     else
         fuelState.currentUsageRatio = 0
+        fuelState.smoothedUsageRatio = 0
         fuelState.temperature = 0
     end
 end
