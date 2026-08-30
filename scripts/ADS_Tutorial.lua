@@ -156,34 +156,59 @@ function M:update(dt)
             local crankingTimer = spec.factorRuntime ~= nil
                 and (tonumber(spec.factorRuntime.crankingTimer) or 0)
                 or 0
+            local engineDepositsConfig = ADS_Config.CONSUMABLES.ENGINE_DEPOSITS
+            local engineDepositLevel = spec.consumables ~= nil
+                and spec.consumables.engineDeposits ~= nil
+                and (tonumber(spec.consumables.engineDeposits.level) or 0)
+                or 0
+            local maximumEngineDepositLevel = math.max(
+                tonumber(engineDepositsConfig.MAXIMUM_LEVEL) or 1.0,
+                0.0001
+            )
+            local depositAccumulationRate = math.max(
+                tonumber(engineDepositsConfig.ACCUMULATION_RATE) or 1.0,
+                0.0001
+            )
+            local engineDepositEquivalentIdleSeconds = math.sqrt(math.clamp(
+                engineDepositLevel / maximumEngineDepositLevel,
+                0,
+                1
+            )) * (tonumber(engineDepositsConfig.FULL_ACCUMULATION_SECONDS) or 30 * 60)
+                / depositAccumulationRate
             local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
             local heavyLiftMassRatio = vehicleMass > 0 and (spec.liftedMass / vehicleMass) or 0
-            local heavyLiftThreshold = ADS_Config.FACTORS.HYDRAULICS_FACTOR_DATA.HEAVY_LIFT_FACTOR_THRESHOLD or 0
+            local heavyLiftThreshold = ADS_Config.FACTORS.HEAVY_LIFT.MASS_RATIO_THRESHOLD or 0
             local ptoAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
             local hasConnectedPto = spec.hasConnectedPto == true
-            local sharpAngleThreshold = ADS_Config.FACTORS.HYDRAULICS_FACTOR_DATA.PTO_SHARP_ANGLE_FACTOR_THRESHOLD or 30
-            local transmissionConfig = ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA
+            local sharpAngleThreshold = ADS_Config.FACTORS.PTO_SHARP_ANGLE.ANGLE_THRESHOLD_DEGREES or 30
+            local heavyTrailerConfig = ADS_Config.FACTORS.HEAVY_TRAILER
             local chassisBrakeState = spec.chassisBrakeState or {}
             local isTruck = AdvancedDamageSystem.getVehicleCapability(vehicle, "usesTruckMassModel")
             local heavyTrailerMass = math.max(tonumber(chassisBrakeState.trailerMass or 0) or 0, 0)
             local tractorHeavyTrailerRatio = tonumber(chassisBrakeState.hpTrailerMassRatio or chassisBrakeState.hpMassRatio or 1000) or 1000
             local truckHeavyTrailerRatio = tonumber(chassisBrakeState.hpGrossMassRatio or 1000) or 1000
-            local tractorHeavyTrailerThreshold = (tonumber(transmissionConfig.HEAVY_TRAILER_MASS_RATIO_THRESHOLD) or 10.0) * 0.8
-            local truckHeavyTrailerThreshold = (tonumber(transmissionConfig.HEAVY_TRAILER_TRUCK_MASS_RATIO_THRESHOLD) or 6.0) * 0.8
+            local minimumHeavyTrailerMass = tonumber(
+                heavyTrailerConfig.MINIMUM_ATTACHED_MASS_TONNES
+            ) or 0.1
+            local tractorHeavyTrailerThreshold = (
+                tonumber(heavyTrailerConfig.TRACTOR_HP_PER_TONNE_THRESHOLD) or 10.0
+            ) * 0.8
+            local truckHeavyTrailerThreshold = (
+                tonumber(heavyTrailerConfig.TRUCK_HP_PER_TONNE_THRESHOLD) or 6.0
+            ) * 0.8
             local hasHeavyTrailerForTractor = not isTruck
-                and heavyTrailerMass > 0.1
+                and heavyTrailerMass > minimumHeavyTrailerMass
                 and tractorHeavyTrailerRatio <= tractorHeavyTrailerThreshold
             local hasHeavyTrailerForTruck = isTruck
-                and heavyTrailerMass > 0.1
+                and heavyTrailerMass > minimumHeavyTrailerMass
                 and truckHeavyTrailerRatio <= truckHeavyTrailerThreshold
             local hasPoorPartsBreakdown = false
 
             if not messagedData.POOR_PARTS and spec.activeBreakdowns ~= nil then
                 for breakdownId, breakdown in pairs(spec.activeBreakdowns) do
-                    local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+                    local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
 
                     if breakdownDef ~= nil
-                        and breakdownDef.isSelectable == true
                         and breakdown ~= nil
                         and breakdown.isActive == false
                         and breakdown.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
@@ -230,7 +255,10 @@ function M:update(dt)
                 messagedData.POOR_PARTS = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
-            elseif not messagedData.IDLE_AND_DOWNTIME and isMotorStarted and spec.fuelState.idleTimer > 30 then
+            elseif not messagedData.IDLE_AND_DOWNTIME
+                and isMotorStarted
+                and engineDepositEquivalentIdleSeconds
+                    > (tonumber(engineDepositsConfig.TUTORIAL_IDLE_WARNING_SECONDS) or 30) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_idle_and_downtime_message"),
                     0,
@@ -502,7 +530,8 @@ function M:update(dt)
                 and isMotorStarted
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 and spec.fuelState ~= nil
-                and (tonumber(spec.fuelState.level or 0) or 0) < (ADS_Config.FACTORS.FUEL_FACTOR_DATA.LOW_FUEL_THRESHOLD or 0.20) then
+                and (tonumber(spec.fuelState.level or 0) or 0)
+                    < (ADS_Config.FACTORS.LOW_FUEL_STARVATION.FUEL_LEVEL_THRESHOLD or 0.20) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_low_fuel_message"),
                     0,
@@ -516,8 +545,8 @@ function M:update(dt)
                 and fuelSystemEnabled
                 and isMotorStarted
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-                and spec.fuelState ~= nil
-                and (tonumber(spec.fuelState.idleTimer or 0) or 0) >= 120 then
+                and engineDepositEquivalentIdleSeconds
+                    >= (tonumber(engineDepositsConfig.TUTORIAL_DEPOSIT_WARNING_SECONDS) or 120) then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_idle_deposit_message"),
                     0,

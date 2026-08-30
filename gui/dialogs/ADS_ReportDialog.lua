@@ -462,7 +462,7 @@ function ADS_ReportDialog:updateScreen()
     end
 
     --- harvest efficiency
-    if ADS_Breakdowns.BreakdownRegistry.HARVEST_PROCESSING_SYSTEM_WEAR.isApplicable(self.vehicle) then
+    if AdvancedDamageSystem.getVehicleCapability(self.vehicle, "hasHarvestProcessingSystem") then
         local harvestingEfficiencyModifier = 1.0
         local yieldReductionModifier = getEffectValue(activeEffects, "YIELD_REDUCTION_MODIFIER") or 0
         harvestingEfficiencyModifier = harvestingEfficiencyModifier + yieldReductionModifier
@@ -622,7 +622,7 @@ function ADS_ReportDialog:updateScreen()
         high = 130
     })
 
-    if ADS_Breakdowns.BreakdownRegistry.MAIN_HYDRAULIC_PUMP_FAILURE.isApplicable(self.vehicle) then
+    if ADS_Components.hasComponent(self.vehicle, "mainHydraulicPump") then
         local hydraulicEfficiencyModifier = 1.0 + (getEffectValue(activeEffects, "HYDRAULIC_SPEED_MODIFIER") or 0)
         addVehicleSpec({
             key = "ads_report_system_condition_hydraulic",
@@ -681,13 +681,13 @@ function ADS_ReportDialog:updateScreen()
 
     for _, breakdownId in ipairs(breakdownIds) do
         local breakdownData = reportActiveBreakdowns[breakdownId]
-        local registryEntry = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+        local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
 
         if breakdownId == "MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES" then
             reportMetrics.hasPoorQualityConsumablesBreakdown = true
         end
 
-        if breakdownData ~= nil and breakdownData.isVisible and registryEntry ~= nil and registryEntry.isSelectable then
+        if breakdownData ~= nil and breakdownData.isVisible and registryEntry ~= nil then
             reportMetrics.visibleSelectableBreakdownsCount = reportMetrics.visibleSelectableBreakdownsCount + 1
             local stage = breakdownData.stage or 1
             local stageData = registryEntry.stages and registryEntry.stages[stage]

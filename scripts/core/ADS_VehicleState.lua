@@ -74,8 +74,7 @@ local function createFuelState()
     return {
         level = 0,
         currentUsageRatio = 0,
-        temperature = 0,
-        idleTimer = 0
+        temperature = 0
     }
 end
 
@@ -653,7 +652,12 @@ local function updateWheelSlip(vehicle)
             return a > b
         end)
 
-        local topCount = math.min(#slipValues, 2)
+        local wheelSlipConfig = ADS_Config.FACTORS.WHEEL_SLIP
+        local highestSlipWheelCount = math.max(
+            math.floor(tonumber(wheelSlipConfig.HIGHEST_SLIP_WHEEL_COUNT) or 2),
+            1
+        )
+        local topCount = math.min(#slipValues, highestSlipWheelCount)
         if topCount > 0 then
             local topSlipSum = 0
             for i = 1, topCount do
@@ -663,7 +667,11 @@ local function updateWheelSlip(vehicle)
         end
     end
 
-    if wheelSlipIntensity < 0.01 then
+    local signalDeadzone = math.max(
+        tonumber(ADS_Config.FACTORS.WHEEL_SLIP.SIGNAL_DEADZONE) or 0.01,
+        0
+    )
+    if wheelSlipIntensity < signalDeadzone then
         wheelSlipIntensity = 0
     end
 
@@ -972,8 +980,18 @@ local function updateChassisVibState(vehicle, dt)
     local vibAvgDensityType = 0
     local vibSpeedFactor = 0
     local vibFieldMultiplier = 1
+    local vibrationConfig = ADS_Config.FACTORS.VIBRATION
+    local minimumSpeed = math.max(tonumber(vibrationConfig.MINIMUM_SPEED) or 0.003, 0)
+    local fullEffectSpeed = math.max(
+        tonumber(vibrationConfig.FULL_EFFECT_SPEED) or 50.0,
+        minimumSpeed + 0.001
+    )
+    local suspensionDeltaCap = math.max(
+        tonumber(vibrationConfig.SUSPENSION_DELTA_CAP) or 3.0,
+        0
+    )
 
-    if speed > 0.003 and vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels ~= nil then
+    if speed > minimumSpeed and vehicle.spec_wheels ~= nil and vehicle.spec_wheels.wheels ~= nil then
         local sumSuspNorm = 0
         local countSuspNorm = 0
         local sumDensityType = 0
@@ -990,7 +1008,7 @@ local function updateChassisVibState(vehicle, dt)
 
             local suspNorm = 0
             if suspTravel > 0.0001 then
-                suspNorm = math.min(suspDelta / suspTravel, 3.0)
+                suspNorm = math.min(suspDelta / suspTravel, suspensionDeltaCap)
             end
 
             local hasGroundContact = false
@@ -1017,14 +1035,15 @@ local function updateChassisVibState(vehicle, dt)
         vibRaw = countSuspNorm > 0 and (sumSuspNorm / countSuspNorm) or 0
         vibWheelCount = countSuspNorm
         vibAvgDensityType = countDensityType > 0 and (sumDensityType / countDensityType) or 0
-        vibSpeedFactor = math.clamp(speed, 0.0, 50.0) / 50.0
+        vibSpeedFactor = math.clamp(speed, 0.0, fullEffectSpeed) / fullEffectSpeed
         if vehicle.getIsOnField ~= nil and vehicle:getIsOnField() then
-            vibFieldMultiplier = tonumber(ADS_Config.FACTORS.CHASSIS_FACTOR_DATA.VIB_FIELD_MULTIPLIER) or 1.3
+            vibFieldMultiplier = tonumber(vibrationConfig.FIELD_MULTIPLIER) or 2.0
         end
     end
 
     local vibSignal = vibRaw * vibSpeedFactor
-    local alpha = dt / (300 + dt)
+    local smoothingTimeMs = math.max(tonumber(vibrationConfig.SMOOTHING_TIME_MS) or 300.0, 0)
+    local alpha = dt / (smoothingTimeMs + dt)
 
     vibState.raw = vibRaw
     vibState.signal = vibSignal
@@ -1048,8 +1067,8 @@ local function updateChassisSteeringState(vehicle, dt)
     end
 
     local speed = tonumber(vehicle.getLastSpeed ~= nil and vehicle:getLastSpeed() or 0) or 0
-    local C = ADS_Config.FACTORS.CHASSIS_FACTOR_DATA
-    local steerSpeedThreshold = tonumber(C.STEER_LOAD_SPEED_THRESHOLD) or 4.0
+    local C = ADS_Config.FACTORS.STEERING_LOAD
+    local steerSpeedThreshold = tonumber(C.SPEED_THRESHOLD) or 4.0
     local steeringPosition = 0
 
     if vehicle.spec_wheels ~= nil and vehicle.spec_wheels.rotatedTime ~= nil then
@@ -1066,8 +1085,8 @@ local function updateChassisSteeringState(vehicle, dt)
         local steerDelta = math.abs(steeringPosition - prevSteeringPosition)
         steerDeltaRate = steerDelta / dtSeconds
 
-        local rateDeadzone = math.max(tonumber(C.STEER_LOAD_RATE_DEADZONE) or 0.02, 0)
-        local fullRate = math.max(tonumber(C.STEER_LOAD_RATE_FULL) or 0.60, rateDeadzone + 0.0001)
+        local rateDeadzone = math.max(tonumber(C.RATE_DEADZONE) or 0.02, 0)
+        local fullRate = math.max(tonumber(C.RATE_FULL_EFFECT) or 0.60, rateDeadzone + 0.0001)
         local normalizedRate = math.clamp((steerDeltaRate - rateDeadzone) / math.max(fullRate - rateDeadzone, 0.0001), 0, 1)
         steerRateFactor = normalizedRate * normalizedRate
     end
@@ -1148,7 +1167,7 @@ local function updateChassisBrakingState(vehicle)
         isBrakingByAxis = movingDirection ~= 0 and axisForward ~= 0 and math.sign(movingDirection) ~= math.sign(axisForward)
     end
 
-    local brakePedalThreshold = tonumber(ADS_Config.FACTORS.CHASSIS_FACTOR_DATA.BRAKE_PEDAL_THRESHOLD) or 0.15
+    local brakePedalThreshold = tonumber(ADS_Config.FACTORS.BRAKE_LOAD.PEDAL_THRESHOLD) or 0.15
     local brakePedal = math.clamp(brakePedalRaw, 0, 1)
     local isBraking = isBrakingByAxis or brakePedal > brakePedalThreshold
 
@@ -1291,21 +1310,21 @@ local function updateFuelState(vehicle, dt)
             end
         end
 
-        fuelState.temperature = math.max(AdvancedDamageSystem.sanitizeNumber(spec.engineTemperature, environmentTemp, -80, 160) / 3.6, environmentTemp)
+        local coldFuelConfig = ADS_Config.FACTORS.COLD_FUEL
+        local engineTemperature = AdvancedDamageSystem.sanitizeNumber(
+            spec.engineTemperature,
+            environmentTemp,
+            -80,
+            160
+        )
+        local engineHeatTransfer = math.clamp(
+            tonumber(coldFuelConfig.ENGINE_HEAT_TRANSFER) or 0.25,
+            0,
+            1
+        )
+        fuelState.temperature = environmentTemp
+            + math.max(engineTemperature - environmentTemp, 0) * engineHeatTransfer
 
-        local idleSpeedThreshold = tonumber(ADS_Config.FACTORS.FUEL_FACTOR_DATA.IDLE_DEPOSIT_SPEED_THRESHOLD) or 0.5
-        local idleLoadThreshold = tonumber(ADS_Config.FACTORS.FUEL_FACTOR_DATA.IDLE_DEPOSIT_LOAD_THRESHOLD) or 0.3
-        local motorLoad = vehicle.getMotorLoadPercentage ~= nil and (vehicle:getMotorLoadPercentage() or 0) or 0
-        local idleTimer = math.max(tonumber(fuelState.idleTimer) or 0, 0)
-        local isIdle = (vehicle:getLastSpeed() or 0) <= idleSpeedThreshold and motorLoad <= idleLoadThreshold
-
-        if isIdle then
-            idleTimer = math.min(idleTimer + (dt / 1000), ADS_Config.FACTORS.FUEL_FACTOR_DATA.IDLE_DEPOSIT_FACTOR_MAX_TIMER)
-        else
-            idleTimer = 0
-        end
-
-        fuelState.idleTimer = idleTimer
     else
         fuelState.currentUsageRatio = 0
         fuelState.temperature = 0

@@ -836,6 +836,7 @@ function M.drawActiveVehicleHUD(self)
     local airFilterDbg = (spec.debugData or {}).airFilter or {}
     local consumables = spec.consumables
     local motorOil = consumables.motorOil
+    local engineDeposits = consumables.engineDeposits or {}
     local transmissionHydraulicOil = consumables.transmissionHydraulicOil
     local coolant = consumables.coolant
     local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
@@ -878,6 +879,18 @@ function M.drawActiveVehicleHUD(self)
         (tonumber(consumables.airFilter.clogging) or 0) * 100,
         perHourPercent(airFilterDbg.cloggingToAddPerInterval)
     ), {0.72, 0.95, 0.72, 1}, 0.95)
+    addLine(engineLubLines, string.format(
+        "Engine deposits: %.1f%% | mode: %s | delta: %+.2f%%/min | equivalent idle: %.1f min | oil contamination: x%.2f",
+        (tonumber(engineDeposits.level) or 0) * 100,
+        tostring(engineConsumablesDbg.engineDepositMode or "unknown"),
+        (tonumber(engineConsumablesDbg.engineDepositDeltaPerSecond) or 0) * 60 * 100,
+        (tonumber(engineConsumablesDbg.engineDepositEquivalentSeconds) or 0) / 60,
+        tonumber(engineConsumablesDbg.contaminationMultiplier)
+            or (1 + (tonumber(engineDeposits.level) or 0)
+                * (tonumber(
+                    ADS_Config.CONSUMABLES.ENGINE_DEPOSITS.MOTOR_OIL_CONTAMINATION_MAXIMUM_INCREASE
+                ) or 1.0))
+    ), {0.95, 0.76, 0.42, 1}, 0.95)
 
     local transmissionHydraulicLubLines = {}
     addLine(transmissionHydraulicLubLines, string.format(

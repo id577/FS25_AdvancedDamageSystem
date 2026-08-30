@@ -10,6 +10,7 @@ M.DEFAULTS = {
     LEVEL = 1.0,
     CLOGGING = 0.0,
     CONTAMINATION = 0.0,
+    DEPOSITS = 0.0,
     BATTERY_HEALTH = 1.0
 }
 
@@ -134,6 +135,12 @@ local function createOilState()
     }
 end
 
+local function createEngineDepositsState()
+    return {
+        level = M.DEFAULTS.DEPOSITS
+    }
+end
+
 local function createCoolantState()
     return {
         level = M.DEFAULTS.LEVEL,
@@ -170,6 +177,7 @@ end
 local function createConsumablesState()
     return {
         motorOil = createOilState(),
+        engineDeposits = createEngineDepositsState(),
         transmissionHydraulicOil = createOilState(),
         coolant = createCoolantState(),
         oilFilter = createFilterState(),
@@ -245,44 +253,53 @@ local function normalizeLowerIsWorse(value, sourceThreshold, normalizedThreshold
         + (1.0 - normalizedThreshold) * (value - sourceThreshold) / (1.0 - sourceThreshold)
 end
 
-local function calculateTransmissionHydraulicLubricationLevel(oilState)
+local function calculateOilLubricationLevel(
+    oilState,
+    lowLevelThreshold,
+    badQualityThreshold,
+    highContaminationThreshold,
+    badLubricationThreshold
+)
     local oil = oilState or {}
-    local C = ADS_Config.CONSUMABLES
-    local level = sanitizeNumber(oil.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
-    local quality = sanitizeNumber(oil.quality, M.DEFAULTS.LEVEL, 0.0, 1.0)
-    local contamination = sanitizeNumber(oil.contamination, M.DEFAULTS.CONTAMINATION, 0.0, 1.0)
-    local rawLubrication = math.clamp(math.min(level, quality) - contamination, 0.01, 1.0)
+    local levelState = normalizeLowerIsWorse(
+        oil.level,
+        lowLevelThreshold,
+        badLubricationThreshold
+    )
+    local qualityState = normalizeLowerIsWorse(
+        oil.quality,
+        badQualityThreshold,
+        badLubricationThreshold
+    )
+    local contaminationState = normalizeLowerIsWorse(
+        1.0 - sanitizeNumber(oil.contamination, M.DEFAULTS.CONTAMINATION, 0.0, 1.0),
+        1.0 - sanitizeNumber(highContaminationThreshold, 0.5, 0.0001, 0.9999),
+        badLubricationThreshold
+    )
 
-    -- Preserve the existing degradation rate and time-to-damage while moving
-    -- all transmission/hydraulic bad-lubrication effects from 75% to 50%.
-    return normalizeLowerIsWorse(
-        rawLubrication,
-        C.HYDRAULIC_OIL_RAW_BAD_LUBRICATION_THRESHOLD,
+    return math.min(levelState, qualityState, contaminationState), levelState, qualityState, contaminationState
+end
+
+local function calculateTransmissionHydraulicLubricationLevel(oilState)
+    local C = ADS_Config.CONSUMABLES
+    return calculateOilLubricationLevel(
+        oilState,
+        C.HYDRAULIC_OIL_LOW_LEVEL_THRESHOLD,
+        C.HYDRAULIC_OIL_BAD_QUALITY_THRESHOLD,
+        C.HYDRAULIC_OIL_HIGH_CONTAMINATION_THRESHOLD,
         C.HYDRAULIC_OIL_BAD_LUBRICATION_THRESHOLD
     )
 end
 
 local function calculateMotorOilLubricationLevel(oilState)
-    local oil = oilState or {}
     local C = ADS_Config.CONSUMABLES
-    local badLubricationThreshold = C.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD
-    local levelState = normalizeLowerIsWorse(
-        oil.level,
+    return calculateOilLubricationLevel(
+        oilState,
         C.MOTOR_OIL_LOW_LEVEL_THRESHOLD,
-        badLubricationThreshold
-    )
-    local qualityState = normalizeLowerIsWorse(
-        oil.quality,
         C.MOTOR_OIL_BAD_QUALITY_THRESHOLD,
-        badLubricationThreshold
+        C.MOTOR_OIL_HIGH_CONTAMINATION_THRESHOLD,
+        C.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD
     )
-    local contaminationState = normalizeLowerIsWorse(
-        1.0 - sanitizeNumber(oil.contamination, M.DEFAULTS.CONTAMINATION, 0.0, 1.0),
-        1.0 - sanitizeNumber(C.MOTOR_OIL_HIGH_CONTAMINATION_THRESHOLD, 0.5, 0.0001, 0.9999),
-        badLubricationThreshold
-    )
-
-    return math.min(levelState, qualityState, contaminationState), levelState, qualityState, contaminationState
 end
 
 local function updateDerivedOilState(spec)
@@ -443,6 +460,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#level", "Motor oil level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#quality", "Motor oil quality")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#contamination", "Motor oil contamination")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.engineDeposits#level", "Engine deposit level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#level", "Transmission and hydraulic oil level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#quality", "Transmission and hydraulic oil quality")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#contamination", "Transmission and hydraulic oil contamination")
@@ -817,6 +835,10 @@ function M.saveState(vehicle, xmlFile, key)
         consumablesKey .. ".motorOil#contamination",
         sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0)
     )
+    xmlFile:setValue(
+        consumablesKey .. ".engineDeposits#level",
+        sanitizeNumber(consumables.engineDeposits.level, M.DEFAULTS.DEPOSITS, 0.0, 1.0)
+    )
     xmlFile:setValue(consumablesKey .. ".oilFilter#clogging", sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(
         consumablesKey .. ".transmissionHydraulicOil#level",
@@ -887,6 +909,12 @@ function M.loadState(vehicle, xmlFile, key)
     consumables.motorOil.contamination = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".motorOil#contamination", consumables.motorOil.contamination),
         0.0,
+        0.0,
+        1.0
+    )
+    consumables.engineDeposits.level = sanitizeNumber(
+        xmlFile:getValue(consumablesKey .. ".engineDeposits#level", M.DEFAULTS.DEPOSITS),
+        M.DEFAULTS.DEPOSITS,
         0.0,
         1.0
     )
@@ -989,6 +1017,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
+    streamWriteFloat32(streamId, sanitizeNumber(consumables.engineDeposits.level, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
@@ -1014,6 +1043,7 @@ function M.readStream(vehicle, streamId)
     consumables.motorOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.motorOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.motorOil.contamination = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    consumables.engineDeposits.level = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.oilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.airFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.engineAirSupplyLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
@@ -1066,6 +1096,7 @@ function M.initializeSyncState(vehicle)
     syncState.motorOilLevel = motorOil.level
     syncState.motorOilQuality = motorOil.quality
     syncState.motorOilContamination = motorOil.contamination
+    syncState.engineDepositLevel = consumables.engineDeposits.level
     syncState.oilFilterClogging = consumables.oilFilter.clogging
     syncState.airFilterClogging = consumables.airFilter.clogging
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
@@ -1135,6 +1166,11 @@ function M.markDirty(vehicle)
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
+            syncState.engineDepositLevel,
+            consumables.engineDeposits.level,
+            M.SYNC_EPSILON
+        )
+        or syncFloatChanged(
             syncState.oilFilterClogging,
             consumables.oilFilter.clogging,
             M.SYNC_EPSILON
@@ -1199,6 +1235,49 @@ end
 --                         ENGINE
 -- ==========================================================
 
+local function updateEngineDepositState(spec, motorLoad, speed, dt)
+    local C = ADS_Config.CONSUMABLES.ENGINE_DEPOSITS
+    local deposits = spec.consumables.engineDeposits
+    local maximumLevel = sanitizeNumber(C.MAXIMUM_LEVEL, 1.0, 0.0001, 1.0)
+    local fullAccumulationSeconds = sanitizeNumber(C.FULL_ACCUMULATION_SECONDS, 30 * 60, 0.001)
+    local currentLevel = sanitizeNumber(deposits.level, M.DEFAULTS.DEPOSITS, 0.0, maximumLevel)
+    local previousLevel = currentLevel
+    local equivalentProgress = math.sqrt(currentLevel / maximumLevel)
+    local dtSeconds = math.max(sanitizeNumber(dt, 0), 0) / 1000
+    local idleSpeedThreshold = sanitizeNumber(C.IDLE_SPEED_THRESHOLD, 0.5, 0)
+    local idleLoadThreshold = sanitizeNumber(C.IDLE_LOAD_THRESHOLD, 0.3, 0)
+    local isIdling = math.abs(sanitizeNumber(speed, 0)) <= idleSpeedThreshold
+        and sanitizeNumber(motorLoad, 0, 0) <= idleLoadThreshold
+    local mode
+    local equivalentRate
+
+    if isIdling then
+        mode = "accumulation"
+        equivalentRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0)
+    elseif motorLoad >= sanitizeNumber(C.BURN_OFF_LOAD_THRESHOLD, 0.6, 0) then
+        mode = "burnOff"
+        equivalentRate = -sanitizeNumber(C.BURN_OFF_RECOVERY_RATE, 2.0, 0)
+    else
+        mode = "passiveRecovery"
+        equivalentRate = -sanitizeNumber(C.PASSIVE_RECOVERY_RATE, 0.25, 0)
+    end
+
+    equivalentProgress = math.clamp(
+        equivalentProgress + dtSeconds * equivalentRate / fullAccumulationSeconds,
+        0,
+        1
+    )
+    deposits.level = maximumLevel * equivalentProgress * equivalentProgress
+
+    local dbg = spec.debugData.engineConsumables
+    dbg.engineDepositLevel = deposits.level
+    dbg.engineDepositMode = mode
+    dbg.engineDepositEquivalentSeconds = equivalentProgress * fullAccumulationSeconds
+    dbg.engineDepositEquivalentRate = equivalentRate
+    dbg.engineDepositDeltaPerSecond = dtSeconds > 0 and (deposits.level - previousLevel) / dtSeconds or 0
+    dbg.engineDepositIsIdling = isIdling
+end
+
 local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultiplier)
     local C = ADS_Config.CONSUMABLES
     local motorOil = spec.consumables.motorOil
@@ -1216,10 +1295,20 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     local tempInfluence = motorTempFactor * (C.MOTOR_OIL_OVERHEAT_FACTOR or 0)
     local wearInfluence = engineWearFactor * (C.MOTOR_OIL_ENGINE_WEAR_FACTOR or 0)
     local wearMultiplier = 1 + loadInfluence + tempInfluence + wearInfluence
+    local engineDepositLevel = sanitizeNumber(spec.consumables.engineDeposits.level, 0.0, 0.0, 1.0)
+    local depositContaminationInfluence = engineDepositLevel * sanitizeNumber(
+        C.ENGINE_DEPOSITS.MOTOR_OIL_CONTAMINATION_MAXIMUM_INCREASE,
+        1.0,
+        0
+    )
+    local contaminationMultiplier = 1 + depositContaminationInfluence
 
     local levelToReduce = C.MOTOR_OIL_BURN_RATE * wearMultiplier * dtMultiplier
     local qualityToReduce = C.MOTOR_OIL_QUALITY_DEGRADATION_RATE * wearMultiplier * dtMultiplier
-    local contaminationToAdd = C.MOTOR_OIL_CONTAMINATION_RATE * wearMultiplier * dtMultiplier
+    local contaminationToAdd = C.MOTOR_OIL_CONTAMINATION_RATE
+        * wearMultiplier
+        * contaminationMultiplier
+        * dtMultiplier
 
     motorOil.level = math.max(motorOil.level - levelToReduce, 0.0)
     motorOil.quality = math.max(motorOil.quality - qualityToReduce, 0.0)
@@ -1246,6 +1335,9 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.tempInfluence = tempInfluence
     dbg.wearInfluence = wearInfluence
     dbg.wearMultiplier = wearMultiplier
+    dbg.engineDepositLevel = engineDepositLevel
+    dbg.depositContaminationInfluence = depositContaminationInfluence
+    dbg.contaminationMultiplier = contaminationMultiplier
     dbg.levelToReduce = levelToReduce
     dbg.qualityToReduce = qualityToReduce
     dbg.contaminationToAdd = contaminationToAdd
@@ -1334,10 +1426,28 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
 end
 
 function M.updateEngineConsumables(self, dt)
-    local C = ADS_Config.CONSUMABLES
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or AdvancedDamageSystem.getIsElectricVehicle(self)
-        or self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+    if spec == nil or AdvancedDamageSystem.getIsElectricVehicle(self) then
+        return
+    end
+
+    ensureDebugData(spec)
+    if self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+        local dbg = spec.debugData.engineConsumables
+        local depositsC = ADS_Config.CONSUMABLES.ENGINE_DEPOSITS
+        local maximumDepositLevel = sanitizeNumber(depositsC.MAXIMUM_LEVEL, 1.0, 0.0001, 1.0)
+        dbg.engineDepositLevel = sanitizeNumber(
+            spec.consumables.engineDeposits.level,
+            M.DEFAULTS.DEPOSITS,
+            0.0,
+            maximumDepositLevel
+        )
+        dbg.engineDepositMode = "engineOff"
+        dbg.engineDepositEquivalentSeconds = math.sqrt(dbg.engineDepositLevel / maximumDepositLevel)
+            * sanitizeNumber(depositsC.FULL_ACCUMULATION_SECONDS, 30 * 60, 0)
+        dbg.engineDepositEquivalentRate = 0
+        dbg.engineDepositDeltaPerSecond = 0
+        dbg.engineDepositIsIdling = false
         return
     end
 
@@ -1348,6 +1458,7 @@ function M.updateEngineConsumables(self, dt)
     local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
+    updateEngineDepositState(spec, motorLoad, speed, dt)
     updateMotorLubState(self, spec, motorLoad, motorTemp, dtMultiplier)
     updateAirSupplyState(self, spec, speed, dtMultiplier)
 end
@@ -1389,7 +1500,9 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     oilFilter.clogging = math.min(oilFilter.clogging + trappedByFilter, 1.0)
     oil.contamination = math.min(oil.contamination + passedByFilter, 1.0)
 
-    spec.transmissionHydraulicLubricationLevel = calculateTransmissionHydraulicLubricationLevel(oil)
+    local levelState, qualityState, contaminationState
+    spec.transmissionHydraulicLubricationLevel, levelState, qualityState, contaminationState =
+        calculateTransmissionHydraulicLubricationLevel(oil)
 
     local dbg = spec.debugData.transmissionHydraulicConsumables
     dbg.motorLoad = motorLoad
@@ -1417,6 +1530,9 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     dbg.filterContaminationPerInterval = dtMultiplier > 0 and trappedByFilter / dtMultiplier or 0
     dbg.passedByFilterPerInterval = dtMultiplier > 0 and passedByFilter / dtMultiplier or 0
     dbg.lubricationLevel = spec.transmissionHydraulicLubricationLevel
+    dbg.oilLevelState = levelState
+    dbg.oilQualityState = qualityState
+    dbg.oilContaminationState = contaminationState
     dbg.oilLevel = oil.level
     dbg.oilQuality = oil.quality
     dbg.oilContamination = oil.contamination
@@ -1580,10 +1696,10 @@ local function calculateBatteryDeepDischargeMultiplier(batterySoc, C)
 end
 
 local function calculateBatteryVibrationInfluence(vibState, C)
-    local electricalFactors = ADS_Config.FACTORS.ELECTRICAL_FACTOR_DATA or {}
-    local threshold = tonumber(electricalFactors.VIB_FACTOR_THRESHOLD) or 0.08
+    local electricalVibrationConfig = ADS_Config.FACTORS.ELECTRICAL_VIBRATION or {}
+    local threshold = tonumber(electricalVibrationConfig.SIGNAL_THRESHOLD) or 0.08
     local maximumSignal = math.max(
-        tonumber(electricalFactors.VIB_FACTOR_MAX_SIGNAL) or 0.36,
+        tonumber(electricalVibrationConfig.FULL_EFFECT_SIGNAL) or 0.36,
         threshold + 0.001
     )
     local signal = math.max(tonumber(vibState.smoothed) or 0, 0)
@@ -1879,14 +1995,18 @@ end
 function M.updateChassisLubrication(self, dtMultiplier)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
-    local chassisC = ADS_Config.FACTORS.CHASSIS_FACTOR_DATA
+    local vibrationC = ADS_Config.FACTORS.VIBRATION
+    local steeringLoadC = ADS_Config.FACTORS.STEERING_LOAD
     local dbg = spec.debugData.lubricationPoints.chassis
     local speed = math.max(tonumber(self.getLastSpeed ~= nil and self:getLastSpeed() or 0) or 0, 0)
     local isDriving = speed > 0.003
     local vibState = spec.chassisVibState or {}
     local vibSignal = math.max(tonumber(vibState.smoothed) or 0, 0)
-    local vibThreshold = tonumber(chassisC.VIB_FACTOR_THRESHOLD) or 0.08
-    local vibMaxSignal = math.max(tonumber(chassisC.VIB_FACTOR_MAX_SIGNAL) or 0.36, vibThreshold + 0.001)
+    local vibThreshold = tonumber(vibrationC.SIGNAL_THRESHOLD) or 0.08
+    local vibMaxSignal = math.max(
+        tonumber(vibrationC.FULL_EFFECT_SIGNAL) or 0.36,
+        vibThreshold + 0.001
+    )
     local vibrationCurve = isDriving
         and ADS_Utils.calculateQuadraticMultiplier(vibSignal, vibThreshold, false, vibMaxSignal)
         or 0
@@ -1898,14 +2018,31 @@ function M.updateChassisLubrication(self, dtMultiplier)
     local steeringInfluence = isDriving and isSteering
         and math.max(tonumber(C.CHASSIS_LUBRICATION_STEERING_FACTOR) or 0, 0)
         or 0
-    local speedThreshold = math.max(tonumber(chassisC.STEER_LOAD_SPEED_THRESHOLD) or 4.0, 0.0001)
+    local speedThreshold = math.max(
+        tonumber(steeringLoadC.SPEED_THRESHOLD) or 4.0,
+        0.0001
+    )
+    local speedFullEffect = math.clamp(
+        tonumber(steeringLoadC.SPEED_FULL_EFFECT) or 0,
+        0,
+        math.max(speedThreshold - 0.0001, 0)
+    )
     local lowSpeedCurve = ADS_Utils.calculateQuadraticMultiplier(
         math.clamp(speed, 0, speedThreshold),
         speedThreshold,
-        true
+        true,
+        speedFullEffect
     )
     local groundContact = math.clamp(tonumber(steerState.groundContact) or 0, 0.0, 1.0)
-    local groundFriction = math.clamp((math.max(tonumber(spec.avgTireGroundFrictionCoeff) or 0, 0)) ^ 2, 0.0, 1.0)
+    local groundFrictionFullEffect = math.max(
+        tonumber(steeringLoadC.GROUND_FRICTION_FULL_EFFECT) or 1.0,
+        0.0001
+    )
+    local groundFriction = math.clamp(
+        (math.max(tonumber(spec.avgTireGroundFrictionCoeff) or 0, 0) / groundFrictionFullEffect) ^ 2,
+        0.0,
+        1.0
+    )
     local stationarySteeringCurve = steerState.isLowSpeedActive == true
         and isSteering
         and lowSpeedCurve * steerRateFactor * groundContact * groundFriction

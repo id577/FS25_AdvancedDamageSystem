@@ -369,7 +369,7 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
     if entry.conditionData and entry.conditionData.selectedBreakdowns then
         for _, breakdownId in ipairs(entry.conditionData.selectedBreakdowns) do
             if isLoggableRepairBreakdownId(breakdownId) then
-                local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+                local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
                  
                 local partKey = breakdownDef ~= nil and (breakdownDef.part or breakdownDef.system) or nil
                 if partKey ~= nil then

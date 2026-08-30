@@ -197,25 +197,31 @@ Each system has its own set of wear factors that accelerate `Condition` loss and
 
 - **Air Intake Clogging Factor:** Triggers when air intake clogging exceeds `50%`. The effect becomes stronger as clogging increases.
 
-- **Cold Engine Factor:** Triggers when engine temperature is below `50C` and RPM load is above `75%`. This factor does not apply to AI vehicles.
+- **Cold Engine Factor:** Triggers when engine temperature is below `50C` and RPM load is above `50%`. This factor does not apply to AI vehicles.
 
-- **Overheated Engine Factor:** Triggers when engine temperature is above `95C` and engine load is above `30%`. The effect becomes stronger as temperature and load increase.
+- **Overheated Engine Factor:** Triggers when engine temperature is above `95C`. The effect becomes stronger as temperature and load increase, while low engine load reduces the temperature effect to `25%` instead of disabling it completely.
 
 ### Transmission
 
-- **Pull Overload Factor:** Triggers when engine load is above `82%` and the vehicle is moving faster than `0.5 km/h`. The effect builds up over time and reaches its maximum after `30` seconds of continuous overload.
+- **Transmission Lubrication Stress Factor:** Triggers when the transmission and hydraulic oil lubrication state falls below `50%`. The final intensity combines the lubrication deficit with engine load and RPM, while retaining a small minimum influence whenever affected transmission components are operating.
+
+- **Final Drive Lubrication Stress Factor:** Triggers when the transmission and hydraulic oil lubrication state falls below `50%`. The final intensity combines the lubrication deficit with engine load and vehicle speed for the differential and final reduction components.
+
+- **Pull Overload Factor:** Triggers when dynamic engine load reaches `85%` and the vehicle is moving faster than `0.5 km/h`. The target buildup time rises from `30` seconds at the threshold to `60` seconds at full load and `90` seconds at `115%` load. The accumulated effect recovers gradually after the overload ends.
 
 - **Lugging Factor:** Triggers when engine load is above `80%`, RPM load is below `80%`, and the vehicle is moving faster than `0.5 km/h`. The effect becomes stronger as the gap between load and RPM increases.
 
-- **Wheel Slip Factor:** Triggers when wheel slip exceeds `30%`. The effect becomes stronger as slip increases.
+- **Wheel Slip Factor:** Triggers when wheel slip exceeds `5%` and reaches full slip severity at `100%`. The effect becomes stronger with engine load and tire-to-ground friction.
 
-- **Cold Transmission Factor:** Applies only to CVT transmissions. Triggers when transmission temperature is below `50C` and RPM load is above `75%`. This factor does not apply to AI vehicles.
+- **Cold Transmission Factor:** Applies to transmission components while moving. It triggers below `45C` and above `50%` RPM, increases smoothly up to full RPM influence at `100%`, and reaches full temperature influence at `0C`. This factor does not apply to AI vehicles.
 
 - **Overheated Transmission Factor:** Applies only to CVT transmissions. Triggers when transmission temperature is above `95C` and engine load is above `30%`. The effect becomes stronger as temperature increases.
 
 - **Heavy Trailer Factor:** Activates under high engine load when available power falls below `10 HP` per tonne of towed mass for tractors, or below `6 HP` per tonne of total combination mass for trucks. The effect increases progressively and only applies when an attached trailer or implement contributes more than `0.1 t` of mass.
 
 ### Hydraulics
+
+- **Hydraulic Lubrication Deficit Factor:** Triggers when the transmission and hydraulic oil lubrication state falls below `50%`. Its intensity depends only on the lubrication deficit; component activity, hydraulic operation, and lifted mass are handled separately.
 
 - **Operating Factor:** Triggers during active hydraulic work. The effect becomes stronger as the working mass ratio increases.
 

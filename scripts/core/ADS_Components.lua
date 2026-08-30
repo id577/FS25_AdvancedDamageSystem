@@ -438,6 +438,8 @@ M.REGISTRY = {
                     engineLubricationDeficit = 12.00,
                     engineLoad = 1.05,
                     lugging = 2.55,
+                    airRestriction = 0.12,
+                    idleDeposit = 0.12,
                     coldEngine = 27.00,
                     engineOverheat = 75.00
                 },
@@ -465,6 +467,7 @@ M.REGISTRY = {
                 wearFactors = {
                     engineLubricationDeficit = 10.20,
                     engineLoad = 0.68,
+                    idleDeposit = 0.25,
                     coldEngine = 24.00,
                     engineOverheat = 100.00
                 },
@@ -496,6 +499,7 @@ M.REGISTRY = {
                     engineLubricationDeficit = 12.00,
                     engineLoad = 1.12,
                     airRestriction = 0.44,
+                    idleDeposit = 0.20,
                     coldEngine = 21.00,
                     engineOverheat = 80.00
                 },
@@ -551,7 +555,7 @@ M.REGISTRY = {
                 stressMultiplier = 22.00,
                 wearFactors = {
                     lowFuelStarvation = 3.20,
-                    coldFuel = 20.00,
+                    coldFuel = 8.00,
                     highFuelDemand = 1.27,
                     fuelFilterRestriction = 4.00
                 },
@@ -578,7 +582,7 @@ M.REGISTRY = {
                 stressMultiplier = 18.00,
                 wearFactors = {
                     lowFuelStarvation = 1.00,
-                    coldFuel = 17.50,
+                    coldFuel = 6.00,
                     idleDeposit = 0.64,
                     highFuelDemand = 0.90,
                     fuelFilterRestriction = 4.00
@@ -612,7 +616,7 @@ M.REGISTRY = {
                 wearFactors = {
                     coolingDemand = 0.83,
                     coolantQualityDeficit = 3.20,
-                    coldShock = 10.50,
+                    coolantLevelDeficit = 1.60,
                     vibration = 16.20,
                     weatherExposure = 0.24
                 },
@@ -640,7 +644,8 @@ M.REGISTRY = {
                 wearFactors = {
                     coolingDemand = 1.12,
                     coolantQualityDeficit = 4.00,
-                    coldShock = 9.00,
+                    coolantLevelDeficit = 8.00,
+                    coldCoolantLoad = 9.00,
                     vibration = 7.20
                 },
                 efficiencyDropStart = 0.40,
@@ -665,9 +670,7 @@ M.REGISTRY = {
                 nominalLife = 0.75,
                 stressMultiplier = 28.00,
                 wearFactors = {
-                    coolingDemand = 0.52,
-                    coolantQualityDeficit = 3.20,
-                    coldShock = 18.00
+                    coolantQualityDeficit = 3.20
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.50,
@@ -692,7 +695,6 @@ M.REGISTRY = {
                 stressMultiplier = 24.00,
                 wearFactors = {
                     coolingDemand = 1.50,
-                    engineOverheat = 35.00,
                     vibration = 16.20
                 },
                 efficiencyDropStart = 0.45,
@@ -723,7 +725,7 @@ M.REGISTRY = {
                 nominalLife = 0.80,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    electricalLoad = 0.18,
+                    alternatorLoad = 1.00,
                     engineOverheat = 35.00,
                     vibration = 19.80,
                     weatherExposure = 0.20
@@ -751,10 +753,7 @@ M.REGISTRY = {
                 nominalLife = 0.75,
                 stressMultiplier = 30.00,
                 wearFactors = {
-                    cranking = 5.00,
-                    coldEngine = 18.00,
-                    vibration = 9.00,
-                    weatherExposure = 0.16
+                    cranking = 5.00
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.55,
@@ -781,10 +780,8 @@ M.REGISTRY = {
                 nominalLife = 0.95,
                 stressMultiplier = 28.00,
                 wearFactors = {
-                    electricalLoad = 0.06,
                     engineOverheat = 65.00,
-                    vibration = 16.20,
-                    weatherExposure = 0.64
+                    vibration = 16.20
                 },
                 efficiencyDropStart = 0.20,
                 minimumEfficiency = 0.70,
@@ -843,8 +840,7 @@ M.REGISTRY = {
                     pullOverload = 1.12,
                     heavyTrailer = 1.30,
                     wheelSlip = 4.50,
-                    lugging = 6.00,
-                    transmissionOverheat = 30.00
+                    lugging = 6.00
                 },
                 efficiencyDropStart = 0.55,
                 minimumEfficiency = 0.35,
@@ -869,7 +865,7 @@ M.REGISTRY = {
                 nominalLife = 0.85,
                 stressMultiplier = 26.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 9.00,
+                    transmissionLubricationStress = 9.00,
                     pullOverload = 1.27,
                     heavyTrailer = 1.20,
                     lugging = 5.50,
@@ -899,7 +895,7 @@ M.REGISTRY = {
                 nominalLife = 0.90,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 8.00,
+                    transmissionLubricationStress = 8.00,
                     pullOverload = 1.20,
                     heavyTrailer = 1.30,
                     coldTransmission = 21.00,
@@ -928,7 +924,7 @@ M.REGISTRY = {
                 nominalLife = 0.90,
                 stressMultiplier = 28.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 10.00,
+                    transmissionLubricationStress = 10.00,
                     pullOverload = 1.35,
                     heavyTrailer = 1.30,
                     lugging = 4.00,
@@ -960,7 +956,7 @@ M.REGISTRY = {
                 nominalLife = 1.00,
                 stressMultiplier = 14.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 5.00,
+                    transmissionLubricationStress = 5.00,
                     pullOverload = 1.05,
                     heavyTrailer = 1.10,
                     lugging = 8.00,
@@ -990,7 +986,7 @@ M.REGISTRY = {
                 nominalLife = 1.00,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 9.00,
+                    transmissionLubricationStress = 9.00,
                     pullOverload = 1.12,
                     heavyTrailer = 1.20,
                     lugging = 6.00,
@@ -1020,7 +1016,7 @@ M.REGISTRY = {
                 nominalLife = 0.95,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 8.00,
+                    transmissionLubricationStress = 8.00,
                     pullOverload = 0.98,
                     heavyTrailer = 1.10,
                     coldTransmission = 27.00,
@@ -1049,7 +1045,7 @@ M.REGISTRY = {
                 nominalLife = 0.80,
                 stressMultiplier = 26.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 9.00,
+                    transmissionLubricationStress = 9.00,
                     pullOverload = 0.68,
                     coldTransmission = 36.00,
                     transmissionOverheat = 100.00
@@ -1078,7 +1074,7 @@ M.REGISTRY = {
                 nominalLife = 1.00,
                 stressMultiplier = 12.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 4.55,
+                    finalDriveLubricationStress = 4.55,
                     pullOverload = 1.27,
                     heavyTrailer = 1.40,
                     wheelSlip = 10.00,
@@ -1107,7 +1103,7 @@ M.REGISTRY = {
                 nominalLife = 0.95,
                 stressMultiplier = 14.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 3.50,
+                    finalDriveLubricationStress = 3.50,
                     pullOverload = 1.20,
                     heavyTrailer = 1.20,
                     wheelSlip = 10.00,
@@ -1139,7 +1135,6 @@ M.REGISTRY = {
                 wearFactors = {
                     engineLoad = 0.52,
                     pullOverload = 0.45,
-                    hydraulicOperating = 1.20,
                     ptoSharpAngle = 5.60,
                     vibration = 12.60
                 },
@@ -1168,7 +1163,7 @@ M.REGISTRY = {
                     engineLoad = 0.52,
                     ptoSharpAngle = 8.00,
                     vibration = 25.20,
-                    hydraulicGreaseDeficit = 3.75
+                    hitchGreaseDeficit = 3.75
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.65,
@@ -1197,8 +1192,8 @@ M.REGISTRY = {
                 nominalLife = 0.85,
                 stressMultiplier = 24.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 5.95,
-                    hydraulicOperating = 4.00,
+                    hydraulicLubricationDeficit = 5.95,
+                    hydraulicMotionLoad = 4.00,
                     coldHydraulicOil = 48.00,
                     heavyLift = 0.65
                 },
@@ -1224,8 +1219,8 @@ M.REGISTRY = {
                 nominalLife = 0.90,
                 stressMultiplier = 22.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 7.00,
-                    hydraulicOperating = 2.80,
+                    hydraulicLubricationDeficit = 7.00,
+                    hydraulicMotionLoad = 2.80,
                     coldHydraulicOil = 39.00,
                     heavyLift = 0.40
                 },
@@ -1253,8 +1248,8 @@ M.REGISTRY = {
                 nominalLife = 0.75,
                 stressMultiplier = 20.00,
                 wearFactors = {
-                    transmissionHydraulicLubricationDeficit = 2.45,
-                    hydraulicOperating = 2.80,
+                    hydraulicLubricationDeficit = 2.45,
+                    hydraulicMotionLoad = 2.80,
                     coldHydraulicOil = 21.00,
                     heavyLift = 1.00,
                     vibration = 10.80
@@ -1283,7 +1278,7 @@ M.REGISTRY = {
                 wearFactors = {
                     heavyLift = 0.90,
                     vibration = 23.40,
-                    hydraulicGreaseDeficit = 5.00
+                    hitchGreaseDeficit = 5.00
                 },
                 efficiencyDropStart = 0.35,
                 minimumEfficiency = 0.65,
@@ -1313,7 +1308,6 @@ M.REGISTRY = {
                 stressMultiplier = 24.00,
                 wearFactors = {
                     brakeLoad = 36.00,
-                    heavyTrailer = 1.00,
                     vibration = 7.20
                 },
                 efficiencyDropStart = 0.60,
@@ -1342,7 +1336,7 @@ M.REGISTRY = {
                 wearFactors = {
                     steeringLoad = 6.00,
                     vibration = 21.60,
-                    chassisLubricationDeficit = 4.25
+                    steeringAxleGreaseDeficit = 4.25
                 },
                 efficiencyDropStart = 0.40,
                 minimumEfficiency = 0.55,
@@ -1373,7 +1367,7 @@ M.REGISTRY = {
                     wheelSlip = 10.00,
                     vibration = 27.00,
                     steeringLoad = 3.60,
-                    chassisLubricationDeficit = 2.75
+                    steeringAxleGreaseDeficit = 2.75
                 },
                 efficiencyDropStart = 0.30,
                 minimumEfficiency = 0.65,
@@ -1841,7 +1835,7 @@ end
 
 local function getApplicableFailureModes(vehicle, definition)
     local result = {}
-    local registry = ADS_Breakdowns ~= nil and ADS_Breakdowns.BreakdownRegistry or nil
+    local registry = ADS_Breakdowns ~= nil and ADS_Breakdowns.ComponentBreakdownRegistry or nil
     if registry == nil then
         return result
     end
@@ -1849,9 +1843,7 @@ local function getApplicableFailureModes(vehicle, definition)
     for _, failureMode in ipairs(definition.failureModes or {}) do
         local breakdownDefinition = registry[failureMode]
         local isApplicable = breakdownDefinition ~= nil
-        if isApplicable and type(breakdownDefinition.isApplicable) == "function" then
-            isApplicable = breakdownDefinition.isApplicable(vehicle) == true
-        end
+            and M.hasComponent(vehicle, definition.id)
         if isApplicable and (vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(failureMode)) then
             table.insert(result, failureMode)
         end
@@ -1859,22 +1851,16 @@ local function getApplicableFailureModes(vehicle, definition)
     return result
 end
 
-local function triggerComponentFailure(vehicle, definition, targetStage)
+local function triggerComponentFailure(vehicle, definition)
     local failureModes = getApplicableFailureModes(vehicle, definition)
     if #failureModes == 0 or vehicle.addBreakdown == nil then
         return false, nil
     end
 
     local failureMode = failureModes[math.random(1, #failureModes)]
-    local breakdownDefinition = ADS_Breakdowns.BreakdownRegistry[failureMode]
-    local maxStage = breakdownDefinition ~= nil and #(breakdownDefinition.stages or {}) or 1
-    local stage = math.clamp(math.floor(tonumber(targetStage) or 1), 1, math.max(maxStage, 1))
-    local stageDefinition = breakdownDefinition ~= nil and (breakdownDefinition.stages or {})[stage] or nil
-    local isMaximumVisible = stage == maxStage
-        and stageDefinition ~= nil
-        and (tonumber(stageDefinition.detectionChance) or 0) > 0
+    local isMaximumVisible = true
     local wasAdded = vehicle:addBreakdown(failureMode, {
-        stage = stage,
+        condition = 1.0,
         isVisible = isMaximumVisible,
         isActive = true,
         componentId = definition.id,
@@ -1906,7 +1892,7 @@ local function getComponentFailures(vehicle, definition, activeOnly)
 
             if componentId == definition.id
                 and (not activeOnly or breakdown.isActive ~= false) then
-            local breakdownDefinition = ADS_Breakdowns.BreakdownRegistry[failureMode]
+            local breakdownDefinition = ADS_Breakdowns.ComponentBreakdownRegistry[failureMode]
             if breakdownDefinition ~= nil then
                 table.insert(failures, {
                     id = failureMode,
@@ -1926,42 +1912,24 @@ end
 local function getBreakdownProgressRate(activeFailures)
     local totalRate = 0.0
     for _, failure in ipairs(activeFailures) do
-        local stage = math.max(math.floor(tonumber(failure.state.stage) or 1), 1)
-        local stageDefinition = (failure.definition.stages or {})[stage]
         totalRate = totalRate + math.max(
-            tonumber(stageDefinition ~= nil and stageDefinition.progressMultiplier) or 0,
+            tonumber(failure.definition.progressMultiplier) or 1.0,
             0
         )
     end
     return totalRate
 end
 
-local function advanceComponentFailure(vehicle, activeFailures)
-    for _, failure in ipairs(activeFailures) do
-        local stages = failure.definition.stages or {}
-        local currentStage = math.max(math.floor(tonumber(failure.state.stage) or 1), 1)
-        if currentStage < #stages then
-            vehicle:changeBreakdownStage(failure.id, currentStage + 1)
-            return true, failure.id
-        end
-    end
-    return false, nil
-end
-
 local function forceMaximumComponentFailure(vehicle, definition, componentFailures)
     if #componentFailures > 0 then
         local reactivated = false
         for _, failure in ipairs(componentFailures) do
-            local maxStage = #(failure.definition.stages or {})
-            local currentStage = math.max(math.floor(tonumber(failure.state.stage) or 1), 1)
             if failure.state.isActive == false then
                 failure.state.isActive = true
                 failure.state.resumeTimer = 0
                 reactivated = true
             end
-            if maxStage > 0 and currentStage < maxStage then
-                vehicle:changeBreakdownStage(failure.id, maxStage)
-            end
+            failure.state.condition = 0.0
         end
         if reactivated then
             vehicle:recalculateAndApplyEffects()
@@ -1975,9 +1943,7 @@ local function forceMaximumComponentFailure(vehicle, definition, componentFailur
         return false, nil
     end
     local failureMode = failureModes[math.random(1, #failureModes)]
-    local breakdownDefinition = ADS_Breakdowns.BreakdownRegistry[failureMode]
-    local maxStage = breakdownDefinition ~= nil and #(breakdownDefinition.stages or {}) or 1
-    return triggerComponentFailure(vehicle, definition, math.max(maxStage, 1))
+    return triggerComponentFailure(vehicle, definition)
 end
 
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService)
@@ -2037,16 +2003,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         tonumber(state.resource) or 0,
         math.clamp(tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10, 0, 1)
     )
-    local breakdownStressToAdd = breakdownProgressRate
-        * rawWearPerHourScale
-        * dtHours
-        * stressMultiplier
-        / reliabilityDivider
+    local breakdownStressToAdd = 0.0
     local factorStressToAdd = rawFactorResourceLoss
         * stressMultiplier
         * factorStressGlobalMultiplier
         / reliabilityDivider
-    local stressToAdd = factorStressToAdd + breakdownStressToAdd
+    local hasActiveFailure = #activeFailures > 0
+    local stressToAdd = hasActiveFailure and 0.0 or factorStressToAdd
     if stressToAdd > 0 then
         state.stress = math.clamp(
             (tonumber(state.stress) or 0) + stressToAdd,
@@ -2054,11 +2017,24 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             effectiveResource
         )
         state.lastStressTime = simulationTime
-    else
+    elseif not hasActiveFailure then
         local recoveryDelay = math.max(tonumber(definition.stressRecoveryDelay) or 0, 0)
         if simulationTime - (tonumber(state.lastStressTime) or 0) >= recoveryDelay then
             local recoveryRate = 10.0 / vehicleLifespan
             state.stress = math.max((tonumber(state.stress) or 0) - recoveryRate * dtHours, 0)
+        end
+    end
+
+    if hasActiveFailure and not isUnderService then
+        local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+        local defaultInterval = math.max(tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5, 0.0001)
+        local progressionScale = maintenanceInterval / defaultInterval
+        local factorAcceleration = 1.0 + factorWearRate * factorStressGlobalMultiplier
+        local conditionLoss = breakdownProgressRate * rawWearPerHourScale * dtHours
+            * progressionScale * factorAcceleration / reliabilityDivider
+        state.condition = math.clamp((tonumber(state.condition) or 1.0) - math.max(conditionLoss, 0), 0.0, 1.0)
+        for _, failure in ipairs(activeFailures) do
+            failure.state.condition = state.condition
         end
     end
 
@@ -2073,14 +2049,9 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             definition,
             componentFailures
         )
-        state.stress = 0.0
-    elseif state.stress >= effectiveResource then
-        if #activeFailures > 0 then
-            failureProgressed, affectedFailureId = advanceComponentFailure(vehicle, activeFailures)
-        else
-            failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition, 1)
-        end
-        state.stress = 0.0
+        state.condition = 0.0
+    elseif state.stress >= effectiveResource and not hasActiveFailure then
+        failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
     end
 
     return {
@@ -2136,6 +2107,10 @@ function M.update(vehicle, dt)
     end
 
     M.recalculateSystemResources(vehicle)
+    M.markDirty(vehicle)
+    if ADS_Breakdowns ~= nil and ADS_Breakdowns.markDirty ~= nil then
+        ADS_Breakdowns.markDirty(vehicle)
+    end
 
     return true
 end

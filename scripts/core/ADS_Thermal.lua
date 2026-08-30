@@ -849,8 +849,8 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
     end
 
     local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
-    local wearConfig = ADS_Config.FACTORS.HYDRAULICS_FACTOR_DATA
-    local heavyMassRatioThreshold = sanitizeNumber(wearConfig.HEAVY_LIFT_FACTOR_THRESHOLD, 0.6, 0, 1000)
+    local heavyLiftConfig = ADS_Config.FACTORS.HEAVY_LIFT
+    local heavyMassRatioThreshold = sanitizeNumber(heavyLiftConfig.MASS_RATIO_THRESHOLD, 0.6, 0, 1000)
     local fullEffectMassRatio = math.max(
         sanitizeNumber(C.HEAVY_MASS_RATIO_FULL_EFFECT, 1.0, 0, 1000),
         heavyMassRatioThreshold + 0.001

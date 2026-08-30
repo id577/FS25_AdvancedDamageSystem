@@ -64,79 +64,260 @@ ADS_Config = {
     FACTORS = {
         MAX_INTENSITY = 1.0,
 
-        ENGINE_FACTOR_DATA = {
-            MOTOR_LUBRICATION_THRESHOLD = 0.5,
-            MOTOR_OVERLOADED_THRESHOLD = 0.85,
-            MOTOR_OVERLOADED_MAX_EFFECT = 1.05,
-            LUGGING_RPM_THRESHOLD = 0.6,
-            LUGGING_MOTORLOAD_THRESHOLD = 0.80,
-            COLD_MOTOR_RPM_THRESHOLD = 0.5,
-            COLD_MOTOR_TEMP_THRESHOLD = 50,
-            OVERHEAT_MOTOR_THRESHOLD = 95,
-            AIR_SUPPLY_THRESHOLD = 0.5,
+        ENGINE_LUBRICATION_DEFICIT = {
+            LUBRICATION_THRESHOLD = 0.5
         },
 
-        TRANSMISSION_FACTOR_DATA = {
+        ENGINE_LOAD = {
+            LOAD_THRESHOLD = 0.85,
+            FULL_EFFECT_LOAD = 1.05
+        },
+
+        LUGGING = {
+            RPM_THRESHOLD = 0.6,
+            MOTOR_LOAD_THRESHOLD = 0.80
+        },
+
+        AIR_RESTRICTION = {
+            AIR_SUPPLY_THRESHOLD = 0.5
+        },
+
+        COLD_ENGINE = {
+            RPM_THRESHOLD = 0.5,
+            TEMPERATURE_THRESHOLD = 50,
+            FULL_EFFECT_TEMPERATURE = 0
+        },
+
+        ENGINE_OVERHEAT = {
+            TEMPERATURE_THRESHOLD = 95,
+            FULL_EFFECT_TEMPERATURE = 120,
+            LOAD_THRESHOLD = 0.3,
+            FULL_EFFECT_LOAD = 1.0,
+            MINIMUM_LOAD_INFLUENCE = 0.25,
+            WARNING_TEMPERATURE_OFFSET = 5
+        },
+
+        TRANSMISSION_LUBRICATION_STRESS = {
             LUBRICATION_THRESHOLD = 0.5,
-            PULL_OVERLOAD_THRESHOLD = 0.85,
-            PULL_OVERLOAD_TIMER_THRESHOLD = 60,
-            PULL_OVERLOAD_TIMER_MAX_EFFECT = 90,
-            LUGGING_RPM_THRESHOLD = 0.6,
-            LUGGING_MOTORLOAD_THRESHOLD = 0.80,
-            WHEEL_SLIP_THRESHOLD = 0.05,
-            HEAVY_TRAILER_MASS_RATIO_THRESHOLD = 10.0,
-            HEAVY_TRAILER_MASS_RATIO_FULL_EFFECT = 5.0,
-            HEAVY_TRAILER_TRUCK_MASS_RATIO_THRESHOLD = 6.0,
-            HEAVY_TRAILER_TRUCK_MASS_RATIO_FULL_EFFECT = 3.0,
-            HEAVY_TRAILER_MOTORLOAD_THRESHOLD = 0.7,
-            COLD_TRANSMISSION_THRESHOLD = 45,
-            OVERHEAT_TRANSMISSION_THRESHOLD = 95,
+            MINIMUM_OPERATING_INFLUENCE = 0.15,
+            LOAD_THRESHOLD = 0.3,
+            FULL_EFFECT_LOAD = 1.0,
+            RPM_THRESHOLD = 0.4,
+            FULL_EFFECT_RPM = 1.0,
+            RPM_MAXIMUM_INFLUENCE = 0.6
         },
 
-        HYDRAULICS_FACTOR_DATA = {
-            HEAVY_LIFT_FACTOR_THRESHOLD = 0.6,
-            OPERATING_FACTOR_THRESHOLD = 0.3,
-            COLD_OIL_THRESHOLD = 30,
-            PTO_SHARP_ANGLE_FACTOR_THRESHOLD = 30.0
+        FINAL_DRIVE_LUBRICATION_STRESS = {
+            LUBRICATION_THRESHOLD = 0.5,
+            MINIMUM_OPERATING_INFLUENCE = 0.15,
+            LOAD_THRESHOLD = 0.3,
+            FULL_EFFECT_LOAD = 1.0,
+            SPEED_THRESHOLD = 1.0,
+            FULL_EFFECT_SPEED = 40.0,
+            SPEED_MAXIMUM_INFLUENCE = 0.5
         },
 
-        COOLING_FACTOR_DATA = {
-            COOLANT_QUALITY_FACTOR_THRESHOLD = 0.5,
-            HIGH_COOLING_FACTOR_THRESHOLD = 0.85,
-            COLD_SHOCK_FACTOR_THRESHOLD = 50
+        HYDRAULIC_LUBRICATION_DEFICIT = {
+            LUBRICATION_THRESHOLD = 0.5
         },
 
-        ELECTRICAL_FACTOR_DATA = {
-            VIB_FACTOR_THRESHOLD = 0.08,
-            VIB_FACTOR_MAX_SIGNAL = 0.36
+        PULL_OVERLOAD = {
+            LOAD_THRESHOLD = 0.85,
+            NOMINAL_LOAD = 1.0,
+            FULL_EFFECT_LOAD = 1.15,
+            SPEED_THRESHOLD = 0.5,
+            -- Timer targets are seconds; rates are timer seconds gained or lost per real second.
+            TARGET_SECONDS_AT_THRESHOLD = 30,
+            TARGET_SECONDS_AT_NOMINAL_LOAD = 60,
+            TARGET_SECONDS_AT_FULL_EFFECT_LOAD = 90,
+            ACCUMULATION_RATE = 1.0,
+            RECOVERY_RATE = 1.0
         },
 
-        CHASSIS_FACTOR_DATA = {
-            VIB_FACTOR_THRESHOLD = 0.08,
-            VIB_FACTOR_MAX_SIGNAL = 0.36,
-            VIB_FIELD_MULTIPLIER = 2.0,
-            STEER_LOAD_SPEED_THRESHOLD = 4.0,
-            STEER_LOAD_RATE_DEADZONE = 0.02,
-            STEER_LOAD_RATE_FULL = 0.60,
-            BRAKE_MASS_RATIO_THRESHOLD = 10.0,
-            BRAKE_MASS_RATIO_FULL_EFFECT = 5.0,
-            BRAKE_MASS_TRUCK_RATIO_THRESHOLD = 6.0,
-            BRAKE_MASS_TRUCK_RATIO_FULL_EFFECT = 3.0,
-            BRAKE_MASS_SPEED_THRESHOLD = 2.0,
-            BRAKE_PEDAL_THRESHOLD = 0.15,
+        HEAVY_TRAILER = {
+            MINIMUM_ATTACHED_MASS_TONNES = 0.1,
+            SPEED_THRESHOLD = 0.5,
+            TRACTOR_HP_PER_TONNE_THRESHOLD = 10.0,
+            TRACTOR_HP_PER_TONNE_FULL_EFFECT = 5.0,
+            TRUCK_HP_PER_TONNE_THRESHOLD = 6.0,
+            TRUCK_HP_PER_TONNE_FULL_EFFECT = 3.0,
+            MOTOR_LOAD_THRESHOLD = 0.7,
+            MOTOR_LOAD_FULL_EFFECT = 1.0
         },
 
-        FUEL_FACTOR_DATA = {
-            FUEL_FILTER_FACTOR_THRESHOLD = 0.50,
-            LOW_FUEL_THRESHOLD = 0.20,
-            COLD_FUEL_THRESHOLD = 20.0,
-            IDLE_DEPOSIT_FACTOR_TIMER_THRESHOLD = 60,
-            IDLE_DEPOSIT_FACTOR_MAX_TIMER = 360,
-            IDLE_DEPOSIT_SPEED_THRESHOLD = 0.5,
-            IDLE_DEPOSIT_LOAD_THRESHOLD = 0.3,
-            HIGH_PRESSURE_FACTOR_THRESHOLD = 0.8,
+        WHEEL_SLIP = {
+            HIGHEST_SLIP_WHEEL_COUNT = 2,
+            SIGNAL_DEADZONE = 0.01,
+            SLIP_THRESHOLD = 0.05,
+            FULL_EFFECT_SLIP = 1.0,
+            MAXIMUM_SPEED = 20.0,
+            MOTOR_LOAD_THRESHOLD = 0.5,
+            GROUND_FRICTION_EXPONENT = 2.0
         },
 
+        COLD_TRANSMISSION = {
+            TEMPERATURE_THRESHOLD = 45,
+            FULL_EFFECT_TEMPERATURE = 0,
+            RPM_THRESHOLD = 0.5,
+            FULL_EFFECT_RPM = 1.0,
+            AFFECTS_AI = false
+        },
+
+        TRANSMISSION_OVERHEAT = {
+            TEMPERATURE_THRESHOLD = 95,
+            FULL_EFFECT_TEMPERATURE = 120,
+            LOAD_THRESHOLD = 0.3,
+            FULL_EFFECT_LOAD = 1.0,
+            RPM_THRESHOLD = 0.5,
+            FULL_EFFECT_RPM = 1.0,
+            RPM_MAXIMUM_INFLUENCE = 0.5,
+            MINIMUM_OPERATING_INFLUENCE = 0.25
+        },
+
+        HYDRAULIC_MOTION_LOAD = {
+            MASS_RATIO_THRESHOLD = 0.3,
+            FULL_EFFECT_MASS_RATIO = 1.0,
+            INITIAL_DURATION_INFLUENCE = 0.5,
+            FULL_DURATION_INFLUENCE = 1.0,
+            DURATION_FULL_EFFECT_SECONDS = 10.0,
+            TIMER_MAXIMUM_SECONDS = 30.0,
+            TIMER_ACCUMULATION_RATE = 1.0,
+            TIMER_RECOVERY_RATE = 1.0 / 3.0
+        },
+
+        HEAVY_LIFT = {
+            MASS_RATIO_THRESHOLD = 0.6,
+            FULL_EFFECT_MASS_RATIO = 1.2
+        },
+
+        COLD_HYDRAULIC_OIL = {
+            TEMPERATURE_THRESHOLD = 30,
+            FULL_EFFECT_TEMPERATURE = 0,
+            MINIMUM_MASS_INFLUENCE = 0.5,
+            FULL_EFFECT_MASS_RATIO = 1.0
+        },
+
+        PTO_SHARP_ANGLE = {
+            ANGLE_THRESHOLD_DEGREES = 30.0,
+            FULL_EFFECT_ANGLE_DEGREES = 50.0,
+            LOAD_THRESHOLD = 0.3,
+            FULL_EFFECT_LOAD = 1.0,
+            RPM_THRESHOLD = 0.5,
+            FULL_EFFECT_RPM = 1.0,
+            RPM_MAXIMUM_INFLUENCE = 0.5,
+            MINIMUM_OPERATING_INFLUENCE = 0.25
+        },
+
+        HITCH_GREASE_DEFICIT = {
+            LUBRICATION_THRESHOLD = 0.5,
+            FULL_EFFECT_LUBRICATION_LEVEL = 0.0
+        },
+
+        COOLING_DEMAND = {
+            THERMOSTAT_THRESHOLD = 0.85,
+            FULL_EFFECT_THERMOSTAT_STATE = 1.0
+        },
+
+        COOLANT_QUALITY_DEFICIT = {
+            QUALITY_THRESHOLD = 0.5,
+            FULL_EFFECT_QUALITY = 0.0
+        },
+
+        COOLANT_LEVEL_DEFICIT = {
+            LEVEL_THRESHOLD = 0.8,
+            FULL_EFFECT_LEVEL = 0.0
+        },
+
+        COLD_COOLANT_LOAD = {
+            TEMPERATURE_THRESHOLD = 50,
+            FULL_EFFECT_TEMPERATURE = 0,
+            RPM_THRESHOLD = 0.5,
+            FULL_EFFECT_RPM = 1.0,
+            AI_INTENSITY_MULTIPLIER = 0.5
+        },
+
+        ALTERNATOR_LOAD = {
+            OUTPUT_RATIO_THRESHOLD = 0.5,
+            FULL_EFFECT_OUTPUT_RATIO = 1.0
+        },
+
+        WEATHER_EXPOSURE = {
+            RAIN_INTENSITY = 1.0,
+            SNOW_INTENSITY = 0.75,
+            HAIL_INTENSITY = 1.0
+        },
+
+        CRANKING = {
+            FULL_EFFECT_DURATION_SECONDS = 5.0,
+            TIMER_MAXIMUM_SECONDS = 10.0,
+            ACCUMULATION_RATE = 1.0,
+            RECOVERY_RATE = 1.0 / 30.0
+        },
+
+        ELECTRICAL_VIBRATION = {
+            SIGNAL_THRESHOLD = 0.08,
+            FULL_EFFECT_SIGNAL = 0.36
+        },
+
+        VIBRATION = {
+            SIGNAL_THRESHOLD = 0.08,
+            FULL_EFFECT_SIGNAL = 0.36,
+            FIELD_MULTIPLIER = 2.0,
+            MINIMUM_SPEED = 0.003,
+            FULL_EFFECT_SPEED = 50.0,
+            SUSPENSION_DELTA_CAP = 3.0,
+            SMOOTHING_TIME_MS = 300.0
+        },
+
+        STEERING_LOAD = {
+            SPEED_THRESHOLD = 4.0,
+            SPEED_FULL_EFFECT = 0.0,
+            RATE_DEADZONE = 0.02,
+            RATE_FULL_EFFECT = 0.60,
+            GROUND_FRICTION_FULL_EFFECT = 1.0
+        },
+
+        STEERING_AXLE_GREASE_DEFICIT = {
+            LUBRICATION_THRESHOLD = 0.5,
+            FULL_EFFECT_LUBRICATION_LEVEL = 0.0
+        },
+
+        BRAKE_LOAD = {
+            TRACTOR_HP_PER_TONNE_THRESHOLD = 10.0,
+            TRACTOR_HP_PER_TONNE_FULL_EFFECT = 5.0,
+            TRUCK_HP_PER_TONNE_THRESHOLD = 6.0,
+            TRUCK_HP_PER_TONNE_FULL_EFFECT = 3.0,
+            MINIMUM_TRAILER_MASS_TONNES = 0.1,
+            SPEED_THRESHOLD = 2.0,
+            SPEED_FULL_EFFECT = 40.0,
+            PEDAL_THRESHOLD = 0.15,
+            PEDAL_FULL_EFFECT = 1.0
+        },
+
+        FUEL_FILTER_RESTRICTION = {
+            CLOGGING_THRESHOLD = 0.50
+        },
+
+        LOW_FUEL_STARVATION = {
+            FUEL_LEVEL_THRESHOLD = 0.20,
+            FULL_EFFECT_FUEL_LEVEL = 0.0,
+            LOAD_THRESHOLD = 0.30,
+            FULL_EFFECT_LOAD = 1.0,
+            MINIMUM_LOAD_INFLUENCE = 0.25
+        },
+
+        COLD_FUEL = {
+            TEMPERATURE_THRESHOLD = 20.0,
+            FULL_EFFECT_TEMPERATURE = 0.0,
+            ENGINE_HEAT_TRANSFER = 0.25,
+            LOAD_THRESHOLD = 0.30,
+            FULL_EFFECT_LOAD = 1.0,
+            MINIMUM_LOAD_INFLUENCE = 0.25
+        },
+
+        HIGH_FUEL_DEMAND = {
+            USAGE_RATIO_THRESHOLD = 0.8
+        }
     },
 
 -- ==========================================================
@@ -288,6 +469,20 @@ ADS_Config = {
         MOTOR_OIL_BAD_QUALITY_THRESHOLD = 0.5,
         MOTOR_OIL_HIGH_CONTAMINATION_THRESHOLD = 0.5,
 
+        ENGINE_DEPOSITS = {
+            MAXIMUM_LEVEL = 1.0,
+            FULL_ACCUMULATION_SECONDS = 30 * 60,
+            ACCUMULATION_RATE = 1.0,
+            IDLE_SPEED_THRESHOLD = 0.5,
+            IDLE_LOAD_THRESHOLD = 0.3,
+            PASSIVE_RECOVERY_RATE = 0.25,
+            BURN_OFF_LOAD_THRESHOLD = 0.6,
+            BURN_OFF_RECOVERY_RATE = 2.0,
+            MOTOR_OIL_CONTAMINATION_MAXIMUM_INCREASE = 1.0,
+            TUTORIAL_IDLE_WARNING_SECONDS = 30,
+            TUTORIAL_DEPOSIT_WARNING_SECONDS = 120
+        },
+
         AIR_FILTER_CLOGGING_RATE = 0.25,
         AIR_INTAKE_CLOGGING_RATE = 1.0,
 
@@ -299,8 +494,10 @@ ADS_Config = {
         HYDRAULIC_OIL_SYSTEM_WEAR_FACTOR = 1.0,
         HYDRAULIC_OIL_OVERLOAD_THRESHOLD = 0.85,
         HYDRAULIC_OIL_OVERHEAT_THRESHOLD = 95,
-        HYDRAULIC_OIL_RAW_BAD_LUBRICATION_THRESHOLD = 0.75,
         HYDRAULIC_OIL_BAD_LUBRICATION_THRESHOLD = 0.5,
+        HYDRAULIC_OIL_LOW_LEVEL_THRESHOLD = 0.8,
+        HYDRAULIC_OIL_BAD_QUALITY_THRESHOLD = 0.5,
+        HYDRAULIC_OIL_HIGH_CONTAMINATION_THRESHOLD = 0.5,
 
         FUEL_FILTER_CLOGGING_RATE = 0.20,
         FUEL_FILTER_CONSUMPTION_FACTOR = 1.0,

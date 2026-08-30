@@ -47,15 +47,15 @@ local function serializeForDirtyCheck(breakdowns)
     local parts = {}
 
     for id, breakdown in pairs(breakdowns or {}) do
-        local stage = math.max(math.floor(tonumber(breakdown.stage) or 1), 1)
+        local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
         local active = breakdown.isActive ~= false and 1 or 0
         local source = math.max(math.floor(tonumber(breakdown.source) or 0), 0)
         table.insert(parts, string.format(
-            "%s,%d,%d,%d,%d,%d,%s",
+            "%s,%.4f,%d,%d,%d,%d,%s",
             id,
-            stage,
+            condition,
             visible,
             selected,
             active,
@@ -130,6 +130,7 @@ function M.normalizeState(vehicle)
             spec.activeBreakdowns[id] = nil
         else
             breakdown.stage = math.max(math.floor(tonumber(breakdown.stage) or M.DEFAULTS.STAGE), 1)
+            breakdown.condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
             breakdown.isVisible = breakdown.isVisible == true
             breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
             breakdown.isActive = breakdown.isActive ~= false
@@ -305,38 +306,6 @@ ADS_Breakdowns.COLOR_PRIORITY = {
 --                    BREAKDOWN REGISTRY
 -- ==========================================================
 
-local function hasPtoCapability(vehicle)
-    if vehicle == nil then
-        return false
-    end
-
-    local ptoSpec = vehicle.spec_powerTakeOffs
-    if ptoSpec ~= nil then
-        local outputCount = ptoSpec.outputPowerTakeOffs ~= nil and #ptoSpec.outputPowerTakeOffs or 0
-        local inputCount = ptoSpec.inputPowerTakeOffs ~= nil and #ptoSpec.inputPowerTakeOffs or 0
-        local localCount = ptoSpec.localPowerTakeOffs ~= nil and #ptoSpec.localPowerTakeOffs or 0
-        if outputCount > 0 or inputCount > 0 or localCount > 0 then
-            return true
-        end
-    end
-
-    if vehicle.getOutputPowerTakeOffs ~= nil then
-        local outputs = vehicle:getOutputPowerTakeOffs()
-        if outputs ~= nil and next(outputs) ~= nil then
-            return true
-        end
-    end
-
-    if vehicle.getInputPowerTakeOffs ~= nil then
-        local inputs = vehicle:getInputPowerTakeOffs()
-        if inputs ~= nil and next(inputs) ~= nil then
-            return true
-        end
-    end
-
-    return false
-end
-
 local systems = (AdvancedDamageSystem ~= nil and AdvancedDamageSystem.SYSTEMS) or {
     ENGINE = "ads_spec_system_engine",
     TRANSMISSION = "ads_spec_system_transmission",
@@ -416,43 +385,6 @@ local breakdownPriceMultipliers = {
     UNLOADING_AUGER_MALFUNCTION = 0.40,
 }
 
-local breakdownProgressMultipliers = {
-    ENGINE_CONTROL_UNIT_FAILURE = 1.00,
-    ENGINE_WIRING_HARNESS_FAILURE = 0.9,
-    ALTERNATOR_FAILURE = 1.1,
-    TURBOCHARGER_FAILURE = 1.1,
-    ENGINE_OIL_PUMP_FAILURE = 1.3,
-    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = 1.4,
-    DRY_CLUTCH_PACK_FAILURE = 1.00,
-    MANUAL_GEAR_SET_FAILURE = 1.3,
-    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = 1.1,
-    CVT_VARIATOR_FAILURE = 1.2,
-    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = 1.1,
-    CVT_ADDON_MALFUNCTION = 1.4,
-    MAIN_HYDRAULIC_PUMP_FAILURE = 1.1,
-    HITCH_LIFT_CYLINDERS_FAILURE = 0.6,
-    PTO_CLUTCH_FAILURE = 0.75,
-    BRAKE_MECHANISMS_FAILURE = 0.9,
-    BEARING_WEAR = 1.2,
-    STEERING_MECHANISM_FAILURE = 1.2,
-    TRACK_TENSIONER_MALFUNCTION = 1.3,
-    THERMOSTAT_FAILURE = 1.4,
-    RADIATOR_FAILURE = 0.6,
-    COOLING_FAN_DRIVE_FAILURE = 0.9,
-    HIGH_PRESSURE_FUEL_PUMP_FAILURE = 1.1,
-    INJECTOR_SET_FAILURE = 1.1,
-    FUEL_FILTER_CLOGGING = 1.2,
-    FUEL_LINE_AIR_LEAK = 0.8,
-    HARVEST_PROCESSING_SYSTEM_WEAR = 1.35,
-    UNLOADING_AUGER_MALFUNCTION = 1.2
-}
-
-local BREAKDOWN_FALLBACK_WEIGHT = 1.0
-
-local function getBreakdownProbabilityWeightPercent(vehicle, systemName, primaryAliases, secondaryAliases, fallbackWeight, secondaryWeight)
-    return math.max(tonumber(fallbackWeight) or BREAKDOWN_FALLBACK_WEIGHT, 0)
-end
-
 local function getTransmissionType(vehicle)
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil then
         return ADS_VehicleProfile.getTransmissionType(vehicle)
@@ -483,24 +415,14 @@ end
 
 local function createEmptyComponentFailure(componentId, systemName, partName)
     return {
-        isSelectable = true,
         componentId = componentId,
         system = systemName,
         part = partName or systemName,
-        isApplicable = function(vehicle)
-            return ADS_Components ~= nil
-                and ADS_Components.hasComponent ~= nil
-                and ADS_Components.hasComponent(vehicle, componentId)
-        end,
-        probability = function(vehicle)
-            return BREAKDOWN_FALLBACK_WEIGHT
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_log_repair_desc_generic",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0,
                 repairPrice = 1.0,
                 effects = {}
             },
@@ -508,7 +430,6 @@ local function createEmptyComponentFailure(componentId, systemName, partName)
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_log_repair_desc_generic",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0,
                 repairPrice = 2.0,
                 effects = {}
             },
@@ -516,7 +437,6 @@ local function createEmptyComponentFailure(componentId, systemName, partName)
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_log_repair_desc_generic",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5,
                 repairPrice = 4.0,
                 effects = {}
             },
@@ -524,7 +444,6 @@ local function createEmptyComponentFailure(componentId, systemName, partName)
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_log_repair_desc_generic",
                 detectionChance = 1.0,
-                progressMultiplier = 0.0,
                 repairPrice = 8.0,
                 effects = {}
             }
@@ -532,7 +451,7 @@ local function createEmptyComponentFailure(componentId, systemName, partName)
     }
 end
 
-ADS_Breakdowns.BreakdownRegistry = {
+ADS_Breakdowns.StateEffectRegistry = {
 
 
 -- ----------------------------------------------------------
@@ -542,19 +461,11 @@ ADS_Breakdowns.BreakdownRegistry = {
     COLD_ENGINE = {
         system = systems.ENGINE,
         part = parts.ENGINE,
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_permanent",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     {
@@ -572,19 +483,11 @@ ADS_Breakdowns.BreakdownRegistry = {
     DEAD_BATTERY = {
         system = systems.ELECTRICAL,
         part = parts.CONSUMABLES,
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_permanent",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, extraData = {starter = false, message = "ads_breakdowns_dead_battery_message", reason = "BREAKDOWN", disableAi = true}, aggregation = "boolean_or"},
@@ -600,19 +503,11 @@ ADS_Breakdowns.BreakdownRegistry = {
     VOLTAGE_SAG = {
         system = systems.ELECTRICAL,
         part = parts.VEHICLE,
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_permanent",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "LIGHTS_FLICKER_CHANCE", value = 0.1, extraData = {timer = 0, status = 'IDLE', duration = 200, maskBackup = 0}, aggregation = "min"},
@@ -630,21 +525,11 @@ ADS_Breakdowns.BreakdownRegistry = {
     INSUFFICIENT_AIR_SUPPLY = {
         system = systems.ENGINE,
         part = parts.VEHICLE,
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            local spec = vehicle.spec_AdvancedDamageSystem
-            if spec == nil then return end
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.03, aggregation = "sum"},
@@ -658,7 +543,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.06, aggregation = "sum"},
@@ -672,7 +556,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
@@ -688,19 +571,11 @@ ADS_Breakdowns.BreakdownRegistry = {
     INSUFFICIENT_FUEL_SUPPLY = {
         system = systems.FUEL,
         part = parts.FUEL_FILTER,
-        isSelectable = false,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return 0.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.06, aggregation = "sum" },
@@ -712,7 +587,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
@@ -724,7 +598,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.24, aggregation = "sum" },
@@ -737,20 +610,12 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES = {
-        isSelectable = false,
         part = parts.CONSUMABLES,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 1.0
-        end,
         stages = {
             {
                 severity = "",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 5.0,
                 repairPrice = 0.0,
                 effects = {}
             },
@@ -758,7 +623,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "",
                 description = "",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "SELF_DISAPPEARING_BREAKDOWN_EFFECT", value = 1.0, aggregation = 'boolean_or', extraData = {breakdownId = "MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES"} }
@@ -768,21 +632,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     OVERHEAT_PROTECTION = {
-        isSelectable = false,
         system = systems.ENGINE,
         part = parts.VEHICLE,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 1.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_reduce_power",
                 description = "ads_breakdowns_overheat_protection_stage1_description",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_LIMP_EFFECT", value = -0.2, aggregation = "min", extraData = {reason = "OVERHEAT", message = "ads_breakdowns_overheat_protection_stage1_message", disableAi = true } },
@@ -800,7 +656,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_reduce_power",
                 description = "ads_breakdowns_overheat_protection_stage2_description",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_LIMP_EFFECT", value = -0.5, aggregation = "min", extraData = {reason = "OVERHEAT", message = "ads_breakdowns_overheat_protection_stage2_message", disableAi = true }  },
@@ -818,7 +673,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_reduce_power",
                 description = "ads_breakdowns_overheat_protection_stage3_description",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                     { id = "ENGINE_LIMP_EFFECT", value = -0.8, aggregation = "min", extraData = {reason = "OVERHEAT", message = "ads_breakdowns_overheat_protection_stage3_message", disableAi = true } },
@@ -836,7 +690,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_shutdown",
                 description = "ads_breakdowns_overheat_protection_stage4_description",
                 detectionChance = 0.0,
-                progressMultiplier = 0.0,
                 repairPrice = 0.0,
                 effects = {
                      { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = false, message = "ads_breakdowns_overheat_protection_stage4_message", reason = "OVERHEAT", disableAi = true } },
@@ -853,22 +706,18 @@ ADS_Breakdowns.BreakdownRegistry = {
         }
     },
 
+}
+
+ADS_Breakdowns.ComponentBreakdownRegistry = {
+
     CYLINDER_PISTON_CRANKTRAIN_FAILURE = {
-        isSelectable = true,
         system = systems.ENGINE,
         part = parts.ENGINE,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return 1.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_engine_jam_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.0,
                 repairPrice = 20.0,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = false, message = "ads_breakdowns_engine_jam_stage1_message", reason = "OVERHEAT", disableAi = true} },
@@ -892,25 +741,13 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 
     ENGINE_CONTROL_UNIT_FAILURE = {
-        isSelectable = true,
         system = systems.ELECTRICAL,
         part = parts.ECU,
-        isApplicable = function(vehicle)
-            local spec = vehicle.spec_AdvancedDamageSystem
-            if spec.year >= 2000 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
-                return true
-            end
-            return false
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"ohf"}, {"crf", "idfg"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_ecu_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
@@ -939,7 +776,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_ecu_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.20, aggregation = "sum" },
@@ -954,7 +790,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_ecu_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
@@ -971,7 +806,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_ecu_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or",  extraData = {starter = true, message = "ads_breakdowns_ecu_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true}}
@@ -984,22 +818,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     ENGINE_WIRING_HARNESS_FAILURE = {
-        isSelectable = true,
         system = systems.ELECTRICAL,
         part = parts.WIRING,
-        isApplicable = function(vehicle)
-            local spec = vehicle.spec_AdvancedDamageSystem
-            return spec.year >= 2000 and vehicle.spec_lights ~= nil
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"wef"}, {"ltf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_corroded_wiring_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "LIGHTS_FLICKER_CHANCE", value = 1.0, extraData = {timer = 0, status = 'IDLE', duration = 200, maskBackup = 0}, aggregation = "min"},
@@ -1011,7 +836,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_corroded_wiring_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "LIGHTS_FLICKER_CHANCE", value = 0.33, extraData = {timer = 0, status = 'IDLE', duration = 300, maskBackup = 0}, aggregation = "min" },
@@ -1030,7 +854,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_corroded_wiring_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
@@ -1050,7 +873,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_corroded_wiring_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
                 effects = {
                     { id = "LIGHTS_FAILURE", value = 1.0, aggregation = "boolean_or" },
@@ -1067,21 +889,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     ALTERNATOR_FAILURE = {
-        isSelectable = true,
         system = systems.ELECTRICAL,
         part = parts.ALTERNATOR_REGULATOR,
-        isApplicable = function(vehicle)
-            return true
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ELECTRICAL, {"ohf", "crf", "idfg"}, {"ltf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_alternator_regulator_failure_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.ALTERNATOR_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.2, aggregation = "min" }
@@ -1091,7 +905,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_alternator_regulator_failure_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.ALTERNATOR_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.5, aggregation = "min" },
@@ -1105,7 +918,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_alternator_regulator_failure_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.ALTERNATOR_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.7, aggregation = "min" },
@@ -1122,7 +934,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_alternator_regulator_failure_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
                 effects = {
                     { id = "ALTERNATOR_HEALTH_MODIFIER", value = -1.0, aggregation = "min" },
@@ -1153,23 +964,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     ),
 
     TURBOCHARGER_FAILURE = {
-        isSelectable = true,
         system = systems.ENGINE,
         part = parts.TURBOCHARGER,
-        isApplicable = function(vehicle)
-            local name = vehicle:getFullName()
-            if name == "Fiat 160-90 DT" then return true end
-            return false
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"hmf", "mlf"}, {"asf", "molf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_turbocharger_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.TURBOCHARGER_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum" },
@@ -1180,7 +981,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_turbocharger_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.TURBOCHARGER_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
@@ -1195,7 +995,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_turbocharger_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.TURBOCHARGER_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
@@ -1214,7 +1013,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_turbocharger_wear_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.50, aggregation = "sum" },
@@ -1232,21 +1030,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     ENGINE_OIL_PUMP_FAILURE = {
-        isSelectable = true,
         system = systems.ENGINE,
         part = parts.OIL_PUMP,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"molf"}, {"hmf", "cmf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_oil_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
@@ -1262,7 +1052,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_oil_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
@@ -1280,7 +1069,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_oil_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.45, aggregation = "sum" },
@@ -1299,7 +1087,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_oil_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_oil_pump_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} },
@@ -1316,21 +1103,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     CYLINDER_HEAD_VALVE_TRAIN_FAILURE = {
-        isSelectable = true,
         system = systems.ENGINE,
         part = parts.VALVE_TRAIN,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.ENGINE, {"molf", "cmf"}, {"hmf", "mlf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_valve_train_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.04, aggregation = "sum" },
@@ -1343,7 +1122,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_valve_train_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
@@ -1359,7 +1137,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_valve_train_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
@@ -1376,7 +1153,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_valve_train_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_valve_train_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} },
@@ -1393,25 +1169,14 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 
     DRY_CLUTCH_PACK_FAILURE = {
-        isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.CLUTCH,
-        isApplicable = function(vehicle)
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
-            local motor = vehicle:getMotor()
-            if not motor then return false end
-            return motor.minForwardGearRatio == nil
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"wsf", "lf"}, {"pof", "sf"})
-        end,
 
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_transmission_slip_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                     { id = "TRANSMISSION_SLIP_EFFECT", value = 0.20, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
@@ -1421,7 +1186,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_transmission_slip_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                      { id = "TRANSMISSION_SLIP_EFFECT", value = 0.40, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
@@ -1434,7 +1198,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_transmission_slip_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                      { id = "TRANSMISSION_SLIP_EFFECT", value = 0.60, extraData = {accumulatedMod = 0.0}, aggregation = "max"},
@@ -1447,7 +1210,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_transmission_slip_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
                 effects = {
                      { id = "TRANSMISSION_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_transmission_slip_stage4_message", disableAi = true}, aggregation = "max" }
@@ -1459,24 +1221,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     MANUAL_GEAR_SET_FAILURE = {
-        isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.SYNCHRONIZER,
-        isApplicable = function(vehicle)
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
-            local motor = vehicle:getMotor()
-            if not motor then return false end
-            return motor.minForwardGearRatio == nil and motor.gearType ~= VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"lf", "pof"}, {"sf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.MANUAL_GEAR_SET_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                     { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.10, extraData = {timer = 0, status = 'IDLE', duration = 1500}, aggregation = "max"},
@@ -1487,7 +1238,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.MANUAL_GEAR_SET_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                      { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.20, extraData = {timer = 0, status = 'IDLE', duration = 1800}, aggregation = "max"},
@@ -1498,7 +1248,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.MANUAL_GEAR_SET_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                      { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.50, extraData = {timer = 0, status = 'IDLE', duration = 2200}, aggregation = "max"},
@@ -1509,7 +1258,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
                 effects = {
                      { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 1.00, extraData = {timer = 0, status = 'IDLE', duration = 2200, message = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_message", disableAi = true}, aggregation = "max"}
@@ -1519,24 +1267,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = {
-        isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.POWERSHIFT_HYDRAULIC_PUMP,
-        isApplicable = function(vehicle)
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
-            local motor = vehicle:getMotor()
-            if not motor then return false end
-            return motor.gearType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"hotf"}, {"pof", "sf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                     { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.2, extraData = {timer = 0, status = "IDLE", duration = 700, backup = 0}, aggregation = "max"}
@@ -1546,7 +1283,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                      { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.5, extraData = {timer = 0, status = "IDLE", duration = 1000, backup = 0}, aggregation = "max"}
@@ -1559,7 +1295,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                      { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.99, extraData = {timer = 0, status = "IDLE", duration = 1500, backup = 0}, aggregation = "max"}
@@ -1575,7 +1310,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
                 effects = {
                      { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 1.0, extraData = {timer = 0, status = "IDLE", duration = 0, disableAi = true}, aggregation = "max"}
@@ -1591,25 +1325,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     CVT_VARIATOR_FAILURE = {
-        isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.CVT_CHAIN,
-        isApplicable = function(vehicle)
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
-            local motor = vehicle:getMotor()
-            if not motor then return false end
-            if motor.minForwardGearRatio == nil then return false end
-            return true
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"wsf", "lf"}, {"hotf", "pof"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_cvt_chain_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.CVT_VARIATOR_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                     { id = "CVT_SLIP_EFFECT", value = 0.1, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
@@ -1620,7 +1342,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_cvt_chain_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.CVT_VARIATOR_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                      { id = "CVT_SLIP_EFFECT", value = 0.2, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
@@ -1635,7 +1356,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_cvt_chain_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.CVT_VARIATOR_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                      { id = "CVT_SLIP_EFFECT", value = 0.5, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
@@ -1650,7 +1370,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_cvt_chain_wear_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
                 effects = {
                      { id = "CVT_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_cvt_chain_wear_stage4_message", disableAi = true}, aggregation = "max" }
@@ -1663,25 +1382,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = {
-        isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.CVT_HYDRAULIC_CONTROL_VALVE,
-        isApplicable = function(vehicle)
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return false end
-            local motor = vehicle:getMotor()
-            if not motor then return false end
-            if motor.minForwardGearRatio == nil then return false end
-            return true
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.TRANSMISSION, {"hotf"}, {"ctf", "sf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 repairPrice = 1.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                     { id = "CVT_PRESSURE_DROP_CHANCE", value = 2.0, aggregation = "max", extraData = {timer = 0, duration = 200, status = 'IDLE'}},
@@ -1693,7 +1400,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 repairPrice = 2.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                     { id = "CVT_PRESSURE_DROP_CHANCE", value = 1.0, aggregation = "max", extraData = {timer = 0, duration = 250, status = 'IDLE'}},
@@ -1710,7 +1416,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 repairPrice = 4.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                     { id = "CVT_PRESSURE_DROP_CHANCE", value = 0.5, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE'}},
@@ -1729,7 +1434,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
                 effects = {
                      { id = "CVT_MAX_RATIO_MODIFIER", value = 0.8, aggregation = "max" },
@@ -1785,22 +1489,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     ),
 
     CVT_ADDON_MALFUNCTION = {
-        isSelectable = true,
         system = systems.TRANSMISSION,
         part = parts.CVT,
-        isApplicable = function(vehicle)
-            if AdvancedDamageSystem.hasCVTAddon(vehicle) then return true end
-            return false
-        end,
-        probability = function(vehicle)
-            return 1.0
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_cvt_addon_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 3.0 * breakdownProgressMultipliers.CVT_ADDON_MALFUNCTION,
                 repairPrice = 1.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
                 effects = {
                 },
@@ -1812,7 +1507,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_cvt_addon_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.5 * breakdownProgressMultipliers.CVT_ADDON_MALFUNCTION,
                 repairPrice = 2.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
                 effects = {
                 },
@@ -1824,7 +1518,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_cvt_addon_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.CVT_ADDON_MALFUNCTION,
                 repairPrice = 4.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
                 effects = {
                 },
@@ -1836,7 +1529,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_cvt_addon_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
                 effects = {
                     { id = "CVT_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_cvt_addon_malfunction_stage4_message", disableAi = true}, aggregation = "max" }
@@ -1853,23 +1545,13 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 
     MAIN_HYDRAULIC_PUMP_FAILURE = {
-        isSelectable = true,
         system = systems.HYDRAULICS,
         part = parts.HYDRAULIC_PUMP,
-        isApplicable = function(vehicle)
-            local spec = vehicle.spec_AdvancedDamageSystem
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled")
-                and spec.year >= 1960
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"cof", "lubf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.20, aggregation = "min" }
@@ -1879,7 +1561,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.40, aggregation = "min" }
@@ -1892,7 +1573,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.75, aggregation = "min" }
@@ -1905,7 +1585,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_hydraulic_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -1.0, extraData = {message = 'ads_breakdowns_hydraulic_pump_malfunction_stage4_message', disableAi = true}, aggregation = "min" }
@@ -1918,23 +1597,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     HITCH_LIFT_CYLINDERS_FAILURE  = {
-        isSelectable = true,
         system = systems.HYDRAULICS,
         part = parts.HYDRAULIC_CYLINDER,
-        isApplicable = function(vehicle)
-            local spec = vehicle.spec_AdvancedDamageSystem
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled")
-                and spec.year >= 1960
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"hlf", "of"}, {"lubf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.10, aggregation = "min" },
@@ -1948,7 +1617,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.30, aggregation = "min" },
@@ -1965,7 +1633,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.55, aggregation = "min" },
@@ -1982,7 +1649,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
                 effects = {
                     { id = "HYDRAULIC_SPEED_MODIFIER", value = -7.0, extraData = {message = 'ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message', disableAi = true}, aggregation = "min" },
@@ -2009,21 +1675,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     ),
 
     PTO_CLUTCH_FAILURE   = {
-        isSelectable = true,
         system = systems.HYDRAULICS,
         part = parts.PTO_CLUTCH,
-        isApplicable = function(vehicle)
-            return hasPtoCapability(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.HYDRAULICS, {"saf"}, {"of", "lubf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_pto_clutch_slip_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.PTO_CLUTCH_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.2, aggregation = "max" },
@@ -2034,7 +1692,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_pto_clutch_slip_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.PTO_CLUTCH_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.4, aggregation = "max" },
@@ -2048,7 +1705,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_pto_clutch_slip_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.PTO_CLUTCH_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.6, aggregation = "max" },
@@ -2062,7 +1718,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_pto_clutch_slip_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
                 effects = {
                     { id = "PTO_FAILURE", value = 1.0, aggregation = "max", extraData = {message = "ads_breakdowns_pto_clutch_slip_stage4_message", reason = "BREAKDOWN", disableAi = true}},
@@ -2080,21 +1735,13 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 
     BRAKE_MECHANISMS_FAILURE = {
-        isSelectable = true,
         system = systems.CHASSIS,
         part = parts.BRAKE_SYSTEM,
-        isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "brakeBreakdowns")
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"bmf"}, {"lubf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_brake_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.BRAKE_MECHANISMS_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -0.30, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
@@ -2104,7 +1751,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_brake_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.BRAKE_MECHANISMS_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -0.45, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
@@ -2117,7 +1763,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_brake_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.BRAKE_MECHANISMS_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -0.70, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
@@ -2130,7 +1775,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_brake_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
                 effects = {
                     { id = "BRAKE_FORCE_MODIFIER", value = -1.0, aggregation = "min", extraData = {message = "ads_breakdowns_brake_malfunction_stage4_message", disableAi = true, timer = 0, soundPlayed = false} }
@@ -2143,21 +1787,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     BEARING_WEAR = {
-        isSelectable = true,
         system = systems.CHASSIS,
         part = parts.WHEEL_BEARING,
-        isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "wheelBearingBreakdowns")
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"bmf", "lubf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_bearing_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.BEARING_WEAR,
                 repairPrice = 1.0 * breakdownPriceMultipliers.BEARING_WEAR,
                 effects = {
                     { id = "WHEEL_HUB_BEARING_NOISE_EFFECT", value = 1.0, aggregation = "max" },
@@ -2170,7 +1806,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_bearing_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.BEARING_WEAR,
                 repairPrice = 2.0 * breakdownPriceMultipliers.BEARING_WEAR,
                 effects = {
                     { id = "WHEEL_HUB_BEARING_NOISE_EFFECT", value = 1.5, aggregation = "max" },
@@ -2186,7 +1821,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_bearing_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.BEARING_WEAR,
                 repairPrice = 4.0 * breakdownPriceMultipliers.BEARING_WEAR,
                 effects = {
                     { id = "WHEEL_HUB_BEARING_NOISE_EFFECT", value = 2.0, aggregation = "max" },
@@ -2203,7 +1837,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_bearing_wear_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.BEARING_WEAR,
                 effects = {
                     { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 2.5, aggregation = "max" },
@@ -2222,21 +1855,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     ),
 
     STEERING_MECHANISM_FAILURE = {
-        isSelectable = true,
         system = systems.CHASSIS,
         part = parts.STEERING_LINKAGE,
-        isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "steeringLinkageBreakdowns")
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"slf"}, {"vf", "lubf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_steering_linkage_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.STEERING_MECHANISM_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.003, aggregation = "max" },
@@ -2247,7 +1872,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_steering_linkage_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.STEERING_MECHANISM_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.01, aggregation = "max" },
@@ -2260,7 +1884,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_steering_linkage_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.STEERING_MECHANISM_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.03, aggregation = "max" },
@@ -2274,7 +1897,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_steering_linkage_wear_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
                 effects = {
                     { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.99, aggregation = "max", extraData = {message="ads_breakdowns_steering_linkage_wear_stage4_message", disableAi=true} },
@@ -2287,21 +1909,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     TRACK_TENSIONER_MALFUNCTION = {
-        isSelectable = true,
         system = systems.CHASSIS,
         part = parts.TRACK_TENSIONER,
-        isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "trackBreakdowns")
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.CHASSIS, {"vf"}, {"slf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_track_tensioner_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.TRACK_TENSIONER_MALFUNCTION,
                 repairPrice = 1.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.003, aggregation = "max" },
@@ -2315,7 +1929,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_track_tensioner_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.TRACK_TENSIONER_MALFUNCTION,
                 repairPrice = 2.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.01, aggregation = "max" },
@@ -2336,7 +1949,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_track_tensioner_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.TRACK_TENSIONER_MALFUNCTION,
                 repairPrice = 4.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
                 effects = {
                     { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.05, aggregation = "max" },
@@ -2358,7 +1970,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_track_tensioner_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
                 effects = {
                     { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 2.5, aggregation = "max" },
@@ -2379,21 +1990,13 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 
     THERMOSTAT_FAILURE = {
-        isSelectable = true,
         system = systems.COOLING,
         part = parts.THERMOSTAT,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"csf", "cqf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_thermostat_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.THERMOSTAT_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.3, aggregation = "min"}
@@ -2403,7 +2006,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_thermostat_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.THERMOSTAT_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.6, aggregation = "min"}
@@ -2416,7 +2018,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_thermostat_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.THERMOSTAT_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.8, aggregation = "min"}
@@ -2429,7 +2030,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_thermostat_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
                 effects = {
                     { id = "THERMOSTAT_STUCK_EFFECT", value = -1.0, aggregation = "min"}
@@ -2442,21 +2042,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     RADIATOR_FAILURE = {
-        isSelectable = true,
         system = systems.COOLING,
         part = parts.COOLING_SYSTEM,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"ohf"}, {"csf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_coolant_leak_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.RADIATOR_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.1, aggregation = "min"}
@@ -2469,7 +2061,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_coolant_leak_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.RADIATOR_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.2, aggregation = "min"}
@@ -2485,7 +2076,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_coolant_leak_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.RADIATOR_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.4, aggregation = "min"}
@@ -2501,7 +2091,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_coolant_leak_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
                 effects = {
                     { id = "RADIATOR_HEALTH_MODIFIER", value = -0.6, aggregation = "min"}
@@ -2517,21 +2106,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     COOLING_FAN_DRIVE_FAILURE = {
-        isSelectable = true,
         system = systems.COOLING,
         part = parts.FAN_CLUTCH,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.COOLING, {"hcf"}, {"ohf", "cqf"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fun_clutch_failure_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.1, aggregation = "min"},
@@ -2542,7 +2123,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fun_clutch_failure_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.2, aggregation = "min"},
@@ -2556,7 +2136,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fun_clutch_failure_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.3, aggregation = "min"},
@@ -2570,7 +2149,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_fun_clutch_failure_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
                 effects = {
                     { id = "FAN_CLUTCH_MODIFIER", value = -0.5, aggregation = "min"},
@@ -2587,21 +2165,13 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 
     HIGH_PRESSURE_FUEL_PUMP_FAILURE = {
-        isSelectable = true,
         system = systems.FUEL,
         part = parts.FUEL_PUMP,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"}, {"hpf", "idf", "fff"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fuel_pump_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
@@ -2615,7 +2185,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fuel_pump_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1600, rpmBackup = 0} },
@@ -2643,7 +2212,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fuel_pump_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0} },
@@ -2661,7 +2229,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_fuel_pump_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_pump_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} }
@@ -2674,21 +2241,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     INJECTOR_SET_FAILURE = {
-        isSelectable = true,
         system = systems.FUEL,
         part = parts.FUEL_INJECTORS,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"idf", "hpf"}, {"cff"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fuel_injector_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.INJECTOR_SET_FAILURE,
                 repairPrice = 1.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
@@ -2701,7 +2260,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fuel_injector_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.INJECTOR_SET_FAILURE,
                 repairPrice = 2.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0} },
@@ -2718,7 +2276,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fuel_injector_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.INJECTOR_SET_FAILURE,
                 repairPrice = 4.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
@@ -2735,7 +2292,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_fuel_injector_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_injector_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} }
@@ -2748,21 +2304,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     FUEL_FILTER_CLOGGING = {
-        isSelectable = true,
         system = systems.FUEL,
         part = parts.FUEL_FILTER,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"idf"}, {"cff"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fuel_filter_clogging_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.FUEL_FILTER_CLOGGING,
                 repairPrice = 1.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
                 effects = {
                      { id = "ENGINE_HESITATION_CHANCE", value = 0.4, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE', amplitude = 0.6, motorLoad = 0.9, cruiseState = 0} },
@@ -2773,7 +2321,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fuel_filter_clogging_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.FUEL_FILTER_CLOGGING,
                 repairPrice = 2.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
                 effects = {
                      { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 400, status = 'IDLE', amplitude = 0.7, motorLoad = 0.9, cruiseState = 0} },
@@ -2785,7 +2332,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fuel_filter_clogging_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.FUEL_FILTER_CLOGGING,
                 repairPrice = 4.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
                 effects = {
                     { id = "ENGINE_HESITATION_CHANCE", value = 0.2, aggregation = "max", extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 0.7, motorLoad = 0.9, cruiseState = 0} },
@@ -2797,7 +2343,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_fuel_filter_clogging_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_filter_clogging_stage4_message", reason = "BREAKDOWN", disableAi = true} }
@@ -2807,21 +2352,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     FUEL_LINE_AIR_LEAK = {
-        isSelectable = true,
         system = systems.FUEL,
         part = parts.FUEL_LINE,
-        isApplicable = function(vehicle)
-            return not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
-        end,
-        probability = function(vehicle)
-            return getBreakdownProbabilityWeightPercent(vehicle, systems.FUEL, {"lff"})
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_fuel_line_air_leak_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.FUEL_LINE_AIR_LEAK,
                 repairPrice = 1.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
                 effects = {
                     { id = "ENGINE_HARD_START_MODIFIER", value = 1, aggregation = "max", extraData = { timer = 0, status = 'IDLE', count = 0}}
@@ -2831,7 +2368,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_fuel_line_air_leak_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.FUEL_LINE_AIR_LEAK,
                 repairPrice = 2.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
                 effects = {
                     { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE', amplitude = 0.6, motorLoad = 0.5, cruiseState = 0} },
@@ -2844,7 +2380,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_fuel_line_air_leak_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.FUEL_LINE_AIR_LEAK,
                 repairPrice = 4.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
                 effects = {
                     { id = "ENGINE_HESITATION_CHANCE", value = 0.2, aggregation = "max", extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 0.7, motorLoad = 0.5, cruiseState = 0} },
@@ -2856,7 +2391,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_fuel_line_air_leak_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
                 effects = {
                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_line_air_leak_stage4_message", reason = "BREAKDOWN", disableAi = true}}
@@ -2870,25 +2404,13 @@ ADS_Breakdowns.BreakdownRegistry = {
 -- ----------------------------------------------------------
 
     HARVEST_PROCESSING_SYSTEM_WEAR  = {
-        isSelectable = true,
         system = systems.WORKPROCESS,
         part = parts.HARVEST_PROCESSING_SYSTEM,
-        isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem")
-        end,
-        probability = function(vehicle)
-            local weight = getBreakdownProbabilityWeightPercent(vehicle, systems.WORKPROCESS, {"lhf", "lubf"}, {"wcf", "sf"})
-            if vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() then
-                return weight * 1.5
-            end
-            return weight
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_harvest_processing_system_wear_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
                 repairPrice = 1.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
                 effects = {
                     { id = "YIELD_REDUCTION_MODIFIER", value = -0.05, aggregation = "sum" },
@@ -2898,7 +2420,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_harvest_processing_system_wear_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
                 repairPrice = 2.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
                 effects = {
                     { id = "YIELD_REDUCTION_MODIFIER", value = -0.1, aggregation = "sum" },
@@ -2911,7 +2432,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_harvest_processing_system_wear_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
                 repairPrice = 4.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
                 effects = {
                     { id = "YIELD_REDUCTION_MODIFIER", value = -0.2, aggregation = "sum" },
@@ -2924,7 +2444,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_harvest_processing_system_wear_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
                 effects = {
                     { id = "YIELD_REDUCTION_MODIFIER", value = -0.4, aggregation = "sum", extraData = {message = 'ads_breakdowns_harvest_processing_system_wear_stage4_message', disableAi = true} },
@@ -2937,29 +2456,13 @@ ADS_Breakdowns.BreakdownRegistry = {
     },
 
     UNLOADING_AUGER_MALFUNCTION = {
-        isSelectable = true,
         system = systems.WORKPROCESS,
         part = parts.UNLOADING_AUGER,
-        isApplicable = function(vehicle)
-            return AdvancedDamageSystem.getVehicleCapability(vehicle, "hasUnloadingAuger")
-                and vehicle.spec_pipe ~= nil
-        end,
-        probability = function(vehicle)
-            local weight = getBreakdownProbabilityWeightPercent(vehicle, systems.WORKPROCESS, {"lhf"}, {"lubf", "wcf", "sf"})
-            if vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() then
-                if vehicle.spec_dischargeable.currentDischargeState ~= Dischargeable.DISCHARGE_STATE_OFF then
-                    return weight * 2.0
-                end
-                return weight * 1.25
-            end
-            return weight
-        end,
         stages = {
             {
                 severity = "ads_breakdowns_severity_minor",
                 description = "ads_breakdowns_unloading_auger_malfunction_stage1_description",
                 detectionChance = 1.0,
-                progressMultiplier = 2.0 * breakdownProgressMultipliers.UNLOADING_AUGER_MALFUNCTION,
                 repairPrice = 1.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
                 effects = {
                     { id = "UNLOADING_SPEED_MODIFIER", value = -0.50, aggregation = "min" }
@@ -2969,7 +2472,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_moderate",
                 description = "ads_breakdowns_unloading_auger_malfunction_stage2_description",
                 detectionChance = 1.0,
-                progressMultiplier = 1.0 * breakdownProgressMultipliers.UNLOADING_AUGER_MALFUNCTION,
                 repairPrice = 2.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
                 effects = {
                     { id = "UNLOADING_SPEED_MODIFIER", value = -0.75, aggregation = "min" }
@@ -2979,7 +2481,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_major",
                 description = "ads_breakdowns_unloading_auger_malfunction_stage3_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0.5 * breakdownProgressMultipliers.UNLOADING_AUGER_MALFUNCTION,
                 repairPrice = 4.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
                 effects = {
                     { id = "UNLOADING_SPEED_MODIFIER", value = -0.90, aggregation = "min" }
@@ -2992,7 +2493,6 @@ ADS_Breakdowns.BreakdownRegistry = {
                 severity = "ads_breakdowns_severity_critical",
                 description = "ads_breakdowns_unloading_auger_malfunction_stage4_description",
                 detectionChance = 1.0,
-                progressMultiplier = 0,
                 repairPrice = 8.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
                 effects = {
                      { id = "UNLOADING_AUGER_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {message = "ads_breakdowns_unloading_auger_malfunction_stage4_message"} }
@@ -3043,12 +2543,6 @@ local COMPONENT_FAILURE_IDS = {
     FRONT_DRIVE_AXLE_FAILURE = "frontDriveAxle"
 }
 
-local function componentIsInstalled(vehicle, componentId)
-    return ADS_Components ~= nil
-        and ADS_Components.hasComponent ~= nil
-        and ADS_Components.hasComponent(vehicle, componentId)
-end
-
 local function markEffectsApplicable(effects, applicability)
     for _, effect in ipairs(effects or {}) do
         effect.isApplicable = applicability
@@ -3066,23 +2560,11 @@ local function appendApplicableEntries(target, source, applicability)
 end
 
 local function mergeTransmissionHydraulicFailure()
-    local registry = ADS_Breakdowns.BreakdownRegistry
+    local registry = ADS_Breakdowns.ComponentBreakdownRegistry
     local definition = registry.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE
     local cvtDefinition = registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT
     if definition == nil or cvtDefinition == nil then
         return
-    end
-
-    definition.isApplicable = function(vehicle)
-        return componentIsInstalled(vehicle, "transmissionHydraulicControl")
-    end
-    definition.probability = function(vehicle)
-        return getBreakdownProbabilityWeightPercent(
-            vehicle,
-            systems.TRANSMISSION,
-            {"hotf"},
-            {"pof", "ctf", "sf"}
-        )
     end
 
     for stageIndex, stage in ipairs(definition.stages or {}) do
@@ -3113,7 +2595,7 @@ end
 local function initializeComponentFailures()
     mergeTransmissionHydraulicFailure()
     for failureId, componentId in pairs(COMPONENT_FAILURE_IDS) do
-        local definition = ADS_Breakdowns.BreakdownRegistry[failureId]
+        local definition = ADS_Breakdowns.ComponentBreakdownRegistry[failureId]
         if definition == nil then
             print(string.format(
                 "[ADS_BREAKDOWNS] Missing component failure '%s' for component '%s'",
@@ -3121,18 +2603,8 @@ local function initializeComponentFailures()
                 componentId
             ))
         else
-            local boundComponentId = componentId
-            local previousApplicability = definition.isApplicable
             definition.componentId = componentId
-            definition.isApplicable = function(vehicle)
-                if not componentIsInstalled(vehicle, boundComponentId) then
-                    return false
-                end
-                if previousApplicability == nil then
-                    return true
-                end
-                return previousApplicability(vehicle) == true
-            end
+            definition.progressMultiplier = 1.0
             if #(definition.stages or {}) == 0 then
                 print(string.format(
                     "[ADS_BREAKDOWNS] Component failure '%s' has no stages",
@@ -3231,7 +2703,7 @@ function M.syncInsufficientAirSupplyEffect(vehicle)
 
     local breakdownId = 'INSUFFICIENT_AIR_SUPPLY'
     local shouldBeStage = 0
-    local threshold = ADS_Config.FACTORS.ENGINE_FACTOR_DATA.AIR_SUPPLY_THRESHOLD
+    local threshold = ADS_Config.FACTORS.AIR_RESTRICTION.AIR_SUPPLY_THRESHOLD
 
     local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
     if engineAirSupplyLevel < threshold then
@@ -3263,7 +2735,7 @@ function M.syncInsufficientFuelSupplyEffect(vehicle)
 
     local breakdownId = "INSUFFICIENT_FUEL_SUPPLY"
     local threshold = math.clamp(
-        tonumber(ADS_Config.FACTORS.FUEL_FACTOR_DATA.FUEL_FILTER_FACTOR_THRESHOLD) or 0.5,
+        tonumber(ADS_Config.FACTORS.FUEL_FILTER_RESTRICTION.CLOGGING_THRESHOLD) or 0.5,
         0.0,
         1.0
     )
@@ -3338,54 +2810,9 @@ end
 --                    BREAKDOWN LIFECYCLE
 -- ==========================================================
 
-local function getBreakdownDefinition(vehicle, breakdownId)
-    return ADS_Breakdowns.BreakdownRegistry[breakdownId]
-end
-
-function M.getRandomBreakdown(self)
-    if not self.spec_AdvancedDamageSystem then
-        return nil
-    end
-
-    local activeBreakdowns = self:getActiveBreakdowns()
-    local applicableBreakdowns = {}
-    local totalProbability = 0
-
-    for id, breakdownData in pairs(ADS_Breakdowns.BreakdownRegistry) do
-        if not activeBreakdowns[id] and breakdownData.isSelectable then
-            local isApplicable = true
-            if breakdownData.isApplicable ~= nil then
-                isApplicable = breakdownData.isApplicable(self)
-            end
-
-            if isApplicable then
-                local probability = 1.0
-                if breakdownData.probability ~= nil then
-                    probability = breakdownData.probability(self)
-                end
-
-                if probability > 0 then
-                    table.insert(applicableBreakdowns, {id = id, probability = probability})
-                    totalProbability = totalProbability + probability
-                end
-            end
-        end
-    end
-
-    if #applicableBreakdowns == 0 or totalProbability <= 0 then
-        return nil
-    end
-
-    local randomNumber = math.random() * totalProbability
-
-    local cumulativeProbability = 0
-    for _, breakdown in ipairs(applicableBreakdowns) do
-        cumulativeProbability = cumulativeProbability + breakdown.probability
-        if randomNumber <= cumulativeProbability then
-            return breakdown.id
-        end
-    end
-    return nil
+local function getBreakdownDefinition(breakdownId)
+    return ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
+        or ADS_Breakdowns.StateEffectRegistry[breakdownId]
 end
 
 function M.addBreakdown(self, breakdownId, stageOrOptions)
@@ -3403,26 +2830,24 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
     end
 
     local activeBreakdowns = self:getActiveBreakdowns()
-    local breakdownRegistry = ADS_Breakdowns ~= nil and ADS_Breakdowns.BreakdownRegistry or nil
-    if breakdownRegistry == nil then
-        log_dbg("addBreakdown skipped: BreakdownRegistry is nil for id:", tostring(breakdownId))
-        return
-    end
-
     local activeBreakdownsCount = 0
-    for _, breakdownData in pairs(activeBreakdowns) do
-        if type(breakdownData) == "table" and breakdownData.isActive ~= false then
+    for activeId, breakdownData in pairs(activeBreakdowns) do
+        if type(breakdownData) == "table"
+            and breakdownData.isActive ~= false
+            and ADS_Breakdowns.ComponentBreakdownRegistry[activeId] ~= nil then
             activeBreakdownsCount = activeBreakdownsCount + 1
         end
     end
 
-    local registryEntry = breakdownRegistry[breakdownId]
+    local registryEntry = getBreakdownDefinition(breakdownId)
     if registryEntry == nil then
         log_dbg("addBreakdown skipped: unknown breakdown id:", tostring(breakdownId))
         return
     end
 
-    if activeBreakdownsCount >= ADS_Config.BREAKDOWNS.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE and registryEntry.isSelectable then
+    local isComponentBreakdown = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId] ~= nil
+    if activeBreakdownsCount >= ADS_Config.BREAKDOWNS.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE
+        and isComponentBreakdown then
         return nil
     end
 
@@ -3446,6 +2871,7 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
 
     spec.activeBreakdowns[breakdownId] = {
         stage = math.max(math.floor(tonumber(options.stage) or 1), 1),
+        condition = math.clamp(tonumber(options.condition) or 1.0, 0.0, 1.0),
         isVisible = ADS_Utils.normalizeBoolValue(options.isVisible, false),
         isSelectedForRepair = ADS_Utils.normalizeBoolValue(options.isSelectedForRepair, true),
         isActive = currentIsActive,
@@ -3458,17 +2884,6 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
 
     M.raiseDirty(self)
     return true
-end
-
-function M.getBreakdownStageDefinition(vehicle, breakdownId)
-    local breakdown = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
-        and vehicle.spec_AdvancedDamageSystem.activeBreakdowns[breakdownId]
-        or nil
-    local definition = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    if breakdown == nil or definition == nil then
-        return nil
-    end
-    return (definition.stages or {})[breakdown.stage]
 end
 
 function M.suspendBreakdown(self, breakdownId, resumeTimer)
@@ -3529,8 +2944,8 @@ function M.hasBreakdown(self, breakdownId)
 
     if breakdownId == nil then
         for activeBreakdownId, _ in pairs(spec.activeBreakdowns) do
-            local breakdownDef = ADS_Breakdowns.BreakdownRegistry[activeBreakdownId]
-            if breakdownDef ~= nil and breakdownDef.isSelectable == true then
+            local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[activeBreakdownId]
+            if breakdownDef ~= nil then
                 return true
             end
         end
@@ -3554,41 +2969,13 @@ function M.hasEffect(self, effectId)
     return spec.activeEffects[effectId] ~= nil
 end
 
-function M.hasSystemBreakdowns(self, system)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
-        return false
-    end
-
-    local systemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, system)
-    if systemKey == nil or systemKey == "" then
-        systemKey = type(system) == "string" and string.lower(system) or ""
-    end
-
-    if systemKey == "" then
-        return false
-    end
-
-    for breakdownId, _ in pairs(spec.activeBreakdowns) do
-        local registryBreakdown = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-        if registryBreakdown ~= nil then
-            local breakdownSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, registryBreakdown.system)
-            if breakdownSystemKey == systemKey then
-                return true
-            end
-        end
-    end
-
-    return false
-end
-
 function M.changeBreakdownStage(self, breakdownId, targetStageOrReverse)
     local spec = self.spec_AdvancedDamageSystem
     if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil or spec.activeBreakdowns[breakdownId] == nil then
         return
     end
 
-    local registryBreakdown = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+    local registryBreakdown = getBreakdownDefinition(breakdownId)
     local breakdown = spec.activeBreakdowns[breakdownId]
     if registryBreakdown == nil or registryBreakdown.stages == nil or #registryBreakdown.stages == 0 then
         return
@@ -3673,7 +3060,7 @@ function M.recalculateAndApplyEffects(self)
     local unknownBreakdownIds = {}
 
     for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = getBreakdownDefinition(self, id)
+        local registryEntry = getBreakdownDefinition(id)
 
         if registryEntry == nil then
             table.insert(unknownBreakdownIds, id)
@@ -3817,7 +3204,7 @@ function M.recalculateAndApplyIndicators(self)
     local aggregatedIndicatorData = {}
 
     for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = ADS_Breakdowns.BreakdownRegistry[id]
+        local registryEntry = getBreakdownDefinition(id)
         if registryEntry and registryEntry.stages[breakdown.stage] then
             local stageData = registryEntry.stages[breakdown.stage]
 
@@ -6686,19 +6073,16 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "updateBreakdownSystems", M.updateBreakdownSystems)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyEffects", M.recalculateAndApplyEffects)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", M.recalculateAndApplyIndicators)
-    SpecializationUtil.registerFunction(vehicleType, "getRandomBreakdown", M.getRandomBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "addBreakdown", M.addBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "suspendBreakdown", M.suspendBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", M.removeBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "hasBreakdown", M.hasBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "hasSystemBreakdowns", M.hasSystemBreakdowns)
     SpecializationUtil.registerFunction(vehicleType, "processBreakdownSuspensions", M.processBreakdownSuspensions)
     SpecializationUtil.registerFunction(vehicleType, "changeBreakdownStage", M.changeBreakdownStage)
     SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", M.getActiveBreakdowns)
     SpecializationUtil.registerFunction(vehicleType, "hasEffect", M.hasEffect)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", M.setBreakdownVisible)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownSelectedForRepair", M.setBreakdownSelectedForRepair)
-    SpecializationUtil.registerFunction(vehicleType, "getBreakdownStageDefinition", M.getBreakdownStageDefinition)
 end
 
 -- ----------------------------------------------------------
@@ -6716,28 +6100,4 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "addCutterArea", M.addCutterAreaOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getDischargeNodeEmptyFactor", M.getDischargeNodeEmptyFactorOverwrite)
 end
-
--- ----------------------------------------------------------
---                  COMPATIBILITY ALIASES
--- ----------------------------------------------------------
-
-function M.installCompatibilityAliases()
-    AdvancedDamageSystem.BREAKDOWN_SOURCES = M.SOURCES
-    AdvancedDamageSystem.recalculateAndApplyEffects = M.recalculateAndApplyEffects
-    AdvancedDamageSystem.recalculateAndApplyIndicators = M.recalculateAndApplyIndicators
-    AdvancedDamageSystem.getRandomBreakdown = M.getRandomBreakdown
-    AdvancedDamageSystem.addBreakdown = M.addBreakdown
-    AdvancedDamageSystem.suspendBreakdown = M.suspendBreakdown
-    AdvancedDamageSystem.removeBreakdown = M.removeBreakdown
-    AdvancedDamageSystem.hasBreakdown = M.hasBreakdown
-    AdvancedDamageSystem.hasSystemBreakdowns = M.hasSystemBreakdowns
-    AdvancedDamageSystem.processBreakdownSuspensions = M.processBreakdownSuspensions
-    AdvancedDamageSystem.changeBreakdownStage = M.changeBreakdownStage
-    AdvancedDamageSystem.getActiveBreakdowns = M.getActiveBreakdowns
-    AdvancedDamageSystem.hasEffect = M.hasEffect
-    AdvancedDamageSystem.getBreakdownStageDefinition = M.getBreakdownStageDefinition
-end
-
-
-
 

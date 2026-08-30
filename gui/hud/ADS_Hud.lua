@@ -839,8 +839,8 @@ function ADS_Hud:drawDashboard()
 
             local vehicleHasCVT = AdvancedDamageSystem.hasCVTTransmission(vehicle)
             local isNotHeated =
-            (spec.engineTemperature < ADS_Config.FACTORS.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD) or
-            (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA.COLD_TRANSMISSION_THRESHOLD) or
+            (spec.engineTemperature < ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD) or
+            (vehicleHasCVT and not AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < ADS_Config.FACTORS.COLD_TRANSMISSION.TEMPERATURE_THRESHOLD) or
             (vehicleHasCVT and AdvancedDamageSystem.hasCVTAddon(vehicle) and spec.transmissionTemperature < 55)
 
             if hudIndicatorId == self.indicators.coolant.name and targetColor == colors.DEFAULT and isNotHeated then targetColor = colors.COOL
@@ -953,7 +953,7 @@ function ADS_Hud:drawDashboard()
     end
 
     local motorLoadTextColor = {1, 1, 1, 1}
-    if motorLoad > ADS_Config.FACTORS.ENGINE_FACTOR_DATA.MOTOR_OVERLOADED_THRESHOLD then
+    if motorLoad > ADS_Config.FACTORS.ENGINE_LOAD.LOAD_THRESHOLD then
         motorLoadTextColor = colors.WARNING
     end
 

@@ -227,7 +227,7 @@ local function applyBreakdownInspectionFindings(dialog, additionalLines)
         return
     end
 
-    local registry = ADS_Breakdowns.BreakdownRegistry or {}
+    local registry = ADS_Breakdowns.ComponentBreakdownRegistry or {}
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
         local registryEntry = registry[breakdownId]
         local stageData = registryEntry ~= nil and registryEntry.stages ~= nil and registryEntry.stages[breakdown.stage] or nil

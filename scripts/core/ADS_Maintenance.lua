@@ -212,8 +212,8 @@ local function parseCsv(value)
 end
 
 local function isBreakdownSelectedForPlayerRepair(breakdownId, breakdown, optionOne)
-    local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    if breakdownDef == nil or breakdownDef.isSelectable ~= true then
+    local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
+    if breakdownDef == nil then
         return false
     end
 
@@ -229,8 +229,8 @@ local function isBreakdownSelectedForPlayerRepair(breakdownId, breakdown, option
 end
 
 local function getIsSelectableBreakdown(breakdownId)
-    local breakdownDef = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-    return breakdownDef ~= nil and breakdownDef.isSelectable == true
+    local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
+    return breakdownDef ~= nil
 end
 
 local function resetVehicleRepaintWear(vehicle)
@@ -1347,7 +1347,7 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
         for id, breakdown in pairs(vehicle:getActiveBreakdowns()) do
             if isBreakdownSelectedForPlayerRepair(id, breakdown, optionOne)
                 or (allBreakdowns and getIsSelectableBreakdown(id)) then
-                local registryEntry = ADS_Breakdowns.BreakdownRegistry[id]
+                local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[id]
                 if registryEntry ~= nil then
                     repairPrice = repairPrice
                         + registryEntry.stages[breakdown.stage].repairPrice
@@ -1370,7 +1370,7 @@ end
 function M.getBreakdownRepairPrice(vehicle, breakdownId, breakdownStage, partType, workshopTypeOverride)
     local config = ADS_Config.MAINTENANCE
     local spec = vehicle.spec_AdvancedDamageSystem
-    local registryEntry = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+    local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
     if registryEntry == nil then
         return 0
     end
@@ -2067,8 +2067,8 @@ local function createInspectionResult(vehicle, inspectionLevel)
     local detectionMultiplier = ADS_Config.MAINTENANCE
         .INSPECTION_DETECTION_CHANCE_MULTIPLIERS[inspectionKey] or 1
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-        local definition = ADS_Breakdowns.BreakdownRegistry[breakdownId]
-        local isDiagnosable = definition ~= nil and definition.isSelectable == true
+        local definition = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
+        local isDiagnosable = definition ~= nil
         if breakdown.isActive ~= false or (isCompleteInspection and isDiagnosable) then
             local detected = breakdown.isVisible == true
             if isCompleteInspection and isDiagnosable then
@@ -2860,8 +2860,8 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
         if next(spec.activeBreakdowns) ~= nil then
             local idsToRepair = {}
             for id, _ in pairs(spec.activeBreakdowns) do
-                local definition = ADS_Breakdowns.BreakdownRegistry[id]
-                if definition ~= nil and definition.isSelectable then
+                local definition = ADS_Breakdowns.ComponentBreakdownRegistry[id]
+                if definition ~= nil then
                     local breakdownSystemKey = ADS_Utils.getSystemKey(
                         AdvancedDamageSystem.SYSTEMS,
                         definition.system
@@ -2957,7 +2957,7 @@ function M.processService(vehicle, dt)
                 local breakdown = vehicle:getActiveBreakdowns()[breakdownId]
 
                 if breakdown ~= nil and not breakdown.isVisible then
-                    local definition = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+                    local definition = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
                     if definition ~= nil
                         and definition.stages ~= nil
                         and definition.stages[breakdown.stage] ~= nil then
@@ -3075,9 +3075,8 @@ function M.completeService(vehicle)
         -- TODO(component workshop): apply the final component overhaul targets.
         local idsToRepair = {}
         for id, _ in pairs(spec.activeBreakdowns) do
-            local definition = ADS_Breakdowns.BreakdownRegistry[id]
+            local definition = ADS_Breakdowns.ComponentBreakdownRegistry[id]
             if definition ~= nil
-                and definition.isSelectable
                 and (optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL
                     or optionTwo == definition.system) then
                 table.insert(idsToRepair, id)

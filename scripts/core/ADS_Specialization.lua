@@ -782,7 +782,6 @@ end
 
 function AdvancedDamageSystem.initSpecialization()
     log_dbg("initSpecialization called.")
-    ADS_Breakdowns.installCompatibilityAliases()
     ADS_Thermal.installCompatibilityAliases()
     ADS_Consumables.installCompatibilityAliases()
     ADS_AIWorker.installCompatibilityAliases()
@@ -1472,25 +1471,21 @@ local function syncBlinkingWarning(vehicle, dt)
             local lastRpm = tonumber(motor:getLastModulatedMotorRpm()) or 0
             local maxRpm = math.max(tonumber(motor.maxRpm) or 0, 0.0001)
             local rpmLoad = lastRpm / maxRpm
-            local motorLoad = 0
-
-            if vehicle.getMotorLoad ~= nil then
-                motorLoad = tonumber(vehicle:getMotorLoad()) or 0
-            elseif vehicle.getMotorLoadPercentage ~= nil then
-                motorLoad = tonumber(vehicle:getMotorLoadPercentage()) or 0
-            end
 
             if spec.engineTemperature > -90 then
-                if spec.engineTemperature <= ADS_Config.FACTORS.ENGINE_FACTOR_DATA.COLD_MOTOR_TEMP_THRESHOLD and rpmLoad > 0.75 then
+                if spec.engineTemperature <= ADS_Config.FACTORS.COLD_ENGINE.TEMPERATURE_THRESHOLD
+                    and rpmLoad > ADS_Config.FACTORS.COLD_ENGINE.RPM_THRESHOLD then
                     candidateMessage = 'ads_spec_cold_engine_message'
-                elseif spec.engineTemperature >= ADS_Config.FACTORS.ENGINE_FACTOR_DATA.OVERHEAT_MOTOR_THRESHOLD + 5 and motorLoad > 0.3 then
+                elseif spec.engineTemperature >= ADS_Config.FACTORS.ENGINE_OVERHEAT.TEMPERATURE_THRESHOLD
+                        + ADS_Config.FACTORS.ENGINE_OVERHEAT.WARNING_TEMPERATURE_OFFSET then
                     candidateMessage = 'ads_spec_overheat_engine_message'
                 end
             end
 
             if candidateMessage == nil and AdvancedDamageSystem.hasCVTTransmission(vehicle) then
                 local transmissionTemperature = AdvancedDamageSystem.sanitizeNumber(spec.transmissionTemperature, 20, -80, 180)
-                if transmissionTemperature >= ADS_Config.FACTORS.TRANSMISSION_FACTOR_DATA.OVERHEAT_TRANSMISSION_THRESHOLD + 5 and rpmLoad > 0.75 then
+                if transmissionTemperature >= ADS_Config.FACTORS.TRANSMISSION_OVERHEAT.TEMPERATURE_THRESHOLD + 5
+                    and rpmLoad > 0.75 then
                     candidateMessage = 'ads_spec_overheat_transmission_message'
                 end
             end

@@ -1162,7 +1162,7 @@ function AdvancedDamageSystem.ConsoleCommands:listBreakdowns()
     print("--- Available Breakdowns ---")
 
     local breakdownIds = {}
-    for id, data in pairs(ADS_Breakdowns.BreakdownRegistry) do
+    for id, data in pairs(ADS_Breakdowns.ComponentBreakdownRegistry) do
         table.insert(breakdownIds, string.format(" - %s (%s)", id, data.part or data.system or "No name"))
     end
 
@@ -1186,18 +1186,14 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     if not vehicle then return end
 
     if not args or not args[1] then
-        local randomId = vehicle:getRandomBreakdown()
-        if randomId then
-            vehicle:addBreakdown(randomId, 1)
-            print(string.format("ADS: Added random breakdown '%s' to '%s'.", randomId, vehicle:getFullName()))
-        end
+        print("ADS: Specify a component breakdown ID. Use ads_listBreakdowns to list IDs.")
         return
     end
 
     local breakdownId = string.upper(args[1])
     local stage = tonumber(args[2]) or 1
 
-    local registryEntry = ADS_Breakdowns.BreakdownRegistry[breakdownId]
+    local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
     if not registryEntry then
         print(string.format("ADS Error: Breakdown with ID '%s' not found.", breakdownId))
         self:listBreakdowns()
@@ -1210,7 +1206,10 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
         return
     end
 
-    if registryEntry.isApplicable ~= nil and not registryEntry.isApplicable(vehicle) then
+    if registryEntry.componentId == nil
+        or ADS_Components == nil
+        or ADS_Components.hasComponent == nil
+        or not ADS_Components.hasComponent(vehicle, registryEntry.componentId) then
         print(string.format("ADS Error: Breakdown with ID '%s' not applicable to %s", breakdownId, vehicle:getFullName()))
         return
     end
@@ -1676,7 +1675,7 @@ addConsoleCommand("ads_setConfigVar", "Sets ADS_Config variable. Usage: ads_setC
 addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current vehicle. Usage: ads_setSpecVar <path> <value>", "setSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_listBreakdowns", "Lists all available breakdown IDs.", "listBreakdowns", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_addBreakdown", "Adds a breakdown. Usage: ads_addBreakdown [id] [stage]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_addBreakdown", "Adds a component breakdown. Usage: ads_addBreakdown <id> [stage]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_advanceBreakdown", "Advances a breakdown to the next stage. Usage: ads_advanceBreakdown [id]", "changeBreakdownStage", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)
