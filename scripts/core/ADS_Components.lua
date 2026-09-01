@@ -1575,7 +1575,18 @@ end
 
 local function computeStateHash(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    return spec ~= nil and serializeState(spec.components) or ""
+    if spec == nil then
+        return ""
+    end
+    local syncStep = math.max(
+        tonumber(ADS_Config.BREAKDOWNS.CONDITION_SYNC_STEP) or 0.0025,
+        0.000001
+    )
+    local snapshot = ADS_Utils.deepCopy(spec.components or {})
+    for _, state in pairs(snapshot) do
+        state.condition = math.floor((tonumber(state.condition) or 1.0) / syncStep + 0.5) * syncStep
+    end
+    return serializeState(snapshot)
 end
 
 function M.initializeState(vehicle)
@@ -1930,10 +1941,8 @@ local function forceMaximumComponentFailure(vehicle, definition, componentFailur
             end
             failure.state.condition = 0.0
         end
-        if reactivated then
-            vehicle:recalculateAndApplyEffects()
-            ADS_Breakdowns.raiseDirty(vehicle)
-        end
+        ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
+        ADS_Breakdowns.raiseDirty(vehicle)
         return true, componentFailures[1].id
     end
 
@@ -1986,8 +1995,12 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local activeFailures = getComponentFailures(vehicle, definition, true)
     local breakdownProgressRate = isActive and getBreakdownProgressRate(activeFailures) or 0.0
     local rawWearPerHourScale = baseWearPerHour / nominalLife
+    local baseResourceLossPerHour = baseActivityRate * rawWearPerHourScale / reliabilityDivider
     local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
     local resourceLossPerHour = rawResourceLossPerHour / reliabilityDivider
+    local resourceLossRateRatio = baseResourceLossPerHour > 0.000000001
+        and resourceLossPerHour / baseResourceLossPerHour
+        or (resourceLossPerHour > 0.000000001 and math.huge or 0.0)
     local resourceLoss = resourceLossPerHour * dtHours
     local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
     local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider
@@ -1998,22 +2011,22 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         tonumber(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0,
         0
     )
-    local effectiveResource = math.max(
-        tonumber(state.resource) or 0,
-        math.clamp(tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10, 0, 1)
-    )
+    local effectiveResource = 1.0
     local breakdownStressToAdd = 0.0
     local factorStressToAdd = rawFactorResourceLoss
         * stressMultiplier
         * factorStressGlobalMultiplier
         / reliabilityDivider
+    local hasFailure = #componentFailures > 0
     local hasActiveFailure = #activeFailures > 0
     local stressToAdd = hasActiveFailure and 0.0 or factorStressToAdd
-    if stressToAdd > 0 then
+    if hasFailure then
+        state.stress = 1.0
+    elseif stressToAdd > 0 then
         state.stress = math.clamp(
             (tonumber(state.stress) or 0) + stressToAdd,
             0,
-            effectiveResource
+            1.0
         )
         state.lastStressTime = simulationTime
     elseif not hasActiveFailure then
@@ -2031,9 +2044,30 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         local factorAcceleration = 1.0 + factorWearRate * factorStressGlobalMultiplier
         local conditionLoss = breakdownProgressRate * rawWearPerHourScale * dtHours
             * progressionScale * factorAcceleration / reliabilityDivider
-        state.condition = math.clamp((tonumber(state.condition) or 1.0) - math.max(conditionLoss, 0), 0.0, 1.0)
-        for _, failure in ipairs(activeFailures) do
+        local previousCondition = math.clamp(tonumber(state.condition) or 1.0, 0.0, 1.0)
+        state.condition = math.clamp(previousCondition - math.max(conditionLoss, 0), 0.0, 1.0)
+        local crossedThreshold = false
+        for _, failure in ipairs(componentFailures) do
             failure.state.condition = state.condition
+            if failure.state.isActive ~= false
+                and ADS_Breakdowns.didCrossEffectThreshold(
+                    failure.definition,
+                    previousCondition,
+                    state.condition
+                ) then
+                crossedThreshold = true
+            end
+        end
+        local epsilon = math.max(
+            tonumber(ADS_Config.BREAKDOWNS.CONDITION_EFFECT_EPSILON) or 0.0025,
+            0.000001
+        )
+        local lastAppliedCondition = tonumber(
+            vehicle.spec_AdvancedDamageSystem.lastAppliedBreakdownConditions[definition.id]
+        ) or previousCondition
+        if crossedThreshold or math.abs(state.condition - lastAppliedCondition) >= epsilon then
+            vehicle.spec_AdvancedDamageSystem.lastAppliedBreakdownConditions[definition.id] = state.condition
+            ADS_Breakdowns.requestEffectsRecalculation(vehicle, crossedThreshold)
         end
     end
 
@@ -2049,13 +2083,23 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             componentFailures
         )
         state.condition = 0.0
-    elseif state.stress >= effectiveResource and not hasActiveFailure then
+        for _, failure in ipairs(getComponentFailures(vehicle, definition, false)) do
+            failure.state.condition = 0.0
+        end
+        if failureProgressed then
+            ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
+            ADS_Breakdowns.raiseDirty(vehicle)
+        end
+    elseif state.stress >= 1.0 and not hasFailure then
+        state.stress = 1.0
         failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
     end
 
     return {
         resourceLoss = resourceLoss,
         resourceLossPerHour = resourceLossPerHour,
+        baseResourceLossPerHour = baseResourceLossPerHour,
+        resourceLossRateRatio = resourceLossRateRatio,
         reliabilityDivider = reliabilityDivider,
         vehicleLifespan = vehicleLifespan,
         lifespanStressScale = lifespanStressScale,
@@ -2159,7 +2203,18 @@ function M.readStream(vehicle, streamId)
     spec.componentStateVersion = streamReadUInt8(streamId)
     spec.components = deserializeState(streamReadString(streamId))
     spec._hasLoadedComponentState = true
+    for _, breakdown in pairs(spec.activeBreakdowns or {}) do
+        local state = type(breakdown) == "table"
+            and spec.components[breakdown.componentId]
+            or nil
+        if state ~= nil then
+            breakdown.condition = sanitizeNumber(state.condition, breakdown.condition, 0.0, 1.0)
+        end
+    end
     M.recalculateSystemResources(vehicle)
+    if ADS_Breakdowns ~= nil and ADS_Breakdowns.requestEffectsRecalculation ~= nil then
+        ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
+    end
 end
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
@@ -2216,6 +2271,13 @@ function M.setComponentCondition(vehicle, componentId, condition)
     end
 
     state.condition = sanitizeNumber(condition, state.condition, 0.0, 1.0)
+    for breakdownId, breakdown in pairs(vehicle.spec_AdvancedDamageSystem.activeBreakdowns or {}) do
+        if type(breakdown) == "table" and breakdown.componentId == componentId then
+            breakdown.condition = state.condition
+        end
+    end
+    ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
+    ADS_Breakdowns.raiseDirty(vehicle)
     M.raiseDirty(vehicle)
     return true
 end

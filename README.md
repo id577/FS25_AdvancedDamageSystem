@@ -73,8 +73,8 @@ If you do not want to read the full guide at the bottom of this page but still w
 # Key Features
 - **Complete Replacement of the Vanilla Damage System:** Every vehicle in the game is now divided into multiple individual systems: engine, transmission, hydraulics, cooling system, fuel system, working systems, electrical system, and chassis. Each system tracks how the machine is actually being used. For example, chassis wear increases faster if you drive quickly over rough terrain. The harsher the operating conditions, the faster wear builds up and the more often breakdowns occur.
 - **Regular Maintenance Becomes Essential:** Scheduled service is now required to prevent accelerated wear and avoid costly failures.
-- **Dynamic Breakdowns:** Dozens of different failures tied to specific systems, each with its own gameplay effects and consequences.
-- **Fully Reworked Workshop Menu and Logic:** The workshop now supports inspection, repair, maintenance, and overhaul. Each procedure has configurable options and takes time to complete, so there is no one-click repair.
+- **Dynamic Breakdowns:** Dozens of different component failures, each with its own gameplay effects and consequences.
+- **Fully Reworked Workshop Menu and Logic:** The workshop supports inspection, repair, and maintenance. Each procedure has configurable options and takes time to complete, so there is no one-click repair.
 - **Realistic Thermal Simulation:** Engines need proper warm-up, and they can overheat under heavy load in hot conditions. Ignoring temperature can lead to serious consequences.
 - **Realistic Battery and Alternator Simulation:** The battery can now discharge, and the alternator can fail, leading to difficult engine starts. However, you can always jump-start a vehicle from another machine.
 - **Vehicle-Specific Characteristics:** Vehicles differ by brand and production year in Reliability (affecting wear rate, breakdown probability, and service intervals) and Maintainability (affecting service cost and service time). Premium brands are generally more reliable than budget alternatives, while older machines are often mechanically simpler and therefore more maintainable.
@@ -98,7 +98,7 @@ For testing and debugging, ADS includes console commands. Most commands require 
 | **ads_setSystemStressMultiplier** | Sets the stress accumulation multiplier for one system, or for all systems if no system is specified. | `ads_setSystemStressMultiplier 12 electrical` |
 | **ads_setService** | Sets the current vehicle's Service level (`0.0`-`1.0`). | `ads_setService 0.2` |
 | **ads_resetVehicle** | Fully resets the current vehicle state: condition, service, and active breakdowns. | `ads_resetVehicle` |
-| **ads_startService** | Starts service on the current vehicle. Types: `inspection`, `maintenance`, `repair`, `overhaul`. With `repair`, optional `[count]` selects how many visible breakdowns to repair. | `ads_startService repair 2` |
+| **ads_startService** | Starts service on the current vehicle. Types: `inspection`, `maintenance`, `repair`. With `repair`, optional `[count]` selects how many visible breakdowns to repair. | `ads_startService repair 2` |
 | **ads_finishService** | Instantly finishes the currently active service on the current vehicle. | `ads_finishService` |
 | **ads_getServiceState** | Prints the current workshop and service state variables for the current vehicle. | `ads_getServiceState` |
 | **ads_showServiceLog** | Prints the vehicle's service log. Optional `[index]` shows one entry in detailed form. | `ads_showServiceLog 1` |
@@ -141,9 +141,6 @@ Condition determines how resistant a system is to breakdowns. As Stress builds u
 - **How does it decrease?**
 Condition decreases as the vehicle is used. With the default settings, this is roughly `1%` per hour under normal operation. However, harsh or improper use increases wear significantly, and each system has its own factors that accelerate deterioration. Condition also decreases very slowly over time if the vehicle is stored outdoors instead of under cover.
 
-- **How to restore Condition?**
-Condition can be partially restored through the `Overhaul` procedure in the workshop. You can restore individual systems or rebuild several systems at once.
-
 ### ⚠️ Stress
 
 This is the accumulated result of misuse, overload, and operating mistakes that a system suffers during vehicle use.
@@ -177,7 +174,7 @@ You can check overall `Condition`, system `Condition`, system `Stress`, and `Ser
 
 Exact percentage values are available only through a full diagnostic (defectoscopy) procedure, which is expensive and time-consuming.
 
-In practice, this level of precision is usually unnecessary. A responsible farmer follows the manufacturer-recommended service interval for each machine, performs maintenance on schedule, and when the time comes, either carries out an overhaul or replaces the vehicle.
+In practice, this level of precision is usually unnecessary. A responsible farmer follows the manufacturer-recommended service interval for each machine, performs maintenance on schedule, and replaces a vehicle when it reaches the end of its useful life.
 
 ## 2. Wear Factors
 
@@ -489,7 +486,7 @@ The cheapest repair is a preventive one. Keep an eye on—and an ear out for—y
 
 ## 4. Workshop Repairs and Service
 
-The workshop system has been fully reworked. You now choose between four core procedures: **Inspection**, **Maintenance**, **Repair**, and **Overhaul**.
+The workshop system has been fully reworked. You now choose between three core procedures: **Inspection**, **Maintenance**, and **Repair**.
 
 You can also configure additional service parameters. For example, you can choose part quality (**Used**, **Aftermarket**, **OEM**, **Premium**) or set the desired maintenance scope.
 
@@ -499,7 +496,7 @@ These options directly affect service **duration**, **cost**, and **quality**. A
 
 - **What it does:** Helps you detect faults and understand the current condition of the vehicle. The quality of fault detection and the level of detail in the report depend on the selected inspection type:
 
-  - **Visual Inspection:** A quick external check for when time is short. It can detect breakdowns, but because of the limited scope, there is a small chance that something important will be missed.
+  - **Visual Inspection:** A quick external check for when time is short. It detects component faults without providing complete condition data.
 
   - **Standard Inspection:** A standard full inspection procedure. It detects faults and generates a standard condition report for the vehicle.
 
@@ -535,33 +532,6 @@ These options directly affect service **duration**, **cost**, and **quality**. A
   - **Advanced:** Comprehensive repair with replacement of all related parts around the failed component. Fully removes all consequences of the breakdown and reduces system `Stress` to zero.
 
 - **When to use:** Always when something has broken.
-
-
-#### Overhaul
-
-- **What it does:** The most expensive and time-consuming type of work, capable of bringing old machinery back to life. Overhaul can:
-
-  - restore the `Condition` of one system or all systems;
-
-  - reduce `Stress` to zero in one or several systems;
-
-  - repair all breakdowns in one system or in the whole vehicle;
-
-  - perform maintenance as part of the procedure, unless it is a partial overhaul.
-
-  For an additional fee, you can also renew the vehicle's paintwork at a much lower cost than a normal repaint.
-
-  Overhaul comes in three variants:
-
-  - **Partial:** A partial overhaul that works on one selected system. Restores that system's `Condition` to a good level.
-
-  - **Standard:** A standard overhaul for the whole vehicle. Restores all systems to a good level.
-
-  - **Full** or **Factory Restoration:** A very long and expensive procedure, comparable in cost to buying another machine. Brings the vehicle back to an almost like-new state and restores system `Condition` to an excellent level.
-
-- **When to use:** For old, heavily worn-out vehicles with low Condition to bring them back to life.
-
-**Important:** This procedure is expensive and does not restore `Condition` to a fixed `100%`. The final restoration level depends on vehicle maintainability, the number of previous overhauls, and a random restoration factor.
 
 
 #### Parts Quality Options
@@ -639,7 +609,7 @@ Examples: Premium European and American brands are generally more reliable than 
 
 - **What it is:** Shows how easily and cheaply the vehicle can be serviced and repaired.
 
-- **What it affects:** A vehicle with high maintainability requires less money and time for all workshop operations and restores its Condition better after an overhaul.
+- **What it affects:** A vehicle with high maintainability requires less money and time for workshop operations.
 
 Examples: Simple, older vehicles are often more maintainable than modern machines packed with electronics.
 

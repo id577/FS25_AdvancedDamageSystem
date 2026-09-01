@@ -976,8 +976,7 @@ function M:reloadRows()
     local serviceStates = {
         [AdvancedDamageSystem.STATUS.INSPECTION] = true,
         [AdvancedDamageSystem.STATUS.MAINTENANCE] = true,
-        [AdvancedDamageSystem.STATUS.REPAIR] = true,
-        [AdvancedDamageSystem.STATUS.OVERHAUL] = true
+        [AdvancedDamageSystem.STATUS.REPAIR] = true
     }
 
     self:updateBalanceDisplay()

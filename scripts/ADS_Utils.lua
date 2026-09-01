@@ -140,9 +140,8 @@ function ADS_Utils.serializeBreakdowns(breakdownsTable)
         local source = math.max(math.floor(tonumber(breakdown.source) or 0), 0)
 
         local componentId = ADS_Utils.encodeDelimitedString(breakdown.componentId or "")
-        local stage = math.max(math.floor(tonumber(breakdown.stage) or 1), 1)
         local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
-        local system = string.format("%s,%d,%d,%d,%d,%.2f,%d,%s,%.4f", id, stage, visible, selected, active, resumeTimer, source, componentId, condition)
+        local system = string.format("v2,%s,%d,%d,%d,%.2f,%d,%s,%.4f", id, visible, selected, active, resumeTimer, source, componentId, condition)
         table.insert(parts, system)
     end
     return table.concat(parts, ";")
@@ -201,13 +200,26 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
     end
     
     for part in string.gmatch(breakdownString, "([^;]+)") do
+        local version, newId, newVisible, newSelected, newActive, newResumeTimer, newSource, newComponentId, newCondition = string.match(
+            part, "^(v2),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]*),([^,]+)$"
+        )
+        if version ~= nil then
+            breakdowns[newId] = {
+                condition = tonumber(newCondition) or 1.0,
+                isVisible = tonumber(newVisible) == 1,
+                isSelectedForRepair = tonumber(newSelected) == 1,
+                isActive = tonumber(newActive) == 1,
+                resumeTimer = math.max(tonumber(newResumeTimer) or 0, 0),
+                source = tonumber(newSource) or randomSource,
+                componentId = ADS_Utils.decodeDelimitedString(newComponentId or "")
+            }
+        else
         local id, stage, isVisible, isSelected, isActive, resumeTimer, source, componentId, condition = string.match(
             part, "([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]*),([^,]+)"
         )
         if id then
             breakdowns[id] = { 
                 condition = tonumber(condition) or 1.0,
-                stage = tonumber(stage) or 1,
                 isVisible = (tonumber(isVisible) == 1),
                 isSelectedForRepair = (tonumber(isSelected) == 1),
                 isActive = (tonumber(isActive) == 1),
@@ -219,8 +231,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
             id, stage, isVisible, isSelected, isActive, resumeTimer, source, componentId = string.match(part, "([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]*)")
             if id then
                 breakdowns[id] = {
-                    stage = tonumber(stage),
-                    condition = 1.0,
+                    condition = math.clamp(1.0 - (math.max(tonumber(stage) or 1, 1) - 1) / 3, 0, 1),
                     isVisible = (tonumber(isVisible) == 1),
                     isSelectedForRepair = (tonumber(isSelected) == 1),
                     isActive = (tonumber(isActive) == 1),
@@ -232,8 +243,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
                 id, stage, isVisible, isSelected = string.match(part, "([^,]+),([^,]+),([^,]+),([^,]+)")
                 if id then
                     breakdowns[id] = {
-                        stage = tonumber(stage),
-                        condition = 1.0,
+                        condition = math.clamp(1.0 - (math.max(tonumber(stage) or 1, 1) - 1) / 3, 0, 1),
                         isVisible = (tonumber(isVisible) == 1),
                         isSelectedForRepair = (tonumber(isSelected) == 1),
                         isActive = true,
@@ -244,8 +254,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
                     id, stage = string.match(part, "([^,]+),([^,]+)")
                     if id then
                         breakdowns[id] = {
-                            stage = tonumber(stage),
-                            condition = 1.0,
+                            condition = math.clamp(1.0 - (math.max(tonumber(stage) or 1, 1) - 1) / 3, 0, 1),
                             isVisible = false,
                             isSelectedForRepair = true,
                             isActive = true,
@@ -255,6 +264,7 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
                     end
                 end
             end
+        end
         end
     end
     return breakdowns
@@ -754,18 +764,14 @@ function ADS_Utils.formatFluidLevelState(level, showPercent)
     return text, copyStateColor(color)
 end
 
-function ADS_Utils.formatFluidOverallState(level, quality, contamination, showPercent, rawLubricationThreshold)
+function ADS_Utils.formatFluidOverallState(level, quality, showPercent, rawLubricationThreshold)
     local normalizedLevel = tonumber(level)
     local normalizedQuality = tonumber(quality)
-    local normalizedContamination = tonumber(contamination)
     if normalizedLevel ~= nil then
         normalizedLevel = math.clamp(normalizedLevel, 0, 1)
     end
     if normalizedQuality ~= nil then
         normalizedQuality = math.clamp(normalizedQuality, 0, 1)
-    end
-    if normalizedContamination ~= nil then
-        normalizedContamination = math.clamp(normalizedContamination, 0, 1)
     end
 
     local textKey
@@ -775,23 +781,20 @@ function ADS_Utils.formatFluidOverallState(level, quality, contamination, showPe
     local harmfulRawLubrication = normalizedLevel ~= nil
         and normalizedQuality ~= nil
         and rawLubricationThreshold ~= nil
-        and (math.min(normalizedLevel, normalizedQuality) - (normalizedContamination or 0))
-            < rawLubricationThreshold
+        and math.min(normalizedLevel, normalizedQuality) < rawLubricationThreshold
     if harmfulRawLubrication
-        or (normalizedQuality ~= nil and normalizedQuality < 0.50)
-        or (normalizedContamination ~= nil and normalizedContamination >= 0.50) then
+        or (normalizedQuality ~= nil and normalizedQuality < 0.50) then
         textKey, fallback = "ads_state_fluid_overall_replace_required", "Replacement required"
         color = COLOR_RED
-        percentValue = math.min(normalizedQuality or 1, 1 - (normalizedContamination or 0))
+        percentValue = normalizedQuality or 1
     elseif normalizedLevel ~= nil and normalizedLevel < 0.80 then
         textKey, fallback = "ads_state_fluid_overall_top_up_required", "Top-up required"
         color = COLOR_RED
         percentValue = normalizedLevel
-    elseif (normalizedQuality ~= nil and normalizedQuality < 0.65)
-        or (normalizedContamination ~= nil and normalizedContamination >= 0.35) then
+    elseif normalizedQuality ~= nil and normalizedQuality < 0.65 then
         textKey, fallback = "ads_state_fluid_overall_replacement_soon", "Replace soon"
         color = COLOR_ORANGE
-        percentValue = math.min(normalizedQuality or 1, 1 - (normalizedContamination or 0))
+        percentValue = normalizedQuality
     elseif normalizedLevel ~= nil and normalizedLevel < 0.85 then
         textKey, fallback = "ads_state_fluid_overall_near_minimum", "Near minimum"
         color = COLOR_YELLOW
@@ -803,8 +806,7 @@ function ADS_Utils.formatFluidOverallState(level, quality, contamination, showPe
         color = COLOR_GREEN
         percentValue = math.min(
             normalizedLevel,
-            normalizedQuality,
-            1 - (normalizedContamination or 0)
+            normalizedQuality
         )
     end
 

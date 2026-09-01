@@ -59,7 +59,6 @@ local STATUS_PRIORITY = {
     ads_inspection_status_dirty = 2,
     ads_inspection_status_dry = 2,
     ads_inspection_status_very_low = 3,
-    ads_inspection_status_contaminated = 3,
     ads_inspection_status_active_leak = 3,
     ads_inspection_status_heavily_clogged = 3,
     ads_inspection_status_very_dry = 3,
@@ -230,11 +229,12 @@ local function applyBreakdownInspectionFindings(dialog, additionalLines)
     local registry = ADS_Breakdowns.ComponentBreakdownRegistry or {}
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
         local registryEntry = registry[breakdownId]
-        local stageData = registryEntry ~= nil and registryEntry.stages ~= nil and registryEntry.stages[breakdown.stage] or nil
-        local findings = stageData ~= nil and stageData.inspection or nil
+        local findings = registryEntry ~= nil and registryEntry.inspection or nil
 
         for _, finding in ipairs(findings or {}) do
-            if ADS_Breakdowns.isEntryApplicable(dialog.vehicle, finding) then
+            local condition = math.clamp(tonumber(breakdown.condition) or 1, 0, 1)
+            if condition <= (tonumber(finding.startCondition) or 1)
+                and ADS_Breakdowns.isEntryApplicable(dialog.vehicle, finding) then
             if finding.target ~= nil and finding.status ~= nil then
                 local row = getRowByTarget(dialog, finding.target)
                 if row ~= nil then

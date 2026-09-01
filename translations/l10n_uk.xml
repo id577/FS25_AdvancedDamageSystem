@@ -4,7 +4,7 @@
         <text name="ads_settings_title" text="НАЛАШТУВАННЯ ADS"/>
         <text name="ads_settings_admin_required" text="Налаштування ADS потребують прав адміністратора в багатокористувацькій грі."/>
         <text name="ads_maintenancePrice_label" text="Множник ціни обслуговування"/>
-        <text name="ads_maintenancePrice_tooltip" text="Регулює вартість усіх послуг майстерні, включаючи огляди, ремонт та капітальний ремонт. Вище значення робить усі види технічного обслуговування дорожчими."/>
+        <text name="ads_maintenancePrice_tooltip" text="Регулює вартість усіх послуг майстерні, включаючи огляди та ремонт. Вище значення робить усі види технічного обслуговування дорожчими."/>
         <text name="ads_maintenanceDuration_label" text="Множник тривалості обслуговування"/>
         <text name="ads_maintenanceDuration_tooltip" text="Регулює тривалість усіх послуг майстерні. Вище значення збільшує час, який ваш транспортний засіб проведе на обслуговуванні або ремонті."/>
         <text name="ads_workshopOpenHour_label" text="Час відкриття майстерні"/>
@@ -35,8 +35,6 @@
         <text name="ads_instantInspection_tooltip" text="Якщо увімкнено, усі огляди завершуються миттєво (час не минає). Примітка: опція «Візуального» огляду стане недоступною."/>
         <text name="ads_parkVehicle_label" text="Паркувати транспорт під час обслуговування"/>
         <text name="ads_parkVehicle_tooltip" text="Якщо увімкнено, транспортні засоби, що проходять обслуговування, пропускаються при перемиканні клавішею TAB."/>
-        <text name="ads_warrantyEnabled_label" text="Гарантія на нове обладнання"/>
-        <text name="ads_warrantyEnabled_tooltip" text="Застосовує гарантійне покриття до ремонту нових транспортних засобів (до 20 мотогодин або 12 місяців). Безкоштовно покриваються лише оригінальні запчастини (OEM)."/>
 		<text name="ads_aiOverloadAndOverheatControl_label" text="Контроль перевантаження та перегріву ШІ"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Якщо увімкнено, працівник ШІ зменшує навантаження, щоб запобігти перевантаженню або перегріву двигуна."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
@@ -107,7 +105,6 @@
         <text name="ads_ws_action_inspection" text="Огляд"/>
         <text name="ads_ws_action_maintenance" text="Обслуговування"/>
         <text name="ads_ws_action_repair" text="Ремонт"/>
-        <text name="ads_ws_action_overhaul" text="Кап. ремонт"/>
 		<text name="ads_ws_action_cancel_service" text="Скасувати процедуру"/>
         <text name="ads_ws_button_show" text="Показати"/>
         <text name="ads_ws_age_unit" text="міс."/>
@@ -120,7 +117,6 @@
         <text name="ads_ws_status_in_progress_format" text="%s триває до %s..."/>
         <text name="ads_ws_task_inspection" text="Огляд"/>
         <text name="ads_ws_task_maintenance" text="Обслуговування"/>
-        <text name="ads_ws_task_overhaul" text="Кап. ремонт"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_last_report_message" text="Звітів ще немає"/>
         <text name="ads_ws_no_report_message" text="Звіт відсутній"/>
@@ -138,7 +134,6 @@
         <text name="ads_log_performed" text="Виконано %s"/>
         <text name="ads_log_inspection_desc_no_breakdowns" text="Несправностей не виявлено"/>
         <text name="ads_log_inspection_desc_with_breakdowns" text="Виявлені несправності: %s"/>
-        <text name="ads_log_overhaul_desc_with_painting" text="Транспортний засіб було перефарбовано"/>
         <text name="ads_log_repair_desc_generic" text="Ремонт"/>
         <text name="ads_log_cancelled_desc" text="Процедуру скасовано"/>
         <text name="ads_log_date" text="Дата"/>
@@ -148,45 +143,6 @@
         <text name="ads_log_price" text="Вартість"/>
         <text name="ads_log_button_show_report" text="Показати звіт"/>
         <text name="ads_log_empty" text="Журнал порожній"/>
-        <text name="ads_breakdowns_severity_permanent" text="Постійна"/>
-        <text name="ads_breakdowns_severity_reduce_power" text="Зниження потужності"/>
-        <text name="ads_breakdowns_severity_shutdown" text="Вимкнення"/>
-        <text name="ads_breakdowns_severity_minor" text="Незначна"/>
-        <text name="ads_breakdowns_severity_moderate" text="Середня"/>
-        <text name="ads_breakdowns_severity_major" text="Серйозна"/>
-        <text name="ads_breakdowns_severity_critical" text="Критична"/>
-        <text name="ads_breakdowns_part_vehicle" text="Транспортний засіб"/>
-        <text name="ads_breakdowns_part_consumables" text="Витратні матеріали"/>
-        <text name="ads_breakdowns_part_engine" text="Двигун"/>
-        <text name="ads_breakdowns_part_ecu" text="ЕБУ (Блок управління)"/>
-        <text name="ads_breakdowns_part_wiring" text="Проводка та роз'єми"/>
-        <text name="ads_breakdowns_part_alternator_regulator" text="Регулятор генератора"/>
-        <text name="ads_breakdowns_part_turbocharger" text="Турбокомпресор"/>
-        <text name="ads_breakdowns_part_oil_pump" text="Масляний насос"/>
-        <text name="ads_breakdowns_part_valve_train" text="ГРМ (Клапанний механізм)"/>
-        <text name="ads_breakdowns_part_clutch" text="Зчеплення"/>
-        <text name="ads_breakdowns_part_synchronizer" text="Синхронізатор"/>
-        <text name="ads_breakdowns_part_powershift_hydraulic_pump" text="Гідронасос Powershift"/>
-        <text name="ads_breakdowns_part_cvt_chain" text="Ланцюг варіатора (CVT)"/>
-        <text name="ads_breakdowns_part_cvt_hydraulic_control_valve" text="Гідроклапан управління варіатором"/>
-        <text name="ads_breakdowns_part_cvt" text="Варіатор (CVT)"/>
-        <text name="ads_breakdowns_part_hydraulic_pump" text="Гідравлічний насос"/>
-        <text name="ads_breakdowns_part_hydraulic_cylinder" text="Гідроциліндр"/>
-        <text name="ads_breakdowns_part_pto_clutch" text="Муфта ВВП"/>
-        <text name="ads_breakdowns_part_brake_system" text="Гальмівна система"/>
-        <text name="ads_breakdowns_part_wheel_bearing" text="Підшипник колеса"/>
-        <text name="ads_breakdowns_part_steering_linkage" text="Рульова тяга"/>
-        <text name="ads_breakdowns_part_track_tensioner" text="Натягувач гусениці"/>
-        <text name="ads_breakdowns_part_thermostat" text="Термостат"/>
-        <text name="ads_breakdowns_part_cooling_system" text="Система охолодження"/>
-        <text name="ads_breakdowns_part_fan_clutch" text="Муфта вентилятора"/>
-        <text name="ads_breakdowns_part_fuel_pump" text="Паливний насос"/>
-        <text name="ads_breakdowns_part_fuel_injectors" text="Паливні форсунки"/>
-        <text name="ads_breakdowns_part_fuel_filter" text="Паливний фільтр"/>
-        <text name="ads_breakdowns_part_fuel_line" text="Паливопровід"/>
-        <text name="ads_breakdowns_part_harvest_processing_system" text="Система обробки врожаю"/>
-        <text name="ads_breakdowns_part_unloading_auger" text="Вивантажувальний шнек"/>
-		
 		<text name="ads_breakdowns_quick_fix_stage" text="Підлатано"/>
         <text name="ads_breakdowns_defected_parts_stage" text="Дефект"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="Вузол працює нормально, але діагностика виявила дефектну деталь. Через критично низький запас міцності рекомендована профілактична заміна, щоб уникнути раптової поломки."/>
@@ -401,7 +357,6 @@
         <text name="ads_spec_state_inspection" text="Огляд"/>
         <text name="ads_spec_state_maintenance" text="Обслуговування"/>
         <text name="ads_spec_state_repair" text="Ремонт"/>
-        <text name="ads_spec_state_overhaul" text="Кап. ремонт"/>
         <text name="ads_spec_state_broken" text="Поломка"/>
         <text name="ads_spec_state_excellent" text="Відмінний"/>
         <text name="ads_spec_state_good" text="Гарний"/>
@@ -429,9 +384,6 @@
         <text name="ads_spec_inspection_standard" text="Стандартний"/>
         <text name="ads_spec_inspection_complete" text="Повна дефектоскопія"/>
         <text name="ads_spec_maintenance_standard" text="Стандартне"/>
-        <text name="ads_spec_overhaul_partial" text="Частковий"/>
-        <text name="ads_spec_overhaul_standard" text="Стандартний"/>
-        <text name="ads_spec_overhaul_full" text="Повний"/>
         <text name="ads_spec_repair_type_fix" text="Швидка латка"/>
         <text name="ads_spec_repair_type_replacement" text="Стандартний"/>
         <text name="ads_spec_repair_type_advanced" text="Поглиблений"/>
@@ -442,10 +394,7 @@
         <text name="ads_option_menu_option_two_title_maintenance" text="Оберіть якість витратних матеріалів"/>
         <text name="ads_option_menu_option_one_title_repair" text="Оберіть тип ремонту"/>
         <text name="ads_option_menu_option_two_title_repair" text="Оберіть якість запчастин"/>
-        <text name="ads_option_menu_option_one_title_overhaul" text="Оберіть обсяг робіт"/>
-        <text name="ads_option_menu_option_two_title_overhaul" text="Оберіть систему"/>
         <text name="ads_option_menu_price_text" text="Ціна: "/>
-        <text name="ads_option_menu_warranty_repair_text" text="Гарантійний ремонт"/>
         <text name="ads_option_menu_duration_text" text="Тривалість: "/>
         <text name="ads_option_menu_finish_time_text" text="Час завершення: "/>
         <text name="ads_option_menu_start_text" text="Почати"/>
@@ -457,9 +406,6 @@
         <text name="ads_option_menu_repair_type_fix_description" text="* Тимчасовий ремонт для термінової роботи. Швидко та дешево відновлює функціональність, проте причина поломки не усувається і вона знову з'явиться з часом."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Стандартна заміна несправного компонента. Повністю усуває поточну поломку та відновлює вузол до нормального робочого стану."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Поглиблений ремонт із заміною несправного вузла та обслуговуванням суміжних деталей. Значно знижує ризик повторних поломок у цій системі."/>
-        <text name="ads_option_menu_overhaul_partial_description" text="* Відновлює обрану систему до гарного робочого стану. Швидше та дешевше, ніж капітальний ремонт усього засобу."/>
-        <text name="ads_option_menu_overhaul_standard_description" text="* Комплексна робота над усіма основними вузлами. Відновлює загальний стан до гарного рівня."/>
-        <text name="ads_option_menu_overhaul_full_description" text="* Повне заводське відновлення. Висока вартість і тривалість, проте відновлює стан до відмінного рівня."/>
         <text name="ads_option_menu_part_used_description" text="* Вживані деталі з розборок. Дуже дешево, але вкрай ризиковано (~50% шанс дефекту)."/>
         <text name="ads_option_menu_part_aftermarket_description" text="* Бюджетні копії-аналоги. Знижена вартість, але з помірним ризиком дефектів (33%)."/>
         <text name="ads_option_menu_part_oem_description" text="* Оригінальні деталі від виробника. Стандартна надійність (10% ризику) за повну ціну."/>
@@ -469,7 +415,6 @@
         <text name="ads_option_menu_perform_renew_paint" text="Оновити лакофарбове покриття"/>
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* Автоматично почати стандартний ремонт із запчастинами OEM у разі виявлення поломок."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Автоматично почати стандартне ТО з витратними матеріалами OEM після ремонту."/>
-        <text name="ads_option_menu_option_three_disclaimer_overhaul_repaint" text="* Перефарбувати транспортний засіб під час капітального ремонту."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Обрано для ремонту:"/>
 
         <text name="ads_report_header_title" text="Звіт про огляд"/>
@@ -525,8 +470,6 @@
         <text name="ads_report_recommendation_quick_fix" text="Виявлено тимчасовий ремонт (латку): %s. Рекомендується провести стандартну заміну за першої можливості."/>
         <text name="ads_report_recommendation_service_due" text="Досягнуто порогу сервісного інтервалу. Проведіть технічне обслуговування."/>
         <text name="ads_report_recommendation_service_urgent" text="Сервісний інтервал порушено. Терміново проведіть технічне обслуговування!"/>
-        <text name="ads_report_recommendation_overhaul" text="Виявлено деградацію основних вузлів. Проведіть капітальний ремонт."/>
-        <text name="ads_report_recommendation_system_overhaul" text="Виявлено критичну деградацію в системі: %s. Проведіть частковий капітальний ремонт цієї системи."/>
         <text name="ads_report_recommendation_operating_conditions" text="Виявлено ознаки інтенсивного перевантаження. Покращте умови експлуатації."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Виявлено дефектні витратні матеріали. Повторіть ТО для заміни несправних компонентів."/>
         <text name="ads_report_recommendation_all_ok" text="Критичних рекомендацій немає. Техніка перебуває у придатному для роботи стані."/>
@@ -605,7 +548,6 @@
         <text name="ads_inspection_status_critically_low" text="Критично низький"/>
         <text name="ads_inspection_status_slightly_darkened" text="Злегка потемніла"/>
         <text name="ads_inspection_status_darkened" text="Потемніла"/>
-        <text name="ads_inspection_status_contaminated" text="Забруднена"/>
         <text name="ads_inspection_status_critical_condition" text="Критичний стан"/>
         <text name="ads_inspection_status_slight_moisture" text="Легка вологість"/>
         <text name="ads_inspection_status_seepage" text="Просочування"/>
@@ -626,7 +568,6 @@
         <text name="ads_inspection_hint_coolant_leak_stage4" text="Рівень антифризу критично низький, видимі сильні патьоки."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="Моторне масло виглядає злегка потемнілою."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="Моторне масло темніша, ніж зазвичай."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage3" text="Моторне масло виглядає забрудненою."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="Стан оливи виглядає критичним."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="Ледь помітна олійна плівка в районі гідроциліндра."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Видиме просочування гідравлічної рідини навколо циліндра."/>
@@ -683,7 +624,6 @@
         <text name="ads_ingame_menu_empty_service" text="Зараз немає техніки на обслуговуванні"/>
         <text name="ads_sell_dialog_costs_title" text="Додаткові витрати"/>
         <text name="ads_sell_dialog_deposit_return" text="Повернення застави"/>
-        <text name="ads_sell_dialog_repair_penalty" text="Ремонт"/>
         <text name="ads_sell_dialog_washing" text="Мийка"/>
         <text name="ads_sell_dialog_total" text="Разом"/>
         <text name="ads_mobile_workshop_low_maintainability" text="УВАГА: %s недоступний для %s у мобільній майстерні через низьку ремонтопридатність."/>
@@ -705,8 +645,6 @@
         <text name="ads_tutorial_needs_lubrication_message" text="Ваш %s потребує регулярного змащування.&#10;&#10;В ADS рівень змазки робочих вузлів поступово знижується щодня, що прискорює знос.&#10;&#10;Придбайте шприц для змащування в магазині та змащуйте машину щодня або перед кожною робочою зміною.&#10;&#10;Перевірити рівень змазки можна через огляд: утримуйте клавішу R, дивлячись на техніку."/>
         <text name="ads_tutorial_needs_repair_title" text="Несправність техніки"/>
         <text name="ads_tutorial_needs_repair_message" text="Схоже, з вашим %s щось не так. Можливо, один із вузлів вийшов з ладу.&#10;&#10;Обов'язково завітайте до майстерні та проведіть огляд. Не зволікайте: несправність може прогресувати, а вартість ремонту — зростати.&#10;&#10;Якщо огляд підтвердить поломку, усуньте її за допомогою процедури ремонту в майстерні."/>
-        <text name="ads_tutorial_needs_overhaul_title" text="Капітальний ремонт"/>
-        <text name="ads_tutorial_needs_overhaul_message" text="Схоже, ваш %s вже не молодий. Час подумати про заміну або капітальний ремонт. Це довгий і витратний процес, але це найкращий спосіб дати друге життя улюбленій техніці! П.С. Ви можете змінити термін служби в налаштуваннях — його збільшення сповільнить знос техніки."/>
         <text name="ads_tutorial_poor_parts_title" text="Неякісні запчастини"/>
         <text name="ads_tutorial_poor_parts_message" text="Маленький секрет: ваш %s отримав неякісну деталь під час ремонту. Ця поломка, ймовірно, скоро повернеться.&#10;&#10;Ви можете дочекатися, поки це станеться, або провести повну діагностику вже зараз — вона точно виявить неякісну деталь."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Простій та зберігання"/>

@@ -344,6 +344,247 @@ function M.readUpdateStream(vehicle, streamId)
 end
 
 -- ==========================================================
+--                     DEBUG DISPLAY
+-- ==========================================================
+
+local function createTemperatureDisplayEntry(id, name, temperature, rawTemperature, targetTemperature, warningTemperature, criticalTemperature, controller, debugData, heatSources, coolingSources, detailLines)
+    local heat = math.max(tonumber(debugData.totalHeat) or 0, 0)
+    local cooling = math.max(tonumber(debugData.totalCooling) or 0, 0)
+
+    local range = math.max(criticalTemperature - warningTemperature, 0.001)
+    local margin = math.clamp((criticalTemperature - temperature) / range, 0, 1)
+    return {
+        id = id,
+        debugName = name,
+        temperature = temperature,
+        rawTemperature = rawTemperature,
+        targetTemperature = targetTemperature,
+        warningTemperature = warningTemperature,
+        criticalTemperature = criticalTemperature,
+        controller = controller,
+        heat = heat,
+        cooling = cooling,
+        balance = heat - cooling,
+        margin = margin,
+        heatSources = heatSources,
+        coolingSources = coolingSources,
+        detailLines = detailLines,
+        debug = debugData
+    }
+end
+
+function M.getDebugDisplayEntries(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.debugData == nil then
+        return {}
+    end
+
+    local entries = {}
+    local engineDebug = spec.debugData.engineTemp or {}
+    local engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
+    local engineConfig = ADS_Config.THERMAL.ENGINE
+    local engineFactorConfig = ADS_Config.FACTORS.ENGINE_OVERHEAT
+    local engineSpeed = math.max(tonumber(engineDebug.speedCooling) or 0, 0)
+    local engineConvection = math.max(tonumber(engineDebug.convectionCooling) or 0, 0)
+    local engineRadiator = math.max(tonumber(engineDebug.radiatorCooling) or 0, 0)
+    local engineHeat = math.max(tonumber(engineDebug.totalHeat) or 0, 0)
+    local engineLubHeat = math.max(tonumber(engineDebug.lubricationExtraHeat) or 0, 0)
+    local engineTotalCooling = math.max(tonumber(engineDebug.totalCooling) or 0, 0)
+    local engineSpeedBoost = (engineRadiator + engineConvection) * engineSpeed
+    local engineCoolingParts = engineRadiator + engineConvection + engineSpeedBoost
+    local engineCoolingScale = engineCoolingParts > 0 and engineTotalCooling / engineCoolingParts or 0
+    local engineMaximumDeltaTemperature = 160 - (-80)
+    local engineMaximumDeltaFactor = engineMaximumDeltaTemperature
+        ^ math.max(tonumber(ADS_Config.THERMAL.DELTATEMP_FACTOR_DEGREE) or 1.25, 0)
+    local engineMaximumRadiatorCooling = math.max(
+        math.max(tonumber(engineConfig.RADIATOR_MAX_COOLING) or 0.005, 0) * engineMaximumDeltaFactor,
+        math.max(tonumber(engineConfig.RADIATOR_MIN_COOLING) or 0.0005, 0)
+    )
+    local engineMaximumConvectionCooling = math.max(
+        tonumber(ADS_Config.THERMAL.CONVECTION_FACTOR) or 0.0005,
+        0
+    ) * engineMaximumDeltaFactor
+    local engineMaximumSpeedCooling = (engineMaximumRadiatorCooling + engineMaximumConvectionCooling)
+        * math.max(tonumber(ADS_Config.THERMAL.SPEED_COOLING_MAX_EFFECT) or 0.3, 0)
+    local enginePotentialHeat = math.max(
+        (tonumber(engineConfig.MAX_HEAT) or 1.05) + math.max(tonumber(spec.extraEngineHeat) or 0, 0),
+        0.001
+    ) * math.max(tonumber(ADS_Config.THERMAL.WARMING_BOOST_POWER) or 1, 1)
+    table.insert(entries, createTemperatureDisplayEntry(
+        "engine",
+        "ENGINE",
+        engineTemperature,
+        sanitizeNumber(spec.rawEngineTemperature, engineTemperature, -80, 160),
+        sanitizeNumber(engineConfig.PID_TARGET_TEMP, 90, -80, 160),
+        sanitizeNumber(engineFactorConfig.TEMPERATURE_THRESHOLD, 95, -80, 160),
+        sanitizeNumber(engineFactorConfig.FULL_EFFECT_TEMPERATURE, 120, -80, 160),
+        {
+            label = "THERMOSTAT",
+            value = math.clamp(tonumber(spec.thermostatState) or 0, 0, 1)
+        },
+        engineDebug,
+        {
+            {label = "engine load", value = math.max(engineHeat - engineLubHeat, 0), minimum = 0, maximum = enginePotentialHeat},
+            {
+                label = "bad lubrication",
+                value = engineLubHeat,
+                minimum = 0,
+                maximum = enginePotentialHeat
+                    * math.max(tonumber(engineConfig.LOAD_FACTOR_MAX) or 1, 0)
+                    * math.max(tonumber(engineConfig.BAD_LUBRICATION_EXTRA_HEAT) or 0.35, 0)
+            },
+            {label = "lubrication factor", value = math.max(tonumber(engineDebug.lubricationHeatFactor) or 0, 0), valuePrefix = "x", minimum = 0, maximum = 1}
+        },
+        {
+            {label = "radiator", value = engineRadiator * engineCoolingScale, minimum = 0, maximum = engineMaximumRadiatorCooling},
+            {label = "convection", value = engineConvection * engineCoolingScale, minimum = 0, maximum = engineMaximumConvectionCooling},
+            {label = "speed boost", value = engineSpeedBoost * engineCoolingScale, minimum = 0, maximum = engineMaximumSpeedCooling},
+            {label = "coolant condition", value = math.max(tonumber(engineDebug.coolantCoolingMultiplier) or 1, 0), valuePrefix = "x", minimum = 0, maximum = 1}
+        },
+        {
+            string.format(
+                "heat %.3f = load %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
+                engineHeat,
+                math.max(engineHeat - engineLubHeat, 0),
+                engineLubHeat,
+                engineTotalCooling,
+                engineRadiator * engineCoolingScale,
+                engineConvection * engineCoolingScale,
+                engineSpeedBoost * engineCoolingScale
+            ),
+            string.format(
+                "coolant quality %.3f | level %.3f | multiplier %.3f | thermostat %.3f",
+                tonumber(engineDebug.coolantQualityFactor) or 0,
+                tonumber(engineDebug.coolantLevelFactor) or 0,
+                tonumber(engineDebug.coolantCoolingMultiplier) or 1,
+                tonumber(spec.thermostatState) or 0
+            )
+        }
+    ))
+
+    if spec.transmissionTemperature ~= nil then
+        local transmissionDebug = spec.debugData.transmissionTemp or {}
+        local transmissionTemperature = sanitizeNumber(spec.transmissionTemperature, engineTemperature, -80, 180)
+        local transmissionConfig = ADS_Config.THERMAL.TRANSMISSION
+        local transmissionFactorConfig = ADS_Config.FACTORS.TRANSMISSION_OVERHEAT
+        local speedCooling = math.max(tonumber(transmissionDebug.speedCooling) or 0, 0)
+        local convectionCooling = math.max(tonumber(transmissionDebug.convectionCooling) or 0, 0)
+        local radiatorCooling = math.max(tonumber(transmissionDebug.radiatorCooling) or 0, 0)
+        local totalTransmissionHeat = math.max(tonumber(transmissionDebug.totalHeat) or 0, 0)
+        local totalTransmissionCooling = math.max(tonumber(transmissionDebug.totalCooling) or 0, 0)
+        local transmissionHeat = math.max(tonumber(transmissionDebug.transmissionHeat) or 0, 0)
+        local hydraulicHeat = math.max(tonumber(transmissionDebug.hydraulicHeat) or 0, 0)
+        local hydraulicSteeringHeat = math.max(tonumber(transmissionDebug.hydraulicSteeringHeat) or 0, 0)
+        local hydraulicHoldHeat = math.max(tonumber(transmissionDebug.hydraulicHoldHeat) or 0, 0)
+        local hydraulicMovementHeat = math.max(tonumber(transmissionDebug.hydraulicMovementHeat) or 0, 0)
+        local transmissionLubricationHeat = math.max(
+            tonumber(transmissionDebug.transmissionLubricationExtraHeat) or 0,
+            0
+        )
+        local hydraulicLubricationHeat = math.max(
+            tonumber(transmissionDebug.hydraulicLubricationExtraHeat) or 0,
+            0
+        )
+        local transmissionLubHeat = math.max(tonumber(transmissionDebug.transmissionLubricationExtraHeat) or 0, 0)
+            + math.max(tonumber(transmissionDebug.hydraulicLubricationExtraHeat) or 0, 0)
+        local transmissionSpeedBoost = (radiatorCooling + convectionCooling) * speedCooling
+        local transmissionCoolingParts = radiatorCooling + convectionCooling + transmissionSpeedBoost
+        local transmissionCoolingScale = transmissionCoolingParts > 0
+            and totalTransmissionCooling / transmissionCoolingParts
+            or 0
+        local transmissionMinimumHeat, transmissionMaximumHeat, transmissionType = getTransmissionHeatRange(vehicle)
+        transmissionMaximumHeat = math.max(
+            transmissionMaximumHeat + math.max(tonumber(spec.extraTransmissionHeat) or 0, 0),
+            0.001
+        )
+        local transmissionPotentialHeat = transmissionMaximumHeat
+            * math.max(tonumber(transmissionConfig.LOAD_FACTOR_MAX) or 1.1, 0)
+            * math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)
+            * math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)
+            * math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)
+            * math.max(tonumber(ADS_Config.THERMAL.WARMING_BOOST_POWER) or 1, 1)
+        local hydraulicConfig = ADS_Config.THERMAL.HYDRAULIC
+        local hydraulicPotentialHeat = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0, 0)
+            + math.max(
+                math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0, 0),
+                math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0, 0)
+            )
+        local lubricationPotentialHeat = transmissionPotentialHeat
+                * math.max(getTransmissionBadLubricationExtraHeat(transmissionType), 0)
+            + hydraulicPotentialHeat
+                * math.max(tonumber(hydraulicConfig.BAD_LUBRICATION_EXTRA_HEAT) or 0, 0)
+        local transmissionMaximumDeltaTemperature = 180 - (-80)
+        local transmissionMaximumDeltaFactor = transmissionMaximumDeltaTemperature
+            ^ math.max(tonumber(ADS_Config.THERMAL.DELTATEMP_FACTOR_DEGREE) or 1.25, 0)
+        local transmissionMaximumRadiatorCooling = math.max(
+            tonumber(transmissionConfig.RADIATOR_MAX_COOLING) or 0.005,
+            0
+        ) * transmissionMaximumDeltaFactor
+        local transmissionMaximumConvectionCooling = math.max(
+            tonumber(ADS_Config.THERMAL.CONVECTION_FACTOR) or 0.0005,
+            0
+        ) * transmissionMaximumDeltaFactor
+        local transmissionMaximumSpeedCooling = (
+            transmissionMaximumRadiatorCooling + transmissionMaximumConvectionCooling
+        ) * math.max(tonumber(ADS_Config.THERMAL.SPEED_COOLING_MAX_EFFECT) or 0.3, 0)
+        table.insert(entries, createTemperatureDisplayEntry(
+            "transmission",
+            "TRANSMISSION / HYDRAULICS",
+            transmissionTemperature,
+            sanitizeNumber(spec.rawTransmissionTemperature, transmissionTemperature, -80, 180),
+            sanitizeNumber(transmissionFactorConfig.TEMPERATURE_THRESHOLD, 95, -80, 180) - 10,
+            sanitizeNumber(transmissionFactorConfig.TEMPERATURE_THRESHOLD, 95, -80, 180),
+            sanitizeNumber(transmissionFactorConfig.FULL_EFFECT_TEMPERATURE, 120, -80, 180),
+            {
+                label = "THERMOSTAT",
+                value = math.clamp(tonumber(spec.oilCoolerFlow) or 0, 0, 1)
+            },
+            transmissionDebug,
+            {
+                {label = "transmission", value = math.max(transmissionHeat - transmissionLubricationHeat, 0), minimum = 0, maximum = transmissionPotentialHeat},
+                {label = "steering", value = hydraulicSteeringHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0.1, 0.001)},
+                {label = "hold", value = hydraulicHoldHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)},
+                {label = "movement", value = hydraulicMovementHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)},
+                {label = "bad lubrication", value = transmissionLubHeat, minimum = 0, maximum = math.max(lubricationPotentialHeat, 0.001)},
+                {label = "load factor", value = math.max(tonumber(transmissionDebug.loadFactor) or 0, 0), valuePrefix = "x", minimum = math.max(transmissionMinimumHeat, 0), maximum = math.max(tonumber(transmissionConfig.LOAD_FACTOR_MAX) or 1.1, 0.001)},
+                {label = "slip factor", value = math.max(tonumber(transmissionDebug.slipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)},
+                {label = "acceleration", value = math.max(tonumber(transmissionDebug.accFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)},
+                {label = "wheel slip", value = math.max(tonumber(transmissionDebug.wheelSlipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)},
+                {label = "CVT slip", value = math.max(tonumber(transmissionDebug.cvtSlipLocked) or 0, 0), minimum = 0, maximum = 1}
+            },
+            {
+                {label = "radiator", value = radiatorCooling * transmissionCoolingScale, minimum = 0, maximum = transmissionMaximumRadiatorCooling},
+                {label = "convection", value = convectionCooling * transmissionCoolingScale, minimum = 0, maximum = transmissionMaximumConvectionCooling},
+                {label = "speed boost", value = transmissionSpeedBoost * transmissionCoolingScale, minimum = 0, maximum = transmissionMaximumSpeedCooling}
+            },
+            {
+                string.format(
+                    "heat %.3f = transmission %.3f + hydraulics %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
+                    totalTransmissionHeat,
+                    math.max(transmissionHeat - transmissionLubricationHeat, 0),
+                    hydraulicSteeringHeat + hydraulicHoldHeat + hydraulicMovementHeat,
+                    transmissionLubHeat,
+                    totalTransmissionCooling,
+                    radiatorCooling * transmissionCoolingScale,
+                    convectionCooling * transmissionCoolingScale,
+                    transmissionSpeedBoost * transmissionCoolingScale
+                ),
+                string.format(
+                    "load %.3f | slip %.3f | acceleration %.3f | cooler flow %.3f | cvt slip %d/%d",
+                    tonumber(transmissionDebug.loadFactor) or 0,
+                    tonumber(transmissionDebug.slipFactor) or 0,
+                    tonumber(transmissionDebug.accFactor) or 0,
+                    tonumber(spec.oilCoolerFlow) or 0,
+                    tonumber(transmissionDebug.cvtSlipActive) or 0,
+                    tonumber(transmissionDebug.cvtSlipLocked) or 0
+                )
+            }
+        ))
+    end
+    return entries
+end
+
+-- ==========================================================
 --                       DIRTY TRACKING
 -- ==========================================================
 

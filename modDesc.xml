@@ -42,7 +42,7 @@ Changelog 0.9.2.5:
 - Fixed a CVT Addon tutorial error
 - Rebalanced most wear factors, generally reducing them by 20-30%
 - Fixed incorrect wheel slip and steering wear triggers; improved PTO angle detection
-- Added inspection price limits and capped overhaul cost at vehicle value
+- Added inspection price limits
 - Mobile workshop service and repairs no longer wash vehicles
 - Improved service interval display in reports and workshop status
 - Added Czech, Finnish, Turkish, and Ukrainian translations; updated Hungarian translation

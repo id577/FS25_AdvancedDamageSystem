@@ -49,6 +49,46 @@ M.DEFINITIONS = {
     { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" }
 }
 
+M.DIAGNOSTIC_FORMULAS = {
+    engineLubricationDeficit = "I = quadraticBelow(engine lubrication) x dynamic motor load",
+    engineLoad = "I = quadraticAbove(dynamic motor load)",
+    lugging = "I = quadraticAbove(dynamic load - RPM ratio) x AI multiplier",
+    airRestriction = "I = quadraticBelow(engine air supply) x dynamic motor load",
+    coldEngine = "I = quadraticBelow(engine temperature) x quadraticAbove(RPM ratio)",
+    engineOverheat = "I = overheat severity x (minimum load influence + load severity)",
+    transmissionLubricationStress = "I = transmission-oil deficit x combined load/RPM/slip influence",
+    finalDriveLubricationStress = "I = final-drive oil deficit x combined load/RPM/speed/slip influence",
+    pullOverload = "I = overload timer / full-effect time x dynamic motor load",
+    heavyTrailer = "I = quadraticBelow(hp per tonne) x quadraticAbove(motor load)",
+    wheelSlip = "I = slip severity x ground friction^exponent x motor load",
+    coldTransmission = "I = quadraticBelow(transmission temperature) x quadraticAbove(RPM ratio)",
+    transmissionOverheat = "I = heat severity x combined load/RPM/slip influence",
+    hydraulicLubricationDeficit = "I = quadraticBelow(transmission-hydraulic oil level)",
+    hydraulicMotionLoad = "I = operating-mass severity x accumulated motion-duration influence",
+    coldHydraulicOil = "I = cold-oil severity x operating-mass influence",
+    heavyLift = "I = quadraticAbove(lifted mass / vehicle mass)",
+    vibration = "I = quadraticAbove(smoothed vibration) x field multiplier",
+    ptoSharpAngle = "I = PTO-angle severity x combined load/RPM influence",
+    hitchGreaseDeficit = "I = quadraticBelow(hitch grease level)",
+    coolingDemand = "I = quadraticAbove(thermostat state)",
+    coolantQualityDeficit = "I = quadraticBelow(coolant quality)",
+    coolantLevelDeficit = "I = quadraticBelow(coolant level)",
+    coldCoolantLoad = "I = cold-coolant severity x RPM influence x AI multiplier",
+    alternatorLoad = "I = quadraticAbove(alternator output ratio)",
+    weatherExposure = "I = configured intensity for current rain/snow/hail exposure",
+    cranking = "I = (cranking timer / full-effect duration)^2",
+    brakeLoad = "I = mass severity x speed severity x brake-pedal severity",
+    steeringLoad = "I = low-speed severity x steering rate x ground-friction severity",
+    steeringAxleGreaseDeficit = "I = quadraticBelow(steering-axle grease level)",
+    lowFuelStarvation = "I = low-fuel severity x load influence",
+    coldFuel = "I = cold-fuel severity x load influence",
+    idleDeposit = "I = engine deposit level",
+    highFuelDemand = "I = quadraticAbove(smoothed fuel-usage ratio)",
+    fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
+    wetCrop = "I = harvesting state x configured weather intensity",
+    workUnitLubricationDeficit = "I = quadraticBelow(work-unit grease level)"
+}
+
 M.FACTOR_ALIASES = {
     transmissionHydraulicLubricationDeficit = "transmissionLubricationStress"
 }
@@ -1309,7 +1349,8 @@ function M.getDisplayEntries(vehicle)
                 or 0,
             diagnostic = frame ~= nil and frame.diagnostics ~= nil
                 and tostring(frame.diagnostics[definition.id] or "")
-                or ""
+                or "",
+            formula = tostring(M.DIAGNOSTIC_FORMULAS[definition.id] or "")
         })
     end
     return entries

@@ -28,59 +28,6 @@ local RECOMMENDATION_RULES = {
         end
     },
     {
-        l10nKey = "ads_report_recommendation_repair_active_breakdowns",
-        check = function(vehicle, reportEntry, metrics)
-            if metrics == nil then
-                return false
-            end
-            return (metrics.visibleSelectableActiveBreakdownsCount or 0) > 0
-        end
-    },
-    {
-        l10nKey = "ads_report_recommendation_defective_parts",
-        check = function(vehicle, reportEntry, metrics)
-            if metrics == nil then
-                return false
-            end
-
-            local partsText = joinRecommendationParts(metrics.inactivePoorPartsNames)
-            if partsText ~= nil then
-                return {
-                    params = {partsText}
-                }
-            end
-
-            return false
-        end
-    },
-    {
-        l10nKey = "ads_report_recommendation_quick_fix",
-        check = function(vehicle, reportEntry, metrics)
-            if metrics == nil then
-                return false
-            end
-
-            local partsText = joinRecommendationParts(metrics.inactiveQuickFixPartsNames)
-            if partsText ~= nil then
-                return {
-                    params = {partsText}
-                }
-            end
-
-            return false
-        end
-    },
-    {
-        l10nKey = "ads_report_recommendation_overhaul",
-        check = function(vehicle, reportEntry, metrics)
-            if reportEntry == nil or reportEntry.conditionData == nil then
-                return false
-            end
-            local condition = reportEntry.conditionData.condition
-            return type(condition) == "number" and condition < 0.4
-        end
-    },
-    {
         l10nKey = "ads_report_recommendation_operating_conditions",
         check = function(vehicle, reportEntry, metrics)
             if metrics == nil or not metrics.isCompleteInspection then
@@ -92,22 +39,6 @@ local RECOMMENDATION_RULES = {
                 return false
             end
             return (wearRate / nominalWearRate) > 1.3
-        end
-    },
-    {
-        l10nKey = "ads_report_recommendation_repeat_maintenance",
-        check = function(vehicle, reportEntry, metrics)
-            if metrics == nil or not metrics.isCompleteInspection then
-                return false
-            end
-            return metrics.hasPoorQualityConsumablesBreakdown == true
-        end
-    },
-    {
-        l10nKey = "ads_report_recommendation_system_overhaul",
-        check = function(vehicle, reportEntry, metrics)
-            -- TODO(component report): recommend overhaul for a degraded component group.
-            return false
         end
     }
 }
@@ -183,24 +114,6 @@ local function padRowsToCount(rows, minRows, makePaddingRow)
     while #rows < minRows do
         table.insert(rows, makePaddingRow())
     end
-end
-
-local function appendUniqueText(list, seen, value)
-    if value == nil or value == "" or seen[value] then
-        return
-    end
-
-    seen[value] = true
-    table.insert(list, value)
-end
-
-local function joinRecommendationParts(parts)
-    if type(parts) ~= "table" or #parts == 0 then
-        return nil
-    end
-
-    table.sort(parts)
-    return table.concat(parts, ", ")
 end
 
 local function buildRecommendationsData(vehicle, reportEntry, metrics)
@@ -660,68 +573,11 @@ function ADS_ReportDialog:updateScreen()
 -- ==========================================================
 
     local reportMetrics = {
-        visibleSelectableBreakdownsCount = 0,
-        visibleSelectableActiveBreakdownsCount = 0,
         wearRate = wearRate,
         nominalWearRate = nominalWearRate,
-        hasPoorQualityConsumablesBreakdown = false,
-        isCompleteInspection = self.isCompleteInspection == true,
-        inactivePoorPartsNames = {},
-        inactiveQuickFixPartsNames = {}
+        isCompleteInspection = self.isCompleteInspection == true
     }
-    local inactivePoorPartsSeen = {}
-    local inactiveQuickFixSeen = {}
-
-    local reportActiveBreakdowns = (self.lastReport.conditionData and self.lastReport.conditionData.activeBreakdowns) or {}
-    local breakdownIds = {}
-    for breakdownId, _ in pairs(reportActiveBreakdowns) do
-        table.insert(breakdownIds, breakdownId)
-    end
-    table.sort(breakdownIds)
-
-    for _, breakdownId in ipairs(breakdownIds) do
-        local breakdownData = reportActiveBreakdowns[breakdownId]
-        local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-
-        if breakdownId == "MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES" then
-            reportMetrics.hasPoorQualityConsumablesBreakdown = true
-        end
-
-        if breakdownData ~= nil and breakdownData.isVisible and registryEntry ~= nil then
-            reportMetrics.visibleSelectableBreakdownsCount = reportMetrics.visibleSelectableBreakdownsCount + 1
-            local stage = breakdownData.stage or 1
-            local stageData = registryEntry.stages and registryEntry.stages[stage]
-            if stageData ~= nil then
-                local partKey = registryEntry.part or registryEntry.system
-                local partText = partKey ~= nil and g_i18n:getText(partKey) or tostring(breakdownId)
-
-                if breakdownData.isActive ~= false then
-                    reportMetrics.visibleSelectableActiveBreakdownsCount = reportMetrics.visibleSelectableActiveBreakdownsCount + 1
-                elseif breakdownData.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
-                    appendUniqueText(reportMetrics.inactivePoorPartsNames, inactivePoorPartsSeen, partText)
-                elseif breakdownData.source == ADS_Breakdowns.SOURCES.QUICK_FIX then
-                    appendUniqueText(reportMetrics.inactiveQuickFixPartsNames, inactiveQuickFixSeen, partText)
-                end
-
-                local severityText = g_i18n:getText(stageData.severity)
-                local descriptionText = g_i18n:getText(stageData.description)
-
-                if breakdownData.isActive == false and breakdownData.source == ADS_Breakdowns.SOURCES.QUICK_FIX then
-                    severityText = g_i18n:getText("ads_breakdowns_quick_fix_stage")
-                    descriptionText = g_i18n:getText("ads_breakdowns_temporarily_repaired_description")
-                elseif breakdownData.isActive == false and breakdownData.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
-                    severityText = g_i18n:getText("ads_breakdowns_defected_parts_stage")
-                    descriptionText = g_i18n:getText("ads_breakdowns_defected_parts_detected_description")
-                end
-
-                table.insert(self.breakdownsData, string.format("- %s (%s): %s", partText, severityText, descriptionText))
-            end
-        end
-    end
-
-    if #self.breakdownsData == 0 then
-        table.insert(self.breakdownsData, "- " .. g_i18n:getText("ads_log_inspection_desc_no_breakdowns"))
-    end
+    table.insert(self.breakdownsData, "—")
 
     self.recommendationsData = buildRecommendationsData(self.vehicle, self.lastReport, reportMetrics)
 

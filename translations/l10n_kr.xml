@@ -3,7 +3,7 @@
         <text name="ads_settings_title" text="ADS 설정"/>
         <text name="ads_settings_admin_required" text="멀티플레이어에서는 ADS 설정을 변경하려면 관리자 권한이 필요합니다."/>
         <text name="ads_maintenancePrice_label" text="정비 비용 배율"/>
-        <text name="ads_maintenancePrice_tooltip" text="점검, 수리 및 오버홀을 포함한 모든 정비소 서비스 비용을 조정합니다. 값이 클수록 모든 정비 활동 비용이 비싸집니다."/>
+        <text name="ads_maintenancePrice_tooltip" text="점검 및 수리를 포함한 모든 정비소 서비스 비용을 조정합니다. 값이 클수록 모든 정비 활동 비용이 비싸집니다."/>
         <text name="ads_maintenanceDuration_label" text="정비 소요 시간 배율"/>
         <text name="ads_maintenanceDuration_tooltip" text="모든 정비소 서비스의 소요 시간을 조정합니다. 값이 클수록 차량이 정비나 수리를 받는 데 걸리는 시간이 늘어납니다."/>
         <text name="ads_workshopOpenHour_label" text="정비소 영업 시작 시간"/>
@@ -34,8 +34,6 @@
         <text name="ads_instantInspection_tooltip" text="활성화 시 모든 점검이 시간 경과 없이 즉시 완료됩니다. 참고: 이 경우 '육안 점검' 옵션은 사용할 수 없습니다."/>
         <text name="ads_parkVehicle_label" text="정비 중 차량 주차"/>
         <text name="ads_parkVehicle_tooltip" text="활성화 시 정비 중인 차량은 TAB 키를 이용한 차량 전환 대상에서 제외됩니다."/>
-        <text name="ads_warrantyEnabled_label" text="신규 장비 보증"/>
-        <text name="ads_warrantyEnabled_tooltip" text="신규 차량 수리에 보증을 적용합니다(최대 20시간 운행 또는 12개월). OEM 부품 교체 시에만 비용이 면제됩니다."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="AI 과부하 및 과열 제어"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="활성화 시 AI 작업자가 엔진 과부하 또는 과열을 방지하기 위해 부하를 줄입니다."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
@@ -106,7 +104,6 @@
         <text name="ads_ws_action_inspection" text="점검"/>
         <text name="ads_ws_action_maintenance" text="정비"/>
         <text name="ads_ws_action_repair" text="수리"/>
-        <text name="ads_ws_action_overhaul" text="오버홀"/>
         <text name="ads_ws_action_cancel_service" text="절차 취소"/>
         <text name="ads_ws_button_show" text="보기"/>
         <text name="ads_ws_age_unit" text="개월"/>
@@ -119,7 +116,6 @@
         <text name="ads_ws_status_in_progress_format" text="%s 진행 중 (완료 예정: %s)..."/>
         <text name="ads_ws_task_inspection" text="점검"/>
         <text name="ads_ws_task_maintenance" text="정비"/>
-        <text name="ads_ws_task_overhaul" text="오버홀"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_last_report_message" text="아직 보고서가 없습니다"/>
         <text name="ads_ws_no_report_message" text="보고서가 없습니다"/>
@@ -138,7 +134,6 @@
         <text name="ads_log_performed" text="%s 완료됨"/>
         <text name="ads_log_inspection_desc_no_breakdowns" text="결함 없음"/>
         <text name="ads_log_inspection_desc_with_breakdowns" text="결함 발견: %s"/>
-        <text name="ads_log_overhaul_desc_with_painting" text="차량 재도색 완료"/>
         <text name="ads_log_repair_desc_generic" text="수리"/>
         <text name="ads_log_cancelled_desc" text="절차 취소됨"/>
         <text name="ads_log_date" text="날짜"/>
@@ -148,45 +143,6 @@
         <text name="ads_log_price" text="비용"/>
         <text name="ads_log_button_show_report" text="보고서 보기"/>
         <text name="ads_log_empty" text="기록이 없습니다"/>
-
-        <text name="ads_breakdowns_severity_permanent" text="영구적"/>
-        <text name="ads_breakdowns_severity_reduce_power" text="출력 저하"/>
-        <text name="ads_breakdowns_severity_shutdown" text="작동 중지"/>
-        <text name="ads_breakdowns_severity_minor" text="경미함"/>
-        <text name="ads_breakdowns_severity_moderate" text="보통"/>
-        <text name="ads_breakdowns_severity_major" text="심각함"/>
-        <text name="ads_breakdowns_severity_critical" text="치명적임"/>
-        <text name="ads_breakdowns_part_vehicle" text="차량"/>
-        <text name="ads_breakdowns_part_consumables" text="소모품"/>
-        <text name="ads_breakdowns_part_engine" text="엔진"/>
-        <text name="ads_breakdowns_part_ecu" text="ECU"/>
-        <text name="ads_breakdowns_part_wiring" text="배선 및 커넥터"/>
-        <text name="ads_breakdowns_part_alternator_regulator" text="발전기 레귤레이터"/>
-        <text name="ads_breakdowns_part_turbocharger" text="터보차저"/>
-        <text name="ads_breakdowns_part_oil_pump" text="오일 펌프"/>
-        <text name="ads_breakdowns_part_valve_train" text="밸브 트레인"/>
-        <text name="ads_breakdowns_part_clutch" text="클러치"/>
-        <text name="ads_breakdowns_part_synchronizer" text="싱크로나이저"/>
-        <text name="ads_breakdowns_part_powershift_hydraulic_pump" text="파워시프트 유압 펌프"/>
-        <text name="ads_breakdowns_part_cvt_chain" text="CVT 체인"/>
-        <text name="ads_breakdowns_part_cvt_hydraulic_control_valve" text="CVT 유압 제어 밸브"/>
-        <text name="ads_breakdowns_part_cvt" text="CVT"/>
-        <text name="ads_breakdowns_part_hydraulic_pump" text="유압 펌프"/>
-        <text name="ads_breakdowns_part_hydraulic_cylinder" text="유압 실린더"/>
-        <text name="ads_breakdowns_part_pto_clutch" text="PTO 클러치"/>
-        <text name="ads_breakdowns_part_brake_system" text="브레이크 시스템"/>
-        <text name="ads_breakdowns_part_wheel_bearing" text="휠 베어링"/>
-        <text name="ads_breakdowns_part_steering_linkage" text="스티어링 링케이지"/>
-        <text name="ads_breakdowns_part_track_tensioner" text="트랙 텐셔너"/>
-        <text name="ads_breakdowns_part_thermostat" text="서모스탯"/>
-        <text name="ads_breakdowns_part_cooling_system" text="냉각 시스템"/>
-        <text name="ads_breakdowns_part_fan_clutch" text="팬 클러치"/>
-        <text name="ads_breakdowns_part_fuel_pump" text="연료 펌프"/>
-        <text name="ads_breakdowns_part_fuel_injectors" text="연료 인젝터"/>
-        <text name="ads_breakdowns_part_fuel_filter" text="연료 필터"/>
-        <text name="ads_breakdowns_part_fuel_line" text="연료 라인"/>
-        <text name="ads_breakdowns_part_harvest_processing_system" text="수확 처리 시스템"/>
-        <text name="ads_breakdowns_part_unloading_auger" text="하역 오거"/>
         <text name="ads_breakdowns_quick_fix_stage" text="임시 수리됨"/>
         <text name="ads_breakdowns_defected_parts_stage" text="결함 있음"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="장치는 정상 작동 중이나 점검 결과 결함 부품이 발견되었습니다. 안전 여유치가 매우 낮으므로 갑작스러운 고장을 방지하기 위해 예방적 교체를 권장합니다."/>
@@ -402,7 +358,6 @@
         <text name="ads_spec_state_inspection" text="점검"/>
         <text name="ads_spec_state_maintenance" text="정비"/>
         <text name="ads_spec_state_repair" text="수리"/>
-        <text name="ads_spec_state_overhaul" text="오버홀"/>
         <text name="ads_spec_state_broken" text="고장남"/>
         <text name="ads_spec_state_excellent" text="최상"/>
         <text name="ads_spec_state_good" text="양호"/>
@@ -430,9 +385,6 @@
         <text name="ads_spec_inspection_standard" text="표준"/>
         <text name="ads_spec_inspection_complete" text="전체 정밀 검사"/>
         <text name="ads_spec_maintenance_standard" text="표준"/>
-        <text name="ads_spec_overhaul_partial" text="부분"/>
-        <text name="ads_spec_overhaul_standard" text="표준"/>
-        <text name="ads_spec_overhaul_full" text="전체"/>
         <text name="ads_spec_repair_type_fix" text="임시 수리"/>
         <text name="ads_spec_repair_type_replacement" text="표준"/>
         <text name="ads_spec_repair_type_advanced" text="정밀 수리"/>
@@ -443,10 +395,7 @@
         <text name="ads_option_menu_option_two_title_maintenance" text="소모품 품질 선택"/>
         <text name="ads_option_menu_option_one_title_repair" text="수리 유형 선택"/>
         <text name="ads_option_menu_option_two_title_repair" text="교체 부품 품질 선택"/>
-        <text name="ads_option_menu_option_one_title_overhaul" text="작업 범위 선택"/>
-        <text name="ads_option_menu_option_two_title_overhaul" text="시스템 선택"/>
         <text name="ads_option_menu_price_text" text="가격: "/>
-        <text name="ads_option_menu_warranty_repair_text" text="보증 수리"/>
         <text name="ads_option_menu_duration_text" text="소요 시간: "/>
         <text name="ads_option_menu_finish_time_text" text="완료 예정: "/>
         <text name="ads_option_menu_start_text" text="시작"/>
@@ -458,9 +407,6 @@
         <text name="ads_option_menu_repair_type_fix_description" text="* 긴급한 작업을 위해 차량 작동 상태만 유지하려는 임시 수리입니다. 빠르고 저렴하게 기본 기능을 복구하지만, 근본적인 결함은 해결되지 않아 일정 시간 후 다시 나타납니다."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* 고장난 부품의 표준 교체입니다. 현재 결함을 완전히 제거하고 해당 유닛을 정상 작동 상태로 복구합니다."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* 고장 부품 교체뿐만 아니라 시스템 내 관련 부품까지 정비하는 정밀 수리입니다. 해당 시스템에서 고장이 재발할 위험을 크게 줄입니다."/>
-        <text name="ads_option_menu_overhaul_partial_description" text="* 선택한 시스템을 양호한 작동 상태로 재구축합니다. 차량 전체 오버홀보다 빠르고 저렴합니다."/>
-        <text name="ads_option_menu_overhaul_standard_description" text="* 모든 주요 구성 요소에 대한 포괄적인 작업입니다. 상태를 양호한 수준으로 회복시킵니다."/>
-        <text name="ads_option_menu_overhaul_full_description" text="* 완전한 재생산 작업입니다. 비용과 시간이 많이 소요되지만 상태를 최상 수준으로 회복시킵니다."/>
         <text name="ads_option_menu_part_used_description" text="* 폐차 부품입니다. 매우 저렴하지만 결함 위험이 매우 높습니다(약 50% 확률)."/>
         <text name="ads_option_menu_part_aftermarket_description" text="* 저가형 복제 부품입니다. 비용이 절감되지만 보통 수준의 결함 위험이 있습니다(33%)."/>
         <text name="ads_option_menu_part_oem_description" text="* 순정 부품입니다. 표준적인 신뢰성(10% 결함 위험)을 갖추고 있으며 정가에 제공됩니다."/>
@@ -470,7 +416,6 @@
         <text name="ads_option_menu_perform_renew_paint" text="도색 갱신"/>
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* 결함 발견 시 자동으로 순정 부품을 사용한 표준 수리를 시작합니다."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* 수리 후 자동으로 순정 소모품을 사용한 표준 정비를 시작합니다."/>
-        <text name="ads_option_menu_option_three_disclaimer_overhaul_repaint" text="* 오버홀 중 차량을 재도색합니다."/>
         <text name="ads_option_menu_choosen_parts_text" text="* 수리에 선택됨:"/>
 
         <text name="ads_report_header_title" text="점검 보고서"/>
@@ -526,8 +471,6 @@
         <text name="ads_report_recommendation_quick_fix" text="임시 수리 상태가 발견됨: %s. 빠른 시일 내에 표준 교체를 권장합니다."/>
         <text name="ads_report_recommendation_service_due" text="정비 주기 임계값에 도달했습니다. 정비를 수행하십시오."/>
         <text name="ads_report_recommendation_service_urgent" text="정비 주기가 지났습니다. 즉시 정비를 수행하십시오!"/>
-        <text name="ads_report_recommendation_overhaul" text="핵심 부품의 노후화가 발견되었습니다. 오버홀을 수행하십시오."/>
-        <text name="ads_report_recommendation_system_overhaul" text="%s에서 치명적인 노후화가 발견되었습니다. 해당 시스템의 부분 오버홀을 수행하십시오."/>
         <text name="ads_report_recommendation_operating_conditions" text="집중적인 과사용 흔적이 발견되었습니다. 운행 조건을 개선하십시오."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="결함 있는 소모품이 발견되었습니다. 결함 부품 교체를 위해 정비를 다시 수행하십시오."/>
         <text name="ads_report_recommendation_all_ok" text="특별한 권장 사항이 없습니다. 차량이 정상 운행 가능한 상태입니다."/>
@@ -606,7 +549,6 @@
         <text name="ads_inspection_status_critically_low" text="치명적으로 낮음"/>
         <text name="ads_inspection_status_slightly_darkened" text="약간 변색됨"/>
         <text name="ads_inspection_status_darkened" text="변색됨"/>
-        <text name="ads_inspection_status_contaminated" text="오염됨"/>
         <text name="ads_inspection_status_critical_condition" text="치명적"/>
         <text name="ads_inspection_status_slight_moisture" text="미세 수분"/>
         <text name="ads_inspection_status_seepage" text="스며나옴"/>
@@ -627,7 +569,6 @@
         <text name="ads_inspection_hint_coolant_leak_stage4" text="냉각수 수위가 치명적으로 낮고 심한 누출 흔적이 보입니다."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="엔진 오일 색상이 약간 어두워졌습니다."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="엔진 오일이 평소보다 어둡게 보입니다."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage3" text="엔진 오일이 오염된 것처럼 보입니다."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="오일 상태가 치명적인 것으로 보입니다."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="유압 실린더 주변에 옅은 오일 막이 보입니다."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="실린더 주변에 유압액이 스며나오는 것이 보입니다."/>
@@ -685,7 +626,6 @@
         <text name="ads_ingame_menu_empty_service" text="현재 정비 중인 차량이 없습니다"/>
         <text name="ads_sell_dialog_costs_title" text="추가 비용"/>
         <text name="ads_sell_dialog_deposit_return" text="보증금 반환"/>
-        <text name="ads_sell_dialog_repair_penalty" text="수리비 공제"/>
         <text name="ads_sell_dialog_washing_penalty" text="세척비 공제"/>
         <text name="ads_sell_dialog_total" text="합계"/>
         <text name="ads_mobile_workshop_low_maintainability" text="경고: 정비 용이성이 낮아 이동식 정비소에서 %s의 %s 작업을 수행할 수 없습니다."/>
@@ -706,8 +646,6 @@
         <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 정기적인 윤활이 필요합니다.&#10;&#10;ADS에서는 작업 부품의 윤활 상태가 매일 조금씩 감소하며, 그에 따라 마모가 증가합니다.&#10;&#10;상점에서 Grease Gun을 구입해 매일 또는 작업 시작 전마다 차량에 윤활을 해 주세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_repair_title" text="차량 이상"/>
         <text name="ads_tutorial_needs_repair_message" text="%s 차량에 뭔가 문제가 있는 것 같습니다. 부품 하나가 고장 났을 수 있습니다.&#10;&#10;반드시 정비소를 방문해 점검을 받으세요. 미루지 마세요. 문제가 계속 악화될 수 있고, 그만큼 수리 비용도 올라갑니다.&#10;&#10;점검 결과 고장이 확인되면 정비소의 수리 절차를 통해 해결하세요."/>
-        <text name="ads_tutorial_needs_overhaul_title" text="대정비"/>
-        <text name="ads_tutorial_needs_overhaul_message" text="%s 차량이 꽤 노후해진 것 같습니다. 교체를 고려하거나 대정비를 할 때입니다. 시간도 오래 걸리고 힘든 작업이지만, 애착이 있는 이 차량에 두 번째 생명을 불어넣는 가장 좋은 방법입니다. 설정에서 차량 수명을 조정할 수도 있습니다. 수명이 길수록 차량 마모 속도는 더 느려집니다."/>
         <text name="ads_tutorial_poor_parts_title" text="저품질 부품"/>
         <text name="ads_tutorial_poor_parts_message" text="작은 비밀 하나를 알려드리자면, %s 차량은 수리 과정에서 저품질 부품의 피해를 입었습니다. 이 고장은 아마도 머지않아 다시 돌아올 가능성이 큽니다.&#10;&#10;그때를 기다리거나, 지금 바로 전체 진단 점검을 수행할 수 있습니다. 이 방법은 저품질 부품을 확실하게 찾아냅니다."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="공회전과 보관"/>

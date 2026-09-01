@@ -87,6 +87,152 @@ local function ensureBatteryDebugData(spec)
 end
 
 -- ==========================================================
+--                     DEBUG DISPLAY
+-- ==========================================================
+
+local function createDebugMetric(label, value, minimum, maximum, valueText, colorType)
+    return {
+        label = label,
+        value = sanitizeNumber(value, minimum or 0),
+        minimum = sanitizeNumber(minimum, 0),
+        maximum = math.max(sanitizeNumber(maximum, 1), sanitizeNumber(minimum, 0) + 0.000001),
+        valueText = valueText,
+        colorType = colorType
+    }
+end
+
+function M.getDebugDisplayEntry(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return nil
+    end
+
+    local C = ADS_Config.ELECTRICAL or {}
+    local dbg = ensureBatteryDebugData(spec)
+    local soc = math.clamp(tonumber(spec.batterySoc or dbg.soc) or 0, 0, 1)
+    local health = math.clamp(
+        tonumber(spec.consumables ~= nil and spec.consumables.battery ~= nil
+            and spec.consumables.battery.health) or tonumber(dbg.batteryHealth) or 1,
+        0,
+        1
+    )
+    local chargeAh = math.max(tonumber(spec.batteryChargeAh or dbg.chargeAh) or 0, 0)
+    local usableCapacityAh = math.max(tonumber(dbg.capacityUsableAh) or 0, 0.001)
+    local effectiveCapacityAh = math.max(tonumber(dbg.capacityEffectiveAh) or usableCapacityAh * health, 0.001)
+    local batteryTempC = sanitizeNumber(dbg.batteryTempC or spec.batteryTempC, 0, -80, 85)
+    local batteryTargetTempC = sanitizeNumber(dbg.battTempTargetC, batteryTempC, -80, 120)
+    local acceptK = math.clamp(tonumber(dbg.acceptK) or 1, 0, 1)
+
+    local terminalMinV = tonumber(C.BATTERY_TERMINAL_MIN_V) or 8.5
+    local terminalMaxV = tonumber(C.BATTERY_TERMINAL_MAX_V) or 14.8
+    local ocvV = sanitizeNumber(dbg.ocvV or spec.batteryOpenCircuitVoltageV, 0, 0, 30)
+    local terminalV = sanitizeNumber(
+        spec.batteryTerminalVoltageV or dbg.batteryTerminalVoltageV or dbg.batteryTerminalV,
+        ocvV,
+        0,
+        30
+    )
+    local systemV = sanitizeNumber(
+        spec.systemVoltageV or dbg.systemVoltageVSmoothed or dbg.systemVoltageV,
+        terminalV,
+        0,
+        30
+    )
+    local regulatedV = sanitizeNumber(
+        dbg.regulatedVoltageV,
+        tonumber(C.ALTERNATOR_REGULATED_VOLTAGE) or 14.1,
+        0,
+        30
+    )
+
+    local alternatorMaxA = math.max(tonumber(C.ALT_MAX_OUTPUT) or 100, 1)
+    local alternatorA = math.max(tonumber(dbg.iAltAvail or spec.iAltAvail) or 0, 0)
+    local alternatorRawA = math.max(tonumber(dbg.iAltRaw) or alternatorA, 0)
+    local loadsA = math.max(tonumber(dbg.iLoads or spec.iLoads) or 0, 0)
+    local netA = tonumber(dbg.iNet or dbg.iNetRaw) or (alternatorA - loadsA)
+    local isCranking = tonumber(dbg.termIsCranking) == 1 or spec.isCranking == true
+    local status = isCranking and "CRANKING"
+        or (netA > 0.05 and "CHARGING" or (netA < -0.05 and "DISCHARGING" or "BALANCED"))
+
+    local batteryMaximumTempC = math.max(
+        tonumber(ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_OVERHEAT_MAX_TEMP) or 60,
+        1
+    )
+    local baseMaximumA = 18
+    local lightsMaximumA = 80 / 3
+    local fanMaximumA = 12
+    local heaterMaximumA = 20
+    local pulseMaximumA = math.max(20 + math.max(tonumber(spec.extraCurrentPeak) or 0, 0), 1)
+    local starterMaximumA = math.max((tonumber(C.BATTERY_CRANK_CURRENT_A) or 250) * 1.2, 1)
+
+    local entry = {
+        status = status,
+        netCurrentA = netA,
+        currentScaleA = math.max(alternatorMaxA, math.abs(netA), 1),
+        batteryMetrics = {
+            createDebugMetric("SOC", soc, 0, 1, string.format("%.0f%%  %.1f/%.1f Ah", soc * 100, chargeAh, effectiveCapacityAh), "battery"),
+            createDebugMetric("HEALTH", health, 0, 1, string.format("%.0f%%", health * 100), "battery"),
+            createDebugMetric("EFFECTIVE CAP.", effectiveCapacityAh, 0, usableCapacityAh, string.format("%.1f/%.1f Ah", effectiveCapacityAh, usableCapacityAh), "battery"),
+            createDebugMetric("TEMPERATURE", batteryTempC, 0, batteryMaximumTempC, string.format("%.1f C  target %.1f", batteryTempC, batteryTargetTempC), "temperature"),
+            createDebugMetric("CHARGE ACCEPT.", acceptK, 0, 1, string.format("%.2fx", acceptK), "acceptance")
+        },
+        voltageMetrics = {
+            createDebugMetric("OPEN CIRCUIT", ocvV, terminalMinV, terminalMaxV, string.format("%.2f V", ocvV), "voltage"),
+            createDebugMetric("BATTERY TERM.", terminalV, terminalMinV, terminalMaxV, string.format("%.2f V", terminalV), "voltage"),
+            createDebugMetric("SYSTEM", systemV, terminalMinV, terminalMaxV, string.format("%.2f V", systemV), "voltage"),
+            createDebugMetric("REGULATED", regulatedV, terminalMinV, terminalMaxV, string.format("%.2f V", regulatedV), "voltage")
+        },
+        currentMetrics = {
+            createDebugMetric("ALTERNATOR", alternatorA, 0, alternatorMaxA, string.format("%.1f/%.0f A", alternatorA, alternatorMaxA), "generation"),
+            createDebugMetric("RAW OUTPUT", alternatorRawA, 0, alternatorMaxA, string.format("%.1f A", alternatorRawA), "generation"),
+            createDebugMetric("TOTAL LOAD", loadsA, 0, alternatorMaxA, string.format("%.1f A", loadsA), "load")
+        },
+        generationFactors = {
+            createDebugMetric("alternator RPM", dbg.altFactor or 0, 0, 1, string.format("%.2fx", tonumber(dbg.altFactor) or 0), "generation"),
+            createDebugMetric("alternator eff.", getAlternatorEfficiency(vehicle), 0, 1, string.format("%.2fx", getAlternatorEfficiency(vehicle)), "generation"),
+            createDebugMetric("acceptance", acceptK, 0, 1, string.format("%.2fx", acceptK), "acceptance"),
+            createDebugMetric("temperature K", dbg.acceptTempK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptTempK) or 1), "acceptance"),
+            createDebugMetric("SOC K", dbg.acceptSocK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptSocK) or 1), "acceptance"),
+            createDebugMetric("health K", dbg.acceptHealthK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptHealthK) or 1), "acceptance")
+        },
+        consumers = {
+            createDebugMetric("base systems", dbg.baseLoadA or 0, 0, baseMaximumA, string.format("%.1f A", tonumber(dbg.baseLoadA) or 0), "load"),
+            createDebugMetric("lights", dbg.lightsLoadA or 0, 0, lightsMaximumA, string.format("%.1f A", tonumber(dbg.lightsLoadA) or 0), "load"),
+            createDebugMetric("cab fan", dbg.cabFanA or 0, 0, fanMaximumA, string.format("%.1f A", tonumber(dbg.cabFanA) or 0), "load"),
+            createDebugMetric("winter heater", dbg.winterHeaterA or 0, 0, heaterMaximumA, string.format("%.1f A", tonumber(dbg.winterHeaterA) or 0), "load"),
+            createDebugMetric("current pulse", dbg.peakPulseA or 0, 0, pulseMaximumA, string.format("%.1f A", tonumber(dbg.peakPulseA) or 0), "load"),
+            createDebugMetric("starter", dbg.crankingLoadA or 0, 0, starterMaximumA, string.format("%.1f A", tonumber(dbg.crankingLoadA) or 0), "load")
+        },
+        diagnostics = string.format(
+            "drop %.2f V | deficit %.1f A | sag %.2f V | resistance %.4f Ohm | charge rise %.2f V | Joule %.1f W",
+            tonumber(dbg.termLoadDropV) or 0,
+            tonumber(dbg.altDeficitA) or 0,
+            tonumber(dbg.altSagV) or 0,
+            tonumber(dbg.rIntOhm) or 0,
+            tonumber(dbg.termChargeRiseV) or 0,
+            tonumber(dbg.pJouleW) or 0
+        )
+    }
+
+    if (tonumber(dbg.externalConnected) or 0) > 0 then
+        entry.externalPower = {
+            role = tostring(dbg.externalRole or "-"),
+            partner = tostring(dbg.externalPartnerName or "-"),
+            balanceCurrentA = tonumber(dbg.externalBalanceCurrentA) or 0,
+            commonNetA = tonumber(dbg.externalCommonNetA) or 0,
+            compositeSoc = math.clamp(tonumber(dbg.externalCompositeSoc) or 0, 0, 1),
+            maximumCurrentA = math.max(tonumber(C.EXTERNAL_POWER_MAX_CABLE_CURRENT_A) or 400, 1)
+        }
+    end
+
+    entry.lineCount = 8
+        + math.max(#entry.batteryMetrics, #entry.voltageMetrics, #entry.currentMetrics)
+        + math.max(#entry.generationFactors, #entry.consumers)
+        + (entry.externalPower ~= nil and 4 or 0)
+    return entry
+end
+
+-- ==========================================================
 --                    SCHEMA REGISTRATION
 -- ==========================================================
 
@@ -1368,7 +1514,7 @@ function M.syncDeadBatteryEffect(self)
     if spec.batterySoc < 0.001 and self.isServer then
         if (self:getIsMotorStarted() and getAlternatorEfficiency(self) < 0.01) or not self:getIsMotorStarted() then
             if not self:hasBreakdown(breakdownId) and spec.externalPowerConnection == nil then
-                self:addBreakdown(breakdownId)
+                self:addBreakdown(breakdownId, { condition = 0.0 })
                 if spec.isCranking ~= nil and spec.isCranking then
                     local engineHardStartEffect = spec.activeEffects ~= nil and spec.activeEffects.ENGINE_HARD_START_MODIFIER or nil
                     local engineFailedEffect = spec.activeEffects ~= nil and spec.activeEffects.ENGINE_FAILURE or nil
@@ -1403,14 +1549,16 @@ function M.syncVoltageSagEffect(self, dt)
     local clearToRemove = not isCranking
 
     if isVoltageSagging then
+        local condition = math.clamp((systemVoltageV - 9.0) / 4.0, 0.0, 1.0)
         if not self:hasBreakdown(breakdownId) then
             spec.syncVoltageSagEffectTimer = math.max((spec.syncVoltageSagEffectTimer or triggerDelayMs) - (dt or 0), 0)
             if spec.syncVoltageSagEffectTimer <= 0 then
-                self:addBreakdown(breakdownId)
+                self:addBreakdown(breakdownId, { condition = condition })
                 spec.syncVoltageSagEffectTimer = triggerDelayMs
             end
         else
             spec.syncVoltageSagEffectTimer = triggerDelayMs
+            self:setBreakdownCondition(breakdownId, condition)
         end
     elseif clearToRemove and not isVoltageSagging then
         spec.syncVoltageSagEffectTimer = triggerDelayMs

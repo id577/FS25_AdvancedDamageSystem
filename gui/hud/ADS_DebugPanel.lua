@@ -3,6 +3,27 @@ ADS_DebugPanel = ADS_DebugPanel or {}
 local M = ADS_DebugPanel
 
 M.COMPONENT_SHORT_NAMES = {
+    engine = "ENGINE",
+    cooling = "COOLING",
+    electrical = "ELECTRICAL",
+    transmission = "TRANSMISSION",
+    hydraulics = "HYDRAULICS / PTO",
+    chassis = "CHASSIS",
+    engineCore = "ENGINE CORE",
+    engineAirAndLubrication = "AIR & LUBRICATION",
+    fuelInjection = "FUEL INJECTION",
+    coolingCircuit = "COOLING CIRCUIT",
+    powerGenerationAndStarting = "GENERATION & STARTING",
+    engineElectronics = "ENGINE ELECTRONICS",
+    tractionCoupling = "TRACTION COUPLING",
+    gearbox = "GEARBOX",
+    finalDrive = "FINAL DRIVE",
+    ptoDrive = "PTO DRIVE",
+    hydraulicPower = "HYDRAULIC POWER",
+    rearHitch = "REAR HITCH",
+    braking = "BRAKING",
+    steering = "STEERING",
+    frontAxle = "FRONT AXLE",
     cylinderPistonCranktrain = "Cyl/Crank",
     cylinderHeadValveTrain = "Head/Valve",
     turbocharger = "Turbo",
@@ -67,6 +88,10 @@ function M.initialize(hud)
         savedCameras = nil,
         hoverId = nil
     }
+    hud.debugSelectedFactorId = nil
+    hud.debugSelectedComponentId = nil
+    hud.debugSelectedConsumableId = nil
+    hud.debugSelectedTemperatureId = nil
 
     M.getSectionStates(hud)
 end
@@ -91,6 +116,10 @@ function M.onVehicleChanged(hud, vehicle)
     cache.commands = nil
     cache.rectangles = nil
     cache.buttons = nil
+    hud.debugSelectedFactorId = nil
+    hud.debugSelectedComponentId = nil
+    hud.debugSelectedConsumableId = nil
+    hud.debugSelectedTemperatureId = nil
 
     if hud.debugMouse ~= nil then
         hud.debugMouse.hoverId = nil
@@ -294,13 +323,32 @@ function M.onMouseEvent(hud, posX, posY, isDown, isUp, button)
                 end
 
                 if hitButton ~= nil then
-                    local sectionStates = M.getSectionStates(hud)
-                    sectionStates[hitButton.id] = not sectionStates[hitButton.id]
+                    if hitButton.kind == "factor" then
+                        hud.debugSelectedFactorId = hud.debugSelectedFactorId == hitButton.factorId
+                            and nil
+                            or hitButton.factorId
+                    elseif hitButton.kind == "component" then
+                        hud.debugSelectedComponentId = hud.debugSelectedComponentId == hitButton.componentId
+                            and nil
+                            or hitButton.componentId
+                    elseif hitButton.kind == "consumable" then
+                        hud.debugSelectedConsumableId = hud.debugSelectedConsumableId == hitButton.consumableId
+                            and nil
+                            or hitButton.consumableId
+                    elseif hitButton.kind == "temperature" then
+                        hud.debugSelectedTemperatureId = hud.debugSelectedTemperatureId == hitButton.temperatureId
+                            and nil
+                            or hitButton.temperatureId
+                    else
+                        local sectionStates = M.getSectionStates(hud)
+                        sectionStates[hitButton.id] = not sectionStates[hitButton.id]
+                    end
 
                     local cache = hud.activeVehicleDebugCache
                     cache.lastUpdateTime = -math.huge
                     cache.commands = nil
                     cache.background = nil
+                    cache.rectangles = nil
                     cache.buttons = nil
                 else
                     local panel = hud.activeVehicleDebugPanel
@@ -345,6 +393,1145 @@ function M.getVehicleTypeCategoryLabel(vehicle)
         tostring(capabilities.primaryStoreCategory or "-"),
         tostring(capabilities.resolvedVehicleType or "-")
     )
+end
+
+local COMPONENT_GRID_COLUMNS = 3
+local COMPONENT_PREFERRED_ORDER = {
+    "engine",
+    "transmission",
+    "hydraulics",
+    "cooling",
+    "electrical",
+    "chassis"
+}
+
+local function getComponentDebugName(definition)
+    if definition == nil then
+        return "?"
+    end
+
+    local shortName = M.COMPONENT_SHORT_NAMES[definition.id]
+    if shortName ~= nil then
+        return shortName
+    end
+
+    if g_i18n ~= nil and g_i18n.hasText ~= nil
+        and definition.name ~= nil and g_i18n:hasText(definition.name) then
+        return g_i18n:getText(definition.name)
+    end
+    return tostring(definition.id or definition.name or "?")
+end
+
+local function buildComponentDebugView(vehicle, spec)
+    local view = {
+        sections = {},
+        sectionsById = {},
+        entriesById = {},
+        componentCount = 0,
+        lowResourceCount = 0,
+        stressedCount = 0,
+        maxWearEntry = nil
+    }
+
+    for _, systemDefinition in ipairs((ADS_Components ~= nil and ADS_Components.REGISTRY) or {}) do
+        local systemComponents = {}
+        for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
+            for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
+                local componentState = spec.components ~= nil and spec.components[componentDefinition.id] or nil
+                if componentState ~= nil then
+                    local componentDebug = spec.componentDebug ~= nil
+                        and spec.componentDebug[componentDefinition.id]
+                        or nil
+                    local resourceLossPerHour = math.max(
+                        tonumber(componentDebug ~= nil and componentDebug.resourceLossPerHour) or 0,
+                        0
+                    )
+                    local baseResourceLossPerHour = math.max(
+                        tonumber(componentDebug ~= nil and componentDebug.baseResourceLossPerHour)
+                            or resourceLossPerHour,
+                        0
+                    )
+                    local resourceLossRateRatio = math.max(
+                        tonumber(componentDebug ~= nil and componentDebug.resourceLossRateRatio)
+                            or (resourceLossPerHour > 0 and 1 or 0),
+                        0
+                    )
+                    local entry = {
+                        id = componentDefinition.id,
+                        name = getComponentDebugName(componentDefinition),
+                        definition = componentDefinition,
+                        state = componentState,
+                        debug = componentDebug or {},
+                        systemId = systemDefinition.id,
+                        systemName = getComponentDebugName(systemDefinition),
+                        assemblyId = assemblyDefinition.id,
+                        assemblyName = getComponentDebugName(assemblyDefinition),
+                        resource = math.clamp(tonumber(componentState.resource) or 0, 0, 1),
+                        efficiency = math.clamp(tonumber(componentState.efficiency) or 0, 0, 1),
+                        stress = math.max(tonumber(componentState.stress) or 0, 0),
+                        condition = math.clamp(tonumber(componentState.condition) or 0, 0, 1),
+                        resourceLossPerHour = resourceLossPerHour,
+                        baseResourceLossPerHour = baseResourceLossPerHour,
+                        resourceLossRateRatio = resourceLossRateRatio
+                    }
+                    table.insert(systemComponents, entry)
+                    view.entriesById[entry.id] = entry
+                    view.componentCount = view.componentCount + 1
+
+                    if entry.resource < 0.75 then
+                        view.lowResourceCount = view.lowResourceCount + 1
+                    end
+                    if entry.stress > 0.0001 then
+                        view.stressedCount = view.stressedCount + 1
+                    end
+                    if view.maxWearEntry == nil
+                        or entry.resourceLossRateRatio > view.maxWearEntry.resourceLossRateRatio then
+                        view.maxWearEntry = entry
+                    end
+                end
+            end
+        end
+
+        if #systemComponents > 0 then
+            local section = {
+                id = systemDefinition.id,
+                title = getComponentDebugName(systemDefinition),
+                resource = math.clamp(
+                    tonumber(ADS_Components.getComponentSystemResource(vehicle, systemDefinition.id)) or 0,
+                    0,
+                    1
+                ),
+                components = systemComponents,
+                lineCount = 3 + #systemComponents
+            }
+            table.insert(view.sections, section)
+            view.sectionsById[section.id] = section
+        end
+    end
+
+    view.title = "COMPONENTS"
+    return view
+end
+
+local function buildComponentGridLayout(view, lineHeight)
+    local layout = {
+        columns = COMPONENT_GRID_COLUMNS,
+        gapX = 0.008,
+        rowGap = lineHeight * 0.5,
+        detailGap = lineHeight * 0.5,
+        rows = {},
+        gridHeight = 0,
+        totalHeight = 0
+    }
+    local orderedSections = {}
+    local orderedSectionIds = {}
+    for _, systemId in ipairs(COMPONENT_PREFERRED_ORDER) do
+        local section = view.sectionsById[systemId]
+        if section ~= nil then
+            table.insert(orderedSections, section)
+            orderedSectionIds[systemId] = true
+        end
+    end
+    for _, section in ipairs(view.sections) do
+        if not orderedSectionIds[section.id] then
+            table.insert(orderedSections, section)
+        end
+    end
+
+    for index, section in ipairs(orderedSections) do
+        local rowIndex = math.floor((index - 1) / layout.columns) + 1
+        local columnIndex = ((index - 1) % layout.columns) + 1
+        local row = layout.rows[rowIndex]
+        if row == nil then
+            row = { sections = {}, lineCount = 0 }
+            layout.rows[rowIndex] = row
+        end
+        row.sections[columnIndex] = section
+        row.lineCount = math.max(row.lineCount, section.lineCount)
+    end
+
+    for rowIndex, row in ipairs(layout.rows) do
+        layout.gridHeight = layout.gridHeight + row.lineCount * lineHeight
+        if rowIndex < #layout.rows then
+            layout.gridHeight = layout.gridHeight + layout.rowGap
+        end
+    end
+    if #view.sections > 0 then
+        layout.totalHeight = layout.gridHeight + layout.detailGap + lineHeight * 3
+    end
+    return layout
+end
+
+local function getRemainingValueColor(value)
+    if value >= 0.75 then
+        return {0.82, 0.92, 1.0, 1}
+    elseif value >= 0.50 then
+        return {1.0, 0.86, 0.30, 1}
+    elseif value >= 0.25 then
+        return {1.0, 0.56, 0.18, 1}
+    end
+    return {1.0, 0.24, 0.20, 1}
+end
+
+local function getEfficiencyColor(value)
+    if value >= 0.95 then
+        return {0.82, 0.92, 1.0, 1}
+    elseif value >= 0.80 then
+        return {1.0, 0.86, 0.30, 1}
+    elseif value >= 0.60 then
+        return {1.0, 0.56, 0.18, 1}
+    end
+    return {1.0, 0.24, 0.20, 1}
+end
+
+local function getStressColor(value)
+    if value <= 0.0001 then
+        return {0.48, 0.52, 0.58, 0.88}
+    elseif value < 0.25 then
+        return {1.0, 0.86, 0.30, 1}
+    elseif value < 0.50 then
+        return {1.0, 0.64, 0.20, 1}
+    end
+    return {1.0, 0.24, 0.20, 1}
+end
+
+local function getWearColor(rateRatio, resourceLossPerHour)
+    if resourceLossPerHour <= 0.0000001 then
+        return {0.48, 0.52, 0.58, 0.88}
+    elseif rateRatio <= 1.10 then
+        return {0.82, 0.92, 1.0, 1}
+    elseif rateRatio <= 1.50 then
+        return {1.0, 0.86, 0.30, 1}
+    elseif rateRatio <= 2.50 then
+        return {1.0, 0.56, 0.18, 1}
+    end
+    return {1.0, 0.24, 0.20, 1}
+end
+
+local function getComponentFactorParts(vehicle, componentEntry)
+    local parts = {}
+    local visitedFactorIds = {}
+    local wearFactors = componentEntry.definition.wearFactors or {}
+
+    local function addFactor(factorId, factorDefinition)
+        local multiplier = wearFactors[factorId]
+        if multiplier == nil then
+            return
+        end
+
+        local intensity = ADS_Factors ~= nil and ADS_Factors.get ~= nil
+            and math.max(tonumber(ADS_Factors.get(vehicle, factorId)) or 0, 0)
+            or 0
+        table.insert(parts, string.format(
+            "%s x%.2f [I=%.2f]",
+            factorDefinition ~= nil and factorDefinition.debugName or factorId,
+            math.max(tonumber(multiplier) or 0, 0),
+            intensity
+        ))
+        visitedFactorIds[factorId] = true
+    end
+
+    for _, factorDefinition in ipairs((ADS_Factors ~= nil and ADS_Factors.DEFINITIONS) or {}) do
+        addFactor(factorDefinition.id, factorDefinition)
+    end
+
+    local remainingFactorIds = {}
+    for factorId, _ in pairs(wearFactors) do
+        if not visitedFactorIds[factorId] then
+            table.insert(remainingFactorIds, factorId)
+        end
+    end
+    table.sort(remainingFactorIds)
+    for _, factorId in ipairs(remainingFactorIds) do
+        local factorDefinition = ADS_Factors ~= nil and ADS_Factors.DEFINITIONS_BY_ID ~= nil
+            and ADS_Factors.DEFINITIONS_BY_ID[factorId]
+            or nil
+        addFactor(factorId, factorDefinition)
+    end
+    return parts
+end
+
+local function getComponentFactorLines(vehicle, componentEntry, textSize, maxWidth)
+    local parts = getComponentFactorParts(vehicle, componentEntry)
+    if #parts == 0 then
+        return { "Factors: none" }
+    end
+
+    local lines = { "Factors x multiplier [current intensity]:" }
+    for _, part in ipairs(parts) do
+        local separator = lines[#lines] == "Factors x multiplier [current intensity]:" and " " or " | "
+        local candidate = lines[#lines] .. separator .. part
+        if #lines == 1 and getTextWidth(textSize, candidate) > maxWidth then
+            table.insert(lines, part)
+        elseif #lines == 2 then
+            lines[2] = lines[2] .. " | " .. part
+        else
+            lines[1] = candidate
+        end
+    end
+    return lines
+end
+
+local function drawComponentGrid(context, view, layout)
+    local cardWidth = (
+        context.gridWidth - (layout.columns - 1) * layout.gapX
+    ) / layout.columns
+    local cardPadding = 0.003
+    local componentHeaderSize = context.textSize * 0.84
+    local systemBarWidth = 0.030
+    local systemBarHeight = context.lineHeight * 0.22
+    local metricOffsets = {
+        resource = cardWidth * 0.49,
+        efficiency = cardWidth * 0.62,
+        stress = cardWidth * 0.74,
+        wear = cardWidth * 0.86
+    }
+    local headerColor = {0.50, 0.56, 0.64, 0.95}
+    local rowTopY = context.topY
+
+    for rowIndex, row in ipairs(layout.rows) do
+        for columnIndex = 1, layout.columns do
+            local section = row.sections[columnIndex]
+            if section ~= nil then
+                local cardX = context.gridX
+                    + (columnIndex - 1) * (cardWidth + layout.gapX)
+                local cardHeight = section.lineCount * context.lineHeight
+                context.queueRectangle(
+                    cardX,
+                    rowTopY - cardHeight + context.lineHeight * 0.12,
+                    cardWidth,
+                    cardHeight + context.lineHeight * 0.08,
+                    {0.06, 0.08, 0.11, 0.20}
+                )
+
+                local systemColor = getRemainingValueColor(section.resource)
+                local systemBarX = cardX + cardWidth - cardPadding - systemBarWidth
+                local systemBarY = rowTopY - context.lineHeight * 0.84
+                local systemValueText = string.format("%.1f%%", section.resource * 100)
+                local titleSize = context.headerSize or context.textSize
+                local titleY = rowTopY - context.lineHeight * 0.55
+                local systemValueWidth = getTextWidth(context.textSize, systemValueText)
+                context.queueText(
+                    cardX + cardPadding,
+                    titleY,
+                    titleSize,
+                    string.upper(section.title),
+                    {1, 1, 1, 1},
+                    true
+                )
+                context.queueText(
+                    systemBarX - systemValueWidth - 0.012,
+                    systemBarY + context.lineHeight * 0.12,
+                    context.textSize,
+                    systemValueText,
+                    systemColor,
+                    true
+                )
+                context.queueRectangle(
+                    systemBarX,
+                    systemBarY,
+                    systemBarWidth,
+                    systemBarHeight,
+                    {0.13, 0.14, 0.17, 0.95}
+                )
+                context.queueRectangle(
+                    systemBarX,
+                    systemBarY,
+                    systemBarWidth * section.resource,
+                    systemBarHeight,
+                    systemColor
+                )
+                context.queueRectangle(
+                    cardX + cardPadding,
+                    rowTopY - context.lineHeight * 1.50,
+                    cardWidth - cardPadding * 2,
+                    context.lineHeight * 0.10,
+                    {0.34, 0.37, 0.42, 0.90}
+                )
+
+                local lineY = rowTopY - context.lineHeight * 1.78
+                context.queueText(cardX + metricOffsets.resource, lineY, componentHeaderSize, "R%", headerColor, true)
+                context.queueText(cardX + metricOffsets.efficiency, lineY, componentHeaderSize, "E%", headerColor, true)
+                context.queueText(cardX + metricOffsets.stress, lineY, componentHeaderSize, "S%", headerColor, true)
+                context.queueText(cardX + metricOffsets.wear, lineY, componentHeaderSize, "dR/h", headerColor, true)
+                lineY = lineY - context.lineHeight
+
+                for _, componentEntry in ipairs(section.components) do
+                    local isSelected = componentEntry.id == context.self.debugSelectedComponentId
+                    context.registerButton(
+                        "component:" .. tostring(componentEntry.id),
+                        cardX,
+                        lineY - context.lineHeight * 0.82,
+                        cardWidth,
+                        context.lineHeight * 0.92,
+                        "component",
+                        componentEntry.id
+                    )
+                    if isSelected then
+                        context.queueRectangle(
+                            cardX,
+                            lineY - context.lineHeight * 0.82,
+                            cardWidth,
+                            context.lineHeight * 0.92,
+                            {0.24, 0.55, 0.90, 0.18}
+                        )
+                    end
+
+                    context.queueText(
+                        cardX + cardPadding,
+                        lineY,
+                        context.textSize,
+                        componentEntry.name,
+                        {0.82, 0.92, 1.0, 1},
+                        false
+                    )
+                    context.queueText(
+                        cardX + metricOffsets.resource,
+                        lineY,
+                        context.textSize,
+                        string.format("%.1f", componentEntry.resource * 100),
+                        getRemainingValueColor(componentEntry.resource),
+                        false
+                    )
+                    context.queueText(
+                        cardX + metricOffsets.efficiency,
+                        lineY,
+                        context.textSize,
+                        string.format("%.1f", componentEntry.efficiency * 100),
+                        getEfficiencyColor(componentEntry.efficiency),
+                        false
+                    )
+                    context.queueText(
+                        cardX + metricOffsets.stress,
+                        lineY,
+                        context.textSize,
+                        string.format("%.1f", componentEntry.stress * 100),
+                        getStressColor(componentEntry.stress),
+                        false
+                    )
+                    context.queueText(
+                        cardX + metricOffsets.wear,
+                        lineY,
+                        context.textSize,
+                        string.format("-%.1f", componentEntry.resourceLossPerHour * 100),
+                        getWearColor(
+                            componentEntry.resourceLossRateRatio,
+                            componentEntry.resourceLossPerHour
+                        ),
+                        false
+                    )
+                    lineY = lineY - context.lineHeight
+                end
+            end
+        end
+
+        rowTopY = rowTopY - row.lineCount * context.lineHeight
+        if rowIndex < #layout.rows then
+            rowTopY = rowTopY - layout.rowGap
+        end
+    end
+
+    local selectedEntry = view.entriesById[context.self.debugSelectedComponentId]
+    local detailText = "Click a component to show its diagnostics"
+    local detailColor = {0.46, 0.49, 0.54, 0.82}
+    local factorLines = {}
+    if selectedEntry ~= nil then
+        local debugData = selectedEntry.debug or {}
+        detailText = string.format(
+            "%s > %s [%s] | R %.1f%% E %.1f%% S %.1f%% C %.1f%% | wear -%.2f%%/h (%.2fx normal; base -%.2f%%/h) | factor load %.2f | reliability /%.2f",
+            selectedEntry.systemName,
+            selectedEntry.name,
+            selectedEntry.id,
+            selectedEntry.resource * 100,
+            selectedEntry.efficiency * 100,
+            selectedEntry.stress * 100,
+            selectedEntry.condition * 100,
+            selectedEntry.resourceLossPerHour * 100,
+            selectedEntry.resourceLossRateRatio,
+            selectedEntry.baseResourceLossPerHour * 100,
+            math.max(tonumber(debugData.factorWearRate) or 0, 0),
+            math.max(tonumber(debugData.reliabilityDivider) or 1, 0.0001)
+        )
+        detailColor = getRemainingValueColor(selectedEntry.resource)
+        factorLines = getComponentFactorLines(
+            context.vehicle,
+            selectedEntry,
+            context.textSize,
+            context.gridWidth
+        )
+    end
+
+    local detailY = context.topY - layout.gridHeight - layout.detailGap
+    local detailSize = context.textSize
+    local detailWidth = getTextWidth(detailSize, detailText)
+    if detailWidth > context.gridWidth and detailWidth > 0 then
+        detailSize = detailSize * context.gridWidth / detailWidth
+    end
+    context.queueText(
+        context.gridX + cardPadding,
+        detailY,
+        detailSize,
+        detailText,
+        detailColor,
+        false
+    )
+
+    local factorLineColor = {0.72, 0.82, 0.94, 0.96}
+    for index, factorLine in ipairs(factorLines) do
+        local factorLineSize = context.textSize
+        local factorLineWidth = getTextWidth(factorLineSize, factorLine)
+        if factorLineWidth > context.gridWidth and factorLineWidth > 0 then
+            factorLineSize = factorLineSize * context.gridWidth / factorLineWidth
+        end
+        context.queueText(
+            context.gridX + cardPadding,
+            detailY - index * context.lineHeight,
+            factorLineSize,
+            factorLine,
+            factorLineColor,
+            false
+        )
+    end
+end
+
+local CONSUMABLE_GRID_COLUMNS = 3
+
+local function buildConsumableDebugView(vehicle)
+    local view = {
+        sections = {},
+        entriesById = {},
+        entryCount = 0,
+        criticalCount = 0,
+        fastestEntry = nil
+    }
+    local entriesByGroup = {}
+    local entries = ADS_Consumables ~= nil and ADS_Consumables.getDisplayEntries ~= nil
+        and ADS_Consumables.getDisplayEntries(vehicle)
+        or {}
+
+    for _, entry in ipairs(entries) do
+        entriesByGroup[entry.group] = entriesByGroup[entry.group] or {}
+        table.insert(entriesByGroup[entry.group], entry)
+        view.entriesById[entry.id] = entry
+        view.entryCount = view.entryCount + 1
+        if entry.condition < 0.50 then
+            view.criticalCount = view.criticalCount + 1
+        end
+        if view.fastestEntry == nil
+            or math.abs(entry.ratePerHour) > math.abs(view.fastestEntry.ratePerHour) then
+            view.fastestEntry = entry
+        end
+    end
+
+    for _, group in ipairs((ADS_Consumables ~= nil and ADS_Consumables.DEBUG_GROUPS) or {}) do
+        local groupEntries = entriesByGroup[group.id] or {}
+        if #groupEntries > 0 then
+            table.insert(view.sections, {
+                id = group.id,
+                title = group.debugName,
+                entries = groupEntries,
+                lineCount = 3 + #groupEntries
+            })
+        end
+    end
+
+    view.title = "CONSUMABLES"
+    return view
+end
+
+local function buildConsumableGridLayout(view, lineHeight)
+    local layout = {
+        columns = CONSUMABLE_GRID_COLUMNS,
+        gapX = 0.008,
+        rowGap = lineHeight * 0.5,
+        detailGap = lineHeight * 0.5,
+        rows = {},
+        gridHeight = 0,
+        detailLineCount = 3
+    }
+    for index, section in ipairs(view.sections) do
+        local rowIndex = math.floor((index - 1) / layout.columns) + 1
+        local columnIndex = ((index - 1) % layout.columns) + 1
+        local row = layout.rows[rowIndex]
+        if row == nil then
+            row = {sections = {}, lineCount = 0}
+            layout.rows[rowIndex] = row
+        end
+        row.sections[columnIndex] = section
+        row.lineCount = math.max(row.lineCount, section.lineCount)
+    end
+    for rowIndex, row in ipairs(layout.rows) do
+        layout.gridHeight = layout.gridHeight + row.lineCount * lineHeight
+        if rowIndex < #layout.rows then
+            layout.gridHeight = layout.gridHeight + layout.rowGap
+        end
+    end
+    layout.totalHeight = #view.sections > 0
+        and layout.gridHeight + layout.detailGap + layout.detailLineCount * lineHeight
+        or 0
+    return layout
+end
+
+local function drawConsumableGrid(context, view, layout)
+    local cardWidth = (
+        context.gridWidth - (layout.columns - 1) * layout.gapX
+    ) / layout.columns
+    local padding = 0.003
+    local conditionOffset = cardWidth * 0.55
+    local rateOffset = cardWidth * 0.70
+    local barWidth = cardWidth * 0.12
+    local barHeight = context.lineHeight * 0.20
+    local rowTopY = context.topY
+
+    for rowIndex, row in ipairs(layout.rows) do
+        for columnIndex = 1, layout.columns do
+            local section = row.sections[columnIndex]
+            if section ~= nil then
+                local cardX = context.gridX + (columnIndex - 1) * (cardWidth + layout.gapX)
+                local cardHeight = section.lineCount * context.lineHeight
+                context.queueRectangle(
+                    cardX,
+                    rowTopY - cardHeight + context.lineHeight * 0.12,
+                    cardWidth,
+                    cardHeight + context.lineHeight * 0.08,
+                    {0.06, 0.08, 0.11, 0.20}
+                )
+                local titleY = rowTopY - context.lineHeight * 0.55
+                context.queueText(
+                    cardX + padding,
+                    titleY,
+                    context.headerSize or context.textSize,
+                    string.upper(section.title),
+                    {1, 1, 1, 1},
+                    true
+                )
+                context.queueRectangle(
+                    cardX + padding,
+                    rowTopY - context.lineHeight * 1.50,
+                    cardWidth - padding * 2,
+                    context.lineHeight * 0.10,
+                    {0.34, 0.37, 0.42, 0.90}
+                )
+
+                local lineY = rowTopY - context.lineHeight * 1.78
+                for _, entry in ipairs(section.entries) do
+                    local color = getRemainingValueColor(entry.condition)
+                    local selected = entry.id == context.self.debugSelectedConsumableId
+                    context.registerButton(
+                        "consumable:" .. tostring(entry.id),
+                        cardX,
+                        lineY - context.lineHeight * 0.82,
+                        cardWidth,
+                        context.lineHeight * 0.92,
+                        "consumable",
+                        entry.id
+                    )
+                    if selected then
+                        context.queueRectangle(
+                            cardX,
+                            lineY - context.lineHeight * 0.82,
+                            cardWidth,
+                            context.lineHeight * 0.92,
+                            {0.24, 0.55, 0.90, 0.18}
+                        )
+                    end
+                    context.queueText(cardX + padding, lineY, context.textSize, entry.debugName, color, false)
+                    context.queueText(
+                        cardX + conditionOffset,
+                        lineY,
+                        context.textSize,
+                        string.format("%.1f%%", entry.condition * 100),
+                        color,
+                        false
+                    )
+                    context.queueText(
+                        cardX + rateOffset,
+                        lineY,
+                        context.textSize,
+                        string.format("%+.3f%%/h", entry.ratePerHour * 100),
+                        math.abs(entry.ratePerHour) > 0.000001 and color or {0.48, 0.52, 0.58, 0.88},
+                        false
+                    )
+                    local barX = cardX + cardWidth - padding - barWidth
+                    local barY = lineY - context.lineHeight * 0.55
+                    context.queueRectangle(barX, barY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+                    context.queueRectangle(barX, barY, barWidth * entry.condition, barHeight, color)
+                    lineY = lineY - context.lineHeight
+                end
+            end
+        end
+        rowTopY = rowTopY - row.lineCount * context.lineHeight
+        if rowIndex < #layout.rows then
+            rowTopY = rowTopY - layout.rowGap
+        end
+    end
+
+    local entry = view.entriesById[context.self.debugSelectedConsumableId]
+    local detailLines = {"Click a consumable to show its diagnostics", "", ""}
+    local detailColor = {0.46, 0.49, 0.54, 0.82}
+    if entry ~= nil then
+        detailLines[1] = string.format(
+            "%s [%s] | condition %.1f%% | %s | rate %+.3f%%/h",
+            entry.debugName,
+            entry.id,
+            entry.condition * 100,
+            entry.stateText,
+            entry.ratePerHour * 100
+        )
+        for index, line in ipairs(entry.detailLines or {}) do
+            if index < layout.detailLineCount then
+                detailLines[index + 1] = line
+            end
+        end
+        detailColor = getRemainingValueColor(entry.condition)
+    end
+
+    local detailY = context.topY - layout.gridHeight - layout.detailGap
+    for index, line in ipairs(detailLines) do
+        local size = context.textSize
+        local width = getTextWidth(size, line)
+        if width > context.gridWidth and width > 0 then
+            size = size * context.gridWidth / width
+        end
+        context.queueText(
+            context.gridX + padding,
+            detailY - (index - 1) * context.lineHeight,
+            size,
+            line,
+            index == 1 and detailColor or {0.72, 0.82, 0.94, 0.96},
+            false
+        )
+    end
+end
+
+local function getTemperatureStatusColor(entry)
+    if entry.temperature >= entry.criticalTemperature then
+        return {1.0, 0.24, 0.18, 1}
+    elseif entry.temperature >= entry.warningTemperature then
+        return {1.0, 0.68, 0.18, 1}
+    elseif entry.balance > 0.05 then
+        return {1.0, 0.86, 0.30, 1}
+    end
+    return {0.42, 0.76, 1.0, 1}
+end
+
+local function buildTemperatureDebugView(vehicle)
+    local view = {entries = {}, entriesById = {}, totalHeight = 0}
+    local entries = ADS_Thermal ~= nil and ADS_Thermal.getDebugDisplayEntries ~= nil
+        and ADS_Thermal.getDebugDisplayEntries(vehicle)
+        or {}
+    for _, entry in ipairs(entries) do
+        entry.color = getTemperatureStatusColor(entry)
+        view.entriesById[entry.id] = entry
+        table.insert(view.entries, entry)
+        view.maximumFactorCount = math.max(
+            tonumber(view.maximumFactorCount) or 0,
+            #entry.heatSources,
+            #entry.coolingSources
+        )
+    end
+    view.cardLineCount = 8.7 + (tonumber(view.maximumFactorCount) or 0) * 0.86
+    view.title = "TEMPERATURES"
+    return view
+end
+
+local function drawTemperatureCards(context, view)
+    local columns = 2
+    local gapX = 0.008
+    local cardWidth = (context.gridWidth - gapX) / columns
+    local lineHeight = context.lineHeight
+    local cardHeight = lineHeight * view.cardLineCount
+    for index, entry in ipairs(view.entries) do
+        local column = ((index - 1) % columns) + 1
+        local row = math.floor((index - 1) / columns)
+        local cardX = context.gridX + (column - 1) * (cardWidth + gapX)
+        local cardTop = context.topY - row * (cardHeight + lineHeight * 0.5)
+        local cardY = cardTop - cardHeight
+        local color = entry.color
+        local selected = entry.id == context.self.debugSelectedTemperatureId
+        context.queueRectangle(cardX, cardY, cardWidth, cardHeight, {0.06, 0.08, 0.11, 0.26})
+        context.registerButton(
+            "temperature:" .. tostring(entry.id),
+            cardX,
+            cardY,
+            cardWidth,
+            cardHeight,
+            "temperature",
+            entry.id
+        )
+        if selected then
+            context.queueRectangle(cardX, cardY, cardWidth, cardHeight, {0.24, 0.55, 0.90, 0.15})
+        end
+        local titleX = cardX + 0.003
+        local titleY = cardTop - lineHeight * 0.55
+        context.queueText(
+            titleX,
+            titleY,
+            context.headerSize or context.textSize,
+            string.upper(entry.debugName),
+            color,
+            true
+        )
+        context.queueRectangle(
+            titleX,
+            cardTop - lineHeight * 1.50,
+            cardWidth - 0.006,
+            lineHeight * 0.10,
+            {0.34, 0.37, 0.42, 0.90}
+        )
+        local balanceThreshold = 0.01
+        local balanceDirection = math.abs(entry.balance) <= balanceThreshold
+            and "balanced"
+            or (entry.balance > 0 and "heating" or "cooling")
+        local balanceColor = math.abs(entry.balance) <= balanceThreshold
+            and {0.70, 0.74, 0.80, 1}
+            or (entry.balance > 0 and {1.0, 0.56, 0.18, 1} or {0.42, 0.76, 1.0, 1})
+        local summaryLabelX = cardX + 0.003
+        local summaryBarX = cardX + cardWidth * 0.25
+        local summaryBarWidth = cardWidth * 0.50
+        local summaryValueX = cardX + cardWidth * 0.80
+        local summaryBarHeight = lineHeight * 0.22
+        local function drawBarRow(y, label, value, minimum, maximum, rowColor, valueText)
+            local labelText = tostring(label or "?")
+            local labelSize = context.textSize
+            local labelWidth = summaryBarX - summaryLabelX - 0.002
+            local labelTextWidth = getTextWidth(labelSize, labelText)
+            if labelTextWidth > labelWidth and labelTextWidth > 0 then
+                labelSize = labelSize * labelWidth / labelTextWidth
+            end
+            context.queueText(summaryLabelX, y, labelSize, labelText, rowColor, true)
+            context.queueRectangle(
+                summaryBarX,
+                y - lineHeight * 0.55,
+                summaryBarWidth,
+                summaryBarHeight,
+                {0.13, 0.14, 0.17, 0.95}
+            )
+            local barRange = math.max(maximum - minimum, 0.000001)
+            local progress = math.clamp((value - minimum) / barRange, 0, 1)
+            if progress > 0 then
+                context.queueRectangle(
+                    summaryBarX,
+                    y - lineHeight * 0.55,
+                    summaryBarWidth * progress,
+                    summaryBarHeight,
+                    rowColor
+                )
+            end
+            local valueSize = context.textSize
+            local valueWidth = cardX + cardWidth - 0.003 - summaryValueX
+            local valueTextWidth = getTextWidth(valueSize, valueText)
+            if valueTextWidth > valueWidth and valueTextWidth > 0 then
+                valueSize = valueSize * valueWidth / valueTextWidth
+            end
+            context.queueText(
+                summaryValueX,
+                y,
+                valueSize,
+                valueText,
+                rowColor,
+                false
+            )
+        end
+        context.queueText(summaryLabelX, cardTop - lineHeight * 2.40, context.textSize, "TEMP", color, true)
+        context.queueText(
+            summaryValueX,
+            cardTop - lineHeight * 2.40,
+            context.textSize,
+            string.format("%.1f C", entry.temperature),
+            color,
+            false
+        )
+        local controller = entry.controller or {}
+        local controllerValue = math.clamp(tonumber(controller.value) or 0, 0, 1)
+        local controllerValueText = controllerValue <= 0.0001
+            and "closed"
+            or string.format("%.0f%%", controllerValue * 100)
+        drawBarRow(
+            cardTop - lineHeight * 3.20,
+            tostring(controller.label or "THERMOSTAT"),
+            controllerValue,
+            0,
+            1,
+            {0.38, 0.88, 0.58, 1},
+            controllerValueText
+        )
+        drawBarRow(cardTop - lineHeight * 4.00, "HEAT", entry.heat, 0, 1.2, {1.0, 0.58, 0.30, 1}, string.format("%.3f", entry.heat))
+        drawBarRow(cardTop - lineHeight * 4.80, "COOL", entry.cooling, 0, 1.2, {0.42, 0.76, 1.0, 1}, string.format("%.3f", entry.cooling))
+        context.queueText(summaryLabelX, cardTop - lineHeight * 5.60, context.textSize, "BALANCE", balanceColor, true)
+        context.queueText(summaryBarX, cardTop - lineHeight * 5.60, context.textSize, balanceDirection, balanceColor, true)
+        context.queueText(
+            summaryValueX,
+            cardTop - lineHeight * 5.60,
+            context.textSize,
+            string.format("%+.3f", entry.balance),
+            balanceColor,
+            false
+        )
+
+        local factorTopY = cardTop - lineHeight * 7.00
+        local factorGap = 0.008
+        local factorColumnWidth = (cardWidth - 0.006 - factorGap) * 0.5
+        local heatColumnX = cardX + 0.003
+        local coolingColumnX = heatColumnX + factorColumnWidth + factorGap
+        context.queueText(
+            heatColumnX,
+            factorTopY,
+            context.textSize * 0.90,
+            "HEATING FACTORS",
+            {0.95, 0.72, 0.44, 1},
+            true
+        )
+        context.queueText(
+            coolingColumnX,
+            factorTopY,
+            context.textSize * 0.90,
+            "COOLING FACTORS",
+            {0.52, 0.82, 1.0, 1},
+            true
+        )
+        local function drawFactor(columnX, y, source, factorColor)
+            if source == nil then
+                return
+            end
+            local value = math.max(tonumber(source.value) or 0, 0)
+            local minimum = tonumber(source.minimum) or 0
+            local maximum = math.max(tonumber(source.maximum) or 1, minimum + 0.000001)
+            local valueText = string.format("%s%.3f", tostring(source.valuePrefix or ""), value)
+            local factorTextSize = context.textSize * 0.92
+            local labelWidth = factorColumnWidth * 0.48
+            local labelText = tostring(source.label or "?")
+            local labelTextWidth = getTextWidth(factorTextSize, labelText)
+            if labelTextWidth > labelWidth and labelTextWidth > 0 then
+                factorTextSize = factorTextSize * labelWidth / labelTextWidth
+            end
+            context.queueText(columnX, y, factorTextSize, labelText, factorColor, false)
+            context.queueText(
+                columnX + factorColumnWidth * 0.52,
+                y,
+                context.textSize * 0.82,
+                valueText,
+                factorColor,
+                false
+            )
+            local factorBarX = columnX + factorColumnWidth * 0.75
+            local factorBarWidth = factorColumnWidth * 0.23
+            local factorBarY = y - lineHeight * 0.48
+            context.queueRectangle(
+                factorBarX,
+                factorBarY,
+                factorBarWidth,
+                lineHeight * 0.16,
+                {0.13, 0.14, 0.17, 0.95}
+            )
+            context.queueRectangle(
+                factorBarX,
+                factorBarY,
+                factorBarWidth * math.clamp((value - minimum) / (maximum - minimum), 0, 1),
+                lineHeight * 0.16,
+                factorColor
+            )
+        end
+        local factorY = factorTopY - lineHeight * 0.86
+        for factorIndex = 1, view.maximumFactorCount do
+            drawFactor(
+                heatColumnX,
+                factorY,
+                entry.heatSources[factorIndex],
+                {0.95, 0.58, 0.30, 1}
+            )
+            drawFactor(
+                coolingColumnX,
+                factorY,
+                entry.coolingSources[factorIndex],
+                {0.42, 0.76, 1.0, 1}
+            )
+            factorY = factorY - lineHeight * 0.86
+        end
+    end
+    local rows = math.ceil(#view.entries / columns)
+    view.totalHeight = rows > 0 and rows * (cardHeight + lineHeight * 0.5) or 0
+end
+
+local function buildElectricalDebugView(vehicle)
+    local entry = ADS_Electrical ~= nil and ADS_Electrical.getDebugDisplayEntry ~= nil
+        and ADS_Electrical.getDebugDisplayEntry(vehicle)
+        or nil
+    local lineCount = entry ~= nil and (15 + (entry.externalPower ~= nil and 2 or 0)) or 0
+    return {entry = entry, lineCount = lineCount, totalHeight = lineCount}
+end
+
+local function drawElectricalCard(context, view)
+    local entry = view.entry
+    if entry == nil then
+        return
+    end
+
+    local lineHeight = context.lineHeight
+    local cardWidth = context.gridWidth
+    local cardHeight = lineHeight * view.lineCount
+    local cardTop = context.topY
+    local cardY = cardTop - cardHeight
+    local padding = 0.004
+    local leftX = context.gridX + padding
+    local colors = {
+        battery = {0.46, 0.86, 0.58, 1},
+        temperature = {1.0, 0.68, 0.30, 1},
+        acceptance = {0.70, 0.62, 1.0, 1},
+        voltage = {0.48, 0.78, 1.0, 1},
+        generation = {0.42, 0.92, 0.74, 1},
+        load = {1.0, 0.72, 0.34, 1}
+    }
+    context.queueRectangle(context.gridX, cardY, cardWidth, cardHeight, {0.06, 0.08, 0.11, 0.24})
+
+    local function drawInline(y, parts, sizeScale)
+        local x = leftX
+        local size = context.textSize * (sizeScale or 0.82)
+        local totalWidth = 0
+        local spacingWidth = getTextWidth(size, "  ")
+        for index, part in ipairs(parts) do
+            totalWidth = totalWidth + getTextWidth(size, tostring(part.text or ""))
+            if index < #parts then
+                totalWidth = totalWidth + spacingWidth
+            end
+        end
+        local availableWidth = cardWidth - padding * 2
+        if totalWidth > availableWidth and totalWidth > 0 then
+            size = size * availableWidth / totalWidth
+            spacingWidth = getTextWidth(size, "  ")
+        end
+        for _, part in ipairs(parts) do
+            local text = tostring(part.text or "")
+            context.queueText(x, y, size, text, part.color or {0.82, 0.90, 1.0, 1}, part.bold == true)
+            x = x + getTextWidth(size, text) + spacingWidth
+        end
+    end
+
+    local function getMetricValueText(metric)
+        return metric ~= nil and tostring(metric.valueText or "-") or "-"
+    end
+
+    local function drawMetricChunk(y, prefix, metrics, firstIndex, lastIndex, color)
+        local parts = {{text = prefix, color = {0.82, 0.90, 1.0, 1}, bold = true}}
+        for index = firstIndex, math.min(lastIndex, #metrics) do
+            local metric = metrics[index]
+            table.insert(parts, {text = tostring(metric.label or "?"), color = color, bold = true})
+            table.insert(parts, {text = getMetricValueText(metric), color = color})
+        end
+        drawInline(y, parts, 0.74)
+    end
+
+    local function drawSectionTitle(y, title)
+        context.queueText(
+            leftX,
+            y,
+            context.headerSize or context.textSize,
+            string.upper(title),
+            {0.82, 0.90, 1.0, 1},
+            true
+        )
+        context.queueRectangle(leftX, y - lineHeight * 0.58, cardWidth - padding * 2, lineHeight * 0.08, {0.26, 0.30, 0.36, 0.85})
+    end
+
+    local function drawSocBar(y, metric)
+        local color = colors[metric.colorType] or {0.82, 0.90, 1.0, 1}
+        local label = tostring(metric.label or "SOC")
+        local valueText = tostring(metric.valueText or string.format("%.0f%%", metric.value * 100))
+        local barX = leftX + cardWidth * 0.23
+        local barWidth = cardWidth * 0.56
+        context.queueText(leftX, y, context.textSize * 0.82, label, color, true)
+        context.queueText(barX + barWidth + padding, y, context.textSize * 0.82, valueText, color, false)
+        context.queueRectangle(barX, y - lineHeight * 0.55, barWidth, lineHeight * 0.20, {0.13, 0.14, 0.17, 0.95})
+        local range = math.max(metric.maximum - metric.minimum, 0.000001)
+        local progress = math.clamp((metric.value - metric.minimum) / range, 0, 1)
+        if progress > 0 then
+            context.queueRectangle(barX, y - lineHeight * 0.55, barWidth * progress, lineHeight * 0.20, color)
+        end
+    end
+
+    local y = cardTop - lineHeight * 0.55
+    context.queueText(
+        context.gridX + padding,
+        y,
+        context.headerSize or context.textSize,
+        "ELECTRICAL",
+        {1, 1, 1, 1},
+        true
+    )
+    context.queueRectangle(context.gridX + padding, y - lineHeight * 0.95, cardWidth - padding * 2, lineHeight * 0.10, {0.34, 0.37, 0.42, 0.90})
+    y = y - lineHeight * 1.35
+
+    drawSectionTitle(y, "CURRENT FLOW")
+    y = y - lineHeight * 0.86
+    local alternator = entry.currentMetrics[1]
+    local rawOutput = entry.currentMetrics[2]
+    local totalLoad = entry.currentMetrics[3]
+    drawInline(y, {
+        {text = "ALTERNATOR", color = colors.generation, bold = true},
+        {text = getMetricValueText(alternator), color = colors.generation},
+        {text = "RAW OUTPUT", color = colors.generation, bold = true},
+        {text = getMetricValueText(rawOutput), color = colors.generation},
+        {text = "LOAD", color = colors.load, bold = true},
+        {text = getMetricValueText(totalLoad), color = colors.load}
+    })
+    y = y - lineHeight * 0.86
+    local balanceColor = entry.netCurrentA > 0.05 and colors.generation
+        or (entry.netCurrentA < -0.05 and {1.0, 0.34, 0.28, 1} or {0.65, 0.69, 0.74, 1})
+    drawInline(y, {
+        {text = "BALANCE", color = balanceColor, bold = true},
+        {text = string.format("%s  %+.1f A", entry.status, entry.netCurrentA), color = balanceColor}
+    })
+    y = y - lineHeight * 1.05
+
+    drawSectionTitle(y, "BATTERY")
+    y = y - lineHeight * 0.86
+    drawSocBar(y, entry.batteryMetrics[1])
+    y = y - lineHeight * 0.86
+    local health = entry.batteryMetrics[2]
+    local capacity = entry.batteryMetrics[3]
+    local temperature = entry.batteryMetrics[4]
+    local acceptance = entry.batteryMetrics[5]
+    drawInline(y, {
+        {text = "HEALTH", color = colors.battery, bold = true}, {text = getMetricValueText(health), color = colors.battery},
+        {text = "CAP", color = colors.battery, bold = true}, {text = getMetricValueText(capacity), color = colors.battery},
+        {text = "TEMP", color = colors.temperature, bold = true}, {text = getMetricValueText(temperature), color = colors.temperature},
+        {text = "ACCEPT", color = colors.acceptance, bold = true}, {text = getMetricValueText(acceptance), color = colors.acceptance}
+    })
+    y = y - lineHeight * 1.05
+
+    drawSectionTitle(y, "VOLTAGE")
+    y = y - lineHeight * 0.86
+    local voltageParts = {}
+    for _, metric in ipairs(entry.voltageMetrics) do
+        table.insert(voltageParts, {text = metric.label, color = colors.voltage, bold = true})
+        table.insert(voltageParts, {text = getMetricValueText(metric), color = colors.voltage})
+    end
+    drawInline(y, voltageParts)
+    y = y - lineHeight * 1.05
+
+    drawSectionTitle(y, "GENERATION / CONSUMERS")
+    y = y - lineHeight * 0.86
+    drawMetricChunk(y, "GEN", entry.generationFactors, 1, 3, colors.generation)
+    y = y - lineHeight * 0.78
+    drawMetricChunk(y, "GEN", entry.generationFactors, 4, 6, colors.generation)
+    y = y - lineHeight * 0.78
+    drawMetricChunk(y, "LOAD", entry.consumers, 1, 3, colors.load)
+    y = y - lineHeight * 0.78
+    drawMetricChunk(y, "LOAD", entry.consumers, 4, 6, colors.load)
+    y = y - lineHeight * 1.0
+
+    context.queueText(leftX, y, context.textSize * 0.70, entry.diagnostics, {0.58, 0.64, 0.72, 0.95}, false)
+    if entry.externalPower ~= nil then
+        local external = entry.externalPower
+        local externalY = y - lineHeight * 0.86
+        context.queueText(context.gridX + padding, externalY, context.textSize * 0.80, string.format("EXTERNAL POWER  %s  %s", external.role, external.partner), {0.42, 0.92, 0.86, 1}, true)
+        externalY = externalY - lineHeight * 0.78
+        drawInline(externalY, {
+            {text = "BALANCE", color = colors.generation, bold = true},
+            {text = string.format("%+.1f A", external.balanceCurrentA), color = colors.generation},
+            {text = string.format("COMBINED SOC %.0f%%  NET %+.1f A", external.compositeSoc * 100, external.commonNetA), color = {0.42, 0.92, 0.86, 1}}
+        }, 0.76)
+    end
 end
 
 
@@ -444,7 +1631,8 @@ function M.drawActiveVehicleHUD(self)
     local textSettings = self.text
     local fontStep = 0.0
     local activeFontSize = (textSettings.normalSize + fontStep) * 0.82
-    local activeHeaderSize = activeFontSize
+    local activeHeaderSize = activeFontSize * 2.0
+    local sectionHeaderSize = activeFontSize + 0.0014
     local activeNormalSize = activeFontSize
     local activeLineHeight = panel.lineHeight + fontStep
     local sectionGap = activeLineHeight
@@ -465,7 +1653,7 @@ function M.drawActiveVehicleHUD(self)
         return sectionStates[groupId] == true and "[-] " or "[+] "
     end
 
-    local function registerButton(groupId, x, y, width, height)
+    local function registerButton(groupId, x, y, width, height, kind, targetId)
         if groupId == nil then
             return
         end
@@ -475,7 +1663,12 @@ function M.drawActiveVehicleHUD(self)
             x = x,
             y = y,
             width = width,
-            height = height
+            height = height,
+            kind = kind or "section",
+            factorId = kind == "factor" and targetId or nil,
+            componentId = kind == "component" and targetId or nil,
+            consumableId = kind == "consumable" and targetId or nil,
+            temperatureId = kind == "temperature" and targetId or nil
         })
     end
 
@@ -510,16 +1703,6 @@ function M.drawActiveVehicleHUD(self)
 
     local function capabilityFlag(value)
         return value == true and "1" or "0"
-    end
-
-    local function getTempColor(temp)
-        if temp > 105 then
-            return {1, 0.6, 0.6, 1}
-        elseif temp > 95 then
-            return {1, 1, 0.6, 1}
-        end
-
-        return {0.6, 0.8, 1, 1}
     end
 
     local function packEntries(entries, maxPerLine, color, sizeScale)
@@ -596,12 +1779,12 @@ function M.drawActiveVehicleHUD(self)
             local active = breakdown.isActive ~= false and "A" or "-"
             local resumeTimerS = math.max((tonumber(breakdown.resumeTimer) or 0) / 1000, 0)
             local source = getBreakdownSourceLabel(breakdown.source)
-            local stage = tonumber(breakdown.stage) or 0
+            local condition = math.clamp(tonumber(breakdown.condition) or 1, 0, 1)
 
             table.insert(breakdownEntries, string.format(
-                "%s[st:%d|rs:%.0fs|%s%s%s|src:%s]",
+                "%s[cond:%.1f%%|rs:%.0fs|%s%s%s|src:%s]",
                 id,
-                stage,
+                condition * 100,
                 resumeTimerS,
                 visible,
                 selected,
@@ -659,8 +1842,6 @@ function M.drawActiveVehicleHUD(self)
         formatted = formatted:gsub("%.$", "")
         return "x" .. formatted
     end
-
-    local batteryDbg = spec.debugData.battery or {}
 
     local overviewLines = {}
     local cloggingLines = {}
@@ -760,10 +1941,6 @@ function M.drawActiveVehicleHUD(self)
         }
     }
     local factorsByGroup = {}
-    local activeFactorCount = 0
-    local maxFactorIntensity = 0
-    local maxFactorEntry = nil
-
     local function getFactorIntensityColor(intensity)
         local t = math.clamp(tonumber(intensity) or 0, 0, 1)
         if t <= 0.0001 then
@@ -788,13 +1965,6 @@ function M.drawActiveVehicleHUD(self)
         local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
         entry.intensity = intensity
         entry.color = getFactorIntensityColor(intensity)
-        if intensity > 0.0001 then
-            activeFactorCount = activeFactorCount + 1
-        end
-        if intensity > maxFactorIntensity or maxFactorEntry == nil then
-            maxFactorIntensity = intensity
-            maxFactorEntry = entry
-        end
         factorsByGroup[entry.group] = factorsByGroup[entry.group] or {}
         table.insert(factorsByGroup[entry.group], entry)
     end
@@ -805,94 +1975,31 @@ function M.drawActiveVehicleHUD(self)
         for _, groupDefinition in ipairs(columnDefinition.groups) do
             local groupEntries = factorsByGroup[groupDefinition.id] or {}
             if #groupEntries > 0 then
-                columnLineCount = columnLineCount + 1 + #groupEntries
+                columnLineCount = columnLineCount + 3 + #groupEntries
             end
         end
         columnDefinition.lineCount = columnLineCount
         factorContentLineCount = math.max(factorContentLineCount, columnLineCount)
     end
+    local factorGridLineCount = factorContentLineCount
+    factorContentLineCount = factorGridLineCount + 1
 
-    local factorFrame = spec.factorFrame or {}
-    local factorSectionTitle = string.format(
-        "Factors  active %d/%d | max: %s %.3f | frame: %d",
-        activeFactorCount,
-        #factorEntries,
-        tostring(activeFactorCount > 0 and maxFactorEntry ~= nil and (maxFactorEntry.debugName or maxFactorEntry.id) or "-"),
-        maxFactorIntensity,
-        math.floor(tonumber(factorFrame.generation) or 0)
-    )
-
-    local function getComponentDebugName(definition)
-        if definition == nil then
-            return "?"
+    local selectedFactorEntry = nil
+    for _, entry in ipairs(factorEntries) do
+        if entry.id == self.debugSelectedFactorId then
+            selectedFactorEntry = entry
+            break
         end
-
-        local shortName = M.COMPONENT_SHORT_NAMES[definition.id]
-        if shortName ~= nil then
-            return shortName
-        end
-
-        if g_i18n ~= nil and g_i18n.hasText ~= nil
-            and definition.name ~= nil and g_i18n:hasText(definition.name) then
-            return g_i18n:getText(definition.name)
-        end
-        return tostring(definition.id or definition.name or "?")
     end
 
-    local assemblyTextSizeScale = (activeNormalSize + self:scalePixelToScreenHeight(1)) / activeNormalSize
-    local componentTextSizeScale = 1.0
-    local componentSections = {}
-    for _, systemDefinition in ipairs((ADS_Components ~= nil and ADS_Components.REGISTRY) or {}) do
-        local componentLines = {}
+    local factorSectionTitle = "FACTORS"
 
-        for _, assemblyDefinition in ipairs(systemDefinition.assemblies or {}) do
-            local assemblyLines = {}
-            for _, componentDefinition in ipairs(assemblyDefinition.components or {}) do
-                local componentState = spec.components ~= nil and spec.components[componentDefinition.id] or nil
-                if componentState ~= nil then
-                    local componentDebug = spec.componentDebug ~= nil
-                        and spec.componentDebug[componentDefinition.id]
-                        or nil
-                    local resourceLossPerHour = math.max(
-                        tonumber(componentDebug ~= nil and componentDebug.resourceLossPerHour) or 0,
-                        0
-                    )
-                    table.insert(assemblyLines, {
-                        text = string.format(
-                            "  %s R:%.1f%% E:%.1f%% S:%.1f%% (-%.1f%%/h)",
-                            getComponentDebugName(componentDefinition),
-                            (tonumber(componentState.resource) or 0) * 100,
-                            (tonumber(componentState.efficiency) or 0) * 100,
-                            (tonumber(componentState.stress) or 0) * 100,
-                            resourceLossPerHour * 100
-                        ),
-                        color = {0.82, 0.92, 1.0, 1},
-                        sizeScale = componentTextSizeScale
-                    })
-                end
-            end
-
-            if #assemblyLines > 0 then
-                table.insert(componentLines, {
-                    text = " " .. getComponentDebugName(assemblyDefinition),
-                    color = {1.0, 0.92, 0.68, 1},
-                    sizeScale = assemblyTextSizeScale
-                })
-                for _, line in ipairs(assemblyLines) do
-                    table.insert(componentLines, line)
-                end
-            end
-        end
-
-        table.insert(componentSections, {
-            title = string.format(
-                "%s R:%.1f%%",
-                getComponentDebugName(systemDefinition),
-                (tonumber(ADS_Components.getComponentSystemResource(vehicle, systemDefinition.id)) or 0) * 100
-            ),
-            lines = componentLines
-        })
-    end
+    local componentView = buildComponentDebugView(vehicle, spec)
+    local componentLayout = buildComponentGridLayout(componentView, activeLineHeight)
+    local consumableView = buildConsumableDebugView(vehicle)
+    local consumableLayout = buildConsumableGridLayout(consumableView, activeLineHeight)
+    local temperatureView = buildTemperatureDebugView(vehicle)
+    local electricalView = buildElectricalDebugView(vehicle)
 
     local engineConsumablesDbg = (spec.debugData or {}).engineConsumables or {}
     local transHydConsumablesDbg = (spec.debugData or {}).transmissionHydraulicConsumables or {}
@@ -931,16 +2038,14 @@ function M.drawActiveVehicleHUD(self)
 
     local engineLubLines = {}
     addLine(engineLubLines, string.format(
-        "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | ctm: %.1f%% (+%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
+        "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
         (tonumber(spec.engineLubricationLevel) or 0) * 100,
         (tonumber(motorOil.level) or 0) * 100,
         perHourPercent(engineConsumablesDbg.levelToReducePerInterval),
         (tonumber(motorOil.quality) or 0) * 100,
         perHourPercent(engineConsumablesDbg.qualityToReducePerInterval),
-        (tonumber(motorOil.contamination) or 0) * 100,
-        perHourPercent(engineConsumablesDbg.passedByFilterPerInterval),
         (tonumber(consumables.oilFilter.clogging) or 0) * 100,
-        perHourPercent(engineConsumablesDbg.filterContaminationPerInterval),
+        perHourPercent(engineConsumablesDbg.filterCloggingToAddPerInterval),
         (tonumber(spec.engineAirSupplyLevel) or 0) * 100,
         (tonumber(spec.airIntakeClogging) or 0) * 100,
         perHourPercent(airIntakeDbg.cloggingToAddPerInterval),
@@ -948,30 +2053,29 @@ function M.drawActiveVehicleHUD(self)
         perHourPercent(airFilterDbg.cloggingToAddPerInterval)
     ), {0.72, 0.95, 0.72, 1}, 0.95)
     addLine(engineLubLines, string.format(
-        "Engine deposits: %.1f%% | mode: %s | delta: %+.2f%%/min | equivalent idle: %.1f min | oil contamination: x%.2f",
+        "Engine deposits: %.1f%% | mode: %s | delta: %+.2f%%/min | equivalent idle: %.1f min | oil quality loss: x%.2f",
         (tonumber(engineDeposits.level) or 0) * 100,
         tostring(engineConsumablesDbg.engineDepositMode or "unknown"),
         (tonumber(engineConsumablesDbg.engineDepositDeltaPerSecond) or 0) * 60 * 100,
         (tonumber(engineConsumablesDbg.engineDepositEquivalentSeconds) or 0) / 60,
-        tonumber(engineConsumablesDbg.contaminationMultiplier)
+        tonumber(engineConsumablesDbg.contaminantLoadMultiplier)
             or (1 + (tonumber(engineDeposits.level) or 0)
                 * (tonumber(
-                    ADS_Config.CONSUMABLES.ENGINE_DEPOSITS.MOTOR_OIL_CONTAMINATION_MAXIMUM_INCREASE
+                    ADS_Config.CONSUMABLES.ENGINE_DEPOSITS
+                        .MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_MAXIMUM_INCREASE
                 ) or 1.0))
     ), {0.95, 0.76, 0.42, 1}, 0.95)
 
     local transmissionHydraulicLubLines = {}
     addLine(transmissionHydraulicLubLines, string.format(
-        "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | ctm: %.1f%% (+%.2f%%/h) | fc: %.1f%% (+%.2f%%/h)",
+        "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | fc: %.1f%% (+%.2f%%/h)",
         (tonumber(spec.transmissionHydraulicLubricationLevel) or 0) * 100,
         (tonumber(transmissionHydraulicOil.level) or 0) * 100,
         perHourPercent(transHydConsumablesDbg.levelToReducePerInterval),
         (tonumber(transmissionHydraulicOil.quality) or 0) * 100,
         perHourPercent(transHydConsumablesDbg.qualityToReducePerInterval),
-        (tonumber(transmissionHydraulicOil.contamination) or 0) * 100,
-        perHourPercent(transHydConsumablesDbg.passedByFilterPerInterval),
         (tonumber(consumables.transmissionHydraulicOilFilter.clogging) or 0) * 100,
-        perHourPercent(transHydConsumablesDbg.filterContaminationPerInterval)
+        perHourPercent(transHydConsumablesDbg.filterCloggingToAddPerInterval)
     ), {0.72, 0.90, 1.0, 1}, 0.95)
 
     local fuelFilterLines = {}
@@ -1082,72 +2186,7 @@ function M.drawActiveVehicleHUD(self)
     addLubricationPointSection("Loader Grease", "loaderEquipmentLubricationEnabled", "loaderLubricationLevel", "loader", "exposed")
     addLubricationPointSection("Hitch Grease", "hitchLubricationEnabled", "hitchLubricationLevel", "hitch", "exposed")
 
-    local engineTempLines = {}
-    addLine(engineTempLines, string.format(
-        "T: %.1fC (raw: %.1fC) | ts: %.3f | k/s/w: %.2f/%.3f/%.3f | h/c: %.3f/%.3f | lub: %.3f/%.3f | coolant q/l: %.3f/%.3f red: %.3f/%.3f eff: %.3f | r/s/c: %.3f/%.3f/%.3f",
-        spec.engineTemperature,
-        spec.rawEngineTemperature or spec.engineTemperature or -99,
-        spec.thermostatState,
-        spec.debugData.engineTemp.kp,
-        spec.debugData.engineTemp.stiction,
-        spec.debugData.engineTemp.waxSpeed,
-        spec.debugData.engineTemp.totalHeat,
-        spec.debugData.engineTemp.totalCooling,
-        spec.debugData.engineTemp.lubricationHeatFactor or 0,
-        spec.debugData.engineTemp.lubricationExtraHeat or 0,
-        spec.debugData.engineTemp.coolantQualityFactor or 0,
-        spec.debugData.engineTemp.coolantLevelFactor or 0,
-        spec.debugData.engineTemp.coolantQualityCoolingReduction or 0,
-        spec.debugData.engineTemp.coolantLevelCoolingReduction or 0,
-        spec.debugData.engineTemp.coolantCoolingMultiplier or 1,
-        spec.debugData.engineTemp.radiatorCooling,
-        spec.debugData.engineTemp.speedCooling,
-        spec.debugData.engineTemp.convectionCooling
-    ), getTempColor(spec.engineTemperature), 0.95)
-
     local hasActiveCVTAddon = AdvancedDamageSystem.hasCVTAddon(vehicle)
-
-    local transmissionType = ADS_VehicleProfile.getTransmissionType(vehicle)
-    local showTransmissionSection = spec.transmissionTemperature ~= nil
-    local transmissionTempLines = {}
-    if showTransmissionSection then
-        addLine(transmissionTempLines, string.format(
-            "T: %.1fC (raw: %.1fC) | flow: %.3f (want/rate: %.3f/%.3f) | h: %.3f (tr/hyd: %.3f/%.3f; l/s/a/ws: %.2f/%.2f/%.2f/%.2f; hyd s/h/m: %.3f/%.3f/%.3f) | c: %.3f(r/s/c: %.3f/%.3f/%.3f) | cvt slip: a/l=%d/%d eh=%.3f",
-            spec.transmissionTemperature,
-            spec.rawTransmissionTemperature or spec.transmissionTemperature,
-            spec.oilCoolerFlow,
-            spec.debugData.transmissionTemp.oilCoolerDesiredFlow or 0,
-            spec.debugData.transmissionTemp.oilCoolerFlowRate or 0,
-            spec.debugData.transmissionTemp.totalHeat or 0,
-            spec.debugData.transmissionTemp.transmissionHeat or 0,
-            spec.debugData.transmissionTemp.hydraulicHeat or 0,
-            spec.debugData.transmissionTemp.loadFactor or 0,
-            spec.debugData.transmissionTemp.slipFactor or 0,
-            spec.debugData.transmissionTemp.accFactor or 0,
-            spec.debugData.transmissionTemp.wheelSlipFactor or 0,
-            spec.debugData.transmissionTemp.hydraulicSteeringHeat or 0,
-            spec.debugData.transmissionTemp.hydraulicHoldHeat or 0,
-            spec.debugData.transmissionTemp.hydraulicMovementHeat or 0,
-            spec.debugData.transmissionTemp.totalCooling or 0,
-            spec.debugData.transmissionTemp.radiatorCooling or 0,
-            spec.debugData.transmissionTemp.speedCooling or 0,
-            spec.debugData.transmissionTemp.convectionCooling or 0,
-            spec.debugData.transmissionTemp.cvtSlipActive or 0,
-            spec.debugData.transmissionTemp.cvtSlipLocked or 0,
-            spec.debugData.transmissionTemp.extraTransmissionHeat or 0
-        ), getTempColor(spec.transmissionTemperature), 0.95)
-        addLine(transmissionTempLines, string.format(
-            "Hyd mass hold/move: %.3f/%.3f | lub tr/hyd factor: %.3f/%.3f | extra heat: %.3f/%.3f | max: %.0f%%/%.0f%%",
-            spec.debugData.transmissionTemp.hydraulicHoldMassRatio or 0,
-            spec.debugData.transmissionTemp.hydraulicMovementMassRatio or 0,
-            spec.debugData.transmissionTemp.transmissionLubricationHeatFactor or 0,
-            spec.debugData.transmissionTemp.hydraulicLubricationHeatFactor or 0,
-            spec.debugData.transmissionTemp.transmissionLubricationExtraHeat or 0,
-            spec.debugData.transmissionTemp.hydraulicLubricationExtraHeat or 0,
-            (spec.debugData.transmissionTemp.transmissionBadLubricationExtraHeat or 0) * 100,
-            (tonumber(ADS_Config.THERMAL.HYDRAULIC.BAD_LUBRICATION_EXTRA_HEAT) or 0) * 100
-        ), {0.75, 0.90, 1.0, 1}, 0.90)
-    end
 
     local availableTorque = motor:getMotorAvailableTorque() or 0
     local motorPower = motor:getMotorRotSpeed() * (availableTorque - motor:getMotorExternalTorque()) * 1000
@@ -1205,55 +2244,6 @@ function M.drawActiveVehicleHUD(self)
         ), {1, 0.92, 0.78, 1}, 0.95)
     end
 
-    local batteryLines = {}
-    local soc = spec.batterySoc or batteryDbg.soc or 0
-    local ocvV = batteryDbg.ocvV or 0
-    local termV = spec.batteryTerminalVoltageV or batteryDbg.batteryTerminalVoltageV or batteryDbg.batteryTerminalV or ocvV
-    local systemV = spec.systemVoltageV or batteryDbg.systemVoltageVSmoothed or batteryDbg.systemVoltageV or termV
-    local tempC = batteryDbg.batteryTempC or spec.batteryTempC or 0
-    local targetC = batteryDbg.battTempTargetC or 0
-    local iAlt = batteryDbg.iAltAvail or 0
-    local iLoads = batteryDbg.iLoads or 0
-    local iNet = batteryDbg.iNet or batteryDbg.iNetRaw or (iAlt - iLoads)
-    local chargeAh = batteryDbg.chargeAh or spec.batteryChargeAh or 0
-
-    addLine(batteryLines, string.format(
-        "Voltage: sys %.2fV | term: %.2fV | ocv: %.1fV - Battery: %.1fA | %.2f Ah (%.1f%%) | Temp %.1fC -> %.1fC | acc %.3f | rint %.5f",
-        systemV,
-        termV,
-        ocvV,
-        iNet,
-        chargeAh,
-        asPercent(soc),
-        tempC,
-        targetC,
-        batteryDbg.acceptK or 1,
-        batteryDbg.rIntOhm or 0
-    ), {0.9, 1.0, 0.9, 1}, 0.95)
-
-    addLine(batteryLines, string.format(
-        "Alternator: %.1fA (raw: %.1fA | k %.2f) - Loads: %.1fA (base: %.1fA | lights: %.1fA | cabFan: %.1fA | winHeat: %.1fA | pulse: %.1fA | crank: %.1fA)",
-        iAlt,
-        batteryDbg.iAltRaw or iAlt,
-        batteryDbg.altFactor or 0,
-        iLoads,
-        batteryDbg.baseLoadA or 0,
-        batteryDbg.lightsLoadA or 0,
-        batteryDbg.cabFanA or 0,
-        batteryDbg.winterHeaterA or 0,
-        batteryDbg.peakPulseA or 0,
-        batteryDbg.crankingLoadA or 0
-    ), {0.85, 0.95, 1.0, 1}, 0.95)
-
-    if (batteryDbg.externalConnected or 0) > 0 then
-        addLine(batteryLines, string.format(
-            "External: %s | bal %.1fA | com: %.1fA",
-            tostring(batteryDbg.externalPartnerName or "-"),
-            batteryDbg.externalBalanceCurrentA or 0,
-            batteryDbg.externalCommonNetA or 0
-        ), {0.85, 0.95, 1.0, 1}, 0.95)
-    end
-
     local serviceDataLines = {}
     local states = AdvancedDamageSystem.STATUS
     local isUnderService = spec.currentState ~= states.READY
@@ -1300,20 +2290,7 @@ function M.drawActiveVehicleHUD(self)
 
     local overviewSection = {title = "Overall", lines = overviewLines, showTitle = false}
     local cloggingSection = {title = "Clogging", lines = cloggingLines, showTitle = false}
-    local sections = {
-        {title = "", lines = fluidCapacityLines, showTitle = false, group = "consumables", groupTitle = "Consumables"},
-        {title = "Engine Lub", lines = engineLubLines, group = "consumables"},
-        {title = "Tran/Hyd Lub", lines = transmissionHydraulicLubLines, group = "consumables"},
-        {title = "Fuel Filter", lines = fuelFilterLines, group = "consumables"},
-        {title = "Coolant", lines = coolantLines, group = "consumables"},
-        {title = "Battery Wear", lines = batteryConsumableLines, group = "consumables"},
-        {title = "Engine Temp", lines = engineTempLines, group = "temperature", groupTitle = "Temperatures"}
-    }
-    local lubricationSectionInsertIndex = 4
-    for _, lubricationSection in ipairs(lubricationPointSections) do
-        table.insert(sections, lubricationSectionInsertIndex, lubricationSection)
-        lubricationSectionInsertIndex = lubricationSectionInsertIndex + 1
-    end
+    local sections = {}
     local implementLines = {}
     addLine(implementLines, string.format(
         "Implements: lowered: %s | operating: %s | lifted: %s | operatingMass: %.1f | liftedMass: %.1f | connectedPto: %s | ptoActive: %s | harvesting: %s",
@@ -1344,12 +2321,7 @@ function M.drawActiveVehicleHUD(self)
         ), {0.92, 0.96, 1.0, 1}, 0.90)
     end
 
-    if showTransmissionSection then
-        table.insert(sections, {title = string.format("Tran Temp (%s)", transmissionType), lines = transmissionTempLines, group = "temperature"})
-    end
-
     table.insert(sections, {title = "Drivetrain", lines = drivetrainLines, showTitle = false, group = "drivetrain", groupTitle = "Drivetrain"})
-    table.insert(sections, {title = "Battery", lines = batteryLines, showTitle = false, group = "electrical", groupTitle = "Electrical"})
     if isUnderService then
         table.insert(sections, {title = "Service Data", lines = serviceDataLines, showTitle = false, group = "service", groupTitle = "Service Data"})
     end
@@ -1366,17 +2338,20 @@ function M.drawActiveVehicleHUD(self)
 
     table.insert(sections, {title = "Implements", lines = implementLines, showTitle = false, group = "implements", groupTitle = "Implements"})
 
-    local factorGapX = 0.00012
-    local totalFactorHeight = factorContentLineCount * activeLineHeight
+    local factorContentTopGap = activeLineHeight * 0.35
+    local totalFactorHeight = factorContentLineCount * activeLineHeight + factorContentTopGap
 
-    local componentColumns = 6
-    local componentGapX = factorGapX
-    local componentMaxLines = 0
-    for _, section in ipairs(componentSections) do
-        componentMaxLines = math.max(componentMaxLines, #section.lines)
-    end
-    local totalComponentHeight = #componentSections > 0
-        and (componentMaxLines + 1) * activeLineHeight
+    local componentContentTopGap = activeLineHeight * 0.35
+    local consumableContentTopGap = activeLineHeight * 0.35
+    local totalComponentHeight = componentLayout.totalHeight + componentContentTopGap
+    local totalConsumableHeight = consumableLayout.totalHeight + consumableContentTopGap
+    local temperatureCardHeight = activeLineHeight * temperatureView.cardLineCount
+    local temperatureRowCount = math.ceil(#temperatureView.entries / 2)
+    local totalTemperatureHeight = temperatureRowCount > 0
+        and temperatureRowCount * (temperatureCardHeight + activeLineHeight * 0.5)
+        or 0
+    local totalElectricalHeight = electricalView.entry ~= nil
+        and activeLineHeight * electricalView.lineCount
         or 0
 
     local groupedSections = {}
@@ -1426,10 +2401,28 @@ function M.drawActiveVehicleHUD(self)
             totalSectionHeight = totalSectionHeight + totalFactorHeight + sectionGap
         end
     end
-    if #componentSections > 0 then
+    if #componentView.sections > 0 then
         totalSectionHeight = totalSectionHeight + activeLineHeight
         if isSectionExpanded("components") then
             totalSectionHeight = totalSectionHeight + totalComponentHeight + sectionGap
+        end
+    end
+    if #consumableView.sections > 0 then
+        totalSectionHeight = totalSectionHeight + activeLineHeight
+        if isSectionExpanded("consumables") then
+            totalSectionHeight = totalSectionHeight + totalConsumableHeight + sectionGap
+        end
+    end
+    if #temperatureView.entries > 0 then
+        totalSectionHeight = totalSectionHeight + activeLineHeight
+        if isSectionExpanded("temperature") then
+            totalSectionHeight = totalSectionHeight + totalTemperatureHeight + sectionGap
+        end
+    end
+    if electricalView.entry ~= nil then
+        totalSectionHeight = totalSectionHeight + activeLineHeight
+        if isSectionExpanded("electrical") then
+            totalSectionHeight = totalSectionHeight + totalElectricalHeight + sectionGap
         end
     end
 
@@ -1438,9 +2431,14 @@ function M.drawActiveVehicleHUD(self)
     local textStartX = panel.x + panel.padding
     local currentY = panel.y + dynamicHeight - panel.padding
 
-    local vehicleTypeCategory = M.getVehicleTypeCategoryLabel(vehicle)
-    local headerText = string.format("%s %s | Type/Category/ADS: %s", vehicle:getFullName(), tostring(spec.year), vehicleTypeCategory)
-    queueText(textStartX, currentY, activeHeaderSize, headerText, {1, 1, 1, 1}, true)
+    local headerText = string.upper(vehicle:getFullName())
+    local headerSize = activeHeaderSize
+    local headerWidth = getTextWidth(headerSize, headerText)
+    local headerMaxWidth = panel.width - panel.padding * 2
+    if headerWidth > headerMaxWidth and headerWidth > 0 then
+        headerSize = headerSize * headerMaxWidth / headerWidth
+    end
+    queueText(textStartX, currentY, headerSize, headerText, {1, 1, 1, 1}, true)
     currentY = currentY - activeHeaderSize - activeLineHeight
 
     local function drawSection(section)
@@ -1448,7 +2446,7 @@ function M.drawActiveVehicleHUD(self)
         local showTitle = section.showTitle ~= false
         if #sectionLines == 0 then
             if showTitle then
-                queueText(textStartX, currentY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
+                queueText(textStartX, currentY, sectionHeaderSize, string.upper(section.title), {1, 1, 1, 1}, false)
             end
             currentY = currentY - activeLineHeight
             return
@@ -1459,7 +2457,7 @@ function M.drawActiveVehicleHUD(self)
         local firstSize = activeNormalSize * (firstLine.sizeScale or 1.0)
         local firstText = firstLine.text or ""
         if showTitle then
-            firstText = section.title .. ": " .. firstText
+            firstText = string.upper(section.title) .. ": " .. firstText
         end
         queueText(textStartX, currentY, firstSize, firstText, firstColor, false)
         currentY = currentY - activeLineHeight
@@ -1476,7 +2474,7 @@ function M.drawActiveVehicleHUD(self)
 
     local function drawGroup(groupId, title, groupSections)
         registerButton(groupId, textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
-        queueText(textStartX, currentY, activeNormalSize, getToggleMarker(groupId) .. title .. ":", {1, 1, 1, 1}, true)
+        queueText(textStartX, currentY, sectionHeaderSize, getToggleMarker(groupId) .. string.upper(title), {1, 1, 1, 1}, true)
         currentY = currentY - activeLineHeight
 
         if isSectionExpanded(groupId) then
@@ -1495,33 +2493,36 @@ function M.drawActiveVehicleHUD(self)
         queueText(
             textStartX,
             currentY,
-            activeNormalSize,
-            getToggleMarker("factors") .. factorSectionTitle .. ":",
+            sectionHeaderSize,
+            getToggleMarker("factors") .. factorSectionTitle,
             {1, 1, 1, 1},
             true
         )
         currentY = currentY - activeLineHeight
         if isSectionExpanded("factors") then
+            currentY = currentY - factorContentTopGap
             local factorGridWidth = panel.width - panel.padding * 2
             local factorColumnGap = 0.006
             local factorColumnWidth = (factorGridWidth - factorColumnGap * 3) / 4
-            local factorLineSize = activeNormalSize * 0.88
+            local factorLineSize = activeNormalSize
             local factorBarWidth = 0.034
             local factorBarHeight = activeLineHeight * 0.25
-            local factorBarLabelWidth = 0
+            local factorTextInset = 0.002
+            local factorNameWidth = 0
             for _, entry in ipairs(factorEntries) do
-                local label = string.format(
-                    "%s %.3f",
-                    tostring(entry.debugName or entry.id or "?"),
-                    math.clamp(tonumber(entry.intensity) or 0, 0, 1)
-                )
-                factorBarLabelWidth = math.max(
-                    factorBarLabelWidth,
-                    getTextWidth(factorLineSize, label)
+                factorNameWidth = math.max(
+                    factorNameWidth,
+                    getTextWidth(
+                        factorLineSize,
+                        tostring(entry.debugName or entry.id or "?")
+                    )
                 )
             end
-            local factorBarOffset = 0.002
-                + factorBarLabelWidth
+            local factorValueOffset = factorTextInset
+                + factorNameWidth
+                + getTextWidth(factorLineSize, " ")
+            local factorBarOffset = factorValueOffset
+                + getTextWidth(factorLineSize, "1.000")
                 + getTextWidth(factorLineSize, "    ")
 
             for columnIndex, columnDefinition in ipairs(factorColumnDefinitions) do
@@ -1532,37 +2533,71 @@ function M.drawActiveVehicleHUD(self)
                 for _, groupDefinition in ipairs(columnDefinition.groups) do
                     local groupEntries = factorsByGroup[groupDefinition.id] or {}
                     if #groupEntries > 0 then
+                        local groupLineCount = 3 + #groupEntries
+                        queueRectangle(
+                            columnX,
+                            columnY - groupLineCount * activeLineHeight + activeLineHeight * 0.12,
+                            factorColumnWidth,
+                            groupLineCount * activeLineHeight,
+                            {0.06, 0.08, 0.11, 0.20}
+                        )
                         queueText(
                             columnX,
-                            columnY,
-                            factorLineSize,
+                            columnY - activeLineHeight * 0.55,
+                            sectionHeaderSize,
                             groupDefinition.label,
                             {0.82, 0.90, 1.0, 1},
                             true
                         )
-                        columnY = columnY - activeLineHeight
+                        queueRectangle(
+                            columnX,
+                            columnY - activeLineHeight * 1.50,
+                            factorColumnWidth,
+                            activeLineHeight * 0.10,
+                            {0.34, 0.37, 0.42, 0.90}
+                        )
+                        columnY = columnY - activeLineHeight * 1.78
 
                         for _, entry in ipairs(groupEntries) do
                             local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
                             local isActive = intensity > 0.0001
+                            local isSelected = entry.id == self.debugSelectedFactorId
                             local factorColor = entry.color or getFactorIntensityColor(intensity)
-                            local formulaColor = isActive
-                                and {0.82, 0.86, 0.92, 1}
-                                or {0.34, 0.36, 0.40, 0.78}
-                            local nameAndValue = string.format(
-                                "%s %.3f",
-                                tostring(entry.debugName or entry.id or "?"),
-                                intensity
-                            )
                             local barX = columnX + factorBarOffset
                             local barY = columnY - activeLineHeight * 0.56
-                            local formulaX = barX + factorBarWidth + 0.002
+
+                            registerButton(
+                                "factor:" .. tostring(entry.id),
+                                columnX,
+                                columnY - activeLineHeight * 0.82,
+                                factorColumnWidth,
+                                activeLineHeight * 0.92,
+                                "factor",
+                                entry.id
+                            )
+                            if isSelected then
+                                queueRectangle(
+                                    columnX,
+                                    columnY - activeLineHeight * 0.82,
+                                    factorColumnWidth,
+                                    activeLineHeight * 0.92,
+                                    {0.24, 0.55, 0.90, 0.16}
+                                )
+                            end
 
                             queueText(
-                                columnX + 0.002,
+                                columnX,
                                 columnY,
                                 factorLineSize,
-                                nameAndValue,
+                                tostring(entry.debugName or entry.id or "?"),
+                                factorColor,
+                                false
+                            )
+                            queueText(
+                                columnX + factorValueOffset,
+                                columnY,
+                                factorLineSize,
+                                string.format("%.3f", intensity),
                                 factorColor,
                                 false
                             )
@@ -1570,56 +2605,158 @@ function M.drawActiveVehicleHUD(self)
                             if isActive then
                                 queueRectangle(barX, barY, factorBarWidth * intensity, factorBarHeight, factorColor)
                             end
-                            queueText(
-                                formulaX,
-                                columnY,
-                                factorLineSize,
-                                tostring(entry.diagnostic or ""),
-                                formulaColor,
-                                false
-                            )
                             columnY = columnY - activeLineHeight
                         end
                     end
                 end
             end
 
+            local factorDetailY = currentY - factorGridLineCount * activeLineHeight
+            local factorDetailText = "Click a factor to show its detailed formula"
+            local factorDetailColor = {0.46, 0.49, 0.54, 0.82}
+            if selectedFactorEntry ~= nil then
+                factorDetailText = string.format(
+                    "%s | %s | inputs: %s | result: %.3f",
+                    tostring(selectedFactorEntry.debugName or selectedFactorEntry.id or "?"),
+                    tostring(selectedFactorEntry.formula or ""),
+                    tostring(selectedFactorEntry.diagnostic or ""),
+                    math.clamp(tonumber(selectedFactorEntry.intensity) or 0, 0, 1)
+                )
+                factorDetailColor = selectedFactorEntry.color or {0.82, 0.90, 1.0, 1}
+            end
+            local factorDetailSize = activeNormalSize
+            local factorDetailWidth = getTextWidth(factorDetailSize, factorDetailText)
+            if factorDetailWidth > factorGridWidth and factorDetailWidth > 0 then
+                factorDetailSize = factorDetailSize * factorGridWidth / factorDetailWidth
+            end
+            queueText(
+                textStartX + 0.002,
+                factorDetailY,
+                factorDetailSize,
+                factorDetailText,
+                factorDetailColor,
+                false
+            )
+
             currentY = currentY - totalFactorHeight
             currentY = currentY - sectionGap
         end
     end
 
-    if #componentSections > 0 then
+    if #componentView.sections > 0 then
         registerButton("components", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
-        queueText(textStartX, currentY, activeNormalSize, getToggleMarker("components") .. "Components:", {1, 1, 1, 1}, true)
+        queueText(
+            textStartX,
+            currentY,
+            sectionHeaderSize,
+            getToggleMarker("components") .. componentView.title,
+            {1, 1, 1, 1},
+            true
+        )
         currentY = currentY - activeLineHeight
         if isSectionExpanded("components") then
-            local gridStartX = textStartX
-            local gridAvailableWidth = panel.width - panel.padding * 2
-            local cardWidth = (gridAvailableWidth - (componentColumns - 1) * componentGapX) / componentColumns
-
-            for col = 1, componentColumns do
-                local section = componentSections[col]
-                if section ~= nil then
-                    local cardX = gridStartX + (col - 1) * (cardWidth + componentGapX)
-                    queueText(cardX, currentY, activeNormalSize, section.title .. ":", {1, 1, 1, 1}, false)
-
-                    local cardLineY = currentY - activeLineHeight
-                    for _, line in ipairs(section.lines) do
-                        queueText(
-                            cardX,
-                            cardLineY,
-                            activeNormalSize * (line.sizeScale or 1.0),
-                            line.text or "",
-                            line.color or {1, 1, 1, 1},
-                            false
-                        )
-                        cardLineY = cardLineY - activeLineHeight
-                    end
-                end
-            end
+            currentY = currentY - componentContentTopGap
+            drawComponentGrid({
+                self = self,
+                vehicle = vehicle,
+                gridX = textStartX,
+                gridWidth = panel.width - panel.padding * 2,
+                topY = currentY,
+                textSize = activeNormalSize,
+                headerSize = sectionHeaderSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle,
+                registerButton = registerButton
+            }, componentView, componentLayout)
 
             currentY = currentY - totalComponentHeight
+            currentY = currentY - sectionGap
+        end
+    end
+
+    if #consumableView.sections > 0 then
+        registerButton("consumables", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+        queueText(
+            textStartX,
+            currentY,
+            sectionHeaderSize,
+            getToggleMarker("consumables") .. consumableView.title,
+            {1, 1, 1, 1},
+            true
+        )
+        currentY = currentY - activeLineHeight
+        if isSectionExpanded("consumables") then
+            currentY = currentY - consumableContentTopGap
+            drawConsumableGrid({
+                self = self,
+                gridX = textStartX,
+                gridWidth = panel.width - panel.padding * 2,
+                topY = currentY,
+                textSize = activeNormalSize,
+                headerSize = sectionHeaderSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle,
+                registerButton = registerButton
+            }, consumableView, consumableLayout)
+            currentY = currentY - totalConsumableHeight
+            currentY = currentY - sectionGap
+        end
+    end
+
+    if #temperatureView.entries > 0 then
+        registerButton("temperature", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+        queueText(
+            textStartX,
+            currentY,
+            sectionHeaderSize,
+            getToggleMarker("temperature") .. temperatureView.title,
+            {1, 1, 1, 1},
+            true
+        )
+        currentY = currentY - activeLineHeight
+        if isSectionExpanded("temperature") then
+            drawTemperatureCards({
+                self = self,
+                gridX = textStartX,
+                gridWidth = panel.width - panel.padding * 2,
+                topY = currentY,
+                textSize = activeNormalSize,
+                headerSize = sectionHeaderSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle,
+                registerButton = registerButton
+            }, temperatureView)
+            currentY = currentY - totalTemperatureHeight
+            currentY = currentY - sectionGap
+        end
+    end
+
+    if electricalView.entry ~= nil then
+        registerButton("electrical", textStartX, currentY - activeLineHeight * 1.1, panel.width - panel.padding * 2, activeLineHeight * 1.3)
+        queueText(
+            textStartX,
+            currentY,
+            sectionHeaderSize,
+            getToggleMarker("electrical") .. "ELECTRICAL",
+            {1, 1, 1, 1},
+            true
+        )
+        currentY = currentY - activeLineHeight
+        if isSectionExpanded("electrical") then
+            drawElectricalCard({
+                gridX = textStartX,
+                gridWidth = panel.width - panel.padding * 2,
+                topY = currentY,
+                textSize = activeNormalSize,
+                headerSize = sectionHeaderSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle
+            }, electricalView)
+            currentY = currentY - totalElectricalHeight
             currentY = currentY - sectionGap
         end
     end

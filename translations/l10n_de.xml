@@ -3,7 +3,7 @@
         <text name="ads_settings_title" text="ADS EINSTELLUNGEN"/>
         <text name="ads_settings_admin_required" text="ADS-Einstellungen erfordern im Mehrspielermodus Administratorrechte."/>
         <text name="ads_maintenancePrice_label" text="Preis-Multiplikator für Wartung"/>
-        <text name="ads_maintenancePrice_tooltip" text="Passt die Kosten für alle Werkstattleistungen an, einschließlich Inspektionen, Reparaturen und Generalüberholungen. Ein höherer Wert macht alle Wartungsarbeiten teurer."/>
+        <text name="ads_maintenancePrice_tooltip" text="Passt die Kosten für alle Werkstattleistungen an, einschließlich Inspektionen und Reparaturen. Ein höherer Wert macht alle Wartungsarbeiten teurer."/>
         <text name="ads_maintenanceDuration_label" text="Dauer-Multiplikator für Wartung"/>
         <text name="ads_maintenanceDuration_tooltip" text="Passt die Dauer aller Werkstattleistungen an. Ein höherer Wert erhöht die Zeit, die Ihr Fahrzeug in der Wartung oder Reparatur verbringt."/>
         <text name="ads_workshopOpenHour_label" text="Werkstatt Öffnungszeit"/>
@@ -34,8 +34,6 @@
         <text name="ads_instantInspection_tooltip" text="Wenn aktiviert, werden alle Inspektionen sofort abgeschlossen (es vergeht keine Zeit). Hinweis: Die Inspektionsoption „Sichtprüfung“ ist dann nicht verfügbar."/>
         <text name="ads_parkVehicle_label" text="Fahrzeug während der Wartung parken"/>
         <text name="ads_parkVehicle_tooltip" text="Wenn aktiviert, werden Fahrzeuge während der Wartung beim Durchschalten (TAB) übersprungen."/>
-        <text name="ads_warrantyEnabled_label" text="Garantie für neue Fahrzeuge"/>
-        <text name="ads_warrantyEnabled_tooltip" text="Aktiviert Garantieleistungen für Reparaturen an Neufahrzeugen (bis zu 20 Betriebsstunden oder 12 Monate). Nur OEM-Teile werden kostenlos übernommen."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="KI-Überlastungs- und Überhitzungskontrolle"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Der KI-Helfer reduziert die Motorlast bei drohender Überlastung oder Überhitzung."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
@@ -105,7 +103,6 @@
         <text name="ads_ws_action_inspection" text="Inspektion"/>
         <text name="ads_ws_action_maintenance" text="Wartung"/>
         <text name="ads_ws_action_repair" text="Reparatur"/>
-        <text name="ads_ws_action_overhaul" text="Generalüberholung"/>
         <text name="ads_ws_action_cancel_service" text="Vorgang abbrechen"/>
         <text name="ads_ws_button_show" text="Anzeigen"/>
         <text name="ads_ws_age_unit" text="Monate"/>
@@ -118,7 +115,6 @@
         <text name="ads_ws_status_in_progress_format" text="%s läuft bis %s..."/>
         <text name="ads_ws_task_inspection" text="Inspektion"/>
         <text name="ads_ws_task_maintenance" text="Wartung"/>
-        <text name="ads_ws_task_overhaul" text="Generalüberholung"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_last_report_message" text="Es liegen noch keine Berichte vor"/>
         <text name="ads_ws_no_report_message" text="Kein Bericht vorhanden"/>
@@ -136,7 +132,6 @@
         <text name="ads_log_performed" text="%s durchgeführt"/>
         <text name="ads_log_inspection_desc_no_breakdowns" text="Keine Fehler gefunden"/>
         <text name="ads_log_inspection_desc_with_breakdowns" text="Fehler gefunden: %s"/>
-        <text name="ads_log_overhaul_desc_with_painting" text="Fahrzeug wurde neu lackiert"/>
         <text name="ads_log_repair_desc_generic" text="Reparatur"/>
         <text name="ads_log_cancelled_desc" text="Vorgang abgebrochen"/>
         <text name="ads_log_date" text="Datum"/>
@@ -146,44 +141,6 @@
         <text name="ads_log_price" text="Kosten"/>
         <text name="ads_log_button_show_report" text="Bericht anzeigen"/>
         <text name="ads_log_empty" text="Protokoll ist leer"/>
-        <text name="ads_breakdowns_severity_permanent" text="Dauerhaft"/>
-        <text name="ads_breakdowns_severity_reduce_power" text="Leistungsreduzierung"/>
-        <text name="ads_breakdowns_severity_shutdown" text="Motorabschaltung"/>
-        <text name="ads_breakdowns_severity_minor" text="Geringfügig"/>
-        <text name="ads_breakdowns_severity_moderate" text="Mäßig"/>
-        <text name="ads_breakdowns_severity_major" text="Schwerwiegend"/>
-        <text name="ads_breakdowns_severity_critical" text="Kritisch"/>
-        <text name="ads_breakdowns_part_vehicle" text="Fahrzeug"/>
-        <text name="ads_breakdowns_part_consumables" text="Verbrauchsmaterialien"/>
-        <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_ecu" text="ECU"/>
-        <text name="ads_breakdowns_part_wiring" text="Verkabelung und Steckverbindungen"/>
-        <text name="ads_breakdowns_part_alternator_regulator" text="Lichtmaschinenregler"/>
-        <text name="ads_breakdowns_part_turbocharger" text="Turbolader"/>
-        <text name="ads_breakdowns_part_oil_pump" text="Ölpumpe"/>
-        <text name="ads_breakdowns_part_valve_train" text="Ventiltrieb"/>
-        <text name="ads_breakdowns_part_clutch" text="Kupplung"/>
-        <text name="ads_breakdowns_part_synchronizer" text="Synchronring"/>
-        <text name="ads_breakdowns_part_powershift_hydraulic_pump" text="Powershift-Hydraulikpumpe"/>
-        <text name="ads_breakdowns_part_cvt_chain" text="CVT-Kette"/>
-        <text name="ads_breakdowns_part_cvt_hydraulic_control_valve" text="CVT-Hydraulikregelventil"/>
-        <text name="ads_breakdowns_part_cvt" text="CVT"/>
-        <text name="ads_breakdowns_part_hydraulic_pump" text="Hydraulikpumpe"/>
-        <text name="ads_breakdowns_part_hydraulic_cylinder" text="Hydraulikzylinder"/>
-        <text name="ads_breakdowns_part_pto_clutch" text="Zapfwellenkupplung"/>
-        <text name="ads_breakdowns_part_brake_system" text="Bremssystem"/>
-        <text name="ads_breakdowns_part_wheel_bearing" text="Radlager"/>
-        <text name="ads_breakdowns_part_steering_linkage" text="Lenkgestänge"/>
-        <text name="ads_breakdowns_part_track_tensioner" text="Kettenspanner"/>
-        <text name="ads_breakdowns_part_thermostat" text="Thermostat"/>
-        <text name="ads_breakdowns_part_cooling_system" text="Kühlsystem"/>
-        <text name="ads_breakdowns_part_fan_clutch" text="Lüfterkupplung"/>
-        <text name="ads_breakdowns_part_fuel_pump" text="Kraftstoffpumpe"/>
-        <text name="ads_breakdowns_part_fuel_injectors" text="Einspritzdüsen"/>
-        <text name="ads_breakdowns_part_fuel_filter" text="Kraftstofffilter"/>
-        <text name="ads_breakdowns_part_fuel_line" text="Kraftstoffleitung"/>
-        <text name="ads_breakdowns_part_harvest_processing_system" text="Ernteverarbeitungssystem"/>
-        <text name="ads_breakdowns_part_unloading_auger" text="Abtankschnecke"/>
         <text name="ads_breakdowns_quick_fix_stage" text="Provisorisch repariert"/>
         <text name="ads_breakdowns_defected_parts_stage" text="Defekt"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="Die Baugruppe funktioniert derzeit normal, aber die Diagnose hat ein defektes Teil festgestellt. Aufgrund der kritisch geringen Sicherheitsreserve wird ein vorsorglicher Austausch empfohlen, um einen plötzlichen Ausfall zu vermeiden."/>
@@ -398,7 +355,6 @@
         <text name="ads_spec_state_inspection" text="Inspektion"/>
         <text name="ads_spec_state_maintenance" text="Wartung"/>
         <text name="ads_spec_state_repair" text="Reparatur"/>
-        <text name="ads_spec_state_overhaul" text="Überholung"/>
         <text name="ads_spec_state_broken" text="Defekt"/>
         <text name="ads_spec_state_excellent" text="Exzellent"/>
         <text name="ads_spec_state_good" text="Gut"/>
@@ -426,9 +382,6 @@
         <text name="ads_spec_inspection_standard" text="Standard"/>
         <text name="ads_spec_inspection_complete" text="Komplettdiagnose"/>
         <text name="ads_spec_maintenance_standard" text="Standard"/>
-        <text name="ads_spec_overhaul_partial" text="Teilweise"/>
-        <text name="ads_spec_overhaul_standard" text="Standard"/>
-        <text name="ads_spec_overhaul_full" text="Voll"/>
         <text name="ads_spec_repair_type_fix" text="Behelfsreparatur"/>
         <text name="ads_spec_repair_type_replacement" text="Standard"/>
         <text name="ads_spec_repair_type_advanced" text="Gründlich"/>
@@ -438,10 +391,7 @@
         <text name="ads_option_menu_option_two_title_maintenance" text="Wählen Sie die Qualität der Verbrauchsmaterialien"/>
         <text name="ads_option_menu_option_one_title_repair" text="Wählen Sie die Reparaturart aus"/>
         <text name="ads_option_menu_option_two_title_repair" text="Wählen Sie Ersatzteilqualität"/>
-        <text name="ads_option_menu_option_one_title_overhaul" text="Arbeitsumfang auswählen"/>
-        <text name="ads_option_menu_option_two_title_overhaul" text="System auswählen"/>
         <text name="ads_option_menu_price_text" text="Preis: "/>
-        <text name="ads_option_menu_warranty_repair_text" text="Garantiereparatur"/>
         <text name="ads_option_menu_duration_text" text="Dauer: "/>
         <text name="ads_option_menu_finish_time_text" text="Endzeit: "/>
         <text name="ads_option_menu_start_text" text="Starten"/>
@@ -453,9 +403,6 @@
         <text name="ads_option_menu_repair_type_fix_description" text="* Temporäre Reparatur, um die Maschine für dringende Arbeiten betriebsfähig zu halten. Stellt die Grundfunktion schnell und günstig wieder her, behebt den Fehler jedoch nicht dauerhaft; er wird nach einiger Zeit wieder auftreten."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Standardmäßiger Austausch des ausgefallenen Bauteils. Beseitigt den aktuellen Fehler vollständig und stellt den Normalzustand der betroffenen Baugruppe wieder her."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Gründliche Reparatur inklusive Austausch des defekten Bauteils und Wartung verwandter Teile innerhalb des Systems. Verringert das Risiko wiederholter Ausfälle im betroffenen System deutlich."/>
-        <text name="ads_option_menu_overhaul_partial_description" text="* Setzt das gewählte System wieder in einen guten Betriebszustand. Schneller und günstiger als eine vollständige Überholung des Fahrzeugs."/>
-        <text name="ads_option_menu_overhaul_standard_description" text="* Umfassende Arbeiten an allen wichtigen Komponenten. Stellt den Zustand auf ein gutes Niveau wieder her."/>
-        <text name="ads_option_menu_overhaul_full_description" text="* Komplette Überholung. Hohe Kosten und Dauer, aber stellt den Zustand auf ein ausgezeichnetes Niveau wieder her."/>
         <text name="ads_option_menu_part_used_description" text="* Geborgene Teile. Sehr günstig, aber extrem riskant (~50 % Fehlerwahrscheinlichkeit)"/>
         <text name="ads_option_menu_part_aftermarket_description" text="* Günstige Nachbauteile. Niedrigere Kosten, aber ein moderates Fehlerrisiko (33 %)."/>
         <text name="ads_option_menu_part_oem_description" text="* Originalteile des Herstellers. Standardzuverlässigkeit (10 % Fehlerrisiko) zum Vollpreis."/>
@@ -465,7 +412,6 @@
         <text name="ads_option_menu_perform_renew_paint" text="Lack erneuern"/>
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* Standardreparatur mit OEM-Teilen automatisch starten, wenn Fehler erkannt werden."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Nach der Reparatur automatisch eine Standardwartung mit OEM-Verbrauchsmaterialien starten."/>
-        <text name="ads_option_menu_option_three_disclaimer_overhaul_repaint" text="* Das Fahrzeug im Zuge der Generalüberholung neu lackieren."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Für die Reparatur ausgewählt:"/>
         <text name="ads_report_header_title" text="Inspektionsbericht"/>
         <text name="ads_report_vehicle_name_title" text="Fahrzeugname"/>
@@ -520,8 +466,6 @@
         <text name="ads_report_recommendation_quick_fix" text="Provisorischer Reparaturzustand erkannt: %s. Ein Standardaustausch wird bei nächster Gelegenheit empfohlen."/>
         <text name="ads_report_recommendation_service_due" text="Serviceintervallschwelle erreicht. Führen Sie Wartungsarbeiten durch."/>
         <text name="ads_report_recommendation_service_urgent" text="Das Serviceintervall wurde verletzt. Führen Sie dringend eine Wartung durch!"/>
-        <text name="ads_report_recommendation_overhaul" text="Verschlechterung der Kernkomponenten festgestellt. Führen Sie eine Überholung durch."/>
-        <text name="ads_report_recommendation_system_overhaul" text="Kritische Verschlechterung im %s festgestellt. Führen Sie eine Teilüberholung dieses Systems durch."/>
         <text name="ads_report_recommendation_operating_conditions" text="Anzeichen einer intensiven Überbeanspruchung festgestellt. Betriebsbedingungen verbessern."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Defekte Verbrauchsmaterialien erkannt. Wiederholen Sie die Wartung, um fehlerhafte Komponenten auszutauschen."/>
         <text name="ads_report_recommendation_all_ok" text="Keine kritischen Empfehlungen. Das Fahrzeug ist einsatzbereit."/>
@@ -599,7 +543,6 @@
         <text name="ads_inspection_status_critically_low" text="Kritisch Niedrig"/>
         <text name="ads_inspection_status_slightly_darkened" text="Leicht Verfärbt"/>
         <text name="ads_inspection_status_darkened" text="Verfärbt"/>
-        <text name="ads_inspection_status_contaminated" text="Verunreinigt"/>
         <text name="ads_inspection_status_critical_condition" text="Kritisch"/>
         <text name="ads_inspection_status_slight_moisture" text="Leichte Feuchtigkeit"/>
         <text name="ads_inspection_status_seepage" text="Sickerung"/>
@@ -620,7 +563,6 @@
         <text name="ads_inspection_hint_coolant_leak_stage4" text="Der Kühlmittelstand ist kritisch niedrig, und starke Kühlmittelspuren sind sichtbar."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="Das Motoröl wirkt leicht nachgedunkelt."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="Das Motoröl ist dunkler als normal."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage3" text="Das Motoröl wirkt verunreinigt."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="Der Zustand des Motoröls wirkt kritisch."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="Im Bereich des Hydraulikzylinders ist ein leichter Ölfilm sichtbar."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Am Zylinder ist Hydrauliköl-Sickerung sichtbar."/>
@@ -677,7 +619,6 @@
         <text name="ads_ingame_menu_empty_service" text="Keine Fahrzeuge im Service"/>
         <text name="ads_sell_dialog_costs_title" text="Zusatzkosten"/>
         <text name="ads_sell_dialog_deposit_return" text="Rückerstattung der Kaution"/>
-        <text name="ads_sell_dialog_repair_penalty" text="Reparatur"/>
         <text name="ads_sell_dialog_washing_penalty" text="Reinigung"/>
         <text name="ads_sell_dialog_total" text="Gesamt"/>
         <text name="ads_mobile_workshop_low_maintainability" text="WARNUNG: %s ist für %s in der mobilen Werkstatt wegen geringer Wartungsfreundlichkeit nicht verfügbar."/>
@@ -698,8 +639,6 @@
         <text name="ads_tutorial_needs_lubrication_message" text="Ihr %s benötigt regelmäßige Schmierung.&#10;&#10;In ADS sinkt der Schmierzustand der Arbeitskomponenten jeden Tag ein Stück, wodurch der Verschleiß ansteigt.&#10;&#10;Kaufen Sie im Shop eine Grease Gun und schmieren Sie Ihre Maschine täglich oder vor jeder Arbeitsschicht.&#10;&#10;Den Schmierzustand können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_needs_repair_title" text="Fahrzeugstörung"/>
         <text name="ads_tutorial_needs_repair_message" text="Mit Ihrem %s stimmt offenbar etwas nicht. Möglicherweise ist eines der Bauteile ausgefallen.&#10;&#10;Besuchen Sie unbedingt eine Werkstatt und führen Sie eine Inspektion durch. Warten Sie nicht zu lange: Der Defekt kann sich verschlimmern, und damit steigen auch die späteren Reparaturkosten.&#10;&#10;Wenn die Inspektion einen Fehler bestätigt, beheben Sie ihn mit der Reparatur in der Werkstatt."/>
-        <text name="ads_tutorial_needs_overhaul_title" text="Generalüberholung"/>
-        <text name="ads_tutorial_needs_overhaul_message" text="Ihr %s ist offenbar in die Jahre gekommen. Es wird Zeit, über einen Ersatz oder eine Generalüberholung nachzudenken. Das ist ein langer und aufwendiger Vorgang, kann Ihrer vertrauten Lieblingsmaschine aber ein zweites Leben schenken. Die Lebensdauer lässt sich übrigens in den Einstellungen anpassen: Je höher sie ist, desto langsamer verschleißen Ihre Fahrzeuge."/>
         <text name="ads_tutorial_poor_parts_title" text="Minderwertige Ersatzteile"/>
         <text name="ads_tutorial_poor_parts_message" text="Ein kleines Geheimnis: Ihr %s ist bei einer Reparatur Opfer minderwertiger Ersatzteile geworden. Dieser Defekt wird sehr wahrscheinlich bald wieder auftreten.&#10;&#10;Sie können darauf warten oder sofort eine vollständige Diagnose durchführen lassen. Diese deckt das minderwertige Teil zuverlässig auf."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Leerlauf und Standzeit"/>

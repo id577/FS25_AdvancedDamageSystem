@@ -12,7 +12,6 @@ AdvancedDamageSystem = {
         INSPECTION = 'ads_spec_state_inspection',
         MAINTENANCE = 'ads_spec_state_maintenance',
         REPAIR = 'ads_spec_state_repair',
-        OVERHAUL = 'ads_spec_state_overhaul',
         BROKEN = 'ads_spec_state_broken'
     },
 
@@ -77,15 +76,6 @@ AdvancedDamageSystem = {
         [1] = "ads_spec_repair_type_fix",
         [2] = "ads_spec_repair_type_replacement",
         [3] = "ads_spec_repair_type_advanced"
-    },
-
-    OVERHAUL_TYPES = {
-        STANDARD = "ads_spec_overhaul_standard",
-        PARTIAL = "ads_spec_overhaul_partial",
-        FULL = "ads_spec_overhaul_full",
-        [1] = "ads_spec_overhaul_standard",
-        [2] = "ads_spec_overhaul_partial",
-        [3] = "ads_spec_overhaul_full"
     },
 
     TRANSMISSION_TYPES = {
@@ -214,10 +204,6 @@ function AdvancedDamageSystem.getStoreCategoryNames(vehicle)
     end
 
     return storeCategoryNames
-end
-
-function AdvancedDamageSystem.getStoreCategoryName(vehicle)
-    return AdvancedDamageSystem.getStoreCategoryNames(vehicle)[1]
 end
 
 function AdvancedDamageSystem.hasStoreCategory(capabilities, ...)
@@ -657,27 +643,6 @@ function AdvancedDamageSystem:getIsADSExcluded()
     return capabilities == nil or capabilities.isADSExcluded == true
 end
 
-function AdvancedDamageSystem.getWorkUnitLubricationEnabled(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "workUnitLubricationEnabled")
-end
-
-function AdvancedDamageSystem.getFrontAxleSteeringLubricationEnabled(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "frontAxleSteeringLubricationEnabled")
-end
-
-function AdvancedDamageSystem.getLoaderEquipmentLubricationEnabled(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "loaderEquipmentLubricationEnabled")
-end
-
-function AdvancedDamageSystem.getHitchLubricationEnabled(vehicle)
-    return AdvancedDamageSystem.getVehicleCapability(vehicle, "hitchLubricationEnabled")
-end
-
-function AdvancedDamageSystem.resolveVehicleType(vehicle)
-    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle)
-    return capabilities ~= nil and capabilities.resolvedVehicleType or "unknown"
-end
-
 -- ==========================================================
 --                      MODULE LOADING
 -- ==========================================================
@@ -692,7 +657,6 @@ source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_WorkshopPricing.lua")
 source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
 
 -- ==========================================================

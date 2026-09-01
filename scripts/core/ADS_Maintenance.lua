@@ -36,6 +36,14 @@ M.DEFAULTS = {
     PROGRESS_ELAPSED_TIME = 0
 }
 
+local SUPPORTED_SERVICE_STATES = {
+    [AdvancedDamageSystem.STATUS.READY] = true,
+    [AdvancedDamageSystem.STATUS.INSPECTION] = true,
+    [AdvancedDamageSystem.STATUS.MAINTENANCE] = true,
+    [AdvancedDamageSystem.STATUS.REPAIR] = true,
+    [AdvancedDamageSystem.STATUS.BROKEN] = true
+}
+
 M.MIN_SERVICE_INTERVAL_HOURS = 1
 M.MAX_SERVICE_INTERVAL_HOURS = 1000
 
@@ -69,8 +77,7 @@ M.PROCEDURE_TYPES = {
     REPLACE_FLUID = "replaceFluid",
     REPLACE_CONSUMABLE = "replaceConsumable",
     LUBRICATE = "lubricate",
-    REPAINT = "repaint",
-    OVERHAUL = "overhaul"
+    REPAINT = "repaint"
 }
 
 M.INSPECTION_LEVELS = {
@@ -87,8 +94,7 @@ M.PROCEDURE_PRIORITY = {
     [M.PROCEDURE_TYPES.REPLACE_FLUID] = 32,
     [M.PROCEDURE_TYPES.TOP_UP_FLUID] = 33,
     [M.PROCEDURE_TYPES.LUBRICATE] = 34,
-    [M.PROCEDURE_TYPES.REPAINT] = 40,
-    [M.PROCEDURE_TYPES.OVERHAUL] = 50
+    [M.PROCEDURE_TYPES.REPAINT] = 40
 }
 
 -- ==========================================================
@@ -227,30 +233,6 @@ local function isBreakdownSelectedForPlayerRepair(breakdownId, breakdown, option
             or optionOne == AdvancedDamageSystem.REPAIR_TYPES.HIGH)
     return isSelectedForStandardRepair or isSelectedForQuickFix
 end
-
-local function getIsSelectableBreakdown(breakdownId)
-    local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-    return breakdownDef ~= nil
-end
-
-local function resetVehicleRepaintWear(vehicle)
-    if vehicle == nil or vehicle.spec_wearable == nil then
-        return
-    end
-
-    local wearableNodes = vehicle.spec_wearable.wearableNodes
-    if wearableNodes == nil then
-        return
-    end
-
-    for _, nodeData in ipairs(wearableNodes) do
-        vehicle:setNodeWearAmount(nodeData, 0, true)
-    end
-end
-
--- TODO(component workshop): restore stress reduction and overhaul interpolation
--- against individual components when the workshop is migrated. Until then these
--- removed system-state values deliberately have no effect.
 
 -- ==========================================================
 --                    SCHEMA REGISTRATION
@@ -510,6 +492,17 @@ function M.normalizeState(vehicle)
     )
     spec.currentState = spec.currentState or M.DEFAULTS.CURRENT_STATE
     spec.plannedState = spec.plannedState or M.DEFAULTS.PLANNED_STATE
+    if not SUPPORTED_SERVICE_STATES[spec.currentState] then
+        spec.currentState = M.DEFAULTS.CURRENT_STATE
+        spec.maintenanceTimer = M.DEFAULTS.MAINTENANCE_TIMER
+        spec.serviceOptionOne = nil
+        spec.serviceOptionTwo = nil
+        spec.serviceOptionThree = false
+        M.resetPendingState(spec)
+    end
+    if not SUPPORTED_SERVICE_STATES[spec.plannedState] then
+        spec.plannedState = M.DEFAULTS.PLANNED_STATE
+    end
     spec.workshopType = spec.workshopType or M.DEFAULTS.WORKSHOP_TYPE
     if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
     if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
@@ -877,8 +870,6 @@ function M.loadLog(vehicle, xmlFile, key)
                 optionOne = AdvancedDamageSystem.MAINTENANCE_TYPES.STANDARD
             elseif entry.type == AdvancedDamageSystem.STATUS.REPAIR then
                 optionOne = AdvancedDamageSystem.REPAIR_TYPES.MEDIUM
-            elseif entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-                optionOne = AdvancedDamageSystem.OVERHAUL_TYPES.STANDARD
             else
                 optionTwo = "NONE"
             end
@@ -1209,46 +1200,287 @@ end
 -- ==========================================================
 
 -- ----------------------------------------------------------
---                         WARRANTY
--- ----------------------------------------------------------
-
-function M.isWarrantyRepairCovered(vehicle, repairType, partType)
-    local config = ADS_Config.MAINTENANCE
-    if config == nil or not config.WARRANTY_ENABLED then
-        return false
-    end
-
-    if vehicle.propertyState ~= 2 then
-        return false
-    end
-
-    local resolvedPartType = partType or AdvancedDamageSystem.PART_TYPES.OEM
-    local resolvedRepairType = repairType or AdvancedDamageSystem.REPAIR_TYPES.MEDIUM
-    if resolvedPartType ~= AdvancedDamageSystem.PART_TYPES.OEM
-        or resolvedRepairType ~= AdvancedDamageSystem.REPAIR_TYPES.MEDIUM then
-        return false
-    end
-
-    local operatingHours = vehicle.getFormattedOperatingTime ~= nil
-        and tonumber(vehicle:getFormattedOperatingTime())
-        or 0
-    local ageMonths = tonumber(vehicle.age) or 0
-    local lifespanScale = math.max(tonumber(ADS_Config.COMPONENTS.VEHICLE_LIFESPAN) or 100, 0.000001)
-        / math.max(tonumber(ADS_Config.COMPONENTS.DEFAULT_VEHICLE_LIFESPAN) or 100, 0.000001)
-
-    if operatingHours >= ((config.WARRANTY_MAX_OPERATING_HOURS * lifespanScale) or 20)
-        or ageMonths >= (config.WARRANTY_MAX_AGE_MONTHS or 12) then
-        return false
-    end
-
-    return true
-end
-
--- ----------------------------------------------------------
 --                          PRICING
 -- ----------------------------------------------------------
 
-function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride, allBreakdowns)
+local function getConsumablePricingConfig()
+    return ADS_Config.MAINTENANCE.CONSUMABLE_PRICING
+end
+
+local function getWorkshopPricingVehiclePrice(vehicle)
+    if ADS_Components ~= nil and ADS_Components.getConfiguredVehiclePrice ~= nil then
+        local configuredPrice = ADS_Components.getConfiguredVehiclePrice(vehicle)
+        if configuredPrice ~= nil and configuredPrice > 0 then
+            return configuredPrice
+        end
+    end
+    if vehicle ~= nil and vehicle.getPrice ~= nil then
+        return AdvancedDamageSystem.sanitizeNumber(vehicle:getPrice(), 0, 0)
+    end
+    return 0
+end
+
+function M.normalizeConsumableQuality(quality)
+    local config = getConsumablePricingConfig()
+    local normalized = string.upper(tostring(
+        quality or config.DEFAULT_QUALITY or "ORIGINAL"
+    ))
+    if config.QUALITY_MULTIPLIERS[normalized] == nil then
+        return nil
+    end
+    return normalized
+end
+
+function M.getConsumableQualityMultiplier(quality)
+    local config = getConsumablePricingConfig()
+    quality = M.normalizeConsumableQuality(quality)
+        or config.DEFAULT_QUALITY
+        or "ORIGINAL"
+    return AdvancedDamageSystem.sanitizeNumber(
+        config.QUALITY_MULTIPLIERS[quality],
+        1,
+        0
+    )
+end
+
+local function getConsumableLaborRate(workshopType)
+    local rates = getConsumablePricingConfig().LABOR_RATES_PER_HOUR or {}
+    local workshopKey = ADS_Utils.getNameByValue(
+        AdvancedDamageSystem.WORKSHOP,
+        workshopType
+    ) or "DEALER"
+    return AdvancedDamageSystem.sanitizeNumber(
+        rates[workshopKey],
+        rates.DEALER or 0,
+        0
+    )
+end
+
+local function getConsumableVehiclePriceScale(vehicle, definition)
+    local config = getConsumablePricingConfig()
+    local referencePrice = AdvancedDamageSystem.sanitizeNumber(
+        config.REFERENCE_VEHICLE_PRICE,
+        100000,
+        1
+    )
+    local vehiclePrice = math.max(getWorkshopPricingVehiclePrice(vehicle), 1)
+    local exponent = AdvancedDamageSystem.sanitizeNumber(
+        definition.VEHICLE_PRICE_EXPONENT,
+        0
+    )
+    local minimum = AdvancedDamageSystem.sanitizeNumber(definition.SCALE_MIN, 0, 0)
+    local maximum = AdvancedDamageSystem.sanitizeNumber(
+        definition.SCALE_MAX,
+        minimum,
+        minimum
+    )
+    return math.clamp((vehiclePrice / referencePrice) ^ exponent, minimum, maximum)
+end
+
+local function getFluidAmount(vehicle, targetId, procedureType)
+    local capacity = ADS_VehicleProfile ~= nil
+        and ADS_VehicleProfile.getFluidCapacity ~= nil
+        and ADS_VehicleProfile.getFluidCapacity(vehicle, targetId)
+        or 0
+    capacity = AdvancedDamageSystem.sanitizeNumber(capacity, 0, 0)
+    if procedureType == M.PROCEDURE_TYPES.REPLACE_FLUID then
+        return capacity
+    end
+
+    local state = ADS_Consumables ~= nil
+        and ADS_Consumables.getConsumableState ~= nil
+        and ADS_Consumables.getConsumableState(vehicle, targetId)
+        or nil
+    local level = AdvancedDamageSystem.sanitizeNumber(
+        state ~= nil and state.level,
+        1,
+        0,
+        1
+    )
+    return capacity * (1 - level)
+end
+
+local function getFluidQuote(vehicle, procedureType, targetId, quality, definition)
+    if procedureType ~= M.PROCEDURE_TYPES.TOP_UP_FLUID
+        and procedureType ~= M.PROCEDURE_TYPES.REPLACE_FLUID then
+        return nil
+    end
+    local operationKey = procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
+        and "TOP_UP"
+        or "REPLACE"
+    local liters = getFluidAmount(vehicle, targetId, procedureType)
+    local pricePerLiter = AdvancedDamageSystem.sanitizeNumber(
+        definition.PRICE_PER_LITER ~= nil and definition.PRICE_PER_LITER[quality],
+        0,
+        0
+    )
+    return liters * pricePerLiter,
+        AdvancedDamageSystem.sanitizeNumber(
+            definition.LABOR_HOURS ~= nil and definition.LABOR_HOURS[operationKey],
+            0,
+            0
+        ),
+        liters,
+        pricePerLiter
+end
+
+local function getFilterQuote(vehicle, procedureType, quality, definition)
+    if procedureType ~= M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
+        return nil
+    end
+    local materialPrice = AdvancedDamageSystem.sanitizeNumber(
+        definition.BASE_PRICE,
+        0,
+        0
+    ) * getConsumableVehiclePriceScale(vehicle, definition)
+        * M.getConsumableQualityMultiplier(quality)
+    return materialPrice,
+        AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
+        1,
+        materialPrice
+end
+
+local function getBatteryQuote(vehicle, procedureType, quality, definition)
+    if procedureType ~= M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
+        return nil
+    end
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capacityAh = AdvancedDamageSystem.sanitizeNumber(
+        spec ~= nil and spec.batteryCapacityAh,
+        ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 150,
+        1
+    )
+    local materialPrice = (
+        AdvancedDamageSystem.sanitizeNumber(definition.BASE_PRICE, 0, 0)
+        + capacityAh * AdvancedDamageSystem.sanitizeNumber(
+            definition.PRICE_PER_AH,
+            0,
+            0
+        )
+    ) * getConsumableVehiclePriceScale(vehicle, definition)
+        * M.getConsumableQualityMultiplier(quality)
+    return materialPrice,
+        AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
+        capacityAh,
+        materialPrice / capacityAh
+end
+
+local function getLubricationQuote(procedureType, definition)
+    if procedureType ~= M.PROCEDURE_TYPES.LUBRICATE then
+        return nil
+    end
+    local materialPrice = AdvancedDamageSystem.sanitizeNumber(
+        definition.MATERIAL_PRICE,
+        0,
+        0
+    )
+    return materialPrice,
+        AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
+        1,
+        materialPrice
+end
+
+function M.isPricedConsumable(targetId)
+    local config = getConsumablePricingConfig()
+    return config.FLUIDS[targetId] ~= nil
+        or config.FILTERS[targetId] ~= nil
+        or config.LUBRICATION[targetId] ~= nil
+        or targetId == "battery"
+end
+
+function M.calculateConsumableProcedure(vehicle, procedureType, targetId, quality, workshopType)
+    local config = getConsumablePricingConfig()
+    quality = M.normalizeConsumableQuality(quality)
+    if quality == nil then
+        return nil, "invalidConsumableQuality"
+    end
+
+    local materialPrice, laborHours, quantity, unitPrice
+    local definition = config.FLUIDS[targetId]
+    if definition ~= nil then
+        materialPrice, laborHours, quantity, unitPrice = getFluidQuote(
+            vehicle,
+            procedureType,
+            targetId,
+            quality,
+            definition
+        )
+    else
+        definition = config.FILTERS[targetId]
+        if definition ~= nil then
+            materialPrice, laborHours, quantity, unitPrice = getFilterQuote(
+                vehicle,
+                procedureType,
+                quality,
+                definition
+            )
+        elseif targetId == "battery" then
+            definition = config.BATTERY
+            materialPrice, laborHours, quantity, unitPrice = getBatteryQuote(
+                vehicle,
+                procedureType,
+                quality,
+                definition
+            )
+        else
+            definition = config.LUBRICATION[targetId]
+            if definition ~= nil then
+                materialPrice, laborHours, quantity, unitPrice = getLubricationQuote(
+                    procedureType,
+                    definition
+                )
+            end
+        end
+    end
+    if materialPrice == nil then
+        return nil, "consumablePricingNotFound"
+    end
+
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local maintainability = AdvancedDamageSystem.sanitizeNumber(
+        spec ~= nil and spec.maintainability,
+        1,
+        0.001
+    )
+    local adjustedLaborHours = laborHours / maintainability
+    local laborPrice = adjustedLaborHours * getConsumableLaborRate(workshopType)
+    local globalMultiplier = AdvancedDamageSystem.sanitizeNumber(
+        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
+        1,
+        0
+    )
+    materialPrice = materialPrice * globalMultiplier
+    laborPrice = laborPrice * globalMultiplier
+
+    return {
+        quality = quality,
+        materialPrice = materialPrice,
+        laborPrice = laborPrice,
+        totalPrice = materialPrice + laborPrice,
+        baseLaborHours = laborHours,
+        laborHours = adjustedLaborHours,
+        duration = math.max(adjustedLaborHours * 3600000, 1000),
+        quantity = quantity,
+        unitPrice = unitPrice
+    }
+end
+
+function M.calculateShopSupplies(materialTotal)
+    materialTotal = AdvancedDamageSystem.sanitizeNumber(materialTotal, 0, 0)
+    if materialTotal <= 0 then
+        return 0
+    end
+    local definition = getConsumablePricingConfig().SHOP_SUPPLIES or {}
+    local rate = AdvancedDamageSystem.sanitizeNumber(definition.MATERIAL_RATE, 0, 0)
+    local minimum = AdvancedDamageSystem.sanitizeNumber(
+        definition.MINIMUM_PER_ORDER,
+        0,
+        0
+    )
+    return math.max(materialTotal * rate, minimum)
+end
+
+function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
     local price = vehicle:getPrice()
     local spec = vehicle.spec_AdvancedDamageSystem
     local ageFactor = math.min(math.max(math.log10(vehicle.age), 1), 2)
@@ -1304,101 +1536,7 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
         )) * 10
     end
 
-    if serviceType == AdvancedDamageSystem.STATUS.OVERHAUL then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, optionOne)
-        local overhaulPrice
-
-        if optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL then
-            -- TODO(component workshop): calculate the selected component-group share.
-            local systemWeight = 1.0
-            overhaulPrice = price
-                * config.OVERHAUL_PRICE_MULTIPLIERS[key]
-                * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                * systemWeight
-                * workshopMultiplier
-                / spec.maintainability
-        else
-            overhaulPrice = price
-                * config.OVERHAUL_PRICE_MULTIPLIERS[key]
-                * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                * workshopMultiplier
-                / spec.maintainability
-        end
-
-        if optionThree then
-            overhaulPrice = overhaulPrice
-                + Wearable.calculateRepaintPrice(vehicle:getSellPrice(), vehicle:getWearTotalAmount()) * 0.25
-        end
-
-        overhaulPrice = math.max(overhaulPrice, 100)
-        return math.min(overhaulPrice, price * (config.OVERHAUL_MAX_PRICE_RATIO or 1))
-    end
-
-    if serviceType == AdvancedDamageSystem.STATUS.REPAIR then
-        if vehicle:isWarrantyRepairCovered(optionOne, optionTwo) then
-            return 0
-        end
-
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.REPAIR_TYPES, optionOne)
-        local partKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo)
-            or AdvancedDamageSystem.PART_TYPES.OEM
-        local repairPrice = 0
-
-        for id, breakdown in pairs(vehicle:getActiveBreakdowns()) do
-            if isBreakdownSelectedForPlayerRepair(id, breakdown, optionOne)
-                or (allBreakdowns and getIsSelectableBreakdown(id)) then
-                local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[id]
-                if registryEntry ~= nil then
-                    repairPrice = repairPrice
-                        + registryEntry.stages[breakdown.stage].repairPrice
-                        * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                        * config.PARTS_PRICE_MULTIPLIERS[partKey]
-                        * config.REPAIR_PRICE_MULTIPLIERS[key]
-                        * workshopMultiplier
-                        * (price / 100)
-                        * ageFactor
-                end
-            end
-        end
-
-        return repairPrice / spec.maintainability
-    end
-
     return 0
-end
-
-function M.getBreakdownRepairPrice(vehicle, breakdownId, breakdownStage, partType, workshopTypeOverride)
-    local config = ADS_Config.MAINTENANCE
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-    if registryEntry == nil then
-        return 0
-    end
-
-    local stageData = registryEntry.stages[breakdownStage]
-    if stageData == nil then
-        return 0
-    end
-
-    if vehicle:isWarrantyRepairCovered(AdvancedDamageSystem.REPAIR_TYPES.MEDIUM, partType) then
-        return 0
-    end
-
-    local price = stageData.repairPrice or 0
-    local vehiclePrice = vehicle:getPrice()
-    local ageFactor = math.min(math.max(math.log10(vehicle.age), 1), 2)
-    local workshopKey = ADS_Utils.getNameByValue(
-        AdvancedDamageSystem.WORKSHOP,
-        workshopTypeOverride or spec.workshopType
-    )
-    local workshopMultiplier = ADS_Config.MAINTENANCE.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
-
-    return price
-        * config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-        * (vehiclePrice / 100)
-        * ageFactor
-        * workshopMultiplier
-        / spec.maintainability
 end
 
 local function getPartMultiplier(partType)
@@ -1440,8 +1578,7 @@ local function updateWorkOrderTotals(workOrder)
             end
         end
     end
-    workOrder.suppliesPrice = ADS_WorkshopPricing ~= nil
-        and ADS_WorkshopPricing.calculateShopSupplies(materialTotal) or 0
+    workOrder.suppliesPrice = M.calculateShopSupplies(materialTotal)
     workOrder.totalPrice = pendingPrice + completedPrice + workOrder.suppliesPrice
     workOrder.totalDuration = pendingDuration + completedDuration
 end
@@ -1583,7 +1720,7 @@ local function calculateProcedurePriceAndDuration(vehicle, procedure, workshopTy
         or procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
         or procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
         or procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
-        local quote, errorCode = ADS_WorkshopPricing.calculateConsumableProcedure(
+        local quote, errorCode = M.calculateConsumableProcedure(
             vehicle,
             procedure.type,
             procedure.targetId,
@@ -1618,15 +1755,14 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
     if procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
         or procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
         or procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
-        procedure.consumableQuality = ADS_WorkshopPricing.normalizeQuality(
+        procedure.consumableQuality = M.normalizeConsumableQuality(
             procedure.consumableQuality
         )
         if procedure.consumableQuality == nil then
             return false, "invalidConsumableQuality"
         end
     end
-    if procedure.type == M.PROCEDURE_TYPES.REPAINT
-        or procedure.type == M.PROCEDURE_TYPES.OVERHAUL then
+    if procedure.type == M.PROCEDURE_TYPES.REPAINT then
         return false, "unsupportedProcedure"
     elseif procedure.type == M.PROCEDURE_TYPES.INSPECTION then
         if getInspectionType(procedure.inspectionLevel) == nil then
@@ -1758,22 +1894,6 @@ function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, option
             totalDurationMs = config.MAINTENANCE_TIME
                 * config.GLOBAL_SERVICE_TIME_MULTIPLIER
                 / spec.maintainability
-        elseif serviceType == AdvancedDamageSystem.STATUS.OVERHAUL then
-            local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, optionOne)
-            totalDurationMs = config.OVERHAUL_TIME
-                * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-                * config.OVERHAUL_TIME_MULTIPLIERS[key]
-                / spec.maintainability
-
-            if optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL then
-                -- TODO(component workshop): calculate the selected component-group share.
-                local systemWeight = 1.0
-                totalDurationMs = totalDurationMs * systemWeight
-            end
-
-            if optionThree then
-                totalDurationMs = totalDurationMs + config.REPAINT_TIME
-            end
         elseif serviceType == AdvancedDamageSystem.STATUS.REPAIR then
             local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.REPAIR_TYPES, optionOne)
             local repairCount = 0
@@ -2059,26 +2179,11 @@ end
 local function createInspectionResult(vehicle, inspectionLevel)
     local detectedBreakdowns = {}
     local isCompleteInspection = inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS
-    local inspectionType = getInspectionType(inspectionLevel)
-    local inspectionKey = ADS_Utils.getNameByValue(
-        AdvancedDamageSystem.INSPECTION_TYPES,
-        inspectionType
-    )
-    local detectionMultiplier = ADS_Config.MAINTENANCE
-        .INSPECTION_DETECTION_CHANCE_MULTIPLIERS[inspectionKey] or 1
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
         local definition = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
         local isDiagnosable = definition ~= nil
         if breakdown.isActive ~= false or (isCompleteInspection and isDiagnosable) then
-            local detected = breakdown.isVisible == true
-            if isCompleteInspection and isDiagnosable then
-                detected = true
-            elseif not detected then
-                local stageData = definition ~= nil and definition.stages ~= nil
-                    and definition.stages[breakdown.stage] or nil
-                detected = stageData ~= nil
-                    and math.random() < (stageData.detectionChance * detectionMultiplier)
-            end
+            local detected = breakdown.isVisible == true or isDiagnosable
             if detected then
                 vehicle:setBreakdownVisible(breakdownId, true)
                 detectedBreakdowns[breakdownId] = ADS_Utils.deepCopy(breakdown)
@@ -2137,7 +2242,7 @@ local function getInspectionLogEntries(vehicle)
     return result
 end
 
-local function mergeInspectionSnapshots(vehicle)
+local function buildLatestInspectionReport(vehicle)
     local inspections = getInspectionLogEntries(vehicle)
     local latest = inspections[1]
     local report = {
@@ -2158,103 +2263,52 @@ local function mergeInspectionSnapshots(vehicle)
         conditionExact = false,
         serviceExact = false,
         exact = false,
+        inspectionStale = true,
         entry = latest ~= nil and latest.entry or nil
     }
 
-    for _, inspected in ipairs(inspections) do
-        local snapshot = inspected.snapshot
-        local sourceOperatingHours = inspected.entry.conditionData ~= nil
-            and (tonumber(inspected.entry.conditionData.operatingHours) or 0) or 0
-        if report.breakdowns == nil and snapshot.breakdowns ~= nil then
-            report.breakdowns = ADS_Utils.deepCopy(snapshot.breakdowns)
-            report.breakdownsStale = latest ~= inspected
-            report.breakdownsExact = (snapshot.level or 0) >= M.INSPECTION_LEVELS.COMPONENTS
-            report.breakdownsOperatingHours = sourceOperatingHours
-        end
-        if report.consumables == nil and snapshot.consumables ~= nil then
-            report.consumables = ADS_Utils.deepCopy(snapshot.consumables)
-            report.consumablesStale = latest ~= inspected
-            report.consumablesExact = (snapshot.level or 0) >= M.INSPECTION_LEVELS.COMPONENTS
-            report.consumablesOperatingHours = sourceOperatingHours
-        end
-        if report.components == nil and snapshot.components ~= nil then
-            report.components = ADS_Utils.deepCopy(snapshot.components)
-            report.componentsStale = latest ~= inspected
-            report.componentsExact = (snapshot.level or 0) >= M.INSPECTION_LEVELS.COMPONENTS
-            report.componentsOperatingHours = sourceOperatingHours
-        end
-        if report.condition == nil and snapshot.condition ~= nil then
-            report.condition = snapshot.condition
-            report.conditionStale = latest ~= inspected
-            report.conditionExact = (snapshot.level or 0) >= M.INSPECTION_LEVELS.COMPONENTS
-            report.conditionOperatingHours = sourceOperatingHours
-        end
-        if report.service == nil and snapshot.service ~= nil then
-            report.service = snapshot.service
-            report.serviceStale = latest ~= inspected
-            report.serviceExact = (snapshot.level or 0) >= M.INSPECTION_LEVELS.COMPONENTS
-            report.serviceOperatingHours = sourceOperatingHours
-        end
+    if latest == nil then
+        report.hasInspection = false
+        return report
     end
 
-    if latest ~= nil then
-        report.level = latest.snapshot.level or 0
-        report.exact = report.level >= M.INSPECTION_LEVELS.COMPONENTS
-        report.inspectionType = latest.entry.optionOne
-        report.date = latest.entry.date
-        report.operatingHours = latest.entry.conditionData ~= nil
-            and latest.entry.conditionData.operatingHours or 0
-    end
-
-    report.breakdownsStale = report.breakdowns ~= nil and report.breakdownsStale or false
-    report.consumablesStale = report.consumables ~= nil and report.consumablesStale or false
-    report.componentsStale = report.components ~= nil and report.componentsStale or false
-    report.conditionStale = report.condition ~= nil and report.conditionStale or false
-    report.serviceStale = report.service ~= nil and report.serviceStale or false
-
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local latestInspectionId = latest ~= nil and tonumber(latest.entry.id) or 0
-    for i = #(spec ~= nil and spec.maintenanceLog or {}), 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry ~= nil and (tonumber(entry.id) or 0) > latestInspectionId
-            and entry.isCompleted ~= false then
-            if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE then
-                report.consumablesStale = report.consumables ~= nil
-                report.breakdownsStale = report.breakdowns ~= nil
-                report.conditionStale = report.condition ~= nil
-            elseif entry.type == AdvancedDamageSystem.STATUS.REPAIR
-                or entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-                report.componentsStale = report.components ~= nil
-                report.breakdownsStale = report.breakdowns ~= nil
-                report.conditionStale = report.condition ~= nil
-            end
-        end
-    end
-
+    local snapshot = latest.snapshot
+    local sourceOperatingHours = latest.entry.conditionData ~= nil
+        and (tonumber(latest.entry.conditionData.operatingHours) or 0) or 0
     local currentOperatingHours = getServiceCounterOperatingHours(vehicle)
-    local function hasVehicleOperatedSince(sourceOperatingHours)
-        return sourceOperatingHours ~= nil
-            and currentOperatingHours > sourceOperatingHours + M.SYNC_EPSILON.OPERATING_HOURS
-    end
-    if latest ~= nil then
-        report.breakdownsStale = report.breakdownsStale
-            or hasVehicleOperatedSince(report.breakdownsOperatingHours)
-        report.consumablesStale = report.consumablesStale
-            or hasVehicleOperatedSince(report.consumablesOperatingHours)
-        report.componentsStale = report.componentsStale
-            or hasVehicleOperatedSince(report.componentsOperatingHours)
-        report.conditionStale = report.conditionStale
-            or hasVehicleOperatedSince(report.conditionOperatingHours)
-        report.serviceStale = report.service ~= nil and (
-            report.serviceStale
-                or hasVehicleOperatedSince(report.serviceOperatingHours)
-                or math.abs(
-                    (getServiceStateValue(vehicle) or 0) - report.service
-                ) > M.SYNC_EPSILON.OPERATING_HOURS
-        ) or false
-    end
+    local maximumElapsedHours = math.max(
+        tonumber(ADS_Config.MAINTENANCE.INSPECTION_DATA_MAX_OPERATING_HOURS) or 0.1,
+        0
+    )
+    local inspectionStale = currentOperatingHours
+        > sourceOperatingHours + maximumElapsedHours
+    local isCompleteInspection = (snapshot.level or 0) >= M.INSPECTION_LEVELS.COMPONENTS
 
-    report.hasInspection = latest ~= nil
+    report.level = snapshot.level or 0
+    report.breakdowns = snapshot.breakdowns ~= nil
+        and ADS_Utils.deepCopy(snapshot.breakdowns) or nil
+    report.consumables = snapshot.consumables ~= nil
+        and ADS_Utils.deepCopy(snapshot.consumables) or nil
+    report.components = snapshot.components ~= nil
+        and ADS_Utils.deepCopy(snapshot.components) or nil
+    report.condition = snapshot.condition
+    report.service = snapshot.service
+    report.breakdownsStale = inspectionStale
+    report.consumablesStale = inspectionStale
+    report.componentsStale = inspectionStale
+    report.conditionStale = inspectionStale
+    report.serviceStale = inspectionStale
+    report.breakdownsExact = isCompleteInspection
+    report.consumablesExact = isCompleteInspection
+    report.componentsExact = isCompleteInspection
+    report.conditionExact = isCompleteInspection
+    report.serviceExact = isCompleteInspection
+    report.exact = isCompleteInspection
+    report.inspectionStale = inspectionStale
+    report.inspectionType = latest.entry.optionOne
+    report.date = latest.entry.date
+    report.operatingHours = sourceOperatingHours
+    report.hasInspection = true
     return report
 end
 
@@ -2405,7 +2459,7 @@ end
 
 function M.getLastInspectionSnapshot(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local snapshot = mergeInspectionSnapshots(vehicle)
+    local snapshot = buildLatestInspectionReport(vehicle)
     if snapshot.hasInspection then
         return snapshot
     end
@@ -2413,7 +2467,7 @@ function M.getLastInspectionSnapshot(vehicle)
 end
 
 function M.getLastInspectionReport(vehicle)
-    return mergeInspectionSnapshots(vehicle)
+    return buildLatestInspectionReport(vehicle)
 end
 
 function M.getInspectionSnapshotFromLogEntry(vehicle, entry)
@@ -2755,7 +2809,12 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
     local config = ADS_Config.MAINTENANCE
     local selectedBreakdowns = {}
     local totalTimeMs = 0
-    local repairPrice = nil
+
+    if serviceType ~= states.INSPECTION
+        and serviceType ~= states.MAINTENANCE
+        and serviceType ~= states.REPAIR then
+        return
+    end
 
     if vehicle:getCurrentStatus() ~= states.READY or (spec.maintenanceTimer or 0) ~= 0 then
         return
@@ -2772,8 +2831,6 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
         and config.PARK_VEHICLE then
         vehicle.spec_enterable:setIsTabbable(false)
     end
-
-    -- TODO(component workshop): validate partial-overhaul targets against component groups.
 
     if vehicle:getIsOperating() then
         vehicle:stopMotor()
@@ -2838,50 +2895,10 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
             * config.GLOBAL_SERVICE_TIME_MULTIPLIER
             * config.REPAIR_TIME_MULTIPLIERS[key]
             * #idsToRepair
-        repairPrice = vehicle:getServicePrice(serviceType, optionOne, optionTwo, optionThree)
-    elseif serviceType == states.OVERHAUL then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.OVERHAUL_TYPES, optionOne)
-        totalTimeMs = config.OVERHAUL_TIME
-            * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-            * config.OVERHAUL_TIME_MULTIPLIERS[key]
-        local targetOverhaulSystemKey = nil
-
-        if optionOne == AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL then
-            -- TODO(component workshop): replace the temporary share with a component-group share.
-            local systemWeight = 1.0
-            totalTimeMs = totalTimeMs * systemWeight
-            targetOverhaulSystemKey = ADS_Utils.getSystemKey(AdvancedDamageSystem.SYSTEMS, optionTwo)
-            if (targetOverhaulSystemKey == nil or targetOverhaulSystemKey == "")
-                and type(optionTwo) == "string" then
-                targetOverhaulSystemKey = string.lower(optionTwo)
-            end
-        end
-
-        if next(spec.activeBreakdowns) ~= nil then
-            local idsToRepair = {}
-            for id, _ in pairs(spec.activeBreakdowns) do
-                local definition = ADS_Breakdowns.ComponentBreakdownRegistry[id]
-                if definition ~= nil then
-                    local breakdownSystemKey = ADS_Utils.getSystemKey(
-                        AdvancedDamageSystem.SYSTEMS,
-                        definition.system
-                    )
-                    if optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL
-                        or targetOverhaulSystemKey == breakdownSystemKey then
-                        table.insert(idsToRepair, id)
-                    end
-                end
-            end
-            selectedBreakdowns = idsToRepair
-        end
-
-        -- TODO(component workshop): create resource and stress targets for the selected components.
-
-        vehicle:updateConditionLevel()
     end
 
     spec.pendingSelectedBreakdowns = {}
-    spec.pendingServicePrice = repairPrice
+    spec.pendingServicePrice = 0
 
     if totalTimeMs > 0 then
         local adjustedTotalTimeMs = totalTimeMs / spec.maintainability
@@ -2958,22 +2975,9 @@ function M.processService(vehicle, dt)
 
                 if breakdown ~= nil and not breakdown.isVisible then
                     local definition = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-                    if definition ~= nil
-                        and definition.stages ~= nil
-                        and definition.stages[breakdown.stage] ~= nil then
-                        local detectionMultiplier = 1
-                        if serviceType == states.INSPECTION then
-                            local inspectionKey = ADS_Utils.getNameByValue(
-                                AdvancedDamageSystem.INSPECTION_TYPES,
-                                optionOne
-                            )
-                            detectionMultiplier = config.INSPECTION_DETECTION_CHANCE_MULTIPLIERS[inspectionKey] or 1
-                        end
-                        local chance = definition.stages[breakdown.stage].detectionChance
-                            * detectionMultiplier
-                        if math.random() < chance
-                            and (breakdown.isActive
-                                or optionOne == AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE) then
+                    if definition ~= nil then
+                        if breakdown.isActive
+                            or optionOne == AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE then
                             vehicle:setBreakdownVisible(breakdownId, true)
                             breakdownsRevealed = true
                             table.insert(spec.pendingSelectedBreakdowns, breakdownId)
@@ -3006,7 +3010,7 @@ function M.processService(vehicle, dt)
                         )
                     else
                         local repairedBreakdown = vehicle:getActiveBreakdowns()[breakdownId]
-                        local stage = repairedBreakdown.stage
+                        local condition = repairedBreakdown.condition
                         local componentId = repairedBreakdown.componentId
                         vehicle:removeBreakdown(breakdownId)
                         -- TODO(component workshop): reduce the repaired component's stress.
@@ -3017,7 +3021,7 @@ function M.processService(vehicle, dt)
                                 local serviceScale = ADS_Config.MAINTENANCE.INTERVAL
                                     / ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
                                 vehicle:addBreakdown(breakdownId, {
-                                    stage = stage,
+                                    condition = condition,
                                     isVisible = false,
                                     isSelectedForRepair = true,
                                     isActive = false,
@@ -3044,13 +3048,11 @@ function M.processService(vehicle, dt)
         vehicle:updateConditionLevel()
     end
 
-    -- TODO(component workshop): interpolate overhaul effects on component state.
-
     if (spec.maintenanceTimer or 0) <= 0 then
         spec.maintenanceTimer = 0
         if serviceType == states.MAINTENANCE
             and math.random() < config.PARTS_BREAKDOWN_CHANCES[optionTwoKey] then
-            vehicle:addBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES", 1)
+            vehicle:addBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES", { condition = 0.0 })
         end
         vehicle:completeService()
     end
@@ -3071,23 +3073,7 @@ function M.completeService(vehicle)
     local selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
     local plannedRepairCandidateIds = {}
 
-    if serviceType == states.OVERHAUL then
-        -- TODO(component workshop): apply the final component overhaul targets.
-        local idsToRepair = {}
-        for id, _ in pairs(spec.activeBreakdowns) do
-            local definition = ADS_Breakdowns.ComponentBreakdownRegistry[id]
-            if definition ~= nil
-                and (optionOne ~= AdvancedDamageSystem.OVERHAUL_TYPES.PARTIAL
-                    or optionTwo == definition.system) then
-                table.insert(idsToRepair, id)
-            end
-        end
-
-        selectedBreakdowns = idsToRepair
-        if #idsToRepair > 0 then
-            vehicle:removeBreakdown(table.unpack(idsToRepair))
-        end
-    elseif serviceType == states.REPAIR then
+    if serviceType == states.REPAIR then
         -- TODO(component workshop): apply the final repaired-component stress targets.
         if optionThree == true then
             spec.plannedState = states.MAINTENANCE
@@ -3145,10 +3131,6 @@ function M.completeService(vehicle)
     end
     if serviceType == states.MAINTENANCE then
         ADS_Consumables.restoreAfterMaintenance(vehicle)
-    end
-
-    if serviceType == states.OVERHAUL and optionThree == true then
-        resetVehicleRepaintWear(vehicle)
     end
 
     -- TODO(component workshop): replace the removed transmission stress cap with
@@ -3481,7 +3463,6 @@ end
 
 function M.getIsCompleteReport(entry)
     return entry.optionOne == AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE
-        or entry.type == AdvancedDamageSystem.STATUS.OVERHAUL
 end
 
 -- ----------------------------------------------------------
@@ -3489,7 +3470,7 @@ end
 -- ----------------------------------------------------------
 
 function M.getLastInspectedCondition(vehicle)
-    local report = mergeInspectionSnapshots(vehicle)
+    local report = buildLatestInspectionReport(vehicle)
     if report.hasInspection and report.condition ~= nil then
         return report.condition, report.conditionExact, report.conditionStale
     end
@@ -3497,7 +3478,7 @@ function M.getLastInspectedCondition(vehicle)
 end
 
 function M.getLastInspectedService(vehicle)
-    local report = mergeInspectionSnapshots(vehicle)
+    local report = buildLatestInspectionReport(vehicle)
     -- A visual inspection does not establish aggregate condition/service data.
     if report.hasInspection and report.service ~= nil then
         return report.service, report.serviceExact, report.serviceStale
@@ -3532,8 +3513,7 @@ function M.getLastMaintenanceDate(vehicle)
     local maintenanceLog = spec.maintenanceLog
     for i = #maintenanceLog, 1, -1 do
         local entry = maintenanceLog[i]
-        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE
-            or entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
+        if entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE then
             return entry.date
         end
     end
@@ -3658,20 +3638,6 @@ function M.getLastServiceOptions(vehicle)
     return lastEntry.optionOne, lastEntry.optionTwo, lastEntry.optionThree
 end
 
-function M.getOverhaulPerformedCount(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
-        return 0
-    end
-    local count = 0
-    for _, entry in ipairs(spec.maintenanceLog) do
-        if entry.type == AdvancedDamageSystem.STATUS.OVERHAUL then
-            count = count + 1
-        end
-    end
-    return count
-end
-
 -- ==========================================================
 --                         REGISTRATION
 -- ==========================================================
@@ -3699,16 +3665,15 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "cancelService", M.cancelService)
     SpecializationUtil.registerFunction(vehicleType, "isUnderService", M.isUnderService)
     SpecializationUtil.registerFunction(vehicleType, "getCurrentStatus", M.getCurrentStatus)
-    SpecializationUtil.registerFunction(vehicleType, "isWarrantyRepairCovered", M.isWarrantyRepairCovered)
     SpecializationUtil.registerFunction(vehicleType, "getServicePrice", M.getServicePrice)
     SpecializationUtil.registerFunction(vehicleType, "getServiceDuration", M.getServiceDuration)
     SpecializationUtil.registerFunction(vehicleType, "getServiceFinishTime", M.getServiceFinishTime)
-    SpecializationUtil.registerFunction(vehicleType, "getBreakdownRepairPrice", M.getBreakdownRepairPrice)
     SpecializationUtil.registerFunction(vehicleType, "addEntryToMaintenanceLog", M.addEntryToMaintenanceLog)
     SpecializationUtil.registerFunction(vehicleType, "getLastInspectedCondition", M.getLastInspectedCondition)
     SpecializationUtil.registerFunction(vehicleType, "getLastInspectedService", M.getLastInspectedService)
     SpecializationUtil.registerFunction(vehicleType, "getLastInspectionDate", M.getLastInspectionDate)
     SpecializationUtil.registerFunction(vehicleType, "getLastMaintenanceDate", M.getLastMaintenanceDate)
+    SpecializationUtil.registerFunction(vehicleType, "getLastInspectionOperatingHours", M.getLastInspectionOperatingHours)
     SpecializationUtil.registerFunction(vehicleType, "getServiceInterval", M.getServiceInterval)
     SpecializationUtil.registerFunction(vehicleType, "getServiceIntervalElapsedHours", M.getServiceIntervalElapsedHours)
     SpecializationUtil.registerFunction(vehicleType, "getServiceIntervalResetOperatingHours", M.getServiceIntervalResetOperatingHours)
@@ -3717,7 +3682,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getMaintenanceInterval", M.getMaintenanceInterval)
     SpecializationUtil.registerFunction(vehicleType, "getHoursSinceLastMaintenance", M.getHoursSinceLastMaintenance)
     SpecializationUtil.registerFunction(vehicleType, "getLastServiceOptions", M.getLastServiceOptions)
-    SpecializationUtil.registerFunction(vehicleType, "getOverhaulPerformedCount", M.getOverhaulPerformedCount)
 end
 
 -- ----------------------------------------------------------
@@ -3762,10 +3726,7 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getMaintenanceInterval = M.getMaintenanceInterval
     AdvancedDamageSystem.getHoursSinceLastMaintenance = M.getHoursSinceLastMaintenance
     AdvancedDamageSystem.getLastServiceOptions = M.getLastServiceOptions
-    AdvancedDamageSystem.getOverhaulPerformedCount = M.getOverhaulPerformedCount
-    AdvancedDamageSystem.isWarrantyRepairCovered = M.isWarrantyRepairCovered
     AdvancedDamageSystem.getServicePrice = M.getServicePrice
-    AdvancedDamageSystem.getBreakdownRepairPrice = M.getBreakdownRepairPrice
     AdvancedDamageSystem.getServiceDuration = M.getServiceDuration
     AdvancedDamageSystem.getServiceFinishTime = M.getServiceFinishTime
 end

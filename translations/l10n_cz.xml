@@ -3,7 +3,7 @@
         <text name="ads_settings_title" text="NASTAVENÍ ADS"/>
         <text name="ads_settings_admin_required" text="Nastavení ADS vyžaduje v režimu více hráčů oprávnění administrátora."/>
         <text name="ads_maintenancePrice_label" text="Násobitel ceny údržby"/>
-        <text name="ads_maintenancePrice_tooltip" text="Upravuje náklady na všechny služby dílny, včetně prohlídek, oprav a generálních oprav. Vyšší hodnota prodražuje veškerou údržbu."/>
+        <text name="ads_maintenancePrice_tooltip" text="Upravuje náklady na všechny služby dílny, včetně prohlídek a oprav. Vyšší hodnota prodražuje veškerou údržbu."/>
         <text name="ads_maintenanceDuration_label" text="Násobitel doby údržby"/>
         <text name="ads_maintenanceDuration_tooltip" text="Upravuje dobu trvání všech služeb v dílně. Vyšší hodnota prodlužuje čas, který vozidlo stráví údržbou nebo opravami."/>
         <text name="ads_workshopOpenHour_label" text="Otevírací doba dílny"/>
@@ -34,8 +34,6 @@
         <text name="ads_instantInspection_tooltip" text="Je-li povoleno, všechny prohlídky proběhnou okamžitě (neplyne herní čas). Poznámka: možnost 'Vizuální' prohlídky nebude k dispozici."/>
         <text name="ads_parkVehicle_label" text="Zaparkovat vozidlo během údržby"/>
         <text name="ads_parkVehicle_tooltip" text="Je-li povoleno, vozidla v údržbě jsou vynechána při přepínání klávesou TAB."/>
-        <text name="ads_warrantyEnabled_label" text="Záruka na nové vybavení"/>
-        <text name="ads_warrantyEnabled_tooltip" text="Uplatňuje záruku na opravy nových vozidel (do 20 motohodin nebo 12 měsíců). Zdarma jsou kryty pouze originální (OEM) díly."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="AI kontrola přetížení a přehřátí"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Je-li povoleno, AI pracovník sníží zatížení, aby zabránil přetížení nebo přehřátí motoru."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
@@ -106,7 +104,6 @@
         <text name="ads_ws_action_inspection" text="Prohlídka"/>
         <text name="ads_ws_action_maintenance" text="Údržba"/>
         <text name="ads_ws_action_repair" text="Oprava"/>
-        <text name="ads_ws_action_overhaul" text="Generálka"/>
         <text name="ads_ws_action_cancel_service" text="Zrušit úkon"/>
         <text name="ads_ws_button_show" text="Zobrazit"/>
         <text name="ads_ws_age_unit" text="měsíců"/>
@@ -119,7 +116,6 @@
         <text name="ads_ws_status_in_progress_format" text="Probíhá %s do %s..."/>
         <text name="ads_ws_task_inspection" text="Prohlídka"/>
         <text name="ads_ws_task_maintenance" text="Údržba"/>
-        <text name="ads_ws_task_overhaul" text="Generální oprava"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_last_report_message" text="Zatím žádná hlášení"/>
         <text name="ads_ws_no_report_message" text="Žádné hlášení"/>
@@ -138,7 +134,6 @@
         <text name="ads_log_performed" text="Provedeno: %s"/>
         <text name="ads_log_inspection_desc_no_breakdowns" text="Nebyly zjištěny žádné závady"/>
         <text name="ads_log_inspection_desc_with_breakdowns" text="Zjištěné závady: %s"/>
-        <text name="ads_log_overhaul_desc_with_painting" text="Vozidlo bylo přelakováno"/>
         <text name="ads_log_repair_desc_generic" text="Oprava"/>
         <text name="ads_log_cancelled_desc" text="Úkon byl zrušen"/>
         <text name="ads_log_date" text="Datum"/>
@@ -148,45 +143,6 @@
         <text name="ads_log_price" text="Cena"/>
         <text name="ads_log_button_show_report" text="Zobrazit zprávu"/>
         <text name="ads_log_empty" text="Záznam je prázdný"/>
-
-        <text name="ads_breakdowns_severity_permanent" text="Trvalé"/>
-        <text name="ads_breakdowns_severity_reduce_power" text="Snížený výkon"/>
-        <text name="ads_breakdowns_severity_shutdown" text="Vypnutí"/>
-        <text name="ads_breakdowns_severity_minor" text="Drobná"/>
-        <text name="ads_breakdowns_severity_moderate" text="Střední"/>
-        <text name="ads_breakdowns_severity_major" text="Vážná"/>
-        <text name="ads_breakdowns_severity_critical" text="Kritická"/>
-        <text name="ads_breakdowns_part_vehicle" text="Vozidlo"/>
-        <text name="ads_breakdowns_part_consumables" text="Spotřební materiál"/>
-        <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_ecu" text="Řídicí jednotka (ECU)"/>
-        <text name="ads_breakdowns_part_wiring" text="Kabeláž a konektory"/>
-        <text name="ads_breakdowns_part_alternator_regulator" text="Regulátor alternátoru"/>
-        <text name="ads_breakdowns_part_turbocharger" text="Turbodmychadlo"/>
-        <text name="ads_breakdowns_part_oil_pump" text="Olejové čerpadlo"/>
-        <text name="ads_breakdowns_part_valve_train" text="Ventilový rozvod"/>
-        <text name="ads_breakdowns_part_clutch" text="Spojka"/>
-        <text name="ads_breakdowns_part_synchronizer" text="Synchronizátor"/>
-        <text name="ads_breakdowns_part_powershift_hydraulic_pump" text="Hydraulické čerpadlo Powershiftu"/>
-        <text name="ads_breakdowns_part_cvt_chain" text="Řetěz CVT"/>
-        <text name="ads_breakdowns_part_cvt_hydraulic_control_valve" text="Hydraulický ventil CVT"/>
-        <text name="ads_breakdowns_part_cvt" text="CVT převodovka"/>
-        <text name="ads_breakdowns_part_hydraulic_pump" text="Hydraulické čerpadlo"/>
-        <text name="ads_breakdowns_part_hydraulic_cylinder" text="Hydraulický válec"/>
-        <text name="ads_breakdowns_part_pto_clutch" text="Spojka vývodové hřídele (PTO)"/>
-        <text name="ads_breakdowns_part_brake_system" text="Brzdový systém"/>
-        <text name="ads_breakdowns_part_wheel_bearing" text="Ložisko kola"/>
-        <text name="ads_breakdowns_part_steering_linkage" text="Táhla řízení"/>
-        <text name="ads_breakdowns_part_track_tensioner" text="Napínák pásů"/>
-        <text name="ads_breakdowns_part_thermostat" text="Termostat"/>
-        <text name="ads_breakdowns_part_cooling_system" text="Chladicí systém"/>
-        <text name="ads_breakdowns_part_fan_clutch" text="Spojka ventilátoru"/>
-        <text name="ads_breakdowns_part_fuel_pump" text="Palivové čerpadlo"/>
-        <text name="ads_breakdowns_part_fuel_injectors" text="Vstřikovače paliva"/>
-        <text name="ads_breakdowns_part_fuel_filter" text="Palivový filtr"/>
-        <text name="ads_breakdowns_part_fuel_line" text="Palivové vedení"/>
-        <text name="ads_breakdowns_part_harvest_processing_system" text="Mláticí ústrojí"/>
-        <text name="ads_breakdowns_part_unloading_auger" text="Vyprazdňovací šnek"/>
         <text name="ads_breakdowns_quick_fix_stage" text="Záplatováno"/>
         <text name="ads_breakdowns_defected_parts_stage" text="Vadný"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="Jednotka funguje normálně, ale diagnostika odhalila vadnou součástku. Kvůli kriticky nízké bezpečnostní rezervě se doporučuje preventivní výměna, aby se předešlo náhlému selhání."/>
@@ -402,7 +358,6 @@
         <text name="ads_spec_state_inspection" text="Prohlídka"/>
         <text name="ads_spec_state_maintenance" text="Údržba"/>
         <text name="ads_spec_state_repair" text="Oprava"/>
-        <text name="ads_spec_state_overhaul" text="Generální oprava"/>
         <text name="ads_spec_state_broken" text="Rozbité"/>
         <text name="ads_spec_state_excellent" text="Vynikající"/>
         <text name="ads_spec_state_good" text="Dobrý"/>
@@ -430,9 +385,6 @@
         <text name="ads_spec_inspection_standard" text="Standardní"/>
         <text name="ads_spec_inspection_complete" text="Úplná defektoskopie"/>
         <text name="ads_spec_maintenance_standard" text="Standardní"/>
-        <text name="ads_spec_overhaul_partial" text="Částečná"/>
-        <text name="ads_spec_overhaul_standard" text="Standardní"/>
-        <text name="ads_spec_overhaul_full" text="Kompletní"/>
         <text name="ads_spec_repair_type_fix" text="Rychlá oprava"/>
         <text name="ads_spec_repair_type_replacement" text="Standardní"/>
         <text name="ads_spec_repair_type_advanced" text="Pokročilá"/>
@@ -443,10 +395,7 @@
         <text name="ads_option_menu_option_two_title_maintenance" text="Vyberte kvalitu provozních kapalin"/>
         <text name="ads_option_menu_option_one_title_repair" text="Vyberte typ opravy"/>
         <text name="ads_option_menu_option_two_title_repair" text="Vyberte kvalitu náhradních dílů"/>
-        <text name="ads_option_menu_option_one_title_overhaul" text="Vyberte rozsah prací"/>
-        <text name="ads_option_menu_option_two_title_overhaul" text="Vyberte systém"/>
         <text name="ads_option_menu_price_text" text="Cena: "/>
-        <text name="ads_option_menu_warranty_repair_text" text="Záruční oprava"/>
         <text name="ads_option_menu_duration_text" text="Trvání: "/>
         <text name="ads_option_menu_finish_time_text" text="Čas dokončení: "/>
         <text name="ads_option_menu_start_text" text="Spustit"/>
@@ -458,9 +407,6 @@
         <text name="ads_option_menu_repair_type_fix_description" text="* Dočasná oprava určená k udržení stroje v chodu pro naléhavou práci. Rychle a levně obnoví základní funkci, nicméně závada zůstává nevyřešena a po čase se znovu objeví."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Standardní výměna vadné součásti. Zcela eliminuje aktuální závadu a obnovuje jednotku do normálního provozního stavu."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Hloubková oprava zahrnující výměnu vadné součásti a servis souvisejících částí systému. Výrazně snižuje riziko opakovaných závad v daném systému."/>
-        <text name="ads_option_menu_overhaul_partial_description" text="* Repase vybraného systému do dobrého provozního stavu. Rychlejší a levnější než generální oprava celého vozidla."/>
-        <text name="ads_option_menu_overhaul_standard_description" text="* Komplexní práce na všech hlavních součástech. Obnovuje stav vozidla na dobrou úroveň."/>
-        <text name="ads_option_menu_overhaul_full_description" text="* Kompletní generální oprava. Vysoká cena i doba trvání, ale obnovuje stav na vynikající úroveň."/>
         <text name="ads_option_menu_part_used_description" text="* Použité díly z vrakoviště. Velmi levné, ale extrémně riskantní (~50% šance na vadu)."/>
         <text name="ads_option_menu_part_aftermarket_description" text="* Levnější díly z druhovýroby. Snížená cena, ale nese mírné riziko vad (33 %)."/>
         <text name="ads_option_menu_part_oem_description" text="* Originální díly od výrobce (OEM). Standardní spolehlivost (10% riziko vady) za plnou cenu."/>
@@ -470,7 +416,6 @@
         <text name="ads_option_menu_perform_renew_paint" text="Obnovit lakování"/>
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* Automaticky spustit standardní opravu s OEM díly, pokud jsou zjištěny závady."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Automaticky spustit standardní údržbu s OEM kapalinami po dokončení opravy."/>
-        <text name="ads_option_menu_option_three_disclaimer_overhaul_repaint" text="* Přelakovat vozidlo během generální opravy."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Zvoleno pro opravu:"/>
 
         <text name="ads_report_header_title" text="Zpráva o technické prohlídce"/>
@@ -526,8 +471,6 @@
         <text name="ads_report_recommendation_quick_fix" text="Zjištěn stav po dočasné opravě: %s. Doporučuje se standardní výměna při nejbližší příležitosti."/>
         <text name="ads_report_recommendation_service_due" text="Dosažen práh servisního intervalu. Proveďte údržbu."/>
         <text name="ads_report_recommendation_service_urgent" text="Servisní interval byl překročen. Naléhavě proveďte údržbu!"/>
-        <text name="ads_report_recommendation_overhaul" text="Zjištěna degradace klíčových součástí. Proveďte generální opravu."/>
-        <text name="ads_report_recommendation_system_overhaul" text="Zjištěna kritická degradace v systému %s. Proveďte částečnou repasi tohoto systému."/>
         <text name="ads_report_recommendation_operating_conditions" text="Zjištěny známky intenzivního přetěžování. Zlepšete provozní podmínky."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Zjištěny vadné provozní kapaliny/spotřební materiál. Opakujte údržbu pro výměnu vadných částí."/>
         <text name="ads_report_recommendation_all_ok" text="Žádná kritická doporučení. Vozidlo je v provozuschopném stavu."/>
@@ -606,7 +549,6 @@
         <text name="ads_inspection_status_critically_low" text="Kriticky nízká"/>
         <text name="ads_inspection_status_slightly_darkened" text="Mírně ztmavlý"/>
         <text name="ads_inspection_status_darkened" text="Ztmavlý"/>
-        <text name="ads_inspection_status_contaminated" text="Znečištěný"/>
         <text name="ads_inspection_status_critical_condition" text="Kritický stav"/>
         <text name="ads_inspection_status_slight_moisture" text="Lehká vlhkost"/>
         <text name="ads_inspection_status_seepage" text="Průsak"/>
@@ -627,7 +569,6 @@
         <text name="ads_inspection_hint_coolant_leak_stage4" text="Hladina chladicí kapaliny je kriticky nízká, s výraznými stopami úniku."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="Motorový olej se zdá být mírně ztmavlý."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="Motorový olej vypadá tmavší než obvykle."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage3" text="Motorový olej se zdá být znečištěný."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="Stav oleje se zdá být kritický."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="V oblasti hydraulického válce je patrný slabý mastný film."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Kolem válce je patrný průsak hydraulické kapaliny."/>
@@ -685,7 +626,6 @@
         <text name="ads_ingame_menu_empty_service" text="V servisu aktuálně nejsou žádná vozidla"/>
         <text name="ads_sell_dialog_costs_title" text="Dodatečné náklady"/>
         <text name="ads_sell_dialog_deposit_return" text="Vrácení kauce"/>
-        <text name="ads_sell_dialog_repair_penalty" text="Oprava"/>
         <text name="ads_sell_dialog_washing_penalty" text="Mytí"/>
         <text name="ads_sell_dialog_total" text="Celkem"/>
         <text name="ads_mobile_workshop_low_maintainability" text="VAROVÁNÍ: %s není v mobilní dílně k dispozici pro %s kvůli nízké udržovatelnosti."/>
@@ -707,8 +647,6 @@
         <text name="ads_tutorial_needs_lubrication_message" text="Vaše %s potřebuje pravidelné mazání.&#10;&#10;V ADS úroveň promazání pracovních částí postupně klesá každý den, což zvyšuje opotřebení.&#10;&#10;Kupte si v obchodě mazací lis a promažte svůj stroj denně nebo před každou směnou.&#10;&#10;Stav promazání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_repair_title" text="Závada na vozidle"/>
         <text name="ads_tutorial_needs_repair_message" text="Zdá se, že s vaším vozidlem %s není něco v pořádku. Jedna z jeho částí zřejmě selhala.&#10;&#10;Určitě navštivte dílnu a proveďte prohlídku. Neodkládejte to: závada se může dále šířit a náklady na opravu s časem porostou.&#10;&#10;Pokud prohlídka potvrdí závadu, opravte ji v dílně pomocí procedury opravy."/>
-        <text name="ads_tutorial_needs_overhaul_title" text="Generální oprava"/>
-        <text name="ads_tutorial_needs_overhaul_message" text="Vypadá to, že %s už má svá nejlepší léta za sebou. Je na čase zvážit výměnu nebo generální opravu. Je to sice dlouhý a náročný proces, ale je to nejlepší způsob, jak dát druhý život vašemu oblíbenému stroji! P.S. Životnost vozidel můžete změnit v nastavení – jejím zvýšením snížíte rychlost opotřebení."/>
         <text name="ads_tutorial_poor_parts_title" text="Nekvalitní díly"/>
         <text name="ads_tutorial_poor_parts_message" text="Malé tajemství: vaše %s se stalo obětí nekvalitních náhradních dílů při poslední opravě. Tato závada se pravděpodobně brzy vrátí.&#10;&#10;Můžete počkat, až se tak stane, nebo hned provést plnou diagnostickou prohlídku – ta nekvalitní díl spolehlivě odhalí."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Volnoběh a parkování"/>

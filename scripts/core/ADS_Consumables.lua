@@ -9,7 +9,6 @@ local M = ADS_Consumables
 M.DEFAULTS = {
     LEVEL = 1.0,
     CLOGGING = 0.0,
-    CONTAMINATION = 0.0,
     DEPOSITS = 0.0,
     BATTERY_HEALTH = 1.0
 }
@@ -62,6 +61,43 @@ M.APPLICABILITY_BY_KEY = {
     loaderLubrication = { capability = "loaderEquipmentLubricationEnabled" },
     hitchLubrication = { capability = "hitchLubricationEnabled" }
 }
+
+-- ==========================================================
+--                    DEBUG CATALOG
+-- ==========================================================
+
+M.DEBUG_GROUPS = {
+    {id = "engine", debugName = "ENGINE"},
+    {id = "air", debugName = "AIR INTAKE"},
+    {id = "transmission", debugName = "TRANSMISSION / HYDRAULICS"},
+    {id = "fuel", debugName = "FUEL"},
+    {id = "cooling", debugName = "COOLING"},
+    {id = "electrical", debugName = "ELECTRICAL"},
+    {id = "lubrication", debugName = "LUBRICATION POINTS"}
+}
+
+M.DEBUG_CATALOG = {
+    {id = "motorOil", group = "engine", debugName = "Motor oil", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "engineConsumables", metrics = {"quality"}},
+    {id = "engineDeposits", group = "engine", debugName = "Engine deposits", stateField = "level", stateLabel = "level", rateField = "engineDepositDeltaPerSecond", debugKey = "engineConsumables", rateIsPerSecond = true, inverted = true},
+    {id = "oilFilter", group = "engine", debugName = "Oil filter", stateField = "clogging", rateField = "filterCloggingToAddPerInterval", debugKey = "engineConsumables", inverted = true},
+    {id = "airIntake", group = "air", debugName = "Air intake", stateSource = "airIntakeClogging", rateField = "cloggingToAddPerInterval", debugKey = "airIntake", inverted = true, capability = "requiresBlowOut"},
+    {id = "airFilter", group = "air", debugName = "Air filter", stateField = "clogging", rateField = "cloggingToAddPerInterval", debugKey = "airFilter", inverted = true},
+    {id = "transmissionHydraulicOil", group = "transmission", debugName = "Trans / hydr oil", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "transmissionHydraulicConsumables", metrics = {"quality"}},
+    {id = "transmissionHydraulicOilFilter", group = "transmission", debugName = "Transmission oil filter", stateField = "clogging", rateField = "filterCloggingToAddPerInterval", debugKey = "transmissionHydraulicConsumables", inverted = true},
+    {id = "fuelFilter", group = "fuel", debugName = "Fuel filter", stateField = "clogging", rateField = "cloggingToAddPerInterval", debugKey = "fuelFilter", inverted = true},
+    {id = "coolant", group = "cooling", debugName = "Coolant", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "coolant", metrics = {"quality"}},
+    {id = "radiator", group = "cooling", debugName = "Radiator", stateSource = "radiatorClogging", debugKey = "radiator", inverted = true, capability = "requiresBlowOut"},
+    {id = "battery", group = "electrical", debugName = "Battery", stateField = "health", rateField = "healthToReducePerInterval", rateSign = -1, debugKey = "batteryConsumable"},
+    {id = "workUnitLubrication", group = "lubrication", debugName = "Work-unit grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "workUnit"},
+    {id = "chassisLubrication", group = "lubrication", debugName = "Chassis grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "chassis"},
+    {id = "loaderLubrication", group = "lubrication", debugName = "Loader grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "loader"},
+    {id = "hitchLubrication", group = "lubrication", debugName = "Hitch grease", stateField = "level", rateField = "levelToReducePerInterval", rateSign = -1, debugKey = "hitch"}
+}
+
+M.DEBUG_CATALOG_BY_ID = {}
+for _, definition in ipairs(M.DEBUG_CATALOG) do
+    M.DEBUG_CATALOG_BY_ID[definition.id] = definition
+end
 
 -- ==========================================================
 --                         HELPERS
@@ -129,7 +165,6 @@ local function createOilState()
     return {
         level = M.DEFAULTS.LEVEL,
         quality = M.DEFAULTS.LEVEL,
-        contamination = M.DEFAULTS.CONTAMINATION,
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -257,7 +292,6 @@ local function calculateOilLubricationLevel(
     oilState,
     lowLevelThreshold,
     badQualityThreshold,
-    highContaminationThreshold,
     badLubricationThreshold
 )
     local oil = oilState or {}
@@ -271,13 +305,7 @@ local function calculateOilLubricationLevel(
         badQualityThreshold,
         badLubricationThreshold
     )
-    local contaminationState = normalizeLowerIsWorse(
-        1.0 - sanitizeNumber(oil.contamination, M.DEFAULTS.CONTAMINATION, 0.0, 1.0),
-        1.0 - sanitizeNumber(highContaminationThreshold, 0.5, 0.0001, 0.9999),
-        badLubricationThreshold
-    )
-
-    return math.min(levelState, qualityState, contaminationState), levelState, qualityState, contaminationState
+    return math.min(levelState, qualityState), levelState, qualityState
 end
 
 local function calculateTransmissionHydraulicLubricationLevel(oilState)
@@ -286,7 +314,6 @@ local function calculateTransmissionHydraulicLubricationLevel(oilState)
         oilState,
         C.HYDRAULIC_OIL_LOW_LEVEL_THRESHOLD,
         C.HYDRAULIC_OIL_BAD_QUALITY_THRESHOLD,
-        C.HYDRAULIC_OIL_HIGH_CONTAMINATION_THRESHOLD,
         C.HYDRAULIC_OIL_BAD_LUBRICATION_THRESHOLD
     )
 end
@@ -297,7 +324,6 @@ local function calculateMotorOilLubricationLevel(oilState)
         oilState,
         C.MOTOR_OIL_LOW_LEVEL_THRESHOLD,
         C.MOTOR_OIL_BAD_QUALITY_THRESHOLD,
-        C.MOTOR_OIL_HIGH_CONTAMINATION_THRESHOLD,
         C.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD
     )
 end
@@ -459,11 +485,11 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#level", "Motor oil level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#quality", "Motor oil quality")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#contamination", "Motor oil contamination")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#contamination", "Legacy motor oil contamination")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.engineDeposits#level", "Engine deposit level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#level", "Transmission and hydraulic oil level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#quality", "Transmission and hydraulic oil quality")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#contamination", "Transmission and hydraulic oil contamination")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#contamination", "Legacy transmission and hydraulic oil contamination")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.coolant#level", "Coolant level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.coolant#quality", "Coolant quality")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.oilFilter#clogging", "Oil filter clogging level")
@@ -508,9 +534,6 @@ function M.normalizeState(vehicle)
         end
         if defaultState.quality ~= nil then
             state.quality = sanitizeNumber(state.quality, defaultState.quality, 0, 1)
-        end
-        if defaultState.contamination ~= nil then
-            state.contamination = sanitizeNumber(state.contamination, defaultState.contamination, 0, 1)
         end
         if defaultState.clogging ~= nil then
             state.clogging = sanitizeNumber(state.clogging, defaultState.clogging, 0, 1)
@@ -605,14 +628,6 @@ function M.topUpFluid(vehicle, consumableKey)
             1.0
         )
     end
-    if state.contamination ~= nil then
-        local oldContamination = sanitizeNumber(state.contamination, 0.0, 0.0, 1.0)
-        state.contamination = math.clamp(
-            oldContamination * (1.0 - addedVolume * 0.5),
-            0.0,
-            1.0
-        )
-    end
     state.level = 1.0
 
     updateDerivedOilState(vehicle.spec_AdvancedDamageSystem)
@@ -629,7 +644,6 @@ function M.replaceConsumable(vehicle, consumableKey)
 
     if state.level ~= nil then state.level = 1.0 end
     if state.quality ~= nil then state.quality = 1.0 end
-    if state.contamination ~= nil then state.contamination = 0.0 end
     if state.clogging ~= nil then state.clogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end
 
@@ -831,10 +845,9 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".hitchLubrication#level", sanitizeNumber(consumables.hitchLubrication.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".motorOil#level", sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".motorOil#quality", sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
-    xmlFile:setValue(
-        consumablesKey .. ".motorOil#contamination",
-        sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0)
-    )
+    if xmlFile.removeProperty ~= nil then
+        xmlFile:removeProperty(consumablesKey .. ".motorOil#contamination")
+    end
     xmlFile:setValue(
         consumablesKey .. ".engineDeposits#level",
         sanitizeNumber(consumables.engineDeposits.level, M.DEFAULTS.DEPOSITS, 0.0, 1.0)
@@ -848,10 +861,9 @@ function M.saveState(vehicle, xmlFile, key)
         consumablesKey .. ".transmissionHydraulicOil#quality",
         sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0)
     )
-    xmlFile:setValue(
-        consumablesKey .. ".transmissionHydraulicOil#contamination",
-        sanitizeNumber(transmissionHydraulicOil.contamination, 0.0, 0.0, 1.0)
-    )
+    if xmlFile.removeProperty ~= nil then
+        xmlFile:removeProperty(consumablesKey .. ".transmissionHydraulicOil#contamination")
+    end
     xmlFile:setValue(
         consumablesKey .. ".transmissionHydraulicOilFilter#clogging",
         sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0)
@@ -862,6 +874,17 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".coolant#level", sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".coolant#quality", sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".battery#health", sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
+end
+
+local function loadOilQuality(xmlFile, qualityKey, legacyContaminationKey, fallback)
+    local quality = sanitizeNumber(xmlFile:getValue(qualityKey, fallback), fallback, 0.0, 1.0)
+    local legacyContamination = sanitizeNumber(
+        xmlFile:getValue(legacyContaminationKey, 0.0),
+        0.0,
+        0.0,
+        1.0
+    )
+    return math.max(quality - legacyContamination, 0.0)
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -900,17 +923,11 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
-    consumables.motorOil.quality = sanitizeNumber(
-        xmlFile:getValue(consumablesKey .. ".motorOil#quality", consumables.motorOil.quality),
-        1.0,
-        0.0,
-        1.0
-    )
-    consumables.motorOil.contamination = sanitizeNumber(
-        xmlFile:getValue(consumablesKey .. ".motorOil#contamination", consumables.motorOil.contamination),
-        0.0,
-        0.0,
-        1.0
+    consumables.motorOil.quality = loadOilQuality(
+        xmlFile,
+        consumablesKey .. ".motorOil#quality",
+        consumablesKey .. ".motorOil#contamination",
+        consumables.motorOil.quality
     )
     consumables.engineDeposits.level = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".engineDeposits#level", M.DEFAULTS.DEPOSITS),
@@ -930,20 +947,11 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
-    consumables.transmissionHydraulicOil.quality = sanitizeNumber(
-        xmlFile:getValue(consumablesKey .. ".transmissionHydraulicOil#quality", consumables.transmissionHydraulicOil.quality),
-        1.0,
-        0.0,
-        1.0
-    )
-    consumables.transmissionHydraulicOil.contamination = sanitizeNumber(
-        xmlFile:getValue(
-            consumablesKey .. ".transmissionHydraulicOil#contamination",
-            consumables.transmissionHydraulicOil.contamination
-        ),
-        0.0,
-        0.0,
-        1.0
+    consumables.transmissionHydraulicOil.quality = loadOilQuality(
+        xmlFile,
+        consumablesKey .. ".transmissionHydraulicOil#quality",
+        consumablesKey .. ".transmissionHydraulicOil#contamination",
+        consumables.transmissionHydraulicOil.quality
     )
     consumables.transmissionHydraulicOilFilter.clogging = sanitizeNumber(
         xmlFile:getValue(
@@ -1016,14 +1024,12 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.hitchLubrication.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, sanitizeNumber(motorOil.contamination, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.engineDeposits.level, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0))
-    streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.contamination, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
@@ -1042,14 +1048,12 @@ function M.readStream(vehicle, streamId)
     consumables.hitchLubrication.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.motorOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.motorOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-    consumables.motorOil.contamination = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.engineDeposits.level = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.oilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.airFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.engineAirSupplyLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.transmissionHydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.transmissionHydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-    consumables.transmissionHydraulicOil.contamination = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.transmissionHydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.fuelFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.battery.health = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
@@ -1095,14 +1099,12 @@ function M.initializeSyncState(vehicle)
     syncState.hitchLubricationLevel = consumables.hitchLubrication.level
     syncState.motorOilLevel = motorOil.level
     syncState.motorOilQuality = motorOil.quality
-    syncState.motorOilContamination = motorOil.contamination
     syncState.engineDepositLevel = consumables.engineDeposits.level
     syncState.oilFilterClogging = consumables.oilFilter.clogging
     syncState.airFilterClogging = consumables.airFilter.clogging
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
     syncState.transmissionHydraulicOilLevel = transmissionHydraulicOil.level
     syncState.transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
-    syncState.transmissionHydraulicOilContamination = transmissionHydraulicOil.contamination
     syncState.transmissionHydraulicOilFilterClogging = consumables.transmissionHydraulicOilFilter.clogging
     syncState.fuelFilterClogging = consumables.fuelFilter.clogging
     syncState.batteryHealth = consumables.battery.health
@@ -1161,11 +1163,6 @@ function M.markDirty(vehicle)
         or syncFloatChanged(syncState.motorOilLevel, motorOil.level, M.SYNC_EPSILON)
         or syncFloatChanged(syncState.motorOilQuality, motorOil.quality, M.SYNC_EPSILON)
         or syncFloatChanged(
-            syncState.motorOilContamination,
-            motorOil.contamination,
-            M.SYNC_EPSILON
-        )
-        or syncFloatChanged(
             syncState.engineDepositLevel,
             consumables.engineDeposits.level,
             M.SYNC_EPSILON
@@ -1193,11 +1190,6 @@ function M.markDirty(vehicle)
         or syncFloatChanged(
             syncState.transmissionHydraulicOilQuality,
             transmissionHydraulicOil.quality,
-            M.SYNC_EPSILON
-        )
-        or syncFloatChanged(
-            syncState.transmissionHydraulicOilContamination,
-            transmissionHydraulicOil.contamination,
             M.SYNC_EPSILON
         )
         or syncFloatChanged(
@@ -1296,31 +1288,32 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     local wearInfluence = engineWearFactor * (C.MOTOR_OIL_ENGINE_WEAR_FACTOR or 0)
     local wearMultiplier = 1 + loadInfluence + tempInfluence + wearInfluence
     local engineDepositLevel = sanitizeNumber(spec.consumables.engineDeposits.level, 0.0, 0.0, 1.0)
-    local depositContaminationInfluence = engineDepositLevel * sanitizeNumber(
-        C.ENGINE_DEPOSITS.MOTOR_OIL_CONTAMINATION_MAXIMUM_INCREASE,
+    local depositQualityDegradationInfluence = engineDepositLevel * sanitizeNumber(
+        C.ENGINE_DEPOSITS.MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_MAXIMUM_INCREASE,
         1.0,
         0
     )
-    local contaminationMultiplier = 1 + depositContaminationInfluence
+    local contaminantLoadMultiplier = 1 + depositQualityDegradationInfluence
 
     local levelToReduce = C.MOTOR_OIL_BURN_RATE * wearMultiplier * dtMultiplier
-    local qualityToReduce = C.MOTOR_OIL_QUALITY_DEGRADATION_RATE * wearMultiplier * dtMultiplier
-    local contaminationToAdd = C.MOTOR_OIL_CONTAMINATION_RATE
+    local baseQualityToReduce = C.MOTOR_OIL_QUALITY_DEGRADATION_RATE
         * wearMultiplier
-        * contaminationMultiplier
         * dtMultiplier
+    local generatedQualityLoss = C.MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE
+        * wearMultiplier
+        * contaminantLoadMultiplier
+        * dtMultiplier
+    local filterCloggingToAdd = generatedQualityLoss
+        * math.min(1 - oilFilter.clogging, 0.9)
+    local unfilteredQualityToReduce = generatedQualityLoss - filterCloggingToAdd
+    local qualityToReduce = baseQualityToReduce + unfilteredQualityToReduce
 
     motorOil.level = math.max(motorOil.level - levelToReduce, 0.0)
     motorOil.quality = math.max(motorOil.quality - qualityToReduce, 0.0)
+    oilFilter.clogging = math.min(oilFilter.clogging + filterCloggingToAdd, 1.0)
 
-    local trappedByFilter = contaminationToAdd * math.min(1 - oilFilter.clogging, 0.9)
-    local passedByFilter = contaminationToAdd - trappedByFilter
-
-    oilFilter.clogging = math.min(oilFilter.clogging + trappedByFilter, 1.0)
-    motorOil.contamination = math.min(motorOil.contamination + passedByFilter, 1.0)
-
-    local levelState, qualityState, contaminationState
-    spec.engineLubricationLevel, levelState, qualityState, contaminationState =
+    local levelState, qualityState
+    spec.engineLubricationLevel, levelState, qualityState =
         calculateMotorOilLubricationLevel(motorOil)
 
     local dbg = spec.debugData.engineConsumables
@@ -1336,25 +1329,28 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.wearInfluence = wearInfluence
     dbg.wearMultiplier = wearMultiplier
     dbg.engineDepositLevel = engineDepositLevel
-    dbg.depositContaminationInfluence = depositContaminationInfluence
-    dbg.contaminationMultiplier = contaminationMultiplier
+    dbg.depositQualityDegradationInfluence = depositQualityDegradationInfluence
+    dbg.contaminantLoadMultiplier = contaminantLoadMultiplier
     dbg.levelToReduce = levelToReduce
+    dbg.baseQualityToReduce = baseQualityToReduce
     dbg.qualityToReduce = qualityToReduce
-    dbg.contaminationToAdd = contaminationToAdd
-    dbg.filterContamination = trappedByFilter
-    dbg.passedByFilter = passedByFilter
+    dbg.generatedQualityLoss = generatedQualityLoss
+    dbg.unfilteredQualityToReduce = unfilteredQualityToReduce
+    dbg.filterCloggingToAdd = filterCloggingToAdd
     dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
+    dbg.baseQualityToReducePerInterval = dtMultiplier > 0 and baseQualityToReduce / dtMultiplier or 0
     dbg.qualityToReducePerInterval = dtMultiplier > 0 and qualityToReduce / dtMultiplier or 0
-    dbg.contaminationToAddPerInterval = dtMultiplier > 0 and contaminationToAdd / dtMultiplier or 0
-    dbg.filterContaminationPerInterval = dtMultiplier > 0 and trappedByFilter / dtMultiplier or 0
-    dbg.passedByFilterPerInterval = dtMultiplier > 0 and passedByFilter / dtMultiplier or 0
+    dbg.generatedQualityLossPerInterval = dtMultiplier > 0
+        and generatedQualityLoss / dtMultiplier or 0
+    dbg.unfilteredQualityToReducePerInterval = dtMultiplier > 0
+        and unfilteredQualityToReduce / dtMultiplier or 0
+    dbg.filterCloggingToAddPerInterval = dtMultiplier > 0
+        and filterCloggingToAdd / dtMultiplier or 0
     dbg.engineLubricationLevel = spec.engineLubricationLevel
     dbg.motorOilLevelState = levelState
     dbg.motorOilQualityState = qualityState
-    dbg.motorOilContaminationState = contaminationState
     dbg.motorOilLevel = motorOil.level
     dbg.motorOilQuality = motorOil.quality
-    dbg.motorOilContamination = motorOil.contamination
     dbg.oilFilterClogging = oilFilter.clogging
 end
 
@@ -1488,20 +1484,24 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     local wearMultiplier = 1 + loadInfluence + tempInfluence + wearInfluence
 
     local levelToReduce = C.HYDRAULIC_OIL_BURN_RATE * wearMultiplier * dtMultiplier
-    local qualityToReduce = C.HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE * wearMultiplier * dtMultiplier
-    local contaminationToAdd = C.HYDRAULIC_OIL_CONTAMINATION_RATE * wearMultiplier * dtMultiplier
+    local baseQualityToReduce = C.HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE
+        * wearMultiplier
+        * dtMultiplier
+    local generatedQualityLoss =
+        C.HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE
+        * wearMultiplier
+        * dtMultiplier
+    local filterCloggingToAdd = generatedQualityLoss
+        * math.min(1 - oilFilter.clogging, 0.9)
+    local unfilteredQualityToReduce = generatedQualityLoss - filterCloggingToAdd
+    local qualityToReduce = baseQualityToReduce + unfilteredQualityToReduce
 
     oil.level = math.max(oil.level - levelToReduce, 0.0)
     oil.quality = math.max(oil.quality - qualityToReduce, 0.0)
+    oilFilter.clogging = math.min(oilFilter.clogging + filterCloggingToAdd, 1.0)
 
-    local trappedByFilter = contaminationToAdd * math.min(1 - oilFilter.clogging, 0.9)
-    local passedByFilter = contaminationToAdd - trappedByFilter
-
-    oilFilter.clogging = math.min(oilFilter.clogging + trappedByFilter, 1.0)
-    oil.contamination = math.min(oil.contamination + passedByFilter, 1.0)
-
-    local levelState, qualityState, contaminationState
-    spec.transmissionHydraulicLubricationLevel, levelState, qualityState, contaminationState =
+    local levelState, qualityState
+    spec.transmissionHydraulicLubricationLevel, levelState, qualityState =
         calculateTransmissionHydraulicLubricationLevel(oil)
 
     local dbg = spec.debugData.transmissionHydraulicConsumables
@@ -1520,22 +1520,25 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     dbg.wearInfluence = wearInfluence
     dbg.wearMultiplier = wearMultiplier
     dbg.levelToReduce = levelToReduce
+    dbg.baseQualityToReduce = baseQualityToReduce
     dbg.qualityToReduce = qualityToReduce
-    dbg.contaminationToAdd = contaminationToAdd
-    dbg.filterContamination = trappedByFilter
-    dbg.passedByFilter = passedByFilter
+    dbg.generatedQualityLoss = generatedQualityLoss
+    dbg.unfilteredQualityToReduce = unfilteredQualityToReduce
+    dbg.filterCloggingToAdd = filterCloggingToAdd
     dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
+    dbg.baseQualityToReducePerInterval = dtMultiplier > 0 and baseQualityToReduce / dtMultiplier or 0
     dbg.qualityToReducePerInterval = dtMultiplier > 0 and qualityToReduce / dtMultiplier or 0
-    dbg.contaminationToAddPerInterval = dtMultiplier > 0 and contaminationToAdd / dtMultiplier or 0
-    dbg.filterContaminationPerInterval = dtMultiplier > 0 and trappedByFilter / dtMultiplier or 0
-    dbg.passedByFilterPerInterval = dtMultiplier > 0 and passedByFilter / dtMultiplier or 0
+    dbg.generatedQualityLossPerInterval = dtMultiplier > 0
+        and generatedQualityLoss / dtMultiplier or 0
+    dbg.unfilteredQualityToReducePerInterval = dtMultiplier > 0
+        and unfilteredQualityToReduce / dtMultiplier or 0
+    dbg.filterCloggingToAddPerInterval = dtMultiplier > 0
+        and filterCloggingToAdd / dtMultiplier or 0
     dbg.lubricationLevel = spec.transmissionHydraulicLubricationLevel
     dbg.oilLevelState = levelState
     dbg.oilQualityState = qualityState
-    dbg.oilContaminationState = contaminationState
     dbg.oilLevel = oil.level
     dbg.oilQuality = oil.quality
-    dbg.oilContamination = oil.contamination
     dbg.oilFilterClogging = oilFilter.clogging
 end
 
@@ -2271,6 +2274,192 @@ function M.startFieldVisualInspectionProcess(self)
     end
 
     return true
+end
+
+-- ==========================================================
+--                     DEBUG DISPLAY
+-- ==========================================================
+
+local function getDebugData(spec, definition)
+    local debugData = spec.debugData or {}
+    if definition.group == "lubrication" then
+        return (debugData.lubricationPoints or {})[definition.debugKey] or {}
+    end
+    return debugData[definition.debugKey] or {}
+end
+
+local function getDebugState(spec, definition)
+    if definition.stateSource ~= nil then
+        return sanitizeNumber(spec[definition.stateSource], 0, 0, 1)
+    end
+    local state = spec.consumables ~= nil and spec.consumables[definition.id] or nil
+    return state ~= nil and sanitizeNumber(state[definition.stateField], 0, 0, 1) or 0
+end
+
+local function getDebugCondition(state, definition, consumableState)
+    local condition = definition.inverted == true and 1.0 - state or state
+    for _, metric in ipairs(definition.metrics or {}) do
+        local value = sanitizeNumber(consumableState ~= nil and consumableState[metric], 0, 0, 1)
+        if metric == "clogging" then
+            value = 1.0 - value
+        end
+        condition = math.min(condition, value)
+    end
+    return math.clamp(condition, 0, 1)
+end
+
+local function getDebugRatePerHour(definition, debugData)
+    if definition.rateField == nil then
+        return 0
+    end
+
+    local rawRate = tonumber(debugData[definition.rateField]) or 0
+    if definition.rateIsPerSecond == true then
+        return rawRate * 60 * 60
+    end
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local rate = math.max(rawRate, 0) / maintenanceInterval
+    if definition.rateSign ~= nil then
+        return rate * definition.rateSign
+    end
+    return definition.inverted == true and rate or -rate
+end
+
+local function formatDebugMetrics(state, definition, consumableState)
+    local parts = {}
+    local stateLabel = definition.stateLabel
+        or (definition.inverted == true and "clog" or definition.stateField)
+    table.insert(parts, string.format("%s %.1f%%", tostring(stateLabel or "state"), state * 100))
+    for _, metric in ipairs(definition.metrics or {}) do
+        table.insert(parts, string.format(
+            "%s %.1f%%",
+            metric,
+            sanitizeNumber(consumableState ~= nil and consumableState[metric], 0, 0, 1) * 100
+        ))
+    end
+    return table.concat(parts, " | ")
+end
+
+local function getPerHourPercent(value)
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    return math.max(tonumber(value) or 0, 0) / maintenanceInterval * 100
+end
+
+local function buildDebugDetailLines(definition, debugData)
+    if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" then
+        return {
+            string.format(
+                "loss/h level %.3f%% | quality %.3f%% | unfiltered %.3f%% | multiplier %.3f",
+                getPerHourPercent(debugData.levelToReducePerInterval),
+                getPerHourPercent(debugData.qualityToReducePerInterval),
+                getPerHourPercent(debugData.unfilteredQualityToReducePerInterval),
+                tonumber(debugData.wearMultiplier) or 1
+            ),
+            string.format(
+                "inputs load %.3f | temp %.3f | system wear %.3f | deposits %.3f",
+                tonumber(debugData.loadInfluence) or 0,
+                tonumber(debugData.tempInfluence) or 0,
+                tonumber(debugData.wearInfluence) or 0,
+                tonumber(debugData.depositQualityDegradationInfluence) or 0
+            )
+        }
+    elseif definition.id == "engineDeposits" then
+        return {
+            string.format(
+                "mode %s | delta %+.3f%%/min | equivalent idle %.1f min",
+                tostring(debugData.engineDepositMode or "unknown"),
+                (tonumber(debugData.engineDepositDeltaPerSecond) or 0) * 60 * 100,
+                (tonumber(debugData.engineDepositEquivalentSeconds) or 0) / 60
+            )
+        }
+    elseif definition.group == "lubrication" then
+        return {
+            string.format(
+                "base %.3f | multiplier %.3f | loss %.3f%%/h",
+                tonumber(debugData.baseRate) or 0,
+                tonumber(debugData.totalMultiplier) or 1,
+                getPerHourPercent(debugData.levelToReducePerInterval)
+            ),
+            string.format(
+                "inputs work %.3f | drive %.3f | dirt %.3f | moisture %.3f | vibration %.3f | steering %.3f",
+                tonumber(debugData.workingInfluence) or 0,
+                tonumber(debugData.driveInfluence) or 0,
+                tonumber(debugData.dirtInfluence) or 0,
+                tonumber(debugData.moistureInfluence) or 0,
+                tonumber(debugData.vibrationInfluence) or 0,
+                (tonumber(debugData.steeringInfluence) or 0)
+                    + (tonumber(debugData.stationarySteeringInfluence) or 0)
+            )
+        }
+    elseif definition.id == "battery" then
+        return {
+            string.format(
+                "mode %s | base %.3f | multiplier %.3f | SoC %.1f%% | temp %.1fC",
+                debugData.isActive == true and "active" or "passive",
+                tonumber(debugData.baseDegradationRate) or 0,
+                tonumber(debugData.totalMultiplier) or 1,
+                sanitizeNumber(debugData.soc, 0, 0, 1) * 100,
+                tonumber(debugData.batteryTempC) or 0
+            ),
+            string.format(
+                "inputs deep discharge x%.3f | vibration %.3f | overheat %.3f",
+                tonumber(debugData.deepDischargeMultiplier) or 1,
+                tonumber(debugData.vibrationInfluence) or 0,
+                tonumber(debugData.overheatInfluence) or 0
+            )
+        }
+    elseif definition.id == "coolant" then
+        return {
+            string.format(
+                "temperature %.1fC | boil %.3f | system wear %.3f | quality x%.3f",
+                tonumber(debugData.engineTemperature) or 0,
+                tonumber(debugData.boilInfluence) or 0,
+                tonumber(debugData.wearInfluence) or 0,
+                tonumber(debugData.qualityMultiplier) or 1
+            )
+        }
+    end
+    return {
+        string.format(
+            "multiplier %.3f | field %s | dust %s | debris %s | wetness %.3f",
+            tonumber(debugData.totalMultiplier) or 0,
+            tostring(debugData.isOnField == true),
+            tostring(debugData.hasDust == true),
+            tostring(debugData.hasDebris == true),
+            tonumber(debugData.wetness) or 0
+        )
+    }
+end
+
+function M.getDisplayEntries(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.consumables == nil then
+        return {}
+    end
+
+    local entries = {}
+    for _, definition in ipairs(M.DEBUG_CATALOG) do
+        local applicabilityId = definition.id == "engineDeposits" and "motorOil" or definition.id
+        local applicable = definition.capability ~= nil
+            and AdvancedDamageSystem.getVehicleCapability(vehicle, definition.capability)
+            or M.isConsumableApplicable(vehicle, applicabilityId)
+        if applicable then
+            local consumableState = spec.consumables[definition.id]
+            local debugData = getDebugData(spec, definition)
+            local state = getDebugState(spec, definition)
+            table.insert(entries, {
+                id = definition.id,
+                group = definition.group,
+                debugName = definition.debugName,
+                state = state,
+                condition = getDebugCondition(state, definition, consumableState),
+                ratePerHour = getDebugRatePerHour(definition, debugData),
+                stateText = formatDebugMetrics(state, definition, consumableState),
+                detailLines = buildDebugDetailLines(definition, debugData)
+            })
+        end
+    end
+    return entries
 end
 
 -- ==========================================================

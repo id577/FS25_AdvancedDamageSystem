@@ -52,24 +52,20 @@ function M.getReturnBreakdown(vehicle)
         hasExtendedLeasing = M.hasExtendedLeasing(),
         raw = {
             depositReturn = 0,
-            repair = 0,
             washing = 0
         },
         display = {
             depositReturn = 0,
-            repair = 0,
             washing = 0,
             total = 0
         },
         charge = {
             depositReturn = 0,
-            repair = 0,
             washing = 0,
             total = 0
         },
         rows = {
             { label = "ads_sell_dialog_deposit_return", key = "depositReturn", value = 0 },
-            { label = "ads_sell_dialog_repair_penalty", key = "repair", value = 0 },
             { label = "ads_sell_dialog_washing_penalty", key = "washing", value = 0 }
         }
     }
@@ -78,34 +74,19 @@ function M.getReturnBreakdown(vehicle)
         return emptyResult
     end
 
-    local ads = AdvancedDamageSystem
     local hasExtendedLeasing = M.hasExtendedLeasing()
     local vehiclePrice = getNumber(vehicle.getPrice ~= nil and vehicle:getPrice(), 0)
     local depositReturn = MathUtil.round(vehiclePrice * EconomyManager.DEFAULT_LEASING_DEPOSIT_FACTOR, 0)
     local dirtAmount = math.min(getNumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount(), 0), 1)
     local washingCost = depositReturn * 0.3 * dirtAmount
-    local repairCost = getNumber(
-        vehicle.getServicePrice ~= nil and vehicle:getServicePrice(
-            ads.STATUS.REPAIR,
-            ads.REPAIR_TYPES.MEDIUM,
-            ads.PART_TYPES.OEM,
-            false,
-            ads.WORKSHOP.DEALER,
-            true
-        ),
-        0
-    )
 
     emptyResult.hasExtendedLeasing = hasExtendedLeasing
     emptyResult.raw.depositReturn = depositReturn
-    emptyResult.raw.repair = repairCost
     emptyResult.raw.washing = washingCost
 
     emptyResult.display.depositReturn = depositReturn
-    emptyResult.display.repair = -repairCost
     emptyResult.display.washing = -washingCost
     emptyResult.display.total = emptyResult.display.depositReturn
-        + emptyResult.display.repair
         + emptyResult.display.washing
 
     if hasExtendedLeasing then
@@ -116,14 +97,11 @@ function M.getReturnBreakdown(vehicle)
         emptyResult.charge.washing = -washingCost
     end
 
-    emptyResult.charge.repair = -repairCost
     emptyResult.charge.total = emptyResult.charge.depositReturn
-        + emptyResult.charge.repair
         + emptyResult.charge.washing
 
     emptyResult.rows[1].value = emptyResult.display.depositReturn
-    emptyResult.rows[2].value = emptyResult.display.repair
-    emptyResult.rows[3].value = emptyResult.display.washing
+    emptyResult.rows[2].value = emptyResult.display.washing
 
     return emptyResult
 end
@@ -188,7 +166,6 @@ function M.onSellVehicleEventRun(self, overwrittenFunc, connection)
 
     local changes = {
         { value = breakdown.charge.depositReturn, moneyType = MoneyType.VEHICLE_RUNNING_COSTS },
-        { value = breakdown.charge.repair, moneyType = MoneyType.VEHICLE_RUNNING_COSTS },
         { value = breakdown.charge.washing, moneyType = MoneyType.VEHICLE_RUNNING_COSTS }
     }
 

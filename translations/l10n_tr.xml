@@ -3,7 +3,7 @@
         <text name="ads_settings_title" text="GHS AYARLARI"/>
         <text name="ads_settings_admin_required" text="GHS ayarları için çok oyunculu modda yönetici izinleri gereklidir."/>
         <text name="ads_maintenancePrice_label" text="Bakım Fiyat Çarpanı"/>
-        <text name="ads_maintenancePrice_tooltip" text="Muayeneler, onarımlar ve revizyonlar dahil olmak üzere tüm atölye hizmetlerinin maliyetini ayarlar. Daha yüksek bir değer, tüm bakım faaliyetlerinin maliyetini artırır."/>
+        <text name="ads_maintenancePrice_tooltip" text="Muayeneler ve onarımlar dahil olmak üzere tüm atölye hizmetlerinin maliyetini ayarlar. Daha yüksek bir değer, tüm bakım faaliyetlerinin maliyetini artırır."/>
         <text name="ads_maintenanceDuration_label" text="Bakım Süresi Çarpanı"/>
         <text name="ads_maintenanceDuration_tooltip" text="Tüm atölye hizmetlerinin süresini ayarlar. Daha yüksek bir değer, aracınızın bakım veya onarım işlemlerinde geçireceği süreyi uzatır."/>
         <text name="ads_workshopOpenHour_label" text="Atölye Açılış Saati"/>
@@ -34,8 +34,6 @@
         <text name="ads_instantInspection_tooltip" text="Etkinleştirildiğinde, tüm arıza onarım girişimleri anında tamamlanır (süre kısıtlaması kalkar). Not: ‘Görsel’ denetim seçeneği kullanılamaz hale gelir"/>
         <text name="ads_parkVehicle_label" text="Bakım Sırasında Aracı Park Et"/>
         <text name="ads_parkVehicle_tooltip" text="Bu özellik etkinleştirildiğinde, TAB tuşuyla geçiş yaparken bakımda olan araçlar atlanır."/>
-        <text name="ads_warrantyEnabled_label" text="Yeni Ekipman Garantisi"/>
-        <text name="ads_warrantyEnabled_tooltip" text="Garanti kapsamı, yeni araçlarda yapılan onarımlar için geçerlidir (en fazla 20 çalışma saati veya 12 ay). Yalnızca orijinal ekipman üreticisi (OEÜ) ücretsiz olarak garanti kapsamındadır."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Yapay Zeka Aşırı Yük ve Aşırı Isınma Kontrolü"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Etkinleştirildiğinde, yapay zeka işçisi motorun aşırı yüklenmesini veya aşırı ısınmasını önlemek için yükü azaltır."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
@@ -106,7 +104,6 @@
         <text name="ads_ws_action_inspection" text="Denetim"/>
         <text name="ads_ws_action_maintenance" text="Bakım"/>
         <text name="ads_ws_action_repair" text="Onarım"/>
-        <text name="ads_ws_action_overhaul" text="Genel bakım"/>
         <text name="ads_ws_action_cancel_service" text="İşlemi İptal Et"/>
         <text name="ads_ws_button_show" text="Göster"/>
         <text name="ads_ws_age_unit" text="ay"/>
@@ -119,7 +116,6 @@
         <text name="ads_ws_status_in_progress_format" text="%s devam ediyor, %s'ye kadar..."/>
         <text name="ads_ws_task_inspection" text="Denetim"/>
         <text name="ads_ws_task_maintenance" text="Bakım"/>
-        <text name="ads_ws_task_overhaul" text="Genel bakım"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_last_report_message" text="Henüz herhangi bir rapor bulunmamaktadır"/>
         <text name="ads_ws_no_report_message" text="Herhangi bir rapor bulunmamaktadır"/>
@@ -138,7 +134,6 @@
         <text name="ads_log_performed" text="%s gerçekleştirildi"/>
         <text name="ads_log_inspection_desc_no_breakdowns" text="Herhangi bir hata tespit edilmedi"/>
         <text name="ads_log_inspection_desc_with_breakdowns" text="Tespit edilen hatalar: %s"/>
-        <text name="ads_log_overhaul_desc_with_painting" text="Araç yeniden boyandı"/>
         <text name="ads_log_repair_desc_generic" text="Onarım"/>
         <text name="ads_log_cancelled_desc" text="İşlem iptal edildi"/>
         <text name="ads_log_date" text="Tarih"/>
@@ -148,45 +143,6 @@
         <text name="ads_log_price" text="Maliyet"/>
         <text name="ads_log_button_show_report" text="Raporu Göster"/>
         <text name="ads_log_empty" text="Günlük boş"/>
-
-        <text name="ads_breakdowns_severity_permanent" text="Kalıcı"/>
-        <text name="ads_breakdowns_severity_reduce_power" text="Gücü Azalt"/>
-        <text name="ads_breakdowns_severity_shutdown" text="Kapatma"/>
-        <text name="ads_breakdowns_severity_minor" text="Küçük"/>
-        <text name="ads_breakdowns_severity_moderate" text="Orta"/>
-        <text name="ads_breakdowns_severity_major" text="Büyük"/>
-        <text name="ads_breakdowns_severity_critical" text="Kritik"/>
-        <text name="ads_breakdowns_part_vehicle" text="Araç"/>
-        <text name="ads_breakdowns_part_consumables" text="Sarf Malzemeleri"/>
-        <text name="ads_breakdowns_part_engine" text="Motor"/>
-        <text name="ads_breakdowns_part_ecu" text="Motor Beyni"/>
-        <text name="ads_breakdowns_part_wiring" text="Kablolama ve konektörler"/>
-        <text name="ads_breakdowns_part_alternator_regulator" text="Alternatör regülatörü"/>
-        <text name="ads_breakdowns_part_turbocharger" text="Turboşarj"/>
-        <text name="ads_breakdowns_part_oil_pump" text="Yağ pompası"/>
-        <text name="ads_breakdowns_part_valve_train" text="Valf mekanizması"/>
-        <text name="ads_breakdowns_part_clutch" text="Debriyaj"/>
-        <text name="ads_breakdowns_part_synchronizer" text="Senkronizatör"/>
-        <text name="ads_breakdowns_part_powershift_hydraulic_pump" text="Powershift hidrolik pompası"/>
-        <text name="ads_breakdowns_part_cvt_chain" text="Otomatik Şanzıman(CVT) zinciri"/>
-        <text name="ads_breakdowns_part_cvt_hydraulic_control_valve" text="Otomatik Şanzıman(CVT) hidrolik kontrol valfi"/>
-        <text name="ads_breakdowns_part_cvt" text="Otomatik Şanzıman(CVT)"/>
-        <text name="ads_breakdowns_part_hydraulic_pump" text="Hidrolik pompa"/>
-        <text name="ads_breakdowns_part_hydraulic_cylinder" text="Hidrolik silindir"/>
-        <text name="ads_breakdowns_part_pto_clutch" text="Kuyruk mili(PTO) kavraması"/>
-        <text name="ads_breakdowns_part_brake_system" text="Fren sistemi"/>
-        <text name="ads_breakdowns_part_wheel_bearing" text="Tekerlek yatağı"/>
-        <text name="ads_breakdowns_part_steering_linkage" text="Direksiyon bağlantı sistemi"/>
-        <text name="ads_breakdowns_part_track_tensioner" text="Kayış gergisi"/>
-        <text name="ads_breakdowns_part_thermostat" text="Termostat"/>
-        <text name="ads_breakdowns_part_cooling_system" text="Soğutma sistemi"/>
-        <text name="ads_breakdowns_part_fan_clutch" text="Fan kavraması"/>
-        <text name="ads_breakdowns_part_fuel_pump" text="Yakıt pompası"/>
-        <text name="ads_breakdowns_part_fuel_injectors" text="Yakıt enjektörleri"/>
-        <text name="ads_breakdowns_part_fuel_filter" text="Yakıt filtresi"/>
-        <text name="ads_breakdowns_part_fuel_line" text="Yakıt hattı"/>
-        <text name="ads_breakdowns_part_harvest_processing_system" text="Hasat işleme sistemi"/>
-        <text name="ads_breakdowns_part_unloading_auger" text="Boşaltma burgusu"/>
         <text name="ads_breakdowns_quick_fix_stage" text="Yamalandı"/>
         <text name="ads_breakdowns_defected_parts_stage" text="Arızalı"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="Cihaz normal şekilde çalışıyor, ancak arıza teşhisi sonucunda bir parçanın arızalı olduğu tespit edildi. Güvenlik marjının kritik derecede düşük olması nedeniyle, ani bir arızayı önlemek için önleyici olarak değiştirilmesi tavsiye edilmektedir."/>
@@ -402,7 +358,6 @@
         <text name="ads_spec_state_inspection" text="Muayene"/>
         <text name="ads_spec_state_maintenance" text="Bakım"/>
         <text name="ads_spec_state_repair" text="Onarım"/>
-        <text name="ads_spec_state_overhaul" text="Genel bakım"/>
         <text name="ads_spec_state_broken" text="Kırık"/>
         <text name="ads_spec_state_excellent" text="Mükemmel"/>
         <text name="ads_spec_state_good" text="İyi"/>
@@ -430,9 +385,6 @@
         <text name="ads_spec_inspection_standard" text="Standart"/>
         <text name="ads_spec_inspection_complete" text="Kapsamlı Arıza Tespiti"/>
         <text name="ads_spec_maintenance_standard" text="Standart"/>
-        <text name="ads_spec_overhaul_partial" text="Kısmi"/>
-        <text name="ads_spec_overhaul_standard" text="Standart"/>
-        <text name="ads_spec_overhaul_full" text="Full"/>
         <text name="ads_spec_repair_type_fix" text="Hızlı çözüm"/>
         <text name="ads_spec_repair_type_replacement" text="Standart"/>
         <text name="ads_spec_repair_type_advanced" text="İleri Düzey"/>
@@ -443,10 +395,7 @@
         <text name="ads_option_menu_option_two_title_maintenance" text="Sarf malzemelerinin kalitesini seçin"/>
         <text name="ads_option_menu_option_one_title_repair" text="Onarım türünü seçin"/>
         <text name="ads_option_menu_option_two_title_repair" text="Yedek parça kalitesini seçin"/>
-        <text name="ads_option_menu_option_one_title_overhaul" text="İş kapsamını seçin"/>
-        <text name="ads_option_menu_option_two_title_overhaul" text="Sistemi seçin"/>
         <text name="ads_option_menu_price_text" text="Fiyat: "/>
-        <text name="ads_option_menu_warranty_repair_text" text="Garanti kapsamında onarım"/>
         <text name="ads_option_menu_duration_text" text="Süre: "/>
         <text name="ads_option_menu_finish_time_text" text="Bitiş Saati: "/>
         <text name="ads_option_menu_start_text" text="Başla"/>
@@ -458,9 +407,6 @@
         <text name="ads_option_menu_repair_type_fix_description" text="* Acil işler için makinenin çalışır durumda kalmasını sağlamak amacıyla yapılan geçici onarım. Temel işlevselliği hızlı ve düşük maliyetli bir şekilde geri kazandırır; ancak arıza giderilmemiş olur ve bir süre sonra tekrar ortaya çıkar."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Arızalı bileşenin standart şekilde değiştirilmesi. Mevcut arızayı tamamen ortadan kaldırır ve etkilenen üniteyi normal çalışma durumuna geri getirir."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Arızalı bileşenin değiştirilmesi ve sistem içindeki ilgili parçaların bakımının da dahil olduğu kapsamlı onarım. Bu işlem, söz konusu sistemde arızaların tekrarlanma riskini önemli ölçüde azaltır."/>
-        <text name="ads_option_menu_overhaul_partial_description" text="* Seçilen sistemi sorunsuz bir çalışma durumuna getirir. Tam bir araç revizyonundan daha hızlı ve daha ucuzdur."/>
-        <text name="ads_option_menu_overhaul_standard_description" text="* Tüm ana bileşenler üzerinde kapsamlı bir çalışma yapılır. Aracın durumunu iyi bir seviyeye getirir."/>
-        <text name="ads_option_menu_overhaul_full_description" text="* Tam yenileme. Maliyet ve süre açısından yüksek olmakla birlikte, aracı mükemmel duruma getirir."/>
         <text name="ads_option_menu_part_used_description" text="* Hurda parçalar. Çok ucuz, ancak son derece riskli (kusur olma olasılığı yaklaşık %50)"/>
         <text name="ads_option_menu_part_aftermarket_description" text="* Uygun fiyatlı taklit ürünler. Maliyetleri daha düşüktür, ancak kusur riski orta düzeydedir (%33)."/>
         <text name="ads_option_menu_part_oem_description" text="* Orijinal Ekipman Üreticisi (OEÜ) parçaları. Tam fiyat karşılığında standart güvenilirlik (%10 kusur riski)."/>
@@ -470,7 +416,6 @@
         <text name="ads_option_menu_perform_renew_paint" text="Boya kaplamasının yenilenmesi"/>
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* Herhangi bir arıza tespit edildiğinde, Orjinal Ekipman Üreticisi parçaları kullanılarak standart onarım otomatik olarak başlatılır."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Onarımın ardından Orjinal Ekipman Üreticisi sarf malzemeleriyle standart bakım işlemini otomatik olarak başlatın."/>
-        <text name="ads_option_menu_option_three_disclaimer_overhaul_repaint" text="* Genel bakım sırasında aracın boyasını yenileyin."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Onarım için seçilen:"/>
 
         <text name="ads_report_header_title" text="Denetim Raporu"/>
@@ -526,8 +471,6 @@
         <text name="ads_report_recommendation_quick_fix" text="Geçici onarım durumu tespit edildi: %s. En kısa zamanda standart bir yedek parça ile değiştirilmesi tavsiye edilir."/>
         <text name="ads_report_recommendation_service_due" text="Servis aralığı eşiğine ulaşıldı. Bakım işlemini gerçekleştirin."/>
         <text name="ads_report_recommendation_service_urgent" text="Servis aralığı ihlal edilmiştir. Acilen bakım yaptırınız!"/>
-        <text name="ads_report_recommendation_overhaul" text="Ana bileşenlerde bozulma tespit edildi. Genel bakım yapılmalıdır."/>
-        <text name="ads_report_recommendation_system_overhaul" text="%s'de ciddi bir bozulma tespit edildi. Bu sistemde kısmi bir bakım işlemi gerçekleştirin."/>
         <text name="ads_report_recommendation_operating_conditions" text="Yoğun aşırı kullanım belirtileri tespit edildi. Çalışma koşullarını iyileştirin."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Arızalı sarf malzemeleri tespit edildi. Arızalı bileşenleri değiştirmek için bakım işlemini tekrarlayın."/>
         <text name="ads_report_recommendation_all_ok" text="Önemli bir öneri bulunmamaktadır. Araç, kullanıma uygun durumdadır."/>
@@ -606,7 +549,6 @@
         <text name="ads_inspection_status_critically_low" text="Kritik Derecede Düşük"/>
         <text name="ads_inspection_status_slightly_darkened" text="Biraz Kararmış"/>
         <text name="ads_inspection_status_darkened" text="Kararmış"/>
-        <text name="ads_inspection_status_contaminated" text="Kirlenmiş"/>
         <text name="ads_inspection_status_critical_condition" text="Kritik"/>
         <text name="ads_inspection_status_slight_moisture" text="Hafif Nem"/>
         <text name="ads_inspection_status_seepage" text="Sızıntı"/>
@@ -627,7 +569,6 @@
         <text name="ads_inspection_hint_coolant_leak_stage4" text="Soğutma sıvısı seviyesi kritik derecede düşük; soğutma sıvısının belirgin izleri görülüyor."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="Motor yağı biraz koyulaşmış görünüyor."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="Motor yağı normalden daha koyu görünüyor."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage3" text="Motor yağı kirlenmiş görünüyor."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="Yağın durumu kritik görünüyor."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="Hidrolik silindir bölgesinin çevresinde soluk, yağlı bir tabaka görülüyor."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Silindirin çevresinde hidrolik sızıntı görülüyor."/>
@@ -685,7 +626,6 @@
         <text name="ads_ingame_menu_empty_service" text="Şu anda hizmet veren araç bulunmamaktadır"/>
         <text name="ads_sell_dialog_costs_title" text="Ek masraflar"/>
         <text name="ads_sell_dialog_deposit_return" text="Depozito iadesi"/>
-        <text name="ads_sell_dialog_repair_penalty" text="Onarım"/>
         <text name="ads_sell_dialog_washing_penalty" text="Yıkama"/>
         <text name="ads_sell_dialog_total" text="Toplam"/>
         <text name="ads_mobile_workshop_low_maintainability" text="UYARI: Bakım kolaylığı yetersizliği nedeniyle, mobil atölyede %s için %s kullanılamamaktadır."/>
@@ -707,8 +647,6 @@
         <text name="ads_tutorial_needs_lubrication_message" text="%s'nizin düzenli olarak yağlanması gerekiyor.&#10;&#10;GHS'de, çalışan parçaların yağlama seviyesi her gün kademeli olarak düşer ve bu da aşınmayı artırır.&#10;&#10;Mağazadan bir gres tabancası satın alın ve makinenizi her gün veya her vardiya öncesinde yağlayın.&#10;&#10;Yağlama seviyesini inceleme yoluyla kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_needs_repair_title" text="Araç Arızası"/>
         <text name="ads_tutorial_needs_repair_message" text="Görünüşe göre %s'nizde bir sorun var. Parçalarından biri arızalanmış olabilir.&#10;&#10;Mutlaka bir servise gidip bir kontrol yaptırın. Bunu ertelemeyin: arıza daha da kötüleşebilir ve onarım maliyeti de buna bağlı olarak artacaktır.&#10;&#10;Kontrol sonucunda bir arıza tespit edilirse, servisteki onarım prosedürüne göre arızayı giderin."/>
-        <text name="ads_tutorial_needs_overhaul_title" text="Kapsamlı Onarım"/>
-        <text name="ads_tutorial_needs_overhaul_message" text="Görünüşe göre %s'niz artık eskimeye başlamış. Artık onu değiştirmek ya da kapsamlı bir bakım yaptırmayı düşünmenin zamanı geldi. Bu uzun ve zahmetli bir süreç, ancak çok sevdiğiniz o araca ikinci bir hayat kazandırmanın en iyi yolu budur! Not: Ayarlardan ömrü değiştirebilirsiniz; ömrü uzatmak, araçlarınızın aşınma oranını azaltacaktır."/>
         <text name="ads_tutorial_poor_parts_title" text="Kalitesiz Parçalar"/>
         <text name="ads_tutorial_poor_parts_message" text="Küçük bir sır: %s cihazınız, onarım sırasında kalitesiz parçaların kurbanı oldu. Bu arıza büyük olasılıkla yakında tekrar ortaya çıkacaktır.&#10;&#10;Bunun gerçekleşmesini bekleyebilir ya da hemen kapsamlı bir arıza teşhisi yaptırabilirsiniz — bu sayede kalitesiz parça kesin olarak tespit edilecektir."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Bekleme Süresi ve Depolama"/>

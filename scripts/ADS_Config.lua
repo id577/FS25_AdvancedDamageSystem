@@ -403,6 +403,9 @@ ADS_Config = {
 
     BREAKDOWNS = {
         REPEAT_BREAKDOWN_TIME = 1.3 * 3600000,
+        EFFECT_RECALCULATION_INTERVAL = 750,
+        CONDITION_SYNC_STEP = 0.0025,
+        CONDITION_EFFECT_EPSILON = 0.0025,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL = 0.33,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX = 0.66,
         CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE = 15,
@@ -463,7 +466,7 @@ ADS_Config = {
 
         MOTOR_OIL_BURN_RATE = 0.05,
         MOTOR_OIL_QUALITY_DEGRADATION_RATE = 0.2,
-        MOTOR_OIL_CONTAMINATION_RATE = 0.1,
+        MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE = 0.1,
         MOTOR_OIL_OVERLOAD_FACTOR = 0.5,
         MOTOR_OIL_OVERHEAT_FACTOR = 1.0,
         MOTOR_OIL_ENGINE_WEAR_FACTOR = 1.0,
@@ -472,7 +475,6 @@ ADS_Config = {
         MOTOR_OIL_BAD_LUBRICATION_THRESHOLD = 0.5,
         MOTOR_OIL_LOW_LEVEL_THRESHOLD = 0.8,
         MOTOR_OIL_BAD_QUALITY_THRESHOLD = 0.5,
-        MOTOR_OIL_HIGH_CONTAMINATION_THRESHOLD = 0.5,
 
         ENGINE_DEPOSITS = {
             MAXIMUM_LEVEL = 1.0,
@@ -483,7 +485,7 @@ ADS_Config = {
             PASSIVE_RECOVERY_RATE = 0.25,
             BURN_OFF_LOAD_THRESHOLD = 0.6,
             BURN_OFF_RECOVERY_RATE = 2.0,
-            MOTOR_OIL_CONTAMINATION_MAXIMUM_INCREASE = 1.0,
+            MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_MAXIMUM_INCREASE = 1.0,
             TUTORIAL_IDLE_WARNING_SECONDS = 30,
             TUTORIAL_DEPOSIT_WARNING_SECONDS = 120
         },
@@ -493,7 +495,7 @@ ADS_Config = {
 
         HYDRAULIC_OIL_BURN_RATE = 0.00,
         HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE = 0.075,
-        HYDRAULIC_OIL_CONTAMINATION_RATE = 0.03,
+        HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE = 0.03,
         HYDRAULIC_OIL_OVERLOAD_FACTOR = 0.5,
         HYDRAULIC_OIL_OVERHEAT_FACTOR = 1.0,
         HYDRAULIC_OIL_SYSTEM_WEAR_FACTOR = 1.0,
@@ -502,7 +504,6 @@ ADS_Config = {
         HYDRAULIC_OIL_BAD_LUBRICATION_THRESHOLD = 0.5,
         HYDRAULIC_OIL_LOW_LEVEL_THRESHOLD = 0.8,
         HYDRAULIC_OIL_BAD_QUALITY_THRESHOLD = 0.5,
-        HYDRAULIC_OIL_HIGH_CONTAMINATION_THRESHOLD = 0.5,
 
         FUEL_FILTER_CLOGGING_RATE = 0.20,
         FUEL_FILTER_CONSUMPTION_FACTOR = 1.0,
@@ -556,6 +557,7 @@ ADS_Config = {
         DEFAULT_INTERVAL = 5,
         INTERVAL = 5,
         SERVICE_EXPIRED_THRESHOLD = 0.5,
+        INSPECTION_DATA_MAX_OPERATING_HOURS = 0.1,
 
         WORKSHOP = {
             DEALER_ALWAYS_AVAILABLE = false,
@@ -647,20 +649,12 @@ ADS_Config = {
                     [1] = 0.0, LOW = 0.0,
                     [2] = 1.1, MEDIUM = 1.1,
                     [3] = 99.0, HIGH = 99.0
-                },
-                OVERHAUL = {
-                    [1] = 99.0, STANDARD = 99.0,
-                    [2] = 99.0, PARTIAL = 99.0,
-                    [3] = 99.0, FULL = 99.0
                 }
             }
         },
 
         PARK_VEHICLE = true,
         INSTANT_INSPECTION = false,
-        WARRANTY_ENABLED = true,
-        WARRANTY_MAX_OPERATING_HOURS = 20,
-        WARRANTY_MAX_AGE_MONTHS = 12,
 
         GLOBAL_SERVICE_PRICE_MULTIPLIER = 1.0,
         GLOBAL_SERVICE_TIME_MULTIPLIER = 1.0,
@@ -671,9 +665,18 @@ ADS_Config = {
         COMPONENT_MAX_LABOR_HOURS = 4.0,
         COMPONENT_MIN_REPAIR_RESOURCE = 0.30,
         COMPONENT_LABOR_PRICE_RATIO_PER_HOUR = 0.20,
+        COMPONENT_STATUS_REPLACEMENT_RESOURCE = 0.20,
+        COMPONENT_STATUS_ATTENTION_RESOURCE = 0.40,
+        COMPONENT_STATUS_PREVENTIVE_STRESS_RATIO = 0.80,
+        COMPONENT_STATUS_ATTENTION_STRESS_RATIO = 0.60,
+
+        -- Shared workshop condition bands for filters, batteries and
+        -- lubrication points.
+        CONSUMABLE_STATUS_CRITICAL_CONDITION = 0.50,
+        CONSUMABLE_STATUS_NORMAL_CONDITION = 0.65,
 
         -- Consumable workshop pricing constants. Calculation code lives in
-        -- scripts/core/ADS_WorkshopPricing.lua; no prices are duplicated in UI.
+        -- scripts/core/ADS_Maintenance.lua; no prices are duplicated in UI.
         CONSUMABLE_PRICING = {
             DEFAULT_QUALITY = "ORIGINAL",
             REFERENCE_VEHICLE_PRICE = 100000,
@@ -787,38 +790,12 @@ ADS_Config = {
             [2] = 1.0, MEDIUM = 1.0,
             [3] = 2.0, HIGH = 2.0,
         },
-        OVERHAUL_TIME = 24 * 3600000,
-        OVERHAUL_TIME_MULTIPLIERS = {
-            [1] = 1.0, STANDARD = 1.0,
-            [2] = 1.2, PARTIAL  = 1.2,
-            [3] = 2.0, FULL     = 2.0,
-        },
-
         REPAINT_TIME = 8 * 3600000,
-
-        INSPECTION_DETECTION_CHANCE_MULTIPLIERS = {
-            [1] = 1.0,  STANDARD = 1.0,
-            [2] = 0.8,  VISUAL   = 0.8,
-            [3] = 1.0,  COMPLETE = 1.0,
-        },
 
         REPAIR_REMAINING_STRESS_RATIO = {
             [2] = 0.5,  MEDIUM = 0.5,
             [3] = 0.0,  HIGH = 0.0,
         },
-
-        OVERHAUL_MIN_CONDITION_RESTORE_MULTIPLIERS = {
-            [1] = 0.61, STANDARD = 0.61,
-            [2] = 0.61, PARTIAL  = 0.61,
-            [3] = 0.81, FULL     = 0.81,
-        },
-        OVERHAUL_MAX_CONDITION_RESTORE_MULTIPLIERS = {
-            [1] = 0.79, STANDARD = 0.79,
-            [2] = 0.79, PARTIAL  = 0.79,
-            [3] = 0.99, FULL     = 0.99,
-        },
-
-        RE_OVERHAUL_FACTOR = 0.1,
 
         PARTS_BREAKDOWN_CHANCES = {
             [1] = 0.1,  OEM         = 0.1,
@@ -833,16 +810,6 @@ ADS_Config = {
             [3] = 0.75, AFTERMARKET = 0.75,
             [4] = 1.25, PREMIUM     = 1.25,
         },
-        REPAIR_PRICE_MULTIPLIERS = {
-            [1] = 0.2, LOW    = 0.2,
-            [2] = 1.0, MEDIUM = 1.0,
-            [3] = 2.0,  HIGH = 2.0,
-        },
-        OVERHAUL_PRICE_MULTIPLIERS = {
-            [1] = 0.5, STANDARD = 0.5,
-            [2] = 0.6, PARTIAL  = 0.6,
-            [3] = 0.8, FULL     = 0.8,
-        },
         INSPECTION_PRICE_MULTIPLIERS = {
             [1] = 1.0, STANDARD = 1.0,
             [2] = 0.1, VISUAL   = 0.1,
@@ -853,7 +820,6 @@ ADS_Config = {
             [2] = {min = 20,  max = 100},  VISUAL   = {min = 20,  max = 100},
             [3] = {min = 400, max = 1600}, COMPLETE = {min = 400, max = 1600},
         },
-        OVERHAUL_MAX_PRICE_RATIO = 1.0,
         AGE_FACTOR_PRICE_FACTOR = 0.01,
         OWN_WORKSHOP_PRICE_MULTIPLIER = 0.8,
     },
@@ -1041,7 +1007,6 @@ ADS_Config = {
             RAD_OR_INTAKE_CLOGGED = false,
             NEEDS_LUBRICATION = false,
             NEEDS_REPAIR = false,
-            NEEDS_OVERHAUL = false,
             POOR_PARTS = false,
             IDLE_AND_DOWNTIME = false,
             HOT_WEATHER = false,
@@ -1128,7 +1093,6 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
 
     setXMLBool (xmlFile, root .. ".INSTANT_INSPECTION",     ADS_Config.MAINTENANCE.INSTANT_INSPECTION)
     setXMLBool (xmlFile, root .. ".PARK_VEHICLE",           ADS_Config.MAINTENANCE.PARK_VEHICLE)
-    setXMLBool (xmlFile, root .. ".WARRANTY_ENABLED",       ADS_Config.MAINTENANCE.WARRANTY_ENABLED)
     setXMLFloat(xmlFile, root .. ".PRICE_MULTIPLIER",       ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER)
     setXMLFloat(xmlFile, root .. ".TIME_MULTIPLIER",        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER)
 
@@ -1303,9 +1267,6 @@ function ADS_Config.loadFromXMLFile()
 
     v = getXMLBool(xmlFile, root .. ".PARK_VEHICLE")
     if v ~= nil then ADS_Config.MAINTENANCE.PARK_VEHICLE = v end
-
-    v = getXMLBool(xmlFile, root .. ".WARRANTY_ENABLED")
-    if v ~= nil then ADS_Config.MAINTENANCE.WARRANTY_ENABLED = v end
 
     v = getXMLFloat(xmlFile, root .. ".PRICE_MULTIPLIER")
     if v ~= nil then ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER = v end

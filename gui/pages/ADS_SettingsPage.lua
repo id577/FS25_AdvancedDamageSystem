@@ -55,7 +55,6 @@ local function buildPendingConfigFromAdsConfig()
 
         instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION,
         parkVehicle = ADS_Config.MAINTENANCE.PARK_VEHICLE,
-        warrantyEnabled = ADS_Config.MAINTENANCE.WARRANTY_ENABLED,
         globalPriceMultiplier = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
         globalTimeMultiplier = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER,
 
@@ -350,7 +349,6 @@ function M.commitPendingConfig(current, pending)
 
     ADS_Config.MAINTENANCE.INSTANT_INSPECTION = pending.instantInspection
     ADS_Config.MAINTENANCE.PARK_VEHICLE = pending.parkVehicle
-    ADS_Config.MAINTENANCE.WARRANTY_ENABLED = pending.warrantyEnabled
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER = pending.globalPriceMultiplier
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER = pending.globalTimeMultiplier
 
@@ -554,13 +552,6 @@ function M:initializeSettingsPageControls(targetPage)
         "onParkVehicleChanged",
         g_i18n:getText("ads_parkVehicle_label"),
         g_i18n:getText("ads_parkVehicle_tooltip")
-    )
-
-    page.ads_warrantyEnabled = M:addBinaryOption(
-        page,
-        "onWarrantyEnabledChanged",
-        g_i18n:getText("ads_warrantyEnabled_label"),
-        g_i18n:getText("ads_warrantyEnabled_tooltip")
     )
 
     page.ads_maintenancePrice = M:addMultiTextOption(
@@ -872,7 +863,6 @@ function M:updateADSSettings(currentPage)
     end
     currentPage.ads_instantInspection:setIsChecked(pending.instantInspection, false, false)
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
-    currentPage.ads_warrantyEnabled:setIsChecked(pending.warrantyEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
     currentPage.ads_contractVehicleProtection:setIsChecked(pending.contractVehicleProtection, false, false)
@@ -910,7 +900,6 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_idleCurrent:setDisabled(disableAll)
     currentPage.ads_instantInspection:setDisabled(disableAll)
     currentPage.ads_parkVehicle:setDisabled(disableAll)
-    currentPage.ads_warrantyEnabled:setDisabled(disableAll)
     currentPage.ads_maintenancePrice:setDisabled(disableAll)
     currentPage.ads_maintenanceDuration:setDisabled(disableAll)
     currentPage.ads_dealerWorkshopAvailable:setDisabled(disableAll)
@@ -1039,10 +1028,6 @@ end
 
 function M:onParkVehicleChanged(state)
     setPendingValue("parkVehicle", (state == BinaryOptionElement.STATE_RIGHT))
-end
-
-function M:onWarrantyEnabledChanged(state)
-    setPendingValue("warrantyEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 function M:onMaintenancePriceChanged(state)

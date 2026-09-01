@@ -77,6 +77,259 @@ local function getLocalizedText(key, fallback)
     return text
 end
 
+-- ==========================================================
+--                   WORKSHOP PRESENTATION
+-- ==========================================================
+
+local COMPONENT_STATUS = {
+    NOT_INSPECTED = "notInspected",
+    NO_VISIBLE_DEFECTS = "noVisibleDefects",
+    NORMAL = "normal",
+    ATTENTION = "attention",
+    REPLACEMENT = "replacement",
+    PREVENTIVE_REPAIR = "preventiveRepair",
+    FAULT = "fault"
+}
+
+local COMPONENT_STATUS_PRESENTATIONS = {
+    [COMPONENT_STATUS.NOT_INSPECTED] = {
+        textKey = "ads_ws_component_status_not_inspected",
+        fallback = "Not inspected",
+        icon = "workshop_status_unknown.dds",
+        color = {0.65, 0.65, 0.65, 1}
+    },
+    [COMPONENT_STATUS.NO_VISIBLE_DEFECTS] = {
+        textKey = "ads_ws_component_status_no_visible_defects",
+        fallback = "No visible defects",
+        icon = "workshop_status_no_visible_defects.dds",
+        color = {0.455, 0.565, 0.115, 1}
+    },
+    [COMPONENT_STATUS.NORMAL] = {
+        textKey = "ads_ws_component_status_normal",
+        fallback = "No action required",
+        icon = "workshop_status_normal.dds",
+        color = {0.455, 0.565, 0.115, 1}
+    },
+    [COMPONENT_STATUS.ATTENTION] = {
+        textKey = "ads_ws_component_status_attention",
+        fallback = "Monitor",
+        icon = "workshop_status_attention.dds",
+        color = {0.95, 0.78, 0.02, 1}
+    },
+    [COMPONENT_STATUS.REPLACEMENT] = {
+        textKey = "ads_ws_component_status_replacement",
+        fallback = "Replacement required",
+        icon = "workshop_status_service.dds",
+        color = {1, 0.52, 0.02, 1}
+    },
+    [COMPONENT_STATUS.PREVENTIVE_REPAIR] = {
+        textKey = "ads_ws_component_status_preventive_repair",
+        fallback = "Preventive repair",
+        icon = "workshop_status_service.dds",
+        color = {1, 0.52, 0.02, 1}
+    },
+    [COMPONENT_STATUS.FAULT] = {
+        textKey = "ads_ws_component_status_fault",
+        fallback = "Fault detected",
+        icon = "workshop_status_fault.dds",
+        color = {0.9, 0.16, 0.12, 1}
+    }
+}
+
+local COMPONENT_STATUS_DESCRIPTIONS = {
+    [COMPONENT_STATUS.NOT_INSPECTED] = {
+        key = "ads_ws_component_description_not_inspected",
+        fallback = "The component has not been inspected or the latest inspection data is outdated."
+    },
+    [COMPONENT_STATUS.NO_VISIBLE_DEFECTS] = {
+        key = "ads_ws_component_description_no_visible_defects",
+        fallback = "No visible signs of a fault were found. Detailed condition data is unavailable."
+    },
+    [COMPONENT_STATUS.NORMAL] = {
+        key = "ads_ws_component_description_normal",
+        fallback = "The inspected values are within the normal operating range."
+    },
+    [COMPONENT_STATUS.ATTENTION] = {
+        key = "ads_ws_component_description_attention",
+        fallback = "The component should be monitored because its resource or accumulated load is approaching a service threshold."
+    },
+    [COMPONENT_STATUS.REPLACEMENT] = {
+        key = "ads_ws_component_description_replacement",
+        fallback = "The remaining resource is critically low. Component replacement is recommended."
+    },
+    [COMPONENT_STATUS.PREVENTIVE_REPAIR] = {
+        key = "ads_ws_component_description_preventive_repair",
+        fallback = "Accumulated load is close to the failure threshold. Preventive repair is recommended."
+    },
+    [COMPONENT_STATUS.FAULT] = {
+        key = "ads_ws_component_description_fault",
+        fallback = "The inspection detected an active fault in this component."
+    }
+}
+
+local function formatWorkshopPercent(value)
+    return string.format(
+        "%d%%",
+        math.floor(math.clamp(tonumber(value) or 0, 0, 1) * 100 + 0.5)
+    )
+end
+
+local METRIC_BAR_COLORS = {
+    {0.90, 0.16, 0.12, 1},
+    {1.00, 0.42, 0.02, 1},
+    {0.95, 0.78, 0.02, 1},
+    {0.68, 0.72, 0.12, 1},
+    {0.455, 0.565, 0.115, 1}
+}
+local METRIC_BAR_TRACK_COLOR = {0.14, 0.14, 0.13, 1}
+local METRIC_BAR_NO_DATA_COLOR = {0.025, 0.025, 0.023, 1}
+local METRIC_BAR_NO_DATA_TEXTURE = modDirectory
+    .. "images/textures/workshop_metric_no_data.png"
+
+local function createWorkshopMetric(labelKey, labelFallback, value, available,
+    showExact, badWhenHigh)
+    local normalized = available and tonumber(value) or nil
+    if normalized ~= nil then
+        normalized = math.clamp(normalized, 0, 1)
+    end
+    return {
+        label = getLocalizedText(labelKey, labelFallback),
+        value = normalized ~= nil and showExact and formatWorkshopPercent(normalized) or "",
+        barValue = normalized,
+        barQuantized = normalized ~= nil and not showExact,
+        badWhenHigh = badWhenHigh == true,
+        noData = normalized == nil
+    }
+end
+
+local function getComponentStressRatio(state)
+    if state == nil then
+        return nil
+    end
+
+    local resource = math.clamp(tonumber(state.resource) or 0, 0, 1)
+    local effectiveResource = math.max(
+        resource,
+        math.clamp(
+            tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10,
+            0,
+            1
+        )
+    )
+    if effectiveResource <= 0 then
+        return 0
+    end
+    return math.clamp((tonumber(state.stress) or 0) / effectiveResource, 0, 1)
+end
+
+local function getComponentStatusPresentation(inspectionLevel, inspectionCurrent,
+    hasFault, resource, stressRatio)
+    local statusId = COMPONENT_STATUS.NOT_INSPECTED
+    if inspectionCurrent then
+        if hasFault then
+            statusId = COMPONENT_STATUS.FAULT
+        elseif inspectionLevel == ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS then
+            statusId = COMPONENT_STATUS.NO_VISIBLE_DEFECTS
+        elseif resource ~= nil then
+            local maintenanceConfig = ADS_Config.MAINTENANCE
+            local replacementThreshold = tonumber(
+                maintenanceConfig.COMPONENT_STATUS_REPLACEMENT_RESOURCE
+            ) or 0.20
+            local resourceAttentionThreshold = tonumber(
+                maintenanceConfig.COMPONENT_STATUS_ATTENTION_RESOURCE
+            ) or 0.40
+            local preventiveStressThreshold = tonumber(
+                maintenanceConfig.COMPONENT_STATUS_PREVENTIVE_STRESS_RATIO
+            ) or 0.80
+            local stressAttentionThreshold = tonumber(
+                maintenanceConfig.COMPONENT_STATUS_ATTENTION_STRESS_RATIO
+            ) or 0.60
+
+            if resource <= replacementThreshold then
+                statusId = COMPONENT_STATUS.REPLACEMENT
+            elseif inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+                and stressRatio ~= nil and stressRatio > preventiveStressThreshold then
+                statusId = COMPONENT_STATUS.PREVENTIVE_REPAIR
+            elseif resource < resourceAttentionThreshold
+                or (inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+                    and stressRatio ~= nil and stressRatio > stressAttentionThreshold) then
+                statusId = COMPONENT_STATUS.ATTENTION
+            else
+                statusId = COMPONENT_STATUS.NORMAL
+            end
+        end
+    end
+
+    local presentation = COMPONENT_STATUS_PRESENTATIONS[statusId]
+    return statusId,
+        presentation,
+        getLocalizedText(presentation.textKey, presentation.fallback)
+end
+
+local function getComponentStatusDescription(statusId)
+    local description = COMPONENT_STATUS_DESCRIPTIONS[statusId]
+        or COMPONENT_STATUS_DESCRIPTIONS[COMPONENT_STATUS.NOT_INSPECTED]
+    return getLocalizedText(description.key, description.fallback)
+end
+
+local function getConsumableStatusPresentation(recommendation, hasData, isStale)
+    if not hasData or isStale then
+        return COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.NOT_INSPECTED]
+    elseif recommendation == "critical" then
+        return COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.FAULT]
+    elseif recommendation == "recommended" then
+        return COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.ATTENTION]
+    end
+    return COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.NORMAL]
+end
+
+local function createComponentMetrics(inspectionLevel, inspectionCurrent, state)
+    local hasMeasuredState = inspectionCurrent and state ~= nil
+        and inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+    local showExact = hasMeasuredState
+        and inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+    local resource = state ~= nil and state.resource or nil
+    local efficiency = state ~= nil and state.efficiency or nil
+    local stressRatio = getComponentStressRatio(state)
+
+    return {
+        createWorkshopMetric(
+            "ads_ws_detail_resource",
+            "Resource",
+            resource,
+            hasMeasuredState,
+            showExact,
+            false
+        ),
+        createWorkshopMetric(
+            "ads_ws_detail_efficiency",
+            "Efficiency",
+            efficiency,
+            hasMeasuredState,
+            showExact,
+            false
+        ),
+        createWorkshopMetric(
+            "ads_ws_detail_accumulated_load",
+            "Accumulated load",
+            stressRatio,
+            showExact,
+            showExact,
+            true
+        )
+    }
+end
+
+local function getMetricBarColor(metric)
+    local value = math.clamp(tonumber(metric ~= nil and metric.barValue) or 0, 0, 1)
+    local filledSegments = math.max(math.ceil(value * 5), 1)
+    local colorIndex = filledSegments
+    if metric ~= nil and metric.badWhenHigh == true then
+        colorIndex = 6 - filledSegments
+    end
+    return METRIC_BAR_COLORS[colorIndex]
+end
+
 local function getOperatingHours(vehicle)
     if vehicle ~= nil and vehicle.getOperatingTime ~= nil then
         return math.max((tonumber(vehicle:getOperatingTime()) or 0) / (60 * 60 * 1000), 0)
@@ -152,8 +405,8 @@ end
 local function getQualityPriceMultiplier(qualityType, quality)
     local maintenanceConfig = ADS_Config.MAINTENANCE
     if qualityType == QUALITY_TYPE_CONSUMABLE then
-        return ADS_WorkshopPricing ~= nil
-            and ADS_WorkshopPricing.getQualityMultiplier(quality) or 1
+        return ADS_Maintenance ~= nil
+            and ADS_Maintenance.getConsumableQualityMultiplier(quality) or 1
     elseif qualityType == QUALITY_TYPE_COMPONENT then
         local multipliers = maintenanceConfig.PARTS_PRICE_MULTIPLIERS or {}
         local partTypes = AdvancedDamageSystem.PART_TYPES
@@ -170,11 +423,11 @@ local function getQualityPriceMultiplier(qualityType, quality)
 end
 
 local function getConsumableOrderQuote(self, item, quality)
-    if item == nil or ADS_WorkshopPricing == nil
-        or not ADS_WorkshopPricing.isPricedConsumable(item.targetId) then
+    if item == nil or ADS_Maintenance == nil
+        or not ADS_Maintenance.isPricedConsumable(item.targetId) then
         return nil
     end
-    return ADS_WorkshopPricing.calculateConsumableProcedure(
+    return ADS_Maintenance.calculateConsumableProcedure(
         self.vehicle,
         item.procedureType,
         item.targetId,
@@ -235,40 +488,6 @@ local function formatExpandedActionPrice(self, item)
     )
 end
 
-local COMPONENT_RESOURCE_DESCRIPTION = {
-    ["ads_spec_state_excellent"] = {
-        key = "ads_ws_detail_condition_excellent_description",
-        fallback = "No significant wear detected. The component operates at full efficiency."
-    },
-    ["ads_spec_state_good"] = {
-        key = "ads_ws_detail_condition_good_description",
-        fallback = "Light wear is present. The component remains fully serviceable."
-    },
-    ["ads_spec_state_normal"] = {
-        key = "ads_ws_detail_condition_normal_description",
-        fallback = "Moderate wear. The component remains operational; continued use will increase wear and failure risk."
-    },
-    ["ads_spec_state_bad"] = {
-        key = "ads_ws_detail_condition_bad_description",
-        fallback = "Heavy wear. Efficiency and reliability may be reduced; service is recommended."
-    },
-    ["ads_spec_state_terrible"] = {
-        key = "ads_ws_detail_condition_terrible_description",
-        fallback = "Critical wear. Failure risk is high and continued operation is not recommended."
-    }
-}
-
-local function getComponentResourceDescription(resourceState)
-    local description = COMPONENT_RESOURCE_DESCRIPTION[resourceState]
-    if description == nil then
-        return getLocalizedText(
-            "ads_ws_detail_condition_unknown_description",
-            "The component has not been inspected. Detailed condition data is unavailable."
-        )
-    end
-    return getLocalizedText(description.key, description.fallback)
-end
-
 local function getConditionStateForValue(value)
     value = tonumber(value)
     if value == nil then
@@ -285,18 +504,6 @@ local function getConditionStateForValue(value)
     return AdvancedDamageSystem.STATES.EXCELLENT
 end
 
-local function formatPercent(value, inverse)
-    local normalized = tonumber(value)
-    if normalized == nil then
-        return getLocalizedText(AdvancedDamageSystem.STATES.UNKNOWN, "Unknown")
-    end
-    normalized = math.clamp(normalized, 0, 1)
-    if inverse then
-        normalized = 1 - normalized
-    end
-    return string.format("%d%%", math.floor(normalized * 100 + 0.5))
-end
-
 local function cloneServiceRow(source, status)
     if source == nil then
         return nil
@@ -306,11 +513,10 @@ local function cloneServiceRow(source, status)
         if key == "detailMetrics" and type(value) == "table" then
             row.detailMetrics = {}
             for index, metric in ipairs(value) do
-                row.detailMetrics[index] = {
-                    label = metric.label,
-                    value = metric.value,
-                    color = metric.color
-                }
+                row.detailMetrics[index] = {}
+                for metricKey, metricValue in pairs(metric) do
+                    row.detailMetrics[index][metricKey] = metricValue
+                end
             end
         else
             row[key] = value
@@ -351,6 +557,72 @@ local function setCellAttributePositionPx(cell, attributeName, x, y)
     end
 end
 
+-- GUI element types expose different color APIs (e.g. Bitmap vs RoundCorner).
+local function setElementColor(element, color)
+    if element == nil or color == nil then
+        return false
+    end
+    if element.setImageColor ~= nil then
+        element:setImageColor(nil, color[1], color[2], color[3], color[4])
+        return true
+    end
+    if element.setColor ~= nil then
+        element:setColor(color[1], color[2], color[3], color[4])
+        return true
+    end
+    return false
+end
+
+local function populateMetricBar(cell, prefix, metric)
+    local track = cell:getAttribute(prefix .. "BarTrack")
+    if track == nil then
+        return false
+    end
+
+    local fill = cell:getAttribute(prefix .. "BarFill")
+    local noDataPattern = cell:getAttribute(prefix .. "NoDataPattern")
+    local valueElement = cell:getAttribute(prefix .. "Value")
+    local visible = metric ~= nil
+    local showNoData = visible and metric.noData == true
+    track:setVisible(visible)
+    setElementColor(
+        track,
+        showNoData and METRIC_BAR_NO_DATA_COLOR or METRIC_BAR_TRACK_COLOR
+    )
+    if noDataPattern ~= nil then
+        noDataPattern:setVisible(showNoData)
+        if showNoData then
+            noDataPattern:setImageFilename(METRIC_BAR_NO_DATA_TEXTURE)
+        end
+    end
+    if valueElement ~= nil then
+        local showValue = visible and metric.noData ~= true and metric.value ~= ""
+        valueElement:setVisible(showValue)
+        valueElement:setText(showValue and metric.value or "")
+    end
+    if fill == nil then
+        return true
+    end
+
+    local hasBarValue = visible and metric.noData ~= true and metric.barValue ~= nil
+    fill:setVisible(hasBarValue)
+    if not hasBarValue then
+        return true
+    end
+
+    local displayValue = math.clamp(tonumber(metric.barValue) or 0, 0, 1)
+    if metric.barQuantized == true and displayValue > 0 then
+        displayValue = math.ceil(displayValue * 5) / 5
+    end
+    fill:setSize(track.size[1] * displayValue, nil)
+    local color = getMetricBarColor(metric)
+    setElementColor(fill, color)
+    if valueElement ~= nil then
+        valueElement:setTextColor(color[1], color[2], color[3], color[4])
+    end
+    return true
+end
+
 local function formatOrderItemHours(item)
     local unit = getLocalizedText("ads_ws_hours_unit", "h")
     local hours = tonumber(item ~= nil and item.hours) or 0
@@ -383,8 +655,8 @@ local function getSelectedOrderTotals(self)
             totalHours = totalHours + (tonumber(item.hours) or 0)
         end
     end
-    local suppliesPrice = ADS_WorkshopPricing ~= nil
-        and ADS_WorkshopPricing.calculateShopSupplies(materialTotal) or 0
+    local suppliesPrice = ADS_Maintenance ~= nil
+        and ADS_Maintenance.calculateShopSupplies(materialTotal) or 0
     return totalPrice + suppliesPrice, totalHours, suppliesPrice
 end
 
@@ -473,10 +745,6 @@ local function getProcedureStatusPresentation(procedureType)
             [procedureTypes.REPAINT] = {
                 key = "ads_ws_progress_action_repaint",
                 fallback = "repainting"
-            },
-            [procedureTypes.OVERHAUL] = {
-                key = "ads_ws_progress_action_overhaul",
-                fallback = "overhaul"
             }
         }
     end
@@ -601,6 +869,7 @@ function ADS_WorkshopDialog.new(target, customMt)
     dialog.lastObservedWorkOrderStatus = nil
     dialog.lastObservedCompletedCount = 0
     dialog.lastWorkshopOpen = nil
+    dialog.lastInspectionStale = nil
     return dialog
 end
 
@@ -877,21 +1146,8 @@ local function getConsumableCondition(state)
     end
     return math.clamp(math.min(
         tonumber(state.level) or 1,
-        tonumber(state.quality) or 1,
-        1 - (tonumber(state.contamination) or 0)
+        tonumber(state.quality) or 1
     ), 0, 1)
-end
-
-local function formatConsumableStatus(state, condition)
-    local conditionText = formatPercent(condition)
-    if state ~= nil and state.quality ~= nil then
-        return string.format(
-            "%s / %s",
-            conditionText,
-            formatPercent(state.quality)
-        )
-    end
-    return conditionText
 end
 
 local function getInspectionReport(vehicle)
@@ -906,11 +1162,10 @@ end
 
 local function getConsumableRecommendation(state, kind, consumableId)
     if state == nil then
-        return nil
+        return nil, "unknown"
     end
     local level = tonumber(state.level)
     local quality = tonumber(state.quality)
-    local contamination = tonumber(state.contamination)
     local clogging = tonumber(state.clogging)
     local health = tonumber(state.health)
     if kind == "fluid" then
@@ -921,39 +1176,71 @@ local function getConsumableRecommendation(state, kind, consumableId)
             consumableId == "transmissionHydraulicOil"
             and level ~= nil
             and quality ~= nil
-            and (math.min(level, quality) - (contamination or 0)) < rawLubricationThreshold
+            and math.min(level, quality) < rawLubricationThreshold
         if harmfulTransmissionLubrication
-            or (quality ~= nil and quality < 0.50)
-            or (contamination ~= nil and contamination >= 0.50)
-            or (level ~= nil and level < 0.80) then
-            return "critical"
+            or (quality ~= nil and quality < 0.50) then
+            return "critical", "replace"
+        elseif level ~= nil and level < 0.80 then
+            return "critical", "topUp"
         elseif (quality ~= nil and quality < 0.65)
-            or (contamination ~= nil and contamination >= 0.35)
             or (level ~= nil and level < 0.85) then
-            return "recommended"
+            return "recommended", "attention"
         end
-    elseif kind == "filter" then
-        -- Air and fuel restriction begin to affect vehicle systems at 50%
-        -- clogging, so that is the critical service boundary.
-        if clogging ~= nil and clogging >= 0.50 then
-            return "critical"
-        elseif clogging ~= nil and clogging >= 0.35 then
-            return "recommended"
+    else
+        local criticalThreshold = tonumber(
+            ADS_Config.MAINTENANCE.CONSUMABLE_STATUS_CRITICAL_CONDITION
+        ) or 0.50
+        local normalThreshold = tonumber(
+            ADS_Config.MAINTENANCE.CONSUMABLE_STATUS_NORMAL_CONDITION
+        ) or 0.65
+        local condition = nil
+        if kind == "filter" and clogging ~= nil then
+            condition = 1 - clogging
+        elseif kind == "battery" then
+            condition = health
+        else
+            condition = level
         end
-    elseif kind == "battery" then
-        if health ~= nil and health <= 0.35 then
-            return "critical"
-        elseif health ~= nil and health < 0.65 then
-            return "recommended"
+        if condition ~= nil then
+            condition = math.clamp(condition, 0, 1)
         end
-    elseif kind == "lubrication" then
-        if level ~= nil and level < 0.50 then
-            return "critical"
-        elseif level ~= nil and level < 0.85 then
-            return "recommended"
+        if condition ~= nil and condition < criticalThreshold then
+            return "critical", kind == "lubrication" and "lubricate" or "replace"
+        elseif condition ~= nil and condition < normalThreshold then
+            return "recommended", "attention"
         end
     end
-    return nil
+    return nil, "normal"
+end
+
+local function getConsumableStatusText(statusKind)
+    if statusKind == "replace" then
+        return getLocalizedText(
+            "ads_ws_component_status_replacement",
+            "Replacement required"
+        )
+    elseif statusKind == "topUp" then
+        return getLocalizedText(
+            "ads_state_fluid_overall_top_up_required",
+            "Top-up required"
+        )
+    elseif statusKind == "lubricate" then
+        return getLocalizedText(
+            "ads_state_lubrication_level_required",
+            "Lubrication required"
+        )
+    elseif statusKind == "attention" then
+        return getLocalizedText(
+            "ads_ws_component_status_attention",
+            "Monitor"
+        )
+    elseif statusKind == "normal" then
+        return getLocalizedText(
+            "ads_ws_component_status_normal",
+            "No action required"
+        )
+    end
+    return getLocalizedText("ads_spec_state_unknown", "Unknown")
 end
 
 function ADS_WorkshopDialog:buildServiceData()
@@ -978,9 +1265,12 @@ function ADS_WorkshopDialog:buildServiceData()
     end
 
     local inspectionReport = getInspectionReport(self.vehicle)
+    self.lastInspectionStale = inspectionReport.inspectionStale == true
     local consumableStates = inspectionReport.consumables or {}
     local showExactConsumables = inspectionReport.consumablesExact == true
-    local showExactComponents = inspectionReport.componentsExact == true
+    local inspectionLevel = tonumber(inspectionReport.level) or 0
+    local inspectionCurrent = inspectionReport.hasInspection == true
+        and inspectionReport.inspectionStale ~= true
     local maintainability = getWorkshopMaintainability(self.vehicle)
     local applicableConsumables = {}
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
@@ -993,7 +1283,7 @@ function ADS_WorkshopDialog:buildServiceData()
         local consumableState = consumableStates[definition.id]
         local condition = getConsumableCondition(consumableState)
         local isLubrication = definition.sectionId == "lubrication"
-        local recommendation = getConsumableRecommendation(
+        local recommendation, consumableStatusKind = getConsumableRecommendation(
             consumableState,
             isLubrication and "lubrication"
                 or (definition.fluid and "fluid"
@@ -1007,7 +1297,7 @@ function ADS_WorkshopDialog:buildServiceData()
             local replaceProcedureType = definition.fluid
                 and ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
                 or ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE
-            local replaceQuote = ADS_WorkshopPricing.calculateConsumableProcedure(
+            local replaceQuote = ADS_Maintenance.calculateConsumableProcedure(
                 self.vehicle,
                 replaceProcedureType,
                 definition.id,
@@ -1027,7 +1317,7 @@ function ADS_WorkshopDialog:buildServiceData()
         end
         local topUpItem = nil
         if topUpId ~= nil and not isLubrication then
-            local topUpQuote = ADS_WorkshopPricing.calculateConsumableProcedure(
+            local topUpQuote = ADS_Maintenance.calculateConsumableProcedure(
                 self.vehicle,
                 ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
                 definition.id,
@@ -1054,7 +1344,7 @@ function ADS_WorkshopDialog:buildServiceData()
         local lubricationId = "consumable_" .. definition.id .. "_lubricate"
         local lubricationItem = nil
         if isLubrication then
-            local lubricationQuote = ADS_WorkshopPricing.calculateConsumableProcedure(
+            local lubricationQuote = ADS_Maintenance.calculateConsumableProcedure(
                 self.vehicle,
                 ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 definition.id,
@@ -1077,103 +1367,94 @@ function ADS_WorkshopDialog:buildServiceData()
             or (definition.fluid and "fluid"
                 or (definition.id == "battery" and "battery" or "filter"))
         local detailMetrics = {}
+        local hasConsumableData = consumableState ~= nil
         if detailKind == "fluid" then
-            local levelText, levelColor = ADS_Utils.formatFluidLevelState(
-                consumableState ~= nil and consumableState.level,
-                showExactConsumables
-            )
-            local qualityText, qualityColor = ADS_Utils.formatFluidQualityState(
-                consumableState ~= nil and consumableState.quality,
-                showExactConsumables
-            )
             detailMetrics = {
-                {
-                    label = getLocalizedText("ads_ws_detail_level", "Level"),
-                    value = levelText,
-                    color = levelColor
-                },
-                {
-                    label = getLocalizedText("ads_ws_detail_quality", "Quality"),
-                    value = qualityText,
-                    color = qualityColor
-                }
+                createWorkshopMetric(
+                    "ads_ws_detail_level",
+                    "Level",
+                    consumableState ~= nil and consumableState.level,
+                    hasConsumableData,
+                    true,
+                    false
+                ),
+                createWorkshopMetric(
+                    "ads_ws_detail_quality",
+                    "Quality",
+                    consumableState ~= nil and consumableState.quality,
+                    hasConsumableData,
+                    showExactConsumables,
+                    false
+                )
             }
-            if consumableState ~= nil and consumableState.contamination ~= nil then
-                detailMetrics[#detailMetrics + 1] = {
-                    label = getLocalizedText("ads_ws_detail_contamination", "Contamination"),
-                    value = ADS_Utils.formatFilterCloggingState(
-                        consumableState.contamination,
-                        showExactConsumables
-                    )
-                }
-            end
         elseif detailKind == "filter" then
-            local contaminationText, contaminationColor = ADS_Utils.formatFilterCloggingState(
-                consumableState ~= nil and consumableState.clogging,
-                showExactConsumables
-            )
+            local filterCondition = consumableState ~= nil
+                and consumableState.clogging ~= nil
+                and math.clamp(1 - (tonumber(consumableState.clogging) or 0), 0, 1)
+                or nil
             detailMetrics = {
-                {
-                    label = getLocalizedText("ads_ws_detail_contamination", "Contamination"),
-                    value = contaminationText,
-                    color = contaminationColor
-                }
+                createWorkshopMetric(
+                    "ads_ws_label_condition",
+                    "Condition",
+                    filterCondition,
+                    hasConsumableData,
+                    showExactConsumables,
+                    false
+                )
             }
         elseif detailKind == "battery" then
-            local batteryText, batteryColor = ADS_Utils.formatBatteryHealthState(
-                consumableState ~= nil and consumableState.health,
-                showExactConsumables
-            )
-            local chargeText, chargeColor = ADS_Utils.formatBatteryChargeState(
-                consumableState ~= nil and consumableState.charge,
-                showExactConsumables
-            )
             detailMetrics = {
-                {
-                    label = getLocalizedText("ads_ws_label_condition", "Condition"),
-                    value = batteryText,
-                    color = batteryColor
-                },
-                {
-                    label = getLocalizedText("ads_ws_detail_battery_charge", "Charge"),
-                    value = chargeText,
-                    color = chargeColor
-                }
+                createWorkshopMetric(
+                    "ads_ws_label_condition",
+                    "Condition",
+                    consumableState ~= nil and consumableState.health,
+                    hasConsumableData,
+                    showExactConsumables,
+                    false
+                ),
+                createWorkshopMetric(
+                    "ads_ws_detail_battery_charge",
+                    "Charge",
+                    consumableState ~= nil and consumableState.charge,
+                    hasConsumableData,
+                    showExactConsumables,
+                    false
+                )
             }
         else
-            local lubricationText, lubricationColor = ADS_Utils.formatLubricationLevelState(
-                consumableState ~= nil and consumableState.level,
-                showExactConsumables
-            )
             detailMetrics = {
-                {
-                    label = getLocalizedText("ads_ws_detail_lubrication", "Lubrication"),
-                    value = lubricationText,
-                    color = lubricationColor
-                }
+                createWorkshopMetric(
+                    "ads_ws_detail_lubrication",
+                    "Lubrication",
+                    consumableState ~= nil and consumableState.level,
+                    hasConsumableData,
+                    showExactConsumables,
+                    false
+                )
             }
         end
 
         local conditionState = getConditionStateForValue(condition)
         local hasInspectedConsumable = consumableState ~= nil
+        local needsAttention = recommendation ~= nil
         local descriptionKey = not hasInspectedConsumable
             and "ads_ws_detail_consumable_unknown_description"
-            or (condition < 0.6
+            or (needsAttention
                 and ("ads_ws_detail_" .. detailKind .. "_attention_description")
                 or ("ads_ws_detail_" .. detailKind .. "_normal_description"))
         local descriptionFallback = not hasInspectedConsumable
             and "The consumable has not been inspected. Condition data is unavailable."
             or ({
-            fluid = condition ~= nil and condition < 0.6
+            fluid = needsAttention
                 and "Fluid condition requires attention. Top up restores the level; replacement restores level and quality."
                 or "Fluid level and quality are within the normal operating range.",
-            filter = condition ~= nil and condition < 0.6
+            filter = needsAttention
                 and "The filter is restricted by contamination. Replacement restores full flow and filtration efficiency."
                 or "The filter remains serviceable and provides normal flow.",
-            battery = condition ~= nil and condition < 0.6
+            battery = needsAttention
                 and "Battery health is reduced. Replacement restores starting and electrical reliability."
                 or "Battery health and electrical reliability are normal.",
-            lubrication = condition ~= nil and condition < 0.6
+            lubrication = needsAttention
                 and "Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."
                 or "The lubrication point currently has a sufficient lubricant level."
             })[detailKind]
@@ -1195,42 +1476,19 @@ function ADS_WorkshopDialog:buildServiceData()
             primaryActionKind = "replaceConsumable"
         end
 
-        local rowStatus = formatConsumableStatus(consumableState, condition)
-        local rowStatusColor = nil
-        if detailKind == "fluid" then
-            local rawLubricationThreshold = definition.id == "transmissionHydraulicOil"
-                and (tonumber(
-                    ADS_Config.CONSUMABLES.HYDRAULIC_OIL_RAW_BAD_LUBRICATION_THRESHOLD
-                ) or 0.75)
-                or nil
-            rowStatus, rowStatusColor = ADS_Utils.formatFluidOverallState(
-                consumableState ~= nil and consumableState.level,
-                consumableState ~= nil and consumableState.quality,
-                consumableState ~= nil and consumableState.contamination,
-                showExactConsumables,
-                rawLubricationThreshold
-            )
-        elseif detailKind == "lubrication" then
-            rowStatus, rowStatusColor = ADS_Utils.formatLubricationLevelState(
-                consumableState ~= nil and consumableState.level,
-                showExactConsumables
-            )
-        elseif detailKind == "filter" then
-            rowStatus, rowStatusColor = ADS_Utils.formatFilterCloggingState(
-                consumableState ~= nil and consumableState.clogging,
-                showExactConsumables
-            )
-        elseif detailKind == "battery" then
-            rowStatus, rowStatusColor = ADS_Utils.formatBatteryHealthState(
-                consumableState ~= nil and consumableState.health,
-                showExactConsumables
-            )
-        end
+        local rowStatus = getConsumableStatusText(consumableStatusKind)
 
+        local consumablesStale = inspectionReport.consumablesStale == true
+        local statusPresentation = getConsumableStatusPresentation(
+            recommendation,
+            hasConsumableData,
+            consumablesStale
+        )
         local row = {
             name = displayName,
             status = rowStatus,
-            statusColor = rowStatusColor,
+            statusColor = statusPresentation.color,
+            statusIcon = statusPresentation.icon,
             system = isLubrication and getLocalizedText("ads_ws_detail_lubrication", "Lubrication")
                 or (definition.fluid and getLocalizedText("ads_ws_detail_fluid", "Fluid")
                     or getLocalizedText("ads_ws_detail_consumable", "Consumable")),
@@ -1252,7 +1510,7 @@ function ADS_WorkshopDialog:buildServiceData()
             conditionState = conditionState,
             condition = condition
         }
-        row.inspectionStale = inspectionReport.consumablesStale == true
+        row.inspectionStale = consumablesStale
         row.inspectionRecommendation = recommendation
         if topUpItem ~= nil then
             topUpItem.disabled = not hasInspectedConsumable
@@ -1293,7 +1551,7 @@ function ADS_WorkshopDialog:buildServiceData()
     local vehiclePrice = getVehicleBasePrice(self.vehicle)
     local laborPriceRatio = getComponentLaborPriceRatio()
     local componentsWithBreakdowns = {}
-    local inspectedBreakdowns = inspectionReport.breakdowns or {}
+    local inspectedBreakdowns = inspectionCurrent and inspectionReport.breakdowns or {}
     for _, breakdown in pairs(inspectedBreakdowns) do
         if type(breakdown) == "table" and breakdown.componentId ~= nil then
             componentsWithBreakdowns[breakdown.componentId] = true
@@ -1305,7 +1563,8 @@ function ADS_WorkshopDialog:buildServiceData()
     for _, definition in ipairs(installedComponents) do
         local workshopDefinition = definition.workshop or {}
         local laborHours = workshopDefinition.laborHours or {}
-        local state = inspectionReport.components ~= nil and inspectionReport.components[definition.id] or nil
+        local state = inspectionCurrent and inspectionReport.components ~= nil
+            and inspectionReport.components[definition.id] or nil
         local liveState = ADS_Components.getComponentState(self.vehicle, definition.id)
         local resource = state ~= nil and math.clamp(tonumber(state.resource) or 1, 0, 1) or nil
         local repairId = "component_" .. definition.id .. "_repair"
@@ -1378,23 +1637,24 @@ function ADS_WorkshopDialog:buildServiceData()
             systemDefinition ~= nil and systemDefinition.name,
             definition.systemId
         )
-        local wearText, wearColor = ADS_Utils.formatComponentWearState(
-            state ~= nil and state.resource,
-            showExactComponents
-        )
-        local efficiencyText, efficiencyColor = ADS_Utils.formatComponentEfficiencyState(
-            state ~= nil and state.efficiency,
-            showExactComponents
-        )
-        local overallText, overallColor = ADS_Utils.formatComponentOverallState(
-            state ~= nil and state.resource,
-            componentsWithBreakdowns[definition.id] == true,
-            showExactComponents
+        local hasFault = componentsWithBreakdowns[definition.id] == true
+        local efficiency = state ~= nil
+            and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil
+        local stressRatio = getComponentStressRatio(state)
+        local statusId, statusPresentation, statusText =
+            getComponentStatusPresentation(
+            inspectionLevel,
+            inspectionCurrent,
+            hasFault,
+            resource,
+            stressRatio
         )
         local row = {
             name = getLocalizedText(definition.name, definition.id),
-            status = overallText,
-            statusColor = overallColor,
+            status = statusText,
+            statusColor = statusPresentation.color,
+            statusIcon = statusPresentation.icon,
+            componentStatus = statusId,
             system = systemTitle,
             icon = "components/" .. definition.id .. ".dds",
             lubrication = false,
@@ -1405,25 +1665,17 @@ function ADS_WorkshopDialog:buildServiceData()
             componentId = definition.id,
             resource = resource,
             condition = resource,
-            efficiency = state ~= nil and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil,
+            efficiency = efficiency,
+            stressRatio = stressRatio,
             conditionState = state ~= nil
                 and (state.resourceState or getConditionStateForValue(state.resource))
                 or AdvancedDamageSystem.STATES.UNKNOWN,
-            detailMetrics = {
-                {
-                    label = getLocalizedText("ads_ws_detail_wear", "Wear"),
-                    value = wearText,
-                    color = wearColor
-                },
-                {
-                    label = getLocalizedText("ads_ws_detail_efficiency", "Efficiency"),
-                    value = efficiencyText,
-                    color = efficiencyColor
-                }
-            },
-            detailDescription = getComponentResourceDescription(state ~= nil
-                and (state.resourceState or getConditionStateForValue(state.resource))
-                or AdvancedDamageSystem.STATES.UNKNOWN),
+            detailMetrics = createComponentMetrics(
+                inspectionLevel,
+                inspectionCurrent,
+                state
+            ),
+            detailDescription = getComponentStatusDescription(statusId),
             detailFooterLabel = getLocalizedText(
                 "ads_ws_detail_labor_hours",
                 "Repair / replacement time"
@@ -1434,17 +1686,12 @@ function ADS_WorkshopDialog:buildServiceData()
                 formatOrderItemHours({hours = replacementLaborHours / maintainability})
             )
         }
-        row.inspectionStale = inspectionReport.componentsStale == true
-        local wear = resource ~= nil and (1 - resource) or nil
-        row.inspectionRecommendation = componentsWithBreakdowns[definition.id] == true
-            and "critical"
-            or (wear ~= nil and wear > 0.80) and "critical"
-            or (wear ~= nil and wear >= 0.60) and "recommended"
+        row.inspectionStale = not inspectionCurrent
+        row.inspectionRecommendation = (statusId == COMPONENT_STATUS.FAULT
+            or statusId == COMPONENT_STATUS.REPLACEMENT) and "critical"
+            or (statusId == COMPONENT_STATUS.PREVENTIVE_REPAIR
+                or statusId == COMPONENT_STATUS.ATTENTION) and "recommended"
             or nil
-        if row.inspectionStale then
-            row.status = string.format("%s (%s)", row.status,
-                getLocalizedText("ads_ws_state_outdated", "outdated"))
-        end
         local repairItem = ORDER_ITEM_BY_ID[repairId]
         if repairItem ~= nil then
             repairItem.disabled = not repairAllowed
@@ -1462,6 +1709,9 @@ function ADS_WorkshopDialog:buildServiceData()
     local criticalItems = {}
     local recommendedItems = {}
     local function addOverviewItem(target, source, status)
+        if source == nil or source.inspectionStale == true then
+            return
+        end
         local row = cloneServiceRow(source, status)
         if row ~= nil then
             target[#target + 1] = row
@@ -1480,6 +1730,25 @@ function ADS_WorkshopDialog:buildServiceData()
         elseif row.inspectionRecommendation == "recommended" then
             addOverviewItem(recommendedItems, row)
         end
+    end
+
+    if #criticalItems == 0 then
+        criticalItems[1] = {
+            isOverviewEmpty = true,
+            emptyText = getLocalizedText(
+                "ads_ws_overview_no_critical",
+                "No critical problems found."
+            )
+        }
+    end
+    if #recommendedItems == 0 then
+        recommendedItems[1] = {
+            isOverviewEmpty = true,
+            emptyText = getLocalizedText(
+                "ads_ws_overview_no_recommended",
+                "No recommended work found."
+            )
+        }
     end
 
     self.overviewSections = {
@@ -1568,6 +1837,9 @@ function ADS_WorkshopDialog:getCellTypeForItemInSection(list, section, index)
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local row = sectionData ~= nil and sectionData.items[index] or nil
+    if list == self.overviewList and row ~= nil and row.isOverviewEmpty == true then
+        return "overviewEmptySectionRowTemplate"
+    end
     local expanded = row ~= nil and self.expandedServiceRows[row] == true
 
     if list == self.maintenanceList then
@@ -1582,7 +1854,7 @@ function ADS_WorkshopDialog:onClickServiceRow(list, section, index)
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local row = sectionData ~= nil and sectionData.items[index] or nil
-    if row == nil then
+    if row == nil or row.isOverviewEmpty == true then
         return
     end
 
@@ -1630,12 +1902,11 @@ local function configureDynamicAction(self, button, icon, surface, selectedSurfa
         selectedSurface:setVisible(selected)
     end
     icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. iconFilename)
-    if surface ~= nil and surface.setImageColor ~= nil then
-        if selected then
-            surface:setImageColor(nil, 0.455, 0.565, 0.115, 1)
-        else
-            surface:setImageColor(nil, 0.075, 0.075, 0.07, 1)
-        end
+    if surface ~= nil then
+        local surfaceColor = selected
+            and {0.455, 0.565, 0.115, 1}
+            or {0.075, 0.075, 0.07, 1}
+        setElementColor(surface, surfaceColor)
     end
 end
 
@@ -1726,21 +1997,23 @@ local function populateServiceDetails(self, cell, row)
     ))
 
     local metricAttributes = {
-        {label = "metricOneLabel", value = "metricOneValue"},
-        {label = "metricTwoLabel", value = "metricTwoValue"},
-        {label = "metricThreeLabel", value = "metricThreeValue"}
+        {prefix = "metricOne", label = "metricOneLabel", value = "metricOneValue"},
+        {prefix = "metricTwo", label = "metricTwoLabel", value = "metricTwoValue"},
+        {prefix = "metricThree", label = "metricThreeLabel", value = "metricThreeValue"}
     }
     for index, attributes in ipairs(metricAttributes) do
         local metric = row.detailMetrics ~= nil and row.detailMetrics[index] or nil
         setCellAttributeText(cell, attributes.label, metric ~= nil and metric.label or "")
-        setCellAttributeText(cell, attributes.value, metric ~= nil and metric.value or "")
-        setCellAttributeTextColor(
-            cell,
-            attributes.value,
-            metric ~= nil and metric.color or (index <= 2 and {0.95, 0.78, 0.02, 1} or nil)
-        )
         setCellAttributeVisible(cell, attributes.label, metric ~= nil)
-        setCellAttributeVisible(cell, attributes.value, metric ~= nil)
+        if not populateMetricBar(cell, attributes.prefix, metric) then
+            setCellAttributeText(cell, attributes.value, metric ~= nil and metric.value or "")
+            setCellAttributeTextColor(
+                cell,
+                attributes.value,
+                metric ~= nil and metric.color or (index <= 2 and {0.95, 0.78, 0.02, 1} or nil)
+            )
+            setCellAttributeVisible(cell, attributes.value, metric ~= nil)
+        end
     end
     local metricCount = math.min(row.detailMetrics ~= nil and #row.detailMetrics or 0, #metricAttributes)
     setCellAttributePositionPx(cell, "conditionDescription", 18, 37 + (3 - metricCount) * 22)
@@ -1846,9 +2119,18 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         return
     end
 
+    if row.isOverviewEmpty == true then
+        local emptyText = cell:getAttribute("emptySectionText")
+        if emptyText ~= nil then
+            emptyText:setText(row.emptyText or "")
+        end
+        return
+    end
+
     local icon = cell:getAttribute("partIcon")
     local name = cell:getAttribute("partName")
     local status = cell:getAttribute("partStatus")
+    local statusIcon = cell:getAttribute("statusIcon")
     local expandButton = cell:getAttribute("expandButton")
     local expandIcon = cell:getAttribute("expandIcon")
     if icon ~= nil then icon:setImageFilename(SERVICE_ICON_DIRECTORY .. row.icon) end
@@ -1857,6 +2139,19 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         status:setText(row.status)
         local statusColor = sectionData.statusColor or row.statusColor or {0.95, 0.78, 0.02, 1}
         status:setTextColor(statusColor[1], statusColor[2], statusColor[3], statusColor[4])
+        if statusIcon ~= nil and row.statusIcon ~= nil then
+            statusIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. row.statusIcon)
+            statusIcon:setImageColor(
+                nil,
+                statusColor[1],
+                statusColor[2],
+                statusColor[3],
+                statusColor[4]
+            )
+            statusIcon:setVisible(true)
+        elseif statusIcon ~= nil then
+            statusIcon:setVisible(false)
+        end
     end
     if expandButton ~= nil then
         expandButton.adsServiceRow = row
@@ -2065,32 +2360,25 @@ function ADS_WorkshopDialog:setActivePage(pageName)
 end
 
 function ADS_WorkshopDialog:updateInspectionState()
-    local inspected = getInspectionReport(self.vehicle).hasInspection == true
-        or self.inspectionComplete == true
-    local hasRecommendations = false
-    for _, section in ipairs(self.overviewSections or {}) do
-        if #(section.items or {}) > 0 then
-            hasRecommendations = true
-            break
-        end
-    end
+    local inspectionReport = getInspectionReport(self.vehicle)
+    local inspected = inspectionReport.hasInspection == true
+        and inspectionReport.inspectionStale ~= true
     local inProgress = self.inspectionInProgress == true
     local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
     local workshopOpen = getIsWorkshopOpen(self)
     if self.overviewList ~= nil then
         self.overviewList:setVisible(
-            inspected and hasRecommendations and not inProgress and not workInProgress
+            inspected and not inProgress and not workInProgress
         )
         self.overviewList:reloadData()
     end
     if self.overviewEmptyText ~= nil then
         self.overviewEmptyText:setText(getLocalizedText(
-            inspected and "ads_ws_overview_empty_after_inspection"
-                or "ads_ws_overview_empty_before_inspection",
-            inspected and "No maintenance recommendations." or "Perform an inspection to assess the vehicle."
+            "ads_ws_overview_empty_before_inspection",
+            "Perform an inspection to assess the vehicle."
         ))
         self.overviewEmptyText:setVisible(
-            (not inspected or not hasRecommendations) and not inProgress and not workInProgress
+            not inspected and not inProgress and not workInProgress
         )
     end
     if self.overviewInspectionButton ~= nil then
@@ -2135,6 +2423,17 @@ function ADS_WorkshopDialog:update(dt)
     if self.headerTimeElapsed >= 250 then
         self.headerTimeElapsed = 0
         self:updateHeaderTime()
+        if self.vehicle ~= nil then
+            local inspectionReport = getInspectionReport(self.vehicle)
+            local inspectionStale = inspectionReport.inspectionStale == true
+            if inspectionStale ~= self.lastInspectionStale then
+                self.inspectionComplete = false
+                self:updateScreen()
+                self:buildServiceData()
+                self:setupServiceLists()
+                self:updateInspectionState()
+            end
+        end
     end
 
     local workOrder = self.vehicle ~= nil and self.vehicle.getWorkOrder ~= nil
@@ -2205,9 +2504,9 @@ function ADS_WorkshopDialog:updateServicePackageControls()
                         totalHours = totalHours + (tonumber(item.hours) or 0)
                     end
                 end
-                if ADS_WorkshopPricing ~= nil then
+                if ADS_Maintenance ~= nil then
                     totalPrice = totalPrice
-                        + ADS_WorkshopPricing.calculateShopSupplies(materialTotal)
+                        + ADS_Maintenance.calculateShopSupplies(materialTotal)
                 end
                 button:setSelected(false)
                 button:setDisabled(availableActionCount == 0

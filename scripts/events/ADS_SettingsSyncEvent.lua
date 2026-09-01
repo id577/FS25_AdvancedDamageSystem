@@ -28,7 +28,6 @@ function ADS_SettingsSyncEvent.new()
     self.aiWorkerMinSpeed          = ADS_Config.AI_WORKER.PID.MIN_SPEED
     self.instantInspection         = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
     self.parkVehicle               = ADS_Config.MAINTENANCE.PARK_VEHICLE
-    self.warrantyEnabled           = ADS_Config.MAINTENANCE.WARRANTY_ENABLED
     self.globalPriceMultiplier     = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER
     self.globalTimeMultiplier      = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER
     self.dealerAlwaysAvailable     = ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE
@@ -66,7 +65,6 @@ function ADS_SettingsSyncEvent:writeStream(streamId, connection)
     streamWriteFloat32(streamId, self.aiWorkerMinSpeed       or 3.0)
     streamWriteBool(streamId,    self.instantInspection      or false)
     streamWriteBool(streamId,    self.parkVehicle            or false)
-    streamWriteBool(streamId,    self.warrantyEnabled        or false)
     streamWriteFloat32(streamId, self.globalPriceMultiplier  or 1)
     streamWriteFloat32(streamId, self.globalTimeMultiplier   or 1)
     streamWriteBool(streamId,    self.dealerAlwaysAvailable  or false)
@@ -102,7 +100,6 @@ function ADS_SettingsSyncEvent:readStream(streamId, connection)
     self.aiWorkerMinSpeed          = streamReadFloat32(streamId)
     self.instantInspection         = streamReadBool(streamId)
     self.parkVehicle               = streamReadBool(streamId)
-    self.warrantyEnabled           = streamReadBool(streamId)
     self.globalPriceMultiplier     = streamReadFloat32(streamId)
     self.globalTimeMultiplier      = streamReadFloat32(streamId)
     self.dealerAlwaysAvailable     = streamReadBool(streamId)
@@ -147,7 +144,6 @@ local function applyConfig(event)
     ADS_Config.AI_WORKER.PID.MIN_SPEED                = event.aiWorkerMinSpeed
     ADS_Config.MAINTENANCE.INSTANT_INSPECTION               = event.instantInspection
     ADS_Config.MAINTENANCE.PARK_VEHICLE                     = event.parkVehicle
-    ADS_Config.MAINTENANCE.WARRANTY_ENABLED                 = event.warrantyEnabled
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER  = event.globalPriceMultiplier
     ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER   = event.globalTimeMultiplier
     ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE             = event.dealerAlwaysAvailable

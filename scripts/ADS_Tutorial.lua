@@ -14,7 +14,6 @@ M.DOWNTIME_AFTER_MESSAGE = 60000
 -- ==========================================================
 
 local function initializeState()
-    M.modDirectory = g_currentModDirectory
     M.vehicle = nil
     M.timer = 0
     M.messageDowntime = M.INITIAL_MESSAGE_DOWNTIME
@@ -233,16 +232,6 @@ function M:update(dt)
                     true
                 )
                 messagedData.NEEDS_REPAIR = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            elseif not messagedData.NEEDS_OVERHAUL and vehicle:getConditionLevel() < 0.19 then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_needs_overhaul_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_needs_overhaul_title"),
-                    true
-                )
-                messagedData.NEEDS_OVERHAUL = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.POOR_PARTS and hasPoorPartsBreakdown then

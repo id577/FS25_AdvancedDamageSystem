@@ -17,7 +17,7 @@ end
 -- ==========================================================
 
 M.DEFAULTS = {
-    STAGE = 1,
+    CONDITION = 1.0,
     IS_VISIBLE = false,
     IS_SELECTED_FOR_REPAIR = false,
     IS_ACTIVE = true,
@@ -45,9 +45,14 @@ end
 
 local function serializeForDirtyCheck(breakdowns)
     local parts = {}
+    local syncStep = math.max(
+        tonumber(ADS_Config.BREAKDOWNS.CONDITION_SYNC_STEP) or 0.0025,
+        0.000001
+    )
 
     for id, breakdown in pairs(breakdowns or {}) do
         local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
+        condition = math.floor(condition / syncStep + 0.5) * syncStep
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
         local active = breakdown.isActive ~= false and 1 or 0
@@ -111,6 +116,9 @@ function M.initializeState(vehicle)
     spec.extraBreakdownProbability = 0
     spec.pendingSideNotifications = {}
     spec.wheelSeizureTargetIndex = nil
+    spec.pendingConditionEffectRecalculation = false
+    spec.conditionEffectRecalculationTimer = 0
+    spec.lastAppliedBreakdownConditions = {}
 end
 
 function M.normalizeState(vehicle)
@@ -129,8 +137,7 @@ function M.normalizeState(vehicle)
         if type(breakdown) ~= "table" then
             spec.activeBreakdowns[id] = nil
         else
-            breakdown.stage = math.max(math.floor(tonumber(breakdown.stage) or M.DEFAULTS.STAGE), 1)
-            breakdown.condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
+            breakdown.condition = math.clamp(tonumber(breakdown.condition) or M.DEFAULTS.CONDITION, 0.0, 1.0)
             breakdown.isVisible = breakdown.isVisible == true
             breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
             breakdown.isActive = breakdown.isActive ~= false
@@ -212,6 +219,15 @@ function M.readStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(streamReadString(streamId))
     M.normalizeState(vehicle)
+    for _, breakdown in pairs(spec.activeBreakdowns or {}) do
+        if type(breakdown) == "table" and breakdown.componentId ~= nil
+            and ADS_Components ~= nil and ADS_Components.getComponentCondition ~= nil then
+            local componentCondition = ADS_Components.getComponentCondition(vehicle, breakdown.componentId)
+            if componentCondition ~= nil then
+                breakdown.condition = componentCondition
+            end
+        end
+    end
 end
 
 -- ----------------------------------------------------------
@@ -306,85 +322,6 @@ ADS_Breakdowns.COLOR_PRIORITY = {
 --                    BREAKDOWN REGISTRY
 -- ==========================================================
 
-local systems = (AdvancedDamageSystem ~= nil and AdvancedDamageSystem.SYSTEMS) or {
-    ENGINE = "ads_spec_system_engine",
-    TRANSMISSION = "ads_spec_system_transmission",
-    HYDRAULICS = "ads_spec_system_hydraulics",
-    COOLING = "ads_spec_system_cooling",
-    ELECTRICAL = "ads_spec_system_electrical",
-    CHASSIS = "ads_spec_system_chassis",
-    WORKPROCESS = "ads_spec_system_workprocess",
-    MATERIALFLOW = "ads_spec_system_materialflow",
-    FUEL = "ads_spec_system_fuel"
-}
-
-ADS_Breakdowns.PARTS = {
-    VEHICLE = "ads_breakdowns_part_vehicle",
-    CONSUMABLES = "ads_breakdowns_part_consumables",
-    ENGINE = "ads_breakdowns_part_engine",
-    ECU = "ads_breakdowns_part_ecu",
-    WIRING = "ads_breakdowns_part_wiring",
-    ALTERNATOR_REGULATOR = "ads_breakdowns_part_alternator_regulator",
-    TURBOCHARGER = "ads_breakdowns_part_turbocharger",
-    OIL_PUMP = "ads_breakdowns_part_oil_pump",
-    VALVE_TRAIN = "ads_breakdowns_part_valve_train",
-    CLUTCH = "ads_breakdowns_part_clutch",
-    SYNCHRONIZER = "ads_breakdowns_part_synchronizer",
-    POWERSHIFT_HYDRAULIC_PUMP = "ads_breakdowns_part_powershift_hydraulic_pump",
-    CVT_CHAIN = "ads_breakdowns_part_cvt_chain",
-    CVT_HYDRAULIC_CONTROL_VALVE = "ads_breakdowns_part_cvt_hydraulic_control_valve",
-    CVT = "ads_breakdowns_part_cvt",
-    HYDRAULIC_PUMP = "ads_breakdowns_part_hydraulic_pump",
-    HYDRAULIC_CYLINDER = "ads_breakdowns_part_hydraulic_cylinder",
-    PTO_CLUTCH = "ads_breakdowns_part_pto_clutch",
-    BRAKE_SYSTEM = "ads_breakdowns_part_brake_system",
-    WHEEL_BEARING = "ads_breakdowns_part_wheel_bearing",
-    STEERING_LINKAGE = "ads_breakdowns_part_steering_linkage",
-    TRACK_TENSIONER = "ads_breakdowns_part_track_tensioner",
-    THERMOSTAT = "ads_breakdowns_part_thermostat",
-    COOLING_SYSTEM = "ads_breakdowns_part_cooling_system",
-    FAN_CLUTCH = "ads_breakdowns_part_fan_clutch",
-    FUEL_PUMP = "ads_breakdowns_part_fuel_pump",
-    FUEL_INJECTORS = "ads_breakdowns_part_fuel_injectors",
-    FUEL_FILTER = "ads_breakdowns_part_fuel_filter",
-    FUEL_LINE = "ads_breakdowns_part_fuel_line",
-    HARVEST_PROCESSING_SYSTEM = "ads_breakdowns_part_harvest_processing_system",
-    UNLOADING_AUGER = "ads_breakdowns_part_unloading_auger"
-}
-
-local parts = ADS_Breakdowns.PARTS
-
-local breakdownPriceMultipliers = {
-    ENGINE_CONTROL_UNIT_FAILURE = 0.60,
-    ENGINE_WIRING_HARNESS_FAILURE = 0.45,
-    ALTERNATOR_FAILURE = 0.75,
-    TURBOCHARGER_FAILURE = 1.00,
-    ENGINE_OIL_PUMP_FAILURE = 1.50,
-    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = 1.60,
-    DRY_CLUTCH_PACK_FAILURE = 1.30,
-    MANUAL_GEAR_SET_FAILURE = 1.10,
-    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = 2.40,
-    CVT_VARIATOR_FAILURE = 2.60,
-    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = 2.80,
-    CVT_ADDON_MALFUNCTION = 3.0,
-    MAIN_HYDRAULIC_PUMP_FAILURE = 0.90,
-    HITCH_LIFT_CYLINDERS_FAILURE = 1.0,
-    PTO_CLUTCH_FAILURE = 1.25,
-    BRAKE_MECHANISMS_FAILURE = 0.35,
-    BEARING_WEAR = 0.55,
-    STEERING_MECHANISM_FAILURE = 0.45,
-    TRACK_TENSIONER_MALFUNCTION = 0.80,
-    THERMOSTAT_FAILURE = 0.50,
-    RADIATOR_FAILURE = 0.80,
-    COOLING_FAN_DRIVE_FAILURE = 0.65,
-    HIGH_PRESSURE_FUEL_PUMP_FAILURE = 0.55,
-    INJECTOR_SET_FAILURE = 0.80,
-    FUEL_FILTER_CLOGGING = 0.35,
-    FUEL_LINE_AIR_LEAK = 0.45,
-    HARVEST_PROCESSING_SYSTEM_WEAR = 0.85,
-    UNLOADING_AUGER_MALFUNCTION = 0.40,
-}
-
 local function getTransmissionType(vehicle)
     if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getTransmissionType ~= nil then
         return ADS_VehicleProfile.getTransmissionType(vehicle)
@@ -413,41 +350,13 @@ function M.isEntryApplicable(vehicle, entry)
     return entry.isApplicable == true
 end
 
-local function createEmptyComponentFailure(componentId, systemName, partName)
+local function createEmptyComponentFailure(componentId)
     return {
         componentId = componentId,
-        system = systemName,
-        part = partName or systemName,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_log_repair_desc_generic",
-                detectionChance = 1.0,
-                repairPrice = 1.0,
-                effects = {}
-            },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_log_repair_desc_generic",
-                detectionChance = 1.0,
-                repairPrice = 2.0,
-                effects = {}
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_log_repair_desc_generic",
-                detectionChance = 1.0,
-                repairPrice = 4.0,
-                effects = {}
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_log_repair_desc_generic",
-                detectionChance = 1.0,
-                repairPrice = 8.0,
-                effects = {}
-            }
-        }
+        description = "ads_log_repair_desc_generic",
+        effects = {},
+        indicators = {},
+        inspection = {}
     }
 end
 
@@ -458,251 +367,284 @@ ADS_Breakdowns.StateEffectRegistry = {
 --                 CONDITIONAL BREAKDOWNS
 -- ----------------------------------------------------------
 
-    COLD_ENGINE = {
-        system = systems.ENGINE,
-        part = parts.ENGINE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_permanent",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    {
-                        id = "ENGINE_HARD_START_MODIFIER",
-                        value = 0,
-                        aggregation = "max",
-                        extraData = {timer = 0, status = 'IDLE'}
-                    }
-                },
-                indicators = {}
-            }
-        }
-    },
-
-    DEAD_BATTERY = {
-        system = systems.ELECTRICAL,
-        part = parts.CONSUMABLES,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_permanent",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, extraData = {starter = false, message = "ads_breakdowns_dead_battery_message", reason = "BREAKDOWN", disableAi = true}, aggregation = "boolean_or"},
-                    { id = "LIGHTS_FAILURE", value = 1.0, aggregation = "boolean_or" }
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
-        }
-    },
-
-    VOLTAGE_SAG = {
-        system = systems.ELECTRICAL,
-        part = parts.VEHICLE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_permanent",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "LIGHTS_FLICKER_CHANCE", value = 0.1, extraData = {timer = 0, status = 'IDLE', duration = 200, maskBackup = 0}, aggregation = "min"},
-                    { id = "PTO_AUTO_DISENGAGE_CHANCE", value = 1, aggregation = "min", extraData = {status = 'IDLE'} },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 3, extraData = { timer = 0, status = 'IDLE', message = "ads_breakdowns_voltage_sag_message"}},
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
-        }
-    },
-
-    INSUFFICIENT_AIR_SUPPLY = {
-        system = systems.ENGINE,
-        part = parts.VEHICLE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.03, aggregation = "sum"},
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.06, aggregation = "sum" },
-
-                },
-                indicators = {
-                }
+    COLD_ENGINE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0, max = 0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.06, aggregation = "sum"},
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.12, aggregation = "sum" },
-
-                },
-                indicators = {
-                }
-            },
-                        {
-                severity = "ads_breakdowns_severity_major",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.18, aggregation = "sum" },
-                    { id = "ENGINE_HEAT_MODIFIER", value = 0.05, aggregation = "sum" }
-                },
-                indicators = {
-                }
-            }
-        }
-    },
-
-    INSUFFICIENT_FUEL_SUPPLY = {
-        system = systems.FUEL,
-        part = parts.FUEL_FILTER,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.06, aggregation = "sum" },
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0 } }
-                },
-                indicators = {}
-            },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1600, rpmBackup = 0 } }
-                },
-                indicators = {}
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.24, aggregation = "sum" },
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0 } },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" }
-                },
-                indicators = {}
-            }
-        }
-    },
-
-    MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES = {
-        part = parts.CONSUMABLES,
-        stages = {
-            {
-                severity = "",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {}
-            },
-            {
-                severity = "",
-                description = "",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "SELF_DISAPPEARING_BREAKDOWN_EFFECT", value = 1.0, aggregation = 'boolean_or', extraData = {breakdownId = "MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES"} }
-                }
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
             },
         },
+        },
+        indicators = {
+
+        },
+        inspection = {
+
+        }
     },
 
-    OVERHEAT_PROTECTION = {
-        system = systems.ENGINE,
-        part = parts.VEHICLE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_reduce_power",
-                description = "ads_breakdowns_overheat_protection_stage1_description",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_LIMP_EFFECT", value = -0.2, aggregation = "min", extraData = {reason = "OVERHEAT", message = "ads_breakdowns_overheat_protection_stage1_message", disableAi = true } },
-                },
-                indicators = {
-                    {
-                        id = db.WARNING,
-                        color = color.CRITICAL,
-                        switchOn = true,
-                        switchOff = false
-                    }
-                }
+    DEAD_BATTERY ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 1.00,
+            activationCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_reduce_power",
-                description = "ads_breakdowns_overheat_protection_stage2_description",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_LIMP_EFFECT", value = -0.5, aggregation = "min", extraData = {reason = "OVERHEAT", message = "ads_breakdowns_overheat_protection_stage2_message", disableAi = true }  },
-                },
-                indicators = {
-                    {
-                        id = db.WARNING,
-                        color = color.CRITICAL,
-                        switchOn = true,
-                        switchOff = false
-                    }
-                }
+            aggregation = "boolean_or",
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_dead_battery_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_reduce_power",
-                description = "ads_breakdowns_overheat_protection_stage3_description",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                    { id = "ENGINE_LIMP_EFFECT", value = -0.8, aggregation = "min", extraData = {reason = "OVERHEAT", message = "ads_breakdowns_overheat_protection_stage3_message", disableAi = true } },
-                },
-                indicators = {
-                    {
-                        id = db.WARNING,
-                        color = color.CRITICAL,
-                        switchOn = true,
-                        switchOff = false
-                    }
-                }
+        },
+        {
+            id = "LIGHTS_FAILURE",
+            startCondition = 1.00,
+            activationCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_shutdown",
-                description = "ads_breakdowns_overheat_protection_stage4_description",
-                detectionChance = 0.0,
-                repairPrice = 0.0,
-                effects = {
-                     { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = false, message = "ads_breakdowns_overheat_protection_stage4_message", reason = "OVERHEAT", disableAi = true } },
-                },
-                indicators = {
-                    {
-                        id = db.WARNING,
-                        color = color.CRITICAL,
-                        switchOn = true,
-                        switchOff = false
-                    }
-                }
-            }
+            aggregation = "boolean_or",
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 1.00 }
+        },
+        inspection = {
+
+        }
+    },
+
+    VOLTAGE_SAG ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "LIGHTS_FLICKER_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.1, max = 0.1 },
+                duration = { min = 200, max = 200 },
+            },
+            aggregation = "min",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                maskBackup = 0,
+            },
+        },
+        {
+            id = "PTO_AUTO_DISENGAGE_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1, max = 1 },
+            },
+            aggregation = "min",
+            runtimeDefaults = {
+                status = 'IDLE',
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 10.0, max = 10.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 3, max = 3 },
+            },
+            aggregation = "sum",
+            metadata = {
+                message = "ads_breakdowns_voltage_sag_message",
+            },
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 1.00 }
+        },
+        inspection = {
+
+        }
+    },
+
+    INSUFFICIENT_AIR_SUPPLY ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.03, max = -0.10 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.06, max = 0.18 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_HEAT_MODIFIER",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.05 },
+            },
+            aggregation = "sum",
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {
+
+        }
+    },
+
+    INSUFFICIENT_FUEL_SUPPLY ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.06, max = -0.24 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.10 },
+                period = { min = 1800, max = 1500 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                rpmBackup = 0,
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 10.0, max = 10.0 },
+            },
+            aggregation = "min",
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {
+
+        }
+    },
+
+    MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "SELF_DISAPPEARING_BREAKDOWN_EFFECT",
+            startCondition = 0.75,
+            activationCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = 'boolean_or',
+            metadata = {
+                breakdownId = "MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES",
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {
+
+        }
+    },
+
+    OVERHEAT_PROTECTION ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_LIMP_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.2, max = -0.8 },
+            },
+            aggregation = "min",
+            metadata = {
+                reason = "OVERHEAT",
+                message = "ads_breakdowns_overheat_protection_stage3_message",
+                disableAi = true,
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_overheat_protection_stage4_message",
+                reason = "OVERHEAT",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        {
+        id = db.WARNING,
+        color = color.CRITICAL,
+        switchOn = true,
+        switchOff = false, startCondition = 1.00 }
+        },
+        inspection = {
+
         }
     },
 
@@ -710,27 +652,35 @@ ADS_Breakdowns.StateEffectRegistry = {
 
 ADS_Breakdowns.ComponentBreakdownRegistry = {
 
-    CYLINDER_PISTON_CRANKTRAIN_FAILURE = {
-        system = systems.ENGINE,
-        part = parts.ENGINE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_engine_jam_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 20.0,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = false, message = "ads_breakdowns_engine_jam_stage1_message", reason = "OVERHEAT", disableAi = true} },
-                },
-                indicators = {
-                    {
-                        id = db.ENGINE,
-                        color = color.CRITICAL,
-                        switchOn = true,
-                        switchOff = false
-                    }
-                }
-            }
+    CYLINDER_PISTON_CRANKTRAIN_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 1.00,
+            activationCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_engine_jam_stage1_message",
+                reason = "OVERHEAT",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        {
+        id = db.ENGINE,
+        color = color.CRITICAL,
+        switchOn = true,
+        switchOff = false, startCondition = 1.00 }
+        },
+        inspection = {
+
         }
     },
 
@@ -740,212 +690,232 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                 SELECTABLE: ELECTRICAL
 -- ----------------------------------------------------------
 
-    ENGINE_CONTROL_UNIT_FAILURE = {
-        system = systems.ELECTRICAL,
-        part = parts.ECU,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_ecu_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
-                    { id = "DARK_EXHAUST_EFFECT", value = 0.40, aggregation = "max" },
-                },
-                indicators = {
-                    {
-                        id = db.ENGINE,
-                        color = color.WARNING,
-                        switchOn = function(vehicle)
-                            if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() > 0.95 then
-                                return true
-                            end
-                            return false
-                        end,
-                        switchOff = function(vehicle)
-                            if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() <= 0.50 then
-                                return true
-                            end
-                            return false
-                        end,
-                    }
-                }
+    ENGINE_CONTROL_UNIT_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.10, max = -0.35 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_ecu_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.20, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.2, aggregation = "sum" },
-                    { id = "DARK_EXHAUST_EFFECT", value = 0.50, aggregation = "max" }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "sum",
+        },
+        {
+            id = "DARK_EXHAUST_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.40, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_ecu_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.5, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 2, aggregation = "max", extraData = { timer = 0, status = 'IDLE'}},
-                    { id = "DARK_EXHAUST_EFFECT", value = 1.0, aggregation = "max" }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.2, max = 0.5 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_ecu_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_CONTROL_UNIT_FAILURE,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or",  extraData = {starter = true, message = "ads_breakdowns_ecu_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true}}
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 10.0, max = 10.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 2, max = 2 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_ecu_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        {
+        id = db.ENGINE,
+        color = color.WARNING,
+        switchOn = function(vehicle)
+        if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() > 0.95 then
+        return true
+        end
+        return false
+        end,
+        switchOff = function(vehicle)
+        if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() <= 0.50 then
+        return true
+        end
+        return false
+        end, startCondition = 1.00 },
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
-    ENGINE_WIRING_HARNESS_FAILURE = {
-        system = systems.ELECTRICAL,
-        part = parts.WIRING,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_corroded_wiring_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
-                effects = {
-                    { id = "LIGHTS_FLICKER_CHANCE", value = 1.0, extraData = {timer = 0, status = 'IDLE', duration = 200, maskBackup = 0}, aggregation = "min"},
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 3, extraData = { timer = 0, status = 'IDLE'}, aggregation = "max"},
-                    { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 1.0, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
-                }
+    ENGINE_WIRING_HARNESS_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "LIGHTS_FLICKER_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 0.33 },
+                duration = { min = 200, max = 300 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_corroded_wiring_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
-                effects = {
-                    { id = "LIGHTS_FLICKER_CHANCE", value = 0.33, extraData = {timer = 0, status = 'IDLE', duration = 300, maskBackup = 0}, aggregation = "min" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 30.0, aggregation = "min" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 5, extraData = { timer = 0, status = 'IDLE'}, aggregation = "max"},
-                    { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 0.33, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_corroded_wiring_stage2" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                maskBackup = 0,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_corroded_wiring_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum"},
-                    { id = "LIGHTS_FAILURE", value = 1.0, aggregation = "boolean_or" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 20.0, aggregation = "min" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 8, extraData = { timer = 0, status = 'IDLE'}, aggregation = "max"},
-                    { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 0.1, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_corroded_wiring_stage3" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 3, max = 8 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_corroded_wiring_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_WIRING_HARNESS_FAILURE,
-                effects = {
-                    { id = "LIGHTS_FAILURE", value = 1.0, aggregation = "boolean_or" },
-                    { id = "ENGINE_FAILURE", value = 1.0, extraData = {starter = false, message = "ads_breakdowns_corroded_wiring_stage4_message", reason = "BREAKDOWN", disableAi = true}, aggregation = "boolean_or"}
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_corroded_wiring_stage4" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+            },
+        },
+        {
+            id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 0.1 },
+            },
+            aggregation = "min",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 30.0, max = 20.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.10, max = -0.10 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "LIGHTS_FAILURE",
+            startCondition = 0.50,
+            activationCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_corroded_wiring_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+        { additional = "ads_inspection_hint_corroded_wiring_stage2", startCondition = 0.75 },
+        { additional = "ads_inspection_hint_corroded_wiring_stage3", startCondition = 0.50 },
+        { additional = "ads_inspection_hint_corroded_wiring_stage4", startCondition = 0.25 }
         }
     },
 
-    ALTERNATOR_FAILURE = {
-        system = systems.ELECTRICAL,
-        part = parts.ALTERNATOR_REGULATOR,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_alternator_regulator_failure_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
-                effects = {
-                    { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.2, aggregation = "min" }
-                }
+    ALTERNATOR_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ALTERNATOR_HEALTH_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.2, max = -1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_alternator_regulator_failure_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
-                effects = {
-                    { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.5, aggregation = "min" },
-                    { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 2.0, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+        },
+        {
+            id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 2.0, max = 0.3 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_alternator_regulator_failure_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
-                effects = {
-                    { id = "ALTERNATOR_HEALTH_MODIFIER", value = -0.7, aggregation = "min" },
-                    { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 1.0, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_alternator_regulator_failure_stage3" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_alternator_regulator_failure_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.ALTERNATOR_FAILURE,
-                effects = {
-                    { id = "ALTERNATOR_HEALTH_MODIFIER", value = -1.0, aggregation = "min" },
-                    { id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", value = 0.3, extraData = { timer = 0, status = 'IDLE'}, aggregation = "min"}
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_alternator_regulator_failure_stage4" },
-                },
-                indicators = {
-                    { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+        { additional = "ads_inspection_hint_alternator_regulator_failure_stage3", startCondition = 0.50 },
+        { additional = "ads_inspection_hint_alternator_regulator_failure_stage4", startCondition = 0.25 }
         }
     },
 
@@ -953,214 +923,205 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                         ENGINE
 -- ----------------------------------------------------------
 
-    COOLANT_PUMP_FAILURE = createEmptyComponentFailure(
-        "coolantPump",
-        systems.COOLING
-    ),
+    COOLANT_PUMP_FAILURE = createEmptyComponentFailure("coolantPump"),
 
-    STARTER_MOTOR_FAILURE = createEmptyComponentFailure(
-        "starterMotor",
-        systems.ELECTRICAL
-    ),
+    STARTER_MOTOR_FAILURE = createEmptyComponentFailure("starterMotor"),
 
-    TURBOCHARGER_FAILURE = {
-        system = systems.ENGINE,
-        part = parts.TURBOCHARGER,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_turbocharger_wear_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.10, aggregation = "sum" },
-                    { id = "TURBO_WHISTLE_NOISE_EFFECT", value = 0.25, aggregation = "max" },
-                }
+    TURBOCHARGER_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.10, max = -0.50 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_turbocharger_wear_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.20, aggregation = "sum" },
-                    { id = "TURBO_WHISTLE_NOISE_EFFECT", value = 0.35, aggregation = "max" },
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "sum",
+        },
+        {
+            id = "TURBO_WHISTLE_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.25, max = 0.6 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_turbocharger_wear_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.40, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
-                    { id = "TURBO_WHISTLE_NOISE_EFFECT", value = 0.6, aggregation = "max" },
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_turbocharger_malfunction_stage3" },
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 0.60 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_turbocharger_wear_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.TURBOCHARGER_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.50, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.60, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" }, },
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_turbocharger_malfunction_stage4" },
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false },
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
-    },
-
-    ENGINE_OIL_PUMP_FAILURE = {
-        system = systems.ENGINE,
-        part = parts.OIL_PUMP,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_oil_pump_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
-                    { id = "ENGINE_KNOCKING_NOISE_EFFECT", value = 0.30, aggregation = "max" },
-                    { id = "ENGINE_HEAT_MODIFIER", value = 0.05, aggregation = "sum" },
-
-                },
-                inspection = {
-                    { target = "engineOil", status = "ads_inspection_status_slightly_darkened", additional = "ads_inspection_hint_oil_pump_malfunction_stage1" },
-                }
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 10.0, max = 10.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_oil_pump_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
-                    { id = "ENGINE_KNOCKING_NOISE_EFFECT", value = 0.5, aggregation = "max" },
-                    { id = "ENGINE_HEAT_MODIFIER", value = 0.15, aggregation = "sum" },
-                },
-                inspection = {
-                    { target = "engineOil", status = "ads_inspection_status_darkened", additional = "ads_inspection_hint_oil_pump_malfunction_stage2" },
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_oil_pump_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.45, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
-                    { id = "ENGINE_KNOCKING_NOISE_EFFECT", value = 0.8, aggregation = "max" },
-                    { id = "ENGINE_HEAT_MODIFIER", value = 0.35, aggregation = "sum" },
-                },
-                inspection = {
-                    { target = "engineOil", status = "ads_inspection_status_contaminated", additional = "ads_inspection_hint_oil_pump_malfunction_stage3" },
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_oil_pump_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.ENGINE_OIL_PUMP_FAILURE,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_oil_pump_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} },
-                },
-                inspection = {
-                    { target = "engineOil", status = "ads_inspection_status_critical_condition", additional = "ads_inspection_hint_oil_pump_malfunction_stage4" },
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-
-                }
-            }
+            aggregation = "min",
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+        { additional = "ads_inspection_hint_turbocharger_malfunction_stage3", startCondition = 0.50 }
         }
     },
 
-    CYLINDER_HEAD_VALVE_TRAIN_FAILURE = {
-        system = systems.ENGINE,
-        part = parts.VALVE_TRAIN,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_valve_train_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.04, aggregation = "sum" },
-                    { id = "VALVE_TRAIN_NOISE_EFFECT", value = 0.5, aggregation = "max" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.05, aggregation = "sum" },
+    ENGINE_OIL_PUMP_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.05, max = -0.45 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_KNOCKING_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.30, max = 0.8 },
+            },
+            aggregation = "max",
+        },
+        {
+            id = "ENGINE_HEAT_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.35 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 10.0, max = 10.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_oil_pump_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+        { target = "engineOil", status = "ads_inspection_status_slightly_darkened", additional = "ads_inspection_hint_oil_pump_malfunction_stage1", startCondition = 1.00 },
+        { target = "engineOil", status = "ads_inspection_status_darkened", additional = "ads_inspection_hint_oil_pump_malfunction_stage2", startCondition = 0.75 },
+        { target = "engineOil", status = "ads_inspection_status_critical_condition", additional = "ads_inspection_hint_oil_pump_malfunction_stage4", startCondition = 0.50 }
+        }
+    },
 
-                }
+    CYLINDER_HEAD_VALVE_TRAIN_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.04, max = -0.25 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_valve_train_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
-                    { id = "VALVE_TRAIN_NOISE_EFFECT", value = 0.7, aggregation = "max" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.10, aggregation = "sum" },
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE', amplitude = 0.6, motorLoad = 0.8, cruiseState = 0} }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "sum",
+        },
+        {
+            id = "VALVE_TRAIN_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.5, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_valve_train_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
-                effects = {
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.20, aggregation = "sum" },
-                    { id = "VALVE_TRAIN_NOISE_EFFECT", value = 1.0, aggregation = "max" },
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.15, extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 1.0, motorLoad = 0.5, cruiseState = 0}, aggregation = "max" }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.20 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_valve_train_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.CYLINDER_HEAD_VALVE_TRAIN_FAILURE,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_valve_train_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} },
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.15 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 1.0 },
+                motorLoad = { min = 0.8, max = 0.5 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                cruiseState = 0,
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 10.0, max = 10.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_valve_train_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
@@ -1168,375 +1129,275 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                      TRANSMISSION
 -- ----------------------------------------------------------
 
-    DRY_CLUTCH_PACK_FAILURE = {
-        system = systems.TRANSMISSION,
-        part = parts.CLUTCH,
+    DRY_CLUTCH_PACK_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "TRANSMISSION_SLIP_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 1.0 },
+            },
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_transmission_slip_stage4_message",
+                disableAi = true,
+            },
+            runtimeDefaults = {
+                accumulatedMod = 0.0,
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 0.50 },
+            },
+            aggregation = "sum",
+        },
+        },
+        indicators = {
 
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_transmission_slip_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
-                effects = {
-                    { id = "TRANSMISSION_SLIP_EFFECT", value = 0.20, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_transmission_slip_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
-                effects = {
-                     { id = "TRANSMISSION_SLIP_EFFECT", value = 0.40, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
-                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.20, aggregation = "sum" }
-                },
-                indicators = {
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_transmission_slip_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
-                effects = {
-                     { id = "TRANSMISSION_SLIP_EFFECT", value = 0.60, extraData = {accumulatedMod = 0.0}, aggregation = "max"},
-                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.50, aggregation = "sum" }
-                },
-                indicators = {
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_transmission_slip_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.DRY_CLUTCH_PACK_FAILURE,
-                effects = {
-                     { id = "TRANSMISSION_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_transmission_slip_stage4_message", disableAi = true}, aggregation = "max" }
-                },
-                indicators = {
-                }
-            }
+        },
+        inspection = {
+
         }
     },
 
-    MANUAL_GEAR_SET_FAILURE = {
-        system = systems.TRANSMISSION,
-        part = parts.SYNCHRONIZER,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_transmission_synchronizer_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
-                effects = {
-                    { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.10, extraData = {timer = 0, status = 'IDLE', duration = 1500}, aggregation = "max"},
-                    { id = "GEAR_REJECTION_CHANCE", value = 20.0, extraData = {timer = 0, status = 'IDLE', duration = 2000 }, aggregation = "min"}
-                }
+    MANUAL_GEAR_SET_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "GEAR_SHIFT_FAILURE_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 1.00 },
+                duration = { min = 1500, max = 2200 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_transmission_synchronizer_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
-                effects = {
-                     { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.20, extraData = {timer = 0, status = 'IDLE', duration = 1800}, aggregation = "max"},
-                     { id = "GEAR_REJECTION_CHANCE", value = 10.0, extraData = {timer = 0, status = 'IDLE', duration = 2000 }, aggregation = "min"}
-                }
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_message",
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_transmission_synchronizer_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
-                effects = {
-                     { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 0.50, extraData = {timer = 0, status = 'IDLE', duration = 2200}, aggregation = "max"},
-                     { id = "GEAR_REJECTION_CHANCE", value = 3.0, extraData = {timer = 0, status = 'IDLE', duration = 2000 }, aggregation = "min"}
-                }
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.MANUAL_GEAR_SET_FAILURE,
-                effects = {
-                     { id = "GEAR_SHIFT_FAILURE_CHANCE", value = 1.00, extraData = {timer = 0, status = 'IDLE', duration = 2200, message = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_message", disableAi = true}, aggregation = "max"}
-                }
-            }
+        },
+        {
+            id = "GEAR_REJECTION_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 20.0, max = 3.0 },
+                duration = { min = 2000, max = 2000 },
+            },
+            aggregation = "min",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {
+
         }
     },
 
-    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE = {
-        system = systems.TRANSMISSION,
-        part = parts.POWERSHIFT_HYDRAULIC_PUMP,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
-                effects = {
-                    { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.2, extraData = {timer = 0, status = "IDLE", duration = 700, backup = 0}, aggregation = "max"}
-                }
+    TRANSMISSION_HYDRAULIC_CONTROL_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.2, max = 1.0 },
+                duration = { min = 700, max = 0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
-                effects = {
-                     { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.5, extraData = {timer = 0, status = "IDLE", duration = 1000, backup = 0}, aggregation = "max"}
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+            metadata = {
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
-                effects = {
-                     { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 0.99, extraData = {timer = 0, status = "IDLE", duration = 1500, backup = 0}, aggregation = "max"}
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            runtimeDefaults = {
+                timer = 0,
+                status = "IDLE",
+                backup = 0,
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_powershift_hydraulic_pump_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE,
-                effects = {
-                     { id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT", value = 1.0, extraData = {timer = 0, status = "IDLE", duration = 0, disableAi = true}, aggregation = "max"}
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage4" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+        { additional = "ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3", startCondition = 0.50 },
+        { additional = "ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage4", startCondition = 0.25 }
         }
     },
 
-    CVT_VARIATOR_FAILURE = {
-        system = systems.TRANSMISSION,
-        part = parts.CVT_CHAIN,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_cvt_chain_wear_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
-                effects = {
-                    { id = "CVT_SLIP_EFFECT", value = 0.1, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
-                    { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.05, aggregation = "sum" }
-                }
+    CVT_VARIATOR_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "CVT_SLIP_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.1, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_cvt_chain_wear_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
-                effects = {
-                     { id = "CVT_SLIP_EFFECT", value = 0.2, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
-                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.20, aggregation = "sum" },
-                     { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.1, aggregation = "sum" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_cvt_chain_wear_stage4_message",
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_cvt_chain_wear_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
-                effects = {
-                     { id = "CVT_SLIP_EFFECT", value = 0.5, extraData = {accumulatedMod = 0.0}, aggregation = "max" },
-                     { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.25, aggregation = "sum" },
-                     { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.15, aggregation = "sum" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            runtimeDefaults = {
+                accumulatedMod = 0.0,
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_cvt_chain_wear_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.CVT_VARIATOR_FAILURE,
-                effects = {
-                     { id = "CVT_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_cvt_chain_wear_stage4_message", disableAi = true}, aggregation = "max" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        {
+            id = "TRANASMISSION_HEAT_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.15 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.20, max = 0.25 },
+            },
+            aggregation = "sum",
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
-    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = {
-        system = systems.TRANSMISSION,
-        part = parts.CVT_HYDRAULIC_CONTROL_VALVE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
-                effects = {
-                    { id = "CVT_PRESSURE_DROP_CHANCE", value = 2.0, aggregation = "max", extraData = {timer = 0, duration = 200, status = 'IDLE'}},
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
-                    { id = "CVT_MAX_RATIO_MODIFIER", value = 0.3, aggregation = "max" },
-                },
+    TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "CVT_PRESSURE_DROP_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 2.0, max = 0.1 },
+                duration = { min = 200, max = 300 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
-                effects = {
-                    { id = "CVT_PRESSURE_DROP_CHANCE", value = 1.0, aggregation = "max", extraData = {timer = 0, duration = 250, status = 'IDLE'}},
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.1, aggregation = "sum" },
-                    { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.05, aggregation = "sum" },
-                    { id = "CVT_MAX_RATIO_MODIFIER", value = 0.4, aggregation = "max" },
-
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
-                effects = {
-                    { id = "CVT_PRESSURE_DROP_CHANCE", value = 0.5, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE'}},
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.2, aggregation = "sum" },
-                    { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.1, aggregation = "sum" },
-                    { id = "CVT_MAX_RATIO_MODIFIER", value = 0.5, aggregation = "max" },
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage3" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.05, max = -0.3 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT,
-                effects = {
-                     { id = "CVT_MAX_RATIO_MODIFIER", value = 0.8, aggregation = "max" },
-                     { id = "TRANASMISSION_HEAT_MODIFIER", value = 0.15, aggregation = "sum" },
-                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.3, aggregation = "sum" },
-                     { id = "CVT_PRESSURE_DROP_CHANCE", value = 0.1, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE'}},
-                     { id = "ENGINE_LIMP_EFFECT", value = -0.2, aggregation = "min", extraData = {reason = "BREAKDOWN", message = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message", disableAi = true } },
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage4" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "sum",
+        },
+        {
+            id = "CVT_MAX_RATIO_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.8 },
+            },
+            aggregation = "max",
+        },
+        {
+            id = "TRANASMISSION_HEAT_MODIFIER",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.15 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_LIMP_EFFECT",
+            startCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.2, max = -0.2 },
+            },
+            aggregation = "min",
+            metadata = {
+                reason = "BREAKDOWN",
+                message = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+        { additional = "ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage3", startCondition = 0.50 },
+        { additional = "ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage4", startCondition = 0.25 }
         }
     },
 
-    POWERSHIFT_CLUTCH_PACK_FAILURE = createEmptyComponentFailure(
-        "powershiftClutchPack",
-        systems.TRANSMISSION,
-        parts.CLUTCH
-    ),
+    POWERSHIFT_CLUTCH_PACK_FAILURE = createEmptyComponentFailure("powershiftClutchPack"),
 
-    TORQUE_CONVERTER_FAILURE = createEmptyComponentFailure(
-        "torqueConverter",
-        systems.TRANSMISSION
-    ),
+    TORQUE_CONVERTER_FAILURE = createEmptyComponentFailure("torqueConverter"),
 
-    POWERSHIFT_GEAR_SET_FAILURE = createEmptyComponentFailure(
-        "powershiftGearSet",
-        systems.TRANSMISSION
-    ),
+    POWERSHIFT_GEAR_SET_FAILURE = createEmptyComponentFailure("powershiftGearSet"),
 
-    AUTOMATIC_GEAR_SET_FAILURE = createEmptyComponentFailure(
-        "automaticGearSet",
-        systems.TRANSMISSION
-    ),
+    AUTOMATIC_GEAR_SET_FAILURE = createEmptyComponentFailure("automaticGearSet"),
 
-    DIFFERENTIAL_FINAL_DRIVE_FAILURE = createEmptyComponentFailure(
-        "differentialFinalDrive",
-        systems.TRANSMISSION
-    ),
+    DIFFERENTIAL_FINAL_DRIVE_FAILURE = createEmptyComponentFailure("differentialFinalDrive"),
 
-    FINAL_REDUCTION_SET_FAILURE = createEmptyComponentFailure(
-        "finalReductionSet",
-        systems.TRANSMISSION
-    ),
+    FINAL_REDUCTION_SET_FAILURE = createEmptyComponentFailure("finalReductionSet"),
 
-    PTO_DRIVE_SHAFT_FAILURE = createEmptyComponentFailure(
-        "ptoDriveShaft",
-        systems.TRANSMISSION
-    ),
+    PTO_DRIVE_SHAFT_FAILURE = createEmptyComponentFailure("ptoDriveShaft"),
 
-    CVT_ADDON_MALFUNCTION = {
-        system = systems.TRANSMISSION,
-        part = parts.CVT,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_cvt_addon_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
-                effects = {
-                },
-                indicators = {
-
-                }
+    CVT_ADDON_MALFUNCTION ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "CVT_SLIP_EFFECT",
+            startCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_cvt_addon_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
-                effects = {
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_cvt_addon_malfunction_stage4_message",
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_cvt_addon_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
-                effects = {
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            runtimeDefaults = {
+                accumulatedMod = 0.0,
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_cvt_addon_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.CVT_ADDON_MALFUNCTION,
-                effects = {
-                    { id = "CVT_SLIP_EFFECT", value = 1.0, extraData = {accumulatedMod = 0.0, message = "ads_breakdowns_cvt_addon_malfunction_stage4_message", disableAi = true}, aggregation = "max" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
@@ -1544,189 +1405,124 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                       HYDRAULICS
 -- ----------------------------------------------------------
 
-    MAIN_HYDRAULIC_PUMP_FAILURE = {
-        system = systems.HYDRAULICS,
-        part = parts.HYDRAULIC_PUMP,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_hydraulic_pump_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.20, aggregation = "min" }
-                }
+    MAIN_HYDRAULIC_PUMP_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "HYDRAULIC_SPEED_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.20, max = -1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_hydraulic_pump_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.40, aggregation = "min" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+            metadata = {
+                message = 'ads_breakdowns_hydraulic_pump_malfunction_stage4_message',
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_hydraulic_pump_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.75, aggregation = "min" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_hydraulic_pump_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.MAIN_HYDRAULIC_PUMP_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -1.0, extraData = {message = 'ads_breakdowns_hydraulic_pump_malfunction_stage4_message', disableAi = true}, aggregation = "min" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
-    HITCH_LIFT_CYLINDERS_FAILURE  = {
-        system = systems.HYDRAULICS,
-        part = parts.HYDRAULIC_CYLINDER,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.10, aggregation = "min" },
-                    { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 0.01, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.5} }
-                },
-                inspection = {
-                    { target = "hydraulicFluid", status = "ads_inspection_status_slight_moisture", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" },
-                }
+    HITCH_LIFT_CYLINDERS_FAILURE  ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "HYDRAULIC_SPEED_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.10, max = -7.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.30, aggregation = "min" },
-                    { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 0.03, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.4}}
-                },
-                inspection = {
-                    { target = "hydraulicFluid", status = "ads_inspection_status_seepage", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+            metadata = {
+                message = 'ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message',
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -0.55, aggregation = "min" },
-                    { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 0.05, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.2} }
-                },
-                inspection = {
-                    { target = "hydraulicFluid", status = "ads_inspection_status_active_leak", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage3" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+        },
+        {
+            id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.01, max = 1.0 },
+                massRatio = { min = 0.5, max = 0.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.HITCH_LIFT_CYLINDERS_FAILURE,
-                effects = {
-                    { id = "HYDRAULIC_SPEED_MODIFIER", value = -7.0, extraData = {message = 'ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message', disableAi = true}, aggregation = "min" },
-                    { id = "HYDRAULIC_HOLD_DRIFT_EFFECT", value = 1.0, aggregation = "max", extraData = {status = 'IDLE', timer = 0, massRatio = 0.0} }
-                },
-                inspection = {
-                    { target = "hydraulicFluid", status = "ads_inspection_status_severe_leak", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage4" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "max",
+            runtimeDefaults = {
+                status = 'IDLE',
+                timer = 0,
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+        { target = "hydraulicFluid", status = "ads_inspection_status_slight_moisture", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1", startCondition = 1.00 },
+        { target = "hydraulicFluid", status = "ads_inspection_status_seepage", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2", startCondition = 0.75 },
+        { target = "hydraulicFluid", status = "ads_inspection_status_active_leak", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage3", startCondition = 0.50 },
+        { target = "hydraulicFluid", status = "ads_inspection_status_severe_leak", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage4", startCondition = 0.25 }
         }
     },
 
-    HYDRAULIC_VALVE_BLOCK_FAILURE = createEmptyComponentFailure(
-        "hydraulicValveBlock",
-        systems.HYDRAULICS
-    ),
+    HYDRAULIC_VALVE_BLOCK_FAILURE = createEmptyComponentFailure("hydraulicValveBlock"),
 
-    THREE_POINT_HITCH_FAILURE = createEmptyComponentFailure(
-        "threePointHitch",
-        systems.HYDRAULICS
-    ),
+    THREE_POINT_HITCH_FAILURE = createEmptyComponentFailure("threePointHitch"),
 
-    PTO_CLUTCH_FAILURE   = {
-        system = systems.HYDRAULICS,
-        part = parts.PTO_CLUTCH,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_pto_clutch_slip_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
-                effects = {
-                    { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.2, aggregation = "max" },
-                    { id = "PTO_AUTO_DISENGAGE_CHANCE", value = 24, aggregation = "min", extraData = {status = 'IDLE'} }
-                }
+    PTO_CLUTCH_FAILURE   ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "PTO_TORQUE_TRANSFER_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.2, max = 0.6 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_pto_clutch_slip_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
-                effects = {
-                    { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.4, aggregation = "max" },
-                    { id = "PTO_AUTO_DISENGAGE_CHANCE", value = 12, aggregation = "min", extraData = {status = 'IDLE'}}
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+        },
+        {
+            id = "PTO_AUTO_DISENGAGE_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 24, max = 6.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_pto_clutch_slip_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
-                effects = {
-                    { id = "PTO_TORQUE_TRANSFER_MODIFIER", value = 0.6, aggregation = "max" },
-                    { id = "PTO_AUTO_DISENGAGE_CHANCE", value = 6.0, aggregation = "min", extraData = {status = 'IDLE'} }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+            runtimeDefaults = {
+                status = 'IDLE',
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_pto_clutch_slip_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.PTO_CLUTCH_FAILURE,
-                effects = {
-                    { id = "PTO_FAILURE", value = 1.0, aggregation = "max", extraData = {message = "ads_breakdowns_pto_clutch_slip_stage4_message", reason = "BREAKDOWN", disableAi = true}},
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
+        },
+        {
+            id = "PTO_FAILURE",
+            startCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_pto_clutch_slip_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
 
-                }
-            }
         }
     },
 
@@ -1734,254 +1530,230 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                        CHASSIS
 -- ----------------------------------------------------------
 
-    BRAKE_MECHANISMS_FAILURE = {
-        system = systems.CHASSIS,
-        part = parts.BRAKE_SYSTEM,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_brake_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
-                effects = {
-                    { id = "BRAKE_FORCE_MODIFIER", value = -0.30, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
-                }
+    BRAKE_MECHANISMS_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "BRAKE_FORCE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.30, max = -1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_brake_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
-                effects = {
-                    { id = "BRAKE_FORCE_MODIFIER", value = -0.45, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+            metadata = {
+                message = "ads_breakdowns_brake_malfunction_stage4_message",
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_brake_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
-                effects = {
-                    { id = "BRAKE_FORCE_MODIFIER", value = -0.70, aggregation = "min",  extraData = {timer = 0, soundPlayed = false} }
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+            runtimeDefaults = {
+                timer = 0,
+                soundPlayed = false,
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_brake_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.BRAKE_MECHANISMS_FAILURE,
-                effects = {
-                    { id = "BRAKE_FORCE_MODIFIER", value = -1.0, aggregation = "min", extraData = {message = "ads_breakdowns_brake_malfunction_stage4_message", disableAi = true, timer = 0, soundPlayed = false} }
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        },
+        indicators = {
+        { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
-    BEARING_WEAR = {
-        system = systems.CHASSIS,
-        part = parts.WHEEL_BEARING,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_bearing_wear_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.BEARING_WEAR,
-                effects = {
-                    { id = "WHEEL_HUB_BEARING_NOISE_EFFECT", value = 1.0, aggregation = "max" },
-                    { id = "VIBRATION_NOISE_EFFECT", value = 1.0, aggregation = "max" },
-                    { id = "MAX_SPEED_MODIFIER", value = 0.05, aggregation = "max" },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.03, aggregation = "sum" },
-                }
+    BEARING_WEAR ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "WHEEL_HUB_BEARING_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 2.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_bearing_wear_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.BEARING_WEAR,
-                effects = {
-                    { id = "WHEEL_HUB_BEARING_NOISE_EFFECT", value = 1.5, aggregation = "max" },
-                    { id = "VIBRATION_NOISE_EFFECT", value = 1.5, aggregation = "max" },
-                    { id = "MAX_SPEED_MODIFIER", value = 0.10, aggregation = "max" },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
-                },
-                indicators = {
+            aggregation = "max",
+        },
+        {
+            id = "VIBRATION_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 2.0 },
+            },
+            aggregation = "max",
+        },
+        {
+            id = "MAX_SPEED_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.20 },
+            },
+            aggregation = "max",
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.03, max = -0.07 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 2.5 },
+            },
+            aggregation = "max",
+        },
+        {
+            id = "WHEEL_SEIZURE_EFFECT",
+            startCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_bearing_wear_stage4_message",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
 
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_bearing_wear_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.BEARING_WEAR,
-                effects = {
-                    { id = "WHEEL_HUB_BEARING_NOISE_EFFECT", value = 2.0, aggregation = "max" },
-                    { id = "VIBRATION_NOISE_EFFECT", value = 2.0, aggregation = "max" },
-                    { id = "MAX_SPEED_MODIFIER", value = 0.20, aggregation = "max" },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.07, aggregation = "sum" },
-                    { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 0.3, aggregation = "max" }
-                },
-                indicators = {
-
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_bearing_wear_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.BEARING_WEAR,
-                effects = {
-                    { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 2.5, aggregation = "max" },
-                    { id = "WHEEL_SEIZURE_EFFECT", value = 1.0, aggregation = "max", extraData = {message = "ads_breakdowns_bearing_wear_stage4_message", disableAi = true}},
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
         }
     },
 
-    FRONT_DRIVE_AXLE_FAILURE = createEmptyComponentFailure(
-        "frontDriveAxle",
-        systems.CHASSIS
-    ),
+    FRONT_DRIVE_AXLE_FAILURE = createEmptyComponentFailure("frontDriveAxle"),
 
-    STEERING_MECHANISM_FAILURE = {
-        system = systems.CHASSIS,
-        part = parts.STEERING_LINKAGE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_steering_linkage_wear_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
-                effects = {
-                    { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.003, aggregation = "max" },
-                    { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.10, aggregation = "max" },
-                }
+    STEERING_MECHANISM_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "STEERING_STATIC_BIAS_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.003, max = 0.03 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_steering_linkage_wear_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
-                effects = {
-                    { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.01, aggregation = "max" },
-                    { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.25, aggregation = "max" },
-                },
-                indicators = {
-                }
+            aggregation = "max",
+        },
+        {
+            id = "STEERING_SENSITIVITY_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.99 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_steering_linkage_wear_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
-                effects = {
-                    { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.03, aggregation = "max" },
-                    { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.45, aggregation = "max" },
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_steering_linkage_wear_stage4_message",
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_steering_linkage_wear_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.STEERING_MECHANISM_FAILURE,
-                effects = {
-                    { id = "STEERING_SENSITIVITY_MODIFIER", value = 0.99, aggregation = "max", extraData = {message="ads_breakdowns_steering_linkage_wear_stage4_message", disableAi=true} },
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        },
+        indicators = {
+        { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.50 },
+        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
+
         }
     },
 
-    TRACK_TENSIONER_MALFUNCTION = {
-        system = systems.CHASSIS,
-        part = parts.TRACK_TENSIONER,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_track_tensioner_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
-                effects = {
-                    { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.003, aggregation = "max" },
-                    { id = "VIBRATION_NOISE_EFFECT", value = 1.0, aggregation = "max" },
-                    { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 0.5, aggregation = "max" },
-                    { id = "MAX_SPEED_MODIFIER", value = 0.03, aggregation = "max" },
-
-                }
+    TRACK_TENSIONER_MALFUNCTION ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "STEERING_STATIC_BIAS_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.003, max = 0.05 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_track_tensioner_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
-                effects = {
-                    { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.01, aggregation = "max" },
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 400, status = 'IDLE', amplitude = 0.6, motorLoad = 0.2, cruiseState = 0}},
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
-                    { id = "VIBRATION_NOISE_EFFECT", value = 1.5, aggregation = "max" },
-                    { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 1.0, aggregation = "max" },
-                    { id = "MAX_SPEED_MODIFIER", value = 0.06, aggregation = "max" },
-
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_track_tensioner_malfunction_stage2" },
-                },
-                indicators = {
-                }
+            aggregation = "max",
+        },
+        {
+            id = "VIBRATION_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 2.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_track_tensioner_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
-                effects = {
-                    { id = "STEERING_STATIC_BIAS_EFFECT", value = 0.05, aggregation = "max" },
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.1, aggregation = "max", extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 0.6, motorLoad = 0.2, cruiseState = 0}},
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.1, aggregation = "sum" },
-                    { id = "VIBRATION_NOISE_EFFECT", value = 2.0, aggregation = "max" },
-                    { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 2.0, aggregation = "max" },
-                    { id = "MAX_SPEED_MODIFIER", value = 0.15, aggregation = "max" },
-
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_track_tensioner_malfunction_stage3" },
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+        },
+        {
+            id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.5, max = 2.5 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_track_tensioner_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.TRACK_TENSIONER_MALFUNCTION,
-                effects = {
-                    { id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", value = 2.5, aggregation = "max" },
-                    { id = "WHEEL_SEIZURE_EFFECT", value = 1.0, aggregation = "max", extraData = {message = "ads_breakdowns_track_tensioner_malfunction_stage4_message", disableAi = true}},
-                },
-                inspection = {
-                    { additional = "ads_inspection_hint_track_tensioner_malfunction_stage4" },
-                },
-                indicators = {
-                    { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "max",
+        },
+        {
+            id = "MAX_SPEED_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.03, max = 0.15 },
+            },
+            aggregation = "max",
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.1 },
+                duration = { min = 400, max = 500 },
+                amplitude = { min = 0.6, max = 0.6 },
+                motorLoad = { min = 0.2, max = 0.2 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                cruiseState = 0,
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.05, max = -0.1 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "WHEEL_SEIZURE_EFFECT",
+            startCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "max",
+            metadata = {
+                message = "ads_breakdowns_track_tensioner_malfunction_stage4_message",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.50 },
+        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
+        { additional = "ads_inspection_hint_track_tensioner_malfunction_stage2", startCondition = 0.75 },
+        { additional = "ads_inspection_hint_track_tensioner_malfunction_stage3", startCondition = 0.50 },
+        { additional = "ads_inspection_hint_track_tensioner_malfunction_stage4", startCondition = 0.25 }
         }
     },
 
@@ -1989,174 +1761,91 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                        COOLING
 -- ----------------------------------------------------------
 
-    THERMOSTAT_FAILURE = {
-        system = systems.COOLING,
-        part = parts.THERMOSTAT,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_thermostat_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
-                effects = {
-                    { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.3, aggregation = "min"}
-                }
+    THERMOSTAT_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "THERMOSTAT_HEALTH_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.3, max = -0.8 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_thermostat_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
-                effects = {
-                    { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.6, aggregation = "min"}
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+        },
+        {
+            id = "THERMOSTAT_STUCK_EFFECT",
+            startCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -1.0, max = -1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_thermostat_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
-                effects = {
-                    { id = "THERMOSTAT_HEALTH_MODIFIER", value = -0.8, aggregation = "min"}
-                },
-                indicators = {
-                    { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_thermostat_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.THERMOSTAT_FAILURE,
-                effects = {
-                    { id = "THERMOSTAT_STUCK_EFFECT", value = -1.0, aggregation = "min"}
-                },
-                indicators = {
-                    { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "min",
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.50 },
+        { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
+
         }
     },
 
-    RADIATOR_FAILURE = {
-        system = systems.COOLING,
-        part = parts.COOLING_SYSTEM,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_coolant_leak_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
-                effects = {
-                    { id = "RADIATOR_HEALTH_MODIFIER", value = -0.1, aggregation = "min"}
-                },
-                inspection = {
-                    { target = "coolant", status = "ads_inspection_status_slightly_low", additional = "ads_inspection_hint_coolant_leak_stage1" },
-                }
+    RADIATOR_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "RADIATOR_HEALTH_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.1, max = -0.6 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_coolant_leak_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
-                effects = {
-                    { id = "RADIATOR_HEALTH_MODIFIER", value = -0.2, aggregation = "min"}
-                },
-                inspection = {
-                    { target = "coolant", status = "ads_inspection_status_low", additional = "ads_inspection_hint_coolant_leak_stage2" },
-                },
-                indicators = {
-
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_coolant_leak_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
-                effects = {
-                    { id = "RADIATOR_HEALTH_MODIFIER", value = -0.4, aggregation = "min"}
-                },
-                inspection = {
-                    { target = "coolant", status = "ads_inspection_status_very_low", additional = "ads_inspection_hint_coolant_leak_stage3" },
-                },
-                indicators = {
-                    { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_coolant_leak_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.RADIATOR_FAILURE,
-                effects = {
-                    { id = "RADIATOR_HEALTH_MODIFIER", value = -0.6, aggregation = "min"}
-                },
-                inspection = {
-                    { target = "coolant", status = "ads_inspection_status_critically_low", additional = "ads_inspection_hint_coolant_leak_stage4" },
-                },
-                indicators = {
-                    { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false },
-                }
-            }
+            aggregation = "min",
+        },
+        },
+        indicators = {
+        { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.50 },
+        { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
+        { target = "coolant", status = "ads_inspection_status_slightly_low", additional = "ads_inspection_hint_coolant_leak_stage1", startCondition = 1.00 },
+        { target = "coolant", status = "ads_inspection_status_low", additional = "ads_inspection_hint_coolant_leak_stage2", startCondition = 0.75 },
+        { target = "coolant", status = "ads_inspection_status_very_low", additional = "ads_inspection_hint_coolant_leak_stage3", startCondition = 0.50 },
+        { target = "coolant", status = "ads_inspection_status_critically_low", additional = "ads_inspection_hint_coolant_leak_stage4", startCondition = 0.25 }
         }
     },
 
-    COOLING_FAN_DRIVE_FAILURE = {
-        system = systems.COOLING,
-        part = parts.FAN_CLUTCH,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_fun_clutch_failure_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
-                effects = {
-                    { id = "FAN_CLUTCH_MODIFIER", value = -0.1, aggregation = "min"},
-                    { id = "FAN_CLUTCH_NOISE_EFFECT", value = 0.6, aggregation = "max" }
-                }
+    COOLING_FAN_DRIVE_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "FAN_CLUTCH_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.1, max = -0.5 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_fun_clutch_failure_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
-                effects = {
-                    { id = "FAN_CLUTCH_MODIFIER", value = -0.2, aggregation = "min"},
-                    { id = "FAN_CLUTCH_NOISE_EFFECT", value = 0.8, aggregation = "max" }
-                },
-                indicators = {
-                    { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "min",
+        },
+        {
+            id = "FAN_CLUTCH_NOISE_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.6, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_fun_clutch_failure_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
-                effects = {
-                    { id = "FAN_CLUTCH_MODIFIER", value = -0.3, aggregation = "min"},
-                    { id = "FAN_CLUTCH_NOISE_EFFECT", value = 1.0, aggregation = "max" }
-                },
-                indicators = {
-                    { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_fun_clutch_failure_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.COOLING_FAN_DRIVE_FAILURE,
-                effects = {
-                    { id = "FAN_CLUTCH_MODIFIER", value = -0.5, aggregation = "min"},
-                },
-                indicators = {
-                    { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false },
-                }
-            }
+            aggregation = "max",
+        },
+        },
+        indicators = {
+        { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
+
         }
     },
 
@@ -2164,238 +1853,344 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                      FUEL SYSTEM
 -- ----------------------------------------------------------
 
-    HIGH_PRESSURE_FUEL_PUMP_FAILURE = {
-        system = systems.FUEL,
-        part = parts.FUEL_PUMP,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_fuel_pump_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
-                effects = {
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.05, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.15, aggregation = "sum" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 2, aggregation = "max", extraData = { timer = 0, status = 'IDLE'}},
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE', amplitude = 0.6, motorLoad = 0.8, cruiseState = 0} }
-                }
+    HIGH_PRESSURE_FUEL_PUMP_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.10 },
+                period = { min = 1800, max = 1500 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_fuel_pump_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
-                effects = {
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1600, rpmBackup = 0} },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.12, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.4, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 20.0, aggregation = "min" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 4, aggregation = "max", extraData = { timer = 0, status = 'IDLE'}},
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.2, aggregation = "max", extraData = {timer = 0, duration = 400, status = 'IDLE', amplitude = 1.0, motorLoad = 0.7, cruiseState = 0} }
-                },
-                indicators = {
-                    {
-                        id = db.ENGINE,
-                        color = color.WARNING,
-                        switchOn = function(vehicle)
-                            if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() > 0.95 then
-                                return true
-                            end
-                            return false
-                        end,
-                        switchOff = false
-                    }
-                }
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                rpmBackup = 0,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_fuel_pump_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
-                effects = {
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0} },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.25, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 1.0, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 6, aggregation = "max", extraData = { timer = 0, status = 'IDLE'}},
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.15, aggregation = "max", extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 1.0, motorLoad = 0.5, cruiseState = 0} }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.05, max = -0.25 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_fuel_pump_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.HIGH_PRESSURE_FUEL_PUMP_FAILURE,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_pump_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "sum",
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.15, max = 1.0 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 2, max = 6 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.15 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 1.0 },
+                motorLoad = { min = 0.8, max = 0.5 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                cruiseState = 0,
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 20.0, max = 10.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_pump_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        {
+        id = db.ENGINE,
+        color = color.WARNING,
+        switchOn = function(vehicle)
+        if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() > 0.95 then
+        return true
+        end
+        return false
+        end,
+        switchOff = false, startCondition = 0.75 },
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.50 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
+
         }
     },
 
-    INJECTOR_SET_FAILURE = {
-        system = systems.FUEL,
-        part = parts.FUEL_INJECTORS,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_fuel_injector_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
-                effects = {
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.05, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.08, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.10, aggregation = "sum" },
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.4, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE', amplitude = 0.6, motorLoad = 0.9, cruiseState = 0} }
-                }
+    INJECTOR_SET_FAILURE ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.10 },
+                period = { min = 1800, max = 1800 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_fuel_injector_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
-                effects = {
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.08, aggregation = "max", extraData = { timer = 0, period = 1500, rpmBackup = 0} },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.20, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.25, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 30.0, aggregation = "min" },
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 400, status = 'IDLE', amplitude = 0.8, motorLoad = 0.8, cruiseState = 0} }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                rpmBackup = 0,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_fuel_injector_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
-                effects = {
-                    { id = "IDLE_HUNTING_EFFECT", value = 0.10, aggregation = "max", extraData = { timer = 0, period = 1800, rpmBackup = 0} },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.35, aggregation = "sum" },
-                    { id = "FUEL_CONSUMPTION_MODIFIER", value = 0.50, aggregation = "sum" },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 6, aggregation = "max", extraData = { timer = 0, status = 'IDLE'}},
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.2, aggregation = "max", extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 1.0, motorLoad = 0.7, cruiseState = 0} }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.08, max = -0.35 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_fuel_injector_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.INJECTOR_SET_FAILURE,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_injector_malfunction_stage4_message", reason = "BREAKDOWN", disableAi = true} }
-                },
-                indicators = {
-                    { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+            aggregation = "sum",
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.50 },
+            },
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.4, max = 0.2 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 1.0 },
+                motorLoad = { min = 0.9, max = 0.7 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                cruiseState = 0,
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 30.0, max = 30.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 6, max = 6 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_injector_malfunction_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
-    FUEL_FILTER_CLOGGING = {
-        system = systems.FUEL,
-        part = parts.FUEL_FILTER,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_fuel_filter_clogging_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
-                effects = {
-                     { id = "ENGINE_HESITATION_CHANCE", value = 0.4, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE', amplitude = 0.6, motorLoad = 0.9, cruiseState = 0} },
-                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.03, aggregation = "sum" },
-                }
+    FUEL_FILTER_CLOGGING ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.4, max = 0.2 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 0.7 },
+                motorLoad = { min = 0.9, max = 0.9 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_fuel_filter_clogging_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
-                effects = {
-                     { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 400, status = 'IDLE', amplitude = 0.7, motorLoad = 0.9, cruiseState = 0} },
-                     { id = "ENGINE_TORQUE_MODIFIER", value = -0.06, aggregation = "sum" },
-                     { id = "ENGINE_STALLS_CHANCE", value = 30.0, aggregation = "min" },
-                }
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                cruiseState = 0,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_fuel_filter_clogging_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
-                effects = {
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.2, aggregation = "max", extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 0.7, motorLoad = 0.9, cruiseState = 0} },
-                    { id = "ENGINE_TORQUE_MODIFIER", value = -0.1, aggregation = "sum" },
-                    { id = "ENGINE_STALLS_CHANCE", value = 20.0, aggregation = "min" },
-                }
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.03, max = -0.1 },
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_fuel_filter_clogging_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.FUEL_FILTER_CLOGGING,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_filter_clogging_stage4_message", reason = "BREAKDOWN", disableAi = true} }
-                }
-            }
+            aggregation = "sum",
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 30.0, max = 20.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_filter_clogging_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {
+
         }
     },
 
-    FUEL_LINE_AIR_LEAK = {
-        system = systems.FUEL,
-        part = parts.FUEL_LINE,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_fuel_line_air_leak_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
-                effects = {
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 1, aggregation = "max", extraData = { timer = 0, status = 'IDLE', count = 0}}
-                }
+    FUEL_LINE_AIR_LEAK ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1, max = 3 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_fuel_line_air_leak_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
-                effects = {
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.3, aggregation = "max", extraData = {timer = 0, duration = 300, status = 'IDLE', amplitude = 0.6, motorLoad = 0.5, cruiseState = 0} },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 2, aggregation = "max", extraData = { timer = 0, status = 'IDLE', count = 0}},
-                    { id = "ENGINE_STALLS_CHANCE", value = 20.0, aggregation = "min" },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                count = 0,
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.2 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 0.7 },
+                motorLoad = { min = 0.5, max = 0.5 },
+            },
+            aggregation = "max",
+            runtimeDefaults = {
+                timer = 0,
+                status = 'IDLE',
+                cruiseState = 0,
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 20.0, max = 10.0 },
+            },
+            aggregation = "min",
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            aggregation = "boolean_or",
+            metadata = {
+                starter = true,
+                message = "ads_breakdowns_fuel_line_air_leak_stage4_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
 
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_fuel_line_air_leak_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
-                effects = {
-                    { id = "ENGINE_HESITATION_CHANCE", value = 0.2, aggregation = "max", extraData = {timer = 0, duration = 500, status = 'IDLE', amplitude = 0.7, motorLoad = 0.5, cruiseState = 0} },
-                    { id = "ENGINE_HARD_START_MODIFIER", value = 3, aggregation = "max", extraData = {timer = 0, status = 'IDLE'}},
-                    { id = "ENGINE_STALLS_CHANCE", value = 10.0, aggregation = "min" },
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_fuel_line_air_leak_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.FUEL_LINE_AIR_LEAK,
-                effects = {
-                    { id = "ENGINE_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {starter = true, message = "ads_breakdowns_fuel_line_air_leak_stage4_message", reason = "BREAKDOWN", disableAi = true}}
-                }
-            }
+        },
+        inspection = {
+
         }
     },
 
@@ -2403,104 +2198,64 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
 --                      WORK PROCESS
 -- ----------------------------------------------------------
 
-    HARVEST_PROCESSING_SYSTEM_WEAR  = {
-        system = systems.WORKPROCESS,
-        part = parts.HARVEST_PROCESSING_SYSTEM,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_harvest_processing_system_wear_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
-                effects = {
-                    { id = "YIELD_REDUCTION_MODIFIER", value = -0.05, aggregation = "sum" },
-                }
+    HARVEST_PROCESSING_SYSTEM_WEAR  ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "YIELD_REDUCTION_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.05, max = -0.4 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_harvest_processing_system_wear_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
-                effects = {
-                    { id = "YIELD_REDUCTION_MODIFIER", value = -0.1, aggregation = "sum" },
-                },
-                indicators = {
-                    {  id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "sum",
+            metadata = {
+                message = 'ads_breakdowns_harvest_processing_system_wear_stage4_message',
+                disableAi = true,
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_harvest_processing_system_wear_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
-                effects = {
-                    { id = "YIELD_REDUCTION_MODIFIER", value = -0.2, aggregation = "sum" },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_harvest_processing_system_wear_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.HARVEST_PROCESSING_SYSTEM_WEAR,
-                effects = {
-                    { id = "YIELD_REDUCTION_MODIFIER", value = -0.4, aggregation = "sum", extraData = {message = 'ads_breakdowns_harvest_processing_system_wear_stage4_message', disableAi = true} },
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false }
-                }
-            }
+        },
+        },
+        indicators = {
+        {  id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.75 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.50 }
+        },
+        inspection = {
+
         }
     },
 
-    UNLOADING_AUGER_MALFUNCTION = {
-        system = systems.WORKPROCESS,
-        part = parts.UNLOADING_AUGER,
-        stages = {
-            {
-                severity = "ads_breakdowns_severity_minor",
-                description = "ads_breakdowns_unloading_auger_malfunction_stage1_description",
-                detectionChance = 1.0,
-                repairPrice = 1.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
-                effects = {
-                    { id = "UNLOADING_SPEED_MODIFIER", value = -0.50, aggregation = "min" }
-                }
+    UNLOADING_AUGER_MALFUNCTION ={
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "UNLOADING_SPEED_MODIFIER",
+            startCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.50, max = -0.90 },
             },
-            {
-                severity = "ads_breakdowns_severity_moderate",
-                description = "ads_breakdowns_unloading_auger_malfunction_stage2_description",
-                detectionChance = 1.0,
-                repairPrice = 2.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
-                effects = {
-                    { id = "UNLOADING_SPEED_MODIFIER", value = -0.75, aggregation = "min" }
-                }
+            aggregation = "min",
+        },
+        {
+            id = "UNLOADING_AUGER_FAILURE",
+            startCondition = 0.25,
+            activationCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
             },
-            {
-                severity = "ads_breakdowns_severity_major",
-                description = "ads_breakdowns_unloading_auger_malfunction_stage3_description",
-                detectionChance = 1.0,
-                repairPrice = 4.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
-                effects = {
-                    { id = "UNLOADING_SPEED_MODIFIER", value = -0.90, aggregation = "min" }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false }
-                }
+            aggregation = "boolean_or",
+            metadata = {
+                message = "ads_breakdowns_unloading_auger_malfunction_stage4_message",
             },
-            {
-                severity = "ads_breakdowns_severity_critical",
-                description = "ads_breakdowns_unloading_auger_malfunction_stage4_description",
-                detectionChance = 1.0,
-                repairPrice = 8.0 * breakdownPriceMultipliers.UNLOADING_AUGER_MALFUNCTION,
-                effects = {
-                     { id = "UNLOADING_AUGER_FAILURE", value = 1.0, aggregation = "boolean_or", extraData = {message = "ads_breakdowns_unloading_auger_malfunction_stage4_message"} }
-                },
-                indicators = {
-                    { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false },
-                }
-            }
+        },
+        },
+        indicators = {
+        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startCondition = 0.50 },
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startCondition = 0.25 }
+        },
+        inspection = {
+
         }
     },
 
@@ -2567,27 +2322,21 @@ local function mergeTransmissionHydraulicFailure()
         return
     end
 
-    for stageIndex, stage in ipairs(definition.stages or {}) do
-        local cvtStage = (cvtDefinition.stages or {})[stageIndex]
-        markEffectsApplicable(stage.effects, isPowershiftTransmission)
-        for _, finding in ipairs(stage.inspection or {}) do
-            finding.isApplicable = isPowershiftTransmission
-        end
-        if cvtStage ~= nil then
-            stage.effects = appendApplicableEntries(
-                stage.effects,
-                cvtStage.effects,
-                isVariableTransmission
-            )
-            stage.inspection = appendApplicableEntries(
-                stage.inspection,
-                cvtStage.inspection,
-                isVariableTransmission
-            )
-            -- Keep the existing powershift description key. The effect and
-            -- inspection entries below are selected by transmission type.
-        end
+    markEffectsApplicable(definition.effects, isPowershiftTransmission)
+    for _, finding in ipairs(definition.inspection or {}) do
+        finding.isApplicable = isPowershiftTransmission
     end
+
+    definition.effects = appendApplicableEntries(
+        definition.effects,
+        cvtDefinition.effects,
+        isVariableTransmission
+    )
+    definition.inspection = appendApplicableEntries(
+        definition.inspection,
+        cvtDefinition.inspection,
+        isVariableTransmission
+    )
 
     registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = nil
 end
@@ -2605,17 +2354,35 @@ local function initializeComponentFailures()
         else
             definition.componentId = componentId
             definition.progressMultiplier = 1.0
-            if #(definition.stages or {}) == 0 then
-                print(string.format(
-                    "[ADS_BREAKDOWNS] Component failure '%s' has no stages",
-                    failureId
-                ))
+            definition.description = definition.description or "ads_log_repair_desc_generic"
+            definition.effects = definition.effects or {}
+            definition.indicators = definition.indicators or {}
+            definition.inspection = definition.inspection or {}
+        end
+    end
+end
+
+local function initializeEffectDefinitions(registry)
+    for _, definition in pairs(registry or {}) do
+        definition.description = definition.description or "ads_log_repair_desc_generic"
+        definition.effects = definition.effects or {}
+        definition.indicators = definition.indicators or {}
+        definition.inspection = definition.inspection or {}
+        for _, effect in ipairs(definition.effects) do
+            local message = effect.metadata ~= nil and effect.metadata.message or nil
+            local messageStage = tonumber(message ~= nil and string.match(message, "_stage(%d+)_") or nil)
+            if message ~= nil then
+                effect.metadataCondition = tonumber(effect.metadataCondition)
+                    or (messageStage ~= nil and math.clamp(1 - (messageStage - 1) / 4, 0, 1))
+                    or effect.startCondition
             end
         end
     end
 end
 
 initializeComponentFailures()
+initializeEffectDefinitions(ADS_Breakdowns.StateEffectRegistry)
+initializeEffectDefinitions(ADS_Breakdowns.ComponentBreakdownRegistry)
 
 -- ==========================================================
 --                    BREAKDOWN SOURCES
@@ -2629,8 +2396,13 @@ function M.syncColdEngineEffect(vehicle)
         local engTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
         local breakdownId = 'COLD_ENGINE'
 
-        if engTemp <= -10 and not vehicle:hasBreakdown(breakdownId) then
-            vehicle:addBreakdown(breakdownId)
+        if engTemp <= -10 then
+            local condition = math.clamp((engTemp + 30) / 20, 0, 1)
+            if not vehicle:hasBreakdown(breakdownId) then
+                vehicle:addBreakdown(breakdownId, { condition = condition })
+            else
+                vehicle:setBreakdownCondition(breakdownId, condition)
+            end
         elseif engTemp > -10 and vehicle:hasBreakdown(breakdownId) then
             vehicle:removeBreakdown(breakdownId)
         end
@@ -2647,19 +2419,19 @@ function M.syncOverheatProtection(vehicle, dt)
         rawTransmissionTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawTransmissionTemperature or spec.transmissionTemperature, 20, -80, 180)
     end
 
-    local function isTransmissionOverheating(threshold)
-        return rawTransmissionTemp ~= nil and rawTransmissionTemp > threshold
-    end
+    local hottestTemperature = math.max(rawEngineTemp, rawTransmissionTemp or -80)
 
     if vehicle.isServer and spec.year >= 2000 then
         local overheatProtectionId = 'OVERHEAT_PROTECTION'
         local overheatProtection = vehicle:getActiveBreakdowns()[overheatProtectionId]
-        if overheatProtection and not isTransmissionOverheating(100) and rawEngineTemp < 100 then
+        if overheatProtection and hottestTemperature < 100 then
             vehicle:removeBreakdown(overheatProtectionId)
         end
         if vehicle:getIsMotorStarted() then
-            if (isTransmissionOverheating(105) or rawEngineTemp > 105) and not overheatProtection then
-                vehicle:addBreakdown(overheatProtectionId, 1)
+            if hottestTemperature > 105 and not overheatProtection then
+                vehicle:addBreakdown(overheatProtectionId, {
+                    condition = math.clamp(1 - (hottestTemperature - 105) / 25, 0, 1)
+                })
                 if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
                     g_soundManager:playSample(spec.samples.alarm)
                 end
@@ -2667,22 +2439,8 @@ function M.syncOverheatProtection(vehicle, dt)
                 if vehicle:getCruiseControlState() ~= 0 then
                     vehicle:setCruiseControlState(0, true)
                 end
-                if (isTransmissionOverheating(125) or rawEngineTemp > 125) and overheatProtection.stage < 4 then
-                    vehicle:changeBreakdownStage(overheatProtectionId)
-                    if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                        g_soundManager:playSample(spec.samples.alarm)
-                    end
-                elseif (isTransmissionOverheating(115) or rawEngineTemp > 115) and overheatProtection.stage < 3 then
-                    vehicle:changeBreakdownStage(overheatProtectionId)
-                    if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                        g_soundManager:playSample(spec.samples.alarm)
-                    end
-                elseif (isTransmissionOverheating(110) or rawEngineTemp > 110) and overheatProtection.stage < 2 then
-                    vehicle:changeBreakdownStage(overheatProtectionId)
-                    if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                        g_soundManager:playSample(spec.samples.alarm)
-                    end
-                end
+                local condition = math.clamp(1 - (hottestTemperature - 105) / 25, 0, 1)
+                vehicle:setBreakdownCondition(overheatProtectionId, condition)
             end
         end
     else
@@ -2702,25 +2460,15 @@ function M.syncInsufficientAirSupplyEffect(vehicle)
     if spec == nil or not vehicle.isServer then return end
 
     local breakdownId = 'INSUFFICIENT_AIR_SUPPLY'
-    local shouldBeStage = 0
     local threshold = ADS_Config.FACTORS.AIR_RESTRICTION.AIR_SUPPLY_THRESHOLD
 
     local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
     if engineAirSupplyLevel < threshold then
-        if engineAirSupplyLevel <= threshold / 3 then
-            shouldBeStage = 3
-        elseif engineAirSupplyLevel <= threshold * 2 / 3 then
-            shouldBeStage = 2
-        else
-            shouldBeStage = 1
-        end
+        local condition = math.clamp(engineAirSupplyLevel / threshold, 0, 1)
         if not vehicle:hasBreakdown(breakdownId) then
-            vehicle:addBreakdown(breakdownId, shouldBeStage)
+            vehicle:addBreakdown(breakdownId, { condition = condition })
         else
-            local currentStage = vehicle:getActiveBreakdowns()[breakdownId].stage
-            if currentStage ~= shouldBeStage then
-                vehicle:changeBreakdownStage(breakdownId, shouldBeStage)
-            end
+            vehicle:setBreakdownCondition(breakdownId, condition)
         end
     else
         if vehicle:hasBreakdown(breakdownId) then
@@ -2740,34 +2488,18 @@ function M.syncInsufficientFuelSupplyEffect(vehicle)
         1.0
     )
     local fuelFilterClogging = math.clamp(tonumber(spec.consumables.fuelFilter.clogging) or 0, 0.0, 1.0)
-    local shouldBeStage = 0
-
-    if fuelFilterClogging >= threshold then
-        local stageStep = (1.0 - threshold) / 3.0
-        if fuelFilterClogging >= threshold + stageStep * 2.0 then
-            shouldBeStage = 3
-        elseif fuelFilterClogging >= threshold + stageStep then
-            shouldBeStage = 2
-        else
-            shouldBeStage = 1
-        end
-    end
-
-    if shouldBeStage == 0 then
+    if fuelFilterClogging < threshold then
         if vehicle:hasBreakdown(breakdownId) then
             vehicle:removeBreakdown(breakdownId)
         end
         return
     end
 
+    local condition = math.clamp(1 - (fuelFilterClogging - threshold) / math.max(1 - threshold, 0.000001), 0, 1)
     if not vehicle:hasBreakdown(breakdownId) then
-        vehicle:addBreakdown(breakdownId, shouldBeStage)
-        return
-    end
-
-    local activeBreakdown = vehicle:getActiveBreakdowns()[breakdownId]
-    if activeBreakdown ~= nil and activeBreakdown.stage ~= shouldBeStage then
-        vehicle:changeBreakdownStage(breakdownId, shouldBeStage)
+        vehicle:addBreakdown(breakdownId, { condition = condition })
+    else
+        vehicle:setBreakdownCondition(breakdownId, condition)
     end
 end
 
@@ -2780,24 +2512,14 @@ function M.syncCVTaddonBreakdown(vehicle)
     local spec_CVTaddon = vehicle.spec_CVTaddon
     if spec_CVTaddon ~= nil then
         local shouldHaveBreakdown = spec_CVTaddon.CVTdamage > 60.0
-        local shouldBeStage = 1
-        if spec_CVTaddon.CVTdamage > 90.0 then
-            shouldBeStage = 4
-        elseif spec_CVTaddon.CVTdamage > 80.0 then
-            shouldBeStage = 3
-        elseif spec_CVTaddon.CVTdamage > 70.0 then
-            shouldBeStage = 2
-        end
+        local condition = math.clamp(1 - (spec_CVTaddon.CVTdamage - 60) / 40, 0, 1)
 
         if shouldHaveBreakdown and not vehicle:hasBreakdown(breakdownId) then
-            vehicle:addBreakdown(breakdownId, shouldBeStage)
+            vehicle:addBreakdown(breakdownId, { condition = condition })
         elseif not shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
             vehicle:removeBreakdown(breakdownId)
         elseif shouldHaveBreakdown and vehicle:hasBreakdown(breakdownId) then
-            local currentStage = vehicle:getActiveBreakdowns()[breakdownId].stage
-            if currentStage ~= shouldBeStage then
-                vehicle:changeBreakdownStage(breakdownId, shouldBeStage)
-            end
+            vehicle:setBreakdownCondition(breakdownId, condition)
         end
     else
         if vehicle:hasBreakdown(breakdownId) then
@@ -2815,19 +2537,11 @@ local function getBreakdownDefinition(breakdownId)
         or ADS_Breakdowns.StateEffectRegistry[breakdownId]
 end
 
-function M.addBreakdown(self, breakdownId, stageOrOptions)
+function M.addBreakdown(self, breakdownId, options)
     local spec = self.spec_AdvancedDamageSystem
     if not spec then return end
 
-    local options
-    if type(stageOrOptions) == "table" then
-        options = stageOrOptions
-    else
-        options = {
-            stage = stageOrOptions,
-            isActive = true,
-        }
-    end
+    options = type(options) == "table" and options or {}
 
     local activeBreakdowns = self:getActiveBreakdowns()
     local activeBreakdownsCount = 0
@@ -2870,7 +2584,6 @@ function M.addBreakdown(self, breakdownId, stageOrOptions)
     end
 
     spec.activeBreakdowns[breakdownId] = {
-        stage = math.max(math.floor(tonumber(options.stage) or 1), 1),
         condition = math.clamp(tonumber(options.condition) or 1.0, 0.0, 1.0),
         isVisible = ADS_Utils.normalizeBoolValue(options.isVisible, false),
         isSelectedForRepair = ADS_Utils.normalizeBoolValue(options.isSelectedForRepair, true),
@@ -2969,43 +2682,24 @@ function M.hasEffect(self, effectId)
     return spec.activeEffects[effectId] ~= nil
 end
 
-function M.changeBreakdownStage(self, breakdownId, targetStageOrReverse)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil or spec.activeBreakdowns[breakdownId] == nil then
-        return
+function M.setBreakdownCondition(self, breakdownId, condition, immediate)
+    local breakdown = self:getActiveBreakdowns()[breakdownId]
+    if breakdown == nil or not self.isServer then
+        return false
     end
 
-    local registryBreakdown = getBreakdownDefinition(breakdownId)
-    local breakdown = spec.activeBreakdowns[breakdownId]
-    if registryBreakdown == nil or registryBreakdown.stages == nil or #registryBreakdown.stages == 0 then
-        return
+    local newCondition = math.clamp(tonumber(condition) or breakdown.condition or 1.0, 0.0, 1.0)
+    local oldCondition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
+    if math.abs(newCondition - oldCondition) < 0.000001 then
+        return false
     end
 
-    local currentStage = math.max(math.floor(tonumber(breakdown.stage) or 1), 1)
-    local targetStage = currentStage + 1
-
-    if type(targetStageOrReverse) == "boolean" then
-        if targetStageOrReverse then
-            targetStage = currentStage - 1
-        end
-    elseif type(targetStageOrReverse) == "number" then
-        targetStage = math.floor(targetStageOrReverse)
-    end
-
-    targetStage = math.min(math.max(targetStage, 1), #registryBreakdown.stages)
-
-    if targetStage ~= currentStage then
-        breakdown.stage = targetStage
-        local targetStageData = registryBreakdown.stages[targetStage]
-        if targetStage == #registryBreakdown.stages
-            and targetStageData ~= nil
-            and (tonumber(targetStageData.detectionChance) or 0) > 0 then
-            breakdown.isVisible = true
-        end
-        self:recalculateAndApplyEffects()
-
-        M.raiseDirty(self)
-    end
+    breakdown.condition = newCondition
+    local definition = getBreakdownDefinition(breakdownId)
+    local crossedThreshold = M.didCrossEffectThreshold(definition, oldCondition, newCondition)
+    M.requestEffectsRecalculation(self, immediate == true or crossedThreshold)
+    M.markDirty(self)
+    return true
 end
 
 function M.processBreakdownSuspensions(self, dt)
@@ -3037,6 +2731,200 @@ function M.processBreakdownSuspensions(self, dt)
     end
 end
 
+local function applyCurve(progress, curve)
+    progress = math.clamp(tonumber(progress) or 0, 0, 1)
+    if curve == "quadratic" then
+        return progress * progress
+    end
+    return progress
+end
+
+local function getSeverity(condition, startCondition, curve)
+    startCondition = math.clamp(tonumber(startCondition) or 1.0, 0.000001, 1.0)
+    condition = math.clamp(tonumber(condition) or 1.0, 0.0, 1.0)
+    if condition > startCondition then
+        return nil
+    end
+    return applyCurve((startCondition - condition) / startCondition, curve)
+end
+
+local function interpolateParameter(parameter, progress)
+    if type(parameter) ~= "table" then
+        return parameter
+    end
+    local minimum = tonumber(parameter.min)
+    local maximum = tonumber(parameter.max)
+    if minimum == nil or maximum == nil then
+        return parameter.min
+    end
+    return minimum + (maximum - minimum) * progress
+end
+
+local function createCalculatedEffect(vehicle, effectDefinition, condition)
+    if not M.isEntryApplicable(vehicle, effectDefinition) then
+        return nil
+    end
+
+    local activationCondition = effectDefinition.activationCondition
+    if activationCondition ~= nil and condition > activationCondition then
+        return nil
+    end
+
+    local progress = getSeverity(condition, effectDefinition.startCondition, effectDefinition.curve)
+    if progress == nil then
+        return nil
+    end
+
+    local effect = {
+        id = effectDefinition.id,
+        aggregation = effectDefinition.aggregation or "sum",
+        extraData = {},
+        calculatedExtraDataKeys = {},
+        runtimeDefaults = ADS_Utils.deepCopy(effectDefinition.runtimeDefaults or {}),
+        severity = progress
+    }
+    local metadataCondition = tonumber(effectDefinition.metadataCondition)
+    if metadataCondition == nil or condition <= metadataCondition then
+        effect.extraData = ADS_Utils.deepCopy(effectDefinition.metadata or {})
+        for key, _ in pairs(effectDefinition.metadata or {}) do
+            effect.calculatedExtraDataKeys[key] = true
+        end
+    end
+    for key, value in pairs(effect.runtimeDefaults) do
+        if effect.extraData[key] == nil then
+            effect.extraData[key] = ADS_Utils.deepCopy(value)
+        end
+    end
+    for key, parameter in pairs(effectDefinition.parameters or {}) do
+        local value = interpolateParameter(parameter, progress)
+        if key == "value" then
+            effect.value = value
+        else
+            effect.extraData[key] = value
+            effect.calculatedExtraDataKeys[key] = true
+        end
+    end
+    effect.value = effect.value or 0
+    return effect
+end
+
+local function copyCalculatedEffect(target, source)
+    local runtime = target.extraData or {}
+    for key, _ in pairs(target.calculatedExtraDataKeys or {}) do
+        if source.calculatedExtraDataKeys[key] ~= true then
+            runtime[key] = nil
+        end
+    end
+    for key, value in pairs(source.runtimeDefaults or {}) do
+        if runtime[key] == nil then
+            runtime[key] = ADS_Utils.deepCopy(value)
+        end
+    end
+    for key, _ in pairs(source.calculatedExtraDataKeys or {}) do
+        local value = source.extraData ~= nil and source.extraData[key] or nil
+        runtime[key] = ADS_Utils.deepCopy(value)
+    end
+    target.id = source.id
+    target.value = source.value
+    target.aggregation = source.aggregation
+    target.severity = source.severity
+    target.calculatedExtraDataKeys = source.calculatedExtraDataKeys
+    target.runtimeDefaults = source.runtimeDefaults
+    target.extraData = runtime
+    return target
+end
+
+local function aggregateEffect(aggregatedEffects, candidate)
+    local effectId = candidate.id
+    local existing = aggregatedEffects[effectId]
+    if existing == nil then
+        aggregatedEffects[effectId] = candidate
+        return
+    end
+
+    local strategy = candidate.aggregation or "sum"
+    local function adoptExtraData()
+        existing.extraData = candidate.extraData
+        existing.calculatedExtraDataKeys = candidate.calculatedExtraDataKeys
+        existing.runtimeDefaults = candidate.runtimeDefaults
+        existing.severity = candidate.severity
+    end
+    if strategy == "sum" then
+        if math.abs(candidate.value) > math.abs(existing.value) then
+            adoptExtraData()
+        end
+        existing.value = existing.value + candidate.value
+    elseif strategy == "multiply" then
+        if math.abs(candidate.value - 1) > math.abs(existing.value - 1) then
+            adoptExtraData()
+        end
+        existing.value = existing.value * candidate.value
+    elseif strategy == "min" then
+        if candidate.value < existing.value then
+            aggregatedEffects[effectId] = candidate
+        end
+    elseif strategy == "max" then
+        if candidate.value > existing.value then
+            aggregatedEffects[effectId] = candidate
+        end
+    elseif strategy == "boolean_or" then
+        local existingActive = existing.value ~= false and existing.value ~= 0
+        local candidateActive = candidate.value ~= false and candidate.value ~= 0
+        existing.value = existingActive or candidateActive
+        if candidateActive and not existingActive then
+            adoptExtraData()
+        elseif candidateActive and effectId == "ENGINE_FAILURE" then
+            local existingStarter = existing.extraData ~= nil and existing.extraData.starter == true
+            local candidateStarter = candidate.extraData ~= nil and candidate.extraData.starter == true
+            if existingStarter and not candidateStarter then
+                adoptExtraData()
+            elseif existing.extraData ~= nil and candidate.extraData ~= nil then
+                existing.extraData.starter = existingStarter or candidateStarter
+                existing.extraData.disableAi = existing.extraData.disableAi == true
+                    or candidate.extraData.disableAi == true
+            end
+        end
+    end
+end
+
+function M.didCrossEffectThreshold(definition, oldCondition, newCondition)
+    for _, effect in ipairs(definition ~= nil and definition.effects or {}) do
+        for _, threshold in ipairs({
+            effect.startCondition,
+            effect.activationCondition,
+            effect.metadataCondition
+        }) do
+            threshold = tonumber(threshold)
+            if threshold ~= nil
+                and ((oldCondition > threshold and newCondition <= threshold)
+                    or (oldCondition <= threshold and newCondition > threshold)) then
+                return true
+            end
+        end
+    end
+    for _, indicator in ipairs(definition ~= nil and definition.indicators or {}) do
+        local threshold = tonumber(indicator.startCondition)
+        if threshold ~= nil
+            and ((oldCondition > threshold and newCondition <= threshold)
+                or (oldCondition <= threshold and newCondition > threshold)) then
+            return true
+        end
+    end
+    return false
+end
+
+function M.requestEffectsRecalculation(vehicle, immediate)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+    spec.pendingConditionEffectRecalculation = true
+    if immediate then
+        spec.conditionEffectRecalculationTimer = 0
+        vehicle:recalculateAndApplyEffects()
+    end
+end
+
 function M.recalculateAndApplyEffects(self)
     local spec = self.spec_AdvancedDamageSystem
     if not spec then return end
@@ -3064,91 +2952,12 @@ function M.recalculateAndApplyEffects(self)
 
         if registryEntry == nil then
             table.insert(unknownBreakdownIds, id)
-        elseif breakdown.isActive ~= false and registryEntry.stages[breakdown.stage] then
-            local stageData = registryEntry.stages[breakdown.stage]
-
-            if stageData.effects then
-                for _, effectData in ipairs(stageData.effects) do
-                    if M.isEntryApplicable(self, effectData) then
-                    local effectId = effectData.id
-                    local strategy = effectData.aggregation or "sum"
-
-                    local newValue
-                    if type(effectData.value) == 'function' then
-                        newValue = effectData.value(self)
-                    else
-                        newValue = effectData.value
-                    end
-
-                    local existingEffect = aggregatedEffects[effectId]
-
-                    if existingEffect == nil then
-                        local newEffect = ADS_Utils.deepCopy(effectData)
-                        newEffect.value = newValue
-                        aggregatedEffects[effectId] = newEffect
-                    else
-                        if strategy == "sum" then
-                            if math.abs(newValue) > math.abs(existingEffect.value) then
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-                            existingEffect.value = existingEffect.value + newValue
-
-                        elseif strategy == "multiply" then
-                            if math.abs(newValue - 1) > math.abs(existingEffect.value - 1) then
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-                            existingEffect.value = existingEffect.value * newValue
-
-                        elseif strategy == "min" then
-                            if newValue < existingEffect.value then
-                                existingEffect.value = newValue
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-
-                        elseif strategy == "max" then
-                            if newValue > existingEffect.value then
-                                existingEffect.value = newValue
-                                existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                            end
-
-                        elseif strategy == "boolean_or" then
-                            local wasActive = existingEffect.value ~= nil and existingEffect.value ~= false and existingEffect.value ~= 0
-                            local isActive = newValue ~= nil and newValue ~= false and newValue ~= 0
-                            existingEffect.value = existingEffect.value or newValue
-
-                            if isActive then
-                                if effectId == "ENGINE_FAILURE" then
-                                    local newExtraData = ADS_Utils.deepCopy(effectData.extraData)
-
-                                    if existingEffect.extraData == nil then
-                                        existingEffect.extraData = newExtraData
-                                    elseif newExtraData ~= nil then
-                                        local existingStarter = existingEffect.extraData.starter == true
-                                        local newStarter = newExtraData.starter == true
-
-                                        if existingStarter and not newStarter then
-                                            existingEffect.extraData = newExtraData
-                                        else
-                                            existingEffect.extraData.starter = existingStarter or newStarter
-
-                                            if existingEffect.extraData.message == nil and newExtraData.message ~= nil then
-                                                existingEffect.extraData.message = newExtraData.message
-                                            end
-                                            if existingEffect.extraData.reason == nil and newExtraData.reason ~= nil then
-                                                existingEffect.extraData.reason = newExtraData.reason
-                                            end
-                                            if newExtraData.disableAi == true then
-                                                existingEffect.extraData.disableAi = true
-                                            end
-                                        end
-                                    end
-                                elseif isActive and not wasActive then
-                                    existingEffect.extraData = ADS_Utils.deepCopy(effectData.extraData)
-                                end
-                            end
-                        end
-                    end
-                    end
+        elseif breakdown.isActive ~= false then
+            local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
+            for _, effectDefinition in ipairs(registryEntry.effects or {}) do
+                local candidate = createCalculatedEffect(self, effectDefinition, condition)
+                if candidate ~= nil then
+                    aggregateEffect(aggregatedEffects, candidate)
                 end
             end
         end
@@ -3161,14 +2970,21 @@ function M.recalculateAndApplyEffects(self)
         M.raiseDirty(self)
     end
 
+    for effectId, effect in pairs(aggregatedEffects) do
+        if previouslyActiveEffects[effectId] ~= nil then
+            aggregatedEffects[effectId] = copyCalculatedEffect(previouslyActiveEffects[effectId], effect)
+        end
+    end
     spec.activeEffects = aggregatedEffects
+    spec.pendingConditionEffectRecalculation = false
+    spec.conditionEffectRecalculationTimer = 0
 
     for effectId, applicator in pairs(ADS_Breakdowns.EffectApplicators) do
         local isCurrentlyActive = spec.activeEffects[effectId] ~= nil
         local wasPreviouslyActive = previouslyActiveEffects[effectId] ~= nil
 
         if isCurrentlyActive then
-            if applicator.apply then
+            if not wasPreviouslyActive and applicator.apply then
                 applicator.apply(self, spec.activeEffects[effectId], applicator)
             end
 
@@ -3205,11 +3021,13 @@ function M.recalculateAndApplyIndicators(self)
 
     for id, breakdown in pairs(self:getActiveBreakdowns()) do
         local registryEntry = getBreakdownDefinition(id)
-        if registryEntry and registryEntry.stages[breakdown.stage] then
-            local stageData = registryEntry.stages[breakdown.stage]
+        if registryEntry and breakdown.isActive ~= false then
+            local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
 
-            if stageData.indicators then
-                for _, indicatorDef in ipairs(stageData.indicators) do
+            if registryEntry.indicators then
+                for _, indicatorDef in ipairs(registryEntry.indicators) do
+                    local isThresholdActive = condition <= (tonumber(indicatorDef.startCondition) or 1.0)
+                    if isThresholdActive and M.isEntryApplicable(self, indicatorDef) then
                     local id = indicatorDef.id
 
                     if aggregatedIndicatorData[id] == nil then
@@ -3234,6 +3052,7 @@ function M.recalculateAndApplyIndicators(self)
                     end
                     if indicatorDef.switchOff then
                         table.insert(currentData.switchOffConditions, indicatorDef.switchOff)
+                    end
                     end
                 end
             end
@@ -3284,6 +3103,21 @@ end
 
 function M.updateBreakdownSystems(self, dt)
     self:processBreakdownSuspensions(dt)
+
+    local spec = self.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.pendingConditionEffectRecalculation then
+        spec.conditionEffectRecalculationTimer = math.max(
+            tonumber(spec.conditionEffectRecalculationTimer) or 0,
+            0
+        ) + math.max(tonumber(dt) or 0, 0)
+        local interval = math.max(
+            tonumber(ADS_Config.BREAKDOWNS.EFFECT_RECALCULATION_INTERVAL) or 750,
+            0
+        )
+        if spec.conditionEffectRecalculationTimer >= interval then
+            self:recalculateAndApplyEffects()
+        end
+    end
 
     self:updateConditionLevel()
 end
@@ -6078,7 +5912,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", M.removeBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "hasBreakdown", M.hasBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "processBreakdownSuspensions", M.processBreakdownSuspensions)
-    SpecializationUtil.registerFunction(vehicleType, "changeBreakdownStage", M.changeBreakdownStage)
+    SpecializationUtil.registerFunction(vehicleType, "setBreakdownCondition", M.setBreakdownCondition)
     SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", M.getActiveBreakdowns)
     SpecializationUtil.registerFunction(vehicleType, "hasEffect", M.hasEffect)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", M.setBreakdownVisible)

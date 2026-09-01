@@ -93,7 +93,7 @@ local function getResolvedBreakdownsCount(logEntries)
         if entry ~= nil and entry.isCompleted ~= false then
             local entryType = entry.type
 
-            if entryType == S.REPAIR or entryType == S.OVERHAUL then
+            if entryType == S.REPAIR then
                 local conditionData = entry.conditionData
                 local selectedBreakdowns = conditionData ~= nil and conditionData.selectedBreakdowns or nil
 
@@ -356,9 +356,6 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
     elseif entry.type == S.INSPECTION then
         typeText = g_i18n:getText("ads_ws_action_inspection")
         color = {1, 1, 1, 1}
-    elseif entry.type == S.OVERHAUL then
-        typeText = g_i18n:getText("ads_ws_action_overhaul")
-        color = {1.0, 0.5, 0.0, 1}
     end
     
     -- description
@@ -370,8 +367,12 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
         for _, breakdownId in ipairs(entry.conditionData.selectedBreakdowns) do
             if isLoggableRepairBreakdownId(breakdownId) then
                 local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-                 
-                local partKey = breakdownDef ~= nil and (breakdownDef.part or breakdownDef.system) or nil
+                local componentDef = breakdownDef ~= nil
+                    and ADS_Components ~= nil
+                    and ADS_Components.getComponentDefinition ~= nil
+                    and ADS_Components.getComponentDefinition(breakdownDef.componentId)
+                    or nil
+                local partKey = componentDef ~= nil and componentDef.name or nil
                 if partKey ~= nil then
                     if not seenParts[partKey] then
                         table.insert(repairedParts, partKey)
@@ -423,12 +424,6 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
             end
         
 
-        -- overhaul
-        elseif entry.type == S.OVERHAUL then
-            descText = string.format(g_i18n:getText("ads_log_performed"), g_i18n:getText(entry.optionOne) .. " " .. g_i18n:getText("ads_ws_task_overhaul"))
-            if entry.optionThree then
-                descText = descText .. ". " .. g_i18n:getText("ads_log_overhaul_desc_with_painting")
-            end
         end
     end
 

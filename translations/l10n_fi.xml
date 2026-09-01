@@ -3,7 +3,7 @@
         <text name="ads_settings_title" text="ADS-ASETUKSET"/>
         <text name="ads_settings_admin_required" text="ADS-asetukset vaativat järjestelmänvalvojan oikeudet moninpelissä."/>
         <text name="ads_maintenancePrice_label" text="Huoltokustannusten kerroin"/>
-        <text name="ads_maintenancePrice_tooltip" text="Säätää kaikkien korjaamopalveluiden kustannuksia, mukaan lukien tarkastukset, korjaukset ja yleishuollot. Suurempi arvo tekee kaikesta huoltotoiminnasta kalliimpaa."/>
+        <text name="ads_maintenancePrice_tooltip" text="Säätää kaikkien korjaamopalveluiden kustannuksia, mukaan lukien tarkastukset ja korjaukset. Suurempi arvo tekee kaikesta huoltotoiminnasta kalliimpaa."/>
         <text name="ads_maintenanceDuration_label" text="Huoltoajan kerroin"/>
         <text name="ads_maintenanceDuration_tooltip" text="Säätää kaikkien korjaamopalveluiden kestoa. Suurempi arvo pidentää aikaa, jonka ajoneuvo viettää huollossa tai korjauksessa."/>
         <text name="ads_workshopOpenHour_label" text="Korjaamon aukioloaika"/>
@@ -34,8 +34,6 @@
         <text name="ads_instantInspection_tooltip" text="Kun käytössä, kaikki tarkastukset valmistuvat välittömästi (aika ei kulu). Huomio: 'Visuaalinen' tarkastusvaihtoehto ei ole enää käytettävissä."/>
         <text name="ads_parkVehicle_label" text="Pysäköi ajoneuvo huollon ajaksi"/>
         <text name="ads_parkVehicle_tooltip" text="Jos käytössä, huollossa olevat ajoneuvot ohitetaan TAB-kierrossa."/>
-        <text name="ads_warrantyEnabled_label" text="Takuu uusille laitteille"/>
-        <text name="ads_warrantyEnabled_tooltip" text="Soveltaa takuusuojaa uusien ajoneuvojen korjauksiin (enintään 20 käyttötuntia tai 12 kuukautta). Vain alkuperäiset varaosat katetaan veloituksetta."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Tekoälyn ylikuormitus- ja ylikuumenemissäätö"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Jos käytössä, tekoälytyöntekijä vähentää kuormaa estääkseen moottorin ylikuormituksen tai ylikuumenemisen."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
@@ -106,7 +104,6 @@
         <text name="ads_ws_action_inspection" text="Tarkastus"/>
         <text name="ads_ws_action_maintenance" text="Huolto"/>
         <text name="ads_ws_action_repair" text="Korjaus"/>
-        <text name="ads_ws_action_overhaul" text="Yleishuolto"/>
         <text name="ads_ws_action_cancel_service" text="Peruuta toimenpide"/>
         <text name="ads_ws_button_show" text="Näytä"/>
         <text name="ads_ws_age_unit" text="kuukautta"/>
@@ -119,7 +116,6 @@
         <text name="ads_ws_status_in_progress_format" text="%s käynnissä, valmis %s..."/>
         <text name="ads_ws_task_inspection" text="Tarkastus"/>
         <text name="ads_ws_task_maintenance" text="Huolto"/>
-        <text name="ads_ws_task_overhaul" text="Yleishuolto"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_last_report_message" text="Raportteja ei ole vielä"/>
         <text name="ads_ws_no_report_message" text="Raporttia ei ole"/>
@@ -138,7 +134,6 @@
         <text name="ads_log_performed" text="%s suoritettu"/>
         <text name="ads_log_inspection_desc_no_breakdowns" text="Ei vikoja havaittu"/>
         <text name="ads_log_inspection_desc_with_breakdowns" text="Vikoja havaittu: %s"/>
-        <text name="ads_log_overhaul_desc_with_painting" text="Ajoneuvo maalattiin uudelleen"/>
         <text name="ads_log_repair_desc_generic" text="Korjaus"/>
         <text name="ads_log_cancelled_desc" text="Toimenpide peruttu"/>
         <text name="ads_log_date" text="Päivämäärä"/>
@@ -148,45 +143,6 @@
         <text name="ads_log_price" text="Kustannus"/>
         <text name="ads_log_button_show_report" text="Näytä raportti"/>
         <text name="ads_log_empty" text="Loki on tyhjä"/>
-
-        <text name="ads_breakdowns_severity_permanent" text="Pysyvä"/>
-        <text name="ads_breakdowns_severity_reduce_power" text="Tehon alennus"/>
-        <text name="ads_breakdowns_severity_shutdown" text="Sammutus"/>
-        <text name="ads_breakdowns_severity_minor" text="Lievä"/>
-        <text name="ads_breakdowns_severity_moderate" text="Kohtalainen"/>
-        <text name="ads_breakdowns_severity_major" text="Vakava"/>
-        <text name="ads_breakdowns_severity_critical" text="Kriittinen"/>
-        <text name="ads_breakdowns_part_vehicle" text="Ajoneuvo"/>
-        <text name="ads_breakdowns_part_consumables" text="Kulutustarvikkeet"/>
-        <text name="ads_breakdowns_part_engine" text="Moottori"/>
-        <text name="ads_breakdowns_part_ecu" text="ECU"/>
-        <text name="ads_breakdowns_part_wiring" text="Johdotus ja liittimet"/>
-        <text name="ads_breakdowns_part_alternator_regulator" text="Laturin säädin"/>
-        <text name="ads_breakdowns_part_turbocharger" text="Turboahdin"/>
-        <text name="ads_breakdowns_part_oil_pump" text="Öljypumppu"/>
-        <text name="ads_breakdowns_part_valve_train" text="Venttiilimekanismi"/>
-        <text name="ads_breakdowns_part_clutch" text="Kytkin"/>
-        <text name="ads_breakdowns_part_synchronizer" text="Synkronointirengas"/>
-        <text name="ads_breakdowns_part_powershift_hydraulic_pump" text="Powershift-hydraulipumppu"/>
-        <text name="ads_breakdowns_part_cvt_chain" text="CVT-ketju"/>
-        <text name="ads_breakdowns_part_cvt_hydraulic_control_valve" text="CVT-hydrauliohjausventtiili"/>
-        <text name="ads_breakdowns_part_cvt" text="CVT"/>
-        <text name="ads_breakdowns_part_hydraulic_pump" text="Hydraulipumppu"/>
-        <text name="ads_breakdowns_part_hydraulic_cylinder" text="Hydraulisylinteri"/>
-        <text name="ads_breakdowns_part_pto_clutch" text="Voimanottokytkin"/>
-        <text name="ads_breakdowns_part_brake_system" text="Jarrujärjestelmä"/>
-        <text name="ads_breakdowns_part_wheel_bearing" text="Pyörän laakeri"/>
-        <text name="ads_breakdowns_part_steering_linkage" text="Ohjausvarsisto"/>
-        <text name="ads_breakdowns_part_track_tensioner" text="Telakiristin"/>
-        <text name="ads_breakdowns_part_thermostat" text="Termostaatti"/>
-        <text name="ads_breakdowns_part_cooling_system" text="Jäähdytysjärjestelmä"/>
-        <text name="ads_breakdowns_part_fan_clutch" text="Tuuletinkytkin"/>
-        <text name="ads_breakdowns_part_fuel_pump" text="Polttoainepumppu"/>
-        <text name="ads_breakdowns_part_fuel_injectors" text="Polttoaineruiskut"/>
-        <text name="ads_breakdowns_part_fuel_filter" text="Polttoainesuodatin"/>
-        <text name="ads_breakdowns_part_fuel_line" text="Polttoaineputki"/>
-        <text name="ads_breakdowns_part_harvest_processing_system" text="Puintijärjestelmä"/>
-        <text name="ads_breakdowns_part_unloading_auger" text="Purkuruuvi"/>
         <text name="ads_breakdowns_quick_fix_stage" text="Paikkaus"/>
         <text name="ads_breakdowns_defected_parts_stage" text="Viallinen"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="Yksikkö toimii normaalisti, mutta diagnostiikka on paljastanut viallisen osan. Kriittisesti matalan turvamarginaalin vuoksi suositellaan ennaltaehkäisevää vaihtoa äkillisen vian välttämiseksi."/>
@@ -402,7 +358,6 @@
         <text name="ads_spec_state_inspection" text="Tarkastus"/>
         <text name="ads_spec_state_maintenance" text="Huolto"/>
         <text name="ads_spec_state_repair" text="Korjaus"/>
-        <text name="ads_spec_state_overhaul" text="Yleishuolto"/>
         <text name="ads_spec_state_broken" text="Rikki"/>
         <text name="ads_spec_state_excellent" text="Erinomainen"/>
         <text name="ads_spec_state_good" text="Hyvä"/>
@@ -430,9 +385,6 @@
         <text name="ads_spec_inspection_standard" text="Standardi"/>
         <text name="ads_spec_inspection_complete" text="Täysi vikadiagnoosi"/>
         <text name="ads_spec_maintenance_standard" text="Standardi"/>
-        <text name="ads_spec_overhaul_partial" text="Osittainen"/>
-        <text name="ads_spec_overhaul_standard" text="Standardi"/>
-        <text name="ads_spec_overhaul_full" text="Täydellinen"/>
         <text name="ads_spec_repair_type_fix" text="Pikakorjaus"/>
         <text name="ads_spec_repair_type_replacement" text="Standardi"/>
         <text name="ads_spec_repair_type_advanced" text="Edistynyt"/>
@@ -443,10 +395,7 @@
         <text name="ads_option_menu_option_two_title_maintenance" text="Valitse kulutustarvikkeiden laatu"/>
         <text name="ads_option_menu_option_one_title_repair" text="Valitse korjaustyyppi"/>
         <text name="ads_option_menu_option_two_title_repair" text="Valitse varaosien laatu"/>
-        <text name="ads_option_menu_option_one_title_overhaul" text="Valitse työn laajuus"/>
-        <text name="ads_option_menu_option_two_title_overhaul" text="Valitse järjestelmä"/>
         <text name="ads_option_menu_price_text" text="Hinta: "/>
-        <text name="ads_option_menu_warranty_repair_text" text="Takuukorjaus"/>
         <text name="ads_option_menu_duration_text" text="Kesto: "/>
         <text name="ads_option_menu_finish_time_text" text="Valmistumisaika: "/>
         <text name="ads_option_menu_start_text" text="Aloita"/>
@@ -458,9 +407,6 @@
         <text name="ads_option_menu_repair_type_fix_description" text="* Väliaikainen korjaus, joka on tarkoitettu pitämään kone toiminnassa kiireellisen työn ajan. Palauttaa nopeasti ja edullisesti perustoiminnallisuuden, mutta vika jää ratkaisematta ja ilmestyy uudelleen jonkin ajan kuluttua."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Vikaantuneen komponentin standardivaihto. Poistaa täysin nykyisen vian ja palauttaa kyseisen yksikön normaaliin käyttökuntoon."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* Syvällinen korjaus sisältäen vikaantuneen komponentin vaihdon ja järjestelmän asiaan liittyvien osien huollon. Vähentää merkittävästi toistuvien vikojen riskiä kyseisessä järjestelmässä."/>
-        <text name="ads_option_menu_overhaul_partial_description" text="* Rakentaa valitun järjestelmän uudelleen hyvään käyttökuntoon. Nopeampi ja edullisempi kuin koko ajoneuvon yleishuolto."/>
-        <text name="ads_option_menu_overhaul_standard_description" text="* Kattavat toimenpiteet kaikille pääkomponenteille. Palauttaa kunnon hyvälle tasolle."/>
-        <text name="ads_option_menu_overhaul_full_description" text="* Täydellinen uudelleenvalmistus. Korkea kustannus ja kesto, mutta palauttaa kunnon erinomaiselle tasolle."/>
         <text name="ads_option_menu_part_used_description" text="* Puretut osat. Erittäin halpa, mutta erittäin riskialtis (~50 %:n mahdollisuus vikoihin)"/>
         <text name="ads_option_menu_part_aftermarket_description" text="* Budjetti-jälkimarkkinointikopiot. Alennettu kustannus, mutta kohtalainen vikaantumisriski (33 %)."/>
         <text name="ads_option_menu_part_oem_description" text="* Alkuperäiset valmistajan osat. Standardiluotettavuus (10 %:n vikariski) täydellä hinnalla."/>
@@ -470,7 +416,6 @@
         <text name="ads_option_menu_perform_renew_paint" text="Uusi maalaus"/>
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* Aloita automaattisesti standardikorjaus OEM-osilla, jos vikoja havaitaan."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Aloita automaattisesti standardihuolto OEM-kulutustarvikkeilla korjauksen jälkeen."/>
-        <text name="ads_option_menu_option_three_disclaimer_overhaul_repaint" text="* Maalaa ajoneuvo uudelleen yleishuollon aikana."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Valittu korjaukseen:"/>
 
         <text name="ads_report_header_title" text="Tarkastusraportti"/>
@@ -526,8 +471,6 @@
         <text name="ads_report_recommendation_quick_fix" text="Väliaikainen korjaustila havaittu: %s. Standardivaihto on suositeltavaa ensitilassa."/>
         <text name="ads_report_recommendation_service_due" text="Huoltovälin raja saavutettu. Suorita huolto."/>
         <text name="ads_report_recommendation_service_urgent" text="Huoltoväli on ylitetty. Suorita huolto kiireellisesti!"/>
-        <text name="ads_report_recommendation_overhaul" text="Ydinkomponenttien rapautuminen havaittu. Suorita yleishuolto."/>
-        <text name="ads_report_recommendation_system_overhaul" text="Kriittinen rapautuminen havaittu %s-järjestelmässä. Suorita tämän järjestelmän osittainen yleishuolto."/>
         <text name="ads_report_recommendation_operating_conditions" text="Intensiivisen ylikäytön merkkejä havaittu. Paranna käyttöolosuhteita."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Viallisia kulutustarvikkeita havaittu. Toista huolto viallisten komponenttien vaihtamiseksi."/>
         <text name="ads_report_recommendation_all_ok" text="Ei kriittisiä suosituksia. Ajoneuvo on käyttökunnossa."/>
@@ -606,7 +549,6 @@
         <text name="ads_inspection_status_critically_low" text="Kriittisen alhainen"/>
         <text name="ads_inspection_status_slightly_darkened" text="Hieman tummunut"/>
         <text name="ads_inspection_status_darkened" text="Tummunut"/>
-        <text name="ads_inspection_status_contaminated" text="Saastunut"/>
         <text name="ads_inspection_status_critical_condition" text="Kriittinen"/>
         <text name="ads_inspection_status_slight_moisture" text="Kevyttä kosteutta"/>
         <text name="ads_inspection_status_seepage" text="Vuotoa"/>
@@ -627,7 +569,6 @@
         <text name="ads_inspection_hint_coolant_leak_stage4" text="Jäähdytysnesteen taso on kriittisen alhainen ja runsaita jäähdytysnesteen jälkiä on nähtävissä."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="Moottoriöljy näyttää hieman tummuneelta."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="Moottoriöljy näyttää tummemmalta kuin normaalisti."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage3" text="Moottoriöljy näyttää saastuneelta."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="Öljyn tila näyttää kriittiseltä."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="Hydraulisylinterin alueella on nähtävissä heikko öljyinen kalvo."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Sylinterin ympärillä on nähtävissä hydraulivuoto."/>
@@ -685,7 +626,6 @@
         <text name="ads_ingame_menu_empty_service" text="Yhtään ajoneuvoa ei ole tällä hetkellä huollossa"/>
         <text name="ads_sell_dialog_costs_title" text="Lisäkustannukset"/>
         <text name="ads_sell_dialog_deposit_return" text="Pantin palautus"/>
-        <text name="ads_sell_dialog_repair_penalty" text="Korjaus"/>
         <text name="ads_sell_dialog_washing_penalty" text="Pesu"/>
         <text name="ads_sell_dialog_total" text="Yhteensä"/>
         <text name="ads_mobile_workshop_low_maintainability" text="VAROITUS: %s ei ole saatavilla kohteelle %s liikkuvassa korjaamossa alhaisen huollettavuuden vuoksi."/>
@@ -707,8 +647,6 @@
         <text name="ads_tutorial_needs_lubrication_message" text="%s tarvitsee säännöllistä voitelua.&#10;&#10;ADS:ssä työskentelevien komponenttien voitelutaso laskee vähitellen joka päivä, mikä lisää kulumista.&#10;&#10;Osta rasvaruisku kaupasta ja voitele koneesi päivittäin tai ennen jokaista työvuoroa.&#10;&#10;Voit tarkistaa voitelutason tarkastuksen kautta: pidä R-näppäintä pohjassa ajoneuvoa katsoessasi."/>
         <text name="ads_tutorial_needs_repair_title" text="Ajoneuvon vika"/>
         <text name="ads_tutorial_needs_repair_message" text="Näyttää siltä, että %s:ssä on jotain vialla. Yksi sen osista on saattanut vikaantua.&#10;&#10;Muista vierailla korjaamossa ja suorittaa tarkastus. Älä viivästele: vika saattaa jatkua kehittymistään ja korjauskustannukset kasvavat sen mukana.&#10;&#10;Jos tarkastus vahvistaa vian, korjaa se korjaamon korjaustoimenpiteellä."/>
-        <text name="ads_tutorial_needs_overhaul_title" text="Suuri yleishuolto"/>
-        <text name="ads_tutorial_needs_overhaul_message" text="Näyttää siltä, että %s alkaa ikääntyä. On aika harkita vaihtoa tai suurta yleishuoltoa. Se on pitkä ja vaativa prosessi, mutta se on paras tapa antaa toinen elämä sille suosikkiajoneuvolle, josta olet niin kiintynyt! P.S. Voit muuttaa käyttöikää asetuksissa — sen kasvattaminen vähentää ajoneuvojen kulumisnopeutta."/>
         <text name="ads_tutorial_poor_parts_title" text="Heikkolaatuiset osat"/>
         <text name="ads_tutorial_poor_parts_message" text="Pieni salaisuus: %s on kärsinyt heikkolaatuisista osista korjauksen aikana. Tuo vika palaa todennäköisesti pian takaisin.&#10;&#10;Voit odottaa sen tapahtumista tai suorittaa täyden diagnostisen tarkastuksen heti — se paljastaa luotettavasti heikkolaatuisen osan."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Käyttämättömyysaika ja varastointi"/>

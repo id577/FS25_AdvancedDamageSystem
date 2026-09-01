@@ -3,7 +3,7 @@
         <text name="ads_settings_title" text="ADS SETTINGS"/>
         <text name="ads_settings_admin_required" text="ADS settings require administrator permissions in multiplayer."/>
         <text name="ads_maintenancePrice_label" text="Maintenance Price Multiplier"/>
-        <text name="ads_maintenancePrice_tooltip" text="Adjusts the cost of all workshop services, including inspections, repairs, and overhauls. A higher value makes all maintenance activities more expensive."/>
+        <text name="ads_maintenancePrice_tooltip" text="Adjusts the cost of all workshop services, including inspections and repairs. A higher value makes all maintenance activities more expensive."/>
         <text name="ads_maintenanceDuration_label" text="Maintenance Duration Multiplier"/>
         <text name="ads_maintenanceDuration_tooltip" text="Adjusts the duration of all workshop services. A higher value increases the time your vehicle will spend undergoing maintenance or repairs."/>
         <text name="ads_workshopOpenHour_label" text="Workshop Open Time"/>
@@ -34,8 +34,6 @@
         <text name="ads_instantInspection_tooltip" text="When enabled, all inspections complete instantly (no time passes). Note: the 'Visual' inspection option will become unavailable"/>
         <text name="ads_parkVehicle_label" text="Park Vehicle During Maintenance"/>
         <text name="ads_parkVehicle_tooltip" text="If enabled, vehicles undergoing maintenance are skipped when cycling with TAB."/>
-        <text name="ads_warrantyEnabled_label" text="Warranty for New Equipment"/>
-        <text name="ads_warrantyEnabled_tooltip" text="Applies warranty coverage to repairs on new vehicles (up to 20 operating hours or 12 months). Only OEM parts are covered at no cost."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="AI Overload &amp; Overheat Control"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="If enabled, the AI worker reduces load to prevent engine overload or overheating."/>
         <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
@@ -107,7 +105,6 @@
         <text name="ads_ws_action_inspection" text="Inspection"/>
         <text name="ads_ws_action_maintenance" text="Maintenance"/>
         <text name="ads_ws_action_repair" text="Repair"/>
-        <text name="ads_ws_action_overhaul" text="Overhaul"/>
         <text name="ads_ws_action_cancel_service" text="Cancel Procedure"/>
         <text name="ads_ws_button_show" text="Show"/>
         <text name="ads_ws_age_unit" text="months"/>
@@ -127,7 +124,6 @@
         <text name="ads_ws_status_in_progress_format" text="%s in progress until %s..."/>
         <text name="ads_ws_task_inspection" text="Inspection"/>
         <text name="ads_ws_task_maintenance" text="Maintenance"/>
-        <text name="ads_ws_task_overhaul" text="Overhaul"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_last_report_message" text="There are no reports yet"/>
         <text name="ads_ws_no_report_message" text="There is no report"/>
@@ -172,7 +168,6 @@
         <text name="ads_log_performed" text="%s performed"/>
         <text name="ads_log_inspection_desc_no_breakdowns" text="No faults detected"/>
         <text name="ads_log_inspection_desc_with_breakdowns" text="Faults detected: %s"/>
-        <text name="ads_log_overhaul_desc_with_painting" text="Vehicle was repainted"/>
         <text name="ads_log_repair_desc_generic" text="Repair"/>
         <text name="ads_log_cancelled_desc" text="Procedure cancelled"/>
         <text name="ads_log_date" text="Date"/>
@@ -184,46 +179,6 @@
         <text name="ads_log_button_report" text="Report"/>
         <text name="ads_log_empty" text="Log is empty"/>
         <text name="ads_log_test_entry_description" text="Full service • Engine oil and filters; chassis lubrication; coolant replacement"/>
-
-        <text name="ads_breakdowns_severity_permanent" text="Permanent"/>
-        <text name="ads_breakdowns_severity_reduce_power" text="Reduce Power"/>
-        <text name="ads_breakdowns_severity_shutdown" text="Shutdown"/>
-        <text name="ads_breakdowns_severity_minor" text="Minor"/>
-        <text name="ads_breakdowns_severity_moderate" text="Moderate"/>
-        <text name="ads_breakdowns_severity_major" text="Major"/>
-        <text name="ads_breakdowns_severity_critical" text="Critical"/>
-        <text name="ads_breakdowns_part_vehicle" text="Vehicle"/>
-        <text name="ads_breakdowns_part_consumables" text="Consumables"/>
-        <text name="ads_breakdowns_part_engine" text="Engine"/>
-        <text name="ads_breakdowns_part_ecu" text="ECU"/>
-        <text name="ads_breakdowns_part_wiring" text="Wiring and connectors"/>
-        <text name="ads_breakdowns_part_alternator_regulator" text="Alternator regulator"/>
-        <text name="ads_breakdowns_part_turbocharger" text="Turbocharger"/>
-        <text name="ads_breakdowns_part_oil_pump" text="Oil pump"/>
-        <text name="ads_breakdowns_part_valve_train" text="Valve train"/>
-        <text name="ads_breakdowns_part_clutch" text="Clutch"/>
-        <text name="ads_breakdowns_part_synchronizer" text="Synchronizer"/>
-        <text name="ads_breakdowns_part_powershift_hydraulic_pump" text="Powershift hydraulic pump"/>
-        <text name="ads_breakdowns_part_cvt_chain" text="CVT chain"/>
-        <text name="ads_breakdowns_part_cvt_hydraulic_control_valve" text="CVT hydraulic control valve"/>
-        <text name="ads_breakdowns_part_cvt" text="CVT"/>
-        <text name="ads_breakdowns_part_hydraulic_pump" text="Hydraulic pump"/>
-        <text name="ads_breakdowns_part_hydraulic_cylinder" text="Hydraulic cylinder"/>
-        <text name="ads_breakdowns_part_pto_clutch" text="PTO clutch"/>
-        <text name="ads_breakdowns_part_brake_system" text="Brake system"/>
-        <text name="ads_breakdowns_part_wheel_bearing" text="Wheel bearing"/>
-        <text name="ads_breakdowns_part_steering_linkage" text="Steering linkage"/>
-        <text name="ads_breakdowns_part_track_tensioner" text="Track tensioner"/>
-        <text name="ads_breakdowns_part_thermostat" text="Thermostat"/>
-        <text name="ads_breakdowns_part_cooling_system" text="Cooling system"/>
-        <text name="ads_breakdowns_part_fan_clutch" text="Fan clutch"/>
-        <text name="ads_breakdowns_part_fuel_pump" text="Fuel pump"/>
-        <text name="ads_breakdowns_part_fuel_injectors" text="Fuel injectors"/>
-        <text name="ads_breakdowns_part_fuel_filter" text="Fuel filter"/>
-        <text name="ads_breakdowns_part_fuel_line" text="Fuel line"/>
-        <text name="ads_breakdowns_part_harvest_processing_system" text="Harvest processing system"/>
-        <text name="ads_breakdowns_part_unloading_auger" text="Unloading auger"/>
-
         <text name="ads_component_cylinder_piston_cranktrain" text="Cylinder-piston and crank mechanism"/>
         <text name="ads_component_cylinder_head_valve_train" text="Cylinder head and valve train"/>
         <text name="ads_component_turbocharger" text="Turbocharger"/>
@@ -472,7 +427,6 @@
         <text name="ads_spec_state_inspection" text="Inspection"/>
         <text name="ads_spec_state_maintenance" text="Maintenance"/>
         <text name="ads_spec_state_repair" text="Repair"/>
-        <text name="ads_spec_state_overhaul" text="Overhaul"/>
         <text name="ads_spec_state_broken" text="Broken"/>
         <text name="ads_spec_state_excellent" text="Excellent"/>
         <text name="ads_spec_state_good" text="Good"/>
@@ -500,9 +454,6 @@
         <text name="ads_spec_inspection_standard" text="Standard"/>
         <text name="ads_spec_inspection_complete" text="Full Defectoscopy"/>
         <text name="ads_spec_maintenance_standard" text="Standard"/>
-        <text name="ads_spec_overhaul_partial" text="Partial"/>
-        <text name="ads_spec_overhaul_standard" text="Standard"/>
-        <text name="ads_spec_overhaul_full" text="Full"/>
         <text name="ads_spec_repair_type_fix" text="Quick fix"/>
         <text name="ads_spec_repair_type_replacement" text="Standard"/>
         <text name="ads_spec_repair_type_advanced" text="Advanced"/>
@@ -513,10 +464,7 @@
         <text name="ads_option_menu_option_two_title_maintenance" text="Select consumables quality"/>
         <text name="ads_option_menu_option_one_title_repair" text="Select repair type"/>
         <text name="ads_option_menu_option_two_title_repair" text="Select spare parts quality"/>
-        <text name="ads_option_menu_option_one_title_overhaul" text="Select scope of work"/>
-        <text name="ads_option_menu_option_two_title_overhaul" text="Select system"/>
         <text name="ads_option_menu_price_text" text="Price: "/>
-        <text name="ads_option_menu_warranty_repair_text" text="Warranty repair"/>
         <text name="ads_option_menu_duration_text" text="Duration: "/>
         <text name="ads_option_menu_finish_time_text" text="Finish Time: "/>
         <text name="ads_option_menu_start_text" text="Start"/>
@@ -528,9 +476,6 @@
         <text name="ads_option_menu_repair_type_fix_description" text="* Temporary repair intended to keep the machine operational for urgent work. Quickly and inexpensively restores basic functionality, however the fault remains unresolved and will reappear after some time."/>
         <text name="ads_option_menu_repair_type_replacement_description" text="* Standard replacement of the failed component. Fully eliminates the current fault and restores the affected unit to normal operating condition."/>
         <text name="ads_option_menu_repair_type_advanced_description" text="* In-depth repair including replacement of the failed component and servicing of related parts within the system. Significantly reduces the risk of repeated faults in the affected system."/>
-        <text name="ads_option_menu_overhaul_partial_description" text="* Rebuilds the selected system to a good operating condition. Faster and less expensive than a full-vehicle overhaul."/>
-        <text name="ads_option_menu_overhaul_standard_description" text="* Comprehensive work on all major components. Restores Condition to good level."/>
-        <text name="ads_option_menu_overhaul_full_description" text="* Complete remanufacturing. High cost and duration, but restores Condition to excellent level."/>
         <text name="ads_option_menu_part_used_description" text="* Salvaged parts. Very cheap, but extremely risky (~50% chance of defects)"/>
         <text name="ads_option_menu_part_aftermarket_description" text="* Budget aftermarket copies. Reduced cost, but carries a moderate risk of defects (33%)."/>
         <text name="ads_option_menu_part_oem_description" text="* Original Equipment Manufacturer parts. Standard reliability (10% defect risk) at full price."/>
@@ -540,7 +485,6 @@
         <text name="ads_option_menu_perform_renew_paint" text="Renew paintwork"/>
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* Automatically start standard repair with OEM parts if any faults are detected."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Automatically start standard maintenance with OEM consumables after repair."/>
-        <text name="ads_option_menu_option_three_disclaimer_overhaul_repaint" text="* Repaint the vehicle during overhaul."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Choosen for repair:"/>
 
         <text name="ads_report_header_title" text="Inspection Report"/>
@@ -596,8 +540,6 @@
         <text name="ads_report_recommendation_quick_fix" text="Temporary repair condition detected: %s. Standard replacement is recommended at the earliest opportunity."/>
         <text name="ads_report_recommendation_service_due" text="Service interval threshold reached. Perform maintenance."/>
         <text name="ads_report_recommendation_service_urgent" text="Service interval has been violated. Perform maintenance urgently!"/>
-        <text name="ads_report_recommendation_overhaul" text="Degradation of core components detected. Perform an overhaul."/>
-        <text name="ads_report_recommendation_system_overhaul" text="Critical degradation detected in the %s. Perform a partial overhaul of this system."/>
         <text name="ads_report_recommendation_operating_conditions" text="Signs of intensive overuse detected. Improve operating conditions."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Defective consumables detected. Repeat maintenance to replace faulty components."/>
         <text name="ads_report_recommendation_all_ok" text="No critical recommendations. Vehicle is in serviceable condition."/>
@@ -672,6 +614,8 @@
         <text name="ads_ws_overview_recommended" text="Recommended Work"/>
         <text name="ads_ws_overview_empty_before_inspection" text="Perform an inspection to assess the vehicle."/>
         <text name="ads_ws_overview_empty_after_inspection" text="No maintenance recommendations."/>
+        <text name="ads_ws_overview_no_critical" text="No critical problems found."/>
+        <text name="ads_ws_overview_no_recommended" text="No recommended work found."/>
         <text name="ads_ws_overview_status_fault_confirmed" text="Fault Confirmed"/>
         <text name="ads_ws_overview_status_critical_wear" text="Critical Wear"/>
         <text name="ads_ws_overview_status_low_level" text="Low Level"/>
@@ -703,11 +647,26 @@
         <text name="ads_ws_progress_action_replace_consumable" text="consumable replacement"/>
         <text name="ads_ws_progress_action_lubricate" text="lubrication"/>
         <text name="ads_ws_progress_action_repaint" text="repainting"/>
-        <text name="ads_ws_progress_action_overhaul" text="overhaul"/>
         <text name="ads_ws_expanded_system" text="System"/>
         <text name="ads_ws_detail_current_condition" text="Current condition"/>
         <text name="ads_ws_detail_wear" text="Wear"/>
+        <text name="ads_ws_detail_resource" text="Resource"/>
         <text name="ads_ws_detail_efficiency" text="Efficiency"/>
+        <text name="ads_ws_detail_accumulated_load" text="Accumulated load"/>
+        <text name="ads_ws_component_status_not_inspected" text="Not inspected"/>
+        <text name="ads_ws_component_status_no_visible_defects" text="No visible defects"/>
+        <text name="ads_ws_component_status_normal" text="No action required"/>
+        <text name="ads_ws_component_status_attention" text="Monitor"/>
+        <text name="ads_ws_component_status_replacement" text="Replacement required"/>
+        <text name="ads_ws_component_status_preventive_repair" text="Preventive repair"/>
+        <text name="ads_ws_component_status_fault" text="Fault detected"/>
+        <text name="ads_ws_component_description_not_inspected" text="The component has not been inspected or the latest inspection data is outdated."/>
+        <text name="ads_ws_component_description_no_visible_defects" text="No visible signs of a fault were found. Detailed condition data is unavailable."/>
+        <text name="ads_ws_component_description_normal" text="The inspected values are within the normal operating range."/>
+        <text name="ads_ws_component_description_attention" text="The component should be monitored because its resource or accumulated load is approaching a service threshold."/>
+        <text name="ads_ws_component_description_replacement" text="The remaining resource is critically low. Component replacement is recommended."/>
+        <text name="ads_ws_component_description_preventive_repair" text="Accumulated load is close to the failure threshold. Preventive repair is recommended."/>
+        <text name="ads_ws_component_description_fault" text="The inspection detected an active fault in this component."/>
         <text name="ads_state_component_wear_none" text="None"/>
         <text name="ads_state_component_wear_insignificant" text="Insignificant"/>
         <text name="ads_state_component_wear_low" text="Low"/>
@@ -758,7 +717,6 @@
         <text name="ads_state_lubrication_level_required" text="Lubrication required"/>
         <text name="ads_state_lubrication_level_soon" text="Lubrication required soon"/>
         <text name="ads_state_lubrication_level_normal" text="Normal"/>
-        <text name="ads_ws_detail_contamination" text="Contamination"/>
         <text name="ads_ws_detail_battery_charge" text="Charge"/>
         <text name="ads_ws_detail_service_type" text="Service type"/>
         <text name="ads_ws_detail_lubrication" text="Lubrication"/>
@@ -843,7 +801,6 @@
         <text name="ads_inspection_status_critically_low" text="Critically Low"/>
         <text name="ads_inspection_status_slightly_darkened" text="Slightly Darkened"/>
         <text name="ads_inspection_status_darkened" text="Darkened"/>
-        <text name="ads_inspection_status_contaminated" text="Contaminated"/>
         <text name="ads_inspection_status_critical_condition" text="Critical"/>
         <text name="ads_inspection_status_slight_moisture" text="Light Moisture"/>
         <text name="ads_inspection_status_seepage" text="Seepage"/>
@@ -864,7 +821,6 @@
         <text name="ads_inspection_hint_coolant_leak_stage4" text="Coolant level is critically low, with heavy traces of coolant visible."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="The engine oil looks slightly darkened."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="The engine oil appears darker than normal."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage3" text="The engine oil looks contaminated."/>
         <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="The oil condition appears critical."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="A faint oily film is visible around the hydraulic cylinder area."/>
         <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Hydraulic seepage is visible around the cylinder."/>
@@ -922,7 +878,6 @@
         <text name="ads_ingame_menu_empty_service" text="No vehicles are currently in service"/>
         <text name="ads_sell_dialog_costs_title" text="Additional costs"/>
         <text name="ads_sell_dialog_deposit_return" text="Deposit return"/>
-        <text name="ads_sell_dialog_repair_penalty" text="Repair"/>
         <text name="ads_sell_dialog_washing_penalty" text="Washing"/>
         <text name="ads_sell_dialog_total" text="Total"/>
         <text name="ads_mobile_workshop_low_maintainability" text="WARNING: %s is unavailable for %s in the mobile workshop due to low maintainability."/>
@@ -944,8 +899,6 @@
         <text name="ads_tutorial_needs_lubrication_message" text="Your %s needs regular lubrication.&#10;&#10;In ADS, the lubrication level of working components gradually drops every day, which increases wear.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machine daily or before each work shift.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_needs_repair_title" text="Vehicle Fault"/>
         <text name="ads_tutorial_needs_repair_message" text="It looks like something is wrong with your %s. One of its parts may have failed.&#10;&#10;Make sure to visit a workshop and perform an inspection. Do not delay it: the failure may continue to progress, and the repair cost will rise with it.&#10;&#10;If the inspection confirms a fault, fix it with the repair procedure at the workshop."/>
-        <text name="ads_tutorial_needs_overhaul_title" text="Major Overhaul"/>
-        <text name="ads_tutorial_needs_overhaul_message" text="It looks like your %s is showing its age. It’s time to consider a replacement or a major overhaul. It’s a long and demanding process, but it’s the best way to give a second life to that favorite vehicle you’ve grown so fond of! P.S. You can change the lifespan in the settings—increasing it will reduce the wear rate of your vehicles."/>
         <text name="ads_tutorial_poor_parts_title" text="Poor-Quality Parts"/>
         <text name="ads_tutorial_poor_parts_message" text="A little secret: your %s has become a victim of poor-quality parts during repair. That failure will most likely come back again soon.&#10;&#10;You can wait for it to happen, or perform a full diagnostic inspection right away — it will reliably reveal the poor-quality part."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Idle Time and Storage"/>
