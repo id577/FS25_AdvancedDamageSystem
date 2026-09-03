@@ -218,20 +218,17 @@ local function parseCsv(value)
 end
 
 local function isBreakdownSelectedForPlayerRepair(breakdownId, breakdown, optionOne)
-    local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-    if breakdownDef == nil then
+    local breakdownDef = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
+    if breakdownDef == nil
+        or breakdownDef.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
         return false
     end
 
-    local isSelectedForQuickFix = breakdown.isSelectedForRepair
-        and breakdown.isVisible
-        and optionOne == AdvancedDamageSystem.REPAIR_TYPES.LOW
-        and breakdown.isActive
     local isSelectedForStandardRepair = breakdown.isSelectedForRepair
         and breakdown.isVisible
         and (optionOne == AdvancedDamageSystem.REPAIR_TYPES.MEDIUM
             or optionOne == AdvancedDamageSystem.REPAIR_TYPES.HIGH)
-    return isSelectedForStandardRepair or isSelectedForQuickFix
+    return isSelectedForStandardRepair
 end
 
 -- ==========================================================
@@ -1191,7 +1188,7 @@ end
 function M.raiseLifecycleDirtyFlags(vehicle)
     local raised = M.raiseDirty(vehicle)
     raised = ADS_Components.raiseDirty(vehicle) or raised
-    raised = ADS_Breakdowns.raiseDirty(vehicle) or raised
+    raised = ADS_VehiclePerformance.raiseDirty(vehicle) or raised
     return raised
 end
 
@@ -2178,17 +2175,15 @@ end
 
 local function createInspectionResult(vehicle, inspectionLevel)
     local detectedBreakdowns = {}
-    local isCompleteInspection = inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-        local definition = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
+        local definition = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
         local isDiagnosable = definition ~= nil
-        if breakdown.isActive ~= false or (isCompleteInspection and isDiagnosable) then
-            local detected = breakdown.isVisible == true or isDiagnosable
-            if detected then
-                vehicle:setBreakdownVisible(breakdownId, true)
-                detectedBreakdowns[breakdownId] = ADS_Utils.deepCopy(breakdown)
-                detectedBreakdowns[breakdownId].isVisible = true
-            end
+            and definition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
+        local detected = breakdown.isVisible == true or isDiagnosable
+        if detected then
+            vehicle:setBreakdownVisible(breakdownId, true)
+            detectedBreakdowns[breakdownId] = ADS_Utils.deepCopy(breakdown)
+            detectedBreakdowns[breakdownId].isVisible = true
         end
     end
 
@@ -2876,10 +2871,6 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
     if serviceType == states.MAINTENANCE then
         totalTimeMs = config.MAINTENANCE_TIME
             * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-
-        if vehicle:hasBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES") then
-            vehicle:removeBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES")
-        end
     elseif serviceType == states.REPAIR then
         local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.REPAIR_TYPES, optionOne)
         local idsToRepair = {}
@@ -2955,9 +2946,6 @@ function M.processService(vehicle, dt)
 
     local serviceType = spec.currentState
     local optionOne = spec.serviceOptionOne
-    local optionTwo = spec.serviceOptionTwo
-    local optionTwoKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo)
-        or AdvancedDamageSystem.PART_TYPES.OEM
 
     if serviceType == states.INSPECTION or serviceType == states.MAINTENANCE then
         local steps = #spec.pendingInspectionQueue
@@ -2974,14 +2962,12 @@ function M.processService(vehicle, dt)
                 local breakdown = vehicle:getActiveBreakdowns()[breakdownId]
 
                 if breakdown ~= nil and not breakdown.isVisible then
-                    local definition = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-                    if definition ~= nil then
-                        if breakdown.isActive
-                            or optionOne == AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE then
-                            vehicle:setBreakdownVisible(breakdownId, true)
-                            breakdownsRevealed = true
-                            table.insert(spec.pendingSelectedBreakdowns, breakdownId)
-                        end
+                    local definition = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
+                    if definition ~= nil
+                        and definition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+                        vehicle:setBreakdownVisible(breakdownId, true)
+                        breakdownsRevealed = true
+                        table.insert(spec.pendingSelectedBreakdowns, breakdownId)
                     end
                 end
             end
@@ -2999,41 +2985,8 @@ function M.processService(vehicle, dt)
                 local breakdownId = spec.pendingRepairQueue[spec.pendingProgressStepIndex]
                 if breakdownId ~= nil and vehicle:getActiveBreakdowns()[breakdownId] ~= nil then
                     table.insert(spec.pendingSelectedBreakdowns, breakdownId)
-                    if optionOne == AdvancedDamageSystem.REPAIR_TYPES.LOW then
-                        local serviceScale = ADS_Config.MAINTENANCE.INTERVAL
-                            / ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
-                        vehicle:suspendBreakdown(
-                            breakdownId,
-                            ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME
-                                * serviceScale
-                                * (math.random() + 0.5)
-                        )
-                    else
-                        local repairedBreakdown = vehicle:getActiveBreakdowns()[breakdownId]
-                        local condition = repairedBreakdown.condition
-                        local componentId = repairedBreakdown.componentId
-                        vehicle:removeBreakdown(breakdownId)
-                        -- TODO(component workshop): reduce the repaired component's stress.
-
-                        if optionTwo ~= AdvancedDamageSystem.PART_TYPES.PREMIUM then
-                            local defectChance = config.PARTS_BREAKDOWN_CHANCES[optionTwoKey]
-                            if math.random() < defectChance then
-                                local serviceScale = ADS_Config.MAINTENANCE.INTERVAL
-                                    / ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
-                                vehicle:addBreakdown(breakdownId, {
-                                    condition = condition,
-                                    isVisible = false,
-                                    isSelectedForRepair = true,
-                                    isActive = false,
-                                    resumeTimer = ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME
-                                        * serviceScale
-                                        * (math.random() + 0.5),
-                                    source = ADS_Breakdowns.SOURCES.POOR_PARTS,
-                                    componentId = componentId
-                                })
-                            end
-                        end
-                    end
+                    vehicle:removeBreakdown(breakdownId)
+                    -- TODO(component workshop): reduce the repaired component's stress.
                 end
             end
         end
@@ -3050,10 +3003,6 @@ function M.processService(vehicle, dt)
 
     if (spec.maintenanceTimer or 0) <= 0 then
         spec.maintenanceTimer = 0
-        if serviceType == states.MAINTENANCE
-            and math.random() < config.PARTS_BREAKDOWN_CHANCES[optionTwoKey] then
-            vehicle:addBreakdown("MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES", { condition = 0.0 })
-        end
         vehicle:completeService()
     end
 end

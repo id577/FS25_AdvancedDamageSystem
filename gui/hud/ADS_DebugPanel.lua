@@ -1760,36 +1760,19 @@ function M.drawActiveVehicleHUD(self)
         return key
     end
 
-    local function getBreakdownSourceLabel(source)
-        if source == ADS_Breakdowns.SOURCES.POOR_PARTS then
-            return "PARTS"
-        elseif source == ADS_Breakdowns.SOURCES.QUICK_FIX then
-            return "QFIX"
-        elseif source == ADS_Breakdowns.SOURCES.COMPONENT_STRESS then
-            return "COMP"
-        end
-        return "RAND"
-    end
-
     local breakdownEntries = {}
     if spec.activeBreakdowns and next(spec.activeBreakdowns) ~= nil then
         for id, breakdown in pairs(spec.activeBreakdowns) do
             local visible = breakdown.isVisible and "V" or "-"
             local selected = breakdown.isSelectedForRepair and "S" or "-"
-            local active = breakdown.isActive ~= false and "A" or "-"
-            local resumeTimerS = math.max((tonumber(breakdown.resumeTimer) or 0) / 1000, 0)
-            local source = getBreakdownSourceLabel(breakdown.source)
             local condition = math.clamp(tonumber(breakdown.condition) or 1, 0, 1)
 
             table.insert(breakdownEntries, string.format(
-                "%s[cond:%.1f%%|rs:%.0fs|%s%s%s|src:%s]",
+                "%s[cond:%.1f%%|%s%s]",
                 id,
                 condition * 100,
-                resumeTimerS,
                 visible,
-                selected,
-                active,
-                source
+                selected
             ))
         end
     end

@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Mobil Atölye Kısıtlamaları"/>
         <text name="ads_serviceInterval_label" text="Bakım Aralığı"/>
         <text name="ads_vehicleLifespan_label" text="Bileşen Ömrü"/>
-        <text name="ads_downtimeWear_label" text="Pasif Aşınma"/>
+        <text name="ads_passiveWear_label" text="Pasif Aşınma"/>
         <text name="ads_systemStressRate_label" text="Faktör Stresi Çarpanı"/>
         <text name="ads_batteryCapacity_label" text="Pil Kapasitesi"/>
         <text name="ads_thermalSensitivity_label" text="Termal Hassasiyet"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="Yok"/>
         <text name="ads_serviceInterval_tooltip" text="Bakımın yapılması gereken temel servis aralığını saat cinsinden belirler. Gerçek aralık, aracın markasına, yaşına ve önceki bakımların kalitesine göre değişiklik gösterir."/>
         <text name="ads_vehicleLifespan_tooltip" text="Bileşen kaynak tüketiminin temel hızını belirler. Saat değeri, normal kullanımda ve ek aşınma faktörleri olmadan nominalLife = 1 olan bir bileşenin tahmini ömrünü gösterir."/>
-        <text name="ads_downtimeWear_tooltip" text="Araç rölantideyken pasif aşınma oranını, temel aşınma oranının (Araç Ömrü) yüzdesi olarak belirler. Örneğin, varsayılan 100 saatlik ömürde %5 değerinde ayar yapıldığında, her sistem yaklaşık 20 saatlik rölanti süresinden sonra durumunun yaklaşık %1’ini kaybeder. Not: Araç kapalı bir alanda depolandığında pasif aşınma devre dışı bırakılır."/>
+        <text name="ads_passiveWear_tooltip" text="Araç çalışmıyorken her bileşen için ayrı tanımlanan pasif aşınmayı etkinleştirir. Araç kapalı alanda tutulduğunda pasif aşınma oluşmaz."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Bu özellik etkinleştirildiğinde, mobil atölyede gerçekleştirilebilecek farklı işlemlerin kapsamı, aracın bakım uygunluğuna bağlıdır."/>
         <text name="ads_systemStressRate_tooltip" text="Aşırı yük, aşırı ısınma, kayma ve diğer ağır kullanım faktörlerinin bileşenlerde oluşturduğu stres için ek çarpandır. Zaten aktif olan bir arızanın oluşturduğu stresi etkilemez."/>
         <text name="ads_batteryCapacity_tooltip" text="Kullanılabilir maksimum pil kapasitesini ayarlar. 150 Ah’ye yakın değerler daha gerçekçidir, ancak bu seviyede pil boşalması sorunlarıyla neredeyse hiç karşılaşmayabilirsiniz."/>
@@ -674,7 +674,7 @@
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
         <text name="ads_tutorial_hard_start_message" text="%s modelinde motoru çalıştırmak zordur. Bunun nedeni akü şarjının düşük olması, donma derecesindeki sıcaklıklar, mekanik arızalar veya marş motorunun aşınması olabilir. Motoru çalıştırmak için kontak düğmesini basılı tutun. Not: Yüksek başlangıç akımları nedeniyle, çalıştırma sırasında elektrik sistemi ağır yüklerle karşı karşıya kalır!"/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
-        <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s'niz tamamen devre dışı kalmış ve artık kendi gücüyle hareket edemiyor. Mobil bir tamir atölyesi kullanarak hızlı bir onarım yapabilir ve aracın kendi başına tamirhaneye ulaşmasını sağlayabilirsiniz.&#10;&#10;Aksi takdirde, aracı kurtarmak için başka bir yol bulmanız gerekecek."/>
+        <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s'niz tamamen devre dışı kalmış ve artık kendi gücüyle hareket edemiyor. Araç kurtarılmalı ve tamamen onarılmalıdır."/>
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
         <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Basit bir kurala uyun: Ekipmanın ağırlığı, aracın kendi ağırlığının %60'ını aşmamalıdır."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>

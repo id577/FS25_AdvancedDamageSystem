@@ -135,13 +135,9 @@ function ADS_Utils.serializeBreakdowns(breakdownsTable)
     for id, breakdown in pairs(breakdownsTable) do
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
-        local active = breakdown.isActive ~= false and 1 or 0
-        local resumeTimer = math.max(tonumber(breakdown.resumeTimer) or 0, 0)
-        local source = math.max(math.floor(tonumber(breakdown.source) or 0), 0)
-
         local componentId = ADS_Utils.encodeDelimitedString(breakdown.componentId or "")
         local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
-        local system = string.format("v2,%s,%d,%d,%d,%.2f,%d,%s,%.4f", id, visible, selected, active, resumeTimer, source, componentId, condition)
+        local system = string.format("v3,%s,%d,%d,%s,%.4f", id, visible, selected, componentId, condition)
         table.insert(parts, system)
     end
     return table.concat(parts, ";")
@@ -192,79 +188,21 @@ end
 
 function ADS_Utils.deserializeBreakdowns(breakdownString)
     local breakdowns = {}
-    local randomSource = ADS_Breakdowns ~= nil and ADS_Breakdowns.SOURCES ~= nil
-        and ADS_Breakdowns.SOURCES.RANDOM
-        or 1
     if breakdownString == nil or breakdownString == "" then
         return breakdowns
     end
     
     for part in string.gmatch(breakdownString, "([^;]+)") do
-        local version, newId, newVisible, newSelected, newActive, newResumeTimer, newSource, newComponentId, newCondition = string.match(
-            part, "^(v2),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]*),([^,]+)$"
+        local version, id, isVisible, isSelected, componentId, condition = string.match(
+            part, "^(v3),([^,]+),([^,]+),([^,]+),([^,]*),([^,]+)$"
         )
         if version ~= nil then
-            breakdowns[newId] = {
-                condition = tonumber(newCondition) or 1.0,
-                isVisible = tonumber(newVisible) == 1,
-                isSelectedForRepair = tonumber(newSelected) == 1,
-                isActive = tonumber(newActive) == 1,
-                resumeTimer = math.max(tonumber(newResumeTimer) or 0, 0),
-                source = tonumber(newSource) or randomSource,
-                componentId = ADS_Utils.decodeDelimitedString(newComponentId or "")
-            }
-        else
-        local id, stage, isVisible, isSelected, isActive, resumeTimer, source, componentId, condition = string.match(
-            part, "([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]*),([^,]+)"
-        )
-        if id then
-            breakdowns[id] = { 
+            breakdowns[id] = {
                 condition = tonumber(condition) or 1.0,
-                isVisible = (tonumber(isVisible) == 1),
-                isSelectedForRepair = (tonumber(isSelected) == 1),
-                isActive = (tonumber(isActive) == 1),
-                resumeTimer = math.max(tonumber(resumeTimer) or 0, 0),
-                source = tonumber(source) or randomSource,
+                isVisible = tonumber(isVisible) == 1,
+                isSelectedForRepair = tonumber(isSelected) == 1,
                 componentId = ADS_Utils.decodeDelimitedString(componentId or "")
             }
-        else
-            id, stage, isVisible, isSelected, isActive, resumeTimer, source, componentId = string.match(part, "([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),([^,]*)")
-            if id then
-                breakdowns[id] = {
-                    condition = math.clamp(1.0 - (math.max(tonumber(stage) or 1, 1) - 1) / 3, 0, 1),
-                    isVisible = (tonumber(isVisible) == 1),
-                    isSelectedForRepair = (tonumber(isSelected) == 1),
-                    isActive = (tonumber(isActive) == 1),
-                    resumeTimer = math.max(tonumber(resumeTimer) or 0, 0),
-                    source = tonumber(source) or randomSource,
-                    componentId = ADS_Utils.decodeDelimitedString(componentId or "")
-                }
-            else
-                id, stage, isVisible, isSelected = string.match(part, "([^,]+),([^,]+),([^,]+),([^,]+)")
-                if id then
-                    breakdowns[id] = {
-                        condition = math.clamp(1.0 - (math.max(tonumber(stage) or 1, 1) - 1) / 3, 0, 1),
-                        isVisible = (tonumber(isVisible) == 1),
-                        isSelectedForRepair = (tonumber(isSelected) == 1),
-                        isActive = true,
-                        resumeTimer = 0,
-                        source = randomSource
-                    }
-                else
-                    id, stage = string.match(part, "([^,]+),([^,]+)")
-                    if id then
-                        breakdowns[id] = {
-                            condition = math.clamp(1.0 - (math.max(tonumber(stage) or 1, 1) - 1) / 3, 0, 1),
-                            isVisible = false,
-                            isSelectedForRepair = true,
-                            isActive = true,
-                            resumeTimer = 0,
-                            source = randomSource
-                        }
-                    end
-                end
-            end
-        end
         end
     end
     return breakdowns

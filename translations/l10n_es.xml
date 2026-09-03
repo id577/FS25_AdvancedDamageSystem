@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Restricciones del taller móvil"/>
         <text name="ads_serviceInterval_label" text="Intervalo de servicio"/>
         <text name="ads_vehicleLifespan_label" text="Vida útil de los componentes"/>
-        <text name="ads_downtimeWear_label" text="Desgaste pasivo"/>
+        <text name="ads_passiveWear_label" text="Desgaste pasivo"/>
         <text name="ads_systemStressRate_label" text="Multiplicador de estrés por factores"/>
         <text name="ads_batteryCapacity_label" text="Capacidad de la batería"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilidad térmica"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="Ninguno"/>
         <text name="ads_serviceInterval_tooltip" text="Establece el intervalo de servicio base en horas después del cual se requiere mantenimiento. El intervalo real varía según la marca del vehículo, la edad y la calidad del mantenimiento previo."/>
         <text name="ads_vehicleLifespan_tooltip" text="Establece la tasa base de consumo del recurso de los componentes. Las horas indican la vida estimada de un componente con nominalLife = 1 en uso normal sin factores de desgaste adicionales."/>
-        <text name="ads_downtimeWear_tooltip" text="Establece la tasa de desgaste pasivo mientras el vehículo está inactivo como porcentaje de la tasa de desgaste base (Vida útil del vehículo). Por ejemplo, 5% con la vida útil predeterminada de 100 horas significa que cada sistema pierde aproximadamente un 1% de condición después de unas 20 horas de inactividad. Nota: el desgaste pasivo se desactiva cuando el vehículo está almacenado bajo techo."/>
+        <text name="ads_passiveWear_tooltip" text="Activa el desgaste pasivo específico de cada componente cuando el vehículo no está en funcionamiento. No hay desgaste pasivo mientras el vehículo está bajo techo."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Cuando está activado, la disponibilidad de diferentes procedimientos en el taller móvil depende de la mantenibilidad del vehículo."/>
         <text name="ads_systemStressRate_tooltip" text="Multiplicador adicional del estrés que reciben los componentes por sobrecarga, sobrecalentamiento, deslizamiento y otros factores severos. No afecta al estrés generado por una avería ya activa."/>
         <text name="ads_batteryCapacity_tooltip" text="Ajusta la capacidad útil máxima de la batería. Valores cercanos a 150 Ah son más realistas, pero es posible que apenas encuentres problemas de descarga de batería en ese nivel."/>
@@ -673,7 +673,7 @@
         <text name="ads_tutorial_hard_start_title" text="Arranque difícil"/>
         <text name="ads_tutorial_hard_start_message" text="Arrancar el motor del %s está siendo difícil. Esto puede deberse a una batería baja, a temperaturas de congelación, a fallos mecánicos o al desgaste del motor de arranque. Para arrancar el motor, mantén pulsado el botón de encendido. Nota: el sistema eléctrico sufre grandes cargas durante el arranque debido a las altas corrientes de irrupción."/>
         <text name="ads_tutorial_critical_failure_title" text="Fallo crítico"/>
-        <text name="ads_tutorial_critical_failure_message" text="Vaya, qué mala suerte. Tu %s está completamente inutilizado y ya no puede moverse por sus propios medios. Puedes usar un taller móvil y realizar una reparación rápida para que el vehículo pueda llegar al taller por sí mismo.&#10;&#10;De lo contrario, tendrás que buscar otra forma de recuperarlo."/>
+        <text name="ads_tutorial_critical_failure_message" text="Vaya, qué mala suerte. Tu %s está completamente inutilizado y ya no puede moverse por sus propios medios. Tendrás que recuperarlo y realizar una reparación completa."/>
         <text name="ads_tutorial_heavy_lift_title" text="Implemento demasiado pesado"/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento es demasiado pesado para tu %s. La hidráulica está trabajando al límite, y eso afectará negativamente a su vida útil.&#10;&#10;Sigue una regla sencilla: el peso del implemento no debería superar el 60%% del propio peso del vehículo."/>
         <text name="ads_tutorial_cold_engine_title" text="Calienta tu máquina"/>

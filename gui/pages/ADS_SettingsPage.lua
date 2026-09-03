@@ -45,7 +45,7 @@ local function buildPendingConfigFromAdsConfig()
 
         maintenanceInterval = ADS_Config.MAINTENANCE.INTERVAL,
         vehicleLifespan = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN,
-        downtimeMultiplier = ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER,
+        passiveWearEnabled = ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED,
         enableWarningMessages = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES,
         systemStressGlobalMultiplier = ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
         aiOverloadControl = ADS_Config.AI_WORKER.ENABLED,
@@ -339,7 +339,7 @@ function M.commitPendingConfig(current, pending)
 
     ADS_Config.MAINTENANCE.INTERVAL = pending.maintenanceInterval
     ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = pending.vehicleLifespan
-    ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER = pending.downtimeMultiplier
+    ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED = pending.passiveWearEnabled
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = pending.enableWarningMessages
     ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED = pending.aiOverloadControl
@@ -520,11 +520,11 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_systemStressRate_label"),
         g_i18n:getText("ads_systemStressRate_tooltip")
     )
-    page.ads_downtimeWear = M:addMultiTextOption(
-        page, "onDowntimeWearChanged",
-        M.steps.downtimeWear.texts,
-        g_i18n:getText("ads_downtimeWear_label"),
-        g_i18n:getText("ads_downtimeWear_tooltip")
+    page.ads_passiveWear = M:addBinaryOption(
+        page,
+        "onPassiveWearChanged",
+        g_i18n:getText("ads_passiveWear_label"),
+        g_i18n:getText("ads_passiveWear_tooltip")
     )
     page.ads_reinitializeVehicles = M:addButtonOption(
         page,
@@ -846,7 +846,6 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_idleCurrent, steps.idleCurrent.values, pending.idleCurrentA)
     setIndex(currentPage.ads_maintenanceInterval, steps.maintenanceInterval.values, pending.maintenanceInterval)
     setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
-    setIndex(currentPage.ads_downtimeWear, steps.downtimeWear.values, pending.downtimeMultiplier)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
     setIndex(currentPage.ads_maintenanceDuration, steps.maintDuration.values, pending.globalTimeMultiplier * 100)
     setIndex(currentPage.ads_thermalSensitivity, steps.thermalSensitivity.values, pending.engineMaxHeat)
@@ -863,6 +862,7 @@ function M:updateADSSettings(currentPage)
     end
     currentPage.ads_instantInspection:setIsChecked(pending.instantInspection, false, false)
     currentPage.ads_parkVehicle:setIsChecked(pending.parkVehicle, false, false)
+    currentPage.ads_passiveWear:setIsChecked(pending.passiveWearEnabled, false, false)
     currentPage.ads_warningMessages:setIsChecked(pending.enableWarningMessages, false, false)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
     currentPage.ads_contractVehicleProtection:setIsChecked(pending.contractVehicleProtection, false, false)
@@ -891,7 +891,7 @@ function M:updateADSSettings(currentPage)
     end
     currentPage.ads_maintenanceInterval:setDisabled(disableAll)
     currentPage.ads_vehicleLifespan:setDisabled(disableAll)
-    currentPage.ads_downtimeWear:setDisabled(disableAll)
+    currentPage.ads_passiveWear:setDisabled(disableAll)
     currentPage.ads_reinitializeVehicles:setDisabled(disableAll)
 
     currentPage.ads_systemStressRate:setDisabled(disableAll)
@@ -977,8 +977,8 @@ function M:onVehicleLifespanChanged(state)
     setPendingValue("vehicleLifespan", M.steps.vehicleLifespan.values[state])
 end
 
-function M:onDowntimeWearChanged(state)
-    setPendingValue("downtimeMultiplier", M.steps.downtimeWear.values[state])
+function M:onPassiveWearChanged(state)
+    setPendingValue("passiveWearEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 function M.showReinitializeVehiclesResult(reinitializedCount, busyCount, skippedCount)
@@ -1391,16 +1391,6 @@ function M:generateAllSteps()
         addHourRange(20000, 50000, 10000)
 
         self.steps.vehicleLifespan = data
-    end
-
-    do
-        local data = { values = {0.0}, texts = {g_i18n:getText("ads_option_off")} }
-        for percent = 1, 10 do
-            local value = percent / 100
-            table.insert(data.values, value)
-            table.insert(data.texts, string.format("%d%%", percent))
-        end
-        self.steps.downtimeWear = data
     end
 
     do

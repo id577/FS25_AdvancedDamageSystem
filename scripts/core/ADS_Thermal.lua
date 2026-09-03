@@ -94,8 +94,11 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
     return math.abs(first - second) > (epsilon or 0)
 end
 
-local function getComponentEfficiency(vehicle, componentId, failureEffectId)
-    return ADS_Components.getEffectiveComponentEfficiency(vehicle, componentId, failureEffectId)
+local function getComponentEfficiency(vehicle, componentId, effectId)
+    return ADS_VehiclePerformance.getPerformanceScale(vehicle, {
+        componentIds = componentId,
+        effectIds = effectId
+    })
 end
 
 local function createEngineDebugData()

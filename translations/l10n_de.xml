@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Einschränkungen der mobilen Werkstatt"/>
         <text name="ads_serviceInterval_label" text="Wartungsintervall"/>
         <text name="ads_vehicleLifespan_label" text="Komponentenlebensdauer"/>
-        <text name="ads_downtimeWear_label" text="Passiver Verschleiß"/>
+        <text name="ads_passiveWear_label" text="Passiver Verschleiß"/>
         <text name="ads_systemStressRate_label" text="Faktor-Stressmultiplikator"/>
         <text name="ads_batteryCapacity_label" text="Batteriekapazität"/>
         <text name="ads_thermalSensitivity_label" text="Thermische Empfindlichkeit"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="None"/>
         <text name="ads_serviceInterval_tooltip" text="Legt das grundlegende Wartungsintervall in Stunden fest, nach dem eine Wartung erforderlich ist. Das tatsächliche Intervall hängt von der Fahrzeugmarke, dem Alter und der Qualität früherer Wartungen ab."/>
         <text name="ads_vehicleLifespan_tooltip" text="Legt den grundlegenden Ressourcenverbrauch der Komponenten fest. Die Stunden zeigen die geschätzte Lebensdauer einer Komponente mit nominalLife = 1 bei normalem Betrieb ohne zusätzliche Verschleißfaktoren."/>
-        <text name="ads_downtimeWear_tooltip" text="Legt die Geschwindigkeit des passiven Verschleißes im Stillstand als Prozentsatz des Grundverschleißes fest (Fahrzeuglebensdauer). Beispiel: 5 % bei der Standard-Lebensdauer von 100 Stunden bedeuten, dass jedes System nach etwa 20 Stunden Stillstand rund 1 % Zustand verliert. Hinweis: Wird das Fahrzeug unter Dach gelagert, ist passiver Verschleiß deaktiviert."/>
+        <text name="ads_passiveWear_tooltip" text="Aktiviert den komponentenspezifischen passiven Verschleiß, wenn das Fahrzeug nicht betrieben wird. Unter einem Dach tritt kein passiver Verschleiß auf."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Wenn aktiviert, hängt die Verfügbarkeit verschiedener Arbeiten in der mobilen Werkstatt von der Wartungsfreundlichkeit des Fahrzeugs ab."/>
         <text name="ads_systemStressRate_tooltip" text="Zusätzlicher Multiplikator für Komponentenstress durch Überlastung, Überhitzung, Schlupf und andere harte Betriebsfaktoren. Beeinflusst nicht den Stress einer bereits aktiven Störung."/>
         <text name="ads_batteryCapacity_tooltip" text="Passt die maximal nutzbare Batteriekapazität an. Werte nahe 150 Ah sind realistischer, allerdings treten bei diesem Niveau Entladeprobleme der Batterie kaum noch auf."/>
@@ -666,7 +666,7 @@
         <text name="ads_tutorial_hard_start_title" text="Schwieriger Start"/>
         <text name="ads_tutorial_hard_start_message" text="Der Motor Ihres %s springt nur schwer an. Ursache können eine schwache Batterie, Frost, technische Defekte oder Verschleiß am Anlasser sein. Halten Sie zum Starten die Starttaste gedrückt. Beachten Sie: Beim Anlassen wird das elektrische System durch hohe Einschaltströme stark belastet."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritischer Ausfall"/>
-        <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Sie können eine mobile Werkstatt nutzen und eine Schnellreparatur durchführen, damit das Fahrzeug es noch aus eigener Kraft bis zur Werkstatt schafft.&#10;&#10;Andernfalls müssen Sie sich eine andere Möglichkeit zur Bergung überlegen."/>
+        <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Das Fahrzeug muss geborgen und vollständig repariert werden."/>
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
         <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Eine einfache Faustregel: Das Gewicht des Anbaugeräts sollte 60%% des Eigengewichts des Fahrzeugs nicht überschreiten."/>
         <text name="ads_tutorial_cold_engine_title" text="Maschine aufwärmen"/>

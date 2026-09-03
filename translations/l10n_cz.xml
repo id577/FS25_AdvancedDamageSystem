@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Omezení mobilní dílny"/>
         <text name="ads_serviceInterval_label" text="Servisní interval"/>
         <text name="ads_vehicleLifespan_label" text="Životnost komponent"/>
-        <text name="ads_downtimeWear_label" text="Pasivní opotřebení"/>
+        <text name="ads_passiveWear_label" text="Pasivní opotřebení"/>
         <text name="ads_systemStressRate_label" text="Násobitel namáhání z faktorů"/>
         <text name="ads_batteryCapacity_label" text="Kapacita baterie"/>
         <text name="ads_thermalSensitivity_label" text="Tepelná citlivost"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="Žádné"/>
         <text name="ads_serviceInterval_tooltip" text="Nastavuje základní servisní interval v hodinách, po kterém je vyžadována údržba. Skutečný interval se liší podle značky a věku vozidla a kvality předchozí údržby."/>
         <text name="ads_vehicleLifespan_tooltip" text="Nastavuje základní rychlost spotřeby životnosti komponent. Hodiny udávají odhadovanou životnost komponenty s nominalLife = 1 při běžném provozu bez dalších faktorů opotřebení."/>
-        <text name="ads_downtimeWear_tooltip" text="Nastavuje míru pasivního opotřebení, když vozidlo nepracuje, jako procento základní míry opotřebení (Životnost vozidla). Například 5 % při výchozí životnosti 100 hodin znamená, že každý systém ztratí asi 1 % stavu po zhruba 20 hodinách nečinnosti. Poznámka: pasivní opotřebení je vypnuto, pokud je vozidlo pod střechou."/>
+        <text name="ads_passiveWear_tooltip" text="Zapíná pasivní opotřebení nastavené samostatně pro každou součást, když vozidlo není v provozu. Pod střechou k pasivnímu opotřebení nedochází."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Je-li povoleno, dostupnost úkonů v mobilní dílně závisí na udržovatelnosti vozidla."/>
         <text name="ads_systemStressRate_tooltip" text="Dodatečný násobitel namáhání komponent způsobeného přetížením, přehřátím, prokluzem a dalšími náročnými faktory. Neovlivňuje namáhání vytvářené již aktivní poruchou."/>
         <text name="ads_batteryCapacity_tooltip" text="Upravuje maximální využitelnou kapacitu baterie. Hodnoty kolem 150 Ah jsou realističtější, ale na této úrovni se s problémy s vybíjením baterie téměř nesetkáte."/>
@@ -674,7 +674,7 @@
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
         <text name="ads_tutorial_hard_start_message" text="Startování motoru u %s je obtížné. Příčinou může být slabá baterie, mrazy, mechanické závady nebo opotřebovaný startér. Pro nastartování držte tlačítko zapalování déle. Poznámka: Elektrický systém je při startu silně namáhán vysokými nárazovými proudy!"/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
-        <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Můžete využít mobilní dílnu a provést rychlou nouzovou opravu, aby vozidlo dojelo do servisu samo.&#10;&#10;Jinak budete muset vymyslet jiný způsob, jak ho odtáhnout."/>
+        <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Vozidlo je nutné odtáhnout a kompletně opravit."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
         <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte se pravidla: váha nářadí by neměla přesáhnout 60 %% vlastní váhy vozidla."/>
         <text name="ads_tutorial_cold_engine_title" text="Zahřejte svůj stroj"/>

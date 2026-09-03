@@ -1,6 +1,6 @@
-ADS_Breakdowns = ADS_Breakdowns or {}
+ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 
-local M = ADS_Breakdowns
+local M = ADS_VehiclePerformance
 
 local function log_dbg(...)
     if ADS_Config and ADS_Config.DEBUG then
@@ -8,7 +8,7 @@ local function log_dbg(...)
         for i = 1, #args do
             args[i] = tostring(args[i])
         end
-        print("[ADS_BREAKDOWNS] " .. table.concat(args, " "))
+        print("[ADS_VEHICLE_PERFORMANCE] " .. table.concat(args, " "))
     end
 end
 
@@ -19,21 +19,13 @@ end
 M.DEFAULTS = {
     CONDITION = 1.0,
     IS_VISIBLE = false,
-    IS_SELECTED_FOR_REPAIR = false,
-    IS_ACTIVE = true,
-    RESUME_TIMER = 0
+    IS_SELECTED_FOR_REPAIR = false
 }
 
-M.SOURCES = {
-    RANDOM = 1,
-    POOR_PARTS = 2,
-    QUICK_FIX = 3,
-    COMPONENT_STRESS = 4
+M.CONDITION_KINDS = {
+    STATE = "STATE",
+    COMPONENT = "COMPONENT"
 }
-
-if AdvancedDamageSystem ~= nil then
-    AdvancedDamageSystem.BREAKDOWN_SOURCES = M.SOURCES
-end
 
 -- ==========================================================
 --                         HELPERS
@@ -55,16 +47,12 @@ local function serializeForDirtyCheck(breakdowns)
         condition = math.floor(condition / syncStep + 0.5) * syncStep
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
-        local active = breakdown.isActive ~= false and 1 or 0
-        local source = math.max(math.floor(tonumber(breakdown.source) or 0), 0)
         table.insert(parts, string.format(
-            "%s,%.4f,%d,%d,%d,%d,%s",
+            "%s,%.4f,%d,%d,%s",
             id,
             condition,
             visible,
             selected,
-            active,
-            source,
             tostring(breakdown.componentId or "")
         ))
     end
@@ -110,6 +98,8 @@ function M.initializeState(vehicle)
     spec.debugData = {}
     spec.activeBreakdowns = {}
     spec.activeEffects = {}
+    spec.effectRevision = 0
+    spec.resolvedEffectCache = {}
     spec.activeIndicators = {}
     spec.activeFunctions = {}
     spec.originalFunctions = {}
@@ -121,10 +111,27 @@ function M.initializeState(vehicle)
     spec.lastAppliedBreakdownConditions = {}
 end
 
+function M.invalidateResolvedEffects(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0
+    end
+
+    spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0) + 1
+    spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
+        and spec.resolvedEffectCache
+        or {}
+    return spec.effectRevision
+end
+
 function M.normalizeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.activeBreakdowns = type(spec.activeBreakdowns) == "table" and spec.activeBreakdowns or {}
     spec.activeEffects = type(spec.activeEffects) == "table" and spec.activeEffects or {}
+    spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
+    spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
+        and spec.resolvedEffectCache
+        or {}
     spec.activeIndicators = type(spec.activeIndicators) == "table" and spec.activeIndicators or {}
     spec.activeFunctions = type(spec.activeFunctions) == "table" and spec.activeFunctions or {}
     spec.originalFunctions = type(spec.originalFunctions) == "table" and spec.originalFunctions or {}
@@ -140,11 +147,10 @@ function M.normalizeState(vehicle)
             breakdown.condition = math.clamp(tonumber(breakdown.condition) or M.DEFAULTS.CONDITION, 0.0, 1.0)
             breakdown.isVisible = breakdown.isVisible == true
             breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
-            breakdown.isActive = breakdown.isActive ~= false
-            breakdown.resumeTimer = math.max(tonumber(breakdown.resumeTimer) or M.DEFAULTS.RESUME_TIMER, 0)
-            breakdown.source = math.max(math.floor(tonumber(breakdown.source) or M.SOURCES.RANDOM), M.SOURCES.RANDOM)
         end
     end
+
+    M.invalidateResolvedEffects(vehicle)
 end
 
 -- ----------------------------------------------------------
@@ -308,10 +314,10 @@ M.COLORS = {
     CRITICAL = {0.8069, 0.0097, 0.0097, 1}
 }
 
-local color = ADS_Breakdowns.COLORS
-local db = ADS_Breakdowns.DASHBOARD
+local color = ADS_VehiclePerformance.COLORS
+local db = ADS_VehiclePerformance.DASHBOARD
 
-ADS_Breakdowns.COLOR_PRIORITY = {
+ADS_VehiclePerformance.COLOR_PRIORITY = {
     [color.CRITICAL] = 3,
     [color.WARNING]  = 2,
     [color.COOL]     = 1,
@@ -319,7 +325,7 @@ ADS_Breakdowns.COLOR_PRIORITY = {
 }
 
 -- ==========================================================
---                    BREAKDOWN REGISTRY
+--                  PERFORMANCE REGISTRIES
 -- ==========================================================
 
 local function getTransmissionType(vehicle)
@@ -352,6 +358,7 @@ end
 
 local function createEmptyComponentFailure(componentId)
     return {
+        kind = M.CONDITION_KINDS.COMPONENT,
         componentId = componentId,
         description = "ads_log_repair_desc_generic",
         effects = {},
@@ -360,14 +367,87 @@ local function createEmptyComponentFailure(componentId)
     }
 end
 
-ADS_Breakdowns.StateEffectRegistry = {
+-- ==========================================================
+--                     EFFECT REGISTRY
+-- ==========================================================
+
+M.EFFECT_DELIVERY = {
+    VALUE = "VALUE",
+    HANDLER = "HANDLER",
+    VALUE_AND_HANDLER = "VALUE_AND_HANDLER"
+}
+
+local valueDelivery = M.EFFECT_DELIVERY.VALUE
+local handledValueDelivery = M.EFFECT_DELIVERY.VALUE_AND_HANDLER
+
+M.EffectRegistry = {
+    ALTERNATOR_HEALTH_MODIFIER = { aggregation = "min", delivery = valueDelivery },
+    BRAKE_FORCE_MODIFIER = { aggregation = "min", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, soundPlayed = false } },
+    BREAKDOWN_PROBABILITIES_MODIFIER = { aggregation = "sum", delivery = handledValueDelivery },
+    CVT_MAX_RATIO_MODIFIER = { aggregation = "max", delivery = handledValueDelivery },
+    CVT_PRESSURE_DROP_CHANCE = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE" } },
+    CVT_SLIP_EFFECT = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { accumulatedMod = 0.0 } },
+    DARK_EXHAUST_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    ELECTRICAL_CONTACT_RESISTANCE_EFFECT = { aggregation = "min", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE" } },
+    EMPTY_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    ENGINE_FAILURE = { aggregation = "boolean_or", delivery = handledValueDelivery },
+    ENGINE_HARD_START_MODIFIER = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE", count = 0 } },
+    ENGINE_HEAT_MODIFIER = { aggregation = "sum", delivery = handledValueDelivery },
+    ENGINE_HESITATION_CHANCE = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE", cruiseState = 0 } },
+    ENGINE_KNOCKING_NOISE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    ENGINE_LIMP_EFFECT = { aggregation = "min", delivery = handledValueDelivery },
+    ENGINE_STALLS_CHANCE = { aggregation = "min", delivery = handledValueDelivery },
+    ENGINE_TORQUE_MODIFIER = { aggregation = "sum", delivery = handledValueDelivery },
+    FAN_CLUTCH_MODIFIER = { aggregation = "min", delivery = valueDelivery },
+    FAN_CLUTCH_NOISE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    FUEL_CONSUMPTION_MODIFIER = { aggregation = "sum", delivery = handledValueDelivery },
+    GEAR_REJECTION_CHANCE = { aggregation = "min", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE" } },
+    GEAR_SHIFT_FAILURE_CHANCE = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE" } },
+    HYDRAULIC_HOLD_DRIFT_EFFECT = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { status = "IDLE", timer = 0 } },
+    HYDRAULIC_SPEED_MODIFIER = { aggregation = "min", delivery = handledValueDelivery },
+    IDLE_HUNTING_EFFECT = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, rpmBackup = 0 } },
+    LIGHTS_FAILURE = { aggregation = "boolean_or", delivery = handledValueDelivery },
+    LIGHTS_FLICKER_CHANCE = { aggregation = "min", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE", maskBackup = 0 } },
+    MAX_SPEED_MODIFIER = { aggregation = "max", delivery = handledValueDelivery },
+    POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { timer = 0, status = "IDLE", backup = 0 } },
+    PTO_AUTO_DISENGAGE_CHANCE = { aggregation = "min", delivery = handledValueDelivery, runtimeDefaults = { status = "IDLE" } },
+    PTO_FAILURE = { aggregation = "max", delivery = handledValueDelivery },
+    PTO_TORQUE_TRANSFER_MODIFIER = { aggregation = "max", delivery = handledValueDelivery },
+    RADIATOR_HEALTH_MODIFIER = { aggregation = "min", delivery = valueDelivery },
+    STEERING_SENSITIVITY_MODIFIER = { aggregation = "max", delivery = handledValueDelivery },
+    STEERING_STATIC_BIAS_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    THERMOSTAT_HEALTH_MODIFIER = { aggregation = "min", delivery = valueDelivery },
+    THERMOSTAT_STUCK_EFFECT = { aggregation = "min", delivery = handledValueDelivery },
+    TRANASMISSION_HEAT_MODIFIER = { aggregation = "sum", delivery = handledValueDelivery },
+    TRANSMISSION_SLIP_EFFECT = { aggregation = "max", delivery = handledValueDelivery, runtimeDefaults = { accumulatedMod = 0.0 } },
+    TURBO_WHISTLE_NOISE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    UNLOADING_AUGER_FAILURE = { aggregation = "boolean_or", delivery = handledValueDelivery },
+    UNLOADING_SPEED_MODIFIER = { aggregation = "min", delivery = handledValueDelivery },
+    VALVE_TRAIN_NOISE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    VIBRATION_NOISE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    WHEEL_HUB_BEARING_NOISE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    WHEEL_SEIZURE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    WHEEL_SEIZURE_GRIND_NOISE_EFFECT = { aggregation = "max", delivery = handledValueDelivery },
+    YIELD_REDUCTION_MODIFIER = { aggregation = "sum", delivery = handledValueDelivery }
+}
+
+for _, effectDefinition in pairs(M.EffectRegistry) do
+    effectDefinition.runtimeDefaults = effectDefinition.runtimeDefaults or {}
+end
+
+-- ==========================================================
+--                    CONDITION REGISTRY
+-- ==========================================================
+
+M.ConditionRegistry = {
 
 
 -- ----------------------------------------------------------
---                 CONDITIONAL BREAKDOWNS
+--                      RUNTIME STATES
 -- ----------------------------------------------------------
 
     COLD_ENGINE ={
+        kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
         effects = {
         {
@@ -376,11 +456,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 0, max = 0 },
-            },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         },
@@ -393,6 +468,7 @@ ADS_Breakdowns.StateEffectRegistry = {
     },
 
     DEAD_BATTERY ={
+        kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
         effects = {
         {
@@ -403,7 +479,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = false,
                 message = "ads_breakdowns_dead_battery_message",
@@ -419,7 +494,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
         },
         },
         indicators = {
@@ -431,6 +505,7 @@ ADS_Breakdowns.StateEffectRegistry = {
     },
 
     VOLTAGE_SAG ={
+        kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
         effects = {
         {
@@ -441,12 +516,6 @@ ADS_Breakdowns.StateEffectRegistry = {
                 value = { min = 0.1, max = 0.1 },
                 duration = { min = 200, max = 200 },
             },
-            aggregation = "min",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                maskBackup = 0,
-            },
         },
         {
             id = "PTO_AUTO_DISENGAGE_CHANCE",
@@ -454,10 +523,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 1, max = 1 },
-            },
-            aggregation = "min",
-            runtimeDefaults = {
-                status = 'IDLE',
             },
         },
         {
@@ -467,7 +532,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = 10.0, max = 10.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_HARD_START_MODIFIER",
@@ -476,13 +540,8 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = 3, max = 3 },
             },
-            aggregation = "sum",
             metadata = {
                 message = "ads_breakdowns_voltage_sag_message",
-            },
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         },
@@ -495,6 +554,7 @@ ADS_Breakdowns.StateEffectRegistry = {
     },
 
     INSUFFICIENT_AIR_SUPPLY ={
+        kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
         effects = {
         {
@@ -504,7 +564,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = -0.03, max = -0.10 },
             },
-            aggregation = "sum",
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
@@ -513,7 +572,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = 0.06, max = 0.18 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_HEAT_MODIFIER",
@@ -522,7 +580,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = 0.05, max = 0.05 },
             },
-            aggregation = "sum",
         },
         },
         indicators = {
@@ -534,6 +591,7 @@ ADS_Breakdowns.StateEffectRegistry = {
     },
 
     INSUFFICIENT_FUEL_SUPPLY ={
+        kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
         effects = {
         {
@@ -543,7 +601,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = -0.06, max = -0.24 },
             },
-            aggregation = "sum",
         },
         {
             id = "IDLE_HUNTING_EFFECT",
@@ -553,11 +610,6 @@ ADS_Breakdowns.StateEffectRegistry = {
                 value = { min = 0.05, max = 0.10 },
                 period = { min = 1800, max = 1500 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                rpmBackup = 0,
-            },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -565,32 +617,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 10.0, max = 10.0 },
-            },
-            aggregation = "min",
-        },
-        },
-        indicators = {
-
-        },
-        inspection = {
-
-        }
-    },
-
-    MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES ={
-        description = "ads_log_repair_desc_generic",
-        effects = {
-        {
-            id = "SELF_DISAPPEARING_BREAKDOWN_EFFECT",
-            startCondition = 0.75,
-            activationCondition = 0.75,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 1.0, max = 1.0 },
-            },
-            aggregation = 'boolean_or',
-            metadata = {
-                breakdownId = "MAINTENANCE_WITH_POOR_QUALITY_CONSUMABLES",
             },
         },
         },
@@ -603,6 +629,7 @@ ADS_Breakdowns.StateEffectRegistry = {
     },
 
     OVERHEAT_PROTECTION ={
+        kind = M.CONDITION_KINDS.STATE,
         description = "ads_log_repair_desc_generic",
         effects = {
         {
@@ -612,7 +639,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = -0.2, max = -0.8 },
             },
-            aggregation = "min",
             metadata = {
                 reason = "OVERHEAT",
                 message = "ads_breakdowns_overheat_protection_stage3_message",
@@ -627,7 +653,6 @@ ADS_Breakdowns.StateEffectRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = false,
                 message = "ads_breakdowns_overheat_protection_stage4_message",
@@ -648,26 +673,64 @@ ADS_Breakdowns.StateEffectRegistry = {
         }
     },
 
-}
-
-ADS_Breakdowns.ComponentBreakdownRegistry = {
-
     CYLINDER_PISTON_CRANKTRAIN_FAILURE ={
         description = "ads_log_repair_desc_generic",
         effects = {
         {
-            id = "ENGINE_FAILURE",
+            id = "ENGINE_TORQUE_MODIFIER",
             startCondition = 1.00,
-            activationCondition = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.04, max = -0.30 },
+            },
+        },
+        {
+            id = "ENGINE_KNOCKING_NOISE_EFFECT",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.85 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startCondition = 0.75,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.03, max = 0.15 },
+            },
+        },
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startCondition = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.5, max = 4.0 },
+            },
+        },
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startCondition = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.3, max = 0.15 },
+                duration = { min = 300, max = 500 },
+                amplitude = { min = 0.6, max = 1.0 },
+                motorLoad = { min = 0.8, max = 0.5 },
+            },
+        },
+        {
+            id = "ENGINE_FAILURE",
+            startCondition = 0.00,
+            activationCondition = 0.00,
             curve = "quadratic",
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
-                starter = false,
+                starter = true,
                 message = "ads_breakdowns_engine_jam_stage1_message",
-                reason = "OVERHEAT",
+                reason = "BREAKDOWN",
                 disableAi = true,
             },
         },
@@ -675,9 +738,14 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
         indicators = {
         {
         id = db.ENGINE,
+        color = color.WARNING,
+        switchOn = true,
+        switchOff = false, startCondition = 0.75 },
+        {
+        id = db.ENGINE,
         color = color.CRITICAL,
         switchOn = true,
-        switchOff = false, startCondition = 1.00 }
+        switchOff = false, startCondition = 0.50 }
         },
         inspection = {
 
@@ -700,7 +768,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.10, max = -0.35 },
             },
-            aggregation = "sum",
         },
         {
             id = "DARK_EXHAUST_EFFECT",
@@ -709,7 +776,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.40, max = 1.0 },
             },
-            aggregation = "max",
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
@@ -718,7 +784,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.2, max = 0.5 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -727,7 +792,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 10.0, max = 10.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_HARD_START_MODIFIER",
@@ -735,11 +799,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 2, max = 2 },
-            },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         {
@@ -750,7 +809,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = true,
                 message = "ads_breakdowns_ecu_malfunction_stage4_message",
@@ -794,12 +852,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 value = { min = 1.0, max = 0.33 },
                 duration = { min = 200, max = 300 },
             },
-            aggregation = "min",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                maskBackup = 0,
-            },
         },
         {
             id = "ENGINE_HARD_START_MODIFIER",
@@ -807,11 +859,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 3, max = 8 },
-            },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         {
@@ -821,11 +868,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 0.1 },
             },
-            aggregation = "min",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-            },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -834,7 +876,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 30.0, max = 20.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_TORQUE_MODIFIER",
@@ -843,7 +884,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.10, max = -0.10 },
             },
-            aggregation = "sum",
         },
         {
             id = "LIGHTS_FAILURE",
@@ -853,7 +893,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
         },
         {
             id = "ENGINE_FAILURE",
@@ -863,7 +902,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = false,
                 message = "ads_breakdowns_corroded_wiring_stage4_message",
@@ -893,7 +931,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.2, max = -1.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT",
@@ -901,11 +938,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 2.0, max = 0.3 },
-            },
-            aggregation = "min",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         },
@@ -937,7 +969,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.10, max = -0.50 },
             },
-            aggregation = "sum",
         },
         {
             id = "TURBO_WHISTLE_NOISE_EFFECT",
@@ -946,7 +977,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.25, max = 0.6 },
             },
-            aggregation = "max",
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
@@ -955,7 +985,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.20, max = 0.60 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -964,7 +993,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 10.0, max = 10.0 },
             },
-            aggregation = "min",
         },
         },
         indicators = {
@@ -986,7 +1014,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.05, max = -0.45 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_KNOCKING_NOISE_EFFECT",
@@ -995,7 +1022,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.30, max = 0.8 },
             },
-            aggregation = "max",
         },
         {
             id = "ENGINE_HEAT_MODIFIER",
@@ -1004,7 +1030,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.05, max = 0.35 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -1013,7 +1038,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 10.0, max = 10.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_FAILURE",
@@ -1023,7 +1047,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = true,
                 message = "ads_breakdowns_oil_pump_malfunction_stage4_message",
@@ -1053,7 +1076,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.04, max = -0.25 },
             },
-            aggregation = "sum",
         },
         {
             id = "VALVE_TRAIN_NOISE_EFFECT",
@@ -1062,7 +1084,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.5, max = 1.0 },
             },
-            aggregation = "max",
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
@@ -1071,7 +1092,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.05, max = 0.20 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_HESITATION_CHANCE",
@@ -1083,12 +1103,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 amplitude = { min = 0.6, max = 1.0 },
                 motorLoad = { min = 0.8, max = 0.5 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                cruiseState = 0,
-            },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -1097,7 +1111,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 10.0, max = 10.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_FAILURE",
@@ -1107,7 +1120,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = true,
                 message = "ads_breakdowns_valve_train_malfunction_stage4_message",
@@ -1139,13 +1151,9 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.20, max = 1.0 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_transmission_slip_stage4_message",
                 disableAi = true,
-            },
-            runtimeDefaults = {
-                accumulatedMod = 0.0,
             },
         },
         {
@@ -1155,7 +1163,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.20, max = 0.50 },
             },
-            aggregation = "sum",
         },
         },
         indicators = {
@@ -1177,14 +1184,9 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 value = { min = 0.10, max = 1.00 },
                 duration = { min = 1500, max = 2200 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_transmission_synchronizer_malfunction_stage4_message",
                 disableAi = true,
-            },
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         {
@@ -1194,11 +1196,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 20.0, max = 3.0 },
                 duration = { min = 2000, max = 2000 },
-            },
-            aggregation = "min",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         },
@@ -1221,14 +1218,8 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 value = { min = 0.2, max = 1.0 },
                 duration = { min = 700, max = 0 },
             },
-            aggregation = "max",
             metadata = {
                 disableAi = true,
-            },
-            runtimeDefaults = {
-                timer = 0,
-                status = "IDLE",
-                backup = 0,
             },
         },
         },
@@ -1252,13 +1243,9 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.1, max = 1.0 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_cvt_chain_wear_stage4_message",
                 disableAi = true,
-            },
-            runtimeDefaults = {
-                accumulatedMod = 0.0,
             },
         },
         {
@@ -1268,7 +1255,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.05, max = 0.15 },
             },
-            aggregation = "sum",
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
@@ -1277,7 +1263,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.20, max = 0.25 },
             },
-            aggregation = "sum",
         },
         },
         indicators = {
@@ -1300,11 +1285,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 value = { min = 2.0, max = 0.1 },
                 duration = { min = 200, max = 300 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-            },
         },
         {
             id = "ENGINE_TORQUE_MODIFIER",
@@ -1313,7 +1293,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.05, max = -0.3 },
             },
-            aggregation = "sum",
         },
         {
             id = "CVT_MAX_RATIO_MODIFIER",
@@ -1322,7 +1301,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.3, max = 0.8 },
             },
-            aggregation = "max",
         },
         {
             id = "TRANASMISSION_HEAT_MODIFIER",
@@ -1331,7 +1309,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.05, max = 0.15 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_LIMP_EFFECT",
@@ -1340,7 +1317,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.2, max = -0.2 },
             },
-            aggregation = "min",
             metadata = {
                 reason = "BREAKDOWN",
                 message = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message",
@@ -1382,13 +1358,9 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_cvt_addon_malfunction_stage4_message",
                 disableAi = true,
-            },
-            runtimeDefaults = {
-                accumulatedMod = 0.0,
             },
         },
         },
@@ -1415,7 +1387,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.20, max = -1.0 },
             },
-            aggregation = "min",
             metadata = {
                 message = 'ads_breakdowns_hydraulic_pump_malfunction_stage4_message',
                 disableAi = true,
@@ -1441,7 +1412,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.10, max = -7.0 },
             },
-            aggregation = "min",
             metadata = {
                 message = 'ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message',
                 disableAi = true,
@@ -1454,11 +1424,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.01, max = 1.0 },
                 massRatio = { min = 0.5, max = 0.0 },
-            },
-            aggregation = "max",
-            runtimeDefaults = {
-                status = 'IDLE',
-                timer = 0,
             },
         },
         },
@@ -1488,7 +1453,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.2, max = 0.6 },
             },
-            aggregation = "max",
         },
         {
             id = "PTO_AUTO_DISENGAGE_CHANCE",
@@ -1496,10 +1460,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 24, max = 6.0 },
-            },
-            aggregation = "min",
-            runtimeDefaults = {
-                status = 'IDLE',
             },
         },
         {
@@ -1509,7 +1469,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_pto_clutch_slip_stage4_message",
                 reason = "BREAKDOWN",
@@ -1540,14 +1499,9 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.30, max = -1.0 },
             },
-            aggregation = "min",
             metadata = {
                 message = "ads_breakdowns_brake_malfunction_stage4_message",
                 disableAi = true,
-            },
-            runtimeDefaults = {
-                timer = 0,
-                soundPlayed = false,
             },
         },
         },
@@ -1570,7 +1524,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 2.0 },
             },
-            aggregation = "max",
         },
         {
             id = "VIBRATION_NOISE_EFFECT",
@@ -1579,7 +1532,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 2.0 },
             },
-            aggregation = "max",
         },
         {
             id = "MAX_SPEED_MODIFIER",
@@ -1588,7 +1540,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.05, max = 0.20 },
             },
-            aggregation = "max",
         },
         {
             id = "ENGINE_TORQUE_MODIFIER",
@@ -1597,7 +1548,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.03, max = -0.07 },
             },
-            aggregation = "sum",
         },
         {
             id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
@@ -1606,7 +1556,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.3, max = 2.5 },
             },
-            aggregation = "max",
         },
         {
             id = "WHEEL_SEIZURE_EFFECT",
@@ -1615,7 +1564,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_bearing_wear_stage4_message",
                 disableAi = true,
@@ -1642,7 +1590,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.003, max = 0.03 },
             },
-            aggregation = "max",
         },
         {
             id = "STEERING_SENSITIVITY_MODIFIER",
@@ -1651,7 +1598,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.10, max = 0.99 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_steering_linkage_wear_stage4_message",
                 disableAi = true,
@@ -1677,7 +1623,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.003, max = 0.05 },
             },
-            aggregation = "max",
         },
         {
             id = "VIBRATION_NOISE_EFFECT",
@@ -1686,7 +1631,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 2.0 },
             },
-            aggregation = "max",
         },
         {
             id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
@@ -1695,7 +1639,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.5, max = 2.5 },
             },
-            aggregation = "max",
         },
         {
             id = "MAX_SPEED_MODIFIER",
@@ -1704,7 +1647,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.03, max = 0.15 },
             },
-            aggregation = "max",
         },
         {
             id = "ENGINE_HESITATION_CHANCE",
@@ -1716,12 +1658,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 amplitude = { min = 0.6, max = 0.6 },
                 motorLoad = { min = 0.2, max = 0.2 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                cruiseState = 0,
-            },
         },
         {
             id = "ENGINE_TORQUE_MODIFIER",
@@ -1730,7 +1666,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.05, max = -0.1 },
             },
-            aggregation = "sum",
         },
         {
             id = "WHEEL_SEIZURE_EFFECT",
@@ -1739,7 +1674,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "max",
             metadata = {
                 message = "ads_breakdowns_track_tensioner_malfunction_stage4_message",
                 disableAi = true,
@@ -1771,7 +1705,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.3, max = -0.8 },
             },
-            aggregation = "min",
         },
         {
             id = "THERMOSTAT_STUCK_EFFECT",
@@ -1780,7 +1713,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -1.0, max = -1.0 },
             },
-            aggregation = "min",
         },
         },
         indicators = {
@@ -1803,7 +1735,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.1, max = -0.6 },
             },
-            aggregation = "min",
         },
         },
         indicators = {
@@ -1828,7 +1759,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.1, max = -0.5 },
             },
-            aggregation = "min",
         },
         {
             id = "FAN_CLUTCH_NOISE_EFFECT",
@@ -1837,7 +1767,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.6, max = 1.0 },
             },
-            aggregation = "max",
         },
         },
         indicators = {
@@ -1864,11 +1793,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 value = { min = 0.05, max = 0.10 },
                 period = { min = 1800, max = 1500 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                rpmBackup = 0,
-            },
         },
         {
             id = "ENGINE_TORQUE_MODIFIER",
@@ -1877,7 +1801,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.05, max = -0.25 },
             },
-            aggregation = "sum",
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
@@ -1886,7 +1809,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.15, max = 1.0 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_HARD_START_MODIFIER",
@@ -1894,11 +1816,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 2, max = 6 },
-            },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         {
@@ -1911,12 +1828,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 amplitude = { min = 0.6, max = 1.0 },
                 motorLoad = { min = 0.8, max = 0.5 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                cruiseState = 0,
-            },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -1925,7 +1836,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 20.0, max = 10.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_FAILURE",
@@ -1935,7 +1845,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = true,
                 message = "ads_breakdowns_fuel_pump_malfunction_stage4_message",
@@ -1974,11 +1883,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 value = { min = 0.05, max = 0.10 },
                 period = { min = 1800, max = 1800 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                rpmBackup = 0,
-            },
         },
         {
             id = "ENGINE_TORQUE_MODIFIER",
@@ -1987,7 +1891,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.08, max = -0.35 },
             },
-            aggregation = "sum",
         },
         {
             id = "FUEL_CONSUMPTION_MODIFIER",
@@ -1996,7 +1899,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 0.10, max = 0.50 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_HESITATION_CHANCE",
@@ -2008,12 +1910,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 amplitude = { min = 0.6, max = 1.0 },
                 motorLoad = { min = 0.9, max = 0.7 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                cruiseState = 0,
-            },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -2022,7 +1918,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 30.0, max = 30.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_HARD_START_MODIFIER",
@@ -2030,11 +1925,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             curve = "quadratic",
             parameters = {
                 value = { min = 6, max = 6 },
-            },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
             },
         },
         {
@@ -2045,7 +1935,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = true,
                 message = "ads_breakdowns_fuel_injector_malfunction_stage4_message",
@@ -2076,12 +1965,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 amplitude = { min = 0.6, max = 0.7 },
                 motorLoad = { min = 0.9, max = 0.9 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                cruiseState = 0,
-            },
         },
         {
             id = "ENGINE_TORQUE_MODIFIER",
@@ -2090,7 +1973,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.03, max = -0.1 },
             },
-            aggregation = "sum",
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -2099,7 +1981,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 30.0, max = 20.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_FAILURE",
@@ -2109,7 +1990,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = true,
                 message = "ads_breakdowns_fuel_filter_clogging_stage4_message",
@@ -2136,12 +2016,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1, max = 3 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                count = 0,
-            },
         },
         {
             id = "ENGINE_HESITATION_CHANCE",
@@ -2153,12 +2027,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
                 amplitude = { min = 0.6, max = 0.7 },
                 motorLoad = { min = 0.5, max = 0.5 },
             },
-            aggregation = "max",
-            runtimeDefaults = {
-                timer = 0,
-                status = 'IDLE',
-                cruiseState = 0,
-            },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
@@ -2167,7 +2035,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 20.0, max = 10.0 },
             },
-            aggregation = "min",
         },
         {
             id = "ENGINE_FAILURE",
@@ -2177,7 +2044,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 starter = true,
                 message = "ads_breakdowns_fuel_line_air_leak_stage4_message",
@@ -2208,7 +2074,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.05, max = -0.4 },
             },
-            aggregation = "sum",
             metadata = {
                 message = 'ads_breakdowns_harvest_processing_system_wear_stage4_message',
                 disableAi = true,
@@ -2234,7 +2099,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = -0.50, max = -0.90 },
             },
-            aggregation = "min",
         },
         {
             id = "UNLOADING_AUGER_FAILURE",
@@ -2244,7 +2108,6 @@ ADS_Breakdowns.ComponentBreakdownRegistry = {
             parameters = {
                 value = { min = 1.0, max = 1.0 },
             },
-            aggregation = "boolean_or",
             metadata = {
                 message = "ads_breakdowns_unloading_auger_malfunction_stage4_message",
             },
@@ -2315,7 +2178,7 @@ local function appendApplicableEntries(target, source, applicability)
 end
 
 local function mergeTransmissionHydraulicFailure()
-    local registry = ADS_Breakdowns.ComponentBreakdownRegistry
+    local registry = M.ConditionRegistry
     local definition = registry.TRANSMISSION_HYDRAULIC_CONTROL_FAILURE
     local cvtDefinition = registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT
     if definition == nil or cvtDefinition == nil then
@@ -2341,34 +2204,22 @@ local function mergeTransmissionHydraulicFailure()
     registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = nil
 end
 
-local function initializeComponentFailures()
+local function initializeConditionDefinitions()
     mergeTransmissionHydraulicFailure()
-    for failureId, componentId in pairs(COMPONENT_FAILURE_IDS) do
-        local definition = ADS_Breakdowns.ComponentBreakdownRegistry[failureId]
-        if definition == nil then
-            print(string.format(
-                "[ADS_BREAKDOWNS] Missing component failure '%s' for component '%s'",
-                failureId,
-                componentId
-            ))
-        else
-            definition.componentId = componentId
-            definition.progressMultiplier = 1.0
-            definition.description = definition.description or "ads_log_repair_desc_generic"
-            definition.effects = definition.effects or {}
-            definition.indicators = definition.indicators or {}
-            definition.inspection = definition.inspection or {}
-        end
-    end
-end
 
-local function initializeEffectDefinitions(registry)
-    for _, definition in pairs(registry or {}) do
+    for _, definition in pairs(M.ConditionRegistry) do
+        definition.kind = definition.kind or M.CONDITION_KINDS.COMPONENT
         definition.description = definition.description or "ads_log_repair_desc_generic"
         definition.effects = definition.effects or {}
         definition.indicators = definition.indicators or {}
         definition.inspection = definition.inspection or {}
         for _, effect in ipairs(definition.effects) do
+            if M.EffectRegistry[effect.id] == nil then
+                print(string.format(
+                    "[ADS_VEHICLE_PERFORMANCE] Missing effect definition '%s'",
+                    tostring(effect.id)
+                ))
+            end
             local message = effect.metadata ~= nil and effect.metadata.message or nil
             local messageStage = tonumber(message ~= nil and string.match(message, "_stage(%d+)_") or nil)
             if message ~= nil then
@@ -2378,14 +2229,27 @@ local function initializeEffectDefinitions(registry)
             end
         end
     end
+
+    for failureId, componentId in pairs(COMPONENT_FAILURE_IDS) do
+        local definition = M.ConditionRegistry[failureId]
+        if definition == nil then
+            print(string.format(
+                "[ADS_VEHICLE_PERFORMANCE] Missing component failure '%s' for component '%s'",
+                failureId,
+                componentId
+            ))
+        else
+            definition.kind = M.CONDITION_KINDS.COMPONENT
+            definition.componentId = componentId
+            definition.progressMultiplier = 1.0
+        end
+    end
 end
 
-initializeComponentFailures()
-initializeEffectDefinitions(ADS_Breakdowns.StateEffectRegistry)
-initializeEffectDefinitions(ADS_Breakdowns.ComponentBreakdownRegistry)
+initializeConditionDefinitions()
 
 -- ==========================================================
---                    BREAKDOWN SOURCES
+--               STATE BREAKDOWN SYNCHRONIZATION
 -- ==========================================================
 
 function M.syncColdEngineEffect(vehicle)
@@ -2532,9 +2396,15 @@ end
 --                    BREAKDOWN LIFECYCLE
 -- ==========================================================
 
-local function getBreakdownDefinition(breakdownId)
-    return ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-        or ADS_Breakdowns.StateEffectRegistry[breakdownId]
+local function getConditionDefinition(conditionId)
+    return M.ConditionRegistry[conditionId]
+end
+
+M.getConditionDefinition = getConditionDefinition
+
+function M.isComponentBreakdown(breakdownId)
+    local definition = getConditionDefinition(breakdownId)
+    return definition ~= nil and definition.kind == M.CONDITION_KINDS.COMPONENT
 end
 
 function M.addBreakdown(self, breakdownId, options)
@@ -2546,20 +2416,18 @@ function M.addBreakdown(self, breakdownId, options)
     local activeBreakdowns = self:getActiveBreakdowns()
     local activeBreakdownsCount = 0
     for activeId, breakdownData in pairs(activeBreakdowns) do
-        if type(breakdownData) == "table"
-            and breakdownData.isActive ~= false
-            and ADS_Breakdowns.ComponentBreakdownRegistry[activeId] ~= nil then
+        if type(breakdownData) == "table" and M.isComponentBreakdown(activeId) then
             activeBreakdownsCount = activeBreakdownsCount + 1
         end
     end
 
-    local registryEntry = getBreakdownDefinition(breakdownId)
+    local registryEntry = getConditionDefinition(breakdownId)
     if registryEntry == nil then
         log_dbg("addBreakdown skipped: unknown breakdown id:", tostring(breakdownId))
         return
     end
 
-    local isComponentBreakdown = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId] ~= nil
+    local isComponentBreakdown = registryEntry.kind == M.CONDITION_KINDS.COMPONENT
     if activeBreakdownsCount >= ADS_Config.BREAKDOWNS.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE
         and isComponentBreakdown then
         return nil
@@ -2569,54 +2437,18 @@ function M.addBreakdown(self, breakdownId, options)
         return
     end
 
-    local currentIsActive = false
-    if options.isActive == nil then
-        currentIsActive = true
-    else
-        currentIsActive = options.isActive
-    end
-
-    local resumeTimer = math.max(tonumber(options.resumeTimer) or 0, 0)
-    if not currentIsActive and resumeTimer <= 0 then
-        local serviceScale = ADS_Config.MAINTENANCE.INTERVAL
-            / ADS_Config.MAINTENANCE.DEFAULT_INTERVAL
-        resumeTimer = ADS_Config.BREAKDOWNS.REPEAT_BREAKDOWN_TIME * serviceScale * (math.random() + 0.5)
-    end
-
     spec.activeBreakdowns[breakdownId] = {
         condition = math.clamp(tonumber(options.condition) or 1.0, 0.0, 1.0),
         isVisible = ADS_Utils.normalizeBoolValue(options.isVisible, false),
         isSelectedForRepair = ADS_Utils.normalizeBoolValue(options.isSelectedForRepair, true),
-        isActive = currentIsActive,
-        resumeTimer = resumeTimer,
-        source = options.source or M.SOURCES.RANDOM,
         componentId = options.componentId or registryEntry.componentId
     }
 
+    M.invalidateResolvedEffects(self)
     self:recalculateAndApplyEffects()
 
     M.raiseDirty(self)
     return true
-end
-
-function M.suspendBreakdown(self, breakdownId, resumeTimer)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns then
-        return
-    end
-
-    local breakdown = spec.activeBreakdowns[breakdownId]
-    if breakdown == nil then
-        return
-    end
-
-    breakdown.isActive = false
-    breakdown.resumeTimer = math.max(tonumber(resumeTimer) or 0, 0)
-    breakdown.source = M.SOURCES.QUICK_FIX
-
-    self:recalculateAndApplyEffects()
-
-    M.raiseDirty(self)
 end
 
 function M.removeBreakdown(self, ...)
@@ -2629,6 +2461,7 @@ function M.removeBreakdown(self, ...)
 
     if #idsToRemove == 0 then
         spec.activeBreakdowns = {}
+        M.invalidateResolvedEffects(self)
         self:recalculateAndApplyEffects()
         M.raiseDirty(self)
         return
@@ -2643,6 +2476,7 @@ function M.removeBreakdown(self, ...)
     end
 
     if removedCount > 0 then
+        M.invalidateResolvedEffects(self)
         self:recalculateAndApplyEffects()
         M.raiseDirty(self)
     else
@@ -2657,8 +2491,7 @@ function M.hasBreakdown(self, breakdownId)
 
     if breakdownId == nil then
         for activeBreakdownId, _ in pairs(spec.activeBreakdowns) do
-            local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[activeBreakdownId]
-            if breakdownDef ~= nil then
+            if M.isComponentBreakdown(activeBreakdownId) then
                 return true
             end
         end
@@ -2695,40 +2528,12 @@ function M.setBreakdownCondition(self, breakdownId, condition, immediate)
     end
 
     breakdown.condition = newCondition
-    local definition = getBreakdownDefinition(breakdownId)
+    M.invalidateResolvedEffects(self)
+    local definition = getConditionDefinition(breakdownId)
     local crossedThreshold = M.didCrossEffectThreshold(definition, oldCondition, newCondition)
     M.requestEffectsRecalculation(self, immediate == true or crossedThreshold)
     M.markDirty(self)
     return true
-end
-
-function M.processBreakdownSuspensions(self, dt)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec or not spec.activeBreakdowns or next(spec.activeBreakdowns) == nil then
-        return
-    end
-
-    local effectsNeedRecalculation = false
-
-    for _, breakdown in pairs(self:getActiveBreakdowns()) do
-        breakdown.isActive = breakdown.isActive ~= false
-        breakdown.resumeTimer = math.max(tonumber(breakdown.resumeTimer) or 0, 0)
-        if not breakdown.isActive then
-            if breakdown.resumeTimer > 0 then
-                breakdown.resumeTimer = math.max(breakdown.resumeTimer - dt, 0)
-            end
-            if breakdown.resumeTimer <= 0 then
-                breakdown.resumeTimer = 0
-                breakdown.isActive = true
-                effectsNeedRecalculation = true
-            end
-        end
-    end
-    if effectsNeedRecalculation then
-        self:recalculateAndApplyEffects()
-
-        M.raiseDirty(self)
-    end
 end
 
 local function applyCurve(progress, curve)
@@ -2765,6 +2570,11 @@ local function createCalculatedEffect(vehicle, effectDefinition, condition)
         return nil
     end
 
+    local effectRule = M.EffectRegistry[effectDefinition.id]
+    if effectRule == nil then
+        return nil
+    end
+
     local activationCondition = effectDefinition.activationCondition
     if activationCondition ~= nil and condition > activationCondition then
         return nil
@@ -2777,10 +2587,9 @@ local function createCalculatedEffect(vehicle, effectDefinition, condition)
 
     local effect = {
         id = effectDefinition.id,
-        aggregation = effectDefinition.aggregation or "sum",
         extraData = {},
         calculatedExtraDataKeys = {},
-        runtimeDefaults = ADS_Utils.deepCopy(effectDefinition.runtimeDefaults or {}),
+        runtimeDefaults = ADS_Utils.deepCopy(effectRule.runtimeDefaults),
         severity = progress
     }
     local metadataCondition = tonumber(effectDefinition.metadataCondition)
@@ -2826,7 +2635,6 @@ local function copyCalculatedEffect(target, source)
     end
     target.id = source.id
     target.value = source.value
-    target.aggregation = source.aggregation
     target.severity = source.severity
     target.calculatedExtraDataKeys = source.calculatedExtraDataKeys
     target.runtimeDefaults = source.runtimeDefaults
@@ -2836,13 +2644,18 @@ end
 
 local function aggregateEffect(aggregatedEffects, candidate)
     local effectId = candidate.id
+    local effectRule = M.EffectRegistry[effectId]
+    if effectRule == nil then
+        return
+    end
+
     local existing = aggregatedEffects[effectId]
     if existing == nil then
         aggregatedEffects[effectId] = candidate
         return
     end
 
-    local strategy = candidate.aggregation or "sum"
+    local strategy = effectRule.aggregation
     local function adoptExtraData()
         existing.extraData = candidate.extraData
         existing.calculatedExtraDataKeys = candidate.calculatedExtraDataKeys
@@ -2887,6 +2700,104 @@ local function aggregateEffect(aggregatedEffects, candidate)
     end
 end
 
+local function calculateResolvedEffect(vehicle, effectId)
+    local aggregatedEffects = {}
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or effectId == nil then
+        return nil
+    end
+
+    for breakdownId, breakdown in pairs(spec.activeBreakdowns or {}) do
+        if type(breakdown) == "table" then
+            local definition = getConditionDefinition(breakdownId)
+            if definition ~= nil then
+                local condition = math.clamp(
+                    tonumber(breakdown.condition) or M.DEFAULTS.CONDITION,
+                    0.0,
+                    1.0
+                )
+                for _, effectDefinition in ipairs(definition.effects or {}) do
+                    if effectDefinition.id == effectId then
+                        local candidate = createCalculatedEffect(vehicle, effectDefinition, condition)
+                        if candidate ~= nil then
+                            aggregateEffect(aggregatedEffects, candidate)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return aggregatedEffects[effectId]
+end
+
+function M.resolveEffect(vehicle, effectId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or effectId == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return nil
+    end
+
+    spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
+    spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
+        and spec.resolvedEffectCache
+        or {}
+
+    local cached = spec.resolvedEffectCache[effectId]
+    if cached ~= nil and cached.revision == spec.effectRevision then
+        return cached.effect ~= false and cached.effect or nil
+    end
+
+    -- Resolved effects are derived, read-only values. Runtime timers and status
+    -- remain owned by the existing activeEffects system until its later migration.
+    local effect = calculateResolvedEffect(vehicle, effectId)
+    spec.resolvedEffectCache[effectId] = {
+        revision = spec.effectRevision,
+        effect = effect or false
+    }
+    return effect
+end
+
+function M.getPerformanceScale(vehicle, options)
+    options = type(options) == "table" and options or {}
+
+    local minimumScale = math.clamp(tonumber(options.minimumScale) or 0.0, 0.0, 1.0)
+    local maximumScale = math.clamp(tonumber(options.maximumScale) or 1.0, minimumScale, 1.0)
+    local performanceScale = maximumScale
+
+    local function applyIds(ids, callback)
+        if type(ids) == "string" then
+            performanceScale = math.min(performanceScale, callback(ids))
+        elseif type(ids) == "table" then
+            for _, id in ipairs(ids) do
+                performanceScale = math.min(performanceScale, callback(id))
+            end
+        end
+    end
+
+    applyIds(options.componentIds or options.componentId, function(componentId)
+        if ADS_Components == nil or ADS_Components.getComponentEfficiency == nil then
+            return 1.0
+        end
+        return math.clamp(
+            tonumber(ADS_Components.getComponentEfficiency(vehicle, componentId)) or 1.0,
+            0.0,
+            1.0
+        )
+    end)
+
+    applyIds(options.effectIds or options.effectId, function(effectId)
+        local effect = M.resolveEffect(vehicle, effectId)
+        if effect == nil then
+            return 1.0
+        end
+        -- Performance effects store an additive modifier relative to 1.0.
+        return math.clamp(1.0 + (tonumber(effect.value) or 0.0), 0.0, 1.0)
+    end)
+
+    return math.clamp(performanceScale, minimumScale, maximumScale)
+end
+
 function M.didCrossEffectThreshold(definition, oldCondition, newCondition)
     for _, effect in ipairs(definition ~= nil and definition.effects or {}) do
         for _, threshold in ipairs({
@@ -2925,6 +2836,15 @@ function M.requestEffectsRecalculation(vehicle, immediate)
     end
 end
 
+local function getEffectHandler(effectDefinition)
+    if effectDefinition == nil
+        or (effectDefinition.delivery ~= M.EFFECT_DELIVERY.HANDLER
+            and effectDefinition.delivery ~= M.EFFECT_DELIVERY.VALUE_AND_HANDLER) then
+        return nil
+    end
+    return effectDefinition.handler
+end
+
 function M.recalculateAndApplyEffects(self)
     local spec = self.spec_AdvancedDamageSystem
     if not spec then return end
@@ -2933,9 +2853,10 @@ function M.recalculateAndApplyEffects(self)
         local previouslyActiveEffects = spec.activeEffects or {}
         spec.activeEffects = {}
 
-        for effectId, applicator in pairs(ADS_Breakdowns.EffectApplicators) do
-            if previouslyActiveEffects[effectId] ~= nil and applicator.remove then
-                applicator.remove(self, applicator)
+        for effectId, effectDefinition in pairs(M.EffectRegistry) do
+            local handler = getEffectHandler(effectDefinition)
+            if previouslyActiveEffects[effectId] ~= nil and handler ~= nil and handler.remove then
+                handler.remove(self, handler)
             end
         end
 
@@ -2948,11 +2869,11 @@ function M.recalculateAndApplyEffects(self)
     local unknownBreakdownIds = {}
 
     for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = getBreakdownDefinition(id)
+        local registryEntry = getConditionDefinition(id)
 
         if registryEntry == nil then
             table.insert(unknownBreakdownIds, id)
-        elseif breakdown.isActive ~= false then
+        else
             local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
             for _, effectDefinition in ipairs(registryEntry.effects or {}) do
                 local candidate = createCalculatedEffect(self, effectDefinition, condition)
@@ -2967,6 +2888,7 @@ function M.recalculateAndApplyEffects(self)
         for _, unknownId in ipairs(unknownBreakdownIds) do
             spec.activeBreakdowns[unknownId] = nil
         end
+        M.invalidateResolvedEffects(self)
         M.raiseDirty(self)
     end
 
@@ -2979,13 +2901,14 @@ function M.recalculateAndApplyEffects(self)
     spec.pendingConditionEffectRecalculation = false
     spec.conditionEffectRecalculationTimer = 0
 
-    for effectId, applicator in pairs(ADS_Breakdowns.EffectApplicators) do
+    for effectId, effectDefinition in pairs(M.EffectRegistry) do
+        local handler = getEffectHandler(effectDefinition)
         local isCurrentlyActive = spec.activeEffects[effectId] ~= nil
         local wasPreviouslyActive = previouslyActiveEffects[effectId] ~= nil
 
         if isCurrentlyActive then
-            if not wasPreviouslyActive and applicator.apply then
-                applicator.apply(self, spec.activeEffects[effectId], applicator)
+            if not wasPreviouslyActive and handler ~= nil and handler.apply then
+                handler.apply(self, spec.activeEffects[effectId], handler)
             end
 
             if self.isClient and not wasPreviouslyActive then
@@ -3002,8 +2925,8 @@ function M.recalculateAndApplyEffects(self)
                 end
             end
         elseif wasPreviouslyActive then
-            if applicator.remove then
-                applicator.remove(self, applicator)
+            if handler ~= nil and handler.remove then
+                handler.remove(self, handler)
             end
         end
     end
@@ -3020,8 +2943,8 @@ function M.recalculateAndApplyIndicators(self)
     local aggregatedIndicatorData = {}
 
     for id, breakdown in pairs(self:getActiveBreakdowns()) do
-        local registryEntry = getBreakdownDefinition(id)
-        if registryEntry and breakdown.isActive ~= false then
+        local registryEntry = getConditionDefinition(id)
+        if registryEntry then
             local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
 
             if registryEntry.indicators then
@@ -3040,8 +2963,8 @@ function M.recalculateAndApplyIndicators(self)
 
                     local currentData = aggregatedIndicatorData[id]
 
-                    local newPriority = ADS_Breakdowns.COLOR_PRIORITY[indicatorDef.color] or 0
-                    local existingPriority = ADS_Breakdowns.COLOR_PRIORITY[currentData.color] or 0
+                    local newPriority = ADS_VehiclePerformance.COLOR_PRIORITY[indicatorDef.color] or 0
+                    local existingPriority = ADS_VehiclePerformance.COLOR_PRIORITY[currentData.color] or 0
 
                     if newPriority > existingPriority then
                         currentData.color = indicatorDef.color
@@ -3102,8 +3025,6 @@ function M.recalculateAndApplyIndicators(self)
 end
 
 function M.updateBreakdownSystems(self, dt)
-    self:processBreakdownSuspensions(dt)
-
     local spec = self.spec_AdvancedDamageSystem
     if spec ~= nil and spec.pendingConditionEffectRecalculation then
         spec.conditionEffectRecalculationTimer = math.max(
@@ -3123,7 +3044,7 @@ function M.updateBreakdownSystems(self, dt)
 end
 
 -- ==========================================================
---                    EFFECT PROCESSING
+--              EFFECT RESPONSES AND NOTIFICATIONS
 -- ==========================================================
 
 function M.syncDisableAiWorkers(vehicle)
@@ -3181,17 +3102,15 @@ function M.syncSideNotifications(vehicle)
     end
 
     for _, notificationText in ipairs(spec.pendingSideNotifications) do
-        g_currentMission.hud:addSideNotification(ADS_Breakdowns.COLORS.WARNING, vehicle:getFullName() .. ": " .. notificationText)
+        g_currentMission.hud:addSideNotification(ADS_VehiclePerformance.COLORS.WARNING, vehicle:getFullName() .. ": " .. notificationText)
     end
 
     spec.pendingSideNotifications = {}
 end
 
 -- ==========================================================
---                     BREAKDOWN EFFECTS
+--                       EFFECT HANDLERS
 -- ==========================================================
-
-ADS_Breakdowns.EffectApplicators = {}
 
 local function addFuncToActive(v, effectName, func)
     if v.spec_AdvancedDamageSystem.activeFunctions[effectName] == nil then
@@ -3270,26 +3189,15 @@ local function playStarterCrankingEndSample(spec, pitchOffset)
     end
 end
 
--- ----------------------------------------------------------
---           SELF_DISAPPEARING_BREAKDOWN_EFFECT
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.SELF_DISAPPEARING_BREAKDOWN_EFFECT = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying SELF_DISAPPEARING_BREAKDOWN_EFFECT")
-        vehicle:removeBreakdown(effectData.extraData.breakdownId)
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing SELF_DISAPPEARING_BREAKDOWN_EFFECT effect.")
-    end
-}
+-- ==========================================================
+--                DISCRETE FAILURE BEHAVIOR
+-- ==========================================================
 
 -- ----------------------------------------------------------
 --                     ENGINE_FAILURE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ENGINE_FAILURE = {
+M.EffectRegistry.ENGINE_FAILURE.handler = {
     getEffectName = function()
         return "ENGINE_FAILURE"
     end,
@@ -3335,7 +3243,7 @@ ADS_Breakdowns.EffectApplicators.ENGINE_FAILURE = {
 --                     LIGHTS_FAILURE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.LIGHTS_FAILURE = {
+M.EffectRegistry.LIGHTS_FAILURE.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying LIGHTS_FAILURE effect")
         local currentLightMask = vehicle:getLightsTypesMask()
@@ -3349,7 +3257,7 @@ ADS_Breakdowns.EffectApplicators.LIGHTS_FAILURE = {
     end
 }
 
-function ADS_Breakdowns.setLightsTypesMask(self, superFunc, lightsTypesMask, force, noEventSend)
+function ADS_VehiclePerformance.setLightsTypesMask(self, superFunc, lightsTypesMask, force, noEventSend)
     local rootVehicle = self:getRootVehicle()
     local lightsFailure = rootVehicle.spec_AdvancedDamageSystem and rootVehicle.spec_AdvancedDamageSystem.activeEffects.LIGHTS_FAILURE
     if lightsFailure == nil then
@@ -3367,7 +3275,7 @@ end
 --                UNLOADING_AUGER_FAILURE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.UNLOADING_AUGER_FAILURE = {
+M.EffectRegistry.UNLOADING_AUGER_FAILURE.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying UNLOADING_AUGER_FAILURE:", effectData.value)
     end,
@@ -3376,7 +3284,7 @@ ADS_Breakdowns.EffectApplicators.UNLOADING_AUGER_FAILURE = {
     end
 }
 
-function ADS_Breakdowns.getIsDischargeNodeActiveOverwrite(vehicle, superFunc, dischargeNode, ...)
+function ADS_VehiclePerformance.getIsDischargeNodeActiveOverwrite(vehicle, superFunc, dischargeNode, ...)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
     if spec_ads ~= nil and spec_ads.activeEffects ~= nil then
         local effect = spec_ads.activeEffects.UNLOADING_AUGER_FAILURE
@@ -3391,7 +3299,7 @@ end
 --                      PTO_FAILURE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.PTO_FAILURE = {
+M.EffectRegistry.PTO_FAILURE.handler = {
     getEffectName = function() return "PTO_FAILURE" end,
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying PTO_FAILURE effect.")
@@ -3563,11 +3471,15 @@ local function getWheelSeizureTargetWheel(vehicle)
     return nil
 end
 
+-- ==========================================================
+--                   DRIVING PERFORMANCE
+-- ==========================================================
+
 -- ----------------------------------------------------------
 --                   ENGINE_LIMP_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ENGINE_LIMP_EFFECT = {
+M.EffectRegistry.ENGINE_LIMP_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying ENGINE_LIMP_EFFECT:", effectData.value)
     end,
@@ -3580,7 +3492,7 @@ ADS_Breakdowns.EffectApplicators.ENGINE_LIMP_EFFECT = {
 --                  BRAKE_FORCE_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.BRAKE_FORCE_MODIFIER = {
+M.EffectRegistry.BRAKE_FORCE_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying BRAKE_FORCE_MODIFIER:", effectData.value)
     end,
@@ -3593,7 +3505,7 @@ ADS_Breakdowns.EffectApplicators.BRAKE_FORCE_MODIFIER = {
 --              STEERING_STATIC_BIAS_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.STEERING_STATIC_BIAS_EFFECT = {
+M.EffectRegistry.STEERING_STATIC_BIAS_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
     end,
     remove = function(vehicle, handler)
@@ -3604,7 +3516,7 @@ ADS_Breakdowns.EffectApplicators.STEERING_STATIC_BIAS_EFFECT = {
 --             STEERING_SENSITIVITY_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.STEERING_SENSITIVITY_MODIFIER = {
+M.EffectRegistry.STEERING_SENSITIVITY_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
     end,
     remove = function(vehicle, handler)
@@ -3615,7 +3527,7 @@ ADS_Breakdowns.EffectApplicators.STEERING_SENSITIVITY_MODIFIER = {
 --                  WHEEL_SEIZURE_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.WHEEL_SEIZURE_EFFECT = {
+M.EffectRegistry.WHEEL_SEIZURE_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
     end,
     remove = function(vehicle, handler)
@@ -3629,7 +3541,7 @@ ADS_Breakdowns.EffectApplicators.WHEEL_SEIZURE_EFFECT = {
 --                ENGINE_HESITATION_CHANCE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ENGINE_HESITATION_CHANCE = {
+M.EffectRegistry.ENGINE_HESITATION_CHANCE.handler = {
     getEffectName = function() return "ENGINE_HESITATION_CHANCE" end,
 
     apply = function(vehicle, effectData, handler)
@@ -3671,7 +3583,7 @@ ADS_Breakdowns.EffectApplicators.ENGINE_HESITATION_CHANCE = {
     end
 }
 
-function ADS_Breakdowns.getMaxAllowedAcceleration(vehicle, allowFullThrottleOverride)
+function ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, allowFullThrottleOverride)
     local spec_ads = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec_ads == nil then
         return 1.0
@@ -3690,7 +3602,7 @@ function ADS_Breakdowns.getMaxAllowedAcceleration(vehicle, allowFullThrottleOver
     return maxAllowedAcceleration
 end
 
-function ADS_Breakdowns.updateVehiclePhysics(vehicle, superFunc, axisForward, axisSide, doHandbrake, dt)
+function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisForward, axisSide, doHandbrake, dt)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
     if spec_ads == nil then
         return superFunc(vehicle, axisForward, axisSide, doHandbrake, dt)
@@ -3704,7 +3616,7 @@ function ADS_Breakdowns.updateVehiclePhysics(vehicle, superFunc, axisForward, ax
     local useLimitedCruiseAcceleration = isCruiseControlActive and axisForward == 0
 
     if useLimitedCruiseAcceleration then
-        axisForward = ADS_Breakdowns.getMaxAllowedAcceleration(vehicle, false)
+        axisForward = ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, false)
     end
 
     local brakeEffect = spec_ads and spec_ads.activeEffects.BRAKE_FORCE_MODIFIER
@@ -3738,7 +3650,7 @@ function ADS_Breakdowns.updateVehiclePhysics(vehicle, superFunc, axisForward, ax
         axisSide = math.clamp(axisSide, -1.0, 1.0)
     end
 
-    local maxAllowedAcceleration = ADS_Breakdowns.getMaxAllowedAcceleration(vehicle, true)
+    local maxAllowedAcceleration = ADS_VehiclePerformance.getMaxAllowedAcceleration(vehicle, true)
 
     if math.abs(axisForward) > maxAllowedAcceleration then
         if drivingMode == 2 then
@@ -3832,11 +3744,15 @@ function ADS_Breakdowns.updateVehiclePhysics(vehicle, superFunc, axisForward, ax
     return result
 end
 
+-- ==========================================================
+--                  POWERTRAIN PERFORMANCE
+-- ==========================================================
+
 -- ----------------------------------------------------------
 --                 ENGINE_TORQUE_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ENGINE_TORQUE_MODIFIER = {
+M.EffectRegistry.ENGINE_TORQUE_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying ENGINE_TORQUE_MODIFIER:", effectData.value)
         vehicle:updateMotorProperties()
@@ -3854,11 +3770,12 @@ if VehicleMotor ~= nil and VehicleMotor.getTorqueCurveValue ~= nil then
         local vehicle = self.vehicle
         if vehicle ~= nil then
             local spec_ads = vehicle.spec_AdvancedDamageSystem
-            if spec_ads ~= nil and spec_ads.activeEffects ~= nil then
-                local effect = spec_ads.activeEffects.ENGINE_TORQUE_MODIFIER
-                if effect ~= nil and effect.value ~= nil then
-                    torque = torque * math.max((1 + effect.value), 0.2)
-                end
+            if spec_ads ~= nil then
+                torque = torque * M.getPerformanceScale(vehicle, {
+                    componentIds = "cylinderPistonCranktrain",
+                    effectIds = "ENGINE_TORQUE_MODIFIER",
+                    minimumScale = 0.2
+                })
             end
         end
         return torque
@@ -3869,7 +3786,7 @@ end
 --              PTO_TORQUE_TRANSFER_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.PTO_TORQUE_TRANSFER_MODIFIER = {
+M.EffectRegistry.PTO_TORQUE_TRANSFER_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying PTO_TORQUE_TRANSFER_MODIFIER:", effectData.value)
     end,
@@ -3918,7 +3835,7 @@ end
 --               FUEL_CONSUMPTION_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.FUEL_CONSUMPTION_MODIFIER = {
+M.EffectRegistry.FUEL_CONSUMPTION_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying FUEL_CONSUMPTION_MODIFIER:", effectData.value)
     end,
@@ -3927,7 +3844,7 @@ ADS_Breakdowns.EffectApplicators.FUEL_CONSUMPTION_MODIFIER = {
     end
 }
 
-function ADS_Breakdowns.updateConsumers(vehicle, dt, accInput)
+function ADS_VehiclePerformance.updateConsumers(vehicle, dt, accInput)
 	local spec = vehicle.spec_motorized
 	local idleFactor = 0.5
 	local rpmPercentage = (spec.motor.lastMotorRpm - spec.motor.minRpm) / (spec.motor.maxRpm - spec.motor.minRpm)
@@ -4051,22 +3968,26 @@ function ADS_Breakdowns.updateConsumers(vehicle, dt, accInput)
 	end
 end
 
-function ADS_Breakdowns.updateConsumersOverwrite(vehicle, superFunc, dt, accInput)
+function ADS_VehiclePerformance.updateConsumersOverwrite(vehicle, superFunc, dt, accInput)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
     if spec_ads ~= nil and spec_ads.activeEffects ~= nil then
         local effect = spec_ads.activeEffects.FUEL_CONSUMPTION_MODIFIER
         if effect ~= nil and effect.value ~= nil then
-            return ADS_Breakdowns.updateConsumers(vehicle, dt, accInput)
+            return ADS_VehiclePerformance.updateConsumers(vehicle, dt, accInput)
         end
     end
     return superFunc(vehicle, dt, accInput)
 end
 
+-- ==========================================================
+--                 TRANSMISSION PERFORMANCE
+-- ==========================================================
+
 -- ----------------------------------------------------------
 --                TRANSMISSION_SLIP_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.TRANSMISSION_SLIP_EFFECT = {
+M.EffectRegistry.TRANSMISSION_SLIP_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying TRANSMISSION_SLIP_EFFECT:", effectData.value)
         local motor = vehicle:getMotor()
@@ -4096,7 +4017,7 @@ ADS_Breakdowns.EffectApplicators.TRANSMISSION_SLIP_EFFECT = {
 --                    CVT_SLIP_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.CVT_SLIP_EFFECT = {
+M.EffectRegistry.CVT_SLIP_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying CVT_SLIP_EFFECT:", effectData.value)
     end,
@@ -4114,7 +4035,7 @@ ADS_Breakdowns.EffectApplicators.CVT_SLIP_EFFECT = {
 --                 CVT_MAX_RATIO_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.CVT_MAX_RATIO_MODIFIER = {
+M.EffectRegistry.CVT_MAX_RATIO_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying CVT_MAX_RATIO_MODIFIER:", effectData.value)
     end,
@@ -4220,7 +4141,7 @@ end
 --       POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT = {
+M.EffectRegistry.POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
     getEffectName = function()
         return "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT"
     end,
@@ -4293,9 +4214,9 @@ if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
 end
 
 
--- ----------------------------------------------------------
---                   HYDRAULIC EFFECTS
--- ----------------------------------------------------------
+-- ==========================================================
+--                  HYDRAULIC PERFORMANCE
+-- ==========================================================
 
 local function isHydraulicHoldDriftBlockedByFold(implement)
     if implement == nil then
@@ -4364,7 +4285,7 @@ end
 --                HYDRAULIC_SPEED_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.HYDRAULIC_SPEED_MODIFIER = {
+M.EffectRegistry.HYDRAULIC_SPEED_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying HYDRAULIC_SPEED_MODIFIER effect")
     end,
@@ -4378,7 +4299,7 @@ ADS_Breakdowns.EffectApplicators.HYDRAULIC_SPEED_MODIFIER = {
 --              HYDRAULIC_HOLD_DRIFT_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.HYDRAULIC_HOLD_DRIFT_EFFECT = {
+M.EffectRegistry.HYDRAULIC_HOLD_DRIFT_EFFECT.handler = {
     getEffectName = function()
         return "HYDRAULIC_HOLD_DRIFT_EFFECT"
     end,
@@ -4440,7 +4361,7 @@ ADS_Breakdowns.EffectApplicators.HYDRAULIC_HOLD_DRIFT_EFFECT = {
     end
 }
 
-function ADS_Breakdowns.applyHydraulicDamageToAttacher(self, superFunc, dt, ...)
+function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, dt, ...)
     local rootVehicle = self:getRootVehicle()
     local spec = self.spec_attacherJoints
 
@@ -4498,7 +4419,7 @@ function ADS_Breakdowns.applyHydraulicDamageToAttacher(self, superFunc, dt, ...)
 end
 
 
-function ADS_Breakdowns.applyHydraulicDamageToCylindered(self, superFunc, dt, ...)
+function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc, dt, ...)
     local rootVehicle = self:getRootVehicle()
     local spec = self.spec_cylindered
 
@@ -4554,7 +4475,7 @@ function ADS_Breakdowns.applyHydraulicDamageToCylindered(self, superFunc, dt, ..
 end
 
 
-function ADS_Breakdowns.applyHydraulicDamageToFoldable(self, superFunc, direction, moveToMiddle, noEventSend)
+function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, direction, moveToMiddle, noEventSend)
     local rootVehicle = self:getRootVehicle()
     local spec = self.spec_foldable
 
@@ -4591,7 +4512,7 @@ function ADS_Breakdowns.applyHydraulicDamageToFoldable(self, superFunc, directio
 end
 
 
-function ADS_Breakdowns.applyHydraulicDamageToPlowRotation(self, superFunc, rotationMax, noEventSend, turnAnimationTime)
+function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFunc, rotationMax, noEventSend, turnAnimationTime)
     local rootVehicle = self:getRootVehicle()
     local hydraulicEffect = rootVehicle.spec_AdvancedDamageSystem and rootVehicle.spec_AdvancedDamageSystem.activeEffects.HYDRAULIC_SPEED_MODIFIER
     local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
@@ -4613,7 +4534,7 @@ function ADS_Breakdowns.applyHydraulicDamageToPlowRotation(self, superFunc, rota
 end
 
 
-function ADS_Breakdowns.applyHydraulicDamageToPlowCenterRotation(self, superFunc, noEventSend)
+function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, superFunc, noEventSend)
     local rootVehicle = self:getRootVehicle()
     local hydraulicEffect = rootVehicle.spec_AdvancedDamageSystem and rootVehicle.spec_AdvancedDamageSystem.activeEffects.HYDRAULIC_SPEED_MODIFIER
     local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
@@ -4643,7 +4564,7 @@ function ADS_Breakdowns.applyHydraulicDamageToPlowCenterRotation(self, superFunc
 end
 
 do
-    if not ADS_Breakdowns._hydraulicSpeedHooksInstalled then
+    if not ADS_VehiclePerformance._hydraulicSpeedHooksInstalled then
         local hydraulicSpeedHookDefs = {
             { objectName = "Plow", field = "setRotationMax", wrapperName = "applyHydraulicDamageToPlowRotation" },
             { objectName = "Plow", field = "setRotationCenter", wrapperName = "applyHydraulicDamageToPlowCenterRotation" },
@@ -4654,7 +4575,7 @@ do
 
         for _, def in ipairs(hydraulicSpeedHookDefs) do
             local targetObject = _G[def.objectName]
-            local wrapperFunc = ADS_Breakdowns[def.wrapperName]
+            local wrapperFunc = ADS_VehiclePerformance[def.wrapperName]
             if targetObject ~= nil and targetObject[def.field] ~= nil and wrapperFunc ~= nil then
                 targetObject[def.field] = Utils.overwrittenFunction(targetObject[def.field], wrapperFunc)
                 log_dbg("HYDRAULIC hook installed:", string.format("%s.%s", def.objectName, def.field))
@@ -4663,15 +4584,19 @@ do
             end
         end
 
-        ADS_Breakdowns._hydraulicSpeedHooksInstalled = true
+        ADS_VehiclePerformance._hydraulicSpeedHooksInstalled = true
     end
 end
+
+-- ==========================================================
+--               VEHICLE AND WORK PERFORMANCE
+-- ==========================================================
 
 -- ----------------------------------------------------------
 --                   MAX_SPEED_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.MAX_SPEED_MODIFIER = {
+M.EffectRegistry.MAX_SPEED_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying MAX_SPEED_MODIFIER effect")
     end,
@@ -4681,7 +4606,7 @@ ADS_Breakdowns.EffectApplicators.MAX_SPEED_MODIFIER = {
     end
 }
 
-function ADS_Breakdowns.getSpeedLimitOverwrite(vehicle, superFunc, onlyIfWorking)
+function ADS_VehiclePerformance.getSpeedLimitOverwrite(vehicle, superFunc, onlyIfWorking)
     local speedLimit, doCheckSpeedLimit = superFunc(vehicle, onlyIfWorking)
 
     local spec_ads = vehicle.spec_AdvancedDamageSystem
@@ -4724,7 +4649,7 @@ end
 --                YIELD_REDUCTION_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.YIELD_REDUCTION_MODIFIER = {
+M.EffectRegistry.YIELD_REDUCTION_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying YIELD_REDUCTION_MODIFIER effect")
     end,
@@ -4733,7 +4658,7 @@ ADS_Breakdowns.EffectApplicators.YIELD_REDUCTION_MODIFIER = {
     end
 }
 
-function ADS_Breakdowns.addCutterAreaOverwrite(vehicle, superFunc, area, realArea, ...)
+function ADS_VehiclePerformance.addCutterAreaOverwrite(vehicle, superFunc, area, realArea, ...)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
     local workprocessDbg = spec_ads ~= nil and spec_ads.debugData ~= nil and spec_ads.debugData.workprocess or nil
     if workprocessDbg ~= nil then
@@ -4766,7 +4691,7 @@ end
 --                UNLOADING_SPEED_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.UNLOADING_SPEED_MODIFIER = {
+M.EffectRegistry.UNLOADING_SPEED_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying UNLOADING_SPEED_MODIFIER effect")
     end,
@@ -4775,7 +4700,7 @@ ADS_Breakdowns.EffectApplicators.UNLOADING_SPEED_MODIFIER = {
     end
 }
 
-function ADS_Breakdowns.getDischargeNodeEmptyFactorOverwrite(vehicle, superFunc, dischargeNode, ...)
+function ADS_VehiclePerformance.getDischargeNodeEmptyFactorOverwrite(vehicle, superFunc, dischargeNode, ...)
     local originalFactor = superFunc(vehicle, dischargeNode, ...)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
     local workprocessDbg = spec_ads ~= nil and spec_ads.debugData ~= nil and spec_ads.debugData.workprocess or nil
@@ -4797,11 +4722,15 @@ function ADS_Breakdowns.getDischargeNodeEmptyFactorOverwrite(vehicle, superFunc,
     return currentFactor
 end
 
+-- ==========================================================
+--                  SYSTEM HEALTH MODIFIERS
+-- ==========================================================
+
 -- ----------------------------------------------------------
 --            BREAKDOWN_PROBABILITIES_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.BREAKDOWN_PROBABILITIES_MODIFIER = {
+M.EffectRegistry.BREAKDOWN_PROBABILITIES_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying BREAKDOWN_PROBABILITIES_MODIFIER:", effectData.value)
         local spec = vehicle.spec_AdvancedDamageSystem
@@ -4819,7 +4748,7 @@ ADS_Breakdowns.EffectApplicators.BREAKDOWN_PROBABILITIES_MODIFIER = {
 --                  ENGINE_HEAT_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ENGINE_HEAT_MODIFIER = {
+M.EffectRegistry.ENGINE_HEAT_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying ENGINE_HEAT_MODIFIER:", effectData.value)
         ADS_Thermal.setExtraEngineHeat(vehicle, effectData.value)
@@ -4835,7 +4764,7 @@ ADS_Breakdowns.EffectApplicators.ENGINE_HEAT_MODIFIER = {
 --              TRANASMISSION_HEAT_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.TRANASMISSION_HEAT_MODIFIER = {
+M.EffectRegistry.TRANASMISSION_HEAT_MODIFIER.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying TRANASMISSION_HEAT_MODIFIER:", effectData.value)
         ADS_Thermal.setExtraTransmissionHeat(vehicle, effectData.value)
@@ -4847,35 +4776,15 @@ ADS_Breakdowns.EffectApplicators.TRANASMISSION_HEAT_MODIFIER = {
     end
 }
 
--- ----------------------------------------------------------
---               THERMOSTAT_HEALTH_MODIFIER
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.THERMOSTAT_HEALTH_MODIFIER = {}
-
--- ----------------------------------------------------------
---                RADIATOR_HEALTH_MODIFIER
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.RADIATOR_HEALTH_MODIFIER = {}
-
--- ----------------------------------------------------------
---               ALTERNATOR_HEALTH_MODIFIER
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.ALTERNATOR_HEALTH_MODIFIER = {}
-
--- ----------------------------------------------------------
---                  FAN_CLUTCH_MODIFIER
--- ----------------------------------------------------------
-
-ADS_Breakdowns.EffectApplicators.FAN_CLUTCH_MODIFIER = {}
+-- ==========================================================
+--              STATEFUL VISUAL AND AUDIO EFFECTS
+-- ==========================================================
 
 -- ----------------------------------------------------------
 --                THERMOSTAT_STUCK_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.THERMOSTAT_STUCK_EFFECT = {
+M.EffectRegistry.THERMOSTAT_STUCK_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying THERMOSTAT_STUCK_EFFECT")
         local spec = vehicle.spec_AdvancedDamageSystem
@@ -4896,7 +4805,7 @@ ADS_Breakdowns.EffectApplicators.THERMOSTAT_STUCK_EFFECT = {
 --                  IDLE_HUNTING_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.IDLE_HUNTING_EFFECT = {
+M.EffectRegistry.IDLE_HUNTING_EFFECT.handler = {
     getEffectName = function()
         return "IDLE_HUNTING_EFFECT"
     end,
@@ -4935,7 +4844,7 @@ ADS_Breakdowns.EffectApplicators.IDLE_HUNTING_EFFECT = {
 --                  DARK_EXHAUST_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.DARK_EXHAUST_EFFECT = {
+M.EffectRegistry.DARK_EXHAUST_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying DARK_EXHAUST_EFFECT effect")
         local originalMinRpmColorName = "exhaustEffectsMinRpmColor"
@@ -5001,7 +4910,7 @@ ADS_Breakdowns.EffectApplicators.DARK_EXHAUST_EFFECT = {
 --          ELECTRICAL_CONTACT_RESISTANCE_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ELECTRICAL_CONTACT_RESISTANCE_EFFECT = {
+M.EffectRegistry.ELECTRICAL_CONTACT_RESISTANCE_EFFECT.handler = {
     getEffectName = function()
         return "ELECTRICAL_CONTACT_RESISTANCE_EFFECT"
     end,
@@ -5199,20 +5108,24 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
     }
 end
 
-ADS_Breakdowns.EffectApplicators.ENGINE_KNOCKING_NOISE_EFFECT = createEngineNoiseEffectApplicator("ENGINE_KNOCKING_NOISE_EFFECT", "engineKnocking", nil)
-ADS_Breakdowns.EffectApplicators.VALVE_TRAIN_NOISE_EFFECT = createEngineNoiseEffectApplicator("VALVE_TRAIN_NOISE_EFFECT", "valveTrainNoise", nil)
-ADS_Breakdowns.EffectApplicators.TURBO_WHISTLE_NOISE_EFFECT = createEngineNoiseEffectApplicator("TURBO_WHISTLE_NOISE_EFFECT", "turboWhistle", "accel")
-ADS_Breakdowns.EffectApplicators.FAN_CLUTCH_NOISE_EFFECT = createEngineNoiseEffectApplicator("FAN_CLUTCH_NOISE_EFFECT", "fanNoice", nil)
-ADS_Breakdowns.EffectApplicators.VIBRATION_NOISE_EFFECT = createEngineNoiseEffectApplicator("VIBRATION_NOISE_EFFECT", "vibrationNoice", "speed")
-ADS_Breakdowns.EffectApplicators.WHEEL_HUB_BEARING_NOISE_EFFECT = createEngineNoiseEffectApplicator("WHEEL_HUB_BEARING_NOISE_EFFECT", "wheelHubBearingNoise", "speed")
-ADS_Breakdowns.EffectApplicators.WHEEL_SEIZURE_GRIND_NOISE_EFFECT = createEngineNoiseEffectApplicator("WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "wheelSeizureGrind", "speed")
+M.EffectRegistry.ENGINE_KNOCKING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("ENGINE_KNOCKING_NOISE_EFFECT", "engineKnocking", nil)
+M.EffectRegistry.VALVE_TRAIN_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("VALVE_TRAIN_NOISE_EFFECT", "valveTrainNoise", nil)
+M.EffectRegistry.TURBO_WHISTLE_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("TURBO_WHISTLE_NOISE_EFFECT", "turboWhistle", "accel")
+M.EffectRegistry.FAN_CLUTCH_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("FAN_CLUTCH_NOISE_EFFECT", "fanNoice", nil)
+M.EffectRegistry.VIBRATION_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("VIBRATION_NOISE_EFFECT", "vibrationNoice", "speed")
+M.EffectRegistry.WHEEL_HUB_BEARING_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("WHEEL_HUB_BEARING_NOISE_EFFECT", "wheelHubBearingNoise", "speed")
+M.EffectRegistry.WHEEL_SEIZURE_GRIND_NOISE_EFFECT.handler = createEngineNoiseEffectApplicator("WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "wheelSeizureGrind", "speed")
 
+
+-- ==========================================================
+--                  INTERMITTENT FAILURES
+-- ==========================================================
 
 -- ----------------------------------------------------------
 --                CVT_PRESSURE_DROP_CHANCE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.CVT_PRESSURE_DROP_CHANCE = {
+M.EffectRegistry.CVT_PRESSURE_DROP_CHANCE.handler = {
     getEffectName = function()
         return "CVT_PRESSURE_DROP_CHANCE"
     end,
@@ -5266,7 +5179,7 @@ ADS_Breakdowns.EffectApplicators.CVT_PRESSURE_DROP_CHANCE = {
 --                  ENGINE_STALLS_CHANCE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ENGINE_STALLS_CHANCE = {
+M.EffectRegistry.ENGINE_STALLS_CHANCE.handler = {
     getEffectName = function() return "ENGINE_STALLS_CHANCE" end,
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying ENGINE_STALLS_CHANCE effect.")
@@ -5304,7 +5217,7 @@ ADS_Breakdowns.EffectApplicators.ENGINE_STALLS_CHANCE = {
 --               PTO_AUTO_DISENGAGE_CHANCE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.PTO_AUTO_DISENGAGE_CHANCE = {
+M.EffectRegistry.PTO_AUTO_DISENGAGE_CHANCE.handler = {
     getEffectName = function() return "PTO_AUTO_DISENGAGE_CHANCE" end,
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying PTO_AUTO_DISENGAGE_CHANCE effect.")
@@ -5437,7 +5350,7 @@ end
 --               ENGINE_HARD_START_MODIFIER
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.ENGINE_HARD_START_MODIFIER = {
+M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
     getEffectName = function() return "ENGINE_HARD_START_MODIFIER" end,
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying ENGINE_HARD_START_MODIFIER effect")
@@ -5546,7 +5459,7 @@ ADS_Breakdowns.EffectApplicators.ENGINE_HARD_START_MODIFIER = {
     end
 }
 
-function ADS_Breakdowns.onStartButtonAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
+function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
     local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
     if spec == nil then
         return
@@ -5584,7 +5497,7 @@ function ADS_Breakdowns.onStartButtonAction(self, actionName, inputValue, callba
     end
 end
 
-function ADS_Breakdowns.startMotor(self, superFunc, noEventSend, passed)
+function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed)
     local spec = self.spec_AdvancedDamageSystem
     local engineFailure = spec and spec.activeEffects.ENGINE_FAILURE
     local engineHardStart = spec and spec.activeEffects.ENGINE_HARD_START_MODIFIER
@@ -5630,7 +5543,7 @@ end
 --               GEAR_SHIFT_FAILURE_CHANCE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.GEAR_SHIFT_FAILURE_CHANCE = {
+M.EffectRegistry.GEAR_SHIFT_FAILURE_CHANCE.handler = {
     getEffectName = function()
         return "GEAR_SHIFT_FAILURE_CHANCE"
     end,
@@ -5758,7 +5671,7 @@ end
 --                 GEAR_REJECTION_CHANCE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.GEAR_REJECTION_CHANCE = {
+M.EffectRegistry.GEAR_REJECTION_CHANCE.handler = {
     getEffectName = function() return "GEAR_REJECTION_CHANCE" end,
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying GEAR_REJECTION_CHANCE effect")
@@ -5807,7 +5720,7 @@ ADS_Breakdowns.EffectApplicators.GEAR_REJECTION_CHANCE = {
 --                 LIGHTS_FLICKER_CHANCE
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.LIGHTS_FLICKER_CHANCE = {
+M.EffectRegistry.LIGHTS_FLICKER_CHANCE.handler = {
     getEffectName = function()
         return "LIGHTS_FLICKER_CHANCE"
     end,
@@ -5861,7 +5774,7 @@ ADS_Breakdowns.EffectApplicators.LIGHTS_FLICKER_CHANCE = {
 --                      EMPTY_EFFECT
 -- ----------------------------------------------------------
 
-ADS_Breakdowns.EffectApplicators.EMPTY_EFFECT = {
+M.EffectRegistry.EMPTY_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying EMPTY_EFFECT effect")
     end,
@@ -5874,7 +5787,7 @@ ADS_Breakdowns.EffectApplicators.EMPTY_EFFECT = {
 --                   MOTOR AVAILABILITY
 -- ----------------------------------------------------------
 
-function ADS_Breakdowns.getCanMotorRun(self, superFunc)
+function ADS_VehiclePerformance.getCanMotorRun(self, superFunc)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil or self:getIsADSExcluded() then
         return superFunc(self)
@@ -5900,7 +5813,7 @@ end
 -- ==========================================================
 
 -- ----------------------------------------------------------
---                    VEHICLE FUNCTIONS
+--                 PUBLIC VEHICLE FUNCTIONS
 -- ----------------------------------------------------------
 
 function M.registerFunctions(vehicleType)
@@ -5908,19 +5821,18 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyEffects", M.recalculateAndApplyEffects)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", M.recalculateAndApplyIndicators)
     SpecializationUtil.registerFunction(vehicleType, "addBreakdown", M.addBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "suspendBreakdown", M.suspendBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "removeBreakdown", M.removeBreakdown)
     SpecializationUtil.registerFunction(vehicleType, "hasBreakdown", M.hasBreakdown)
-    SpecializationUtil.registerFunction(vehicleType, "processBreakdownSuspensions", M.processBreakdownSuspensions)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownCondition", M.setBreakdownCondition)
     SpecializationUtil.registerFunction(vehicleType, "getActiveBreakdowns", M.getActiveBreakdowns)
     SpecializationUtil.registerFunction(vehicleType, "hasEffect", M.hasEffect)
+    SpecializationUtil.registerFunction(vehicleType, "getPerformanceScale", M.getPerformanceScale)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownVisible", M.setBreakdownVisible)
     SpecializationUtil.registerFunction(vehicleType, "setBreakdownSelectedForRepair", M.setBreakdownSelectedForRepair)
 end
 
 -- ----------------------------------------------------------
---                  OVERWRITTEN FUNCTIONS
+--                VANILLA FUNCTION OVERRIDES
 -- ----------------------------------------------------------
 
 function M.registerOverwrittenFunctions(vehicleType)

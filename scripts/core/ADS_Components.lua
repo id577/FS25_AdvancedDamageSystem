@@ -64,6 +64,12 @@ local function component(data)
     data.type = M.NODE_TYPES.COMPONENT
     data.applicability = data.applicability or M.APPLICABILITY.ALWAYS
     data.activityMode = data.activityMode or M.ACTIVITY_MODES.ALWAYS
+    -- Idle modes reuse ACTIVITY_RULES; false means that the component has no idle state.
+    if data.idleMode == nil then
+        data.idleMode = false
+    end
+    data.idleWear = math.max(tonumber(data.idleWear) or 0.0, 0.0)
+    data.passiveWear = math.max(tonumber(data.passiveWear) or 0.05, 0.0)
     data.stressMultiplier = tonumber(data.stressMultiplier) or 20.0
     data.stressRecoveryDelay = tonumber(data.stressRecoveryDelay) or 0.10
     data.failureModes = data.failureModes or {}
@@ -444,7 +450,7 @@ M.REGISTRY = {
                     engineOverheat = 75.00
                 },
                 efficiencyDropStart = 0.30,
-                minimumEfficiency = 0.55,
+                minimumEfficiency = 0.80,
                 failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1845,7 +1851,7 @@ end
 
 local function getApplicableFailureModes(vehicle, definition)
     local result = {}
-    local registry = ADS_Breakdowns ~= nil and ADS_Breakdowns.ComponentBreakdownRegistry or nil
+    local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or nil
     if registry == nil then
         return result
     end
@@ -1853,6 +1859,7 @@ local function getApplicableFailureModes(vehicle, definition)
     for _, failureMode in ipairs(definition.failureModes or {}) do
         local breakdownDefinition = registry[failureMode]
         local isApplicable = breakdownDefinition ~= nil
+            and breakdownDefinition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
             and M.hasComponent(vehicle, definition.id)
         if isApplicable and (vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(failureMode)) then
             table.insert(result, failureMode)
@@ -1861,7 +1868,19 @@ local function getApplicableFailureModes(vehicle, definition)
     return result
 end
 
-local function triggerComponentFailure(vehicle, definition)
+local function getFailureConditionForResource(resource)
+    resource = sanitizeNumber(resource, 1.0, 0.0, 1.0)
+    if resource > 0.75 then
+        return 1.0
+    elseif resource > 0.50 then
+        return 0.75
+    elseif resource > 0.25 then
+        return 0.50
+    end
+    return 0.25
+end
+
+local function triggerComponentFailure(vehicle, definition, initialCondition)
     local failureModes = getApplicableFailureModes(vehicle, definition)
     if #failureModes == 0 or vehicle.addBreakdown == nil then
         return false, nil
@@ -1869,12 +1888,11 @@ local function triggerComponentFailure(vehicle, definition)
 
     local failureMode = failureModes[math.random(1, #failureModes)]
     local isMaximumVisible = true
+    initialCondition = sanitizeNumber(initialCondition, 1.0, 0.0, 1.0)
     local wasAdded = vehicle:addBreakdown(failureMode, {
-        condition = 1.0,
+        condition = initialCondition,
         isVisible = isMaximumVisible,
-        isActive = true,
-        componentId = definition.id,
-        source = ADS_Breakdowns.SOURCES.COMPONENT_STRESS
+        componentId = definition.id
     }) == true
     return wasAdded, wasAdded and failureMode or nil
 end
@@ -1888,7 +1906,7 @@ local function componentHasFailureMode(definition, failureMode)
     return false
 end
 
-local function getComponentFailures(vehicle, definition, activeOnly)
+local function getComponentFailures(vehicle, definition)
     local failures = {}
     local spec = vehicle.spec_AdvancedDamageSystem
     for failureMode, breakdown in pairs(spec.activeBreakdowns or {}) do
@@ -1900,16 +1918,16 @@ local function getComponentFailures(vehicle, definition, activeOnly)
                 componentId = definition.id
             end
 
-            if componentId == definition.id
-                and (not activeOnly or breakdown.isActive ~= false) then
-            local breakdownDefinition = ADS_Breakdowns.ComponentBreakdownRegistry[failureMode]
-            if breakdownDefinition ~= nil then
-                table.insert(failures, {
-                    id = failureMode,
-                    state = breakdown,
-                    definition = breakdownDefinition
-                })
-            end
+            if componentId == definition.id then
+                local breakdownDefinition = ADS_VehiclePerformance.ConditionRegistry[failureMode]
+                if breakdownDefinition ~= nil
+                    and breakdownDefinition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+                    table.insert(failures, {
+                        id = failureMode,
+                        state = breakdown,
+                        definition = breakdownDefinition
+                    })
+                end
             end
         end
     end
@@ -1930,19 +1948,26 @@ local function getBreakdownProgressRate(activeFailures)
     return totalRate
 end
 
+local function invalidateResolvedBreakdownEffects(vehicle)
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    end
+end
+
 local function forceMaximumComponentFailure(vehicle, definition, componentFailures)
     if #componentFailures > 0 then
-        local reactivated = false
+        local resolvedEffectsChanged = false
         for _, failure in ipairs(componentFailures) do
-            if failure.state.isActive == false then
-                failure.state.isActive = true
-                failure.state.resumeTimer = 0
-                reactivated = true
+            if (tonumber(failure.state.condition) or 1.0) ~= 0.0 then
+                resolvedEffectsChanged = true
             end
             failure.state.condition = 0.0
         end
-        ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
-        ADS_Breakdowns.raiseDirty(vehicle)
+        if resolvedEffectsChanged then
+            invalidateResolvedBreakdownEffects(vehicle)
+        end
+        ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
+        ADS_VehiclePerformance.raiseDirty(vehicle)
         return true, componentFailures[1].id
     end
 
@@ -1950,8 +1975,7 @@ local function forceMaximumComponentFailure(vehicle, definition, componentFailur
     if #failureModes == 0 then
         return false, nil
     end
-    local failureMode = failureModes[math.random(1, #failureModes)]
-    return triggerComponentFailure(vehicle, definition)
+    return triggerComponentFailure(vehicle, definition, 0.0)
 end
 
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService)
@@ -1964,6 +1988,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local referenceWearPerHour = 1.0 / defaultLifespan
     local baseWearPerHour = referenceWearPerHour * lifespanStressScale
     local isActive = not isUnderService and M.isComponentActive(vehicle, definition)
+    local isIdle = not isUnderService
+        and not isActive
+        and M.isComponentIdle(vehicle, definition)
+    local isPassive = not isUnderService
+        and not isActive
+        and not isIdle
+        and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true
+        and vehicle.spec_AdvancedDamageSystem.isUnderRoof ~= true
     local factorWearRate = 0.0
     local dominantFactorId = nil
     local dominantFactorRate = 0.0
@@ -1984,16 +2016,15 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     if not isUnderService then
         if isActive then
             baseActivityRate = 1.0
-        elseif vehicle.spec_AdvancedDamageSystem.isUnderRoof == true then
-            baseActivityRate = math.max(tonumber(ADS_Config.COMPONENTS.UNDER_ROOF_DOWNTIME_MULTIPLIER) or 0, 0)
-        else
-            baseActivityRate = math.max(tonumber(ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER) or 0, 0)
+        elseif isIdle then
+            baseActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
+        elseif isPassive then
+            baseActivityRate = math.max(tonumber(definition.passiveWear) or 0.05, 0.0)
         end
     end
 
-    local componentFailures = getComponentFailures(vehicle, definition, false)
-    local activeFailures = getComponentFailures(vehicle, definition, true)
-    local breakdownProgressRate = isActive and getBreakdownProgressRate(activeFailures) or 0.0
+    local componentFailures = getComponentFailures(vehicle, definition)
+    local breakdownProgressRate = isActive and getBreakdownProgressRate(componentFailures) or 0.0
     local rawWearPerHourScale = baseWearPerHour / nominalLife
     local baseResourceLossPerHour = baseActivityRate * rawWearPerHourScale / reliabilityDivider
     local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
@@ -2018,8 +2049,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         * factorStressGlobalMultiplier
         / reliabilityDivider
     local hasFailure = #componentFailures > 0
-    local hasActiveFailure = #activeFailures > 0
-    local stressToAdd = hasActiveFailure and 0.0 or factorStressToAdd
+    local stressToAdd = hasFailure and 0.0 or factorStressToAdd
     if hasFailure then
         state.stress = 1.0
     elseif stressToAdd > 0 then
@@ -2029,7 +2059,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             1.0
         )
         state.lastStressTime = simulationTime
-    elseif not hasActiveFailure then
+    elseif not hasFailure then
         local recoveryDelay = math.max(tonumber(definition.stressRecoveryDelay) or 0, 0)
         if simulationTime - (tonumber(state.lastStressTime) or 0) >= recoveryDelay then
             local recoveryRate = 10.0 / vehicleLifespan
@@ -2037,7 +2067,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
 
-    if hasActiveFailure and not isUnderService then
+    if hasFailure and not isUnderService then
         local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
         local defaultInterval = math.max(tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5, 0.0001)
         local progressionScale = maintenanceInterval / defaultInterval
@@ -2049,14 +2079,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         local crossedThreshold = false
         for _, failure in ipairs(componentFailures) do
             failure.state.condition = state.condition
-            if failure.state.isActive ~= false
-                and ADS_Breakdowns.didCrossEffectThreshold(
+            if ADS_VehiclePerformance.didCrossEffectThreshold(
                     failure.definition,
                     previousCondition,
                     state.condition
                 ) then
                 crossedThreshold = true
             end
+        end
+        if state.condition ~= previousCondition then
+            invalidateResolvedBreakdownEffects(vehicle)
         end
         local epsilon = math.max(
             tonumber(ADS_Config.BREAKDOWNS.CONDITION_EFFECT_EPSILON) or 0.0025,
@@ -2067,7 +2099,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         ) or previousCondition
         if crossedThreshold or math.abs(state.condition - lastAppliedCondition) >= epsilon then
             vehicle.spec_AdvancedDamageSystem.lastAppliedBreakdownConditions[definition.id] = state.condition
-            ADS_Breakdowns.requestEffectsRecalculation(vehicle, crossedThreshold)
+            ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, crossedThreshold)
         end
     end
 
@@ -2076,6 +2108,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local failureTriggered = false
     local failureProgressed = false
     local affectedFailureId = nil
+    local failureInitialCondition = nil
     if state.resource <= 0 then
         failureProgressed, affectedFailureId = forceMaximumComponentFailure(
             vehicle,
@@ -2083,16 +2116,26 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
             componentFailures
         )
         state.condition = 0.0
-        for _, failure in ipairs(getComponentFailures(vehicle, definition, false)) do
+        for _, failure in ipairs(getComponentFailures(vehicle, definition)) do
             failure.state.condition = 0.0
         end
         if failureProgressed then
-            ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
-            ADS_Breakdowns.raiseDirty(vehicle)
+            ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
+            ADS_VehiclePerformance.raiseDirty(vehicle)
         end
     elseif state.stress >= 1.0 and not hasFailure then
         state.stress = 1.0
-        failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
+        failureInitialCondition = getFailureConditionForResource(state.resource)
+        failureTriggered, affectedFailureId = triggerComponentFailure(
+            vehicle,
+            definition,
+            failureInitialCondition
+        )
+        if failureTriggered then
+            state.condition = failureInitialCondition
+            vehicle.spec_AdvancedDamageSystem.lastAppliedBreakdownConditions[definition.id] =
+                failureInitialCondition
+        end
     end
 
     return {
@@ -2109,11 +2152,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         breakdownStressToAdd = breakdownStressToAdd,
         effectiveResource = effectiveResource,
         breakdownProgressRate = breakdownProgressRate,
+        baseActivityRate = baseActivityRate,
+        isActive = isActive,
+        isIdle = isIdle,
+        isPassive = isPassive,
         factorWearRate = factorWearRate,
         dominantFactorId = dominantFactorId,
         dominantFactorRate = dominantFactorRate,
         failureTriggered = failureTriggered,
         failureProgressed = failureProgressed,
+        failureInitialCondition = failureInitialCondition,
         affectedFailureId = affectedFailureId
     }
 end
@@ -2151,8 +2199,8 @@ function M.update(vehicle, dt)
 
     M.recalculateSystemResources(vehicle)
     M.markDirty(vehicle)
-    if ADS_Breakdowns ~= nil and ADS_Breakdowns.markDirty ~= nil then
-        ADS_Breakdowns.markDirty(vehicle)
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.markDirty ~= nil then
+        ADS_VehiclePerformance.markDirty(vehicle)
     end
 
     return true
@@ -2211,9 +2259,10 @@ function M.readStream(vehicle, streamId)
             breakdown.condition = sanitizeNumber(state.condition, breakdown.condition, 0.0, 1.0)
         end
     end
+    invalidateResolvedBreakdownEffects(vehicle)
     M.recalculateSystemResources(vehicle)
-    if ADS_Breakdowns ~= nil and ADS_Breakdowns.requestEffectsRecalculation ~= nil then
-        ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.requestEffectsRecalculation ~= nil then
+        ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
     end
 end
 
@@ -2234,20 +2283,8 @@ end
 --                           GETTERS
 -- ==========================================================
 
-function M.getSystemDefinition(systemId)
-    return M.SYSTEMS_BY_ID[systemId]
-end
-
-function M.getAssemblyDefinition(assemblyId)
-    return M.ASSEMBLIES_BY_ID[assemblyId]
-end
-
 function M.getComponentDefinition(componentId)
     return M.COMPONENTS_BY_ID[componentId]
-end
-
-function M.getOrderedComponents()
-    return M.ORDERED_COMPONENTS
 end
 
 function M.getComponentState(vehicle, componentId)
@@ -2276,8 +2313,9 @@ function M.setComponentCondition(vehicle, componentId, condition)
             breakdown.condition = state.condition
         end
     end
-    ADS_Breakdowns.requestEffectsRecalculation(vehicle, true)
-    ADS_Breakdowns.raiseDirty(vehicle)
+    invalidateResolvedBreakdownEffects(vehicle)
+    ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
+    ADS_VehiclePerformance.raiseDirty(vehicle)
     M.raiseDirty(vehicle)
     return true
 end
@@ -2423,21 +2461,6 @@ function M.getComponentEfficiency(vehicle, componentId)
     return sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
 end
 
-function M.getEffectiveComponentEfficiency(vehicle, componentId, failureEffectId)
-    local efficiency = M.getComponentEfficiency(vehicle, componentId)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local effect = spec ~= nil and spec.activeEffects ~= nil and failureEffectId ~= nil
-        and spec.activeEffects[failureEffectId]
-        or nil
-
-    if effect ~= nil then
-        local failureLimit = math.clamp(1.0 + (tonumber(effect.value) or 0), 0.0, 1.0)
-        efficiency = math.min(efficiency, failureLimit)
-    end
-
-    return efficiency
-end
-
 function M.getComponentSystemResource(vehicle, systemId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or systemId == nil then
@@ -2523,6 +2546,17 @@ function M.isComponentActive(vehicle, componentOrId)
     return rule ~= nil and rule(vehicle) == true
 end
 
+function M.isComponentIdle(vehicle, componentOrId)
+    local definition = type(componentOrId) == "table"
+        and componentOrId
+        or M.getComponentDefinition(componentOrId)
+    if definition == nil or definition.idleMode == false then
+        return false
+    end
+    local rule = M.ACTIVITY_RULES[definition.idleMode]
+    return rule ~= nil and rule(vehicle) == true
+end
+
 function M.isApplicable(vehicle, applicability)
     if applicability == nil then
         return true
@@ -2578,13 +2612,13 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "replaceADSComponent", M.replaceComponent)
     SpecializationUtil.registerFunction(vehicleType, "getComponentConditionState", M.getComponentConditionState)
     SpecializationUtil.registerFunction(vehicleType, "createComponentSnapshot", M.createComponentSnapshot)
-    SpecializationUtil.registerFunction(vehicleType, "getEffectiveComponentEfficiency", M.getEffectiveComponentEfficiency)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
     SpecializationUtil.registerFunction(vehicleType, "getADSSystemComponentCount", M.getSystemComponentCount)
     SpecializationUtil.registerFunction(vehicleType, "hasADSComponentSystem", M.hasComponentSystem)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
+    SpecializationUtil.registerFunction(vehicleType, "getIsComponentIdle", M.isComponentIdle)
     SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromOperatingHours", M.initializeFromOperatingHours)
     SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromConditionLevel", M.initializeFromConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateComponents", M.update)
@@ -2610,7 +2644,6 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.replaceComponent = M.replaceComponent
     AdvancedDamageSystem.getComponentConditionState = M.getComponentConditionState
     AdvancedDamageSystem.createComponentSnapshot = M.createComponentSnapshot
-    AdvancedDamageSystem.getEffectiveComponentEfficiency = M.getEffectiveComponentEfficiency
     AdvancedDamageSystem.getComponentSystemResource = M.getComponentSystemResource
     AdvancedDamageSystem.getSystemComponentCount = M.getSystemComponentCount
     AdvancedDamageSystem.hasComponentSystem = M.hasComponentSystem
@@ -2618,6 +2651,7 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
     AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
     AdvancedDamageSystem.isComponentActive = M.isComponentActive
+    AdvancedDamageSystem.isComponentIdle = M.isComponentIdle
     AdvancedDamageSystem.initializeComponentsFromOperatingHours = M.initializeFromOperatingHours
     AdvancedDamageSystem.initializeComponentsFromConditionLevel = M.initializeFromConditionLevel
     AdvancedDamageSystem.initializeComponentsFromVanillaSellPrice = M.initializeFromVanillaSellPrice

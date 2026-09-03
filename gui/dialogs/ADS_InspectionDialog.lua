@@ -222,19 +222,22 @@ end
 
 local function applyBreakdownInspectionFindings(dialog, additionalLines)
     local vehicle = dialog.vehicle
-    if vehicle == nil or vehicle.getActiveBreakdowns == nil or ADS_Breakdowns == nil then
+    if vehicle == nil or vehicle.getActiveBreakdowns == nil or ADS_VehiclePerformance == nil then
         return
     end
 
-    local registry = ADS_Breakdowns.ComponentBreakdownRegistry or {}
+    local registry = ADS_VehiclePerformance.ConditionRegistry or {}
     for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
         local registryEntry = registry[breakdownId]
-        local findings = registryEntry ~= nil and registryEntry.inspection or nil
+        local findings = registryEntry ~= nil
+            and registryEntry.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
+            and registryEntry.inspection
+            or nil
 
         for _, finding in ipairs(findings or {}) do
             local condition = math.clamp(tonumber(breakdown.condition) or 1, 0, 1)
             if condition <= (tonumber(finding.startCondition) or 1)
-                and ADS_Breakdowns.isEntryApplicable(dialog.vehicle, finding) then
+                and ADS_VehiclePerformance.isEntryApplicable(dialog.vehicle, finding) then
             if finding.target ~= nil and finding.status ~= nil then
                 local row = getRowByTarget(dialog, finding.target)
                 if row ~= nil then

@@ -201,22 +201,6 @@ function M:update(dt)
             local hasHeavyTrailerForTruck = isTruck
                 and heavyTrailerMass > minimumHeavyTrailerMass
                 and truckHeavyTrailerRatio <= truckHeavyTrailerThreshold
-            local hasPoorPartsBreakdown = false
-
-            if not messagedData.POOR_PARTS and spec.activeBreakdowns ~= nil then
-                for breakdownId, breakdown in pairs(spec.activeBreakdowns) do
-                    local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-
-                    if breakdownDef ~= nil
-                        and breakdown ~= nil
-                        and breakdown.isActive == false
-                        and breakdown.source == ADS_Breakdowns.SOURCES.POOR_PARTS then
-                        hasPoorPartsBreakdown = true
-                        break
-                    end
-                end
-            end
-
             if sharpAngleThreshold <= (2 * math.pi + 0.001) then
                 sharpAngleThreshold = math.deg(sharpAngleThreshold)
             end
@@ -232,16 +216,6 @@ function M:update(dt)
                     true
                 )
                 messagedData.NEEDS_REPAIR = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            elseif not messagedData.POOR_PARTS and hasPoorPartsBreakdown then
-                ADS_Hud.showNotification(
-                    string.format(g_i18n:getText("ads_tutorial_poor_parts_message"), vehicle:getFullName()),
-                    0,
-                    g_i18n:getText("ads_tutorial_poor_parts_title"),
-                    true
-                )
-                messagedData.POOR_PARTS = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.IDLE_AND_DOWNTIME

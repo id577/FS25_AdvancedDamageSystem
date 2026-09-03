@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Liikkuvan korjaamon rajoitukset"/>
         <text name="ads_serviceInterval_label" text="Huoltoväli"/>
         <text name="ads_vehicleLifespan_label" text="Komponenttien käyttöikä"/>
-        <text name="ads_downtimeWear_label" text="Passiivinen kuluminen"/>
+        <text name="ads_passiveWear_label" text="Passiivinen kuluminen"/>
         <text name="ads_systemStressRate_label" text="Tekijästressin kerroin"/>
         <text name="ads_batteryCapacity_label" text="Akun kapasiteetti"/>
         <text name="ads_thermalSensitivity_label" text="Terminen herkkyys"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="Ei mitään"/>
         <text name="ads_serviceInterval_tooltip" text="Asettaa perushuoltovälin tunteina, jonka jälkeen huolto vaaditaan. Todellinen väli vaihtelee ajoneuvon merkin, iän ja aiemman huollon laadun mukaan."/>
         <text name="ads_vehicleLifespan_tooltip" text="Asettaa komponenttien resurssin kulumisen perusnopeuden. Tunnit ilmaisevat nominalLife = 1 -komponentin arvioidun käyttöiän normaalissa käytössä ilman lisäkulumistekijöitä."/>
-        <text name="ads_downtimeWear_tooltip" text="Asettaa passiivisen kulumisnopeuden ajoneuvon ollessa käyttämättömänä prosenttina peruskulumisnopeudesta (käyttöikä). Esimerkiksi 5 % oletusarvoisen 100 tunnin käyttöiän kanssa tarkoittaa, että jokainen järjestelmä menettää noin 1 % kunnosta noin 20 tunnin käyttämättömyyden jälkeen. Huomio: passiivinen kuluminen on poistettu käytöstä, kun ajoneuvo on varastoitu katoksen alla."/>
+        <text name="ads_passiveWear_tooltip" text="Ottaa käyttöön komponenttikohtaisen passiivisen kulumisen, kun ajoneuvo ei ole käytössä. Katoksen alla ei tapahdu passiivista kulumista."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Kun käytössä, liikkuvassa korjaamossa saatavilla olevat toimenpiteet riippuvat ajoneuvon huollettavuudesta."/>
         <text name="ads_systemStressRate_tooltip" text="Lisäkerroin komponenttien stressille, joka syntyy ylikuormituksesta, ylikuumenemisesta, luistosta ja muista raskaista tekijöistä. Ei vaikuta jo aktiivisen vian tuottamaan stressiin."/>
         <text name="ads_batteryCapacity_tooltip" text="Säätää maksimikäyttökelpoista akun kapasiteettia. Arvot lähellä 150 Ah ovat realistisempia, mutta akun tyhjenemisongelmia kohtaa harvoin tuolla tasolla."/>
@@ -674,7 +674,7 @@
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
         <text name="ads_tutorial_hard_start_message" text="%s:n moottorin käynnistäminen on vaikeaa. Tämä voi johtua heikosta akusta, pakkaasesta lämpötilasta, mekaanisista vioista tai käynnistimen kulumisesta. Käynnistä moottori pitämällä virta-avainta pohjassa. Huomio: sähköjärjestelmä kokee suuret kuormitukset käynnistyksen aikana korkeiden alkuvirtapiikkien vuoksi!"/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
-        <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Voit käyttää liikkuvaa korjaamoa ja suorittaa pikakorjauksen, jotta ajoneuvo pääsee korjaamolle omatoimisesti.&#10;&#10;Muussa tapauksessa sinun täytyy keksiä jokin muu tapa palauttaa se."/>
+        <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Ajoneuvo on palautettava ja korjattava kokonaan."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
         <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Noudata yksinkertaista sääntöä: kiinnitteen paino ei saa ylittää 60%% ajoneuvon omasta painosta."/>
         <text name="ads_tutorial_cold_engine_title" text="Lämmitä koneesi"/>

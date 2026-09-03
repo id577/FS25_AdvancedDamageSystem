@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Restrizioni dell'officina mobile"/>
         <text name="ads_serviceInterval_label" text="Intervallo di manutenzione"/>
         <text name="ads_vehicleLifespan_label" text="Durata utile dei componenti"/>
-        <text name="ads_downtimeWear_label" text="Usura passiva"/>
+        <text name="ads_passiveWear_label" text="Usura passiva"/>
         <text name="ads_systemStressRate_label" text="Moltiplicatore stress dei fattori"/>
         <text name="ads_batteryCapacity_label" text="Capacità della batteria"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilita termica"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="Nessuno"/>
         <text name="ads_serviceInterval_tooltip" text="Imposta l'intervallo di manutenzione di base in ore, oltre il quale e richiesta la manutenzione. L'intervallo reale dipende dalla marca del veicolo, dalla sua eta e dalla qualita delle manutenzioni precedenti."/>
         <text name="ads_vehicleLifespan_tooltip" text="Imposta il consumo base della risorsa dei componenti. Le ore indicano la vita stimata di un componente con nominalLife = 1 durante l'uso normale senza fattori di usura aggiuntivi."/>
-        <text name="ads_downtimeWear_tooltip" text="Imposta la velocita di usura passiva quando il veicolo resta fermo, come percentuale dell'usura di base (Durata utile del veicolo). Ad esempio, 5% con la durata utile predefinita di 100 ore significa che ogni sistema perde circa l'1% di condizione dopo circa 20 ore di inattivita. Nota: l'usura passiva viene disattivata quando il veicolo e ricoverato al coperto."/>
+        <text name="ads_passiveWear_tooltip" text="Attiva l'usura passiva specifica di ogni componente quando il veicolo non è in funzione. L'usura passiva non si verifica quando il veicolo è al coperto."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Quando attivata, la disponibilita delle diverse procedure nell'officina mobile dipende dalla manutenibilita del veicolo."/>
         <text name="ads_systemStressRate_tooltip" text="Moltiplicatore aggiuntivo dello stress ricevuto dai componenti per sovraccarico, surriscaldamento, slittamento e altri fattori gravosi. Non influenza lo stress generato da un guasto gia attivo."/>
         <text name="ads_batteryCapacity_tooltip" text="Regola la capacità massima effettivamente utilizzabile della batteria. Valori vicini a 150 Ah sono più realistici, ma a quel livello difficilmente incontrerai problemi di scarica della batteria."/>
@@ -672,7 +672,7 @@
         <text name="ads_tutorial_hard_start_title" text="Avviamento difficile"/>
         <text name="ads_tutorial_hard_start_message" text="Avviare il motore del %s è difficile. Ciò può essere causato da una batteria scarica, temperature rigide, guasti meccanici o usura del motorino d'avviamento. Per avviare il motore, tieni premuto il pulsante di accensione. Nota: l'impianto elettrico subisce forti sollecitazioni all'avvio a causa delle elevate correnti di spunto."/>
         <text name="ads_tutorial_critical_failure_title" text="Guasto critico"/>
-        <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s è completamente fuori uso e non può più muoversi con i propri mezzi. Puoi usare un'officina mobile ed effettuare una riparazione rapida affinché il veicolo riesca a raggiungere da solo l'officina.&#10;&#10;Altrimenti dovrai trovare un altro modo per recuperarlo."/>
+        <text name="ads_tutorial_critical_failure_message" text="Beh, che sfortuna. Il tuo %s è completamente fuori uso e non può più muoversi con i propri mezzi. Dovrai recuperarlo ed effettuare una riparazione completa."/>
         <text name="ads_tutorial_heavy_lift_title" text="Attrezzo troppo pesante"/>
         <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Segui una regola semplice: il peso dell'attrezzo non dovrebbe superare il 60%% del peso proprio del veicolo."/>
         <text name="ads_tutorial_cold_engine_title" text="Scalda la tua macchina"/>

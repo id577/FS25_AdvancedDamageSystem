@@ -366,7 +366,11 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
     if entry.conditionData and entry.conditionData.selectedBreakdowns then
         for _, breakdownId in ipairs(entry.conditionData.selectedBreakdowns) do
             if isLoggableRepairBreakdownId(breakdownId) then
-                local breakdownDef = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
+                local breakdownDef = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
+                if breakdownDef ~= nil
+                    and breakdownDef.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+                    breakdownDef = nil
+                end
                 local componentDef = breakdownDef ~= nil
                     and ADS_Components ~= nil
                     and ADS_Components.getComponentDefinition ~= nil

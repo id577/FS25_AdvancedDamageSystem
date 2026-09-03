@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Mobil műhely korlátozásai" />
         <text name="ads_serviceInterval_label" text="Szervizintervallum" />
         <text name="ads_vehicleLifespan_label" text="Alkatrészek élettartama" />
-        <text name="ads_downtimeWear_label" text="Passzív kopás" />
+        <text name="ads_passiveWear_label" text="Passzív kopás" />
         <text name="ads_systemStressRate_label" text="Tényezőterhelés szorzója" />
         <text name="ads_batteryCapacity_label" text="Akkumulátor kapacitása" />
         <text name="ads_thermalSensitivity_label" text="Hőérzékenység" />
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="Nincs" />
         <text name="ads_serviceInterval_tooltip" text="Beállítja az alap szervizintervallumot órában, amely után karbantartás szükséges. A tényleges intervallum a jármű márkájától, korától és az előző karbantartás minőségétől függően változik." />
         <text name="ads_vehicleLifespan_tooltip" text="Beállítja az alkatrészek erőforrás-fogyásának alapértékét. Az óraszám egy nominalLife = 1 értékű alkatrész becsült élettartama normál használat mellett, további kopási tényezők nélkül." />
-        <text name="ads_downtimeWear_tooltip" text="Beállítja a passzív kopás mértékét, amikor a jármű áll, az alap kopási ütem százalékában (Jármű élettartama). Például 5% az alap 100 órás élettartamnál azt jelenti, hogy minden rendszer nagyjából 20 óra állásidő után veszít kb. 1% állapotot. Megjegyzés: a passzív kopás ki van kapcsolva, ha a jármű fedett helyen áll." />
+        <text name="ads_passiveWear_tooltip" text="Bekapcsolja az alkatrészenként meghatározott passzív kopást, amikor a jármű nem üzemel. Fedett helyen nem történik passzív kopás." />
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Bekapcsolva a mobil műhelyben elérhető különböző eljárások a jármű javíthatóságától függenek." />
         <text name="ads_systemStressRate_tooltip" text="Az alkatrészek túlterhelésből, túlmelegedésből, kerékcsúszásból és más nehéz tényezőkből származó terhelésének további szorzója. Nem befolyásolja a már aktív hibából eredő terhelést." />
         <text name="ads_batteryCapacity_tooltip" text="Módosítja a maximálisan használható akkumulátorkapacitást. A 150 Ah körüli értékek valósághűbbek, de ilyen szinten alig találkozhatsz akkumulátorlemerülési problémákkal." />
@@ -666,7 +666,7 @@
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás" />
         <text name="ads_tutorial_hard_start_message" text="Nehéz beindítani ezt: %s. Ezt okozhatja alacsony akkumulátortöltöttség, fagyos hőmérséklet, mechanikai hiba vagy az önindító kopása. A motor indításához tartsd nyomva az indítógombot. Megjegyzés: indítás közben az elektromos rendszer nagy terhelést kap a magas indulóáramok miatt!" />
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás" />
-        <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Használhatsz mobil műhelyt, és végezhetsz gyorsjavítást, hogy a jármű saját lábon eljusson a műhelyig.&#10;&#10;Ellenkező esetben valamilyen más módot kell találnod a mentésére." />
+        <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. A járművet el kell szállítani és teljesen meg kell javítani." />
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép" />
         <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Kövess egy egyszerű szabályt: a csatlakoztatott eszköz tömege ne haladja meg a jármű saját tömegének 60%%-át." />
         <text name="ads_tutorial_cold_engine_title" text="Melegítsd be a gépet" />

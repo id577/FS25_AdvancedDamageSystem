@@ -70,12 +70,10 @@ AdvancedDamageSystem = {
     },
 
     REPAIR_TYPES = {
-        LOW = "ads_spec_repair_type_fix",
         MEDIUM = "ads_spec_repair_type_replacement",
         HIGH = "ads_spec_repair_type_advanced",
-        [1] = "ads_spec_repair_type_fix",
-        [2] = "ads_spec_repair_type_replacement",
-        [3] = "ads_spec_repair_type_advanced"
+        [1] = "ads_spec_repair_type_replacement",
+        [2] = "ads_spec_repair_type_advanced"
     },
 
     TRANSMISSION_TYPES = {
@@ -649,7 +647,7 @@ end
 
 source(g_currentModDirectory .. "scripts/core/ADS_Thermal.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Electrical.lua")
-source(g_currentModDirectory .. "scripts/core/ADS_Breakdowns.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_VehiclePerformance.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
@@ -688,7 +686,7 @@ function AdvancedDamageSystem.raiseAllADSDirtyFlags(vehicle)
         ADS_Electrical,
         ADS_Consumables,
         ADS_Components,
-        ADS_Breakdowns,
+        ADS_VehiclePerformance,
         ADS_Maintenance
     }
 
@@ -720,7 +718,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
     AdvancedDamageSystem.refreshVehicleExclusionCapabilities(self)
 
     if self:getIsADSExcluded() then
-        ADS_Breakdowns.clearNotifications(self)
+        ADS_VehiclePerformance.clearNotifications(self)
     end
 
     self:recalculateAndApplyEffects()
@@ -769,7 +767,7 @@ function AdvancedDamageSystem.initSpecialization()
     ADS_Factors.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Components.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT,  baseKey .. "#acceleratorPedalLimit", "Driver accelerator pedal limit")
-    ADS_Breakdowns.registerSavegameSchema(schemaSavegame, baseKey)
+    ADS_VehiclePerformance.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_VehicleState.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Electrical.registerSavegameSchema(schemaSavegame, baseKey)
     ADS_Consumables.registerSavegameSchema(schemaSavegame, baseKey)
@@ -795,7 +793,7 @@ function AdvancedDamageSystem.registerEventListeners(vehicleType)
 end
 
 function AdvancedDamageSystem.registerOverwrittenFunctions(vehicleType)
-    ADS_Breakdowns.registerOverwrittenFunctions(vehicleType)
+    ADS_VehiclePerformance.registerOverwrittenFunctions(vehicleType)
     ADS_VehicleState.registerOverwrittenFunctions(vehicleType)
     ADS_Components.registerOverwrittenFunctions(vehicleType)
     ADS_Thermal.registerOverwrittenFunctions(vehicleType)
@@ -807,7 +805,7 @@ function AdvancedDamageSystem.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "setADSPlayerExcluded", AdvancedDamageSystem.setADSPlayerExcluded)
     SpecializationUtil.registerFunction(vehicleType, "getIsADSExcluded", AdvancedDamageSystem.getIsADSExcluded)
 
-    ADS_Breakdowns.registerFunctions(vehicleType)
+    ADS_VehiclePerformance.registerFunctions(vehicleType)
     ADS_VehicleProfile.registerFunctions(vehicleType)
     ADS_VehicleState.registerFunctions(vehicleType)
     ADS_Factors.registerFunctions(vehicleType)
@@ -839,7 +837,7 @@ function AdvancedDamageSystem:onWriteStream(streamId, connection)
     ADS_Electrical.writeStream(self, streamId)
     ADS_Consumables.writeStream(self, streamId)
     ADS_Components.writeStream(self, streamId)
-    ADS_Breakdowns.writeStream(self, streamId)
+    ADS_VehiclePerformance.writeStream(self, streamId)
     ADS_Maintenance.writeStream(self, streamId)
     ADS_Maintenance.writeLogStream(self, streamId)
 
@@ -862,7 +860,7 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     ADS_Electrical.readStream(self, streamId)
     ADS_Consumables.readStream(self, streamId)
     ADS_Components.readStream(self, streamId)
-    ADS_Breakdowns.readStream(self, streamId)
+    ADS_VehiclePerformance.readStream(self, streamId)
     ADS_Maintenance.readStream(self, streamId)
     ADS_Maintenance.readLogStream(self, streamId)
 
@@ -884,7 +882,7 @@ function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMas
         ADS_Electrical.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Consumables.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Components.writeUpdateStream(self, streamId, dirtyMask)
-        ADS_Breakdowns.writeUpdateStream(self, streamId, dirtyMask)
+        ADS_VehiclePerformance.writeUpdateStream(self, streamId, dirtyMask)
         ADS_Maintenance.writeUpdateStream(self, streamId, dirtyMask)
     end
 end
@@ -900,7 +898,7 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
         ADS_Electrical.readUpdateStream(self, streamId)
         ADS_Consumables.readUpdateStream(self, streamId)
         ADS_Components.readUpdateStream(self, streamId)
-        ADS_Breakdowns.readUpdateStream(self, streamId)
+        ADS_VehiclePerformance.readUpdateStream(self, streamId)
         ADS_Maintenance.readUpdateStream(self, streamId)
     end
 end
@@ -970,7 +968,7 @@ function AdvancedDamageSystem:saveToXMLFile(xmlFile, key, usedModNames)
             AdvancedDamageSystem.sanitizeNumber(spec.acceleratorPedalLimit, 1.0, 0.0, 1.0)
         )
         ADS_VehicleState.saveState(self, xmlFile, key)
-        ADS_Breakdowns.saveState(self, xmlFile, key)
+        ADS_VehiclePerformance.saveState(self, xmlFile, key)
         ADS_Thermal.saveState(self, xmlFile, key)
         ADS_Electrical.saveState(self, xmlFile, key)
         ADS_Consumables.saveState(self, xmlFile, key)
@@ -1000,7 +998,7 @@ function AdvancedDamageSystem:onLoad(savegame)
     ADS_VehicleProfile.initializeState(self)
     ADS_Factors.initializeState(self)
     ADS_Components.initializeState(self)
-    ADS_Breakdowns.initializeState(self)
+    ADS_VehiclePerformance.initializeState(self)
 
     spec.lastBlinkingWarningMessage = ""
     spec.blinkingWarningTimer = 0
@@ -1071,7 +1069,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
             0.0,
             1.0
         )
-        ADS_Breakdowns.loadState(self, savegame.xmlFile, key)
+        ADS_VehiclePerformance.loadState(self, savegame.xmlFile, key)
 
         ADS_Thermal.loadState(self, savegame.xmlFile, key)
         restoreBatteryChargeFromSoc = ADS_Electrical.loadState(self, savegame.xmlFile, key)
@@ -1100,7 +1098,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     ADS_Electrical.initializeSyncState(self)
     ADS_Consumables.initializeSyncState(self)
     ADS_Components.initializeSyncState(self)
-    ADS_Breakdowns.initializeSyncState(self)
+    ADS_VehiclePerformance.initializeSyncState(self)
     ADS_Maintenance.initializeSyncState(self)
 
     self:recalculateAndApplyEffects()
@@ -1285,7 +1283,7 @@ function AdvancedDamageSystem:onRegisterActionEvents(isActiveForInput, isActiveF
             spec.startButtonActionEvents,
             inputAction,
             self,
-            ADS_Breakdowns.onStartButtonAction,
+            ADS_VehiclePerformance.onStartButtonAction,
             true,
             true,
             false,
@@ -1565,22 +1563,22 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     getSmoothedMotorLoad(self, updateDt)
 
-    ADS_Breakdowns.syncColdEngineEffect(self)
+    ADS_VehiclePerformance.syncColdEngineEffect(self)
 
     self:syncVoltageSagEffect(updateDt)
 
-    ADS_Breakdowns.syncInsufficientAirSupplyEffect(self)
-    ADS_Breakdowns.syncInsufficientFuelSupplyEffect(self)
+    ADS_VehiclePerformance.syncInsufficientAirSupplyEffect(self)
+    ADS_VehiclePerformance.syncInsufficientFuelSupplyEffect(self)
 
     self:syncDeadBatteryEffect()
 
-    ADS_Breakdowns.syncOverheatProtection(self, updateDt)
+    ADS_VehiclePerformance.syncOverheatProtection(self, updateDt)
 
     syncBlinkingWarning(self, updateDt)
 
-    ADS_Breakdowns.syncSideNotifications(self)
+    ADS_VehiclePerformance.syncSideNotifications(self)
 
-    ADS_Breakdowns.syncDisableAiWorkers(self)
+    ADS_VehiclePerformance.syncDisableAiWorkers(self)
 
     syncTutorialMessages(self, updateDt)
 
@@ -1596,7 +1594,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
         self:updateThermalSystems(updateDt)
     end
 
-    ADS_Breakdowns.updateActiveFunctions(self, updateDt)
+    ADS_VehiclePerformance.updateActiveFunctions(self, updateDt)
 end
 
 function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
@@ -1626,7 +1624,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
         ADS_Electrical.markDirty(self)
         ADS_Consumables.markDirty(self)
         ADS_Components.markDirty(self)
-        ADS_Breakdowns.markDirty(self)
+        ADS_VehiclePerformance.markDirty(self)
         ADS_Maintenance.markDirty(self)
     end
 end

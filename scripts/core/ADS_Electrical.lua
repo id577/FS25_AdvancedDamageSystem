@@ -50,11 +50,10 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
 end
 
 local function getAlternatorEfficiency(vehicle)
-    return ADS_Components.getEffectiveComponentEfficiency(
-        vehicle,
-        "alternator",
-        "ALTERNATOR_HEALTH_MODIFIER"
-    )
+    return ADS_VehiclePerformance.getPerformanceScale(vehicle, {
+        componentIds = "alternator",
+        effectIds = "ALTERNATOR_HEALTH_MODIFIER"
+    })
 end
 
 local function createBatteryDebugData()

@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Restrictions de l'atelier mobile"/>
         <text name="ads_serviceInterval_label" text="Intervalle d'entretien"/>
         <text name="ads_vehicleLifespan_label" text="Durée de vie des composants"/>
-        <text name="ads_downtimeWear_label" text="Usure passive"/>
+        <text name="ads_passiveWear_label" text="Usure passive"/>
         <text name="ads_systemStressRate_label" text="Multiplicateur de stress des facteurs"/>
         <text name="ads_batteryCapacity_label" text="Capacité de la batterie"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilité thermique"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="None"/>
         <text name="ads_serviceInterval_tooltip" text="Définit l'intervalle d'entretien de base en heures, au-delà duquel un entretien est requis. L'intervalle réel dépend de la marque du véhicule, de son âge et de la qualité des entretiens précédents."/>
         <text name="ads_vehicleLifespan_tooltip" text="Définit le taux de consommation de ressource des composants. Les heures indiquent la durée de vie estimée d'un composant avec nominalLife = 1 en utilisation normale sans facteurs d'usure supplémentaires."/>
-        <text name="ads_downtimeWear_tooltip" text="Définit la vitesse d'usure passive lorsqu'un véhicule reste à l'arrêt, en pourcentage du taux d'usure de base (Durée de vie du véhicule). Par exemple, 5 % avec la durée de vie par défaut de 100 heures signifie que chaque système perd environ 1 % d'état après environ 20 heures d'immobilisation. Remarque : l'usure passive est désactivée lorsque le véhicule est stocké sous abri."/>
+        <text name="ads_passiveWear_tooltip" text="Active l'usure passive propre à chaque composant lorsque le véhicule n'est pas utilisé. Aucune usure passive ne se produit lorsque le véhicule est stocké sous abri."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Lorsqu'elle est activée, la disponibilité des différentes interventions dans l'atelier mobile dépend de la maintenabilité du véhicule."/>
         <text name="ads_systemStressRate_tooltip" text="Multiplicateur supplémentaire du stress des composants causé par la surcharge, la surchauffe, le patinage et d'autres facteurs sévères. N'affecte pas le stress produit par une panne déjà active."/>
         <text name="ads_batteryCapacity_tooltip" text="Ajuste la capacité maximale réellement utilisable de la batterie. Des valeurs proches de 150 Ah sont plus réalistes, mais à ce niveau vous rencontrerez à peine des problèmes de décharge de batterie."/>
@@ -666,7 +666,7 @@
         <text name="ads_tutorial_hard_start_title" text="Démarrage difficile"/>
         <text name="ads_tutorial_hard_start_message" text="Le démarrage du moteur sur le %s est difficile. Cela peut être causé par une batterie faible, le gel, des défauts mécaniques ou l'usure du démarreur. Pour démarrer le moteur, maintenez le bouton de démarrage enfoncé. Remarque : le système électrique subit de fortes charges au démarrage à cause des courants d'appel élevés !"/>
         <text name="ads_tutorial_critical_failure_title" text="Panne critique"/>
-        <text name="ads_tutorial_critical_failure_message" text="Eh bien, pas de chance. Votre %s est complètement immobilisé et ne peut plus se déplacer par ses propres moyens. Vous pouvez utiliser un atelier mobile et effectuer une réparation rapide afin que le véhicule puisse rejoindre l'atelier par lui-même.&#10;&#10;Sinon, il faudra trouver un autre moyen de le récupérer."/>
+        <text name="ads_tutorial_critical_failure_message" text="Eh bien, pas de chance. Votre %s est complètement immobilisé et ne peut plus se déplacer par ses propres moyens. Le véhicule doit être récupéré et entièrement réparé."/>
         <text name="ads_tutorial_heavy_lift_title" text="Outil trop lourd"/>
         <text name="ads_tutorial_heavy_lift_message" text="Cet outil semble trop lourd pour votre %s. L'hydraulique travaille à sa limite, ce qui aura un effet négatif sur sa durée de vie.&#10;&#10;Suivez une règle simple : le poids de l'outil ne devrait pas dépasser 60%% du poids propre du véhicule."/>
         <text name="ads_tutorial_cold_engine_title" text="Faites chauffer votre machine"/>

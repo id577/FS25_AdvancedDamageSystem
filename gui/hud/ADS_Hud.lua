@@ -183,7 +183,7 @@ end
 
 function ADS_Hud:applyIndicatorBlink(indicatorId, targetColor)
     local runtimeState = self:getIndicatorRuntimeState(indicatorId)
-    local colors = ADS_Breakdowns ~= nil and ADS_Breakdowns.COLORS or nil
+    local colors = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.COLORS or nil
     local vehicle = self.vehicle
     if runtimeState == nil or colors == nil or runtimeState.blinkActive ~= true then
         return targetColor
@@ -261,7 +261,7 @@ end
 
 function ADS_Hud:syncIndicatorActivation(indicatorId, shouldLight, targetColor)
     local runtimeState = self:getIndicatorRuntimeState(indicatorId)
-    local colors = ADS_Breakdowns ~= nil and ADS_Breakdowns.COLORS or nil
+    local colors = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.COLORS or nil
     local severity = 0
 
     if shouldLight and colors ~= nil then
@@ -799,7 +799,7 @@ function ADS_Hud:drawDashboard()
 
     local vehicle = self.vehicle
     local spec = vehicle.spec_AdvancedDamageSystem
-    local colors = ADS_Breakdowns.COLORS
+    local colors = ADS_VehiclePerformance.COLORS
     local activeIndicators = spec.activeIndicators
     local hoursSinceMaintenance = vehicle:getServiceIntervalElapsedHours() or 0
     local maintenanceInterval = vehicle:getServiceInterval() or 0

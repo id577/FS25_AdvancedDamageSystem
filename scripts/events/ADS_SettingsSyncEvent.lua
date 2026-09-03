@@ -19,7 +19,7 @@ function ADS_SettingsSyncEvent.new()
 
     self.maintenanceInterval       = ADS_Config.MAINTENANCE.INTERVAL
     self.vehicleLifespan           = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN
-    self.downtimeMultiplier        = ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER
+    self.passiveWearEnabled        = ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED
     self.enableWarningMessages     = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES
     self.systemStressGlobalMultiplier = ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER
     self.aiOverloadControl         = ADS_Config.AI_WORKER.ENABLED
@@ -56,7 +56,7 @@ end
 function ADS_SettingsSyncEvent:writeStream(streamId, connection)
     streamWriteFloat32(streamId, self.maintenanceInterval   or 5)
     streamWriteFloat32(streamId, self.vehicleLifespan       or 100)
-    streamWriteFloat32(streamId, self.downtimeMultiplier    or 0)
+    streamWriteBool(streamId,    self.passiveWearEnabled == true)
     streamWriteBool(streamId,    self.enableWarningMessages or false)
     streamWriteFloat32(streamId, self.systemStressGlobalMultiplier or 1.0)
     streamWriteBool(streamId,    self.aiOverloadControl      or false)
@@ -91,7 +91,7 @@ end
 function ADS_SettingsSyncEvent:readStream(streamId, connection)
     self.maintenanceInterval       = streamReadFloat32(streamId)
     self.vehicleLifespan           = streamReadFloat32(streamId)
-    self.downtimeMultiplier        = streamReadFloat32(streamId)
+    self.passiveWearEnabled        = streamReadBool(streamId)
     self.enableWarningMessages     = streamReadBool(streamId)
     self.systemStressGlobalMultiplier = streamReadFloat32(streamId)
     self.aiOverloadControl         = streamReadBool(streamId)
@@ -135,7 +135,7 @@ local function applyConfig(event)
 
     ADS_Config.MAINTENANCE.INTERVAL                         = event.maintenanceInterval
     ADS_Config.COMPONENTS.VEHICLE_LIFESPAN                 = event.vehicleLifespan
-    ADS_Config.COMPONENTS.DOWNTIME_MULTIPLIER               = event.downtimeMultiplier
+    ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED              = event.passiveWearEnabled
     ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES                = event.enableWarningMessages
     ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER   = event.systemStressGlobalMultiplier
     ADS_Config.AI_WORKER.ENABLED       = event.aiOverloadControl

@@ -53,7 +53,7 @@
         <text name="ads_mobileWorkshopRestrictions_label" text="Restrições da oficina móvel"/>
         <text name="ads_serviceInterval_label" text="Intervalo de manutenção"/>
         <text name="ads_vehicleLifespan_label" text="Vida útil dos componentes"/>
-        <text name="ads_downtimeWear_label" text="Desgaste passivo"/>
+        <text name="ads_passiveWear_label" text="Desgaste passivo"/>
         <text name="ads_systemStressRate_label" text="Multiplicador de estresse dos fatores"/>
         <text name="ads_batteryCapacity_label" text="Capacidade da bateria"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilidade térmica"/>
@@ -61,7 +61,7 @@
         <text name="ads_option_none" text="Nenhum"/>
         <text name="ads_serviceInterval_tooltip" text="Define o intervalo de manutenção básico em horas, após o qual a manutenção é necessária. O intervalo real depende da marca do veículo, idade e qualidade das manutenções anteriores."/>
         <text name="ads_vehicleLifespan_tooltip" text="Define a taxa básica de consumo do recurso dos componentes. As horas indicam a vida estimada de um componente com nominalLife = 1 em operação normal sem fatores adicionais de desgaste."/>
-        <text name="ads_downtimeWear_tooltip" text="Define a velocidade de desgaste passivo quando um veículo fica parado, como porcentagem da taxa de desgaste básica (Vida útil do veículo). Por exemplo, 5% com a vida útil padrão de 100 horas significa que cada sistema perde cerca de 1% de estado após cerca de 20 horas parado. Nota: o desgaste passivo é desativado quando o veículo está armazenado em local coberto."/>
+        <text name="ads_passiveWear_tooltip" text="Ativa o desgaste passivo específico de cada componente quando o veículo não está em operação. O desgaste passivo não ocorre quando o veículo está guardado sob cobertura."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Quando ativada, a disponibilidade das diferentes intervenções na oficina móvel depende da manutenibilidade do veículo."/>
         <text name="ads_systemStressRate_tooltip" text="Multiplicador adicional do estresse recebido pelos componentes por sobrecarga, superaquecimento, patinação e outros fatores severos. Não afeta o estresse gerado por uma falha já ativa."/>
         <text name="ads_batteryCapacity_tooltip" text="Ajusta a capacidade máxima utilizável da bateria. Valores próximos de 150 Ah são mais realistas, mas nesse nível você quase não encontrará problemas de descarga da bateria."/>
@@ -666,7 +666,7 @@
         <text name="ads_tutorial_hard_start_title" text="Partida difícil"/>
         <text name="ads_tutorial_hard_start_message" text="Está difícil ligar o motor do %s. Isso pode ser causado por bateria fraca, congelamento, falhas mecânicas ou desgaste do motor de arranque. Para ligar o motor, mantenha pressionado o botão de partida. Observação: o sistema elétrico sofre cargas elevadas durante a partida por causa das altas correntes de pico!"/>
         <text name="ads_tutorial_critical_failure_title" text="Falha crítica"/>
-        <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s está completamente imobilizado e já não consegue se mover com seus próprios meios. Você pode usar uma oficina móvel e fazer um reparo rápido para que o veículo consiga chegar à oficina por conta própria.&#10;&#10;Caso contrário, você vai precisar encontrar outra forma de resgatá-lo."/>
+        <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s está completamente imobilizado e já não consegue se mover com seus próprios meios. Você terá de resgatá-lo e realizar um reparo completo."/>
         <text name="ads_tutorial_heavy_lift_title" text="Implemento pesado demais"/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que este implemento está pesado demais para o seu %s. A hidráulica está trabalhando no limite, e isso vai afetar negativamente sua vida útil.&#10;&#10;Siga uma regra simples: o peso do implemento não deve exceder 60%% do peso próprio do veículo."/>
         <text name="ads_tutorial_cold_engine_title" text="Aqueça sua máquina"/>

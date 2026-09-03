@@ -1257,16 +1257,18 @@ function AdvancedDamageSystem.ConsoleCommands:listBreakdowns()
     print("--- Available Breakdowns ---")
 
     local breakdownIds = {}
-    for id, data in pairs(ADS_Breakdowns.ComponentBreakdownRegistry) do
-        local component = ADS_Components ~= nil
-            and ADS_Components.getComponentDefinition ~= nil
-            and ADS_Components.getComponentDefinition(data.componentId)
-            or nil
-        table.insert(breakdownIds, string.format(
-            " - %s (%s)",
-            id,
-            component ~= nil and component.name or data.componentId or "No component"
-        ))
+    for id, data in pairs(ADS_VehiclePerformance.ConditionRegistry) do
+        if data.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+            local component = ADS_Components ~= nil
+                and ADS_Components.getComponentDefinition ~= nil
+                and ADS_Components.getComponentDefinition(data.componentId)
+                or nil
+            table.insert(breakdownIds, string.format(
+                " - %s (%s)",
+                id,
+                component ~= nil and component.name or data.componentId or "No component"
+            ))
+        end
     end
 
     if #breakdownIds > 0 then
@@ -1296,8 +1298,9 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     local breakdownId = string.upper(args[1])
     local condition = math.clamp(tonumber(args[2]) or 1.0, 0.0, 1.0)
 
-    local registryEntry = ADS_Breakdowns.ComponentBreakdownRegistry[breakdownId]
-    if not registryEntry then
+    local registryEntry = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
+    if registryEntry == nil
+        or registryEntry.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
         print(string.format("ADS Error: Breakdown with ID '%s' not found.", breakdownId))
         self:listBreakdowns()
         return
