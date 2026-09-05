@@ -39,8 +39,7 @@ end
 
 function ADS_VehicleChangeStatusEvent:run(connection)
     if self.vehicle ~= nil and self.vehicle:getIsSynchronized() then
-        self.vehicle:recalculateAndApplyEffects()
-        self.vehicle:recalculateAndApplyIndicators()
+        self.vehicle:reconcileEffectLifecycle()
 
         -- Client-side: show HUD notification + play completion sound
         if connection:getIsServer() and self.notificationText ~= nil and self.notificationText ~= "" then

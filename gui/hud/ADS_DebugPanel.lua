@@ -467,13 +467,21 @@ local function buildComponentDebugView(vehicle, spec)
                         assemblyId = assemblyDefinition.id,
                         assemblyName = getComponentDebugName(assemblyDefinition),
                         resource = math.clamp(tonumber(componentState.resource) or 0, 0, 1),
-                        efficiency = math.clamp(tonumber(componentState.efficiency) or 0, 0, 1),
+                        efficiency = math.clamp(tonumber(
+                            ADS_Components.getComponentEfficiency(vehicle, componentDefinition.id)
+                        ) or 1, 0, 1),
                         stress = math.max(tonumber(componentState.stress) or 0, 0),
-                        condition = math.clamp(tonumber(componentState.condition) or 0, 0, 1),
+                        breakdownProgress = math.clamp(tonumber(
+                            ADS_Components.getComponentBreakdownProgress(
+                                vehicle,
+                                componentDefinition.id
+                            )
+                        ) or 0, 0, 1),
                         resourceLossPerHour = resourceLossPerHour,
                         baseResourceLossPerHour = baseResourceLossPerHour,
                         resourceLossRateRatio = resourceLossRateRatio
                     }
+                    entry.condition = 1.0 - entry.breakdownProgress
                     table.insert(systemComponents, entry)
                     view.entriesById[entry.id] = entry
                     view.componentCount = view.componentCount + 1
@@ -557,7 +565,7 @@ local function buildComponentGridLayout(view, lineHeight)
         end
     end
     if #view.sections > 0 then
-        layout.totalHeight = layout.gridHeight + layout.detailGap + lineHeight * 3
+        layout.totalHeight = layout.gridHeight + layout.detailGap + lineHeight * 5
     end
     return layout
 end
@@ -606,6 +614,30 @@ local function getWearColor(rateRatio, resourceLossPerHour)
         return {1.0, 0.56, 0.18, 1}
     end
     return {1.0, 0.24, 0.20, 1}
+end
+
+local COMPONENT_WEAR_STATUS = {
+    none = {label = "NO WEAR", shortLabel = "NONE", color = {0.48, 0.52, 0.58, 0.88}},
+    passive = {label = "PASSIVE", shortLabel = "PASS", color = {0.46, 0.86, 0.58, 1}},
+    idle = {label = "IDLE", shortLabel = "IDLE", color = {1.0, 0.86, 0.30, 1}},
+    active = {label = "ACTIVE", shortLabel = "ACT", color = {1.0, 0.64, 0.20, 1}},
+    elevated = {label = "ELEVATED", shortLabel = "HIGH", color = {1.0, 0.24, 0.20, 1}}
+}
+
+local function getComponentWearStatus(componentEntry)
+    local debugData = componentEntry.debug or {}
+    if componentEntry.resourceLossPerHour <= 0.0000001 then
+        return COMPONENT_WEAR_STATUS.none
+    elseif math.max(tonumber(debugData.factorWearRate) or 0, 0) > 0.0000001 then
+        return COMPONENT_WEAR_STATUS.elevated
+    elseif debugData.isActive == true then
+        return COMPONENT_WEAR_STATUS.active
+    elseif debugData.isIdle == true then
+        return COMPONENT_WEAR_STATUS.idle
+    elseif debugData.isPassive == true then
+        return COMPONENT_WEAR_STATUS.passive
+    end
+    return COMPONENT_WEAR_STATUS.none
 end
 
 local function getComponentFactorParts(vehicle, componentEntry)
@@ -681,10 +713,10 @@ local function drawComponentGrid(context, view, layout)
     local systemBarWidth = 0.030
     local systemBarHeight = context.lineHeight * 0.22
     local metricOffsets = {
-        resource = cardWidth * 0.49,
-        efficiency = cardWidth * 0.62,
-        stress = cardWidth * 0.74,
-        wear = cardWidth * 0.86
+        resource = cardWidth * 0.43,
+        efficiency = cardWidth * 0.59,
+        stress = cardWidth * 0.70,
+        status = cardWidth * 0.84
     }
     local headerColor = {0.50, 0.56, 0.64, 0.95}
     local rowTopY = context.topY
@@ -721,7 +753,7 @@ local function drawComponentGrid(context, view, layout)
                 )
                 context.queueText(
                     systemBarX - systemValueWidth - 0.012,
-                    systemBarY + context.lineHeight * 0.12,
+                    systemBarY + context.lineHeight * 0.22,
                     context.textSize,
                     systemValueText,
                     systemColor,
@@ -753,7 +785,7 @@ local function drawComponentGrid(context, view, layout)
                 context.queueText(cardX + metricOffsets.resource, lineY, componentHeaderSize, "R%", headerColor, true)
                 context.queueText(cardX + metricOffsets.efficiency, lineY, componentHeaderSize, "E%", headerColor, true)
                 context.queueText(cardX + metricOffsets.stress, lineY, componentHeaderSize, "S%", headerColor, true)
-                context.queueText(cardX + metricOffsets.wear, lineY, componentHeaderSize, "dR/h", headerColor, true)
+                context.queueText(cardX + metricOffsets.status, lineY, componentHeaderSize, "MODE", headerColor, true)
                 lineY = lineY - context.lineHeight
 
                 for _, componentEntry in ipairs(section.components) do
@@ -789,7 +821,7 @@ local function drawComponentGrid(context, view, layout)
                         cardX + metricOffsets.resource,
                         lineY,
                         context.textSize,
-                        string.format("%.1f", componentEntry.resource * 100),
+                        string.format("%.1f (-%.1f)", componentEntry.resource * 100, componentEntry.resourceLossPerHour * 100),
                         getRemainingValueColor(componentEntry.resource),
                         false
                     )
@@ -805,20 +837,18 @@ local function drawComponentGrid(context, view, layout)
                         cardX + metricOffsets.stress,
                         lineY,
                         context.textSize,
-                        string.format("%.1f", componentEntry.stress * 100),
+                        string.format("%.1f (%+.1f)", componentEntry.stress * 100, (tonumber(componentEntry.debug.stressDeltaPerHour) or 0) * 100),
                         getStressColor(componentEntry.stress),
                         false
                     )
+                    local wearStatus = getComponentWearStatus(componentEntry)
                     context.queueText(
-                        cardX + metricOffsets.wear,
-                        lineY,
-                        context.textSize,
-                        string.format("-%.1f", componentEntry.resourceLossPerHour * 100),
-                        getWearColor(
-                            componentEntry.resourceLossRateRatio,
-                            componentEntry.resourceLossPerHour
-                        ),
-                        false
+                        cardX + metricOffsets.status,
+                        lineY - context.lineHeight * 0.08,
+                        context.textSize * 0.68,
+                        wearStatus.shortLabel,
+                        wearStatus.color,
+                        true
                     )
                     lineY = lineY - context.lineHeight
                 end
@@ -838,15 +868,17 @@ local function drawComponentGrid(context, view, layout)
     if selectedEntry ~= nil then
         local debugData = selectedEntry.debug or {}
         detailText = string.format(
-            "%s > %s [%s] | R %.1f%% E %.1f%% S %.1f%% C %.1f%% | wear -%.2f%%/h (%.2fx normal; base -%.2f%%/h) | factor load %.2f | reliability /%.2f",
+            "%s > %s [%s] | %s | R %.1f%% (-%.2f%%/h) E %.1f%% S %.1f%% (%+.2f%%/h) C %.1f%% | wear %.2fx normal; base -%.2f%%/h | factor load %.2f | reliability /%.2f",
             selectedEntry.systemName,
             selectedEntry.name,
             selectedEntry.id,
+            getComponentWearStatus(selectedEntry).label,
             selectedEntry.resource * 100,
+            selectedEntry.resourceLossPerHour * 100,
             selectedEntry.efficiency * 100,
             selectedEntry.stress * 100,
+            (tonumber(debugData.stressDeltaPerHour) or 0) * 100,
             selectedEntry.condition * 100,
-            selectedEntry.resourceLossPerHour * 100,
             selectedEntry.resourceLossRateRatio,
             selectedEntry.baseResourceLossPerHour * 100,
             math.max(tonumber(debugData.factorWearRate) or 0, 0),
@@ -891,6 +923,34 @@ local function drawComponentGrid(context, view, layout)
             factorLineColor,
             false
         )
+    end
+
+    local legendY = detailY - (#factorLines + 1) * context.lineHeight
+    context.queueText(
+        context.gridX + cardPadding,
+        legendY,
+        context.textSize * 0.78,
+        "WEAR STATUS:",
+        {0.82, 0.90, 1.0, 1},
+        true
+    )
+    local legendX = context.gridX + cardPadding + getTextWidth(context.textSize * 0.78, "WEAR STATUS: ")
+    for index, status in ipairs({
+        COMPONENT_WEAR_STATUS.none,
+        COMPONENT_WEAR_STATUS.passive,
+        COMPONENT_WEAR_STATUS.idle,
+        COMPONENT_WEAR_STATUS.active,
+        COMPONENT_WEAR_STATUS.elevated
+    }) do
+        context.queueText(
+            legendX,
+            legendY,
+            context.textSize * 0.72,
+            status.label,
+            status.color,
+            true
+        )
+        legendX = legendX + getTextWidth(context.textSize * 0.72, status.label) + getTextWidth(context.textSize * 0.72, "  ")
     end
 end
 
@@ -1357,8 +1417,15 @@ local function buildElectricalDebugView(vehicle)
     local entry = ADS_Electrical ~= nil and ADS_Electrical.getDebugDisplayEntry ~= nil
         and ADS_Electrical.getDebugDisplayEntry(vehicle)
         or nil
-    local lineCount = entry ~= nil and (15 + (entry.externalPower ~= nil and 2 or 0)) or 0
-    return {entry = entry, lineCount = lineCount, totalHeight = lineCount}
+    local cardLineCount = entry ~= nil and 7 or 0
+    local extraLineCount = entry ~= nil and (1 + (entry.externalPower ~= nil and 2 or 0)) or 0
+    return {
+        entry = entry,
+        cardLineCount = cardLineCount,
+        extraLineCount = extraLineCount,
+        lineCount = cardLineCount + extraLineCount,
+        totalHeight = cardLineCount + extraLineCount
+    }
 end
 
 local function drawElectricalCard(context, view)
@@ -1368,12 +1435,15 @@ local function drawElectricalCard(context, view)
     end
 
     local lineHeight = context.lineHeight
-    local cardWidth = context.gridWidth
-    local cardHeight = lineHeight * view.lineCount
+    local gapX = 0.008
+    local cardWidth = (context.gridWidth - gapX) * 0.5
+    local cardHeight = lineHeight * view.cardLineCount
     local cardTop = context.topY
     local cardY = cardTop - cardHeight
     local padding = 0.004
     local leftX = context.gridX + padding
+    local rightCardX = context.gridX + cardWidth + gapX
+    local rightX = rightCardX + padding
     local colors = {
         battery = {0.46, 0.86, 0.58, 1},
         temperature = {1.0, 0.68, 0.30, 1},
@@ -1383,9 +1453,10 @@ local function drawElectricalCard(context, view)
         load = {1.0, 0.72, 0.34, 1}
     }
     context.queueRectangle(context.gridX, cardY, cardWidth, cardHeight, {0.06, 0.08, 0.11, 0.24})
+    context.queueRectangle(rightCardX, cardY, cardWidth, cardHeight, {0.06, 0.08, 0.11, 0.24})
 
-    local function drawInline(y, parts, sizeScale)
-        local x = leftX
+    local function drawInline(xStart, availableWidth, y, parts, sizeScale)
+        local x = xStart
         local size = context.textSize * (sizeScale or 0.82)
         local totalWidth = 0
         local spacingWidth = getTextWidth(size, "  ")
@@ -1395,7 +1466,6 @@ local function drawElectricalCard(context, view)
                 totalWidth = totalWidth + spacingWidth
             end
         end
-        local availableWidth = cardWidth - padding * 2
         if totalWidth > availableWidth and totalWidth > 0 then
             size = size * availableWidth / totalWidth
             spacingWidth = getTextWidth(size, "  ")
@@ -1411,35 +1481,41 @@ local function drawElectricalCard(context, view)
         return metric ~= nil and tostring(metric.valueText or "-") or "-"
     end
 
-    local function drawMetricChunk(y, prefix, metrics, firstIndex, lastIndex, color)
+    local function drawMetricChunk(xStart, y, prefix, metrics, firstIndex, lastIndex, color)
         local parts = {{text = prefix, color = {0.82, 0.90, 1.0, 1}, bold = true}}
         for index = firstIndex, math.min(lastIndex, #metrics) do
             local metric = metrics[index]
             table.insert(parts, {text = tostring(metric.label or "?"), color = color, bold = true})
             table.insert(parts, {text = getMetricValueText(metric), color = color})
         end
-        drawInline(y, parts, 0.74)
+        drawInline(xStart, cardWidth - padding * 2, y, parts, 0.74)
     end
 
-    local function drawSectionTitle(y, title)
+    local function drawSectionTitle(xStart, y, title)
         context.queueText(
-            leftX,
+            xStart,
             y,
             context.headerSize or context.textSize,
             string.upper(title),
             {0.82, 0.90, 1.0, 1},
             true
         )
-        context.queueRectangle(leftX, y - lineHeight * 0.58, cardWidth - padding * 2, lineHeight * 0.08, {0.26, 0.30, 0.36, 0.85})
+        context.queueRectangle(
+            xStart,
+            y - lineHeight * 0.92,
+            cardWidth - padding * 2,
+            lineHeight * 0.08,
+            {0.26, 0.30, 0.36, 0.85}
+        )
     end
 
-    local function drawSocBar(y, metric)
+    local function drawSocBar(xStart, y, metric)
         local color = colors[metric.colorType] or {0.82, 0.90, 1.0, 1}
         local label = tostring(metric.label or "SOC")
         local valueText = tostring(metric.valueText or string.format("%.0f%%", metric.value * 100))
-        local barX = leftX + cardWidth * 0.23
+        local barX = xStart + cardWidth * 0.23
         local barWidth = cardWidth * 0.56
-        context.queueText(leftX, y, context.textSize * 0.82, label, color, true)
+        context.queueText(xStart, y, context.textSize * 0.82, label, color, true)
         context.queueText(barX + barWidth + padding, y, context.textSize * 0.82, valueText, color, false)
         context.queueRectangle(barX, y - lineHeight * 0.55, barWidth, lineHeight * 0.20, {0.13, 0.14, 0.17, 0.95})
         local range = math.max(metric.maximum - metric.minimum, 0.000001)
@@ -1450,23 +1526,12 @@ local function drawElectricalCard(context, view)
     end
 
     local y = cardTop - lineHeight * 0.55
-    context.queueText(
-        context.gridX + padding,
-        y,
-        context.headerSize or context.textSize,
-        "ELECTRICAL",
-        {1, 1, 1, 1},
-        true
-    )
-    context.queueRectangle(context.gridX + padding, y - lineHeight * 0.95, cardWidth - padding * 2, lineHeight * 0.10, {0.34, 0.37, 0.42, 0.90})
-    y = y - lineHeight * 1.35
-
-    drawSectionTitle(y, "CURRENT FLOW")
-    y = y - lineHeight * 0.86
+    drawSectionTitle(leftX, y, "CURRENT FLOW")
+    y = y - lineHeight * 1.10
     local alternator = entry.currentMetrics[1]
     local rawOutput = entry.currentMetrics[2]
     local totalLoad = entry.currentMetrics[3]
-    drawInline(y, {
+    drawInline(leftX, cardWidth - padding * 2, y, {
         {text = "ALTERNATOR", color = colors.generation, bold = true},
         {text = getMetricValueText(alternator), color = colors.generation},
         {text = "RAW OUTPUT", color = colors.generation, bold = true},
@@ -1477,56 +1542,56 @@ local function drawElectricalCard(context, view)
     y = y - lineHeight * 0.86
     local balanceColor = entry.netCurrentA > 0.05 and colors.generation
         or (entry.netCurrentA < -0.05 and {1.0, 0.34, 0.28, 1} or {0.65, 0.69, 0.74, 1})
-    drawInline(y, {
+    drawInline(leftX, cardWidth - padding * 2, y, {
         {text = "BALANCE", color = balanceColor, bold = true},
         {text = string.format("%s  %+.1f A", entry.status, entry.netCurrentA), color = balanceColor}
     })
-    y = y - lineHeight * 1.05
+    y = y - lineHeight * 1.10
 
-    drawSectionTitle(y, "BATTERY")
-    y = y - lineHeight * 0.86
-    drawSocBar(y, entry.batteryMetrics[1])
+    drawSectionTitle(leftX, y, "BATTERY")
+    y = y - lineHeight * 1.10
+    drawSocBar(leftX, y, entry.batteryMetrics[1])
     y = y - lineHeight * 0.86
     local health = entry.batteryMetrics[2]
     local capacity = entry.batteryMetrics[3]
     local temperature = entry.batteryMetrics[4]
     local acceptance = entry.batteryMetrics[5]
-    drawInline(y, {
+    drawInline(leftX, cardWidth - padding * 2, y, {
         {text = "HEALTH", color = colors.battery, bold = true}, {text = getMetricValueText(health), color = colors.battery},
         {text = "CAP", color = colors.battery, bold = true}, {text = getMetricValueText(capacity), color = colors.battery},
         {text = "TEMP", color = colors.temperature, bold = true}, {text = getMetricValueText(temperature), color = colors.temperature},
         {text = "ACCEPT", color = colors.acceptance, bold = true}, {text = getMetricValueText(acceptance), color = colors.acceptance}
     })
-    y = y - lineHeight * 1.05
 
-    drawSectionTitle(y, "VOLTAGE")
-    y = y - lineHeight * 0.86
+    local rightY = cardTop - lineHeight * 0.55
+    drawSectionTitle(rightX, rightY, "VOLTAGE")
+    rightY = rightY - lineHeight * 1.10
     local voltageParts = {}
     for _, metric in ipairs(entry.voltageMetrics) do
         table.insert(voltageParts, {text = metric.label, color = colors.voltage, bold = true})
         table.insert(voltageParts, {text = getMetricValueText(metric), color = colors.voltage})
     end
-    drawInline(y, voltageParts)
-    y = y - lineHeight * 1.05
+    drawInline(rightX, cardWidth - padding * 2, rightY, voltageParts)
+    rightY = rightY - lineHeight * 1.10
 
-    drawSectionTitle(y, "GENERATION / CONSUMERS")
-    y = y - lineHeight * 0.86
-    drawMetricChunk(y, "GEN", entry.generationFactors, 1, 3, colors.generation)
-    y = y - lineHeight * 0.78
-    drawMetricChunk(y, "GEN", entry.generationFactors, 4, 6, colors.generation)
-    y = y - lineHeight * 0.78
-    drawMetricChunk(y, "LOAD", entry.consumers, 1, 3, colors.load)
-    y = y - lineHeight * 0.78
-    drawMetricChunk(y, "LOAD", entry.consumers, 4, 6, colors.load)
-    y = y - lineHeight * 1.0
+    drawSectionTitle(rightX, rightY, "GENERATION / CONSUMERS")
+    rightY = rightY - lineHeight * 1.10
+    drawMetricChunk(rightX, rightY, "GEN", entry.generationFactors, 1, 3, colors.generation)
+    rightY = rightY - lineHeight * 0.78
+    drawMetricChunk(rightX, rightY, "GEN", entry.generationFactors, 4, 6, colors.generation)
+    rightY = rightY - lineHeight * 0.78
+    drawMetricChunk(rightX, rightY, "LOAD", entry.consumers, 1, 3, colors.load)
+    rightY = rightY - lineHeight * 0.78
+    drawMetricChunk(rightX, rightY, "LOAD", entry.consumers, 4, 6, colors.load)
 
-    context.queueText(leftX, y, context.textSize * 0.70, entry.diagnostics, {0.58, 0.64, 0.72, 0.95}, false)
+    local extraY = cardY - lineHeight * 0.72
+    context.queueText(leftX, extraY, context.textSize * 0.70, entry.diagnostics, {0.58, 0.64, 0.72, 0.95}, false)
     if entry.externalPower ~= nil then
         local external = entry.externalPower
-        local externalY = y - lineHeight * 0.86
-        context.queueText(context.gridX + padding, externalY, context.textSize * 0.80, string.format("EXTERNAL POWER  %s  %s", external.role, external.partner), {0.42, 0.92, 0.86, 1}, true)
+        local externalY = extraY - lineHeight * 0.86
+        context.queueText(leftX, externalY, context.textSize * 0.80, string.format("EXTERNAL POWER  %s  %s", external.role, external.partner), {0.42, 0.92, 0.86, 1}, true)
         externalY = externalY - lineHeight * 0.78
-        drawInline(externalY, {
+        drawInline(leftX, context.gridWidth - padding * 2, externalY, {
             {text = "BALANCE", color = colors.generation, bold = true},
             {text = string.format("%+.1f A", external.balanceCurrentA), color = colors.generation},
             {text = string.format("COMBINED SOC %.0f%%  NET %+.1f A", external.compositeSoc * 100, external.commonNetA), color = {0.42, 0.92, 0.86, 1}}
@@ -1765,12 +1830,16 @@ function M.drawActiveVehicleHUD(self)
         for id, breakdown in pairs(spec.activeBreakdowns) do
             local visible = breakdown.isVisible and "V" or "-"
             local selected = breakdown.isSelectedForRepair and "S" or "-"
-            local condition = math.clamp(tonumber(breakdown.condition) or 1, 0, 1)
+            local breakdownProgress = math.clamp(
+                tonumber(breakdown.breakdownProgress) or 0,
+                0,
+                1
+            )
 
             table.insert(breakdownEntries, string.format(
-                "%s[cond:%.1f%%|%s%s]",
+                "%s[progress:%.1f%%|%s%s]",
                 id,
-                condition * 100,
+                breakdownProgress * 100,
                 visible,
                 selected
             ))
@@ -1780,9 +1849,39 @@ function M.drawActiveVehicleHUD(self)
     local breakdownLines = packEntries(breakdownEntries, 4, {1, 0.8, 0.8, 1}, 0.95)
 
     local effectEntries = {}
-    if spec.activeEffects and next(spec.activeEffects) ~= nil then
-        for id, effect in pairs(spec.activeEffects) do
-            table.insert(effectEntries, string.format("%s:%.2f", id, effect.value))
+    for id, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
+        local effect = ADS_VehiclePerformance.resolveEffect(vehicle, id)
+        if effect ~= nil then
+            local contributionEntries = {}
+            for index, contribution in ipairs(effect.contributions or {}) do
+                local source = contribution.source or {}
+                local sourceName = "unknown"
+                if source.kind == "wear" then
+                    sourceName = "wear:" .. tostring(source.componentId)
+                elseif source.kind == "breakdown" then
+                    sourceName = "breakdown:" .. tostring(source.breakdownId)
+                end
+                local winner = effect.winnerContributionIndex == index and "*" or ""
+                table.insert(contributionEntries, string.format(
+                    "%s%s=%.2f@%.2f",
+                    winner,
+                    sourceName,
+                    tonumber(contribution.value) or 0,
+                    tonumber(contribution.severity) or 0
+                ))
+            end
+            table.sort(contributionEntries)
+            local effectValue = type(effect.value) == "boolean"
+                and tostring(effect.value)
+                or string.format("%.2f", tonumber(effect.value) or 0)
+            table.insert(effectEntries, string.format(
+                "%s<%s|%s>:%s [%s]",
+                id,
+                tostring(effect.aggregation or "unknown"),
+                tostring(effect.kind or "unknown"),
+                effectValue,
+                #contributionEntries > 0 and table.concat(contributionEntries, ";") or "unknown"
+            ))
         end
     end
     table.sort(effectEntries)
@@ -2021,8 +2120,10 @@ function M.drawActiveVehicleHUD(self)
 
     local engineLubLines = {}
     addLine(engineLubLines, string.format(
-        "%.0f%% | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
+        "%.0f%% (base %.0f%% %+.0f%%) | lvl: %.1f%% (-%.2f%%/h) | qlt: %.1f%% (-%.2f%%/h) | fc: %.1f%% (+%.2f%%/h) | Engine Air Supply: %.1f%% | AI: %.2f%% (+%.2f%%/h) | AF: %.2f%% (+%.2f%%/h)",
         (tonumber(spec.engineLubricationLevel) or 0) * 100,
+        (tonumber(engineConsumablesDbg.engineLubricationBaseLevel) or 0) * 100,
+        (tonumber(engineConsumablesDbg.engineLubricationModifier) or 0) * 100,
         (tonumber(motorOil.level) or 0) * 100,
         perHourPercent(engineConsumablesDbg.levelToReducePerInterval),
         (tonumber(motorOil.quality) or 0) * 100,

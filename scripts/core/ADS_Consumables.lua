@@ -328,11 +328,39 @@ local function calculateMotorOilLubricationLevel(oilState)
     )
 end
 
-local function updateDerivedOilState(spec)
+local function updateDerivedOilState(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.consumables == nil then
+        return
+    end
+
     local consumables = spec.consumables
-    spec.engineLubricationLevel = calculateMotorOilLubricationLevel(consumables.motorOil)
+    local baseEngineLubricationLevel = calculateMotorOilLubricationLevel(consumables.motorOil)
+    local lubricationEffect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_LUBRICATION_LEVEL_MODIFIER")
+        or nil
+    local lubricationModifier = sanitizeNumber(
+        lubricationEffect ~= nil and lubricationEffect.value,
+        0.0,
+        -1.0,
+        0.0
+    )
+
+    spec.engineLubricationLevel = math.clamp(
+        baseEngineLubricationLevel + lubricationModifier,
+        0.01,
+        1.0
+    )
     spec.transmissionHydraulicLubricationLevel =
         calculateTransmissionHydraulicLubricationLevel(consumables.transmissionHydraulicOil)
+
+    local dbg = spec.debugData ~= nil and spec.debugData.engineConsumables or nil
+    if dbg ~= nil then
+        dbg.engineLubricationBaseLevel = baseEngineLubricationLevel
+        dbg.engineLubricationModifier = lubricationModifier
+        dbg.engineLubricationLevel = spec.engineLubricationLevel
+    end
 end
 
 local function createAirIntakeDebugData()
@@ -518,6 +546,7 @@ function M.initializeState(vehicle)
     spec.transmissionHydraulicLubricationLevel = M.DEFAULTS.LEVEL
     spec.fieldInspection = createFieldInspectionState()
     ensureDebugData(spec)
+    updateDerivedOilState(vehicle)
 end
 
 function M.normalizeState(vehicle)
@@ -552,9 +581,9 @@ function M.normalizeState(vehicle)
         0.01,
         1
     )
-    updateDerivedOilState(spec)
     spec.fieldInspection = spec.fieldInspection or createFieldInspectionState()
     ensureDebugData(spec)
+    updateDerivedOilState(vehicle)
 end
 
 function M.finalizeLoadedState(vehicle)
@@ -630,7 +659,7 @@ function M.topUpFluid(vehicle, consumableKey)
     end
     state.level = 1.0
 
-    updateDerivedOilState(vehicle.spec_AdvancedDamageSystem)
+    updateDerivedOilState(vehicle)
     M.raiseDirty(vehicle)
     return true
 end
@@ -665,7 +694,7 @@ function M.replaceConsumable(vehicle, consumableKey)
         0
     )
 
-    updateDerivedOilState(vehicle.spec_AdvancedDamageSystem)
+    updateDerivedOilState(vehicle)
     if consumableKey == "battery"
         and ADS_Electrical ~= nil and ADS_Electrical.rechargeBattery ~= nil then
         ADS_Electrical.rechargeBattery(vehicle)
@@ -702,9 +731,9 @@ function M.restoreEngineConsumables(vehicle)
 
     spec.consumables.motorOil = createOilState()
     spec.consumables.oilFilter = createFilterState()
-    spec.engineLubricationLevel = M.DEFAULTS.LEVEL
     spec.consumables.airFilter = createFilterState()
     spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
+    updateDerivedOilState(vehicle)
     return true
 end
 
@@ -1059,7 +1088,7 @@ function M.readStream(vehicle, streamId)
     consumables.battery.health = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
     consumables.coolant.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
-    updateDerivedOilState(spec)
+    updateDerivedOilState(vehicle)
 end
 
 -- ----------------------------------------------------------
@@ -1077,6 +1106,10 @@ function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         M.readStream(vehicle, streamId)
     end
+end
+
+function M.refreshDerivedOilState(vehicle)
+    updateDerivedOilState(vehicle)
 end
 
 -- ==========================================================
@@ -1274,7 +1307,6 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     local C = ADS_Config.CONSUMABLES
     local motorOil = spec.consumables.motorOil
     local oilFilter = spec.consumables.oilFilter
-    spec.engineLubricationLevel = spec.engineLubricationLevel or 1.0
     spec.debugData = spec.debugData or {}
     spec.debugData.engineConsumables = spec.debugData.engineConsumables or {}
 
@@ -1294,8 +1326,21 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
         0
     )
     local contaminantLoadMultiplier = 1 + depositQualityDegradationInfluence
+    local oilConsumptionEffect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, "MOTOR_OIL_CONSUMPTION_MODIFIER")
+        or nil
+    local oilConsumptionMultiplier = 1 + sanitizeNumber(
+        oilConsumptionEffect ~= nil and oilConsumptionEffect.value,
+        0,
+        0,
+        10
+    )
 
-    local levelToReduce = C.MOTOR_OIL_BURN_RATE * wearMultiplier * dtMultiplier
+    local levelToReduce = C.MOTOR_OIL_BURN_RATE
+        * wearMultiplier
+        * oilConsumptionMultiplier
+        * dtMultiplier
     local baseQualityToReduce = C.MOTOR_OIL_QUALITY_DEGRADATION_RATE
         * wearMultiplier
         * dtMultiplier
@@ -1312,9 +1357,8 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     motorOil.quality = math.max(motorOil.quality - qualityToReduce, 0.0)
     oilFilter.clogging = math.min(oilFilter.clogging + filterCloggingToAdd, 1.0)
 
-    local levelState, qualityState
-    spec.engineLubricationLevel, levelState, qualityState =
-        calculateMotorOilLubricationLevel(motorOil)
+    local _, levelState, qualityState = calculateMotorOilLubricationLevel(motorOil)
+    updateDerivedOilState(vehicle)
 
     local dbg = spec.debugData.engineConsumables
     dbg.motorLoad = motorLoad
@@ -1331,6 +1375,7 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.engineDepositLevel = engineDepositLevel
     dbg.depositQualityDegradationInfluence = depositQualityDegradationInfluence
     dbg.contaminantLoadMultiplier = contaminantLoadMultiplier
+    dbg.oilConsumptionMultiplier = oilConsumptionMultiplier
     dbg.levelToReduce = levelToReduce
     dbg.baseQualityToReduce = baseQualityToReduce
     dbg.qualityToReduce = qualityToReduce
@@ -1429,6 +1474,7 @@ function M.updateEngineConsumables(self, dt)
 
     ensureDebugData(spec)
     if self.getIsMotorStarted == nil or not self:getIsMotorStarted() then
+        updateDerivedOilState(self)
         local dbg = spec.debugData.engineConsumables
         local depositsC = ADS_Config.CONSUMABLES.ENGINE_DEPOSITS
         local maximumDepositLevel = sanitizeNumber(depositsC.MAXIMUM_LEVEL, 1.0, 0.0001, 1.0)
@@ -2347,7 +2393,7 @@ end
 
 local function buildDebugDetailLines(definition, debugData)
     if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" then
-        return {
+        local lines = {
             string.format(
                 "loss/h level %.3f%% | quality %.3f%% | unfiltered %.3f%% | multiplier %.3f",
                 getPerHourPercent(debugData.levelToReducePerInterval),
@@ -2363,6 +2409,15 @@ local function buildDebugDetailLines(definition, debugData)
                 tonumber(debugData.depositQualityDegradationInfluence) or 0
             )
         }
+        if definition.id == "motorOil" then
+            table.insert(lines, string.format(
+                "engine lubrication base %.3f | modifier %+.3f | final %.3f",
+                tonumber(debugData.engineLubricationBaseLevel) or 1,
+                tonumber(debugData.engineLubricationModifier) or 0,
+                tonumber(debugData.engineLubricationLevel) or 1
+            ))
+        end
+        return lines
     elseif definition.id == "engineDeposits" then
         return {
             string.format(

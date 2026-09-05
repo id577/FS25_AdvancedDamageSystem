@@ -245,9 +245,9 @@
         <text name="ads_breakdowns_turbocharger_wear_stage2_description" text="Leaking turbo seals. Noticeable power loss, increased fuel consumption."/>
         <text name="ads_breakdowns_turbocharger_wear_stage3_description" text="Damaged turbine blades. Severe power loss and a risk of engine stalls under heavy load."/>
         <text name="ads_breakdowns_turbocharger_wear_stage4_description" text="Catastrophic turbo failure. The engine has lost most of its power and is in danger of severe internal damage."/>
-        <text name="ads_breakdowns_oil_pump_malfunction_stage1_description" text="Oil pump malfunction. Oil pressure is reduced, engine torque is slightly decreased, engine temperature is elevated, and mechanical knocking may be present."/>
-        <text name="ads_breakdowns_oil_pump_malfunction_stage2_description" text="Moderate oil pump malfunction. Oil pressure is insufficient, engine torque is noticeably reduced, engine temperature is increased, and mechanical knocking is clearly audible."/>
-        <text name="ads_breakdowns_oil_pump_malfunction_stage3_description" text="Severe oil pump malfunction. Oil pressure is critically low, engine torque is heavily reduced, engine overheating is likely, mechanical knocking is severe, and engine stalls may occur."/>
+        <text name="ads_breakdowns_oil_pump_malfunction_stage1_description" text="Oil pump malfunction. Oil pressure and effective engine lubrication are reduced; light mechanical knocking may be audible."/>
+        <text name="ads_breakdowns_oil_pump_malfunction_stage2_description" text="Moderate oil pump malfunction. Effective lubrication is insufficient, mechanical knocking is clearly audible, and engine temperature is rising."/>
+        <text name="ads_breakdowns_oil_pump_malfunction_stage3_description" text="Severe oil pump malfunction. Effective lubrication is critically low, mechanical knocking is strong, and engine overheating is likely."/>
         <text name="ads_breakdowns_oil_pump_malfunction_stage4_description" text="Critical oil pump failure. Oil circulation is insufficient for safe engine operation and engine start or further operation is not possible."/>
         <text name="ads_breakdowns_oil_pump_malfunction_stage4_message" text="Oil pressure failure"/>
         <text name="ads_breakdowns_valve_train_malfunction_stage1_description" text="Valve train malfunction. Engine torque is slightly reduced, fuel consumption is increased, and abnormal valve train noise is present."/>
@@ -951,6 +951,13 @@
         <text name="ads_reinitializeVehicles_result" text="ADS vehicles reinitialized: %d. Busy and skipped: %d. Other skipped: %d."/>
         <text name="ads_uey_quality_age_related" text="Age-related (ADS)"/>
         <text name="ads_uey_year" text="Model year"/>
+        <text name="ads_debug_tools_title" text="Debug tools"/>
+        <text name="ads_debug_field_excluded" text="Excluded from ADS"/>
+        <text name="ads_debug_field_throttle" text="Throttle limit"/>
+        <text name="ads_debug_field_thermostat" text="Thermostat position"/>
+        <text name="ads_debug_field_battery" text="Battery charge"/>
+        <text name="ads_debug_field_radiator" text="Radiator clogging"/>
+        <text name="ads_debug_field_air_intake" text="Air intake clogging"/>
+        <text name="ads_debug_no_vehicle" text="Enter or select an ADS vehicle first"/>
     </texts>
 </l10n>
-

@@ -668,8 +668,7 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     )
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
-    vehicle:recalculateAndApplyEffects()
-    vehicle:recalculateAndApplyIndicators()
+    vehicle:reconcileEffectLifecycle()
     resetRedTapeServiceBaseline(vehicle)
 
     ADS_VehicleState.markDirty(vehicle)
@@ -969,8 +968,7 @@ function M.reinitializeVehicle(vehicle)
     local initialEntry = ADS_Maintenance.resetLogWithBaseline(vehicle)
 
     vehicle:updateConditionLevel()
-    vehicle:recalculateAndApplyEffects()
-    vehicle:recalculateAndApplyIndicators()
+    vehicle:reconcileEffectLifecycle()
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
 
     if initialEntry ~= nil then

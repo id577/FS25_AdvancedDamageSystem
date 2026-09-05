@@ -15,6 +15,8 @@ M.NODE_TYPES = {
 M.ACTIVITY_MODES = {
     ALWAYS = "always",
     ENGINE_RUNNING = "engineRunning",
+    ENGINE_ACTIVE = "engineActive",
+    ENGINE_IDLE = "engineIdle",
     VEHICLE_MOVING = "vehicleMoving",
     CRANKING = "cranking",
     ELECTRICAL_ACTIVE = "electricalActive",
@@ -43,7 +45,7 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle"
 }
 
-M.STATE_VERSION = 2
+M.STATE_VERSION = 4
 
 local function toFailureId(componentId)
     return string.upper(
@@ -73,6 +75,7 @@ local function component(data)
     data.stressMultiplier = tonumber(data.stressMultiplier) or 20.0
     data.stressRecoveryDelay = tonumber(data.stressRecoveryDelay) or 0.10
     data.failureModes = data.failureModes or {}
+    data.wearEffects = data.wearEffects or {}
     data.secondaryDamage = data.secondaryDamage or {}
     data.workshop = data.workshop or {}
     data.workshop.laborHours = data.workshop.laborHours or {}
@@ -135,9 +138,7 @@ local function createComponentState(componentId)
     return {
         id = componentId,
         resource = 1.0,
-        condition = 1.0,
         stress = 0.0,
-        efficiency = 1.0,
         partType = getDefaultPartType(),
         lastStressTime = 0.0
     }
@@ -188,9 +189,7 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
     return {
         id = definition.id,
         resource = resource,
-        condition = 1.0,
         stress = 0.0,
-        efficiency = M.calculateEfficiency(definition, resource),
         partType = getDefaultPartType(),
         lastStressTime = 0.0
     }
@@ -235,16 +234,41 @@ local function normalizeComponentState(componentId, state)
     state = type(state) == "table" and state or createComponentState(componentId)
     state.id = componentId
     state.resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
-    -- Reserved for damage caused by breakdowns. Component wear does not change it.
-    state.condition = sanitizeNumber(state.condition, 1.0, 0.0, 1.0)
     state.stress = sanitizeNumber(state.stress, 0.0, 0.0)
-    local definition = M.COMPONENTS_BY_ID ~= nil and M.COMPONENTS_BY_ID[componentId] or nil
-    state.efficiency = definition ~= nil and M.calculateEfficiency ~= nil
-        and M.calculateEfficiency(definition, state.resource)
-        or sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
+    state.breakdownProgress = nil
+    state.efficiency = nil
     state.partType = normalizePartType(state.partType)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
     return state
+end
+
+local function isEngineRunning(vehicle)
+    return vehicle ~= nil and vehicle.getIsMotorStarted ~= nil
+        and vehicle:getIsMotorStarted() == true
+end
+
+local function isEngineIdle(vehicle)
+    if not isEngineRunning(vehicle) then
+        return false
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local fallbackLoad = vehicle.getMotorLoadPercentage ~= nil
+        and tonumber(vehicle:getMotorLoadPercentage())
+        or 0
+    local motorLoad = sanitizeNumber(
+        spec ~= nil and spec.dynamicMotorLoad or fallbackLoad,
+        fallbackLoad,
+        0
+    )
+    local speed = vehicle.getLastSpeed ~= nil
+        and math.abs(sanitizeNumber(vehicle:getLastSpeed(), 0))
+        or 0
+    local config = ADS_Config.COMPONENTS or {}
+    local loadThreshold = sanitizeNumber(config.ENGINE_IDLE_LOAD_THRESHOLD, 0.30, 0)
+    local speedThreshold = sanitizeNumber(config.ENGINE_IDLE_SPEED_THRESHOLD, 0.01, 0)
+
+    return speed <= speedThreshold and motorLoad < loadThreshold
 end
 
 M.ACTIVITY_RULES = {
@@ -252,8 +276,13 @@ M.ACTIVITY_RULES = {
         return true
     end,
     [M.ACTIVITY_MODES.ENGINE_RUNNING] = function(vehicle)
-        return vehicle ~= nil and vehicle.getIsMotorStarted ~= nil
-            and vehicle:getIsMotorStarted() == true
+        return isEngineRunning(vehicle)
+    end,
+    [M.ACTIVITY_MODES.ENGINE_ACTIVE] = function(vehicle)
+        return isEngineRunning(vehicle) and not isEngineIdle(vehicle)
+    end,
+    [M.ACTIVITY_MODES.ENGINE_IDLE] = function(vehicle)
+        return isEngineIdle(vehicle)
     end,
     [M.ACTIVITY_MODES.VEHICLE_MOVING] = function(vehicle)
         return vehicle ~= nil and vehicle.getLastSpeed ~= nil
@@ -360,6 +389,8 @@ M.APPLICABILITY_RULES = {
         if override ~= nil then
             return override
         end
+        -- TODO: hasTurbocharger is not populated yet; add a reliable detector using engine configurations,
+        -- sound data, or explicit overrides before enabling automatic turbocharger applicability.
         return getCapabilities(vehicle).hasTurbocharger == true
     end,
     [M.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL] = function(vehicle)
@@ -437,7 +468,10 @@ M.REGISTRY = {
             component({
                 id = "cylinderPistonCranktrain",
                 name = "ads_component_cylinder_piston_cranktrain",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                idleWear = 0.50,
+                passiveWear = 0.0,
                 nominalLife = 1.20,
                 stressMultiplier = 14.00,
                 wearFactors = {
@@ -449,8 +483,24 @@ M.REGISTRY = {
                     coldEngine = 27.00,
                     engineOverheat = 75.00
                 },
-                efficiencyDropStart = 0.30,
-                minimumEfficiency = 0.80,
+                wearEffects = {
+                    {
+                        id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.15, max = 1.00 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_TORQUE_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.03, max = -0.12 }
+                        }
+                    }
+                },
                 failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -467,18 +517,45 @@ M.REGISTRY = {
             component({
                 id = "cylinderHeadValveTrain",
                 name = "ads_component_cylinder_head_valve_train",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                idleWear = 0.50,
+                passiveWear = 0.0,
                 nominalLife = 1.15,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    engineLubricationDeficit = 10.20,
+                    engineLubricationDeficit = 8.50,
                     engineLoad = 0.68,
                     idleDeposit = 0.25,
                     coldEngine = 24.00,
                     engineOverheat = 100.00
                 },
-                efficiencyDropStart = 0.35,
-                minimumEfficiency = 0.60,
+                wearEffects = {
+                    {
+                        id = "VALVE_TRAIN_NOISE_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.45 }
+                        }
+                    },
+                    {
+                        id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.60 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_TORQUE_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.02, max = -0.10 }
+                        }
+                    }
+                },
                 failureModes = { "CYLINDER_HEAD_VALVE_TRAIN_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -497,7 +574,10 @@ M.REGISTRY = {
             component({
                 id = "turbocharger",
                 name = "ads_component_turbocharger",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                idleWear = 0.25,
+                passiveWear = 0.0,
                 applicability = M.APPLICABILITY.TURBOCHARGED_ENGINE,
                 nominalLife = 0.90,
                 stressMultiplier = 26.00,
@@ -509,8 +589,40 @@ M.REGISTRY = {
                     coldEngine = 21.00,
                     engineOverheat = 80.00
                 },
-                efficiencyDropStart = 0.45,
-                minimumEfficiency = 0.45,
+                wearEffects = {
+                    {
+                        id = "TURBO_WHISTLE_NOISE_EFFECT",
+                        startProgress = 0.45,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.05, max = 0.30 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_TORQUE_MODIFIER",
+                        startProgress = 0.55,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.02, max = -0.18 }
+                        }
+                    },
+                    {
+                        id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.10, max = 0.80 }
+                        }
+                    },
+                    {
+                        id = "DARK_EXHAUST_EFFECT",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.08, max = 0.35 }
+                        }
+                    }
+                },
                 failureModes = { "TURBOCHARGER_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -527,17 +639,36 @@ M.REGISTRY = {
             component({
                 id = "engineOilPump",
                 name = "ads_component_engine_oil_pump",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                idleWear = 0.65,
+                passiveWear = 0.0,
                 nominalLife = 1.05,
                 stressMultiplier = 24.00,
                 wearFactors = {
-                    engineLubricationDeficit = 10.20,
+                    engineLubricationDeficit = 7.50,
                     engineLoad = 0.68,
                     coldEngine = 30.00,
                     engineOverheat = 35.00
                 },
-                efficiencyDropStart = 0.35,
-                minimumEfficiency = 0.50,
+                wearEffects = {
+                    {
+                        id = "ENGINE_LUBRICATION_LEVEL_MODIFIER",
+                        startProgress = 0.55,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.02, max = -0.20 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_KNOCKING_NOISE_EFFECT",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.05, max = 0.25 }
+                        }
+                    }
+                },
                 failureModes = { "ENGINE_OIL_PUMP_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -565,8 +696,6 @@ M.REGISTRY = {
                     highFuelDemand = 1.27,
                     fuelFilterRestriction = 4.00
                 },
-                efficiencyDropStart = 0.45,
-                minimumEfficiency = 0.50,
                 failureModes = { "HIGH_PRESSURE_FUEL_PUMP_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -592,8 +721,6 @@ M.REGISTRY = {
                     idleDeposit = 0.64,
                     highFuelDemand = 0.90
                 },
-                efficiencyDropStart = 0.50,
-                minimumEfficiency = 0.55,
                 failureModes = { "INJECTOR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -625,8 +752,6 @@ M.REGISTRY = {
                     vibration = 16.20,
                     weatherExposure = 0.24
                 },
-                efficiencyDropStart = 0.55,
-                minimumEfficiency = 0.45,
                 failureModes = { "RADIATOR_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -653,8 +778,6 @@ M.REGISTRY = {
                     coldCoolantLoad = 9.00,
                     vibration = 7.20
                 },
-                efficiencyDropStart = 0.40,
-                minimumEfficiency = 0.45,
                 failureModes = { "COOLANT_PUMP_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -677,8 +800,6 @@ M.REGISTRY = {
                 wearFactors = {
                     coolantQualityDeficit = 3.20
                 },
-                efficiencyDropStart = 0.35,
-                minimumEfficiency = 0.50,
                 failureModes = { "THERMOSTAT_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -702,8 +823,6 @@ M.REGISTRY = {
                     coolingDemand = 1.50,
                     vibration = 16.20
                 },
-                efficiencyDropStart = 0.45,
-                minimumEfficiency = 0.40,
                 failureModes = { "COOLING_FAN_DRIVE_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -735,8 +854,6 @@ M.REGISTRY = {
                     vibration = 19.80,
                     weatherExposure = 0.20
                 },
-                efficiencyDropStart = 0.45,
-                minimumEfficiency = 0.45,
                 failureModes = { "ALTERNATOR_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -760,8 +877,6 @@ M.REGISTRY = {
                 wearFactors = {
                     cranking = 5.00
                 },
-                efficiencyDropStart = 0.35,
-                minimumEfficiency = 0.55,
                 failureModes = { "STARTER_MOTOR_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -788,8 +903,6 @@ M.REGISTRY = {
                     engineOverheat = 65.00,
                     vibration = 16.20
                 },
-                efficiencyDropStart = 0.20,
-                minimumEfficiency = 0.70,
                 failureModes = { "ENGINE_CONTROL_UNIT_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -814,8 +927,6 @@ M.REGISTRY = {
                     vibration = 25.20,
                     weatherExposure = 0.80
                 },
-                efficiencyDropStart = 0.40,
-                minimumEfficiency = 0.60,
                 failureModes = { "ENGINE_WIRING_HARNESS_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -847,8 +958,6 @@ M.REGISTRY = {
                     wheelSlip = 4.50,
                     lugging = 6.00
                 },
-                efficiencyDropStart = 0.55,
-                minimumEfficiency = 0.35,
                 failureModes = { "DRY_CLUTCH_PACK_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -877,8 +986,6 @@ M.REGISTRY = {
                     coldTransmission = 27.00,
                     transmissionOverheat = 90.00
                 },
-                efficiencyDropStart = 0.50,
-                minimumEfficiency = 0.40,
                 failureModes = { "POWERSHIFT_CLUTCH_PACK_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -906,8 +1013,6 @@ M.REGISTRY = {
                     coldTransmission = 21.00,
                     transmissionOverheat = 100.00
                 },
-                efficiencyDropStart = 0.45,
-                minimumEfficiency = 0.45,
                 failureModes = { "TORQUE_CONVERTER_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -936,8 +1041,6 @@ M.REGISTRY = {
                     coldTransmission = 30.00,
                     transmissionOverheat = 100.00
                 },
-                efficiencyDropStart = 0.50,
-                minimumEfficiency = 0.40,
                 failureModes = { "CVT_VARIATOR_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -968,8 +1071,6 @@ M.REGISTRY = {
                     coldTransmission = 21.00,
                     transmissionOverheat = 50.00
                 },
-                efficiencyDropStart = 0.30,
-                minimumEfficiency = 0.65,
                 failureModes = { "MANUAL_GEAR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -998,8 +1099,6 @@ M.REGISTRY = {
                     coldTransmission = 27.00,
                     transmissionOverheat = 70.00
                 },
-                efficiencyDropStart = 0.30,
-                minimumEfficiency = 0.65,
                 failureModes = { "POWERSHIFT_GEAR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1027,8 +1126,6 @@ M.REGISTRY = {
                     coldTransmission = 27.00,
                     transmissionOverheat = 90.00
                 },
-                efficiencyDropStart = 0.35,
-                minimumEfficiency = 0.60,
                 failureModes = { "AUTOMATIC_GEAR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1055,8 +1152,6 @@ M.REGISTRY = {
                     coldTransmission = 36.00,
                     transmissionOverheat = 100.00
                 },
-                efficiencyDropStart = 0.50,
-                minimumEfficiency = 0.45,
                 failureModes = { "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1086,8 +1181,6 @@ M.REGISTRY = {
                     lugging = 5.50,
                     vibration = 10.80
                 },
-                efficiencyDropStart = 0.25,
-                minimumEfficiency = 0.70,
                 failureModes = { "DIFFERENTIAL_FINAL_DRIVE_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1114,8 +1207,6 @@ M.REGISTRY = {
                     wheelSlip = 10.00,
                     vibration = 16.20
                 },
-                efficiencyDropStart = 0.25,
-                minimumEfficiency = 0.70,
                 failureModes = { "FINAL_REDUCTION_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1143,8 +1234,6 @@ M.REGISTRY = {
                     ptoSharpAngle = 5.60,
                     vibration = 12.60
                 },
-                efficiencyDropStart = 0.55,
-                minimumEfficiency = 0.35,
                 failureModes = { "PTO_CLUTCH_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1170,8 +1259,6 @@ M.REGISTRY = {
                     vibration = 25.20,
                     hitchGreaseDeficit = 3.75
                 },
-                efficiencyDropStart = 0.35,
-                minimumEfficiency = 0.65,
                 failureModes = { "PTO_DRIVE_SHAFT_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1202,8 +1289,6 @@ M.REGISTRY = {
                     coldHydraulicOil = 48.00,
                     heavyLift = 0.65
                 },
-                efficiencyDropStart = 0.50,
-                minimumEfficiency = 0.40,
                 failureModes = { "MAIN_HYDRAULIC_PUMP_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1229,8 +1314,6 @@ M.REGISTRY = {
                     coldHydraulicOil = 39.00,
                     heavyLift = 0.40
                 },
-                efficiencyDropStart = 0.45,
-                minimumEfficiency = 0.50,
                 failureModes = { "HYDRAULIC_VALVE_BLOCK_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1259,8 +1342,6 @@ M.REGISTRY = {
                     heavyLift = 1.00,
                     vibration = 10.80
                 },
-                efficiencyDropStart = 0.55,
-                minimumEfficiency = 0.35,
                 failureModes = { "HITCH_LIFT_CYLINDERS_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1285,8 +1366,6 @@ M.REGISTRY = {
                     vibration = 23.40,
                     hitchGreaseDeficit = 5.00
                 },
-                efficiencyDropStart = 0.35,
-                minimumEfficiency = 0.65,
                 failureModes = { "THREE_POINT_HITCH_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1315,8 +1394,6 @@ M.REGISTRY = {
                     brakeLoad = 36.00,
                     vibration = 7.20
                 },
-                efficiencyDropStart = 0.60,
-                minimumEfficiency = 0.30,
                 failureModes = { "BRAKE_MECHANISMS_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1343,8 +1420,6 @@ M.REGISTRY = {
                     vibration = 21.60,
                     steeringAxleGreaseDeficit = 4.25
                 },
-                efficiencyDropStart = 0.40,
-                minimumEfficiency = 0.55,
                 failureModes = { "STEERING_MECHANISM_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1374,8 +1449,6 @@ M.REGISTRY = {
                     steeringLoad = 3.60,
                     steeringAxleGreaseDeficit = 2.75
                 },
-                efficiencyDropStart = 0.30,
-                minimumEfficiency = 0.65,
                 failureModes = { "FRONT_DRIVE_AXLE_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1529,9 +1602,7 @@ local function serializeState(components)
         table.insert(entries, table.concat({
             ADS_Utils.encodeDelimitedString(componentId),
             string.format("%.6f", state.resource),
-            string.format("%.6f", state.condition),
             string.format("%.6f", state.stress),
-            string.format("%.6f", state.efficiency),
             ADS_Utils.encodeDelimitedString(state.partType),
             string.format("%.3f", state.lastStressTime)
         }, "|"))
@@ -1539,7 +1610,7 @@ local function serializeState(components)
     return table.concat(entries, ";")
 end
 
-local function deserializeState(serialized)
+local function deserializeState(serialized, sourceVersion)
     local result = {}
     if serialized == nil or serialized == "" then
         return result
@@ -1552,14 +1623,18 @@ local function deserializeState(serialized)
         end
 
         local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
-        if #fields == 7 and M.COMPONENTS_BY_ID[componentId] ~= nil then
+        local version = tonumber(sourceVersion) or 0
+        local isCurrentVersion = version >= 4 and #fields == 5
+        local isLegacyVersion = version >= 2 and version <= 3 and #fields == 7
+        if (isCurrentVersion or isLegacyVersion) and M.COMPONENTS_BY_ID[componentId] ~= nil then
+            local stressIndex = isCurrentVersion and 3 or 4
+            local partTypeIndex = isCurrentVersion and 4 or 6
+            local lastStressTimeIndex = isCurrentVersion and 5 or 7
             result[componentId] = normalizeComponentState(componentId, {
                 resource = fields[2],
-                condition = fields[3],
-                stress = fields[4],
-                efficiency = fields[5],
-                partType = ADS_Utils.decodeDelimitedString(fields[6] or ""),
-                lastStressTime = fields[7]
+                stress = fields[stressIndex],
+                partType = ADS_Utils.decodeDelimitedString(fields[partTypeIndex] or ""),
+                lastStressTime = fields[lastStressTimeIndex]
             })
         end
     end
@@ -1584,15 +1659,7 @@ local function computeStateHash(vehicle)
     if spec == nil then
         return ""
     end
-    local syncStep = math.max(
-        tonumber(ADS_Config.BREAKDOWNS.CONDITION_SYNC_STEP) or 0.0025,
-        0.000001
-    )
-    local snapshot = ADS_Utils.deepCopy(spec.components or {})
-    for _, state in pairs(snapshot) do
-        state.condition = math.floor((tonumber(state.condition) or 1.0) / syncStep + 0.5) * syncStep
-    end
-    return serializeState(snapshot)
+    return serializeState(spec.components)
 end
 
 function M.initializeState(vehicle)
@@ -1704,9 +1771,7 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
         initializedState[entry.definition.id] = {
             id = entry.definition.id,
             resource = resource,
-            condition = 1.0,
             stress = 0.0,
-            efficiency = M.calculateEfficiency(entry.definition, resource),
             partType = getDefaultPartType(),
             lastStressTime = 0.0
         }
@@ -1809,10 +1874,10 @@ function M.loadState(vehicle, xmlFile, key)
         0,
         0
     )
-    local serializedState = loadedVersion == M.STATE_VERSION
+    local serializedState = (loadedVersion >= 2 and loadedVersion <= M.STATE_VERSION)
         and xmlFile:getValue(key .. "#componentsState", "")
         or ""
-    local loadedState = deserializeState(serializedState)
+    local loadedState = deserializeState(serializedState, loadedVersion)
     spec.components = reconcileApplicableState(vehicle, loadedState)
     spec._hasLoadedComponentState = serializedState ~= "" and next(loadedState) ~= nil
     spec.componentSimulationTime = sanitizeNumber(
@@ -1832,21 +1897,37 @@ end
 --                    COMPONENT SIMULATION
 -- ==========================================================
 
-function M.calculateEfficiency(definition, resource)
+function M.calculateEfficiency(definition, resource, vehicle)
     if definition == nil then
         return 1.0
     end
 
     resource = sanitizeNumber(resource, 1.0, 0.0, 1.0)
-    local dropStart = sanitizeNumber(definition.efficiencyDropStart, 0, 0, 1)
-    local minimumEfficiency = sanitizeNumber(definition.minimumEfficiency, 1, 0, 1)
-    if dropStart <= 0 or resource >= dropStart then
+    local firstEffectProgress = nil
+    for _, effectDefinition in ipairs(definition.wearEffects or {}) do
+        local isApplicable = ADS_VehiclePerformance == nil
+            or ADS_VehiclePerformance.isEntryApplicable == nil
+            or ADS_VehiclePerformance.isEntryApplicable(vehicle, effectDefinition)
+        if isApplicable then
+            local startProgress = math.max(
+                sanitizeNumber(effectDefinition.startProgress, 0.0, 0.0, 1.0),
+                sanitizeNumber(effectDefinition.activationProgress, 0.0, 0.0, 1.0)
+            )
+            firstEffectProgress = firstEffectProgress == nil
+                and startProgress
+                or math.min(firstEffectProgress, startProgress)
+        end
+    end
+
+    if firstEffectProgress == nil then
         return 1.0
     end
 
-    local remainingRatio = math.clamp(resource / dropStart, 0, 1)
-    local consumedEfficiencyRange = 1.0 - remainingRatio
-    return 1.0 - (1.0 - minimumEfficiency) * consumedEfficiencyRange * consumedEfficiencyRange
+    local firstEffectResource = 1.0 - firstEffectProgress
+    if firstEffectResource <= 0.000001 then
+        return resource <= 0.000001 and 0.0 or 1.0
+    end
+    return math.clamp(resource / firstEffectResource, 0.0, 1.0)
 end
 
 local function getApplicableFailureModes(vehicle, definition)
@@ -1868,19 +1949,19 @@ local function getApplicableFailureModes(vehicle, definition)
     return result
 end
 
-local function getFailureConditionForResource(resource)
+local function getInitialBreakdownProgressForResource(resource)
     resource = sanitizeNumber(resource, 1.0, 0.0, 1.0)
     if resource > 0.75 then
-        return 1.0
+        return 0.0
     elseif resource > 0.50 then
-        return 0.75
+        return 0.25
     elseif resource > 0.25 then
         return 0.50
     end
-    return 0.25
+    return 0.75
 end
 
-local function triggerComponentFailure(vehicle, definition, initialCondition)
+local function triggerComponentFailure(vehicle, definition, initialProgress)
     local failureModes = getApplicableFailureModes(vehicle, definition)
     if #failureModes == 0 or vehicle.addBreakdown == nil then
         return false, nil
@@ -1888,9 +1969,9 @@ local function triggerComponentFailure(vehicle, definition, initialCondition)
 
     local failureMode = failureModes[math.random(1, #failureModes)]
     local isMaximumVisible = true
-    initialCondition = sanitizeNumber(initialCondition, 1.0, 0.0, 1.0)
+    initialProgress = sanitizeNumber(initialProgress, 0.0, 0.0, 1.0)
     local wasAdded = vehicle:addBreakdown(failureMode, {
-        condition = initialCondition,
+        breakdownProgress = initialProgress,
         isVisible = isMaximumVisible,
         componentId = definition.id
     }) == true
@@ -1937,45 +2018,52 @@ local function getComponentFailures(vehicle, definition)
     return failures
 end
 
-local function getBreakdownProgressRate(activeFailures)
-    local totalRate = 0.0
-    for _, failure in ipairs(activeFailures) do
-        totalRate = totalRate + math.max(
-            tonumber(failure.definition.progressMultiplier) or 1.0,
-            0
-        )
-    end
-    return totalRate
-end
-
-local function invalidateResolvedBreakdownEffects(vehicle)
+local function invalidateResolvedEffects(vehicle)
     if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
         ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
     end
+end
+
+local function getBreakdownProgressChangeFlags(vehicle, breakdownId, oldProgress, newProgress)
+    local definition = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.ConditionRegistry ~= nil
+        and ADS_VehiclePerformance.ConditionRegistry[breakdownId]
+        or nil
+    if definition == nil then
+        return oldProgress ~= newProgress, oldProgress ~= newProgress
+    end
+
+    return ADS_VehiclePerformance.didResolvedEffectBucketChange(
+        vehicle,
+        definition,
+        oldProgress,
+        newProgress
+    ), ADS_VehiclePerformance.didCrossEffectThreshold(
+        definition,
+        oldProgress,
+        newProgress
+    )
 end
 
 local function forceMaximumComponentFailure(vehicle, definition, componentFailures)
     if #componentFailures > 0 then
         local resolvedEffectsChanged = false
         for _, failure in ipairs(componentFailures) do
-            if (tonumber(failure.state.condition) or 1.0) ~= 0.0 then
+            if (tonumber(failure.state.breakdownProgress) or 0.0) ~= 1.0 then
                 resolvedEffectsChanged = true
             end
-            failure.state.condition = 0.0
+            failure.state.breakdownProgress = 1.0
         end
-        if resolvedEffectsChanged then
-            invalidateResolvedBreakdownEffects(vehicle)
-        end
-        ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
         ADS_VehiclePerformance.raiseDirty(vehicle)
-        return true, componentFailures[1].id
+        return true, componentFailures[1].id, resolvedEffectsChanged, resolvedEffectsChanged
     end
 
     local failureModes = getApplicableFailureModes(vehicle, definition)
     if #failureModes == 0 then
-        return false, nil
+        return false, nil, false, false
     end
-    return triggerComponentFailure(vehicle, definition, 0.0)
+    local wasTriggered, failureId = triggerComponentFailure(vehicle, definition, 0.0)
+    return wasTriggered, failureId, wasTriggered, wasTriggered
 end
 
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService)
@@ -2024,7 +2112,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     end
 
     local componentFailures = getComponentFailures(vehicle, definition)
-    local breakdownProgressRate = isActive and getBreakdownProgressRate(componentFailures) or 0.0
+    local previousStress = math.clamp(tonumber(state.stress) or 0, 0, 1)
     local rawWearPerHourScale = baseWearPerHour / nominalLife
     local baseResourceLossPerHour = baseActivityRate * rawWearPerHourScale / reliabilityDivider
     local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
@@ -2035,7 +2123,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local resourceLoss = resourceLossPerHour * dtHours
     local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
     local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider
-    state.resource = math.clamp((tonumber(state.resource) or 1.0) - resourceLoss, 0, 1)
+    local previousResource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
+    state.resource = math.clamp(previousResource - resourceLoss, 0, 1)
 
     local stressMultiplier = math.max(tonumber(definition.stressMultiplier) or 20.0, 0)
     local factorStressGlobalMultiplier = math.max(
@@ -2067,76 +2156,104 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
 
+    local breakdownEffectsChanged = false
+    local breakdownLifecycleChanged = false
     if hasFailure and not isUnderService then
         local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
         local defaultInterval = math.max(tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5, 0.0001)
         local progressionScale = maintenanceInterval / defaultInterval
         local factorAcceleration = 1.0 + factorWearRate * factorStressGlobalMultiplier
-        local conditionLoss = breakdownProgressRate * rawWearPerHourScale * dtHours
-            * progressionScale * factorAcceleration / reliabilityDivider
-        local previousCondition = math.clamp(tonumber(state.condition) or 1.0, 0.0, 1.0)
-        state.condition = math.clamp(previousCondition - math.max(conditionLoss, 0), 0.0, 1.0)
         local crossedThreshold = false
+        local resolvedEffectBucketChanged = false
         for _, failure in ipairs(componentFailures) do
-            failure.state.condition = state.condition
+            local progressRate = isActive and math.max(
+                tonumber(failure.definition.progressMultiplier) or 1.0,
+                0
+            ) or 0.0
+            local progressGain = progressRate * rawWearPerHourScale * dtHours
+                * progressionScale * factorAcceleration / reliabilityDivider
+            local previousProgress = math.clamp(
+                tonumber(failure.state.breakdownProgress) or 0.0,
+                0.0,
+                1.0
+            )
+            local currentProgress = math.clamp(
+                previousProgress + math.max(progressGain, 0),
+                0.0,
+                1.0
+            )
+            failure.state.breakdownProgress = currentProgress
             if ADS_VehiclePerformance.didCrossEffectThreshold(
                     failure.definition,
-                    previousCondition,
-                    state.condition
+                    previousProgress,
+                    currentProgress
                 ) then
                 crossedThreshold = true
             end
+            if ADS_VehiclePerformance.didResolvedEffectBucketChange(
+                    vehicle,
+                    failure.definition,
+                    previousProgress,
+                    currentProgress
+                ) then
+                resolvedEffectBucketChanged = true
+            end
         end
-        if state.condition ~= previousCondition then
-            invalidateResolvedBreakdownEffects(vehicle)
-        end
-        local epsilon = math.max(
-            tonumber(ADS_Config.BREAKDOWNS.CONDITION_EFFECT_EPSILON) or 0.0025,
-            0.000001
-        )
-        local lastAppliedCondition = tonumber(
-            vehicle.spec_AdvancedDamageSystem.lastAppliedBreakdownConditions[definition.id]
-        ) or previousCondition
-        if crossedThreshold or math.abs(state.condition - lastAppliedCondition) >= epsilon then
-            vehicle.spec_AdvancedDamageSystem.lastAppliedBreakdownConditions[definition.id] = state.condition
-            ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, crossedThreshold)
-        end
+        breakdownEffectsChanged = crossedThreshold or resolvedEffectBucketChanged
+        breakdownLifecycleChanged = crossedThreshold
     end
-
-    state.efficiency = M.calculateEfficiency(definition, state.resource)
 
     local failureTriggered = false
     local failureProgressed = false
     local affectedFailureId = nil
-    local failureInitialCondition = nil
+    local failureInitialProgress = nil
     if state.resource <= 0 then
-        failureProgressed, affectedFailureId = forceMaximumComponentFailure(
+        local resolvedEffectsChanged
+        local lifecycleChanged
+        failureProgressed, affectedFailureId, resolvedEffectsChanged, lifecycleChanged = forceMaximumComponentFailure(
             vehicle,
             definition,
             componentFailures
         )
-        state.condition = 0.0
+        breakdownEffectsChanged = breakdownEffectsChanged or resolvedEffectsChanged == true
+        breakdownLifecycleChanged = breakdownLifecycleChanged or lifecycleChanged == true
         for _, failure in ipairs(getComponentFailures(vehicle, definition)) do
-            failure.state.condition = 0.0
+            failure.state.breakdownProgress = 1.0
         end
         if failureProgressed then
-            ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
             ADS_VehiclePerformance.raiseDirty(vehicle)
         end
     elseif state.stress >= 1.0 and not hasFailure then
         state.stress = 1.0
-        failureInitialCondition = getFailureConditionForResource(state.resource)
+        failureInitialProgress = getInitialBreakdownProgressForResource(state.resource)
         failureTriggered, affectedFailureId = triggerComponentFailure(
             vehicle,
             definition,
-            failureInitialCondition
+            failureInitialProgress
         )
-        if failureTriggered then
-            state.condition = failureInitialCondition
-            vehicle.spec_AdvancedDamageSystem.lastAppliedBreakdownConditions[definition.id] =
-                failureInitialCondition
-        end
+        breakdownEffectsChanged = breakdownEffectsChanged or failureTriggered
+        breakdownLifecycleChanged = breakdownLifecycleChanged or failureTriggered
     end
+
+    local wearEffectsChanged = false
+    local wearLifecycleChanged = false
+    if ADS_VehiclePerformance ~= nil and #definition.wearEffects > 0 then
+        local previousWearProgress = 1.0 - previousResource
+        local currentWearProgress = 1.0 - state.resource
+        wearEffectsChanged = ADS_VehiclePerformance.didResolvedEffectBucketChange(
+            vehicle,
+            { effects = definition.wearEffects },
+            previousWearProgress,
+            currentWearProgress
+        )
+        wearLifecycleChanged = ADS_VehiclePerformance.didCrossEffectThreshold(
+            { effects = definition.wearEffects },
+            previousWearProgress,
+            currentWearProgress
+        )
+    end
+
+    local stressDeltaPerHour = (state.stress - previousStress) / math.max(dtHours, 0.0000001)
 
     return {
         resourceLoss = resourceLoss,
@@ -2148,10 +2265,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         lifespanStressScale = lifespanStressScale,
         factorResourceLoss = factorResourceLoss,
         factorStressToAdd = factorStressToAdd,
+        stressDeltaPerHour = stressDeltaPerHour,
         factorStressGlobalMultiplier = factorStressGlobalMultiplier,
         breakdownStressToAdd = breakdownStressToAdd,
         effectiveResource = effectiveResource,
-        breakdownProgressRate = breakdownProgressRate,
         baseActivityRate = baseActivityRate,
         isActive = isActive,
         isIdle = isIdle,
@@ -2161,8 +2278,12 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         dominantFactorRate = dominantFactorRate,
         failureTriggered = failureTriggered,
         failureProgressed = failureProgressed,
-        failureInitialCondition = failureInitialCondition,
-        affectedFailureId = affectedFailureId
+        failureInitialProgress = failureInitialProgress,
+        affectedFailureId = affectedFailureId,
+        resolvedEffectsChanged = breakdownEffectsChanged or wearEffectsChanged,
+        lifecycleChanged = breakdownLifecycleChanged or wearLifecycleChanged,
+        wearEffectsChanged = wearEffectsChanged,
+        wearLifecycleChanged = wearLifecycleChanged
     }
 end
 
@@ -2181,12 +2302,15 @@ function M.update(vehicle, dt)
     spec.componentDebug = {}
     local isUnderService = vehicle.isUnderService ~= nil and vehicle:isUnderService() == true
 
+    local resolvedEffectsChanged = false
+    local lifecycleChanged = false
+    ADS_VehiclePerformance.beginEffectUpdateBatch(vehicle)
     for componentId, state in pairs(spec.components or {}) do
         local definition = M.COMPONENTS_BY_ID[componentId]
         if definition ~= nil then
             state = normalizeComponentState(componentId, state)
             spec.components[componentId] = state
-            spec.componentDebug[componentId] = updateComponent(
+            local componentDebug = updateComponent(
                 vehicle,
                 definition,
                 state,
@@ -2194,8 +2318,12 @@ function M.update(vehicle, dt)
                 spec.componentSimulationTime,
                 isUnderService
             )
+            spec.componentDebug[componentId] = componentDebug
+            resolvedEffectsChanged = resolvedEffectsChanged or componentDebug.resolvedEffectsChanged == true
+            lifecycleChanged = lifecycleChanged or componentDebug.lifecycleChanged == true
         end
     end
+    ADS_VehiclePerformance.endEffectUpdateBatch(vehicle, resolvedEffectsChanged, lifecycleChanged)
 
     M.recalculateSystemResources(vehicle)
     M.markDirty(vehicle)
@@ -2249,21 +2377,9 @@ end
 function M.readStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.componentStateVersion = streamReadUInt8(streamId)
-    spec.components = deserializeState(streamReadString(streamId))
+    spec.components = deserializeState(streamReadString(streamId), spec.componentStateVersion)
     spec._hasLoadedComponentState = true
-    for _, breakdown in pairs(spec.activeBreakdowns or {}) do
-        local state = type(breakdown) == "table"
-            and spec.components[breakdown.componentId]
-            or nil
-        if state ~= nil then
-            breakdown.condition = sanitizeNumber(state.condition, breakdown.condition, 0.0, 1.0)
-        end
-    end
-    invalidateResolvedBreakdownEffects(vehicle)
     M.recalculateSystemResources(vehicle)
-    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.requestEffectsRecalculation ~= nil then
-        ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
-    end
 end
 
 function M.writeUpdateStream(vehicle, streamId, dirtyMask)
@@ -2276,6 +2392,10 @@ end
 function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
         M.readStream(vehicle, streamId)
+        if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+            ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        end
+        vehicle:reconcileEffectLifecycle()
     end
 end
 
@@ -2292,32 +2412,71 @@ function M.getComponentState(vehicle, componentId)
     return spec ~= nil and spec.components ~= nil and spec.components[componentId] or nil
 end
 
-function M.getComponentCondition(vehicle, componentId)
+function M.getComponentBreakdownProgress(vehicle, componentId)
     local state = M.getComponentState(vehicle, componentId)
     if state == nil then
         return nil
     end
-    return sanitizeNumber(state.condition, 1.0, 0.0, 1.0)
+
+    local maximumProgress = 0.0
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    for _, breakdown in pairs(spec ~= nil and spec.activeBreakdowns or {}) do
+        if type(breakdown) == "table" and breakdown.componentId == componentId then
+            maximumProgress = math.max(
+                maximumProgress,
+                sanitizeNumber(breakdown.breakdownProgress, 0.0, 0.0, 1.0)
+            )
+        end
+    end
+    return maximumProgress
 end
 
-function M.setComponentCondition(vehicle, componentId, condition)
+function M.setComponentBreakdownProgress(vehicle, componentId, breakdownProgress)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
     if state == nil or definition == nil or not vehicle.isServer then
         return false
     end
 
-    state.condition = sanitizeNumber(condition, state.condition, 0.0, 1.0)
+    local newProgress = sanitizeNumber(
+        breakdownProgress,
+        0.0,
+        0.0,
+        1.0
+    )
+    local resolvedChanged = false
+    local lifecycleChanged = false
+    local didChange = false
     for breakdownId, breakdown in pairs(vehicle.spec_AdvancedDamageSystem.activeBreakdowns or {}) do
         if type(breakdown) == "table" and breakdown.componentId == componentId then
-            breakdown.condition = state.condition
+            local oldProgress = sanitizeNumber(
+                breakdown.breakdownProgress,
+                0.0,
+                0.0,
+                1.0
+            )
+            breakdown.breakdownProgress = newProgress
+            didChange = didChange or oldProgress ~= newProgress
+            local bucketChanged, thresholdCrossed = getBreakdownProgressChangeFlags(
+                vehicle,
+                breakdownId,
+                oldProgress,
+                newProgress
+            )
+            resolvedChanged = resolvedChanged or bucketChanged
+            lifecycleChanged = lifecycleChanged or thresholdCrossed
         end
     end
-    invalidateResolvedBreakdownEffects(vehicle)
-    ADS_VehiclePerformance.requestEffectsRecalculation(vehicle, true)
-    ADS_VehiclePerformance.raiseDirty(vehicle)
-    M.raiseDirty(vehicle)
-    return true
+    if resolvedChanged or lifecycleChanged then
+        invalidateResolvedEffects(vehicle)
+    end
+    if lifecycleChanged then
+        vehicle:reconcileEffectLifecycle()
+    end
+    if didChange then
+        ADS_VehiclePerformance.raiseDirty(vehicle)
+    end
+    return didChange
 end
 
 local function getComponentBreakdownIds(vehicle, componentId)
@@ -2345,14 +2504,12 @@ function M.repairComponent(vehicle, componentId)
         return false
     end
 
-    state.condition = 1.0
     state.stress = 0.0
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
         0.0,
         0.0
     )
-    state.efficiency = M.calculateEfficiency(definition, state.resource)
     local breakdownIds = getComponentBreakdownIds(vehicle, componentId)
     if #breakdownIds > 0 then
         vehicle:removeBreakdown(table.unpack(breakdownIds))
@@ -2370,11 +2527,9 @@ function M.replaceComponent(vehicle, componentId, partType)
     end
 
     -- TODO(workshop part quality): apply the selected part quality to the
-    -- restored resource/condition once quality balance is implemented.
+    -- restored resource/progress once quality balance is implemented.
     state.resource = 1.0
-    state.condition = 1.0
     state.stress = 0.0
-    state.efficiency = 1.0
     state.partType = normalizePartType(partType)
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
@@ -2386,22 +2541,26 @@ function M.replaceComponent(vehicle, componentId, partType)
     if #breakdownIds > 0 then
         vehicle:removeBreakdown(table.unpack(breakdownIds))
     end
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        vehicle:reconcileEffectLifecycle()
+    end
     M.recalculateSystemResources(vehicle)
     M.raiseDirty(vehicle)
     return true
 end
 
-function M.getComponentConditionState(vehicle, componentId)
-    local condition = M.getComponentCondition(vehicle, componentId)
-    if condition == nil then
+function M.getComponentBreakdownState(vehicle, componentId)
+    local breakdownProgress = M.getComponentBreakdownProgress(vehicle, componentId)
+    if breakdownProgress == nil then
         return AdvancedDamageSystem.STATES.UNKNOWN
-    elseif condition < 0.20 then
+    elseif breakdownProgress > 0.80 then
         return AdvancedDamageSystem.STATES.TERRIBLE
-    elseif condition < 0.40 then
+    elseif breakdownProgress > 0.60 then
         return AdvancedDamageSystem.STATES.BAD
-    elseif condition < 0.60 then
+    elseif breakdownProgress > 0.40 then
         return AdvancedDamageSystem.STATES.NORMAL
-    elseif condition < 0.80 then
+    elseif breakdownProgress > 0.20 then
         return AdvancedDamageSystem.STATES.GOOD
     end
     return AdvancedDamageSystem.STATES.EXCELLENT
@@ -2438,9 +2597,9 @@ function M.createComponentSnapshot(vehicle)
     ) do
         snapshot[componentId] = {
             resource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0),
-            condition = sanitizeNumber(state.condition, 1.0, 0.0, 1.0),
+            breakdownProgress = M.getComponentBreakdownProgress(vehicle, componentId) or 0.0,
             stress = sanitizeNumber(state.stress, 0.0, 0.0),
-            efficiency = sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0),
+            efficiency = M.getComponentEfficiency(vehicle, componentId),
             partType = state.partType,
             resourceState = M.getComponentResourceState(vehicle, componentId)
         }
@@ -2454,11 +2613,12 @@ end
 
 function M.getComponentEfficiency(vehicle, componentId)
     local state = M.getComponentState(vehicle, componentId)
-    if state == nil then
+    local definition = M.getComponentDefinition(componentId)
+    if state == nil or definition == nil then
         return 1.0
     end
 
-    return sanitizeNumber(state.efficiency, 1.0, 0.0, 1.0)
+    return M.calculateEfficiency(definition, state.resource, vehicle)
 end
 
 function M.getComponentSystemResource(vehicle, systemId)
@@ -2606,11 +2766,11 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getComponentEfficiency", M.getComponentEfficiency)
     SpecializationUtil.registerFunction(vehicleType, "getComponentResource", M.getComponentResource)
     SpecializationUtil.registerFunction(vehicleType, "getComponentResourceState", M.getComponentResourceState)
-    SpecializationUtil.registerFunction(vehicleType, "getComponentCondition", M.getComponentCondition)
-    SpecializationUtil.registerFunction(vehicleType, "setComponentCondition", M.setComponentCondition)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentBreakdownProgress", M.getComponentBreakdownProgress)
+    SpecializationUtil.registerFunction(vehicleType, "setComponentBreakdownProgress", M.setComponentBreakdownProgress)
     SpecializationUtil.registerFunction(vehicleType, "repairADSComponent", M.repairComponent)
     SpecializationUtil.registerFunction(vehicleType, "replaceADSComponent", M.replaceComponent)
-    SpecializationUtil.registerFunction(vehicleType, "getComponentConditionState", M.getComponentConditionState)
+    SpecializationUtil.registerFunction(vehicleType, "getComponentBreakdownState", M.getComponentBreakdownState)
     SpecializationUtil.registerFunction(vehicleType, "createComponentSnapshot", M.createComponentSnapshot)
     SpecializationUtil.registerFunction(vehicleType, "getComponentSystemResource", M.getComponentSystemResource)
     SpecializationUtil.registerFunction(vehicleType, "getADSSystemComponentCount", M.getSystemComponentCount)
@@ -2638,11 +2798,11 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.getComponentEfficiency = M.getComponentEfficiency
     AdvancedDamageSystem.getComponentResource = M.getComponentResource
     AdvancedDamageSystem.getComponentResourceState = M.getComponentResourceState
-    AdvancedDamageSystem.getComponentCondition = M.getComponentCondition
-    AdvancedDamageSystem.setComponentCondition = M.setComponentCondition
+    AdvancedDamageSystem.getComponentBreakdownProgress = M.getComponentBreakdownProgress
+    AdvancedDamageSystem.setComponentBreakdownProgress = M.setComponentBreakdownProgress
     AdvancedDamageSystem.repairComponent = M.repairComponent
     AdvancedDamageSystem.replaceComponent = M.replaceComponent
-    AdvancedDamageSystem.getComponentConditionState = M.getComponentConditionState
+    AdvancedDamageSystem.getComponentBreakdownState = M.getComponentBreakdownState
     AdvancedDamageSystem.createComponentSnapshot = M.createComponentSnapshot
     AdvancedDamageSystem.getComponentSystemResource = M.getComponentSystemResource
     AdvancedDamageSystem.getSystemComponentCount = M.getSystemComponentCount

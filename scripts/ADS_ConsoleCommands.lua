@@ -405,11 +405,9 @@ end
 local function applyComponentConsoleChanges(vehicle, recalculateEffects)
     ADS_Components.recalculateSystemResources(vehicle)
     ADS_Components.raiseDirty(vehicle)
-    if recalculateEffects and vehicle.recalculateAndApplyEffects ~= nil then
-        vehicle:recalculateAndApplyEffects()
-    end
-    if recalculateEffects and vehicle.recalculateAndApplyIndicators ~= nil then
-        vehicle:recalculateAndApplyIndicators()
+    if recalculateEffects and vehicle.reconcileEffectLifecycle ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+        vehicle:reconcileEffectLifecycle()
     end
 end
 
@@ -438,16 +436,14 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentResource(rawArgs, rawA
         return
     end
 
-    local definition = ADS_Components.getComponentDefinition(componentId)
     state.resource = value
-    state.efficiency = ADS_Components.calculateEfficiency(definition, state.resource)
     applyComponentConsoleChanges(vehicle, true)
     print(string.format(
         "ADS: Set resource for component '%s' on '%s' to %.3f (efficiency %.3f).",
         componentId,
         vehicle:getFullName(),
         state.resource,
-        state.efficiency
+        ADS_Components.getComponentEfficiency(vehicle, componentId)
     ))
 end
 
@@ -472,10 +468,8 @@ function AdvancedDamageSystem.ConsoleCommands:setCondition(rawArgs)
     end
 
     local changedComponents = 0
-    for componentId, state in pairs(spec.components or {}) do
-        local definition = ADS_Components.getComponentDefinition(componentId)
+    for _, state in pairs(spec.components or {}) do
         state.resource = targetCondition
-        state.efficiency = ADS_Components.calculateEfficiency(definition, state.resource)
         changedComponents = changedComponents + 1
     end
 
@@ -531,11 +525,9 @@ function AdvancedDamageSystem.ConsoleCommands:randomizeComponents()
 
     local spec = vehicle.spec_AdvancedDamageSystem
     local changedComponents = 0
-    for componentId, state in pairs(spec.components or {}) do
-        local definition = ADS_Components.getComponentDefinition(componentId)
+    for _, state in pairs(spec.components or {}) do
         state.resource = math.random()
         state.stress = math.random() * state.resource
-        state.efficiency = ADS_Components.calculateEfficiency(definition, state.resource)
         changedComponents = changedComponents + 1
     end
 
@@ -600,11 +592,8 @@ function AdvancedDamageSystem.ConsoleCommands:randomizeConsumables()
         ADS_Electrical.raiseDirty(vehicle)
     end
     ADS_Consumables.raiseDirty(vehicle)
-    if vehicle.recalculateAndApplyEffects ~= nil then
-        vehicle:recalculateAndApplyEffects()
-    end
-    if vehicle.recalculateAndApplyIndicators ~= nil then
-        vehicle:recalculateAndApplyIndicators()
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
     end
 
     print(string.format(
@@ -627,9 +616,7 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     local spec = vehicle.spec_AdvancedDamageSystem
     for _, componentState in pairs(spec.components or {}) do
         componentState.resource = 1.0
-        componentState.condition = 1.0
         componentState.stress = 0.0
-        componentState.efficiency = 1.0
     end
     ADS_Components.recalculateSystemResources(vehicle)
     ADS_Components.raiseDirty(vehicle)
@@ -1296,7 +1283,7 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     end
 
     local breakdownId = string.upper(args[1])
-    local condition = math.clamp(tonumber(args[2]) or 1.0, 0.0, 1.0)
+    local breakdownProgress = math.clamp(tonumber(args[2]) or 0.0, 0.0, 1.0)
 
     local registryEntry = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
     if registryEntry == nil
@@ -1314,9 +1301,18 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
         return
     end
 
-    vehicle:addBreakdown(breakdownId, { condition = condition })
-    ADS_Components.setComponentCondition(vehicle, registryEntry.componentId, condition)
-    print(string.format("ADS: Added breakdown '%s' at %.1f%% condition to '%s'.", breakdownId, condition * 100, vehicle:getFullName()))
+    vehicle:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
+    ADS_Components.setComponentBreakdownProgress(
+        vehicle,
+        registryEntry.componentId,
+        breakdownProgress
+    )
+    print(string.format(
+        "ADS: Added breakdown '%s' at %.1f%% progress to '%s'.",
+        breakdownId,
+        breakdownProgress * 100,
+        vehicle:getFullName()
+    ))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
@@ -1337,30 +1333,38 @@ function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
     end
 end
 
-function AdvancedDamageSystem.ConsoleCommands:setBreakdownCondition(rawArgs, rawArgTwo)
+function AdvancedDamageSystem.ConsoleCommands:setBreakdownProgress(rawArgs, rawArgTwo)
     if not g_currentMission:getIsServer() then
         local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setBreakdownCondition", rawArgs, rawArgTwo, vehicle) end
+        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setBreakdownProgress", rawArgs, rawArgTwo, vehicle) end
         return
     end
     local args = parseArguments(rawArgs, rawArgTwo)
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
     if args == nil or args[1] == nil or tonumber(args[2]) == nil then
-        print("ADS: Usage: ads_setBreakdownCondition <id> <0.0-1.0>")
+        print("ADS: Usage: ads_setBreakdownProgress <id> <0.0-1.0>")
         return
     end
     local breakdownId = string.upper(args[1])
-    local condition = math.clamp(tonumber(args[2]), 0.0, 1.0)
-    if not vehicle:setBreakdownCondition(breakdownId, condition, true) then
-        print(string.format("ADS Error: Active breakdown with ID '%s' not found or condition unchanged.", breakdownId))
+    local breakdownProgress = math.clamp(tonumber(args[2]), 0.0, 1.0)
+    if not vehicle:setBreakdownProgress(breakdownId, breakdownProgress, true) then
+        print(string.format("ADS Error: Active breakdown with ID '%s' not found or progress unchanged.", breakdownId))
         return
     end
     local breakdown = vehicle:getActiveBreakdowns()[breakdownId]
     if breakdown.componentId ~= nil and ADS_Components ~= nil then
-        ADS_Components.setComponentCondition(vehicle, breakdown.componentId, condition)
+        ADS_Components.setComponentBreakdownProgress(
+            vehicle,
+            breakdown.componentId,
+            breakdownProgress
+        )
     end
-    print(string.format("ADS: Set breakdown '%s' condition to %.1f%%.", breakdownId, condition * 100))
+    print(string.format(
+        "ADS: Set breakdown '%s' progress to %.1f%%.",
+        breakdownId,
+        breakdownProgress * 100
+    ))
 end
 
 -- ----------------------------------------------------------
@@ -1727,9 +1731,9 @@ addConsoleCommand("ads_setConfigVar", "Sets ADS_Config variable. Usage: ads_setC
 addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current vehicle. Usage: ads_setSpecVar <path> <value>", "setSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_listBreakdowns", "Lists all available breakdown IDs.", "listBreakdowns", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_addBreakdown", "Adds a component breakdown. Usage: ads_addBreakdown <id> [condition]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_addBreakdown", "Adds a component breakdown. Usage: ads_addBreakdown <id> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_setBreakdownCondition", "Sets an active breakdown condition. Usage: ads_setBreakdownCondition <id> <0.0-1.0>", "setBreakdownCondition", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_setBreakdownProgress", "Sets active breakdown progress. Usage: ads_setBreakdownProgress <id> <0.0-1.0>", "setBreakdownProgress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_finishService", "Instantly finishes current service.", "finishMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)

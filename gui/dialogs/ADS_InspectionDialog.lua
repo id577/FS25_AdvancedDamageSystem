@@ -235,8 +235,8 @@ local function applyBreakdownInspectionFindings(dialog, additionalLines)
             or nil
 
         for _, finding in ipairs(findings or {}) do
-            local condition = math.clamp(tonumber(breakdown.condition) or 1, 0, 1)
-            if condition <= (tonumber(finding.startCondition) or 1)
+            local breakdownProgress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
+            if breakdownProgress >= (tonumber(finding.startProgress) or 0)
                 and ADS_VehiclePerformance.isEntryApplicable(dialog.vehicle, finding) then
             if finding.target ~= nil and finding.status ~= nil then
                 local row = getRowByTarget(dialog, finding.target)

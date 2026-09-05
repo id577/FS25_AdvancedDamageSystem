@@ -210,9 +210,9 @@
         <text name="ads_breakdowns_turbocharger_wear_stage2_description" text="Утечка через уплотнения турбины. Заметная потеря мощности, повышенный расход топлива."/>
         <text name="ads_breakdowns_turbocharger_wear_stage3_description" text="Повреждение лопаток турбины. Серьезная потеря мощности и риск остановки двигателя под большой нагрузкой."/>
         <text name="ads_breakdowns_turbocharger_wear_stage4_description" text="Катастрофический отказ турбины. Двигатель потерял большую часть мощности и рискует получить серьезные внутренние повреждения."/>
-        <text name="ads_breakdowns_oil_pump_malfunction_stage1_description" text="Неисправность масляного насоса. Давление масла снижено, крутящий момент двигателя немного уменьшен, температура двигателя повышена, возможен механический стук."/>
-        <text name="ads_breakdowns_oil_pump_malfunction_stage2_description" text="Умеренная неисправность масляного насоса. Давление масла недостаточно, крутящий момент заметно снижен, температура двигателя повышена, механический стук отчетливо слышен."/>
-        <text name="ads_breakdowns_oil_pump_malfunction_stage3_description" text="Сильная неисправность масляного насоса. Давление масла критически низкое, крутящий момент сильно снижен, вероятен перегрев, механический стук выражен, возможны остановки двигателя."/>
+        <text name="ads_breakdowns_oil_pump_malfunction_stage1_description" text="Неисправность масляного насоса. Давление масла и фактический уровень смазки двигателя снижены, возможен лёгкий механический стук."/>
+        <text name="ads_breakdowns_oil_pump_malfunction_stage2_description" text="Умеренная неисправность масляного насоса. Смазка двигателя недостаточна, механический стук отчётливо слышен, температура двигателя растёт."/>
+        <text name="ads_breakdowns_oil_pump_malfunction_stage3_description" text="Сильная неисправность масляного насоса. Уровень смазки критически низкий, механический стук выражен, вероятен перегрев двигателя."/>
         <text name="ads_breakdowns_oil_pump_malfunction_stage4_description" text="Критический отказ масляного насоса. Циркуляция масла недостаточна для безопасной работы двигателя, запуск или дальнейшая эксплуатация невозможны."/>
         <text name="ads_breakdowns_oil_pump_malfunction_stage4_message" text="Отказ давления масла"/>
         <text name="ads_breakdowns_valve_train_malfunction_stage1_description" text="Неисправность клапанного механизма. Крутящий момент двигателя слегка снижен, расход топлива увеличен, присутствует аномальный шум механизма."/>
@@ -910,5 +910,13 @@
         <text name="ads_reinitializeVehicles_result" text="Переинициализировано техники ADS: %d. Занято и пропущено: %d. Прочих пропущено: %d."/>
         <text name="ads_uey_quality_age_related" text="По возрасту (ADS)"/>
         <text name="ads_uey_year" text="Год выпуска"/>
+        <text name="ads_debug_tools_title" text="Средства отладки"/>
+        <text name="ads_debug_field_excluded" text="Исключено из ADS"/>
+        <text name="ads_debug_field_throttle" text="Ограничение газа"/>
+        <text name="ads_debug_field_thermostat" text="Положение термостата"/>
+        <text name="ads_debug_field_battery" text="Заряд аккумулятора"/>
+        <text name="ads_debug_field_radiator" text="Загрязнение радиатора"/>
+        <text name="ads_debug_field_air_intake" text="Загрязнение воздухозаборника"/>
+        <text name="ads_debug_no_vehicle" text="Сначала сядьте в технику ADS или выберите её в списке"/>
     </texts>
 </l10n>

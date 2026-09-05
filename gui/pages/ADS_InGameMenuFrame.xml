@@ -26,6 +26,9 @@
             <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[4]" text="$l10n_ads_settings_title" onClick="onClickSettingsSection">
                 <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
             </Button>
+            <Button profile="fs25_subCategorySelectorTabbedTab" id="subCategoryTabs[5]" text="$l10n_ads_debug_tools_title" onClick="onClickDebugSection">
+                <ThreePartBitmap profile="fs25_subCategorySelectorTabbedTabBg" name="background"/>
+            </Button>
         </BoxLayout>
         <ThreePartBitmap profile="fs25_lineSeparatorTopHighlighted" position="-10px -57px" size="1550px 4px"/>
         <MultiTextOption profile="fs25_subCategorySelectorTabbed" id="subCategoryPaging" position="-10px -10px" onClick="updateSubCategoryPages"/>
@@ -221,6 +224,35 @@
             </GuiElement>
             <GuiElement profile="ads_menuTableContainer">
                 <Text profile="ads_textHeaderGrey" id="noPermissionText" text="$l10n_ads_settings_admin_required" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+            </GuiElement>
+        </GuiElement>
+
+        <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[5]">
+            <GuiElement profile="ads_menuSettingsContainer" id="debugPage">
+                <Text profile="ads_debugVehicleText" id="debugVehicleText"/>
+                <ScrollingLayout profile="ads_debugSettingsLayout" id="debugLayout">
+                    <Text profile="fs25_settingsSectionHeader" name="debugTitlePrefab" id="debugTitlePrefab" text="$l10n_ads_debug_tools_title"/>
+                    <Bitmap profile="ads_debugOptionContainer" id="debugBinaryPrefab">
+                        <BinaryOption profile="ads_debugBinaryOption" name="debugOption">
+                            <Text profile="fs25_multiTextOptionTooltip" name="ignore" />
+                        </BinaryOption>
+                        <Text profile="ads_debugOptionTitle" name="debugTitle" />
+                    </Bitmap>
+                    <Bitmap profile="ads_debugOptionContainer" id="debugMultiPrefab">
+                        <MultiTextOption profile="ads_debugMultiTextOption" name="debugOption">
+                            <Text profile="fs25_multiTextOptionTooltip" name="ignore" />
+                        </MultiTextOption>
+                        <Text profile="ads_debugOptionTitle" name="debugTitle" />
+                    </Bitmap>
+                </ScrollingLayout>
+                <Bitmap profile="fs25_settingsTooltipSeparator" id="debugTooltipSeparator"/>
+                <ThreePartBitmap profile="ads_menuSettingsDockedSliderBg" id="debugSliderBox">
+                    <ThreePartBitmap profile="ads_menuDockedSliderBox">
+                        <Slider profile="ads_menuDockedSlider" id="debugSlider" dataElementId="debugLayout"/>
+                    </ThreePartBitmap>
+                </ThreePartBitmap>
+                <Text profile="ads_textHeaderGrey" id="debugNoPermissionText" text="$l10n_ads_settings_admin_required" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
+                <Text profile="ads_textHeaderGrey" id="debugNoVehicleText" text="$l10n_ads_debug_no_vehicle" position="0px 180px" size="100% 50px" visible="false" with="anchorMiddleCenter"/>
             </GuiElement>
         </GuiElement>
 

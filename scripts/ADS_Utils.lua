@@ -136,8 +136,8 @@ function ADS_Utils.serializeBreakdowns(breakdownsTable)
         local visible = breakdown.isVisible and 1 or 0
         local selected = breakdown.isSelectedForRepair and 1 or 0
         local componentId = ADS_Utils.encodeDelimitedString(breakdown.componentId or "")
-        local condition = math.clamp(tonumber(breakdown.condition) or 1.0, 0.0, 1.0)
-        local system = string.format("v3,%s,%d,%d,%s,%.4f", id, visible, selected, componentId, condition)
+        local breakdownProgress = math.clamp(tonumber(breakdown.breakdownProgress) or 0.0, 0.0, 1.0)
+        local system = string.format("v4,%s,%d,%d,%s,%.4f", id, visible, selected, componentId, breakdownProgress)
         table.insert(parts, system)
     end
     return table.concat(parts, ";")
@@ -193,12 +193,16 @@ function ADS_Utils.deserializeBreakdowns(breakdownString)
     end
     
     for part in string.gmatch(breakdownString, "([^;]+)") do
-        local version, id, isVisible, isSelected, componentId, condition = string.match(
-            part, "^(v3),([^,]+),([^,]+),([^,]+),([^,]*),([^,]+)$"
+        local version, id, isVisible, isSelected, componentId, storedValue = string.match(
+            part, "^(v[34]),([^,]+),([^,]+),([^,]+),([^,]*),([^,]+)$"
         )
         if version ~= nil then
+            local breakdownProgress = tonumber(storedValue)
+            if version == "v3" then
+                breakdownProgress = 1.0 - (breakdownProgress or 1.0)
+            end
             breakdowns[id] = {
-                condition = tonumber(condition) or 1.0,
+                breakdownProgress = math.clamp(breakdownProgress or 0.0, 0.0, 1.0),
                 isVisible = tonumber(isVisible) == 1,
                 isSelectedForRepair = tonumber(isSelected) == 1,
                 componentId = ADS_Utils.decodeDelimitedString(componentId or "")
@@ -1157,13 +1161,14 @@ function ADS_Utils.serializeComponentSnapshot(components)
     for componentId, state in pairs(components or {}) do
         if type(state) == "table" then
             entries[#entries + 1] = table.concat({
+                "v2",
                 ADS_Utils.encodeDelimitedString(componentId),
                 string.format("%.6f", tonumber(state.resource) or 1),
-                string.format("%.6f", tonumber(state.condition) or 1),
+                string.format("%.6f", tonumber(state.breakdownProgress) or 0),
                 string.format("%.6f", tonumber(state.stress) or 0),
                 string.format("%.6f", tonumber(state.efficiency) or 1),
                 ADS_Utils.encodeDelimitedString(state.partType or ""),
-                ADS_Utils.encodeDelimitedString(state.resourceState or state.conditionState or "")
+                ADS_Utils.encodeDelimitedString(state.resourceState or "")
             }, ",")
         end
     end
@@ -1181,18 +1186,24 @@ function ADS_Utils.deserializeComponentSnapshot(serialized)
             fields[#fields + 1] = field
         end
 
-        if #fields == 7 then
-            local componentId = ADS_Utils.decodeDelimitedString(fields[1])
+        local isCurrentVersion = #fields == 8 and fields[1] == "v2"
+        local isLegacyVersion = #fields == 7
+        if isCurrentVersion or isLegacyVersion then
+            local offset = isCurrentVersion and 1 or 0
+            local componentId = ADS_Utils.decodeDelimitedString(fields[1 + offset])
             if componentId ~= "" then
-                local resourceState = ADS_Utils.decodeDelimitedString(fields[7])
+                local storedProgress = tonumber(fields[3 + offset])
+                if isLegacyVersion then
+                    storedProgress = 1.0 - (storedProgress or 1.0)
+                end
+                local resourceState = ADS_Utils.decodeDelimitedString(fields[7 + offset])
                 result[componentId] = {
-                    resource = tonumber(fields[2]) or 1,
-                    condition = tonumber(fields[3]) or 1,
-                    stress = tonumber(fields[4]) or 0,
-                    efficiency = tonumber(fields[5]) or 1,
-                    partType = ADS_Utils.decodeDelimitedString(fields[6]),
-                    resourceState = resourceState,
-                    conditionState = resourceState
+                    resource = tonumber(fields[2 + offset]) or 1,
+                    breakdownProgress = math.clamp(storedProgress or 0, 0, 1),
+                    stress = tonumber(fields[4 + offset]) or 0,
+                    efficiency = tonumber(fields[5 + offset]) or 1,
+                    partType = ADS_Utils.decodeDelimitedString(fields[6 + offset]),
+                    resourceState = resourceState
                 }
             end
         end

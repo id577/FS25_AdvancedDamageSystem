@@ -15,7 +15,8 @@ M.SUB_CATEGORY = {
     ACTIVE = 1,
     SERVICE = 2,
     OTHER = 3,
-    SETTINGS = 4
+    SETTINGS = 4,
+    DEBUG = 5
 }
 
 M.SORT_COLUMN = {
@@ -78,6 +79,55 @@ end
 
 local function safeLower(value)
     return string.lower(tostring(value or ""))
+end
+
+local function canUseDebugTools()
+    if ADS_Config == nil or ADS_Config.DEBUG ~= true or g_currentMission == nil then
+        return false
+    end
+
+    if g_currentMission.isMasterUser == true
+            or (g_currentMission.getIsServer ~= nil and g_currentMission:getIsServer()) then
+        return true
+    end
+
+    local farmId = g_currentMission.getFarmId ~= nil and g_currentMission:getFarmId() or nil
+    local farm = g_farmManager ~= nil and g_farmManager:getFarmById(farmId) or nil
+    if farm == nil or farm.userIdToPlayer == nil or g_currentMission.userManager == nil then
+        return false
+    end
+
+    local userId = g_localPlayer ~= nil and g_localPlayer.userId or nil
+    local player = userId ~= nil and farm.userIdToPlayer[userId] or nil
+    return player ~= nil and player.isFarmManager == true
+end
+
+local function applyDebugOptionStyle(row, option, isEven)
+    if row ~= nil and row.setImageColor ~= nil then
+        if isEven then
+            row:setImageColor(nil, 0.08, 0.08, 0.08, 0.96)
+        else
+            row:setImageColor(nil, 0.12, 0.12, 0.12, 0.96)
+        end
+    end
+
+    if option == nil or option.elements == nil then
+        return
+    end
+
+    for _, child in pairs(option.elements) do
+        if child ~= nil and child.applyProfile ~= nil then
+            if child.name == "background" then
+                child:applyProfile("ads_debugOptionBackground")
+            elseif child.name == "slider" then
+                child:applyProfile("ads_debugOptionSlider")
+            elseif child.name == "text" then
+                child:applyProfile("ads_debugOptionValueText")
+            elseif child.name == "left" or child.name == "right" then
+                child:applyProfile("ads_debugOptionButton")
+            end
+        end
+    end
 end
 
 local function getLocalizedStoreCategoryTitle(vehicle)
@@ -486,7 +536,7 @@ function M:initialize()
     end
 
     if self.subCategoryPaging ~= nil then
-        self.subCategoryPaging:setTexts({"1", "2", "3", "4"})
+        self.subCategoryPaging:setTexts({"1", "2", "3", "4", "5"})
         self.subCategoryPaging:setState(self.subCategoryState, false)
     end
 
@@ -525,6 +575,7 @@ function M:initialize()
     self:updateBalanceDisplay()
     self:updateSortIcons()
     self:updateSubCategoryPages(self.subCategoryState)
+    self:initializeDebugPage()
     self:updateActionButtons()
     self:reloadRows()
 end
@@ -558,6 +609,10 @@ function M:updateSubCategoryPages(subCategoryIndex)
         ADS_SettingsPage:activateEmbeddedSettingsPage(self)
     end
 
+    if state == M.SUB_CATEGORY.DEBUG then
+        self:updateDebugPage()
+    end
+
     self:updateEmptyStates()
     self:updateDetailsForCurrentSection()
     self:updateDetailBoxVisibility()
@@ -567,8 +622,131 @@ end
 
 function M:updateDetailBoxVisibility()
     if self.detailBox ~= nil then
-        self.detailBox:setVisible(self:getCurrentSubCategory() ~= M.SUB_CATEGORY.SETTINGS and self.selectedVehicleId ~= nil)
+        self.detailBox:setVisible(self:getCurrentSubCategory() ~= M.SUB_CATEGORY.SETTINGS
+            and self:getCurrentSubCategory() ~= M.SUB_CATEGORY.DEBUG
+            and self.selectedVehicleId ~= nil)
     end
+end
+
+-- ==========================================================
+--                         DEBUG TOOLS
+-- ==========================================================
+
+function M:initializeDebugPage()
+    if self.debugInitialized or self.debugLayout == nil or ADS_DebugTools == nil then
+        return
+    end
+
+    self.debugRows = {}
+    if self.debugBinaryPrefab ~= nil then self.debugBinaryPrefab:setVisible(false) end
+    if self.debugMultiPrefab ~= nil then self.debugMultiPrefab:setVisible(false) end
+    local canUse = canUseDebugTools()
+    if self.debugNoPermissionText ~= nil then self.debugNoPermissionText:setVisible(not canUse) end
+    if self.debugSliderBox ~= nil then self.debugSliderBox:setVisible(canUse) end
+
+    for index, field in ipairs(ADS_DebugTools.getFields()) do
+        local template = field.type == "boolean" and self.debugBinaryPrefab or self.debugMultiPrefab
+        if template ~= nil then
+            local row = template:clone(self.debugLayout)
+            local option = row:getDescendantByName("debugOption")
+            local title = row:getDescendantByName("debugTitle")
+            if option ~= nil then
+                option.target = self
+                option.adsDebugFieldId = field.id
+                if field.type == "boolean" then
+                    option.onClickCallback = function(target, state)
+                        target:onDebugBinaryChanged(state, option)
+                    end
+                else
+                    option.onClickCallback = function(target, state)
+                        target:onDebugNumberChanged(state, option)
+                    end
+                    local values, texts = {}, {}
+                    local current = tonumber(ADS_DebugTools.getValue(self:getSelectedVehicle(), field.id)) or 0
+                    local step = tonumber(field.step) or 0.01
+                    local minValue = field.min ~= nil and field.min or (current - step * 10)
+                    local maxValue = field.max ~= nil and field.max or (current + step * 10)
+                    for value = minValue, maxValue + step * 0.5, step do
+                        values[#values + 1] = value
+                        texts[#texts + 1] = string.format("%.2f", value)
+                    end
+                    option.adsDebugValues = values
+                    option:setTexts(texts)
+                end
+            end
+            if title ~= nil then
+                local titleText = field.name or field.id
+                if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(titleText) then
+                    titleText = g_i18n:getText(titleText)
+                end
+                title:setText(titleText)
+            end
+            row:setVisible(canUse)
+            table.insert(self.debugRows, {row = row, option = option, field = field})
+            row:onGuiSetupFinished()
+            applyDebugOptionStyle(row, option, index % 2 == 0)
+        end
+    end
+
+    self.debugInitialized = true
+    self.debugLayout:invalidateLayout()
+    self:updateDebugPage()
+end
+
+function M:updateDebugPage()
+    if not self.debugInitialized then
+        self:initializeDebugPage()
+        return
+    end
+
+    local canUse = canUseDebugTools()
+    local vehicle = self:getSelectedVehicle()
+    if self.debugVehicleText ~= nil then
+        local vehicleName = nil
+        if vehicle ~= nil and vehicle.getFullName ~= nil then
+            vehicleName = vehicle:getFullName()
+        end
+        if vehicleName == nil or vehicleName == "" then
+            vehicleName = g_i18n ~= nil and g_i18n:getText("ads_debug_no_vehicle") or "No ADS vehicle selected"
+        end
+        self.debugVehicleText:setText(vehicleName)
+    end
+    if self.debugNoVehicleText ~= nil then
+        self.debugNoVehicleText:setVisible(canUse and vehicle == nil)
+    end
+    for _, entry in ipairs(self.debugRows or {}) do
+        local field = entry.field
+        local option = entry.option
+        if entry.row ~= nil then entry.row:setVisible(canUse) end
+        if option ~= nil then
+            option:setDisabled(not canUse or vehicle == nil)
+            local value = ADS_DebugTools.getValue(vehicle, field.id)
+            if field.type == "boolean" then
+                option:setIsChecked(value == true, false, false)
+            else
+                local values = option.adsDebugValues or {}
+                local best, bestDistance = 1, math.huge
+                for index, candidate in ipairs(values) do
+                    local distance = math.abs((tonumber(value) or 0) - candidate)
+                    if distance < bestDistance then best, bestDistance = index, distance end
+                end
+                option:setState(best, false)
+            end
+        end
+    end
+end
+
+function M:onDebugBinaryChanged(state, option)
+    if option == nil or option.adsDebugFieldId == nil then return end
+    ADS_DebugTools.requestSet(self:getSelectedVehicle(), option.adsDebugFieldId, state == BinaryOptionElement.STATE_RIGHT)
+    self:updateDebugPage()
+end
+
+function M:onDebugNumberChanged(state, option)
+    if option == nil or option.adsDebugFieldId == nil then return end
+    local value = option.adsDebugValues ~= nil and option.adsDebugValues[state] or nil
+    if value ~= nil then ADS_DebugTools.requestSet(self:getSelectedVehicle(), option.adsDebugFieldId, value) end
+    self:updateDebugPage()
 end
 
 function M:updateScreenEdgeSliders()
@@ -576,7 +754,8 @@ function M:updateScreenEdgeSliders()
         self.activeTableSliderBox,
         self.serviceTableSliderBox,
         self.otherTableSliderBox,
-        self.settingsSliderBox
+        self.settingsSliderBox,
+        self.debugSliderBox
     }
 
     for _, sliderBox in ipairs(sliderBoxes) do
@@ -601,8 +780,14 @@ function M:onFrameOpen()
     if self.subCategoryBox ~= nil and self.subCategoryPaging ~= nil and self.subCategoryTabs ~= nil then
         local texts = {}
         for index, tab in ipairs(self.subCategoryTabs) do
-            tab:setVisible(true)
+            local isDebug = index == M.SUB_CATEGORY.DEBUG
+            local canUseDebug = canUseDebugTools()
+            tab:setVisible(not isDebug or canUseDebug)
             table.insert(texts, tostring(index))
+        end
+
+        if self.subCategoryState == M.SUB_CATEGORY.DEBUG and not canUseDebugTools() then
+            self.subCategoryState = M.SUB_CATEGORY.ACTIVE
         end
 
         self.subCategoryBox:invalidateLayout()
@@ -653,6 +838,11 @@ function M:update(dt)
         return
     end
 
+    if self:getCurrentSubCategory() == M.SUB_CATEGORY.DEBUG then
+        self:updateDebugPage()
+        return
+    end
+
     self.refreshTimerMs = self.refreshTimerMs - dt
     if self.refreshTimerMs <= 0 then
         self.refreshTimerMs = M.REFRESH_INTERVAL_MS
@@ -667,6 +857,26 @@ end
 function M:getSelectedVehicle()
     local state = self:getCurrentSubCategory()
     if state == M.SUB_CATEGORY.SETTINGS then
+        return nil
+    end
+    if state == M.SUB_CATEGORY.DEBUG then
+        for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+            if vehicle ~= nil and vehicle.uniqueId == self.selectedVehicleId then
+                return vehicle
+            end
+        end
+        local playerVehicle = g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil
+            and g_localPlayer:getCurrentVehicle() or nil
+        if playerVehicle ~= nil and playerVehicle.spec_AdvancedDamageSystem ~= nil then
+            self.selectedVehicleId = playerVehicle.uniqueId
+            return playerVehicle
+        end
+        for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+            if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+                self.selectedVehicleId = vehicle.uniqueId
+                return vehicle
+            end
+        end
         return nil
     end
 
@@ -685,7 +895,7 @@ end
 
 function M:updateActionButtons()
     local currentSection = self:getCurrentSubCategory()
-    if currentSection == M.SUB_CATEGORY.SETTINGS then
+    if currentSection == M.SUB_CATEGORY.SETTINGS or currentSection == M.SUB_CATEGORY.DEBUG then
         self:setMenuButtonInfo({
             self.backButtonInfo,
             self.prevPageButtonInfo,
@@ -1219,6 +1429,10 @@ end
 
 function M:onClickSettingsSection()
     selectSubCategory(self, M.SUB_CATEGORY.SETTINGS)
+end
+
+function M:onClickDebugSection()
+    selectSubCategory(self, M.SUB_CATEGORY.DEBUG)
 end
 
 -- ----------------------------------------------------------

@@ -56,7 +56,7 @@ function ADS_EffectSyncEvent:run(connection)
         return
     end
 
-    local effect = spec.activeEffects[self.effectId]
+    local runtime = ADS_VehiclePerformance.getEffectRuntime(vehicle, self.effectId)
 
     if self.effectId == "ENGINE_STALLS_CHANCE" then
         if vehicle.stopMotor then
@@ -67,11 +67,10 @@ function ADS_EffectSyncEvent:run(connection)
         end
 
     elseif self.effectId == "ENGINE_HARD_START_MODIFIER" then
-        if effect ~= nil then
-            effect.extraData = effect.extraData or {}
-            effect.extraData.status = self.status
-            effect.extraData.timer = self.timer
-            effect.extraData.currentCount = self.extraInt
+        if runtime ~= nil then
+            runtime.status = self.status
+            runtime.timer = self.timer
+            runtime.currentCount = self.extraInt
         end
 
         if isFromClient and g_server ~= nil then
@@ -79,15 +78,13 @@ function ADS_EffectSyncEvent:run(connection)
         end
 
     elseif self.effectId == "ENGINE_FAILURE" then
-        if effect ~= nil then
-            effect.extraData = effect.extraData or {}
-            effect.extraData.status = self.status
+        if runtime ~= nil then
+            runtime.status = self.status
         end
 
     elseif self.effectId == "PTO_AUTO_DISENGAGE_CHANCE" then
-        if effect ~= nil then
-            effect.extraData = effect.extraData or {}
-            effect.extraData.status = self.status
+        if runtime ~= nil then
+            runtime.status = self.status
         end
 
     elseif self.effectId == "PTO_FAILED" then
@@ -96,9 +93,9 @@ function ADS_EffectSyncEvent:run(connection)
         end
 
     elseif self.effectId == "GEAR_SHIFT_FAILURE_CHANCE" then
-        if effect and effect.extraData then
-            effect.extraData.status = self.status
-            effect.extraData.timer  = self.timer
+        if runtime ~= nil then
+            runtime.status = self.status
+            runtime.timer  = self.timer
             local motor = vehicle:getMotor()
             if motor and self.extraFloat > 0 then
                 motor.gearChangeTimer    = self.extraFloat
@@ -111,9 +108,9 @@ function ADS_EffectSyncEvent:run(connection)
         end
 
     elseif self.effectId == "GEAR_REJECTION_CHANCE" then
-        if effect and effect.extraData then
-            effect.extraData.status = self.status
-            effect.extraData.timer  = self.timer
+        if runtime ~= nil then
+            runtime.status = self.status
+            runtime.timer  = self.timer
             local motor = vehicle:getMotor()
             if motor and motor.setGear then
                 motor:setGear(0, false)
@@ -125,20 +122,20 @@ function ADS_EffectSyncEvent:run(connection)
         end
 
     elseif self.effectId == "LIGHTS_FLICKER_CHANCE" then
-        if effect and effect.extraData then
-            effect.extraData.maskBackup = self.extraInt > 0 and self.extraInt or effect.extraData.maskBackup
-            effect.extraData.status = self.status
-            effect.extraData.timer  = self.timer
+        if runtime ~= nil then
+            runtime.maskBackup = self.extraInt > 0 and self.extraInt or runtime.maskBackup
+            runtime.status = self.status
+            runtime.timer  = self.timer
         end
 
     elseif self.effectId == "ENGINE_HESITATION_CHANCE" then
-        if effect and effect.extraData then
-            effect.extraData.status = self.status
-            effect.extraData.timer  = self.timer
+        if runtime ~= nil then
+            runtime.status = self.status
+            runtime.timer  = self.timer
             if self.status == "CHOKING" then
                 local cruiseState = vehicle:getCruiseControlState()
                 if cruiseState ~= 0 then
-                    effect.extraData.cruiseState = cruiseState
+                    runtime.cruiseState = cruiseState
                     vehicle:setCruiseControlState(0, true)
                 end
             end

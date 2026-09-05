@@ -603,6 +603,83 @@
         <size value="1650px 775px"/>
         <position value="30px 0px"/>
     </Profile>
+    <Profile name="ads_debugOptionContainer" extends="fs25_multiTextOptionContainer">
+        <imageSliceId value="noSlice"/>
+        <imageColor value="0.08 0.08 0.08 0.92"/>
+        <imageFocusedColor value="0.12 0.12 0.12 0.96"/>
+        <imageHighlightedColor value="0.12 0.12 0.12 0.96"/>
+        <imageSelectedColor value="0.10 0.10 0.10 0.96"/>
+        <imagePressedColor value="0.10 0.10 0.10 0.96"/>
+        <imageDisabledColor value="0.08 0.08 0.08 0.45"/>
+    </Profile>
+    <Profile name="ads_debugBinaryOption" extends="fs25_settingsBinaryOption">
+        <imageColor value="0.12 0.12 0.12 1"/>
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textFocusedColor value="$preset_fs25_colorMainDark"/>
+        <textHighlightedColor value="$preset_fs25_colorMainDark"/>
+    </Profile>
+    <Profile name="ads_debugMultiTextOption" extends="fs25_settingsMultiTextOption">
+        <imageColor value="0.12 0.12 0.12 1"/>
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textFocusedColor value="$preset_fs25_colorMainDark"/>
+        <textHighlightedColor value="$preset_fs25_colorMainDark"/>
+    </Profile>
+    <Profile name="ads_debugOptionTitle" extends="fs25_settingsMultiTextOptionTitle">
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_fs25_colorMainLight_80"/>
+    </Profile>
+    <!-- Child controls are created by BinaryOption/MultiTextOption during GUI setup. -->
+    <Profile name="ads_debugOptionBackground" extends="fs25_multiTextOptionBg">
+        <imageColor value="0.12 0.12 0.12 1"/>
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageDisabledColor value="0.12 0.12 0.12 0.45"/>
+        <startImageColor value="0.12 0.12 0.12 1"/>
+        <startImageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <startImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageColor value="0.12 0.12 0.12 1"/>
+        <endImageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+        <endImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_debugOptionSlider" extends="fs25_binaryOptionSlider">
+        <imageColor value="0.35 0.35 0.35 1"/>
+        <imageFocusedColor value="$preset_fs25_colorMainHighlight"/>
+        <imageHighlightedColor value="$preset_fs25_colorMainHighlight"/>
+    </Profile>
+    <Profile name="ads_debugOptionValueText" extends="fs25_multiTextOptionText">
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textFocusedColor value="$preset_fs25_colorMainDark"/>
+        <textHighlightedColor value="$preset_fs25_colorMainDark"/>
+        <textDisabledColor value="$preset_fs25_colorMainLight_80"/>
+    </Profile>
+    <Profile name="ads_debugOptionButton" extends="buttonBase">
+        <iconColor value="$preset_fs25_colorGreyLight"/>
+        <iconFocusedColor value="$preset_fs25_colorMainLight"/>
+        <iconHighlightedColor value="$preset_fs25_colorMainLight"/>
+        <iconPressedColor value="$preset_fs25_colorMainHighlight"/>
+        <iconDisabledColor value="$preset_colorTransparent"/>
+    </Profile>
+    <Profile name="ads_debugVehicleText" extends="baseReference" with="anchorTopLeft">
+        <position value="0px 0px"/>
+        <size value="930px 30px"/>
+        <textSize value="18px"/>
+        <textBold value="true"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textAlignment value="left"/>
+    </Profile>
+    <Profile name="ads_debugSettingsLayout" extends="fs25_settingsLayout">
+        <position value="0px -44px"/>
+        <size value="930px 690px"/>
+    </Profile>
     <Profile name="ads_menuDockedSliderBg" extends="fs25_sliderDockedBg" with="anchorTopRight">
         <position value="130px 30px"/>
     </Profile>

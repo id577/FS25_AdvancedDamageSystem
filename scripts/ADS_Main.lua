@@ -14,6 +14,7 @@ local modName = g_currentModName
 
 source(modDirectory .. "scripts/ADS_Config.lua")
 source(modDirectory .. "scripts/ADS_Utils.lua")
+source(modDirectory .. "scripts/core/ADS_DebugTools.lua")
 
 -- ----------------------------------------------------------
 --                         GAMEPLAY AND INTEGRATIONS
@@ -69,6 +70,7 @@ source(modDirectory .. "scripts/events/ADS_FullThrottleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_DebugSetSpecVarEvent.lua")
 
 -- ==========================================================
 --                         HELPERS

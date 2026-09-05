@@ -560,12 +560,12 @@ local function updateStarterState(vehicle)
         return false
     end
 
-    local engineHardStartEffect = spec.activeEffects ~= nil and spec.activeEffects.ENGINE_HARD_START_MODIFIER or nil
-    local engineFailedEffect = spec.activeEffects ~= nil and spec.activeEffects.ENGINE_FAILURE or nil
+    local engineHardStartRuntime = ADS_VehiclePerformance.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
+    local engineFailedRuntime = ADS_VehiclePerformance.getEffectRuntime(vehicle, "ENGINE_FAILURE")
 
     local isCranking = vehicle:getMotorState() == 3 or
-        (engineHardStartEffect ~= nil and engineHardStartEffect.extraData ~= nil and engineHardStartEffect.extraData.status ~= nil and (engineHardStartEffect.extraData.status == "CRANKING" or engineHardStartEffect.extraData.status == "PASSED")) or
-        (engineFailedEffect ~= nil and engineFailedEffect.extraData ~= nil and engineFailedEffect.extraData.status ~= nil and engineFailedEffect.extraData.status == "CRANKING")
+        (engineHardStartRuntime ~= nil and (engineHardStartRuntime.status == "CRANKING" or engineHardStartRuntime.status == "PASSED")) or
+        (engineFailedRuntime ~= nil and engineFailedRuntime.status == "CRANKING")
 
     spec.isCranking = isCranking
 end

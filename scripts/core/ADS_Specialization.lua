@@ -721,7 +721,7 @@ function AdvancedDamageSystem:setADSPlayerExcluded(isExcluded, noEventSend)
         ADS_VehiclePerformance.clearNotifications(self)
     end
 
-    self:recalculateAndApplyEffects()
+    self:reconcileEffectLifecycle()
     AdvancedDamageSystem.raiseAllADSDirtyFlags(self)
 
     if self.isClient and ADS_Main ~= nil and ADS_Main.hud ~= nil
@@ -863,11 +863,11 @@ function AdvancedDamageSystem:onReadStream(streamId, connection)
     ADS_VehiclePerformance.readStream(self, streamId)
     ADS_Maintenance.readStream(self, streamId)
     ADS_Maintenance.readLogStream(self, streamId)
+    ADS_Consumables.refreshDerivedOilState(self)
 
     spec.acceleratorPedalLimit = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
 
-    self:recalculateAndApplyEffects()
-    self:recalculateAndApplyIndicators()
+    self:reconcileEffectLifecycle()
 end
 
 function AdvancedDamageSystem:onWriteUpdateStream(streamId, connection, dirtyMask)
@@ -900,6 +900,7 @@ function AdvancedDamageSystem:onReadUpdateStream(streamId, timestamp, connection
         ADS_Components.readUpdateStream(self, streamId)
         ADS_VehiclePerformance.readUpdateStream(self, streamId)
         ADS_Maintenance.readUpdateStream(self, streamId)
+        ADS_Consumables.refreshDerivedOilState(self)
     end
 end
 -- ==========================================================
@@ -1101,7 +1102,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     ADS_VehiclePerformance.initializeSyncState(self)
     ADS_Maintenance.initializeSyncState(self)
 
-    self:recalculateAndApplyEffects()
+    self:reconcileEffectLifecycle()
 
     if ADS_Electrical.finalizeLoadedState(self, restoreBatteryChargeFromSoc) then
         log_dbg(" -> Restored inconsistent battery charge from saved SOC.")
@@ -1454,13 +1455,12 @@ local function syncBlinkingWarning(vehicle, dt)
         end
     end
 
-    if spec.activeEffects ~= nil and next(spec.activeEffects) ~= nil then
-        for _, effectData in pairs(spec.activeEffects) do
-            if effectData ~= nil and effectData.extraData ~= nil and effectData.extraData.message ~= nil then
+    for effectId, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
+        local effectData = ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
+        if effectData ~= nil and effectData.metadata ~= nil and effectData.metadata.message ~= nil then
                 if candidateMessage == nil and isActiveForInput and not isUnderService then
-                    candidateMessage = effectData.extraData.message
+                    candidateMessage = effectData.metadata.message
                 end
-            end
         end
     end
 
@@ -1502,7 +1502,7 @@ local function syncTutorialMessages(vehicle, dt)
         return
     end
     local messageData = ADS_Config.TUTORIAL.MESSAGES or {}
-    if spec.activeEffects ~= nil and spec.activeEffects.ENGINE_HARD_START_MODIFIER ~= nil then
+    if ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_HARD_START_MODIFIER") ~= nil then
         if vehicle:getIsMotorStarted() and not messageData.HARD_START then
             messageData.HARD_START = true
         end

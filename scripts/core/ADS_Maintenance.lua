@@ -2403,7 +2403,7 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         return false
     end
     vehicle:updateConditionLevel()
-    vehicle:recalculateAndApplyEffects()
+    vehicle:reconcileEffectLifecycle()
     addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot)
     return true
 end
@@ -3054,7 +3054,7 @@ function M.completeService(vehicle)
     end
 
     spec.pendingSelectedBreakdowns = selectedBreakdowns
-    vehicle:recalculateAndApplyEffects()
+    vehicle:reconcileEffectLifecycle()
     vehicle:addEntryToMaintenanceLog(
         serviceType,
         optionOne,
@@ -3254,7 +3254,7 @@ function M.cancelService(vehicle)
     local optionTwo = spec.serviceOptionTwo
     local optionThree = spec.serviceOptionThree
     spec.pendingSelectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
-    vehicle:recalculateAndApplyEffects()
+    vehicle:reconcileEffectLifecycle()
     vehicle:addEntryToMaintenanceLog(
         serviceType,
         optionOne,
@@ -3359,7 +3359,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
             batteryHealth = tonumber(spec.consumables.battery.health) or 1,
             activeBreakdowns = ADS_Utils.deepCopy(vehicle:getActiveBreakdowns()),
             selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {}),
-            activeEffects = ADS_Utils.shallowCopy(spec.activeEffects),
+            activeEffects = ADS_VehiclePerformance.createEffectSnapshot(vehicle),
             activeIndicators = ADS_Utils.shallowCopy(spec.activeIndicators),
             reliability = spec.reliability,
             maintainability = spec.maintainability

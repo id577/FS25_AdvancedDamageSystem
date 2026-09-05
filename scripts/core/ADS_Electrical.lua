@@ -49,11 +49,9 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
     return math.abs(first - second) > (epsilon or 0)
 end
 
-local function getAlternatorEfficiency(vehicle)
-    return ADS_VehiclePerformance.getPerformanceScale(vehicle, {
-        componentIds = "alternator",
-        effectIds = "ALTERNATOR_HEALTH_MODIFIER"
-    })
+local function getAlternatorOutputScale(vehicle)
+    local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "ALTERNATOR_HEALTH_MODIFIER")
+    return math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.0, 1.0)
 end
 
 local function createBatteryDebugData()
@@ -188,7 +186,7 @@ function M.getDebugDisplayEntry(vehicle)
         },
         generationFactors = {
             createDebugMetric("alternator RPM", dbg.altFactor or 0, 0, 1, string.format("%.2fx", tonumber(dbg.altFactor) or 0), "generation"),
-            createDebugMetric("alternator eff.", getAlternatorEfficiency(vehicle), 0, 1, string.format("%.2fx", getAlternatorEfficiency(vehicle)), "generation"),
+            createDebugMetric("alternator output", getAlternatorOutputScale(vehicle), 0, 1, string.format("%.2fx", getAlternatorOutputScale(vehicle)), "generation"),
             createDebugMetric("acceptance", acceptK, 0, 1, string.format("%.2fx", acceptK), "acceptance"),
             createDebugMetric("temperature K", dbg.acceptTempK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptTempK) or 1), "acceptance"),
             createDebugMetric("SOC K", dbg.acceptSocK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptSocK) or 1), "acceptance"),
@@ -636,7 +634,7 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
             end
 
             altFactor = math.max(curveFactor, 0)
-            iAltRaw = (cfg.ALT_MAX_OUTPUT or 0) * altFactor * getAlternatorEfficiency(vehicle)
+            iAltRaw = (cfg.ALT_MAX_OUTPUT or 0) * altFactor * getAlternatorOutputScale(vehicle)
 
             local loadA = math.max(iLoads or 0, 0)
             local chargeHeadroomA = math.max(iAltRaw - loadA, 0)
@@ -792,13 +790,13 @@ local function getBatteryTerminalVoltage(ocvV, iAltAvail, iLoads, isCranking, rI
     return vTerm, loadDropV, chargeRiseV, iDischarge, iCharge
 end
 
-local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLoads, alternatorHealth)
+local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLoads, alternatorOutputScale)
     local C = ADS_Config.ELECTRICAL
 
     batteryTerminalV = batteryTerminalV or 12.0
     iAltAvail = math.max(iAltAvail or 0, 0)
     iLoads = math.max(iLoads or 0, 0)
-    alternatorHealth = math.clamp(alternatorHealth or 1.0, 0.0, 1.0)
+    alternatorOutputScale = math.clamp(alternatorOutputScale or 1.0, 0.0, 1.0)
 
     if not isMotorStarted then
         return batteryTerminalV, batteryTerminalV, 0, 0, 0, 1
@@ -807,7 +805,7 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     local regMinV = C.ALTERNATOR_MIN_REGULATED_VOLTAGE or 13.6
     local regMaxV = C.ALTERNATOR_REGULATED_VOLTAGE or 14.1
     local altThreshold = math.clamp(C.ALT_HEALTH_REGULATION_THRESHOLD or 0.15, 0.01, 1.0)
-    local regulationHealth = math.clamp((alternatorHealth - altThreshold) / math.max(1 - altThreshold, 0.0001), 0, 1)
+    local regulationHealth = math.clamp((alternatorOutputScale - altThreshold) / math.max(1 - altThreshold, 0.0001), 0, 1)
     local regulatedV = regMinV + (regMaxV - regMinV) * regulationHealth
 
     local deficitA = math.max(iLoads - iAltAvail, 0)
@@ -817,7 +815,7 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     local supportGain = math.clamp(C.ALT_BATTERY_SUPPORT_GAIN or 0.45, 0, 1)
     local maxSystemV = C.MAX_SYSTEM_VOLTAGE or 14.4
     local surplusHeadroomV = math.max(C.ALT_SURPLUS_CHARGE_HEADROOM_V or 0.15, 0)
-    local healthDeficitMult = 1 + (1 - alternatorHealth) * math.max(lowHealthDeficitMult - 1, 0)
+    local healthDeficitMult = 1 + (1 - alternatorOutputScale) * math.max(lowHealthDeficitMult - 1, 0)
     local sagV = deficitA * deficitSagPerAmp * healthDeficitMult
     local chargeHeadroomV = 0
 
@@ -829,7 +827,8 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
         chargeHeadroomV = math.min(surplusHeadroomV * chargeHeadroomT, math.max(maxSystemV - regulatedV, 0))
         rawSystemV = regulatedV + chargeHeadroomV
     else
-        local batterySupportV = batteryTerminalV + (regulatedV - batteryTerminalV) * supportGain * alternatorHealth
+        local batterySupportV = batteryTerminalV
+            + (regulatedV - batteryTerminalV) * supportGain * alternatorOutputScale
         rawSystemV = math.max(regulatedV - sagV, batterySupportV)
     end
 
@@ -1395,13 +1394,13 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     local batteryTerminalV, loadDropV, chargeRiseV, iDischargeA, iChargeA =
         getBatteryTerminalVoltage(finalCompositeCtx.ocvV, totalAltA, totalLoadsA, networkIsCranking, finalCompositeCtx.rIntOhm)
 
-    local networkAlternatorHealth = math.max(
-        getAlternatorEfficiency(consumerCtx.vehicle),
-        getAlternatorEfficiency(donorCtx.vehicle)
+    local networkAlternatorOutputScale = math.max(
+        getAlternatorOutputScale(consumerCtx.vehicle),
+        getAlternatorOutputScale(donorCtx.vehicle)
     )
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
-        getSystemVoltage(networkMotorStarted, batteryTerminalV, totalAltA, totalLoadsA, networkAlternatorHealth)
+        getSystemVoltage(networkMotorStarted, batteryTerminalV, totalAltA, totalLoadsA, networkAlternatorOutputScale)
 
     consumerCtx.rawBatteryTerminalVoltageV = batteryTerminalV
     consumerCtx.rawSystemVoltageV = rawSystemV
@@ -1511,17 +1510,19 @@ function M.syncDeadBatteryEffect(self)
 
     local breakdownId = 'DEAD_BATTERY'
     if spec.batterySoc < 0.001 and self.isServer then
-        if (self:getIsMotorStarted() and getAlternatorEfficiency(self) < 0.01) or not self:getIsMotorStarted() then
+        if (self:getIsMotorStarted() and getAlternatorOutputScale(self) < 0.01) or not self:getIsMotorStarted() then
             if not self:hasBreakdown(breakdownId) and spec.externalPowerConnection == nil then
-                self:addBreakdown(breakdownId, { condition = 0.0 })
+                self:addBreakdown(breakdownId, { breakdownProgress = 1.0 })
                 if spec.isCranking ~= nil and spec.isCranking then
-                    local engineHardStartEffect = spec.activeEffects ~= nil and spec.activeEffects.ENGINE_HARD_START_MODIFIER or nil
-                    local engineFailedEffect = spec.activeEffects ~= nil and spec.activeEffects.ENGINE_FAILURE or nil
-                    if engineHardStartEffect ~= nil and engineHardStartEffect.extraData ~= nil and engineHardStartEffect.extraData.status ~= nil then
-                        engineHardStartEffect.extraData.status = "IDLE"
+                    local engineHardStartEffect = ADS_VehiclePerformance.resolveEffect(self, "ENGINE_HARD_START_MODIFIER")
+                    local engineHardStartRuntime = ADS_VehiclePerformance.getEffectRuntime(self, "ENGINE_HARD_START_MODIFIER")
+                    local engineFailedEffect = ADS_VehiclePerformance.resolveEffect(self, "ENGINE_FAILURE")
+                    local engineFailedRuntime = ADS_VehiclePerformance.getEffectRuntime(self, "ENGINE_FAILURE")
+                    if engineHardStartEffect ~= nil and engineHardStartRuntime ~= nil and engineHardStartRuntime.status ~= nil then
+                        engineHardStartRuntime.status = "IDLE"
                     end
-                    if engineFailedEffect ~= nil and engineFailedEffect.extraData ~= nil and engineFailedEffect.extraData.status ~= nil then
-                        engineFailedEffect.extraData.status = "IDLE"
+                    if engineFailedEffect ~= nil and engineFailedRuntime ~= nil and engineFailedRuntime.status ~= nil then
+                        engineFailedRuntime.status = "IDLE"
                     end
                 end
             end
@@ -1548,16 +1549,16 @@ function M.syncVoltageSagEffect(self, dt)
     local clearToRemove = not isCranking
 
     if isVoltageSagging then
-        local condition = math.clamp((systemVoltageV - 9.0) / 4.0, 0.0, 1.0)
+        local breakdownProgress = math.clamp(1 - (systemVoltageV - 9.0) / 4.0, 0.0, 1.0)
         if not self:hasBreakdown(breakdownId) then
             spec.syncVoltageSagEffectTimer = math.max((spec.syncVoltageSagEffectTimer or triggerDelayMs) - (dt or 0), 0)
             if spec.syncVoltageSagEffectTimer <= 0 then
-                self:addBreakdown(breakdownId, { condition = condition })
+                self:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
                 spec.syncVoltageSagEffectTimer = triggerDelayMs
             end
         else
             spec.syncVoltageSagEffectTimer = triggerDelayMs
-            self:setBreakdownCondition(breakdownId, condition)
+            self:setBreakdownProgress(breakdownId, breakdownProgress)
         end
     elseif clearToRemove and not isVoltageSagging then
         spec.syncVoltageSagEffectTimer = triggerDelayMs
@@ -1712,10 +1713,10 @@ function M.updateBatteryChargingModel(self, dt)
         getBatteryTerminalVoltage(ctx.ocvV, ctx.iAltAvail, ctx.iLoads, isCranking, rIntOhm)
     batteryTerminalV = sanitizeNumber(batteryTerminalV, ctx.ocvV, 0, 30)
 
-    local alternatorHealth = getAlternatorEfficiency(self)
+    local alternatorOutputScale = getAlternatorOutputScale(self)
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
-        getSystemVoltage(ctx.isMotorStarted, batteryTerminalV, ctx.iAltAvail, ctx.iLoads, alternatorHealth)
+        getSystemVoltage(ctx.isMotorStarted, batteryTerminalV, ctx.iAltAvail, ctx.iLoads, alternatorOutputScale)
     rawSystemV = sanitizeNumber(rawSystemV, batteryTerminalV, 0, 30)
 
     ctx.rawBatteryTerminalVoltageV = batteryTerminalV
