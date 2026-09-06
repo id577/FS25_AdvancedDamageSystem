@@ -86,6 +86,35 @@ local function log_dbg(...)
     end
 end
 
+-- ==========================================================
+--                 BASE GAME COMPATIBILITY
+-- ==========================================================
+
+-- FS25 may set the automatic-steering dirty flag after its field course has
+-- already been cleared. The base callback dereferences that nil course while
+-- serializing the update stream, which breaks dedicated-server synchronization.
+local function onWriteAIAutomaticSteeringUpdateStream(self, superFunc, streamId, connection, dirtyMask)
+    if not connection:getIsServer() then
+        local spec = self.spec_aiAutomaticSteering
+        if spec ~= nil and spec.steeringFieldCourse ~= nil then
+            superFunc(self, streamId, connection, dirtyMask)
+        else
+            streamWriteBool(streamId, false)
+
+            if spec ~= nil and bit32.band(dirtyMask, spec.dirtyFlag) ~= 0 then
+                log_dbg("AIAutomaticSteering update skipped: missing steering field course")
+            end
+        end
+    end
+end
+
+if AIAutomaticSteering ~= nil and AIAutomaticSteering.onWriteUpdateStream ~= nil then
+    AIAutomaticSteering.onWriteUpdateStream = Utils.overwrittenFunction(
+        AIAutomaticSteering.onWriteUpdateStream,
+        onWriteAIAutomaticSteeringUpdateStream
+    )
+end
+
 local function getReliability(storeItem)
     if storeItem.specs.power ~= nil then
         local reliability = AdvancedDamageSystem.getBrandReliability(nil, storeItem)
@@ -456,7 +485,7 @@ function M.setStatusBarValue(screenInstance, superFunc, bar, value)
     local vehicle = nil
 
     for _, v in screenInstance.vehicles do
-        if v:getDamageAmount() == 1 - value then
+        if v ~= nil and v.getDamageAmount ~= nil and v:getDamageAmount() == 1 - value then
             vehicle = v
         end
     end

@@ -479,7 +479,7 @@ M.REGISTRY = {
                     engineLoad = 1.05,
                     lugging = 2.55,
                     airRestriction = 0.12,
-                    idleDeposit = 0.12,
+                    engineDeposits = 0.12,
                     coldEngine = 27.00,
                     engineOverheat = 75.00
                 },
@@ -526,7 +526,7 @@ M.REGISTRY = {
                 wearFactors = {
                     engineLubricationDeficit = 8.50,
                     engineLoad = 0.68,
-                    idleDeposit = 0.25,
+                    engineDeposits = 0.25,
                     coldEngine = 24.00,
                     engineOverheat = 100.00
                 },
@@ -585,7 +585,7 @@ M.REGISTRY = {
                     engineLubricationDeficit = 12.00,
                     engineLoad = 1.12,
                     airRestriction = 0.44,
-                    idleDeposit = 0.20,
+                    engineDeposits = 0.20,
                     coldEngine = 21.00,
                     engineOverheat = 80.00
                 },
@@ -687,7 +687,12 @@ M.REGISTRY = {
             component({
                 id = "highPressureFuelPump",
                 name = "ads_component_high_pressure_fuel_pump",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                -- TODO: Restrict this to engines with a compatible high-pressure injection system;
+                -- not every combustion engine uses common-rail or an equivalent high-pressure pump.
+                activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                idleWear = 0.60,
+                passiveWear = 0.0,
                 nominalLife = 0.95,
                 stressMultiplier = 22.00,
                 wearFactors = {
@@ -696,6 +701,47 @@ M.REGISTRY = {
                     highFuelDemand = 1.27,
                     fuelFilterRestriction = 4.00
                 },
+                wearEffects = {
+                    {
+                        id = "ENGINE_HARD_START_MODIFIER",
+                        startProgress = 0.55,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.5, max = 2.0 }
+                        }
+                    },
+                    {
+                        id = "IDLE_HUNTING_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.015, max = 0.05 },
+                            period = { min = 2200, max = 1900 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_TORQUE_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.02, max = -0.10 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_HESITATION_CHANCE",
+                        startProgress = 0.80,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 1.0, max = 0.75 },
+                            duration = { min = 200, max = 350 },
+                            amplitude = { min = 0.15, max = 0.30 },
+                            motorLoad = { min = 0.95, max = 0.85 }
+                        }
+                    }
+                },
+                -- TODO: Apply secondary damage to injectorSet when this pump fails destructively:
+                -- metal debris can travel through the rail and damage injectors. The secondaryDamage
+                -- data is not executed yet, so do not add inactive configuration here.
                 failureModes = { "HIGH_PRESSURE_FUEL_PUMP_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -712,15 +758,74 @@ M.REGISTRY = {
             component({
                 id = "injectorSet",
                 name = "ads_component_injector_set",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                idleWear = 0.60,
+                passiveWear = 0.0,
                 nominalLife = 0.85,
                 stressMultiplier = 18.00,
                 wearFactors = {
                     lowFuelStarvation = 1.00,
                     coldFuel = 6.00,
-                    idleDeposit = 0.64,
+                    engineDeposits = 0.64,
                     highFuelDemand = 0.90
                 },
+                wearEffects = {
+                    {
+                        id = "IDLE_HUNTING_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.05 },
+                            period = { min = 2500, max = 2000 }
+                        }
+                    },
+                    {
+                        id = "FUEL_CONSUMPTION_MODIFIER",
+                        startProgress = 0.65,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.03, max = 0.15 }
+                        }
+                    },
+                    {
+                        id = "DARK_EXHAUST_EFFECT",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.05, max = 0.25 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_TORQUE_MODIFIER",
+                        startProgress = 0.75,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.02, max = -0.12 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_HESITATION_CHANCE",
+                        startProgress = 0.80,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 1.0, max = 0.75 },
+                            duration = { min = 200, max = 300 },
+                            amplitude = { min = 0.25, max = 0.45 },
+                            motorLoad = { min = 0.95, max = 0.85 }
+                        }
+                    },
+                    {
+                        id = "ENGINE_HARD_START_MODIFIER",
+                        startProgress = 0.85,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.5, max = 2.0 }
+                        }
+                    }
+                },
+                -- TODO: Add a dedicated rough-combustion sound effect for worn injectors;
+                -- existing engine sounds do not distinguish injector misfire or diesel knock.
                 failureModes = { "INJECTOR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -742,8 +847,11 @@ M.REGISTRY = {
             component({
                 id = "radiator",
                 name = "ads_component_radiator",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
-                nominalLife = 0.80,
+                activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
+                idleWear = 0.65,
+                passiveWear = 0.02,
+                nominalLife = 1.00,
                 stressMultiplier = 16.00,
                 wearFactors = {
                     coolingDemand = 0.83,
@@ -752,6 +860,18 @@ M.REGISTRY = {
                     vibration = 16.20,
                     weatherExposure = 0.24
                 },
+                wearEffects = {
+                    {
+                        id = "COOLANT_LEAK_RATE_MODIFIER",
+                        startProgress = 0.80,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.20 }
+                        }
+                    }
+                },
+                -- TODO: Add a dedicated pressurized coolant-leak/steam-hiss sound for a hot engine;
+                -- no existing sample represents a leaking radiator accurately.
                 failureModes = { "RADIATOR_FAILURE" },
                 workshop = {
                     repairAllowed = true,

@@ -416,6 +416,7 @@ local function createCoolantDebugData()
         engineTemperature = 0.0,
         boilCurve = 0.0,
         boilInfluence = 0.0,
+        radiatorLeakRate = 0.0,
         levelLossRate = 0.0,
         levelToReduce = 0.0,
         qualityToReduce = 0.0,
@@ -1706,7 +1707,19 @@ function M.updateCoolantConsumable(self, dt)
     local qualityMultiplier = 1.0 + wearInfluence
     local engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
     local boilInfluence, boilCurve = calculateCoolantBoilInfluence(engineTemperature, C)
-    local levelLossRate = math.max(tonumber(C.COOLANT_LOSS_RATE) or 0, 0) + boilInfluence
+    local radiatorLeakEffect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect ~= nil
+        and ADS_VehiclePerformance.resolveEffect(self, "COOLANT_LEAK_RATE_MODIFIER")
+        or nil
+    local radiatorLeakRate = sanitizeNumber(
+        radiatorLeakEffect ~= nil and radiatorLeakEffect.value,
+        0.0,
+        0.0,
+        1.0
+    )
+    local levelLossRate = math.max(tonumber(C.COOLANT_LOSS_RATE) or 0, 0)
+        + boilInfluence
+        + radiatorLeakRate
     local levelToReduce = levelLossRate * dtMultiplier
     local qualityToReduce = math.max(
         tonumber(C.COOLANT_QUALITY_DEGRADATION_RATE) or 0,
@@ -1726,6 +1739,7 @@ function M.updateCoolantConsumable(self, dt)
     dbg.engineTemperature = engineTemperature
     dbg.boilCurve = boilCurve
     dbg.boilInfluence = boilInfluence
+    dbg.radiatorLeakRate = radiatorLeakRate
     dbg.levelLossRate = levelLossRate
     dbg.levelToReduce = levelToReduce
     dbg.qualityToReduce = qualityToReduce
@@ -2466,9 +2480,11 @@ local function buildDebugDetailLines(definition, debugData)
     elseif definition.id == "coolant" then
         return {
             string.format(
-                "temperature %.1fC | boil %.3f | system wear %.3f | quality x%.3f",
+                "temperature %.1fC | boil %.3f | leak %.3f | total loss %.3f | system wear %.3f | quality x%.3f",
                 tonumber(debugData.engineTemperature) or 0,
                 tonumber(debugData.boilInfluence) or 0,
+                tonumber(debugData.radiatorLeakRate) or 0,
+                tonumber(debugData.levelLossRate) or 0,
                 tonumber(debugData.wearInfluence) or 0,
                 tonumber(debugData.qualityMultiplier) or 1
             )

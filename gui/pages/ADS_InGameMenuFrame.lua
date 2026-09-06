@@ -644,47 +644,79 @@ function M:initializeDebugPage()
     if self.debugNoPermissionText ~= nil then self.debugNoPermissionText:setVisible(not canUse) end
     if self.debugSliderBox ~= nil then self.debugSliderBox:setVisible(canUse) end
 
-    for index, field in ipairs(ADS_DebugTools.getFields()) do
-        local template = field.type == "boolean" and self.debugBinaryPrefab or self.debugMultiPrefab
-        if template ~= nil then
-            local row = template:clone(self.debugLayout)
-            local option = row:getDescendantByName("debugOption")
-            local title = row:getDescendantByName("debugTitle")
-            if option ~= nil then
-                option.target = self
-                option.adsDebugFieldId = field.id
-                if field.type == "boolean" then
-                    option.onClickCallback = function(target, state)
-                        target:onDebugBinaryChanged(state, option)
-                    end
-                else
-                    option.onClickCallback = function(target, state)
-                        target:onDebugNumberChanged(state, option)
-                    end
-                    local values, texts = {}, {}
-                    local current = tonumber(ADS_DebugTools.getValue(self:getSelectedVehicle(), field.id)) or 0
-                    local step = tonumber(field.step) or 0.01
-                    local minValue = field.min ~= nil and field.min or (current - step * 10)
-                    local maxValue = field.max ~= nil and field.max or (current + step * 10)
-                    for value = minValue, maxValue + step * 0.5, step do
-                        values[#values + 1] = value
-                        texts[#texts + 1] = string.format("%.2f", value)
-                    end
-                    option.adsDebugValues = values
-                    option:setTexts(texts)
-                end
+    local fieldsByGroup = {}
+    for _, field in ipairs(ADS_DebugTools.getFields()) do
+        local group = field.group or "state"
+        fieldsByGroup[group] = fieldsByGroup[group] or {}
+        table.insert(fieldsByGroup[group], field)
+    end
+
+    local rowIndex = 0
+    for _, group in ipairs(ADS_DebugTools.getGroupOrder()) do
+        local groupFields = fieldsByGroup[group] or {}
+        if #groupFields > 0 and self.debugTitlePrefab ~= nil then
+            local header = self.debugTitlePrefab:clone(self.debugLayout)
+            local groupName = ADS_DebugTools.getGroupName ~= nil
+                and ADS_DebugTools.getGroupName(group)
+                or group
+            if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(groupName) then
+                groupName = g_i18n:getText(groupName)
             end
+            header:setText(groupName)
+            header:setVisible(canUse)
+            header:onGuiSetupFinished()
+        end
+
+        for _, field in ipairs(groupFields) do
+            rowIndex = rowIndex + 1
+            local template = field.type == "boolean" and self.debugBinaryPrefab or self.debugMultiPrefab
+            if template ~= nil then
+                local row = template:clone(self.debugLayout)
+                local option = row:getDescendantByName("debugOption")
+                local title = row:getDescendantByName("debugTitle")
+                if option ~= nil then
+                    option.target = self
+                    option.adsDebugFieldId = field.id
+                    if field.type == "boolean" then
+                        option.onClickCallback = function(target, state)
+                            target:onDebugBinaryChanged(state, option)
+                        end
+                    else
+                        option.onClickCallback = function(target, state)
+                            target:onDebugNumberChanged(state, option)
+                        end
+                        local values, texts = {}, {}
+                        local current = tonumber(ADS_DebugTools.getValue(self:getSelectedVehicle(), field.id)) or 0
+                        local step = tonumber(field.step) or 0.01
+                        local minValue = field.min ~= nil and field.min or (current - step * 10)
+                        local maxValue = field.max ~= nil and field.max or (current + step * 10)
+                        for value = minValue, maxValue + step * 0.5, step do
+                            values[#values + 1] = value
+                            texts[#texts + 1] = string.format("%.2f", value)
+                        end
+                        option.adsDebugValues = values
+                        option:setTexts(texts)
+                    end
+                end
             if title ~= nil then
                 local titleText = field.name or field.id
                 if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(titleText) then
                     titleText = g_i18n:getText(titleText)
                 end
+                if field.suffix ~= nil then
+                    local suffix = field.suffix
+                    if g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(suffix) then
+                        suffix = g_i18n:getText(suffix)
+                    end
+                    titleText = string.format("%s: %s", titleText, suffix)
+                end
                 title:setText(titleText)
             end
-            row:setVisible(canUse)
-            table.insert(self.debugRows, {row = row, option = option, field = field})
-            row:onGuiSetupFinished()
-            applyDebugOptionStyle(row, option, index % 2 == 0)
+                row:setVisible(canUse)
+                table.insert(self.debugRows, {row = row, option = option, field = field})
+                row:onGuiSetupFinished()
+                applyDebugOptionStyle(row, option, rowIndex % 2 == 0)
+            end
         end
     end
 
@@ -717,9 +749,10 @@ function M:updateDebugPage()
     for _, entry in ipairs(self.debugRows or {}) do
         local field = entry.field
         local option = entry.option
-        if entry.row ~= nil then entry.row:setVisible(canUse) end
+        local isAvailable = field.isAvailable == nil or field.isAvailable(vehicle)
+        if entry.row ~= nil then entry.row:setVisible(canUse and isAvailable) end
         if option ~= nil then
-            option:setDisabled(not canUse or vehicle == nil)
+            option:setDisabled(not canUse or vehicle == nil or not isAvailable)
             local value = ADS_DebugTools.getValue(vehicle, field.id)
             if field.type == "boolean" then
                 option:setIsChecked(value == true, false, false)

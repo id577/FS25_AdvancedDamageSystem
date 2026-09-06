@@ -858,10 +858,9 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         end
     end
 
-    local radiatorScale = getEffectScale(vehicle, "RADIATOR_HEALTH_MODIFIER")
     local coolantPumpScale = getEffectScale(vehicle, nil)
     local thermostatState = sanitizeNumber(spec.thermostatState, 0, 0, 1)
-    local dirtRadiatorMaxCooling = (C.RADIATOR_MAX_COOLING * radiatorScale * coolantPumpScale)
+    local dirtRadiatorMaxCooling = (C.RADIATOR_MAX_COOLING * coolantPumpScale)
         * (1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3))
         * brokenFanModifier
     local radiatorCooling = math.max(dirtRadiatorMaxCooling * thermostatState, C.RADIATOR_MIN_COOLING)

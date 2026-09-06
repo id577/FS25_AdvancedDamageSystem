@@ -42,7 +42,7 @@ M.DEFINITIONS = {
     { id = "steeringAxleGreaseDeficit",             abbreviation = "saGrs",   group = "chassis",     debugName = "Steering grease" },
     { id = "lowFuelStarvation",                     abbreviation = "fuelLo",  group = "fuel",        debugName = "Low fuel" },
     { id = "coldFuel",                              abbreviation = "fCold",   group = "fuel",        debugName = "Cold fuel" },
-    { id = "idleDeposit",                           abbreviation = "idle",    group = "engine",      debugName = "Idle deposits" },
+    { id = "engineDeposits",                        abbreviation = "depos",   group = "engine",      debugName = "Engine deposits" },
     { id = "highFuelDemand",                        abbreviation = "fuelHi",  group = "fuel",        debugName = "Fuel demand" },
     { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel",        debugName = "Fuel filter" },
     { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop" },
@@ -82,7 +82,7 @@ M.DIAGNOSTIC_FORMULAS = {
     steeringAxleGreaseDeficit = "I = quadraticBelow(steering-axle grease level)",
     lowFuelStarvation = "I = low-fuel severity x load influence",
     coldFuel = "I = cold-fuel severity x load influence",
-    idleDeposit = "I = engine deposit level",
+    engineDeposits = "I = engine deposit level",
     highFuelDemand = "I = quadraticAbove(smoothed fuel-usage ratio)",
     fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
     wetCrop = "I = harvesting state x configured weather intensity",
@@ -90,7 +90,9 @@ M.DIAGNOSTIC_FORMULAS = {
 }
 
 M.FACTOR_ALIASES = {
-    transmissionHydraulicLubricationDeficit = "transmissionLubricationStress"
+    transmissionHydraulicLubricationDeficit = "transmissionLubricationStress",
+    -- Compatibility alias for external callers that used the former, misleading name.
+    idleDeposit = "engineDeposits"
 }
 
 M.DEFINITIONS_BY_ID = {}
@@ -400,7 +402,7 @@ local function buildDiagnostics(context, runtime)
         steeringAxleGreaseDeficit = string.format("grease%.2f", context.chassisLubricationLevel),
         lowFuelStarvation = string.format("fuel%.2f x L%.2f", context.fuelLevel, context.motorLoad),
         coldFuel = string.format("T%.0f x L%.2f", context.fuelTemperature, context.motorLoad),
-        idleDeposit = string.format("dep%.2f", context.engineDepositLevel),
+        engineDeposits = string.format("dep%.2f", context.engineDepositLevel),
         highFuelDemand = string.format("usage%.2f", context.fuelUsageRatio),
         fuelFilterRestriction = string.format("clog%.2f x use%.2f", context.fuelFilterClogging, context.fuelUsageRatio),
         wetCrop = string.format("harv%d x wet%.2f", context.isHarvesting and 1 or 0, context.weatherIntensity),
@@ -1218,7 +1220,7 @@ local function evaluateFuelFactors(frame, context)
         + (1 - minimumColdFuelLoadInfluence) * coldFuelLoadSeverity
     setFactor(frame, "coldFuel", coldFuelSeverity * coldFuelLoadInfluence)
 
-    setFactor(frame, "idleDeposit", context.engineDepositLevel)
+    setFactor(frame, "engineDeposits", context.engineDepositLevel)
 
     local highFuelDemandC = F.HIGH_FUEL_DEMAND
     local highFuelDemandUsageRatio = math.clamp(context.fuelUsageRatio, 0, 1)

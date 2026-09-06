@@ -492,6 +492,8 @@ M.EffectRegistry = {
     ALTERNATOR_HEALTH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     BRAKE_FORCE_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0, { timer = 0, soundPlayed = false }),
     BREAKDOWN_PROBABILITIES_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.NUMBER, 0, 10),
+    -- Fraction of the full coolant capacity lost over one configured maintenance interval.
+    COOLANT_LEAK_RATE_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     CVT_MAX_RATIO_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     CVT_PRESSURE_DROP_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
     CVT_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { lastUpdateMs = 0, lastAccelerationFactor = 0.0 }),
@@ -523,7 +525,6 @@ M.EffectRegistry = {
     PTO_AUTO_DISENGAGE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { status = "IDLE" }),
     PTO_FAILURE = defineEffect("max", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     PTO_TORQUE_TRANSFER_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 1),
-    RADIATOR_HEALTH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     STEERING_SENSITIVITY_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     STEERING_STATIC_BIAS_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     THERMOSTAT_HEALTH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -1861,11 +1862,14 @@ M.ConditionRegistry = {
         description = "ads_log_repair_desc_generic",
         effects = {
         {
-            id = "RADIATOR_HEALTH_MODIFIER",
+            id = "COOLANT_LEAK_RATE_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = -0.1, max = -0.6 },
+                -- The thermal model keeps full cooling down to 80% coolant and then
+                -- applies a quadratic reduction. These rates approximate the former
+                -- 10%-60% radiator-efficiency loss after one maintenance interval.
+                value = { min = 0.45, max = 0.82 },
             },
         },
         },
@@ -1922,8 +1926,8 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.05, max = 0.10 },
-                period = { min = 1800, max = 1500 },
+                value = { min = 0.04, max = 0.14 },
+                period = { min = 1900, max = 1350 },
             },
         },
         {
@@ -1931,15 +1935,7 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = -0.05, max = -0.25 },
-            },
-        },
-        {
-            id = "FUEL_CONSUMPTION_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.15, max = 1.0 },
+                value = { min = -0.04, max = -0.30 },
             },
         },
         {
@@ -1947,32 +1943,40 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 2, max = 6 },
+                value = { min = 2, max = 8 },
             },
         },
         {
             id = "ENGINE_HESITATION_CHANCE",
-            startProgress = 0.00,
+            startProgress = 0.25,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.3, max = 0.15 },
-                duration = { min = 300, max = 500 },
-                amplitude = { min = 0.6, max = 1.0 },
-                motorLoad = { min = 0.8, max = 0.5 },
+                value = { min = 1.0, max = 0.25 },
+                duration = { min = 250, max = 600 },
+                amplitude = { min = 0.35, max = 1.0 },
+                motorLoad = { min = 0.90, max = 0.50 },
             },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
-            startProgress = 0.25,
+            startProgress = 0.65,
             curve = "quadratic",
             parameters = {
-                value = { min = 20.0, max = 10.0 },
+                value = { min = 20.0, max = 5.0 },
+            },
+        },
+        {
+            id = "DARK_EXHAUST_EFFECT",
+            startProgress = 0.50,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.25 },
             },
         },
         {
             id = "ENGINE_FAILURE",
-            startProgress = 0.75,
-            activationProgress = 0.75,
+            startProgress = 1.00,
+            activationProgress = 1.00,
             curve = "quadratic",
             parameters = {
                 value = { min = 1.0, max = 1.0 },
@@ -1986,18 +1990,8 @@ M.ConditionRegistry = {
         },
         },
         indicators = {
-        {
-        id = db.ENGINE,
-        color = color.WARNING,
-        switchOn = function(vehicle)
-        if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() > 0.95 then
-        return true
-        end
-        return false
-        end,
-        switchOff = false, startProgress = 0.25 },
-        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
-        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.20 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.70 }
         },
         inspection = {
 
@@ -2012,8 +2006,8 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.05, max = 0.10 },
-                period = { min = 1800, max = 1800 },
+                value = { min = 0.05, max = 0.12 },
+                period = { min = 2200, max = 1600 },
             },
         },
         {
@@ -2021,7 +2015,8 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = -0.08, max = -0.35 },
+                -- Together with injector wear (-12%), cap the terminal loss at 40%.
+                value = { min = -0.05, max = -0.28 },
             },
         },
         {
@@ -2029,40 +2024,48 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.10, max = 0.50 },
+                value = { min = 0.08, max = 0.35 },
+            },
+        },
+        {
+            id = "DARK_EXHAUST_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.03, max = 0.45 },
             },
         },
         {
             id = "ENGINE_HESITATION_CHANCE",
-            startProgress = 0.00,
+            startProgress = 0.25,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.4, max = 0.2 },
-                duration = { min = 300, max = 500 },
-                amplitude = { min = 0.6, max = 1.0 },
-                motorLoad = { min = 0.9, max = 0.7 },
+                value = { min = 1.0, max = 0.20 },
+                duration = { min = 250, max = 550 },
+                amplitude = { min = 0.35, max = 1.0 },
+                motorLoad = { min = 0.90, max = 0.65 },
             },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
-            startProgress = 0.25,
+            startProgress = 0.65,
             curve = "quadratic",
             parameters = {
-                value = { min = 30.0, max = 30.0 },
+                value = { min = 15.0, max = 5.0 },
             },
         },
         {
             id = "ENGINE_HARD_START_MODIFIER",
-            startProgress = 0.50,
+            startProgress = 0.40,
             curve = "quadratic",
             parameters = {
-                value = { min = 6, max = 6 },
+                value = { min = 2, max = 8 },
             },
         },
         {
             id = "ENGINE_FAILURE",
-            startProgress = 0.75,
-            activationProgress = 0.75,
+            startProgress = 1.00,
+            activationProgress = 1.00,
             curve = "quadratic",
             parameters = {
                 value = { min = 1.0, max = 1.0 },
@@ -2076,8 +2079,8 @@ M.ConditionRegistry = {
         },
         },
         indicators = {
-        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.20 },
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.70 }
         },
         inspection = {
 

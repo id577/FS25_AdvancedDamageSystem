@@ -911,12 +911,34 @@
         <text name="ads_uey_quality_age_related" text="По возрасту (ADS)"/>
         <text name="ads_uey_year" text="Год выпуска"/>
         <text name="ads_debug_tools_title" text="Средства отладки"/>
+        <text name="ads_debug_group_components" text="Компоненты"/>
+        <text name="ads_debug_group_consumables" text="Расходники"/>
+        <text name="ads_debug_group_vehicle" text="Состояние техники"/>
+        <text name="ads_debug_group_temperature" text="Температура"/>
         <text name="ads_debug_field_excluded" text="Исключено из ADS"/>
         <text name="ads_debug_field_throttle" text="Ограничение газа"/>
         <text name="ads_debug_field_thermostat" text="Положение термостата"/>
         <text name="ads_debug_field_battery" text="Заряд аккумулятора"/>
         <text name="ads_debug_field_radiator" text="Загрязнение радиатора"/>
         <text name="ads_debug_field_air_intake" text="Загрязнение воздухозаборника"/>
+        <text name="ads_debug_field_component_stress" text="Нагрузка"/>
+        <text name="ads_debug_field_component_resource" text="Ресурс"/>
+        <text name="ads_debug_field_motor_oil_level" text="Уровень моторного масла"/>
+        <text name="ads_debug_field_motor_oil_quality" text="Качество моторного масла"/>
+        <text name="ads_debug_field_engine_deposits" text="Отложения в двигателе"/>
+        <text name="ads_debug_field_transmission_oil_level" text="Уровень масла трансмиссии/гидравлики"/>
+        <text name="ads_debug_field_transmission_oil_quality" text="Качество масла трансмиссии/гидравлики"/>
+        <text name="ads_debug_field_coolant_level" text="Уровень охлаждающей жидкости"/>
+        <text name="ads_debug_field_coolant_quality" text="Качество охлаждающей жидкости"/>
+        <text name="ads_debug_field_oil_filter" text="Засорение масляного фильтра"/>
+        <text name="ads_debug_field_transmission_oil_filter" text="Засорение фильтра масла трансмиссии"/>
+        <text name="ads_debug_field_air_filter" text="Засорение воздушного фильтра"/>
+        <text name="ads_debug_field_fuel_filter" text="Засорение топливного фильтра"/>
+        <text name="ads_debug_field_battery_health" text="Состояние аккумулятора"/>
+        <text name="ads_debug_field_work_unit_grease" text="Смазка рабочего органа"/>
+        <text name="ads_debug_field_chassis_grease" text="Смазка шасси"/>
+        <text name="ads_debug_field_loader_grease" text="Смазка погрузчика"/>
+        <text name="ads_debug_field_hitch_grease" text="Смазка сцепки"/>
         <text name="ads_debug_no_vehicle" text="Сначала сядьте в технику ADS или выберите её в списке"/>
     </texts>
 </l10n>
