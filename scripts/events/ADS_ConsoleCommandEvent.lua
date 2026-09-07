@@ -15,6 +15,7 @@ ADS_ConsoleCommandEvent.ALLOWED_COMMANDS = {
     randomizeConsumables = true,
     resetVehicle = true,
     addBreakdown = true,
+    addEffect = true,
     removeBreakdown = true,
     setBreakdownProgress = true,
     startMaintance = true,

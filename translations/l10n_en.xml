@@ -967,45 +967,5 @@
         <text name="ads_reinitializeVehicles_result" text="ADS vehicles reinitialized: %d. Busy and skipped: %d. Other skipped: %d."/>
         <text name="ads_uey_quality_age_related" text="Age-related (ADS)"/>
         <text name="ads_uey_year" text="Model year"/>
-        <text name="ads_debug_tools_title" text="Debug tools"/>
-        <text name="input_ADS_DEBUG_MENU" text="Open ADS debug tools"/>
-        <text name="ads_debug_apply" text="Apply"/>
-        <text name="ads_debug_apply_all" text="Apply all"/>
-        <text name="ads_debug_group_components" text="Components"/>
-        <text name="ads_debug_group_consumables" text="Consumables"/>
-        <text name="ads_debug_group_vehicle" text="Vehicle state"/>
-        <text name="ads_debug_group_temperature" text="Temperature"/>
-        <text name="ads_debug_group_electrical" text="Electrical"/>
-        <text name="ads_debug_read_only" text="Read-only diagnostics"/>
-        <text name="ads_debug_engine_temperature" text="Engine temperature"/>
-        <text name="ads_debug_transmission_temperature" text="Transmission temperature"/>
-        <text name="ads_debug_thermostat" text="Thermostat position"/>
-        <text name="ads_debug_system_voltage" text="System voltage"/>
-        <text name="ads_debug_battery_terminal" text="Battery terminal voltage"/>
-        <text name="ads_debug_field_excluded" text="Excluded from ADS"/>
-        <text name="ads_debug_field_throttle" text="Throttle limit"/>
-        <text name="ads_debug_field_thermostat" text="Thermostat position"/>
-        <text name="ads_debug_field_battery" text="Battery charge"/>
-        <text name="ads_debug_field_radiator" text="Radiator clogging"/>
-        <text name="ads_debug_field_air_intake" text="Air intake clogging"/>
-        <text name="ads_debug_field_component_stress" text="Stress"/>
-        <text name="ads_debug_field_component_resource" text="Resource"/>
-        <text name="ads_debug_field_motor_oil_level" text="Motor oil level"/>
-        <text name="ads_debug_field_motor_oil_quality" text="Motor oil quality"/>
-        <text name="ads_debug_field_engine_deposits" text="Engine deposits"/>
-        <text name="ads_debug_field_transmission_oil_level" text="Transmission/hydraulic oil level"/>
-        <text name="ads_debug_field_transmission_oil_quality" text="Transmission/hydraulic oil quality"/>
-        <text name="ads_debug_field_coolant_level" text="Coolant level"/>
-        <text name="ads_debug_field_coolant_quality" text="Coolant quality"/>
-        <text name="ads_debug_field_oil_filter" text="Oil filter clogging"/>
-        <text name="ads_debug_field_transmission_oil_filter" text="Transmission oil filter clogging"/>
-        <text name="ads_debug_field_air_filter" text="Air filter clogging"/>
-        <text name="ads_debug_field_fuel_filter" text="Fuel filter clogging"/>
-        <text name="ads_debug_field_battery_health" text="Battery health"/>
-        <text name="ads_debug_field_work_unit_grease" text="Work-unit grease"/>
-        <text name="ads_debug_field_chassis_grease" text="Chassis grease"/>
-        <text name="ads_debug_field_loader_grease" text="Loader grease"/>
-        <text name="ads_debug_field_hitch_grease" text="Hitch grease"/>
-        <text name="ads_debug_no_vehicle" text="Enter or select an ADS vehicle first"/>
     </texts>
 </l10n>

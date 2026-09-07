@@ -710,6 +710,5 @@
         <text name="ads_reinitializeVehicles_result" text="재초기화된 ADS 차량: %d. 작업 중이라 건너뜀: %d. 기타 건너뜀: %d."/>
         <text name="ads_uey_quality_age_related" text="연식 기반 (ADS)"/>
         <text name="ads_uey_year" text="연식"/>
-        <text name="input_ADS_DEBUG_MENU" text="ADS 디버그 도구 열기"/>
     </texts>
 </l10n>

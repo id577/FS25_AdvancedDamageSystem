@@ -711,7 +711,6 @@
         <text name="ads_reinitializeVehicles_result" text="Znovu inicializovaná vozidla ADS: %d. Zaneprázdněná a přeskočená: %d. Ostatní přeskočená: %d."/>
         <text name="ads_uey_quality_age_related" text="Podle stáří (ADS)"/>
         <text name="ads_uey_year" text="Rok výroby"/>
-        <text name="input_ADS_DEBUG_MENU" text="Otevřít ladicí nástroje ADS"/>
     </texts>
 </l10n>
 

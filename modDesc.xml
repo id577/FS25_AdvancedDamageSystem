@@ -383,7 +383,6 @@ Changelog 0.9.0.0:
         <action name="ADS_CLOSE_NOTIFICATION" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
-        <action name="ADS_DEBUG_MENU" axisType="HALF" displayCategory="MENU"/>
     </actions>
     <inputBinding>
         <actionBinding action="ADS_FIELD_INSPECTION">
@@ -398,9 +397,6 @@ Changelog 0.9.0.0:
         </actionBinding>
         <actionBinding action="ADS_ADJUST_THROTTLE">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_t"/>
-        </actionBinding>
-        <actionBinding action="ADS_DEBUG_MENU">
-            <binding device="KB_MOUSE_DEFAULT" input="KEY_lalt KEY_f12"/>
         </actionBinding>
     </inputBinding>
     <l10n filenamePrefix="translations/l10n"/>

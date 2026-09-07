@@ -703,6 +703,5 @@
         <text name="ads_reinitializeVehicles_result" text="Véhicules ADS réinitialisés: %d. Occupés et ignorés: %d. Autres ignorés: %d."/>
         <text name="ads_uey_quality_age_related" text="Selon l’âge (ADS)"/>
         <text name="ads_uey_year" text="Année de fabrication"/>
-        <text name="input_ADS_DEBUG_MENU" text="Ouvrir les outils de débogage ADS"/>
     </texts>
 </l10n>

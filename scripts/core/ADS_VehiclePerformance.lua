@@ -65,6 +65,68 @@ local function serializeForDirtyCheck(breakdowns)
     return table.concat(parts, ";")
 end
 
+local function serializeDebugEffects(debugEffects)
+    local records = {}
+    for effectId, parameters in pairs(debugEffects or {}) do
+        local fields = { "v5e", ADS_Utils.encodeDelimitedString(effectId) }
+        local parameterNames = {}
+        for parameterName, _ in pairs(parameters or {}) do
+            table.insert(parameterNames, parameterName)
+        end
+        table.sort(parameterNames)
+        table.insert(fields, tostring(#parameterNames))
+        for _, parameterName in ipairs(parameterNames) do
+            table.insert(fields, ADS_Utils.encodeDelimitedString(parameterName))
+            table.insert(fields, string.format("%.17g", tonumber(parameters[parameterName]) or 0))
+        end
+        table.insert(records, table.concat(fields, ","))
+    end
+    table.sort(records)
+    return table.concat(records, ";")
+end
+
+local function deserializeDebugEffects(serialized)
+    local debugEffects = {}
+    for record in string.gmatch(serialized or "", "([^;]+)") do
+        local fields = {}
+        for field in string.gmatch(record, "([^,]+)") do
+            table.insert(fields, field)
+        end
+        if fields[1] == "v5e" then
+            local effectId = ADS_Utils.decodeDelimitedString(fields[2])
+            local parameterCount = tonumber(fields[3])
+            if effectId ~= "" and parameterCount ~= nil and #fields == 3 + parameterCount * 2 then
+                local parameters = {}
+                local valid = true
+                for index = 1, parameterCount do
+                    local parameterName = ADS_Utils.decodeDelimitedString(fields[2 + index * 2])
+                    local value = tonumber(fields[3 + index * 2])
+                    if parameterName == "" or value == nil then
+                        valid = false
+                        break
+                    end
+                    parameters[parameterName] = value
+                end
+                if valid then
+                    debugEffects[effectId] = parameters
+                end
+            end
+        end
+    end
+    return debugEffects
+end
+
+local function serializePerformanceState(spec)
+    local breakdowns = ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {})
+    local debugEffects = serializeDebugEffects(spec.debugEffects)
+    if breakdowns == "" then
+        return debugEffects
+    elseif debugEffects == "" then
+        return breakdowns
+    end
+    return breakdowns .. ";" .. debugEffects
+end
+
 local function hasEnteredPlayerInVehicleChain(rootVehicle)
     if rootVehicle == nil then
         return false
@@ -101,6 +163,7 @@ function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.debugData = {}
     spec.activeBreakdowns = {}
+    spec.debugEffects = {}
     spec.effectRuntime = {}
     spec.effectRevision = 0
     spec.resolvedEffectCache = {}
@@ -182,6 +245,7 @@ end
 function M.normalizeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.activeBreakdowns = type(spec.activeBreakdowns) == "table" and spec.activeBreakdowns or {}
+    spec.debugEffects = type(spec.debugEffects) == "table" and spec.debugEffects or {}
     spec.effectRuntime = type(spec.effectRuntime) == "table" and spec.effectRuntime or {}
     spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
     spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
@@ -214,6 +278,20 @@ function M.normalizeState(vehicle)
             )
             breakdown.isVisible = breakdown.isVisible == true
             breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
+        end
+    end
+
+    for effectId, parameters in pairs(spec.debugEffects) do
+        if M.EffectRegistry == nil or M.EffectRegistry[effectId] == nil or type(parameters) ~= "table" then
+            spec.debugEffects[effectId] = nil
+        else
+            for parameterName, value in pairs(parameters) do
+                if type(parameterName) ~= "string" or tonumber(value) == nil then
+                    parameters[parameterName] = nil
+                else
+                    parameters[parameterName] = tonumber(value)
+                end
+            end
         end
     end
 
@@ -262,7 +340,7 @@ end
 
 function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
-    xmlFile:setValue(key .. "#breakdowns", ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}))
+    xmlFile:setValue(key .. "#breakdowns", serializePerformanceState(spec))
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -271,6 +349,7 @@ function M.loadState(vehicle, xmlFile, key)
     spec.activeBreakdowns = serialized ~= nil and serialized ~= ""
         and ADS_Utils.deserializeBreakdowns(serialized)
         or {}
+    spec.debugEffects = deserializeDebugEffects(serialized)
     M.normalizeState(vehicle)
     M.invalidateResolvedEffects(vehicle)
 end
@@ -285,13 +364,16 @@ end
 
 function M.writeStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteString(streamId, ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}))
+    streamWriteString(streamId, serializePerformanceState(spec))
 end
 
 function M.readStream(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
     local previousBreakdowns = spec.activeBreakdowns or {}
-    spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(streamReadString(streamId))
+    local serialized = streamReadString(streamId)
+    local previousDebugEffects = spec.debugEffects or {}
+    spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(serialized)
+    spec.debugEffects = deserializeDebugEffects(serialized)
     M.normalizeState(vehicle)
 
     local resolvedChanged, lifecycleChanged = M.getEffectChangeFlags(
@@ -299,6 +381,24 @@ function M.readStream(vehicle, streamId)
         previousBreakdowns,
         spec.activeBreakdowns
     )
+    local changedDebugEffectIds = {}
+    for effectId, _ in pairs(previousDebugEffects) do
+        if serializeDebugEffects({ [effectId] = previousDebugEffects[effectId] })
+            ~= serializeDebugEffects({ [effectId] = spec.debugEffects[effectId] }) then
+            changedDebugEffectIds[effectId] = true
+        end
+    end
+    for effectId, _ in pairs(spec.debugEffects) do
+        if serializeDebugEffects({ [effectId] = previousDebugEffects[effectId] })
+            ~= serializeDebugEffects({ [effectId] = spec.debugEffects[effectId] }) then
+            changedDebugEffectIds[effectId] = true
+        end
+    end
+    for effectId, _ in pairs(changedDebugEffectIds) do
+        M.resetEffectRuntime(vehicle, effectId)
+        resolvedChanged = true
+        lifecycleChanged = true
+    end
     if resolvedChanged then
         M.invalidateResolvedEffects(vehicle)
     end
@@ -332,6 +432,7 @@ end
 function M.initializeSyncState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+        .. "|" .. serializeDebugEffects(spec.debugEffects)
 end
 
 function M.raiseDirty(vehicle)
@@ -352,6 +453,7 @@ function M.markDirty(vehicle)
     end
 
     local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
+        .. "|" .. serializeDebugEffects(spec.debugEffects)
     if spec._lastSyncBreakdowns_serialized ~= serialized then
         return M.raiseDirty(vehicle)
     end
@@ -572,6 +674,51 @@ M.EffectRegistry = {
     WHEEL_SEIZURE_GRIND_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
     YIELD_REDUCTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0)
 }
+
+-- Stable append-only order. Existing names must never be reordered or removed,
+-- because their short IDs are intended for scripts and quick console entry.
+local EFFECT_REGISTRY_NAMES = {
+    "ALTERNATOR_CHARGE_DROPOUT_EFFECT", "ALTERNATOR_OUTPUT_MODIFIER", "BRAKE_FORCE_MODIFIER",
+    "BREAKDOWN_PROBABILITIES_MODIFIER", "COOLANT_LEAK_RATE_MODIFIER", "CVT_MAX_RATIO_MODIFIER",
+    "CVT_PRESSURE_DROP_CHANCE", "CVT_SLIP_EFFECT", "DARK_EXHAUST_EFFECT",
+    "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", "EMPTY_EFFECT", "ENGINE_FAILURE",
+    "ENGINE_HARD_START_MODIFIER", "ENGINE_HEAT_MODIFIER", "ENGINE_HESITATION_CHANCE",
+    "ENGINE_KNOCKING_NOISE_EFFECT", "ENGINE_LUBRICATION_LEVEL_MODIFIER", "ENGINE_LIMP_EFFECT",
+    "ENGINE_STALLS_CHANCE", "ENGINE_TORQUE_MODIFIER", "FAN_CLUTCH_MODIFIER",
+    "FAN_CLUTCH_NOISE_EFFECT", "FUEL_CONSUMPTION_MODIFIER", "GEAR_REJECTION_CHANCE",
+    "GEAR_SHIFT_FAILURE_CHANCE", "HYDRAULIC_HOLD_DRIFT_EFFECT", "HYDRAULIC_SPEED_MODIFIER",
+    "IDLE_HUNTING_EFFECT", "LIGHTS_FAILURE", "LIGHTS_FLICKER_CHANCE", "MAX_SPEED_MODIFIER",
+    "MOTOR_OIL_CONSUMPTION_MODIFIER", "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+    "PTO_AUTO_DISENGAGE_CHANCE", "PTO_FAILURE", "PTO_TORQUE_TRANSFER_MODIFIER",
+    "STEERING_SENSITIVITY_MODIFIER", "STEERING_STATIC_BIAS_EFFECT", "STARTER_CURRENT_DRAW_MODIFIER",
+    "STARTER_ENGAGEMENT_FAILURE_EFFECT", "STARTER_FULL_FAILURE_EFFECT",
+    "THERMOSTAT_INTERMITTENT_STICK_EFFECT", "THERMOSTAT_MAX_OPENING_LIMIT",
+    "THERMOSTAT_MIN_OPENING_LIMIT", "THERMOSTAT_RESPONSE_MODIFIER", "THERMOSTAT_STUCK_EFFECT",
+    "TRANASMISSION_HEAT_MODIFIER", "TRANSMISSION_SLIP_EFFECT", "TURBO_WHISTLE_NOISE_EFFECT",
+    "UNLOADING_AUGER_FAILURE", "UNLOADING_SPEED_MODIFIER", "VALVE_TRAIN_NOISE_EFFECT",
+    "VIBRATION_NOISE_EFFECT", "WHEEL_HUB_BEARING_NOISE_EFFECT", "WHEEL_SEIZURE_EFFECT",
+    "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "YIELD_REDUCTION_MODIFIER"
+}
+
+local EFFECT_NAME_BY_REGISTRY_ID = {}
+for index, effectName in ipairs(EFFECT_REGISTRY_NAMES) do
+    local definition = M.EffectRegistry[effectName]
+    if definition ~= nil then
+        definition.registryId = 100 + index
+        EFFECT_NAME_BY_REGISTRY_ID[definition.registryId] = effectName
+    end
+end
+
+function M.getEffectNameByRegistryId(registryId)
+    return EFFECT_NAME_BY_REGISTRY_ID[tonumber(registryId)]
+end
+
+function M.getEffectDefinition(effectNameOrId)
+    local effectName = tonumber(effectNameOrId) ~= nil
+        and M.getEffectNameByRegistryId(effectNameOrId)
+        or string.upper(tostring(effectNameOrId or ""))
+    return effectName, M.EffectRegistry[effectName]
+end
 
 -- ==========================================================
 --                    CONDITION REGISTRY
@@ -2532,6 +2679,113 @@ end
 
 initializeConditionDefinitions()
 
+-- Separate append-only ID spaces keep component failures fastest to type while
+-- retaining globally unique IDs for effects and dynamic runtime conditions.
+local BREAKDOWN_REGISTRY_NAMES = {
+    "ENGINE_CONTROL_UNIT_FAILURE", "ENGINE_WIRING_HARNESS_FAILURE", "ALTERNATOR_FAILURE",
+    "COOLANT_PUMP_FAILURE", "STARTER_MOTOR_FAILURE", "TURBOCHARGER_FAILURE",
+    "ENGINE_OIL_PUMP_FAILURE", "CYLINDER_PISTON_CRANKTRAIN_FAILURE",
+    "CYLINDER_HEAD_VALVE_TRAIN_FAILURE", "DRY_CLUTCH_PACK_FAILURE", "MANUAL_GEAR_SET_FAILURE",
+    "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE", "CVT_VARIATOR_FAILURE",
+    "POWERSHIFT_CLUTCH_PACK_FAILURE", "TORQUE_CONVERTER_FAILURE", "POWERSHIFT_GEAR_SET_FAILURE",
+    "AUTOMATIC_GEAR_SET_FAILURE", "DIFFERENTIAL_FINAL_DRIVE_FAILURE", "FINAL_REDUCTION_SET_FAILURE",
+    "PTO_DRIVE_SHAFT_FAILURE", "CVT_ADDON_MALFUNCTION", "MAIN_HYDRAULIC_PUMP_FAILURE",
+    "HYDRAULIC_VALVE_BLOCK_FAILURE", "THREE_POINT_HITCH_FAILURE", "BRAKE_MECHANISMS_FAILURE",
+    "BEARING_WEAR", "FRONT_DRIVE_AXLE_FAILURE", "STEERING_MECHANISM_FAILURE",
+    "TRACK_TENSIONER_MALFUNCTION", "THERMOSTAT_FAILURE", "RADIATOR_FAILURE",
+    "COOLING_FAN_DRIVE_FAILURE", "HIGH_PRESSURE_FUEL_PUMP_FAILURE", "INJECTOR_SET_FAILURE",
+    "FUEL_FILTER_CLOGGING", "FUEL_LINE_AIR_LEAK", "UNLOADING_AUGER_MALFUNCTION",
+    "HITCH_LIFT_CYLINDERS_FAILURE", "PTO_CLUTCH_FAILURE", "HARVEST_PROCESSING_SYSTEM_WEAR"
+}
+
+local RUNTIME_STATE_REGISTRY_NAMES = {
+    "COLD_ENGINE", "DEAD_BATTERY", "VOLTAGE_SAG", "INSUFFICIENT_AIR_SUPPLY",
+    "INSUFFICIENT_FUEL_SUPPLY", "OVERHEAT_PROTECTION"
+}
+
+local CONDITION_NAME_BY_REGISTRY_ID = {}
+local function assignConditionRegistryIds(names, firstId)
+    for index, conditionName in ipairs(names) do
+        local definition = M.ConditionRegistry[conditionName]
+        if definition ~= nil then
+            definition.registryId = firstId + index - 1
+            CONDITION_NAME_BY_REGISTRY_ID[definition.registryId] = conditionName
+        end
+    end
+end
+
+assignConditionRegistryIds(BREAKDOWN_REGISTRY_NAMES, 1)
+assignConditionRegistryIds(RUNTIME_STATE_REGISTRY_NAMES, 201)
+
+function M.getConditionNameByRegistryId(registryId)
+    return CONDITION_NAME_BY_REGISTRY_ID[tonumber(registryId)]
+end
+
+function M.getConditionDefinitionByNameOrId(conditionNameOrId)
+    local conditionName = tonumber(conditionNameOrId) ~= nil
+        and M.getConditionNameByRegistryId(conditionNameOrId)
+        or string.upper(tostring(conditionNameOrId or ""))
+    return conditionName, M.ConditionRegistry[conditionName]
+end
+
+local EFFECT_POSITIONAL_PARAMETERS = {
+    ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" }
+}
+
+function M.getEffectParameterSchema(effectName)
+    effectName = string.upper(tostring(effectName or ""))
+    if M.EffectRegistry[effectName] == nil then
+        return nil
+    end
+
+    local parameterNames = { value = true }
+    local function collect(effectDefinitions)
+        for _, effectDefinition in ipairs(effectDefinitions or {}) do
+            if effectDefinition.id == effectName then
+                for parameterName, _ in pairs(effectDefinition.parameters or {}) do
+                    parameterNames[parameterName] = true
+                end
+            end
+        end
+    end
+
+    for _, conditionDefinition in pairs(M.ConditionRegistry) do
+        collect(conditionDefinition.effects)
+    end
+    local componentsById = ADS_Components ~= nil and ADS_Components.COMPONENTS_BY_ID or {}
+    for _, componentDefinition in pairs(componentsById) do
+        collect(componentDefinition.wearEffects)
+    end
+
+    local positional = {}
+    local positionalNames = {}
+    for _, parameterName in ipairs(EFFECT_POSITIONAL_PARAMETERS[effectName] or { "value" }) do
+        table.insert(positional, parameterName)
+        positionalNames[parameterName] = true
+        parameterNames[parameterName] = true
+    end
+    local remainingNames = {}
+    for parameterName, _ in pairs(parameterNames) do
+        if not positionalNames[parameterName] then
+            table.insert(remainingNames, parameterName)
+        end
+    end
+    table.sort(remainingNames)
+    for _, parameterName in ipairs(remainingNames) do
+        table.insert(positional, parameterName)
+    end
+
+    local canonicalByLowerName = {}
+    for parameterName, _ in pairs(parameterNames) do
+        canonicalByLowerName[string.lower(parameterName)] = parameterName
+    end
+    return {
+        parameterNames = parameterNames,
+        canonicalByLowerName = canonicalByLowerName,
+        positional = positional
+    }
+end
+
 -- ==========================================================
 --               STATE BREAKDOWN SYNCHRONIZATION
 -- ==========================================================
@@ -3113,8 +3367,37 @@ local function calculateResolvedEffect(vehicle, effectId)
         end
     end
 
-    local effect = aggregatedEffects[effectId]
+    local debugParameters = spec.debugEffects ~= nil and spec.debugEffects[effectId] or nil
     local effectRule = M.EffectRegistry[effectId]
+    if type(debugParameters) == "table" and effectRule ~= nil then
+        local debugValue = debugParameters.value
+        if effectRule.valueMode == M.EFFECT_VALUE_MODES.BOOLEAN then
+            debugValue = debugValue ~= 0
+        end
+        local metadata = ADS_Utils.deepCopy(debugParameters)
+        metadata.value = nil
+        aggregateEffect(aggregatedEffects, {
+            id = effectId,
+            channel = effectId,
+            aggregation = effectRule.aggregation,
+            kind = effectRule.kind,
+            value = debugValue,
+            severity = 1.0,
+            metadata = metadata,
+            contributions = {
+                {
+                    source = { kind = "debug" },
+                    value = debugValue,
+                    severity = 1.0,
+                    metadata = ADS_Utils.deepCopy(metadata)
+                }
+            },
+            sources = { { kind = "debug" } },
+            winnerContributionIndex = 1
+        })
+    end
+
+    local effect = aggregatedEffects[effectId]
     if effect ~= nil and effectRule ~= nil then
         effect.rawValue = effect.value
         effect.value = normalizeResolvedEffectValue(effectRule, effect.rawValue)
@@ -3390,6 +3673,95 @@ local function getEffectHandler(effectDefinition)
         return nil
     end
     return effectDefinition.handler
+end
+
+function M.resetEffectRuntime(vehicle, effectId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local effectDefinition = M.EffectRegistry[effectId]
+    if spec == nil or effectDefinition == nil then
+        return false
+    end
+
+    local handler = getEffectHandler(effectDefinition)
+    if spec.effectRuntime ~= nil and spec.effectRuntime[effectId] ~= nil then
+        if handler ~= nil and handler.remove ~= nil then
+            handler.remove(vehicle, handler)
+        end
+        spec.effectRuntime[effectId] = nil
+        return true
+    end
+    return false
+end
+
+function M.setDebugEffect(vehicle, effectName, parameters)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local effectRule = M.EffectRegistry[effectName]
+    if spec == nil or not vehicle.isServer then
+        return false, "server only"
+    end
+    if effectRule == nil or type(parameters) ~= "table" then
+        return false, "unknown effect"
+    end
+
+    local value = tonumber(parameters.value)
+    if value == nil then
+        return false, "value is required"
+    end
+    local bounds = effectRule.valueBounds or {}
+    if (tonumber(bounds.min) ~= nil and value < bounds.min)
+        or (tonumber(bounds.max) ~= nil and value > bounds.max) then
+        return false, string.format(
+            "value %.6g is outside [%.6g, %.6g]",
+            value,
+            tonumber(bounds.min) or -math.huge,
+            tonumber(bounds.max) or math.huge
+        )
+    end
+
+    local normalized = {}
+    for parameterName, parameterValue in pairs(parameters) do
+        local numericValue = tonumber(parameterValue)
+        if numericValue == nil then
+            return false, string.format("parameter '%s' must be numeric", tostring(parameterName))
+        end
+        normalized[parameterName] = numericValue
+    end
+
+    spec.debugEffects = type(spec.debugEffects) == "table" and spec.debugEffects or {}
+    if serializeDebugEffects({ [effectName] = spec.debugEffects[effectName] })
+        == serializeDebugEffects({ [effectName] = normalized }) then
+        return false, "unchanged"
+    end
+
+    -- A debug contribution can change the aggregate while a real contribution
+    -- remains active, so force the handler through remove/apply as well.
+    M.resetEffectRuntime(vehicle, effectName)
+    spec.debugEffects[effectName] = normalized
+    M.invalidateResolvedEffects(vehicle)
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.clearDebugEffects(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or type(spec.debugEffects) ~= "table"
+        or next(spec.debugEffects) == nil then
+        return false
+    end
+
+    for effectName, _ in pairs(spec.debugEffects) do
+        M.resetEffectRuntime(vehicle, effectName)
+    end
+    spec.debugEffects = {}
+    M.invalidateResolvedEffects(vehicle)
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+    M.raiseDirty(vehicle)
+    return true
 end
 
 function M.reconcileEffectLifecycle(self)
@@ -6618,7 +6990,30 @@ function M.validateRegistries()
         logRegistryValidation("warning", message, ...)
     end
 
+    local usedRegistryIds = {}
+    local function validateRegistryId(registryName, entryName, definition)
+        local registryId = definition.registryId
+        if type(registryId) ~= "number" or registryId ~= math.floor(registryId) or registryId <= 0 then
+            errorMessage("%s '%s' has invalid short ID '%s'", registryName, entryName, tostring(registryId))
+            return
+        end
+
+        local previousOwner = usedRegistryIds[registryId]
+        if previousOwner ~= nil then
+            errorMessage(
+                "%s '%s' reuses short ID %d already assigned to %s",
+                registryName,
+                entryName,
+                registryId,
+                previousOwner
+            )
+            return
+        end
+        usedRegistryIds[registryId] = string.format("%s '%s'", registryName, entryName)
+    end
+
     for effectId, effectRule in pairs(M.EffectRegistry) do
+        validateRegistryId("effect", effectId, effectRule)
         if not VALID_AGGREGATIONS[effectRule.aggregation] then
             errorMessage("effect '%s' has unknown aggregation '%s'", effectId, tostring(effectRule.aggregation))
         end
@@ -6658,6 +7053,7 @@ function M.validateRegistries()
 
     local componentsById = ADS_Components ~= nil and ADS_Components.COMPONENTS_BY_ID or {}
     for conditionId, definition in pairs(M.ConditionRegistry) do
+        validateRegistryId("condition", conditionId, definition)
         if definition.kind ~= M.CONDITION_KINDS.STATE
             and definition.kind ~= M.CONDITION_KINDS.COMPONENT then
             errorMessage("condition '%s' has unknown kind '%s'", conditionId, tostring(definition.kind))

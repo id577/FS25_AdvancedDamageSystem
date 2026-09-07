@@ -14,7 +14,6 @@ local modName = g_currentModName
 
 source(modDirectory .. "scripts/ADS_Config.lua")
 source(modDirectory .. "scripts/ADS_Utils.lua")
-source(modDirectory .. "scripts/core/ADS_DebugTools.lua")
 source(modDirectory .. "scripts/core/ADS_Audio.lua")
 
 -- ----------------------------------------------------------
@@ -37,7 +36,6 @@ source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
 source(modDirectory .. "gui/dialogs/ADS_WorkOrderConfirmationDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
-source(modDirectory .. "gui/dialogs/ADS_DebugDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_InspectionSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
 source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
@@ -72,7 +70,6 @@ source(modDirectory .. "scripts/events/ADS_FullThrottleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
-source(modDirectory .. "scripts/events/ADS_DebugSetSpecVarEvent.lua")
 
 -- ==========================================================
 --                         HELPERS
@@ -304,7 +301,6 @@ function M:onStartMission()
     ADS_SellItemDialog.register()
     ADS_WorkOrderConfirmationDialog.register()
     ADS_ServiceIntervalDialog.register()
-    ADS_DebugDialog.register()
     ADS_InspectionSetupDialog.register()
     ADS_WelcomeDialog.register()
 

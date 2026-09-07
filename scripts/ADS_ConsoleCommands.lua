@@ -621,6 +621,7 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
     ADS_Components.recalculateSystemResources(vehicle)
     ADS_Components.raiseDirty(vehicle)
     vehicle:removeBreakdown()
+    ADS_VehiclePerformance.clearDebugEffects(vehicle)
 
     local currentHours = vehicle:getFormattedOperatingTime()
     local entry, wasCreated = ADS_Maintenance.resetLogCondition(vehicle, currentHours)
@@ -1243,24 +1244,33 @@ end
 function AdvancedDamageSystem.ConsoleCommands:listBreakdowns()
     print("--- Available Breakdowns ---")
 
-    local breakdownIds = {}
+    local breakdowns = {}
     for id, data in pairs(ADS_VehiclePerformance.ConditionRegistry) do
         if data.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
             local component = ADS_Components ~= nil
                 and ADS_Components.getComponentDefinition ~= nil
                 and ADS_Components.getComponentDefinition(data.componentId)
                 or nil
-            table.insert(breakdownIds, string.format(
-                " - %s (%s)",
-                id,
-                component ~= nil and component.name or data.componentId or "No component"
-            ))
+            table.insert(breakdowns, {
+                registryId = data.registryId,
+                name = id,
+                componentName = component ~= nil and component.name or data.componentId or "No component"
+            })
         end
     end
 
-    if #breakdownIds > 0 then
-        table.sort(breakdownIds)
-        print(table.concat(breakdownIds, "\n"))
+    if #breakdowns > 0 then
+        table.sort(breakdowns, function(left, right)
+            return left.registryId < right.registryId
+        end)
+        for _, breakdown in ipairs(breakdowns) do
+            print(string.format(
+                " - %d | %s | %s",
+                breakdown.registryId,
+                breakdown.name,
+                breakdown.componentName
+            ))
+        end
     else
         print("  No breakdowns found in the registry.")
     end
@@ -1278,17 +1288,16 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     if not vehicle then return end
 
     if not args or not args[1] then
-        print("ADS: Specify a component breakdown ID. Use ads_listBreakdowns to list IDs.")
+        print("ADS: Specify a component breakdown short ID or name. Use ads_listBreakdowns to list IDs.")
         return
     end
 
-    local breakdownId = string.upper(args[1])
+    local breakdownId, registryEntry = ADS_VehiclePerformance.getConditionDefinitionByNameOrId(args[1])
     local breakdownProgress = math.clamp(tonumber(args[2]) or 0.0, 0.0, 1.0)
 
-    local registryEntry = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
     if registryEntry == nil
         or registryEntry.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
-        print(string.format("ADS Error: Breakdown with ID '%s' not found.", breakdownId))
+        print(string.format("ADS Error: Breakdown with ID or name '%s' not found.", tostring(args[1])))
         self:listBreakdowns()
         return
     end
@@ -1301,7 +1310,14 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
         return
     end
 
-    vehicle:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
+    local wasAdded = vehicle:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
+    if not wasAdded then
+        print(string.format(
+            "ADS Error: Breakdown '%s' is already active or the vehicle reached its breakdown limit.",
+            breakdownId
+        ))
+        return
+    end
     ADS_Components.setComponentBreakdownProgress(
         vehicle,
         registryEntry.componentId,
@@ -1311,6 +1327,108 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
         "ADS: Added breakdown '%s' at %.1f%% progress to '%s'.",
         breakdownId,
         breakdownProgress * 100,
+        vehicle:getFullName()
+    ))
+end
+
+local function printEffectUsage(effectName, schema)
+    if effectName == nil or schema == nil then
+        print("ADS: Usage: ads_addEffect <effectName> <value> [parameters ...]")
+        print("ADS: Named form: ads_addEffect <effectName> value=<number> [parameter=<number> ...]")
+        return
+    end
+
+    local positionalNames = table.concat(schema.positional, " ")
+    local namedParameters = {}
+    for _, parameterName in ipairs(schema.positional) do
+        table.insert(namedParameters, parameterName .. "=<number>")
+    end
+    print(string.format("ADS: Usage: ads_addEffect %s <%s>", effectName, positionalNames))
+    print(string.format("ADS: Named form: ads_addEffect %s %s", effectName, table.concat(namedParameters, " ")))
+end
+
+function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
+    local args = parseArguments(...)
+    if not g_currentMission:getIsServer() then
+        local vehicle = self:getTargetVehicle()
+        if vehicle then
+            ADS_ConsoleCommandEvent.sendToServer("addEffect", table.concat(args, " "), nil, vehicle)
+        end
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+    if args[1] == nil then
+        printEffectUsage()
+        return
+    end
+
+    local effectName, effectDefinition = ADS_VehiclePerformance.getEffectDefinition(args[1])
+    if effectDefinition == nil then
+        print(string.format("ADS Error: Effect '%s' not found.", tostring(args[1])))
+        return
+    end
+
+    local schema = ADS_VehiclePerformance.getEffectParameterSchema(effectName)
+    local parameters = {}
+    local positionalIndex = 1
+    for index = 2, #args do
+        local rawParameter = args[index]
+        local rawName, rawValue = string.match(rawParameter, "^([^=]+)=(.+)$")
+        local parameterName
+        if rawName ~= nil then
+            parameterName = schema.canonicalByLowerName[string.lower(rawName)]
+            if parameterName == nil then
+                print(string.format("ADS Error: Unknown parameter '%s' for effect '%s'.", rawName, effectName))
+                printEffectUsage(effectName, schema)
+                return
+            end
+        else
+            while schema.positional[positionalIndex] ~= nil
+                and parameters[schema.positional[positionalIndex]] ~= nil do
+                positionalIndex = positionalIndex + 1
+            end
+            parameterName = schema.positional[positionalIndex]
+            rawValue = rawParameter
+            positionalIndex = positionalIndex + 1
+            if parameterName == nil then
+                print(string.format("ADS Error: Too many positional parameters for effect '%s'.", effectName))
+                printEffectUsage(effectName, schema)
+                return
+            end
+        end
+
+        if parameters[parameterName] ~= nil then
+            print(string.format("ADS Error: Parameter '%s' was specified more than once.", parameterName))
+            return
+        end
+        local numericValue = tonumber(rawValue)
+        if numericValue == nil then
+            print(string.format("ADS Error: Parameter '%s' must be numeric.", parameterName))
+            return
+        end
+        parameters[parameterName] = numericValue
+    end
+
+    for _, parameterName in ipairs(schema.positional) do
+        if parameters[parameterName] == nil then
+            print(string.format("ADS Error: Effect parameter '%s' is required.", parameterName))
+            printEffectUsage(effectName, schema)
+            return
+        end
+    end
+
+    local changed, reason = ADS_VehiclePerformance.setDebugEffect(vehicle, effectName, parameters)
+    if not changed then
+        print(string.format("ADS Error: Effect '%s' was not added (%s).", effectName, tostring(reason)))
+        return
+    end
+
+    print(string.format(
+        "ADS: Added effect %d | %s to '%s'.",
+        effectDefinition.registryId,
+        effectName,
         vehicle:getFullName()
     ))
 end
@@ -1730,8 +1848,9 @@ addConsoleCommand("ads_debug", "Enables or disables ADS debug.", "debug", Advanc
 addConsoleCommand("ads_setConfigVar", "Sets ADS_Config variable. Usage: ads_setConfigVar <path> <value>", "setConfigVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current vehicle. Usage: ads_setSpecVar <path> <value>", "setSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_listBreakdowns", "Lists all available breakdown IDs.", "listBreakdowns", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_addBreakdown", "Adds a component breakdown. Usage: ads_addBreakdown <id> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_listBreakdowns", "Lists all component breakdown short IDs and names.", "listBreakdowns", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_addBreakdown", "Adds a component breakdown. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <effectName> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setBreakdownProgress", "Sets active breakdown progress. Usage: ads_setBreakdownProgress <id> <0.0-1.0>", "setBreakdownProgress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)

@@ -709,6 +709,5 @@
         <text name="ads_reinitializeVehicles_result" text="Повторно ініціалізовано техніки ADS: %d. Зайнято й пропущено: %d. Інших пропущено: %d."/>
         <text name="ads_uey_quality_age_related" text="За віком (ADS)"/>
         <text name="ads_uey_year" text="Рік випуску"/>
-        <text name="input_ADS_DEBUG_MENU" text="Відкрити засоби налагодження ADS"/>
     </texts>
 </l10n>
