@@ -171,6 +171,21 @@ local function createTransmissionDebugData()
         speedLimit = 0,
         cvtSlipActive = 0,
         cvtSlipLocked = 0,
+        failureClutchSlipHeatMultiplier = 1,
+        converterLockupActive = 0,
+        converterLockupTorqueLoss = 0,
+        converterLockupSlipRatio = 0,
+        converterLockupExtraHeat = 0,
+        converterLockupLossTorque = 0,
+        converterLockupLostPowerHp = 0,
+        cvtUpperSlipActive = 0,
+        cvtUpperSlipCommandedLoss = 0,
+        cvtUpperSlipTorqueLoss = 0,
+        cvtUpperSlipSpeedRatio = 0,
+        cvtUpperSlipLoadFactor = 0,
+        cvtUpperSlipExtraHeat = 0,
+        cvtUpperSlipLossTorque = 0,
+        cvtUpperSlipLostPowerHp = 0,
         transmissionLubricationHeatFactor = 0,
         transmissionLubricationExtraHeat = 0,
         transmissionBadLubricationExtraHeat = 0,
@@ -529,6 +544,7 @@ function M.getDebugDisplayEntries(vehicle)
             * math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)
             * math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)
             * math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)
+            * math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)
             * math.max(tonumber(ADS_Config.THERMAL.WARMING_BOOST_POWER) or 1, 1)
         local hydraulicConfig = ADS_Config.THERMAL.HYDRAULIC
         local hydraulicPotentialHeat = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0, 0)
@@ -543,6 +559,13 @@ function M.getDebugDisplayEntries(vehicle)
         local transmissionMaximumDeltaTemperature = 180 - (-80)
         local transmissionMaximumDeltaFactor = transmissionMaximumDeltaTemperature
             ^ math.max(tonumber(ADS_Config.THERMAL.DELTATEMP_FACTOR_DEGREE) or 1.25, 0)
+        local converterSlipHeat = math.max(tonumber(transmissionDebug.converterLockupExtraHeat) or 0, 0)
+        local cvtSlipHeat = math.max(tonumber(transmissionDebug.cvtUpperSlipExtraHeat) or 0, 0)
+        local transmissionBaseHeat = math.max(
+            transmissionHeat - transmissionLubricationHeat - converterSlipHeat - cvtSlipHeat,
+            0
+        )
+        local transmissionSlipHeatMaximum = math.max(transmissionMaximumHeat - transmissionMinimumHeat, 0.001)
         local transmissionMaximumRadiatorCooling = math.max(
             tonumber(transmissionConfig.RADIATOR_MAX_COOLING) or 0.005,
             0
@@ -568,16 +591,18 @@ function M.getDebugDisplayEntries(vehicle)
             },
             transmissionDebug,
             {
-                {label = "transmission", value = math.max(transmissionHeat - transmissionLubricationHeat, 0), minimum = 0, maximum = transmissionPotentialHeat},
+                {label = "transmission", value = transmissionBaseHeat, minimum = 0, maximum = transmissionPotentialHeat},
                 {label = "steering", value = hydraulicSteeringHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.STEERING_HEAT) or 0.1, 0.001)},
                 {label = "hold", value = hydraulicHoldHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.HOLD_HEAT_MAX) or 0.25, 0.001)},
                 {label = "movement", value = hydraulicMovementHeat, minimum = 0, maximum = math.max(tonumber(hydraulicConfig.MOVEMENT_HEAT_MAX) or 0.75, 0.001)},
                 {label = "bad lubrication", value = transmissionLubHeat, minimum = 0, maximum = math.max(lubricationPotentialHeat, 0.001)},
+                {label = "lockup slip heat", value = converterSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+                {label = "CVT slip heat", value = cvtSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
                 {label = "load factor", value = math.max(tonumber(transmissionDebug.loadFactor) or 0, 0), valuePrefix = "x", minimum = math.max(transmissionMinimumHeat, 0), maximum = math.max(tonumber(transmissionConfig.LOAD_FACTOR_MAX) or 1.1, 0.001)},
                 {label = "slip factor", value = math.max(tonumber(transmissionDebug.slipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)},
                 {label = "acceleration", value = math.max(tonumber(transmissionDebug.accFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)},
                 {label = "wheel slip", value = math.max(tonumber(transmissionDebug.wheelSlipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.WHEEL_SLIP_FACTOR_MAX) or 1.4, 1)},
-                {label = "CVT slip", value = math.max(tonumber(transmissionDebug.cvtSlipLocked) or 0, 0), minimum = 0, maximum = 1}
+                {label = "clutch slip", value = math.max(tonumber(transmissionDebug.failureClutchSlipHeatMultiplier) or 1, 1), valuePrefix = "x", minimum = 1, maximum = math.max(tonumber(transmissionConfig.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER) or 2, 1)}
             },
             {
                 {label = "radiator", value = radiatorCooling * transmissionCoolingScale, minimum = 0, maximum = transmissionMaximumRadiatorCooling},
@@ -586,9 +611,11 @@ function M.getDebugDisplayEntries(vehicle)
             },
             {
                 string.format(
-                    "heat %.3f = transmission %.3f + hydraulics %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
+                    "heat %.3f = transmission %.3f + lockup slip %.3f + CVT slip %.3f + hydraulics %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
                     totalTransmissionHeat,
-                    math.max(transmissionHeat - transmissionLubricationHeat, 0),
+                    transmissionBaseHeat,
+                    converterSlipHeat,
+                    cvtSlipHeat,
                     hydraulicSteeringHeat + hydraulicHoldHeat + hydraulicMovementHeat,
                     transmissionLubHeat,
                     totalTransmissionCooling,
@@ -597,13 +624,13 @@ function M.getDebugDisplayEntries(vehicle)
                     transmissionSpeedBoost * transmissionCoolingScale
                 ),
                 string.format(
-                    "load %.3f | slip %.3f | acceleration %.3f | cooler flow %.3f | cvt slip %d/%d",
+                    "load %.3f | slip %.3f | acceleration %.3f | cooler flow %.3f | lockup slip heat %.3f | CVT slip heat %.3f",
                     tonumber(transmissionDebug.loadFactor) or 0,
                     tonumber(transmissionDebug.slipFactor) or 0,
                     tonumber(transmissionDebug.accFactor) or 0,
                     tonumber(spec.oilCoolerFlow) or 0,
-                    tonumber(transmissionDebug.cvtSlipActive) or 0,
-                    tonumber(transmissionDebug.cvtSlipLocked) or 0
+                    converterSlipHeat,
+                    cvtSlipHeat
                 )
             }
         ))
@@ -1024,6 +1051,20 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     local accFactor = C.ACCELERATION_FACTOR
     local cvtSlipActive = false
     local cvtSlipLocked = false
+    local failureClutchSlipHeatMultiplier = 1.0
+    local converterLockupTorqueLoss = 0
+    local converterLockupSlipRatio = 0
+    local converterLockupLoadFactor = 0
+    local converterLockupExtraHeat = 0
+    local converterLockupLossTorque = 0
+    local converterLockupLostPowerHp = 0
+    local cvtUpperSlipTorqueLoss = 0
+    local cvtUpperSlipCommandedLoss = 0
+    local cvtUpperSlipSpeedRatio = 0
+    local cvtUpperSlipLoadFactor = 0
+    local cvtUpperSlipExtraHeat = 0
+    local cvtUpperSlipLossTorque = 0
+    local cvtUpperSlipLostPowerHp = 0
     local lubricationHeatFactor = 0
     local lubricationExtraHeat = 0
 
@@ -1035,6 +1076,20 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
             accFactor,
             cvtSlipActive,
             cvtSlipLocked,
+            failureClutchSlipHeatMultiplier,
+            converterLockupTorqueLoss,
+            converterLockupSlipRatio,
+            converterLockupLoadFactor,
+            converterLockupExtraHeat,
+            converterLockupLossTorque,
+            converterLockupLostPowerHp,
+            cvtUpperSlipTorqueLoss,
+            cvtUpperSlipCommandedLoss,
+            cvtUpperSlipSpeedRatio,
+            cvtUpperSlipLoadFactor,
+            cvtUpperSlipExtraHeat,
+            cvtUpperSlipLossTorque,
+            cvtUpperSlipLostPowerHp,
             lubricationHeatFactor,
             lubricationExtraHeat,
             badLubricationExtraHeat
@@ -1091,6 +1146,56 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         or 1.0
     local heat = minHeat + (maxHeat - minHeat) * loadFactor * slipFactor * accFactor * wheelSlipFactor * warmBoost
 
+    -- Only the wet Powershift clutch pack transfers clutch-slip heat into the
+    -- transmission-oil thermal model; a dry clutch remains thermally separate.
+    local hasWetPowershiftClutch = ADS_Components ~= nil
+        and ADS_Components.hasComponent ~= nil
+        and ADS_Components.hasComponent(vehicle, "powershiftClutchPack")
+    local clutchSlipEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "CLUTCH_SLIP_EFFECT")
+    local slipDuration = math.max(sanitizeNumber(motor.clutchSlippingTime, 0, 0), 1)
+    local slipRemaining = math.clamp(sanitizeNumber(motor.clutchSlippingTimer, 0, 0), 0, slipDuration)
+    -- gearChangeTimer covers the preceding neutral phase. The clutch only starts slipping
+    -- after a gear is engaged, so clutchSlippingTimer is the authoritative runtime state.
+    if hasWetPowershiftClutch
+        and clutchSlipEffect ~= nil
+        and clutchSlipEffect.value > 0
+        and slipRemaining > 0 then
+        local slipProgress = 1 - slipRemaining / slipDuration
+        local maximumMultiplier = math.max(sanitizeNumber(C.FAILURE_CLUTCH_SLIP_HEAT_MULTIPLIER, 2.0, 1.0), 1.0)
+        failureClutchSlipHeatMultiplier = 1 + (maximumMultiplier - 1) * (1 - slipProgress) ^ 2
+        heat = heat * failureClutchSlipHeatMultiplier
+    end
+
+    if ADS_VehiclePerformance.getTorqueConverterLockupSlipHeat ~= nil then
+        converterLockupExtraHeat,
+            converterLockupTorqueLoss,
+            converterLockupSlipRatio,
+            converterLockupLoadFactor,
+            converterLockupLossTorque,
+            converterLockupLostPowerHp = ADS_VehiclePerformance.getTorqueConverterLockupSlipHeat(
+                vehicle,
+                motor,
+                motorLoad,
+                math.max(maxHeat - minHeat, 0)
+            )
+        heat = heat + converterLockupExtraHeat
+    end
+
+    if ADS_VehiclePerformance.getCvtUpperSlipHeat ~= nil then
+        cvtUpperSlipExtraHeat,
+            cvtUpperSlipTorqueLoss,
+            cvtUpperSlipCommandedLoss,
+            cvtUpperSlipSpeedRatio,
+            cvtUpperSlipLoadFactor,
+            cvtUpperSlipLossTorque,
+            cvtUpperSlipLostPowerHp = ADS_VehiclePerformance.getCvtUpperSlipHeat(
+                vehicle,
+                motor,
+                math.max(maxHeat - minHeat, 0)
+            )
+        heat = heat + cvtUpperSlipExtraHeat
+    end
+
     local lubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1.0, 0.0, 1.0)
     if lubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
         lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
@@ -1112,6 +1217,20 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         accFactor,
         cvtSlipActive,
         cvtSlipLocked,
+        failureClutchSlipHeatMultiplier,
+        converterLockupTorqueLoss,
+        converterLockupSlipRatio,
+        converterLockupLoadFactor,
+        converterLockupExtraHeat,
+        converterLockupLossTorque,
+        converterLockupLostPowerHp,
+        cvtUpperSlipTorqueLoss,
+        cvtUpperSlipCommandedLoss,
+        cvtUpperSlipSpeedRatio,
+        cvtUpperSlipLoadFactor,
+        cvtUpperSlipExtraHeat,
+        cvtUpperSlipLossTorque,
+        cvtUpperSlipLostPowerHp,
         lubricationHeatFactor,
         lubricationExtraHeat,
         badLubricationExtraHeat
@@ -1260,6 +1379,20 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
     local accFactor = transmissionConfig.ACCELERATION_FACTOR
     local cvtSlipActive = false
     local cvtSlipLocked = false
+    local failureClutchSlipHeatMultiplier = 1.0
+    local converterLockupTorqueLoss = 0
+    local converterLockupSlipRatio = 0
+    local converterLockupLoadFactor = 0
+    local converterLockupExtraHeat = 0
+    local converterLockupLossTorque = 0
+    local converterLockupLostPowerHp = 0
+    local cvtUpperSlipTorqueLoss = 0
+    local cvtUpperSlipCommandedLoss = 0
+    local cvtUpperSlipSpeedRatio = 0
+    local cvtUpperSlipLoadFactor = 0
+    local cvtUpperSlipExtraHeat = 0
+    local cvtUpperSlipLossTorque = 0
+    local cvtUpperSlipLostPowerHp = 0
     local hydraulicSteeringHeat = 0
     local hydraulicHoldHeat = 0
     local hydraulicMovementHeat = 0
@@ -1280,6 +1413,20 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         accFactor,
         cvtSlipActive,
         cvtSlipLocked,
+        failureClutchSlipHeatMultiplier,
+        converterLockupTorqueLoss,
+        converterLockupSlipRatio,
+        converterLockupLoadFactor,
+        converterLockupExtraHeat,
+        converterLockupLossTorque,
+        converterLockupLostPowerHp,
+        cvtUpperSlipTorqueLoss,
+        cvtUpperSlipCommandedLoss,
+        cvtUpperSlipSpeedRatio,
+        cvtUpperSlipLoadFactor,
+        cvtUpperSlipExtraHeat,
+        cvtUpperSlipLossTorque,
+        cvtUpperSlipLostPowerHp,
         transmissionLubricationHeatFactor,
         transmissionLubricationExtraHeat,
         transmissionBadLubricationExtraHeat = getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, motorRpm, isCVT)
@@ -1331,6 +1478,21 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         dbg.accFactor = accFactor
         dbg.cvtSlipActive = cvtSlipActive and 1 or 0
         dbg.cvtSlipLocked = cvtSlipLocked and 1 or 0
+        dbg.failureClutchSlipHeatMultiplier = failureClutchSlipHeatMultiplier
+        dbg.converterLockupActive = converterLockupTorqueLoss > 0 and 1 or 0
+        dbg.converterLockupTorqueLoss = converterLockupTorqueLoss
+        dbg.converterLockupSlipRatio = converterLockupSlipRatio
+        dbg.converterLockupExtraHeat = converterLockupExtraHeat
+        dbg.converterLockupLossTorque = converterLockupLossTorque
+        dbg.converterLockupLostPowerHp = converterLockupLostPowerHp
+        dbg.cvtUpperSlipActive = cvtUpperSlipTorqueLoss > 0 and 1 or 0
+        dbg.cvtUpperSlipCommandedLoss = cvtUpperSlipCommandedLoss
+        dbg.cvtUpperSlipTorqueLoss = cvtUpperSlipTorqueLoss
+        dbg.cvtUpperSlipSpeedRatio = cvtUpperSlipSpeedRatio
+        dbg.cvtUpperSlipLoadFactor = cvtUpperSlipLoadFactor
+        dbg.cvtUpperSlipExtraHeat = cvtUpperSlipExtraHeat
+        dbg.cvtUpperSlipLossTorque = cvtUpperSlipLossTorque
+        dbg.cvtUpperSlipLostPowerHp = cvtUpperSlipLostPowerHp
         dbg.transmissionLubricationHeatFactor = transmissionLubricationHeatFactor
         dbg.transmissionLubricationExtraHeat = transmissionLubricationExtraHeat
         dbg.transmissionBadLubricationExtraHeat = transmissionBadLubricationExtraHeat

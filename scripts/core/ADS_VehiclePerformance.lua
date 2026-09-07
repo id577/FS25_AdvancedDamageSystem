@@ -2,6 +2,15 @@ ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 
 local M = ADS_VehiclePerformance
 
+local CONDITION_NAME_ALIASES = {
+    TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
+}
+
+local function normalizeConditionName(conditionName)
+    conditionName = string.upper(tostring(conditionName or ""))
+    return CONDITION_NAME_ALIASES[conditionName] or conditionName
+end
+
 local function log_dbg(...)
     if ADS_Config and ADS_Config.DEBUG then
         local args = {...}
@@ -267,9 +276,11 @@ function M.normalizeState(vehicle)
         0
     )
 
+    local normalizedBreakdowns = {}
     for id, breakdown in pairs(spec.activeBreakdowns) do
+        local canonicalId = normalizeConditionName(id)
         if type(breakdown) ~= "table" then
-            spec.activeBreakdowns[id] = nil
+            breakdown = nil
         else
             breakdown.breakdownProgress = math.clamp(
                 tonumber(breakdown.breakdownProgress) or M.DEFAULTS.BREAKDOWN_PROGRESS,
@@ -279,12 +290,17 @@ function M.normalizeState(vehicle)
             breakdown.isVisible = breakdown.isVisible == true
             breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
         end
+        if breakdown ~= nil
+            and (normalizedBreakdowns[canonicalId] == nil or id == canonicalId) then
+            normalizedBreakdowns[canonicalId] = breakdown
+        end
     end
+    spec.activeBreakdowns = normalizedBreakdowns
 
+    local normalizedDebugEffects = {}
     for effectId, parameters in pairs(spec.debugEffects) do
-        if M.EffectRegistry == nil or M.EffectRegistry[effectId] == nil or type(parameters) ~= "table" then
-            spec.debugEffects[effectId] = nil
-        else
+        local canonicalEffectId, effectDefinition = M.getEffectDefinition(effectId)
+        if effectDefinition ~= nil and type(parameters) == "table" then
             for parameterName, value in pairs(parameters) do
                 if type(parameterName) ~= "string" or tonumber(value) == nil then
                     parameters[parameterName] = nil
@@ -292,8 +308,14 @@ function M.normalizeState(vehicle)
                     parameters[parameterName] = tonumber(value)
                 end
             end
+            -- Prefer an explicitly canonical entry if both the current and a
+            -- legacy alias were present in an old serialized debug state.
+            if normalizedDebugEffects[canonicalEffectId] == nil or effectId == canonicalEffectId then
+                normalizedDebugEffects[canonicalEffectId] = parameters
+            end
         end
     end
+    spec.debugEffects = normalizedDebugEffects
 
 end
 
@@ -302,7 +324,7 @@ end
 -- ----------------------------------------------------------
 
 function M.setBreakdownVisible(vehicle, breakdownId, isVisible)
-    local breakdown = M.getActiveBreakdowns(vehicle)[breakdownId]
+    local breakdown = M.getActiveBreakdowns(vehicle)[normalizeConditionName(breakdownId)]
     if breakdown == nil or breakdown.isVisible == (isVisible == true) then
         return false
     end
@@ -320,7 +342,7 @@ function M.clearNotifications(vehicle)
 end
 
 function M.setBreakdownSelectedForRepair(vehicle, breakdownId, isSelected)
-    local breakdown = M.getActiveBreakdowns(vehicle)[breakdownId]
+    local breakdown = M.getActiveBreakdowns(vehicle)[normalizeConditionName(breakdownId)]
     if breakdown == nil or breakdown.isSelectedForRepair == (isSelected == true) then
         return false
     end
@@ -614,7 +636,18 @@ M.EffectRegistry = {
     COOLANT_LEAK_RATE_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     CVT_MAX_RATIO_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     CVT_PRESSURE_DROP_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
-    CVT_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { lastUpdateMs = 0, lastAccelerationFactor = 0.0 }),
+    CVT_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        lastUpdateMs = 0,
+        lastAccelerationFactor = 0.0,
+        targetTorqueLoss = 0.0,
+        appliedTorqueLoss = 0.0,
+        speedRatio = 0.0,
+        loadFactor = 0.0,
+        lossTorque = 0.0,
+        lostPowerHp = 0.0,
+        extraHeat = 0.0,
+        upperSlipActive = false
+    }),
     DARK_EXHAUST_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ELECTRICAL_CONTACT_RESISTANCE_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 10, { timer = 0, status = "IDLE" }),
     EMPTY_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
@@ -663,7 +696,24 @@ M.EffectRegistry = {
     THERMOSTAT_RESPONSE_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     THERMOSTAT_STUCK_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, -1, 1),
     TRANASMISSION_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 10),
-    TRANSMISSION_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { accumulatedMod = 0.0 }),
+    CLUTCH_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { accumulatedMod = 0.0 }),
+    TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT = defineEffect(
+        "max",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0,
+        1,
+        {
+            targetTorqueLoss = 0,
+            appliedTorqueLoss = 0,
+            speedRatio = 0,
+            loadFactor = 0,
+            slipRatio = 0,
+            lossTorque = 0,
+            lostPowerHp = 0,
+            active = false
+        }
+    ),
     TURBO_WHISTLE_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     UNLOADING_AUGER_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     UNLOADING_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -675,8 +725,9 @@ M.EffectRegistry = {
     YIELD_REDUCTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0)
 }
 
--- Stable append-only order. Existing names must never be reordered or removed,
--- because their short IDs are intended for scripts and quick console entry.
+-- Stable append-only order. Entries must never be reordered or removed because
+-- their short IDs are intended for scripts and quick console entry. A renamed
+-- canonical entry keeps its position and exposes its former name through an alias.
 local EFFECT_REGISTRY_NAMES = {
     "ALTERNATOR_CHARGE_DROPOUT_EFFECT", "ALTERNATOR_OUTPUT_MODIFIER", "BRAKE_FORCE_MODIFIER",
     "BREAKDOWN_PROBABILITIES_MODIFIER", "COOLANT_LEAK_RATE_MODIFIER", "CVT_MAX_RATIO_MODIFIER",
@@ -694,10 +745,11 @@ local EFFECT_REGISTRY_NAMES = {
     "STARTER_ENGAGEMENT_FAILURE_EFFECT", "STARTER_FULL_FAILURE_EFFECT",
     "THERMOSTAT_INTERMITTENT_STICK_EFFECT", "THERMOSTAT_MAX_OPENING_LIMIT",
     "THERMOSTAT_MIN_OPENING_LIMIT", "THERMOSTAT_RESPONSE_MODIFIER", "THERMOSTAT_STUCK_EFFECT",
-    "TRANASMISSION_HEAT_MODIFIER", "TRANSMISSION_SLIP_EFFECT", "TURBO_WHISTLE_NOISE_EFFECT",
+    "TRANASMISSION_HEAT_MODIFIER", "CLUTCH_SLIP_EFFECT", "TURBO_WHISTLE_NOISE_EFFECT",
     "UNLOADING_AUGER_FAILURE", "UNLOADING_SPEED_MODIFIER", "VALVE_TRAIN_NOISE_EFFECT",
     "VIBRATION_NOISE_EFFECT", "WHEEL_HUB_BEARING_NOISE_EFFECT", "WHEEL_SEIZURE_EFFECT",
-    "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "YIELD_REDUCTION_MODIFIER"
+    "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "YIELD_REDUCTION_MODIFIER",
+    "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -709,6 +761,24 @@ for index, effectName in ipairs(EFFECT_REGISTRY_NAMES) do
     end
 end
 
+local EFFECT_NAME_ALIASES = {
+    TRANSMISSION_SLIP_EFFECT = "CLUTCH_SLIP_EFFECT"
+}
+
+local function normalizeEffectName(effectName)
+    effectName = string.upper(tostring(effectName or ""))
+    return EFFECT_NAME_ALIASES[effectName] or effectName
+end
+
+-- Preserve read-only direct registry lookups used by older extensions without
+-- exposing aliases to pairs(), lifecycle iteration, or registry-ID validation.
+setmetatable(M.EffectRegistry, {
+    __index = function(registry, effectName)
+        local canonicalEffectName = EFFECT_NAME_ALIASES[string.upper(tostring(effectName or ""))]
+        return canonicalEffectName ~= nil and rawget(registry, canonicalEffectName) or nil
+    end
+})
+
 function M.getEffectNameByRegistryId(registryId)
     return EFFECT_NAME_BY_REGISTRY_ID[tonumber(registryId)]
 end
@@ -716,7 +786,7 @@ end
 function M.getEffectDefinition(effectNameOrId)
     local effectName = tonumber(effectNameOrId) ~= nil
         and M.getEffectNameByRegistryId(effectNameOrId)
-        or string.upper(tostring(effectNameOrId or ""))
+        or normalizeEffectName(effectNameOrId)
     return effectName, M.EffectRegistry[effectName]
 end
 
@@ -1547,7 +1617,7 @@ M.ConditionRegistry = {
         description = "ads_log_repair_desc_generic",
         effects = {
         {
-            id = "TRANSMISSION_SLIP_EFFECT",
+            id = "CLUTCH_SLIP_EFFECT",
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
@@ -1650,22 +1720,6 @@ M.ConditionRegistry = {
                 disableAi = true,
             },
         },
-        {
-            id = "TRANASMISSION_HEAT_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.05, max = 0.15 },
-            },
-        },
-        {
-            id = "FUEL_CONSUMPTION_MODIFIER",
-            startProgress = 0.25,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.20, max = 0.25 },
-            },
-        },
         },
         indicators = {
         { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
@@ -1736,9 +1790,46 @@ M.ConditionRegistry = {
         }
     },
 
-    POWERSHIFT_CLUTCH_PACK_FAILURE = createEmptyComponentFailure("powershiftClutchPack"),
+    POWERSHIFT_CLUTCH_PACK_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "CLUTCH_SLIP_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.15, max = 1.0 },
+                },
+                metadata = {
+                    message = "ads_breakdowns_transmission_slip_stage4_message",
+                    disableAi = true,
+                },
+            },
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {
 
-    TORQUE_CONVERTER_FAILURE = createEmptyComponentFailure("torqueConverter"),
+        }
+    },
+
+    TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            }
+        },
+        indicators = {},
+        inspection = {}
+    },
 
     POWERSHIFT_GEAR_SET_FAILURE = createEmptyComponentFailure("powershiftGearSet"),
 
@@ -2556,6 +2647,15 @@ M.ConditionRegistry = {
 
 }
 
+-- Legacy condition names remain readable without becoming duplicate registry
+-- entries during pairs() iteration or validation.
+setmetatable(M.ConditionRegistry, {
+    __index = function(registry, conditionName)
+        local canonicalName = CONDITION_NAME_ALIASES[string.upper(tostring(conditionName or ""))]
+        return canonicalName ~= nil and rawget(registry, canonicalName) or nil
+    end
+})
+
 local COMPONENT_FAILURE_IDS = {
     CYLINDER_PISTON_CRANKTRAIN_FAILURE = "cylinderPistonCranktrain",
     CYLINDER_HEAD_VALVE_TRAIN_FAILURE = "cylinderHeadValveTrain",
@@ -2573,7 +2673,7 @@ local COMPONENT_FAILURE_IDS = {
     ENGINE_WIRING_HARNESS_FAILURE = "engineWiringHarness",
     DRY_CLUTCH_PACK_FAILURE = "dryClutchPack",
     POWERSHIFT_CLUTCH_PACK_FAILURE = "powershiftClutchPack",
-    TORQUE_CONVERTER_FAILURE = "torqueConverter",
+    TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE = "torqueConverter",
     CVT_VARIATOR_FAILURE = "cvtVariator",
     MANUAL_GEAR_SET_FAILURE = "manualGearSet",
     POWERSHIFT_GEAR_SET_FAILURE = "powershiftGearSet",
@@ -2687,7 +2787,7 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "ENGINE_OIL_PUMP_FAILURE", "CYLINDER_PISTON_CRANKTRAIN_FAILURE",
     "CYLINDER_HEAD_VALVE_TRAIN_FAILURE", "DRY_CLUTCH_PACK_FAILURE", "MANUAL_GEAR_SET_FAILURE",
     "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE", "CVT_VARIATOR_FAILURE",
-    "POWERSHIFT_CLUTCH_PACK_FAILURE", "TORQUE_CONVERTER_FAILURE", "POWERSHIFT_GEAR_SET_FAILURE",
+    "POWERSHIFT_CLUTCH_PACK_FAILURE", "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE", "POWERSHIFT_GEAR_SET_FAILURE",
     "AUTOMATIC_GEAR_SET_FAILURE", "DIFFERENTIAL_FINAL_DRIVE_FAILURE", "FINAL_REDUCTION_SET_FAILURE",
     "PTO_DRIVE_SHAFT_FAILURE", "CVT_ADDON_MALFUNCTION", "MAIN_HYDRAULIC_PUMP_FAILURE",
     "HYDRAULIC_VALVE_BLOCK_FAILURE", "THREE_POINT_HITCH_FAILURE", "BRAKE_MECHANISMS_FAILURE",
@@ -2724,7 +2824,7 @@ end
 function M.getConditionDefinitionByNameOrId(conditionNameOrId)
     local conditionName = tonumber(conditionNameOrId) ~= nil
         and M.getConditionNameByRegistryId(conditionNameOrId)
-        or string.upper(tostring(conditionNameOrId or ""))
+        or normalizeConditionName(conditionNameOrId)
     return conditionName, M.ConditionRegistry[conditionName]
 end
 
@@ -2733,7 +2833,7 @@ local EFFECT_POSITIONAL_PARAMETERS = {
 }
 
 function M.getEffectParameterSchema(effectName)
-    effectName = string.upper(tostring(effectName or ""))
+    effectName = normalizeEffectName(effectName)
     if M.EffectRegistry[effectName] == nil then
         return nil
     end
@@ -2941,7 +3041,7 @@ end
 -- ==========================================================
 
 local function getConditionDefinition(conditionId)
-    return M.ConditionRegistry[conditionId]
+    return M.ConditionRegistry[normalizeConditionName(conditionId)]
 end
 
 M.getConditionDefinition = getConditionDefinition
@@ -2956,6 +3056,7 @@ function M.addBreakdown(self, breakdownId, options)
     if not spec then return end
 
     options = type(options) == "table" and options or {}
+    breakdownId = normalizeConditionName(breakdownId)
 
     local activeBreakdowns = self:getActiveBreakdowns()
     local activeBreakdownsCount = 0
@@ -3015,6 +3116,7 @@ function M.removeBreakdown(self, ...)
 
     local removedCount = 0
     for _, id in ipairs(idsToRemove) do
+        id = normalizeConditionName(id)
         if spec.activeBreakdowns[id] then
             spec.activeBreakdowns[id] = nil
             removedCount = removedCount + 1
@@ -3044,7 +3146,7 @@ function M.hasBreakdown(self, breakdownId)
         return false
     end
 
-    return spec.activeBreakdowns[breakdownId] ~= nil
+    return spec.activeBreakdowns[normalizeConditionName(breakdownId)] ~= nil
 end
 
 function M.hasEffect(self, effectId)
@@ -3066,6 +3168,7 @@ function M.hasEffect(self, effectId)
 end
 
 function M.setBreakdownProgress(self, breakdownId, breakdownProgress, immediate)
+    breakdownId = normalizeConditionName(breakdownId)
     local breakdown = self:getActiveBreakdowns()[breakdownId]
     if breakdown == nil or not self.isServer then
         return false
@@ -3412,6 +3515,8 @@ function M.resolveEffect(vehicle, effectId)
         return nil
     end
 
+    effectId = normalizeEffectName(effectId)
+
     spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
     spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
         and spec.resolvedEffectCache
@@ -3435,6 +3540,7 @@ function M.getEffectRuntime(vehicle, effectId)
     if spec == nil or type(spec.effectRuntime) ~= "table" then
         return nil
     end
+    effectId = normalizeEffectName(effectId)
     return spec.effectRuntime[effectId]
 end
 
@@ -3677,6 +3783,7 @@ end
 
 function M.resetEffectRuntime(vehicle, effectId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    effectId = normalizeEffectName(effectId)
     local effectDefinition = M.EffectRegistry[effectId]
     if spec == nil or effectDefinition == nil then
         return false
@@ -3695,6 +3802,7 @@ end
 
 function M.setDebugEffect(vehicle, effectName, parameters)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    effectName = normalizeEffectName(effectName)
     local effectRule = M.EffectRegistry[effectName]
     if spec == nil or not vehicle.isServer then
         return false, "server only"
@@ -3756,6 +3864,24 @@ function M.clearDebugEffects(vehicle)
         M.resetEffectRuntime(vehicle, effectName)
     end
     spec.debugEffects = {}
+    M.invalidateResolvedEffects(vehicle)
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.removeDebugEffect(vehicle, effectName)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    effectName = normalizeEffectName(effectName)
+    if spec == nil or not vehicle.isServer or type(spec.debugEffects) ~= "table"
+        or spec.debugEffects[effectName] == nil then
+        return false
+    end
+
+    M.resetEffectRuntime(vehicle, effectName)
+    spec.debugEffects[effectName] = nil
     M.invalidateResolvedEffects(vehicle)
     if vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
@@ -4885,12 +5011,411 @@ end
 -- ==========================================================
 
 -- ----------------------------------------------------------
---                TRANSMISSION_SLIP_EFFECT
+--          TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT
 -- ----------------------------------------------------------
 
-M.EffectRegistry.TRANSMISSION_SLIP_EFFECT.handler = {
+local TORQUE_CONVERTER_LOCKUP = {
+    MAX_TORQUE_LOSS = 0.60,
+    LOCKUP_START_SPEED_RATIO = 0.15,
+    LOCKUP_FULL_SPEED_RATIO = 0.30,
+    LOAD_START = 0.35,
+    LOAD_FULL = 0.85,
+    ENGAGE_TAU_MS = 900,
+    RELEASE_TAU_MS = 300,
+    MAX_EXTRA_HEAT = 0.85
+}
+
+local function getTorqueConverterLockupTarget(vehicle, motor, effectValue)
+    if ADS_Components == nil
+        or ADS_Components.hasComponent == nil
+        or not ADS_Components.hasComponent(vehicle, "torqueConverter")
+        or getTransmissionType(vehicle) ~= AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+        or vehicle.getIsMotorStarted == nil
+        or not vehicle:getIsMotorStarted() then
+        return 0, 0, 0, false
+    end
+
+    local lastSpeed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+    local speedRatio = math.clamp(lastSpeed / maximumSpeed, 0, 1)
+
+    local stableGear = tonumber(motor.gear) ~= 0
+        and math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+        and (tonumber(motor.gearChangeTimer) or 0) <= 0
+        and (tonumber(motor.groupChangeTimer) or 0) <= 0
+        and (tonumber(motor.directionChangeTimer) or 0) <= 0
+        and (tonumber(motor.clutchSlippingTimer) or 0) <= 0
+        and (motor.getManualClutchPedal == nil or (tonumber(motor:getManualClutchPedal()) or 0) < 0.1)
+    if not stableGear or speedRatio <= TORQUE_CONVERTER_LOCKUP.LOCKUP_START_SPEED_RATIO then
+        return 0, speedRatio, 0, false
+    end
+
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then
+        accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0))
+    end
+    local motorLoad = vehicle.getMotorLoadPercentage ~= nil
+        and math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1)
+        or 0
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local smoothedLoad = spec ~= nil and math.clamp(tonumber(spec.dynamicMotorLoad) or 0, 0, 1) or 0
+    local demand = math.max(accelerator, motorLoad, smoothedLoad)
+    local loadFactor = math.clamp(
+        (demand - TORQUE_CONVERTER_LOCKUP.LOAD_START)
+            / (TORQUE_CONVERTER_LOCKUP.LOAD_FULL - TORQUE_CONVERTER_LOCKUP.LOAD_START),
+        0,
+        1
+    )
+    local lockupFactor = math.clamp(
+        (speedRatio - TORQUE_CONVERTER_LOCKUP.LOCKUP_START_SPEED_RATIO)
+            / (TORQUE_CONVERTER_LOCKUP.LOCKUP_FULL_SPEED_RATIO
+                - TORQUE_CONVERTER_LOCKUP.LOCKUP_START_SPEED_RATIO),
+        0,
+        1
+    )
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS
+        * lockupFactor
+        * loadFactor
+    return targetLoss, speedRatio, loadFactor, targetLoss > 0.0001
+end
+
+local function updateTorqueConverterLockupRuntime(vehicle, dt)
+    local effectName = "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT"
+    local effect = getEffectState(vehicle, effectName)
+    local runtime = M.getEffectRuntime(vehicle, effectName)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then
+        return
+    end
+
+    local targetLoss, speedRatio, loadFactor, isInLockupZone = getTorqueConverterLockupTarget(
+        vehicle,
+        motor,
+        effect.value
+    )
+    local appliedLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS)
+    local tau = targetLoss > appliedLoss
+        and TORQUE_CONVERTER_LOCKUP.ENGAGE_TAU_MS
+        or TORQUE_CONVERTER_LOCKUP.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then
+        appliedLoss = 0
+    end
+
+    local motorRpm = math.abs(motor.getNonClampedMotorRpm ~= nil
+        and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+        or (tonumber(motor.lastMotorRpm) or 0))
+    local clutchRpm = math.abs(motor.getClutchRpm ~= nil and (tonumber(motor:getClutchRpm()) or 0) or 0)
+    local rpmReference = math.max(motorRpm, tonumber(motor.minRpm) or 0, 1)
+    local slipRatio = math.clamp(math.abs(motorRpm - clutchRpm) / rpmReference, 0, 1)
+
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.loadFactor = loadFactor
+    runtime.slipRatio = slipRatio
+    runtime.active = isInLockupZone and appliedLoss > 0.0001
+    if appliedLoss == 0 then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+    end
+end
+
+M.EffectRegistry.TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
-        log_dbg("Applying TRANSMISSION_SLIP_EFFECT:", effectData.value)
+        log_dbg("Applying TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT:", effectData.value)
+        addFuncToActive(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT", updateTorqueConverterLockupRuntime)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT effect.")
+        local runtime = M.getEffectRuntime(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss = 0
+            runtime.appliedTorqueLoss = 0
+            runtime.speedRatio = 0
+            runtime.loadFactor = 0
+            runtime.slipRatio = 0
+            runtime.lossTorque = 0
+            runtime.lostPowerHp = 0
+            runtime.active = false
+        end
+        removeFuncFromActive(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
+--                    CVT_SLIP_EFFECT
+-- ----------------------------------------------------------
+
+-- The existing ratio behavior below represents belt/chain slip while pulling
+-- away. Once the vehicle is moving, a failed variator instead dissipates the
+-- requested drive torque as heat, so traction falls without forcing a ratio.
+local CVT_UPPER_SLIP = {
+    MAX_TORQUE_LOSS = 1.00,
+    START_SPEED_RATIO = 0.35,
+    FULL_SPEED_RATIO = 0.65,
+    LOAD_START = 0.25,
+    LOAD_FULL = 0.80,
+    ENGAGE_TAU_MS = 750,
+    RELEASE_TAU_MS = 250,
+    MAX_EXTRA_HEAT = 1.00
+}
+
+local function getCvtUpperSlipTarget(vehicle, motor, effectValue)
+    if ADS_Components == nil
+        or ADS_Components.hasComponent == nil
+        or not ADS_Components.hasComponent(vehicle, "cvtVariator")
+        or not isVariableTransmission(vehicle)
+        or vehicle.getIsMotorStarted == nil
+        or not vehicle:getIsMotorStarted() then
+        return 0, 0, 0, false
+    end
+
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+    local speedRatio = math.clamp(math.abs(tonumber(vehicle:getLastSpeed()) or 0) / maximumSpeed, 0, 1)
+    -- A VARIABLE transmission can keep the discrete gear index at zero while
+    -- it continuously carries torque through its active ratio range.
+    local hasActiveRatio = math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+        and (math.abs(tonumber(motor.minForwardGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(motor.maxForwardGearRatio) or 0) > 0.000001)
+    local stableDrive = hasActiveRatio
+        and (tonumber(motor.gearChangeTimer) or 0) <= 0
+        and (tonumber(motor.groupChangeTimer) or 0) <= 0
+        and (tonumber(motor.directionChangeTimer) or 0) <= 0
+        and (tonumber(motor.clutchSlippingTimer) or 0) <= 0
+    if not stableDrive or speedRatio <= CVT_UPPER_SLIP.START_SPEED_RATIO then
+        return 0, speedRatio, 0, false
+    end
+
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then
+        accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0))
+    end
+    local motorLoad = vehicle.getMotorLoadPercentage ~= nil
+        and math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1)
+        or 0
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local smoothedLoad = spec ~= nil and math.clamp(tonumber(spec.dynamicMotorLoad) or 0, 0, 1) or 0
+    local loadFactor = math.clamp(
+        (math.max(accelerator, motorLoad, smoothedLoad) - CVT_UPPER_SLIP.LOAD_START)
+            / (CVT_UPPER_SLIP.LOAD_FULL - CVT_UPPER_SLIP.LOAD_START),
+        0,
+        1
+    )
+    local speedFactor = math.clamp(
+        (speedRatio - CVT_UPPER_SLIP.START_SPEED_RATIO)
+            / (CVT_UPPER_SLIP.FULL_SPEED_RATIO - CVT_UPPER_SLIP.START_SPEED_RATIO),
+        0,
+        1
+    )
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * CVT_UPPER_SLIP.MAX_TORQUE_LOSS * speedFactor * loadFactor
+    return targetLoss, speedRatio, loadFactor, targetLoss > 0.0001
+end
+
+local function updateCvtUpperSlipRuntime(vehicle, dt)
+    local effectName = "CVT_SLIP_EFFECT"
+    local effect = getEffectState(vehicle, effectName)
+    local runtime = M.getEffectRuntime(vehicle, effectName)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then
+        return
+    end
+
+    local targetLoss, speedRatio, loadFactor, active = getCvtUpperSlipTarget(vehicle, motor, effect.value)
+    local appliedLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+    local tau = targetLoss > appliedLoss and CVT_UPPER_SLIP.ENGAGE_TAU_MS or CVT_UPPER_SLIP.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then
+        appliedLoss = 0
+    end
+
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.loadFactor = loadFactor
+    runtime.upperSlipActive = active and appliedLoss > 0.0001
+    if runtime.upperSlipActive ~= true then
+        runtime.extraHeat = 0
+    end
+    if appliedLoss == 0 then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+        runtime.extraHeat = 0
+    end
+end
+
+M.EffectRegistry.CVT_SLIP_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying CVT_SLIP_EFFECT:", effectData.value)
+        addFuncToActive(vehicle, "CVT_SLIP_EFFECT", updateCvtUpperSlipRuntime)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing CVT_SLIP_EFFECT effect.")
+        local runtime = M.getEffectRuntime(vehicle, "CVT_SLIP_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss = 0
+            runtime.appliedTorqueLoss = 0
+            runtime.speedRatio = 0
+            runtime.loadFactor = 0
+            runtime.lossTorque = 0
+            runtime.lostPowerHp = 0
+            runtime.extraHeat = 0
+            runtime.upperSlipActive = false
+        end
+        local motor = vehicle:getMotor()
+        if motor ~= nil then
+            motor:setExternalTorqueVirtualMultiplicator(1)
+        end
+        removeFuncFromActive(vehicle, "CVT_SLIP_EFFECT")
+    end
+}
+
+function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpeed, maxAcceleration,
+        minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
+        maxClutchTorque, neededPtoTorque)
+    local runtime = M.getEffectRuntime(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+    if runtime ~= nil then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+    end
+    local cvtRuntime = M.getEffectRuntime(vehicle, "CVT_SLIP_EFFECT")
+    if cvtRuntime ~= nil then
+        cvtRuntime.lossTorque = 0
+        cvtRuntime.lostPowerHp = 0
+    end
+
+    local isDriveCall = runtime ~= nil
+        and runtime.active == true
+        and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local appliedLoss = math.clamp(
+            tonumber(runtime.appliedTorqueLoss) or 0,
+            0,
+            TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS
+        )
+        if motor ~= nil and accelerator > 0 and appliedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * appliedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            runtime.lossTorque = lossTorque
+            runtime.lostPowerHp = lossTorque * motorRotSpeed * 1.36
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+        end
+    end
+
+    local isCvtDriveCall = cvtRuntime ~= nil
+        and cvtRuntime.upperSlipActive == true
+        and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isCvtDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local appliedLoss = math.clamp(tonumber(cvtRuntime.appliedTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+        if motor ~= nil and accelerator > 0 and appliedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * appliedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            cvtRuntime.lossTorque = lossTorque
+            cvtRuntime.lostPowerHp = lossTorque * motorRotSpeed * 1.36
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+        end
+    end
+
+    return superFunc(vehicle, acceleratorPedal, maxSpeed, maxAcceleration,
+        minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
+        maxClutchTorque, neededPtoTorque)
+end
+
+function M.getTorqueConverterLockupSlipHeat(vehicle, motor, motorLoad, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT")
+    if runtime == nil or runtime.active ~= true then
+        return 0, 0, 0, 0, 0, 0
+    end
+
+    local torqueLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS)
+    local slipRatio = math.clamp(tonumber(runtime.slipRatio) or 0, 0, 1)
+    local loadFactor = math.clamp(math.max(
+        tonumber(runtime.loadFactor) or 0,
+        tonumber(motorLoad) or 0
+    ), 0, 1)
+    local lossTorque = math.max(tonumber(runtime.lossTorque) or 0, 0)
+    local lostPowerHp = math.max(tonumber(runtime.lostPowerHp) or 0, 0)
+    local peakPowerHp = math.max((tonumber(motor.peakMotorPower) or 0) * 1.36, 0.001)
+    local normalizedLostPower = math.clamp(
+        lostPowerHp / peakPowerHp / TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS,
+        0,
+        1
+    )
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * TORQUE_CONVERTER_LOCKUP.MAX_EXTRA_HEAT
+        * normalizedLostPower
+    return extraHeat, torqueLoss, slipRatio, loadFactor, lossTorque, lostPowerHp
+end
+
+function M.getCvtUpperSlipHeat(vehicle, motor, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "CVT_SLIP_EFFECT")
+    if runtime == nil or runtime.upperSlipActive ~= true then
+        return 0, 0, 0, 0, 0, 0, 0
+    end
+
+    local torqueLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+    local speedRatio = math.clamp(tonumber(runtime.speedRatio) or 0, 0, 1)
+    local loadFactor = math.clamp(tonumber(runtime.loadFactor) or 0, 0, 1)
+    local lossTorque = math.max(tonumber(runtime.lossTorque) or 0, 0)
+    local lostPowerHp = math.max(tonumber(runtime.lostPowerHp) or 0, 0)
+    local peakPowerHp = math.max((tonumber(motor.peakMotorPower) or 0) * 1.36, 0.001)
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * CVT_UPPER_SLIP.MAX_EXTRA_HEAT
+        * math.clamp(lostPowerHp / peakPowerHp, 0, 1)
+    runtime.extraHeat = extraHeat
+    local commandedLoss = math.clamp(tonumber(runtime.targetTorqueLoss) or 0, 0, CVT_UPPER_SLIP.MAX_TORQUE_LOSS)
+    return extraHeat, torqueLoss, commandedLoss, speedRatio, loadFactor, lossTorque, lostPowerHp
+end
+
+-- ----------------------------------------------------------
+--                    CLUTCH_SLIP_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.CLUTCH_SLIP_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying CLUTCH_SLIP_EFFECT:", effectData.value)
         local motor = vehicle:getMotor()
         if motor == nil then return end
 
@@ -4898,7 +5423,7 @@ M.EffectRegistry.TRANSMISSION_SLIP_EFFECT.handler = {
         if spec_ads._origClutchSlippingTime == nil then
             spec_ads._origClutchSlippingTime = motor.clutchSlippingTime
         end
-        local effectName = "TRANSMISSION_SLIP_EFFECT"
+        local effectName = "CLUTCH_SLIP_EFFECT"
         addFuncToActive(vehicle, effectName, function(v, dt)
             local effect = M.resolveEffect(v, effectName)
             local currentMotor = v:getMotor()
@@ -4910,7 +5435,7 @@ M.EffectRegistry.TRANSMISSION_SLIP_EFFECT.handler = {
     end,
 
     remove = function(vehicle, handler)
-        log_dbg("Removing TRANSMISSION_SLIP_EFFECT effect.")
+        log_dbg("Removing CLUTCH_SLIP_EFFECT effect.")
         local motor = vehicle:getMotor()
         if motor == nil then return end
 
@@ -4919,25 +5444,7 @@ M.EffectRegistry.TRANSMISSION_SLIP_EFFECT.handler = {
             motor.clutchSlippingTime = spec_ads._origClutchSlippingTime
             spec_ads._origClutchSlippingTime = nil
         end
-        removeFuncFromActive(vehicle, "TRANSMISSION_SLIP_EFFECT")
-    end
-}
-
--- ----------------------------------------------------------
---                    CVT_SLIP_EFFECT
--- ----------------------------------------------------------
-
-M.EffectRegistry.CVT_SLIP_EFFECT.handler = {
-    apply = function(vehicle, effectData, handler)
-        log_dbg("Applying CVT_SLIP_EFFECT:", effectData.value)
-    end,
-
-    remove = function(vehicle, handler)
-        log_dbg("Removing CVT_SLIP_EFFECT effect.")
-        local motor = vehicle:getMotor()
-        if motor ~= nil then
-            motor:setExternalTorqueVirtualMultiplicator(1)
-        end
+        removeFuncFromActive(vehicle, "CLUTCH_SLIP_EFFECT")
     end
 }
 
@@ -4963,7 +5470,7 @@ if VehicleMotor ~= nil and VehicleMotor.getMinMaxGearRatio ~= nil then
         local spec_ads = vehicle.spec_AdvancedDamageSystem
         if spec_ads == nil then return minRatio, maxRatio end
 
-        local slipEffect = getEffectState(vehicle, "TRANSMISSION_SLIP_EFFECT")
+        local slipEffect = getEffectState(vehicle, "CLUTCH_SLIP_EFFECT")
         if slipEffect ~= nil and slipEffect.value ~= nil then
             local modifier = tonumber(slipEffect.value) or 0
 
@@ -6697,7 +7204,7 @@ if VehicleMotor ~= nil and VehicleMotor.shiftGear ~= nil then
                     if vehicle.isServer and math.random() < effect.value then
                         effect.extraData.status = "FAILED"
                         ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
-                        if spec_ads and effect.value < 1.0 and ADS_Audio ~= nil then
+                        if spec_ads and ADS_Audio ~= nil then
                             ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
                         end
                         return
@@ -6722,7 +7229,7 @@ if VehicleMotor ~= nil and VehicleMotor.selectGear ~= nil then
                         if vehicle.isServer and math.random() < effect.value then
                             effect.extraData.status = "FAILED"
                             ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
-                            if spec_ads and effect.value < 1.0 and ADS_Audio ~= nil then
+                            if spec_ads and ADS_Audio ~= nil then
                                 ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
                             end
                             return
@@ -6756,7 +7263,7 @@ if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
 
                         ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, effect.extraData.duration)
 
-                        if spec_ads and effect.value < 1.0 and ADS_Audio ~= nil then
+                        if spec_ads and ADS_Audio ~= nil then
                             ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
                         end
                     end
@@ -7225,6 +7732,7 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateVehiclePhysics", M.updateVehiclePhysics)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsDischargeNodeActive", M.getIsDischargeNodeActiveOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateConsumers", M.updateConsumersOverwrite)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "controlVehicle", M.controlVehicleOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "addCutterArea", M.addCutterAreaOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getDischargeNodeEmptyFactor", M.getDischargeNodeEmptyFactorOverwrite)
 end

@@ -1241,7 +1241,7 @@ end
 --                  BREAKDOWN COMMANDS
 -- ----------------------------------------------------------
 
-function AdvancedDamageSystem.ConsoleCommands:listBreakdowns()
+function AdvancedDamageSystem.ConsoleCommands:breakdownsList()
     print("--- Available Breakdowns ---")
 
     local breakdowns = {}
@@ -1288,7 +1288,7 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     if not vehicle then return end
 
     if not args or not args[1] then
-        print("ADS: Specify a component breakdown short ID or name. Use ads_listBreakdowns to list IDs.")
+        print("ADS: Specify a component breakdown short ID or name. Use ads_breakdownsList to list IDs.")
         return
     end
 
@@ -1298,7 +1298,7 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     if registryEntry == nil
         or registryEntry.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
         print(string.format("ADS Error: Breakdown with ID or name '%s' not found.", tostring(args[1])))
-        self:listBreakdowns()
+        self:breakdownsList()
         return
     end
 
@@ -1331,10 +1331,42 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     ))
 end
 
+function AdvancedDamageSystem.ConsoleCommands:effectsList()
+    print("--- Available Effects ---")
+
+    local effects = {}
+    for name, data in pairs(ADS_VehiclePerformance.EffectRegistry) do
+        local schema = ADS_VehiclePerformance.getEffectParameterSchema(name)
+        table.insert(effects, {
+            registryId = data.registryId,
+            name = name,
+            parameters = schema ~= nil and table.concat(schema.positional, ", ") or "value"
+        })
+    end
+
+    if #effects > 0 then
+        table.sort(effects, function(left, right)
+            return left.registryId < right.registryId
+        end)
+        for _, effect in ipairs(effects) do
+            print(string.format(
+                " - %d | %s | %s",
+                effect.registryId,
+                effect.name,
+                effect.parameters
+            ))
+        end
+    else
+        print("  No effects found in the registry.")
+    end
+    print("-------------------------")
+end
+
 local function printEffectUsage(effectName, schema)
     if effectName == nil or schema == nil then
-        print("ADS: Usage: ads_addEffect <effectName> <value> [parameters ...]")
-        print("ADS: Named form: ads_addEffect <effectName> value=<number> [parameter=<number> ...]")
+        print("ADS: Usage: ads_addEffect <shortId|name> <value> [parameters ...]")
+        print("ADS: Named form: ads_addEffect <shortId|name> value=<number> [parameter=<number> ...]")
+        print("ADS: Use ads_effectsList to list effect IDs and parameters.")
         return
     end
 
@@ -1367,6 +1399,7 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
     local effectName, effectDefinition = ADS_VehiclePerformance.getEffectDefinition(args[1])
     if effectDefinition == nil then
         print(string.format("ADS Error: Effect '%s' not found.", tostring(args[1])))
+        self:effectsList()
         return
     end
 
@@ -1431,6 +1464,31 @@ function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
         effectName,
         vehicle:getFullName()
     ))
+end
+
+function AdvancedDamageSystem.ConsoleCommands:removeEffect(rawArgs)
+    local args = parseArguments(rawArgs)
+    if not g_currentMission:getIsServer() then
+        local vehicle = self:getTargetVehicle()
+        if vehicle then
+            ADS_ConsoleCommandEvent.sendToServer("removeEffect", table.concat(args, " "), nil, vehicle)
+        end
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+    local effectName, effectDefinition = ADS_VehiclePerformance.getEffectDefinition(args[1])
+    if effectDefinition == nil then
+        print(string.format("ADS Error: Effect '%s' not found.", tostring(args[1])))
+        return
+    end
+    if not ADS_VehiclePerformance.removeDebugEffect(vehicle, effectName) then
+        print(string.format("ADS Error: Debug effect '%s' is not active.", effectName))
+        return
+    end
+
+    print(string.format("ADS: Removed debug effect %d | %s from '%s'.", effectDefinition.registryId, effectName, vehicle:getFullName()))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
@@ -1848,9 +1906,11 @@ addConsoleCommand("ads_debug", "Enables or disables ADS debug.", "debug", Advanc
 addConsoleCommand("ads_setConfigVar", "Sets ADS_Config variable. Usage: ads_setConfigVar <path> <value>", "setConfigVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current vehicle. Usage: ads_setSpecVar <path> <value>", "setSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_listBreakdowns", "Lists all component breakdown short IDs and names.", "listBreakdowns", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_breakdownsList", "Lists all component breakdown short IDs and names.", "breakdownsList", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_effectsList", "Lists all effect short IDs, names and parameters.", "effectsList", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addBreakdown", "Adds a component breakdown. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <effectName> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <shortId|name> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_removeEffect", "Removes a debug effect. Usage: ads_removeEffect <shortId|name>", "removeEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setBreakdownProgress", "Sets active breakdown progress. Usage: ads_setBreakdownProgress <id> <0.0-1.0>", "setBreakdownProgress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)

@@ -1886,6 +1886,31 @@ function M.drawActiveVehicleHUD(self)
                 and tostring(effect.value)
                 or string.format("%.2f", tonumber(effect.value) or 0)
             local runtime = ADS_VehiclePerformance.getEffectRuntime ~= nil and ADS_VehiclePerformance.getEffectRuntime(vehicle, id) or nil
+            local runtimeDetails = ""
+            if runtime ~= nil and id == "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT" then
+                runtimeDetails = string.format(
+                    " lockup{active:%s target:%s loss:%s speed:%s load:%s torque:%s lost:%shp rpmSlip:%s}",
+                    tostring(runtime.active == true),
+                    formatNumeric(runtime.targetTorqueLoss, 3),
+                    formatNumeric(runtime.appliedTorqueLoss, 3),
+                    formatNumeric(runtime.speedRatio, 3),
+                    formatNumeric(runtime.loadFactor, 3),
+                    formatNumeric(runtime.lossTorque, 1),
+                    formatNumeric(runtime.lostPowerHp, 1),
+                    formatNumeric(runtime.slipRatio, 3)
+                )
+            elseif runtime ~= nil and id == "CVT_SLIP_EFFECT" then
+                runtimeDetails = string.format(
+                    " upper{active:%s target:%s loss:%s speed:%s load:%s torque:%s lost:%shp}",
+                    tostring(runtime.upperSlipActive == true),
+                    formatNumeric(runtime.targetTorqueLoss, 3),
+                    formatNumeric(runtime.appliedTorqueLoss, 3),
+                    formatNumeric(runtime.speedRatio, 3),
+                    formatNumeric(runtime.loadFactor, 3),
+                    formatNumeric(runtime.lossTorque, 1),
+                    formatNumeric(runtime.lostPowerHp, 1)
+                )
+            end
             table.insert(effectEntries, string.format(
                 "%s<%s|%s|ch:%s> raw:%s value:%s sev:%s run:%s/%sms [%s]",
                 id,
@@ -1896,7 +1921,7 @@ function M.drawActiveVehicleHUD(self)
                 runtime ~= nil and tostring(runtime.status or "IDLE") or "-",
                 runtime ~= nil and formatNumeric(runtime.timer, 0) or "-",
                 #contributionEntries > 0 and table.concat(contributionEntries, ";") or "unknown"
-            ))
+            ) .. runtimeDetails)
         end
     end
     table.sort(effectEntries)

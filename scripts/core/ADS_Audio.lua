@@ -7,7 +7,23 @@ ADS_Audio = ADS_Audio or {}
 local M = ADS_Audio
 
 local SOUND_XML = "sounds/ads_sounds.xml"
+local modDirectory = g_currentModDirectory
+local modName = g_currentModName
 local registry = {}
+local reportedLoadFailures = {}
+
+local function reportLoadFailure(key, message, ...)
+    if reportedLoadFailures[key] then
+        return
+    end
+    reportedLoadFailures[key] = true
+
+    if Logging ~= nil and Logging.warning ~= nil then
+        Logging.warning(message, ...)
+    else
+        print(string.format("Warning: " .. message, ...))
+    end
+end
 
 -- Register a logical sound.  Definitions are intentionally data-only so new
 -- components can add sounds without duplicating loading/playback code.
@@ -27,10 +43,10 @@ function M.getDefinition(id)
 end
 
 local function getXmlFile()
-    if loadXMLFile == nil or g_currentModDirectory == nil then
+    if loadXMLFile == nil or modDirectory == nil then
         return nil
     end
-    return loadXMLFile("adsAudio", g_currentModDirectory .. SOUND_XML)
+    return loadXMLFile("adsAudio", modDirectory .. SOUND_XML)
 end
 
 local function getSampleName(definition, variant)
@@ -53,12 +69,17 @@ local function loadSamples(owner, scope, audioGroup)
     local samples = {}
     local xmlFile = getXmlFile()
     if xmlFile == nil then
+        reportLoadFailure(
+            "xml",
+            "[ADS_AUDIO] Unable to load sound XML '%s'.",
+            tostring(modDirectory) .. SOUND_XML
+        )
         return samples
     end
     -- The XML belongs to ADS, so its relative file paths must resolve from
     -- the mod directory rather than from a vehicle/tool asset directory.
     -- Components may opt into another root through audioBaseDirectory.
-    local baseDirectory = owner.audioBaseDirectory or g_currentModDirectory
+    local baseDirectory = owner.audioBaseDirectory or modDirectory
     local rootNode = owner.rootNode or owner.components
     for id, definition in pairs(registry) do
         if definition.scope == scope
@@ -78,6 +99,14 @@ local function loadSamples(owner, scope, audioGroup)
                     -- Logical IDs are resolved to these names at playback time;
                     -- keeping one key per handle also makes deletion safe.
                     samples[name] = sample
+                else
+                    reportLoadFailure(
+                        scope .. ":" .. tostring(name),
+                        "[ADS_AUDIO] Unable to load sample '%s' for logical sound '%s' (scope '%s').",
+                        tostring(name),
+                        tostring(id),
+                        tostring(scope)
+                    )
                 end
             end
         end
@@ -91,6 +120,9 @@ end
 function M.loadVehicleSamples(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then return nil end
+    if vehicle.isClient ~= true then
+        return spec.samples
+    end
     spec.samples = spec.samples or {}
     local loaded = loadSamples(vehicle, "vehicle", AudioGroup.VEHICLE)
     if loaded ~= nil then
@@ -109,7 +141,7 @@ end
 
 function M.loadGlobalSamples()
     M.samples = M.samples or {}
-    local loaded = loadSamples({baseDirectory = g_currentModDirectory}, "global2D", AudioGroup.GUI)
+    local loaded = loadSamples({audioBaseDirectory = modDirectory}, "global2D", AudioGroup.GUI)
     if loaded ~= nil then for key, sample in pairs(loaded) do M.samples[key] = sample end end
     return M.samples
 end
@@ -122,6 +154,9 @@ function M.releaseGlobalSamples()
 end
 
 function M.loadToolSamples(handTool)
+    if handTool == nil or handTool.isClient ~= true then
+        return nil
+    end
     local spec = handTool ~= nil and handTool.adsAudio or nil
     if spec == nil then
         spec = {}; if handTool ~= nil then handTool.adsAudio = spec end
@@ -149,8 +184,8 @@ function M.loadToolSamples(handTool)
     end
     -- Keep the hand-tool specialization's legacy table in sync while callers
     -- migrate to ADS_Audio.  The key is the same one used by ADS_HandTools.
-    if handTool ~= nil and g_currentModName ~= nil then
-        local legacySpec = handTool["spec_" .. g_currentModName .. ".adsHandTools"]
+    if handTool ~= nil and modName ~= nil then
+        local legacySpec = handTool["spec_" .. modName .. ".adsHandTools"]
         if legacySpec ~= nil then
             legacySpec.samples = spec.samples
         end
@@ -160,8 +195,8 @@ end
 
 function M.releaseToolSamples(handTool)
     local spec = handTool ~= nil and handTool.adsAudio or nil
-    if spec == nil and handTool ~= nil and g_currentModName ~= nil then
-        spec = {samples = handTool["spec_" .. g_currentModName .. ".adsHandTools"] and handTool["spec_" .. g_currentModName .. ".adsHandTools"].samples}
+    if spec == nil and handTool ~= nil and modName ~= nil then
+        spec = {samples = handTool["spec_" .. modName .. ".adsHandTools"] and handTool["spec_" .. modName .. ".adsHandTools"].samples}
     end
     if spec ~= nil and spec.samples ~= nil and g_soundManager ~= nil then
         local uniqueSamples = {}
@@ -252,13 +287,13 @@ function M.updateLoop(owner, id, options)
     if options.pitch ~= nil and g_soundManager.setSamplePitchOffset ~= nil then g_soundManager:setSamplePitchOffset(sample, options.pitch) end
     if options.volumeScale ~= nil then
         if sample.adsOriginalVolumeScale == nil then
-            sample.adsOriginalVolumeScale = sample.volumeScale
+            sample.adsOriginalVolumeScale = tonumber(sample.volumeScale) or 1
         end
         sample.volumeScale = sample.adsOriginalVolumeScale * (tonumber(options.volumeScale) or 0)
     end
     if options.loops ~= nil then
         if sample.adsOriginalLoops == nil then
-            sample.adsOriginalLoops = sample.loops
+            sample.adsOriginalLoops = tonumber(sample.loops) or 1
         end
         sample.loops = options.loops
     end
@@ -273,7 +308,11 @@ function M.updateLoop(owner, id, options)
         if state ~= nil then state.playing = false end
         return M.stop(owner, id)
     end
-    if not (state ~= nil and state.playing) and g_soundManager.playSample ~= nil then
+    local isPlaying = state ~= nil and state.playing == true
+    if g_soundManager.getIsSamplePlaying ~= nil then
+        isPlaying = g_soundManager:getIsSamplePlaying(sample) == true
+    end
+    if not isPlaying and g_soundManager.playSample ~= nil then
         g_soundManager:playSample(sample)
     end
     if state ~= nil then state.playing = true end

@@ -431,13 +431,13 @@ function ADS_ReportDialog:updateScreen()
     --- transmission 
     local hasTransmissionIssues = false
 
-    local transmissionSlipValue = getTransmissionEffectValue(activeEffects, "TRANSMISSION_SLIP_EFFECT")
-    if transmissionSlipValue ~= nil and not hasTransmissionIssues then
+    local clutchSlipValue = getTransmissionEffectValue(activeEffects, "CLUTCH_SLIP_EFFECT")
+    if clutchSlipValue ~= nil and not hasTransmissionIssues then
         hasTransmissionIssues = true
         addTransmissionTextSpec(
             "ads_report_system_condition_transmission",
-            transmissionSlipValue >= 1.0 and "ads_report_transmission_failed" or "ads_report_transmission_slipping",
-            1.0 - transmissionSlipValue
+            clutchSlipValue >= 1.0 and "ads_report_transmission_failed" or "ads_report_transmission_slipping",
+            1.0 - clutchSlipValue
         )
     end
 

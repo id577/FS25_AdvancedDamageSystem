@@ -1237,6 +1237,8 @@ M.REGISTRY = {
                 id = "dryClutchPack",
                 name = "ads_component_dry_clutch_pack",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.20,
                 applicability = M.APPLICABILITY.MANUAL_TRANSMISSION,
                 nominalLife = 0.70,
                 stressMultiplier = 30.00,
@@ -1263,16 +1265,28 @@ M.REGISTRY = {
                 id = "powershiftClutchPack",
                 name = "ads_component_powershift_clutch_pack",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.20,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
-                nominalLife = 0.85,
+                nominalLife = 0.95,
                 stressMultiplier = 26.00,
                 wearFactors = {
-                    transmissionLubricationStress = 9.00,
+                    transmissionLubricationStress = 12.00,
                     pullOverload = 1.27,
                     heavyTrailer = 1.20,
                     lugging = 5.50,
                     coldTransmission = 27.00,
                     transmissionOverheat = 90.00
+                },
+                wearEffects = {
+                    {
+                        id = "CLUTCH_SLIP_EFFECT",
+                        startProgress = 0.65,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.30 }
+                        }
+                    }
                 },
                 failureModes = { "POWERSHIFT_CLUTCH_PACK_FAILURE" },
                 workshop = {
@@ -1291,17 +1305,30 @@ M.REGISTRY = {
                 id = "torqueConverter",
                 name = "ads_component_torque_converter",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.40,
+                passiveWear = 0.0,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
-                nominalLife = 0.90,
+                nominalLife = 1.05,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    transmissionLubricationStress = 8.00,
+                    transmissionLubricationStress = 12.00,
                     pullOverload = 1.20,
                     heavyTrailer = 1.30,
                     coldTransmission = 21.00,
                     transmissionOverheat = 100.00
                 },
-                failureModes = { "TORQUE_CONVERTER_FAILURE" },
+                wearEffects = {
+                    {
+                        id = "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.40 }
+                        }
+                    }
+                },
+                failureModes = { "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE" },
                 workshop = {
                     repairAllowed = true,
                     diagnosticDifficulty = 0.65,
@@ -1318,16 +1345,29 @@ M.REGISTRY = {
                 id = "cvtVariator",
                 name = "ads_component_cvt_variator",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.30,
+                passiveWear = 0.00,
                 applicability = M.APPLICABILITY.CVT_TRANSMISSION,
                 nominalLife = 0.90,
                 stressMultiplier = 28.00,
                 wearFactors = {
-                    transmissionLubricationStress = 10.00,
+                    transmissionLubricationStress = 12.00,
                     pullOverload = 1.35,
                     heavyTrailer = 1.30,
                     lugging = 4.00,
                     coldTransmission = 30.00,
                     transmissionOverheat = 100.00
+                },
+                wearEffects = {
+                    {
+                        id = "CVT_SLIP_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.30 }
+                        }
+                    }
                 },
                 failureModes = { "CVT_VARIATOR_FAILURE" },
                 workshop = {
@@ -1348,16 +1388,41 @@ M.REGISTRY = {
                 id = "manualGearSet",
                 name = "ads_component_manual_gear_set",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.00,
                 applicability = M.APPLICABILITY.MANUAL_TRANSMISSION,
-                nominalLife = 1.00,
+                nominalLife = 1.15,
                 stressMultiplier = 14.00,
                 wearFactors = {
-                    transmissionLubricationStress = 5.00,
+                    transmissionLubricationStress = 8.00,
                     pullOverload = 1.05,
                     heavyTrailer = 1.10,
                     lugging = 8.00,
                     coldTransmission = 21.00,
                     transmissionOverheat = 50.00
+                },
+                wearEffects = {
+                    {
+                        id = "GEAR_SHIFT_FAILURE_CHANCE",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            -- Probability per distinct gear-change attempt; duration is milliseconds.
+                            value = { min = 0.02, max = 0.15 },
+                            duration = { min = 750, max = 1500 }
+                        }
+                    },
+                    {
+                        id = "GEAR_REJECTION_CHANCE",
+                        startProgress = 0.85,
+                        curve = "quadratic",
+                        parameters = {
+                            -- Mean high-load running time between incidents, in minutes.
+                            value = { min = 60.0, max = 20.0 },
+                            duration = { min = 2000, max = 2000 }
+                        }
+                    }
                 },
                 failureModes = { "MANUAL_GEAR_SET_FAILURE" },
                 workshop = {
