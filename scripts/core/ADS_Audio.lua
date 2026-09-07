@@ -1,0 +1,312 @@
+-- ==========================================================
+--                  ADVANCED DAMAGE SYSTEM
+--                         AUDIO API
+-- ==========================================================
+
+ADS_Audio = ADS_Audio or {}
+local M = ADS_Audio
+
+local SOUND_XML = "sounds/ads_sounds.xml"
+local registry = {}
+
+-- Register a logical sound.  Definitions are intentionally data-only so new
+-- components can add sounds without duplicating loading/playback code.
+function M.register(definition)
+    if type(definition) ~= "table" or definition.id == nil then
+        return false
+    end
+    local id = tostring(definition.id)
+    if registry[id] == nil then
+        registry[id] = definition
+    end
+    return true
+end
+
+function M.getDefinition(id)
+    return registry[id]
+end
+
+local function getXmlFile()
+    if loadXMLFile == nil or g_currentModDirectory == nil then
+        return nil
+    end
+    return loadXMLFile("adsAudio", g_currentModDirectory .. SOUND_XML)
+end
+
+local function getSampleName(definition, variant)
+    if variant ~= nil and type(definition.variants) == "table" then
+        if variant == "random" then
+            variant = math.random(#definition.variants)
+        end
+        local value = definition.variants[variant]
+        if value ~= nil then
+            return value
+        end
+    end
+    return definition.xmlKey or definition.sample or definition.id
+end
+
+local function loadSamples(owner, scope, audioGroup)
+    if owner == nil or g_soundManager == nil then
+        return nil
+    end
+    local samples = {}
+    local xmlFile = getXmlFile()
+    if xmlFile == nil then
+        return samples
+    end
+    -- The XML belongs to ADS, so its relative file paths must resolve from
+    -- the mod directory rather than from a vehicle/tool asset directory.
+    -- Components may opt into another root through audioBaseDirectory.
+    local baseDirectory = owner.audioBaseDirectory or g_currentModDirectory
+    local rootNode = owner.rootNode or owner.components
+    for id, definition in pairs(registry) do
+        if definition.scope == scope
+                and (definition.toolKind == nil
+                    or owner.toolKind == definition.toolKind
+                    or owner.adsAudioToolKind == definition.toolKind) then
+            local names = definition.variants or {getSampleName(definition)}
+            for _, name in ipairs(names) do
+                local sample
+                if definition.is2D then
+                    sample = g_soundManager:loadSample2DFromXML(xmlFile, "sounds", name, definition.baseDirectory or baseDirectory, 1, audioGroup or definition.audioGroup or AudioGroup.GUI)
+                else
+                    sample = g_soundManager:loadSampleFromXML(xmlFile, "sounds", name, definition.baseDirectory or baseDirectory, rootNode, definition.linkNode or 1, audioGroup or definition.audioGroup or AudioGroup.VEHICLE, owner.i3dMappings, owner)
+                end
+                if sample ~= nil then
+                    -- Samples are keyed by XML name to preserve the legacy API.
+                    -- Logical IDs are resolved to these names at playback time;
+                    -- keeping one key per handle also makes deletion safe.
+                    samples[name] = sample
+                end
+            end
+        end
+    end
+    if delete ~= nil then
+        delete(xmlFile)
+    end
+    return samples
+end
+
+function M.loadVehicleSamples(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then return nil end
+    spec.samples = spec.samples or {}
+    local loaded = loadSamples(vehicle, "vehicle", AudioGroup.VEHICLE)
+    if loaded ~= nil then
+        for key, sample in pairs(loaded) do spec.samples[key] = sample end
+    end
+    return spec.samples
+end
+
+function M.releaseVehicleSamples(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec ~= nil and spec.samples ~= nil and g_soundManager ~= nil then
+        g_soundManager:deleteSamples(spec.samples)
+        spec.samples = nil
+    end
+end
+
+function M.loadGlobalSamples()
+    M.samples = M.samples or {}
+    local loaded = loadSamples({baseDirectory = g_currentModDirectory}, "global2D", AudioGroup.GUI)
+    if loaded ~= nil then for key, sample in pairs(loaded) do M.samples[key] = sample end end
+    return M.samples
+end
+
+function M.releaseGlobalSamples()
+    if M.samples ~= nil and g_soundManager ~= nil then
+        g_soundManager:deleteSamples(M.samples)
+        M.samples = nil
+    end
+end
+
+function M.loadToolSamples(handTool)
+    local spec = handTool ~= nil and handTool.adsAudio or nil
+    if spec == nil then
+        spec = {}; if handTool ~= nil then handTool.adsAudio = spec end
+    end
+    -- ADS_HandTools sets the resolved kind before loading. Keep it when the
+    -- audio state has not been initialized yet, otherwise a nil value would
+    -- filter out all tool-specific definitions.
+    if handTool ~= nil then
+        handTool.adsAudioToolKind = spec.toolKind or handTool.adsAudioToolKind or handTool.toolKind
+    end
+    spec.samples = loadSamples(handTool, "tool", AudioGroup.VEHICLE) or {}
+    -- Legacy ADS_HandTools keys (without the XML suffix) remain available.
+    local aliases = {
+        airBlower = "airBlowerTool",
+        airBlowerAirResistance = "airBlowerAirResistanceTool",
+        greaseGun = "greaseGunTool",
+        jumperCablesConnect = "jumperCablesConnectTool",
+        jumperCablesDisconnect = "jumperCablesDisconnectTool",
+        jumperCablesSparks = "jumperCablesSparksTool"
+    }
+    for legacyName, xmlName in pairs(aliases) do
+        if spec.samples[xmlName] ~= nil then
+            spec.samples[legacyName] = spec.samples[xmlName]
+        end
+    end
+    -- Keep the hand-tool specialization's legacy table in sync while callers
+    -- migrate to ADS_Audio.  The key is the same one used by ADS_HandTools.
+    if handTool ~= nil and g_currentModName ~= nil then
+        local legacySpec = handTool["spec_" .. g_currentModName .. ".adsHandTools"]
+        if legacySpec ~= nil then
+            legacySpec.samples = spec.samples
+        end
+    end
+    return spec.samples
+end
+
+function M.releaseToolSamples(handTool)
+    local spec = handTool ~= nil and handTool.adsAudio or nil
+    if spec == nil and handTool ~= nil and g_currentModName ~= nil then
+        spec = {samples = handTool["spec_" .. g_currentModName .. ".adsHandTools"] and handTool["spec_" .. g_currentModName .. ".adsHandTools"].samples}
+    end
+    if spec ~= nil and spec.samples ~= nil and g_soundManager ~= nil then
+        local uniqueSamples = {}
+        for _, sample in pairs(spec.samples) do
+            if sample ~= nil then uniqueSamples[sample] = true end
+        end
+        for sample in pairs(uniqueSamples) do
+            g_soundManager:deleteSample(sample)
+        end
+        spec.samples = nil
+    end
+end
+
+local function resolveSample(owner, id, options)
+    local definition = registry[id]
+    local samples
+    if owner == nil then
+        samples = M.samples
+    elseif owner.spec_AdvancedDamageSystem ~= nil then
+        -- Vehicle samples remain in the legacy specialization table during
+        -- migration; loop state is kept separately in owner.adsAudio.
+        samples = owner.spec_AdvancedDamageSystem.samples
+    elseif owner.adsAudio ~= nil then
+        samples = owner.adsAudio.samples
+    end
+    if definition ~= nil and options ~= nil and options.variant ~= nil then
+        local name = getSampleName(definition, options.variant)
+        return samples ~= nil and samples[name] or nil
+    end
+    return samples ~= nil and definition ~= nil and samples[getSampleName(definition)] or (samples ~= nil and samples[id] or nil)
+end
+
+function M.play(owner, id, options)
+    if g_soundManager == nil then return false end
+    local sample = resolveSample(owner, id, options)
+    if sample == nil then return false end
+    if options ~= nil and options.volume ~= nil and g_soundManager.setSampleVolumeOffset ~= nil then g_soundManager:setSampleVolumeOffset(sample, options.volume) end
+    if options ~= nil and options.pitch ~= nil and g_soundManager.setSamplePitchOffset ~= nil then g_soundManager:setSamplePitchOffset(sample, options.pitch) end
+    if g_soundManager.playSample ~= nil then g_soundManager:playSample(sample); return true end
+    return false
+end
+
+function M.play2D(id, options)
+    return M.play(nil, id, options)
+end
+
+function M.playRandom(owner, id, options)
+    options = options or {}; options.variant = "random"
+    return M.play(owner, id, options)
+end
+
+function M.isPlaying(owner, id, options)
+    local sample = resolveSample(owner, id, options)
+    return sample ~= nil and g_soundManager ~= nil
+        and g_soundManager.getIsSamplePlaying ~= nil
+        and g_soundManager:getIsSamplePlaying(sample) == true
+end
+
+function M.setVolume(owner, id, volume, options)
+    local sample = resolveSample(owner, id, options)
+    if sample == nil or g_soundManager == nil or g_soundManager.setSampleVolumeOffset == nil then
+        return false
+    end
+    g_soundManager:setSampleVolumeOffset(sample, tonumber(volume) or 0)
+    return true
+end
+
+function M.setPitch(owner, id, pitch, options)
+    local sample = resolveSample(owner, id, options)
+    if sample == nil or g_soundManager == nil or g_soundManager.setSamplePitchOffset == nil then
+        return false
+    end
+    g_soundManager:setSamplePitchOffset(sample, tonumber(pitch) or 0)
+    return true
+end
+
+function M.stop(owner, id)
+    local sample = resolveSample(owner, id)
+    if sample ~= nil and g_soundManager ~= nil and g_soundManager.stopSample ~= nil then g_soundManager:stopSample(sample); return true end
+    return false
+end
+
+function M.updateLoop(owner, id, options)
+    options = options or {}
+    local sample = resolveSample(owner, id, options)
+    if sample == nil or g_soundManager == nil then return false end
+    if options.volume ~= nil and g_soundManager.setSampleVolumeOffset ~= nil then g_soundManager:setSampleVolumeOffset(sample, options.volume) end
+    if options.pitch ~= nil and g_soundManager.setSamplePitchOffset ~= nil then g_soundManager:setSamplePitchOffset(sample, options.pitch) end
+    if options.volumeScale ~= nil then
+        if sample.adsOriginalVolumeScale == nil then
+            sample.adsOriginalVolumeScale = sample.volumeScale
+        end
+        sample.volumeScale = sample.adsOriginalVolumeScale * (tonumber(options.volumeScale) or 0)
+    end
+    if options.loops ~= nil then
+        if sample.adsOriginalLoops == nil then
+            sample.adsOriginalLoops = sample.loops
+        end
+        sample.loops = options.loops
+    end
+    local state = nil
+    if owner ~= nil then
+        owner.adsAudio = owner.adsAudio or {samples = {}}
+        owner.adsAudio.loops = owner.adsAudio.loops or {}
+        state = owner.adsAudio.loops[id] or {playing = false}
+        owner.adsAudio.loops[id] = state
+    end
+    if options.active == false then
+        if state ~= nil then state.playing = false end
+        return M.stop(owner, id)
+    end
+    if not (state ~= nil and state.playing) and g_soundManager.playSample ~= nil then
+        g_soundManager:playSample(sample)
+    end
+    if state ~= nil then state.playing = true end
+    return true
+end
+
+function M.resetLoop(owner, id)
+    M.updateLoop(owner, id, {active = false, volume = 0, pitch = 0})
+    local sample = resolveSample(owner, id)
+    if sample ~= nil and sample.adsOriginalLoops ~= nil then
+        sample.loops = sample.adsOriginalLoops
+    end
+    if sample ~= nil and sample.adsOriginalVolumeScale ~= nil then
+        sample.volumeScale = sample.adsOriginalVolumeScale
+    end
+end
+
+-- Built-in definitions preserve the existing XML/sample names.
+for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "inspection"}) do
+    M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
+end
+for _, entry in ipairs({
+    {id = "tool.airBlower", xmlKey = "airBlowerTool", linkNode = 0, toolKind = "airBlower"},
+    {id = "tool.airBlower.airResistance", xmlKey = "airBlowerAirResistanceTool", linkNode = 0, toolKind = "airBlower"},
+    {id = "tool.greaseGun", xmlKey = "greaseGunTool", linkNode = 1, toolKind = "greaseGun"},
+    {id = "tool.jumperCables.connect", xmlKey = "jumperCablesConnectTool", toolKind = "jumperCables"},
+    {id = "tool.jumperCables.disconnect", xmlKey = "jumperCablesDisconnectTool", toolKind = "jumperCables"},
+    {id = "tool.jumperCables.sparks", xmlKey = "jumperCablesSparksTool", toolKind = "jumperCables"}
+}) do
+    entry.scope = "tool"
+    M.register(entry)
+end
+M.register({id = "vehicle.transmission.shiftFailed", scope = "vehicle", variants = {"transmissionShiftFailed1", "transmissionShiftFailed2", "transmissionShiftFailed3"}})
+M.register({id = "vehicle.brakes", scope = "vehicle", variants = {"brakes1", "brakes2", "brakes3"}})
+M.register({id = "ui.notification", xmlKey = "notification2D", scope = "global2D", is2D = true})
+M.register({id = "ui.maintenance.completed", xmlKey = "maintenanceCompleted2D", scope = "global2D", is2D = true})

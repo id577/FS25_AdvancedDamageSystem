@@ -226,9 +226,9 @@
         <text name="ads_breakdowns_overheat_protection_stage4_message" text="Engine is turned off to protect from overheating"/>
         <text name="ads_breakdowns_engine_jam_stage1_description" text="The engine completely failed"/>
         <text name="ads_breakdowns_engine_jam_stage1_message" text="Engine jammed"/>
-        <text name="ads_breakdowns_ecu_malfunction_stage1_description" text="ECU errors. Slightly reduced engine power."/>
-        <text name="ads_breakdowns_ecu_malfunction_stage2_description" text="ECU malfunction. Noticeable power loss and increased fuel consumption."/>
-        <text name="ads_breakdowns_ecu_malfunction_stage3_description" text="Critical ECU malfunction. Significant power loss, high fuel consumption, and risk of engine stalls."/>
+        <text name="ads_breakdowns_ecu_malfunction_stage1_description" text="Intermittent ECU fault. Rare hesitation may occur under high load."/>
+        <text name="ads_breakdowns_ecu_malfunction_stage2_description" text="ECU malfunction. Control faults become more frequent and the engine enters a limited-power mode."/>
+        <text name="ads_breakdowns_ecu_malfunction_stage3_description" text="Critical ECU malfunction. Emergency mode is active; starts are slower and the engine may stall."/>
         <text name="ads_breakdowns_ecu_malfunction_stage4_description" text="Complete ECU failure. The engine cannot be controlled and will not start."/>
         <text name="ads_breakdowns_ecu_malfunction_stage4_message" text="Engine is faulty"/>
         <text name="ads_breakdowns_corroded_wiring_stage1_description" text="Corrosion of wiring and electrical connectors. Increased contact resistance causes occasional light flicker, unstable voltage supply, and difficult engine starting."/>
@@ -236,10 +236,10 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Severe corrosion of wiring and electrical connectors. Power supply to critical circuits is unstable, lighting may fail completely, engine torque is reduced, engine stalls are likely, and starting is unreliable."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Failure of the starter control circuit caused by severe wiring corrosion. Lighting is inoperative and engine start is impossible."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Starter circuit failure"/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Alternator regulator malfunction. Charging output is reduced, resulting in lower battery charging efficiency."/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Moderate alternator regulator malfunction. Charging output is unstable and reduced, causing poor battery charging and increased voltage losses in the electrical system."/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Severe alternator regulator malfunction. Charging output is critically reduced, voltage supply is unstable, and the electrical system operates with major losses."/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage4_description" text="Complete alternator regulator failure. Battery charging is absent and the electrical system is operating only from the remaining battery reserve."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Early alternator malfunction. Output current is reduced, so the battery charges more slowly."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Moderate alternator malfunction. Output current is reduced and charging drops out briefly from time to time."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Severe alternator malfunction. Charging interruptions become regular and longer, so the battery can discharge while the engine is running."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage4_description" text="Complete alternator failure. At full failure, charging is absent and the electrical system operates only from the remaining battery reserve."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage4_message" text="Charging system failure"/>
         <text name="ads_breakdowns_turbocharger_wear_stage1_description" text="Worn turbo bearings. A faint whistling sound can be heard, and there's a slight loss of power at high RPM."/>
         <text name="ads_breakdowns_turbocharger_wear_stage2_description" text="Leaking turbo seals. Noticeable power loss, increased fuel consumption."/>
@@ -299,10 +299,10 @@
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_description" text="Complete CVT transmission failure. Further operation is impossible until the transmission is repaired."/>
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="CVT transmission failure"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="CVT hydraulic control failure"/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage1_description" text="Engine thermostat is beginning to fail. The engine takes longer to reach optimal temperature or runs slightly hot."/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage2_description" text="Thermostat response is poor. Engine temperature regulation is unstable, increasing wear."/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage3_description" text="The thermostat is stuck closed. The engine  will constantly overheat under load."/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage4_description" text="Complete thermostat failure. The engine coolant cannot circulate correctly, leading to imminent and severe overheating."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage1_description" text="The thermostat responds more slowly and may stick briefly while regulating engine temperature."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage2_description" text="The thermostat sticks more often and no longer opens fully, making engine temperature unstable."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage3_description" text="The thermostat's operating range is noticeably restricted: the engine warms up more slowly and cools less effectively under load."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage4_description" text="The thermostat sticks frequently for long periods and its travel is severely restricted. At complete failure it locks closed permanently."/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage1_description" text="Minor internal pump leak. Hydraulic implements are slightly slower."/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage2_description" text="Worn pump seals. Noticeably slower hydraulic operations."/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage3_description" text="Damaged hydraulic pump. Implements are extremely slow and weak."/>
@@ -338,10 +338,10 @@
         <text name="ads_breakdowns_coolant_leak_stage3_description" text="Severe coolant leak. Cooling system efficiency is significantly reduced and overheating under load is likely."/>
         <text name="ads_breakdowns_coolant_leak_stage4_description" text="Critical coolant leak. Cooling system efficiency is critically reduced and safe engine temperature cannot be maintained."/>
         <text name="ads_breakdowns_coolant_leak_stage4_message" text="Coolant leak critical"/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage1_description" text="Fan clutch malfunction. Cooling fan efficiency is slightly reduced and abnormal fan clutch noise is present."/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage2_description" text="Moderate fan clutch malfunction. Cooling fan efficiency is reduced and fan clutch noise is clearly audible."/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage3_description" text="Severe fan clutch malfunction. Cooling fan efficiency is significantly reduced and fan clutch noise is severe."/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage4_description" text="Critical fan clutch failure. Cooling fan efficiency is critically reduced and adequate airflow through the cooling system cannot be ensured."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage1_description" text="Slight fan clutch slip. Airflow at low speed is slightly reduced and faint mechanical noise is present."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage2_description" text="Moderate fan clutch slip. Low-speed airflow is noticeably reduced and mechanical noise is clearly audible."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage3_description" text="Severe fan clutch slip. Cooling is insufficient while stationary or moving slowly, increasing the risk of overheating."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage4_description" text="Critical fan clutch slip. At low speed the fan supplies only half of the required airflow; ram air while moving partially compensates for the failure."/>
         <text name="ads_breakdowns_fun_clutch_failure_stage4_message" text="Fan clutch failure"/>
         <text name="ads_breakdowns_fuel_filter_clogging_stage1_description" text="Fuel filter clogging. Fuel flow is restricted, causing slight engine hesitation under load and a minor reduction in engine torque."/>
         <text name="ads_breakdowns_fuel_filter_clogging_stage2_description" text="Moderate fuel filter clogging. Fuel flow restriction is noticeable, engine hesitation under load is frequent, engine torque is reduced, and engine stalls may occur."/>
@@ -784,6 +784,18 @@
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
+        <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
+        <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
+        <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Clouding"/>
+        <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminated"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitors low"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Inhibitors depleted"/>
+        <text name="ads_inspection_status_filter_loading" text="Filter loading"/>
+        <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
+        <text name="ads_inspection_status_lubricant_low" text="Lubricant low"/>
+        <text name="ads_inspection_status_lubrication_required" text="Lubrication required"/>
+        <text name="ads_inspection_status_battery_oxidation" text="Oxidation traces"/>
+        <text name="ads_inspection_status_battery_corrosion" text="Terminal corrosion"/>
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_engine_oil" text="Engine Oil"/>
         <text name="ads_inspection_coolant" text="Coolant"/>
@@ -843,6 +855,10 @@
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="Severe corrosion is visible on the wiring and connectors, and some insulation appears damaged."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Signs of overheating and darkening are visible around the alternator and some connections."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Pronounced signs of overheating and darkened connectors are visible around the alternator and its wiring."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage1" text="The starter turns somewhat longer than normal and draws slightly more current."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage2" text="Starter operation is noticeably slow; current draw is elevated and engagement can occasionally fail."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage3" text="The starter cranks very slowly, draws heavy current, and frequently fails to engage."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage4" text="The starter has failed completely and cannot crank the engine."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Oily traces and darkened connections are visible around the turbocharger area."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage4" text="Heavy oily traces, darkened connections, and soot marks are visible around the turbocharger area."/>
         <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3" text="Oily traces and contamination are visible around the transmission hydraulic connections."/>
@@ -952,10 +968,20 @@
         <text name="ads_uey_quality_age_related" text="Age-related (ADS)"/>
         <text name="ads_uey_year" text="Model year"/>
         <text name="ads_debug_tools_title" text="Debug tools"/>
+        <text name="input_ADS_DEBUG_MENU" text="Open ADS debug tools"/>
+        <text name="ads_debug_apply" text="Apply"/>
+        <text name="ads_debug_apply_all" text="Apply all"/>
         <text name="ads_debug_group_components" text="Components"/>
         <text name="ads_debug_group_consumables" text="Consumables"/>
         <text name="ads_debug_group_vehicle" text="Vehicle state"/>
         <text name="ads_debug_group_temperature" text="Temperature"/>
+        <text name="ads_debug_group_electrical" text="Electrical"/>
+        <text name="ads_debug_read_only" text="Read-only diagnostics"/>
+        <text name="ads_debug_engine_temperature" text="Engine temperature"/>
+        <text name="ads_debug_transmission_temperature" text="Transmission temperature"/>
+        <text name="ads_debug_thermostat" text="Thermostat position"/>
+        <text name="ads_debug_system_voltage" text="System voltage"/>
+        <text name="ads_debug_battery_terminal" text="Battery terminal voltage"/>
         <text name="ads_debug_field_excluded" text="Excluded from ADS"/>
         <text name="ads_debug_field_throttle" text="Throttle limit"/>
         <text name="ads_debug_field_thermostat" text="Thermostat position"/>

@@ -113,6 +113,8 @@ function M.initializeState(vehicle)
     spec.pendingSideNotifications = {}
     spec.wheelSeizureTargetIndex = nil
     spec.lastAppliedMotorPerformanceScale = nil
+    spec.starterAttemptInProgress = false
+    spec.starterAttemptNextAllowedTimeMs = 0
 end
 
 function M.invalidateResolvedEffects(vehicle)
@@ -195,6 +197,11 @@ function M.normalizeState(vehicle)
         and spec.pendingSideNotifications
         or {}
     spec.lastAppliedMotorPerformanceScale = tonumber(spec.lastAppliedMotorPerformanceScale)
+    spec.starterAttemptInProgress = spec.starterAttemptInProgress == true
+    spec.starterAttemptNextAllowedTimeMs = math.max(
+        tonumber(spec.starterAttemptNextAllowedTimeMs) or 0,
+        0
+    )
 
     for id, breakdown in pairs(spec.activeBreakdowns) do
         if type(breakdown) ~= "table" then
@@ -489,7 +496,16 @@ local function defineEffect(aggregation, delivery, valueMode, minimumValue, maxi
 end
 
 M.EffectRegistry = {
-    ALTERNATOR_HEALTH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    -- Mean engine-running time between complete charging dropouts, in minutes.
+    ALTERNATOR_CHARGE_DROPOUT_EFFECT = defineEffect(
+        "min",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0.1,
+        120,
+        { status = "IDLE", timer = 0 }
+    ),
+    ALTERNATOR_OUTPUT_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     BRAKE_FORCE_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0, { timer = 0, soundPlayed = false }),
     BREAKDOWN_PROBABILITIES_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.NUMBER, 0, 10),
     -- Fraction of the full coolant capacity lost over one configured maintenance interval.
@@ -503,7 +519,8 @@ M.EffectRegistry = {
     ENGINE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1, { status = "IDLE" }),
     ENGINE_HARD_START_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", currentCount = 0, soundPlaying = false }),
     ENGINE_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 10),
-    ENGINE_HESITATION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, status = "IDLE", cruiseState = 0 }),
+    -- Mean engine-running time between hesitation incidents, in minutes.
+    ENGINE_HESITATION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, { timer = 0, status = "IDLE", cruiseState = 0 }),
     ENGINE_KNOCKING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_LUBRICATION_LEVEL_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 0),
     ENGINE_LIMP_EFFECT = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -527,7 +544,21 @@ M.EffectRegistry = {
     PTO_TORQUE_TRANSFER_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 1),
     STEERING_SENSITIVITY_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     STEERING_STATIC_BIAS_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
-    THERMOSTAT_HEALTH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    STARTER_CURRENT_DRAW_MODIFIER = defineEffect("max", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 3),
+    STARTER_ENGAGEMENT_FAILURE_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    STARTER_FULL_FAILURE_EFFECT = defineEffect("boolean_or", valueDelivery, valueModes.BOOLEAN, 0, 1),
+    -- Mean regulating time between temporary sticking incidents, in minutes.
+    THERMOSTAT_INTERMITTENT_STICK_EFFECT = defineEffect(
+        "min",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0.1,
+        120,
+        { status = "IDLE", timer = 0, stuckPosition = nil, lastPosition = nil }
+    ),
+    THERMOSTAT_MAX_OPENING_LIMIT = defineEffect("min", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    THERMOSTAT_MIN_OPENING_LIMIT = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    THERMOSTAT_RESPONSE_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     THERMOSTAT_STUCK_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, -1, 1),
     TRANASMISSION_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 10),
     TRANSMISSION_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { accumulatedMod = 0.0 }),
@@ -792,49 +823,66 @@ M.ConditionRegistry = {
         description = "ads_log_repair_desc_generic",
         effects = {
         {
-            id = "ENGINE_TORQUE_MODIFIER",
-            startProgress = 0.00,
+            id = "ENGINE_LIMP_EFFECT",
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_LIMP_PROGRESS,
             curve = "quadratic",
             parameters = {
-                value = { min = -0.10, max = -0.35 },
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_LIMP_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_LIMP_MAX
+                },
             },
         },
         {
-            id = "DARK_EXHAUST_EFFECT",
+            id = "ENGINE_HESITATION_CHANCE",
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.40, max = 1.0 },
-            },
-        },
-        {
-            id = "FUEL_CONSUMPTION_MODIFIER",
-            startProgress = 0.25,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.2, max = 0.5 },
+                -- Mean engine-running time between incidents, in minutes.
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MEAN_MINUTES_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MEAN_MINUTES_MAX
+                },
+                duration = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_DURATION_MS_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_DURATION_MS_MAX
+                },
+                amplitude = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_AMPLITUDE_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_AMPLITUDE_MAX
+                },
+                motorLoad = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MOTOR_LOAD_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HESITATION_MOTOR_LOAD_MAX
+                },
             },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
-            startProgress = 0.50,
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_STALL_PROGRESS,
             curve = "quadratic",
             parameters = {
-                value = { min = 10.0, max = 10.0 },
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_STALL_MEAN_MINUTES_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_STALL_MEAN_MINUTES_MAX
+                },
             },
         },
         {
             id = "ENGINE_HARD_START_MODIFIER",
-            startProgress = 0.50,
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_HARD_START_PROGRESS,
             curve = "quadratic",
             parameters = {
-                value = { min = 2, max = 2 },
+                value = {
+                    min = ADS_Config.COMPONENTS.ECU_FAILURE_HARD_START_SECONDS_MIN,
+                    max = ADS_Config.COMPONENTS.ECU_FAILURE_HARD_START_SECONDS_MAX
+                },
             },
         },
         {
             id = "ENGINE_FAILURE",
-            startProgress = 0.75,
-            activationProgress = 0.75,
+            startProgress = 1.00,
+            activationProgress = 1.00,
             curve = "quadratic",
             parameters = {
                 value = { min = 1.0, max = 1.0 },
@@ -848,26 +896,20 @@ M.ConditionRegistry = {
         },
         },
         indicators = {
+        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.00 },
         {
-        id = db.ENGINE,
-        color = color.WARNING,
-        switchOn = function(vehicle)
-        if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() > 0.95 then
-        return true
-        end
-        return false
-        end,
-        switchOff = function(vehicle)
-        if vehicle.spec_motorized and vehicle:getIsMotorStarted() and vehicle:getMotorLoadPercentage() <= 0.50 then
-        return true
-        end
-        return false
-        end, startProgress = 0.00 },
-        { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+            id = db.ENGINE,
+            color = color.CRITICAL,
+            switchOn = true,
+            switchOff = false,
+            startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_CRITICAL_INDICATOR_PROGRESS
+        }
         },
         inspection = {
-
+        { additional = "ads_breakdowns_ecu_malfunction_stage1_description", startProgress = 0.00 },
+        { additional = "ads_breakdowns_ecu_malfunction_stage2_description", startProgress = 0.25 },
+        { additional = "ads_breakdowns_ecu_malfunction_stage3_description", startProgress = 0.75 },
+        { additional = "ads_breakdowns_ecu_malfunction_stage4_description", startProgress = 1.00 }
         }
     },
 
@@ -955,25 +997,51 @@ M.ConditionRegistry = {
         description = "ads_log_repair_desc_generic",
         effects = {
         {
-            id = "ALTERNATOR_HEALTH_MODIFIER",
+            id = "ALTERNATOR_OUTPUT_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = -0.2, max = -1.0 },
+                value = { min = -0.35, max = -0.85 },
             },
         },
         {
-            id = "ELECTRICAL_CONTACT_RESISTANCE_EFFECT",
-            startProgress = 0.25,
+            id = "ALTERNATOR_CHARGE_DROPOUT_EFFECT",
+            startProgress = 0.20,
             curve = "quadratic",
             parameters = {
-                value = { min = 2.0, max = 0.3 },
+                -- Mean time between complete charging dropouts, in minutes.
+                value = { min = 12.0, max = 2.0 },
+                duration = { min = 1500, max = 6000 },
+            },
+        },
+        {
+            -- The regular loss remains below complete failure. This terminal
+            -- contribution alone removes all output, strictly at progress 1.0.
+            id = "ALTERNATOR_OUTPUT_MODIFIER",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -1.0, max = -1.0 },
             },
         },
         },
         indicators = {
-        { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        {
+            id = db.BATTERY,
+            color = color.WARNING,
+            switchOn = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local systemVoltageV = tonumber(spec ~= nil and spec.systemVoltageV) or 0
+                return vehicle:getIsMotorStarted() and systemVoltageV < 13.2
+            end,
+            switchOff = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local systemVoltageV = tonumber(spec ~= nil and spec.systemVoltageV) or 0
+                return not vehicle:getIsMotorStarted() or systemVoltageV >= 13.5
+            end,
+            startProgress = 0.00
+        }
         },
         inspection = {
         { additional = "ads_inspection_hint_alternator_regulator_failure_stage3", startProgress = 0.50 },
@@ -987,7 +1055,61 @@ M.ConditionRegistry = {
 
     COOLANT_PUMP_FAILURE = createEmptyComponentFailure("coolantPump"),
 
-    STARTER_MOTOR_FAILURE = createEmptyComponentFailure("starterMotor"),
+    STARTER_MOTOR_FAILURE = {
+        kind = M.CONDITION_KINDS.COMPONENT,
+        componentId = "starterMotor",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.STARTER_FAILURE_HARD_START_SECONDS_MIN,
+                    max = ADS_Config.COMPONENTS.STARTER_FAILURE_HARD_START_SECONDS_MAX
+                }
+            }
+        },
+        {
+            id = "STARTER_CURRENT_DRAW_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.STARTER_FAILURE_CURRENT_DRAW_MIN,
+                    max = ADS_Config.COMPONENTS.STARTER_FAILURE_CURRENT_DRAW_MAX
+                }
+            }
+        },
+        {
+            id = "STARTER_ENGAGEMENT_FAILURE_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = ADS_Config.COMPONENTS.STARTER_FAILURE_ENGAGEMENT_CHANCE_MIN,
+                    max = ADS_Config.COMPONENTS.STARTER_FAILURE_ENGAGEMENT_CHANCE_MAX
+                }
+            }
+        },
+        {
+            id = "STARTER_FULL_FAILURE_EFFECT",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            parameters = {
+                value = { min = 1, max = 1 }
+            }
+        }
+        },
+        indicators = {},
+        inspection = {
+        { additional = "ads_inspection_hint_starter_motor_failure_stage1", startProgress = 0.00 },
+        { additional = "ads_inspection_hint_starter_motor_failure_stage2", startProgress = 0.35 },
+        { additional = "ads_inspection_hint_starter_motor_failure_stage3", startProgress = 0.70 },
+        { additional = "ads_inspection_hint_starter_motor_failure_stage4", startProgress = 1.00 }
+        }
+    },
 
     TURBOCHARGER_FAILURE ={
         description = "ads_log_repair_desc_generic",
@@ -1832,16 +1954,43 @@ M.ConditionRegistry = {
         description = "ads_log_repair_desc_generic",
         effects = {
         {
-            id = "THERMOSTAT_HEALTH_MODIFIER",
+            id = "THERMOSTAT_RESPONSE_MODIFIER",
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = -0.3, max = -0.8 },
+                value = { min = -0.25, max = -0.75 },
+            },
+        },
+        {
+            id = "THERMOSTAT_INTERMITTENT_STICK_EFFECT",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- Mean active-regulation time between incidents, in minutes.
+                value = { min = 15.0, max = 2.5 },
+                duration = { min = 4000, max = 20000 },
+            },
+        },
+        {
+            id = "THERMOSTAT_MAX_OPENING_LIMIT",
+            startProgress = 0.20,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.90, max = 0.60 },
+            },
+        },
+        {
+            id = "THERMOSTAT_MIN_OPENING_LIMIT",
+            startProgress = 0.35,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.05, max = 0.30 },
             },
         },
         {
             id = "THERMOSTAT_STUCK_EFFECT",
-            startProgress = 0.75,
+            startProgress = 1.00,
+            activationProgress = 1.00,
             curve = "quadratic",
             parameters = {
                 value = { min = -1.0, max = -1.0 },
@@ -1901,14 +2050,14 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.6, max = 1.0 },
+                value = { min = 0.20, max = 0.90 },
             },
         },
         },
-        indicators = {
-        { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
-        },
+        -- Coolant warnings are driven by the measured engine temperature. Failure
+        -- progress alone must not illuminate them while ram air still keeps the
+        -- engine within its safe range.
+        indicators = {},
         inspection = {
 
         }
@@ -2432,7 +2581,9 @@ function M.syncOverheatProtection(vehicle, dt)
                     breakdownProgress = math.clamp((hottestTemperature - 105) / 25, 0, 1)
                 })
                 if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
-                    g_soundManager:playSample(spec.samples.alarm)
+                    if ADS_Audio ~= nil then
+                        ADS_Audio.play(vehicle, "vehicle.alarm")
+                    end
                 end
             elseif overheatProtection then
                 if vehicle:getCruiseControlState() ~= 0 then
@@ -3004,6 +3155,15 @@ function M.getEffectRuntime(vehicle, effectId)
     return spec.effectRuntime[effectId]
 end
 
+function M.isAlternatorChargeDropoutActive(vehicle)
+    if vehicle == nil or not vehicle.isServer then
+        return false
+    end
+
+    local runtime = M.getEffectRuntime(vehicle, "ALTERNATOR_CHARGE_DROPOUT_EFFECT")
+    return runtime ~= nil and runtime.status == "DROPOUT"
+end
+
 function M.createEffectSnapshot(vehicle)
     local snapshot = {}
     for effectId, _ in pairs(M.EffectRegistry) do
@@ -3505,6 +3665,11 @@ local function getActiveStarterCrankingEffect(vehicle)
         return nil
     end
 
+    local starterFullFailure = M.resolveEffect(vehicle, "STARTER_FULL_FAILURE_EFFECT")
+    if starterFullFailure ~= nil and starterFullFailure.value == true then
+        return nil
+    end
+
     local engineFailureRuntime = M.getEffectRuntime(vehicle, "ENGINE_FAILURE")
     if engineFailureRuntime ~= nil and engineFailureRuntime.status == "CRANKING" then
         return engineFailureRuntime
@@ -3534,15 +3699,13 @@ local function syncStarterCrankingSample(vehicle)
 
     if shouldPlay then
         local pitchOffset = getStarterCrankingPitchOffset(activeEffect.preCrankVoltageV)
-        g_soundManager:setSamplePitchOffset(starterCrankingSample, pitchOffset)
-        if not g_soundManager:getIsSamplePlaying(starterCrankingSample) then
-            g_soundManager:playSample(starterCrankingSample)
+        if ADS_Audio ~= nil then
+            ADS_Audio.updateLoop(vehicle, "vehicle.starterCranking", {pitch = pitchOffset, active = true})
         end
     else
-        if g_soundManager:getIsSamplePlaying(starterCrankingSample) then
-            g_soundManager:stopSample(starterCrankingSample, 0, 0)
+        if ADS_Audio ~= nil then
+            ADS_Audio.updateLoop(vehicle, "vehicle.starterCranking", {active = false})
         end
-        g_soundManager:setSamplePitchOffset(starterCrankingSample, 0)
     end
 end
 
@@ -3552,10 +3715,8 @@ local function playStarterCrankingEndSample(spec, pitchOffset)
         return
     end
 
-    g_soundManager:setSampleVolumeOffset(starterCrankingEndSample, 0)
-    if not g_soundManager:getIsSamplePlaying(starterCrankingEndSample) then
-        g_soundManager:setSamplePitchOffset(starterCrankingEndSample, pitchOffset or 0)
-        g_soundManager:playSample(starterCrankingEndSample)
+    if ADS_Audio ~= nil and not ADS_Audio.isPlaying(vehicle, "vehicle.starterCrankingEnd") then
+        ADS_Audio.play(vehicle, "vehicle.starterCrankingEnd", {pitch = pitchOffset or 0})
     end
 end
 
@@ -4052,7 +4213,9 @@ function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisFor
             if brakeEffect.extraData ~= nil and vehicle:getLastSpeed() < 15 then
                 if not brakeEffect.extraData.soundPlayed and math.abs(origAxisForward) > 0.999 then
                     if math.random() < brakeEffect.value then
-                        g_soundManager:playSample(spec_ads.samples['brakes' .. math.random(3)])
+                        if ADS_Audio ~= nil then
+                            ADS_Audio.playRandom(vehicle, "vehicle.brakes")
+                        end
                     end
                     brakeEffect.extraData.soundPlayed = true
                     brakeEffect.extraData.timer = 1500
@@ -5117,18 +5280,97 @@ M.EffectRegistry.BREAKDOWN_PROBABILITIES_MODIFIER.handler = {
 -- ==========================================================
 
 -- ----------------------------------------------------------
+--         THERMOSTAT_INTERMITTENT_STICK_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.THERMOSTAT_INTERMITTENT_STICK_EFFECT.handler = {
+    getEffectName = function()
+        return "THERMOSTAT_INTERMITTENT_STICK_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying THERMOSTAT_INTERMITTENT_STICK_EFFECT")
+        local effectName = handler.getEffectName()
+
+        local activeFunc = function(v, dt)
+            if not v.isServer then
+                return
+            end
+
+            local effect = getEffectState(v, effectName)
+            local spec = v.spec_AdvancedDamageSystem
+            if effect == nil or spec == nil then
+                return
+            end
+
+            local runtime = effect.extraData
+            local currentPosition = math.clamp(tonumber(spec.thermostatState) or 0.0, 0.0, 1.0)
+            runtime.status = tostring(runtime.status or "IDLE")
+            runtime.timer = math.max(tonumber(runtime.timer) or 0.0, 0.0)
+
+            -- A stopped engine releases a transient bind. A terminal failure is
+            -- handled independently and always takes priority in the thermal model.
+            if not v:getIsMotorStarted() or spec.thermostatStuckedPosition ~= nil then
+                runtime.status = "IDLE"
+                runtime.timer = 0.0
+                runtime.stuckPosition = nil
+                runtime.lastPosition = currentPosition
+                return
+            end
+
+            if runtime.status == "STUCK" then
+                runtime.timer = math.max(runtime.timer - math.max(tonumber(dt) or 0.0, 0.0), 0.0)
+                if runtime.timer <= 0.0 then
+                    runtime.status = "IDLE"
+                    runtime.stuckPosition = nil
+                    runtime.lastPosition = currentPosition
+                end
+                return
+            end
+
+            local previousPosition = tonumber(runtime.lastPosition)
+            runtime.lastPosition = currentPosition
+            local isRegulating = previousPosition ~= nil
+                and math.abs(currentPosition - previousPosition) > 0.001
+            local meanTimeMinutes = math.max(tonumber(effect.value) or 0.0, 0.0)
+            local elapsedMs = math.max(tonumber(dt) or 0.0, 0.0)
+            local incidentChance = meanTimeMinutes > 0.0
+                and (1.0 - math.exp(-elapsedMs / (meanTimeMinutes * 60 * 1000)))
+                or 0.0
+
+            if isRegulating and math.random() < incidentChance then
+                runtime.status = "STUCK"
+                runtime.timer = math.max(tonumber(effect.metadata.duration) or 0.0, 0.0)
+                runtime.stuckPosition = currentPosition
+            end
+        end
+
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing THERMOSTAT_INTERMITTENT_STICK_EFFECT")
+        local runtime = M.getEffectRuntime(vehicle, handler.getEffectName())
+        if runtime ~= nil then
+            runtime.status = "IDLE"
+            runtime.timer = 0.0
+            runtime.stuckPosition = nil
+            runtime.lastPosition = nil
+        end
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
 --                THERMOSTAT_STUCK_EFFECT
 -- ----------------------------------------------------------
 
 M.EffectRegistry.THERMOSTAT_STUCK_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying THERMOSTAT_STUCK_EFFECT")
-        local spec = vehicle.spec_AdvancedDamageSystem
-
-
-        if spec.thermostatStuckedPosition == nil or spec.thermostatStuckedPosition < 0 then
-            ADS_Thermal.setThermostatStuckPosition(vehicle, spec.thermostatState)
-        end
+        -- The effect sign selects a binary failure direction: closed for negative, open for positive.
+        local stuckPosition = (tonumber(effectData.value) or 0) > 0 and 1.0 or 0.0
+        ADS_Thermal.setThermostatStuckPosition(vehicle, stuckPosition)
     end,
 
     remove = function(vehicle, handler)
@@ -5311,21 +5553,88 @@ M.EffectRegistry.ELECTRICAL_CONTACT_RESISTANCE_EFFECT.handler = {
 }
 
 -- ----------------------------------------------------------
+--              ALTERNATOR_CHARGE_DROPOUT_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ALTERNATOR_CHARGE_DROPOUT_EFFECT.handler = {
+    getEffectName = function()
+        return "ALTERNATOR_CHARGE_DROPOUT_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ALTERNATOR_CHARGE_DROPOUT_EFFECT")
+
+        local effectName = handler.getEffectName()
+        local activeFunc = function(v, dt)
+            if not v.isServer then
+                return
+            end
+
+            local runtime = M.getEffectRuntime(v, effectName)
+            if runtime == nil then
+                return
+            end
+
+            runtime.status = tostring(runtime.status or "IDLE")
+            runtime.timer = math.max(tonumber(runtime.timer) or 0, 0)
+
+            -- The fault is a transient charging interruption, not a latched
+            -- alternator state. Stopping the engine always clears it.
+            if not v:getIsMotorStarted() then
+                runtime.status = "IDLE"
+                runtime.timer = 0
+                return
+            end
+
+            local effect = getEffectState(v, effectName)
+            if effect == nil then
+                runtime.status = "IDLE"
+                runtime.timer = 0
+                return
+            end
+
+            if runtime.status == "DROPOUT" then
+                runtime.timer = math.max(runtime.timer - math.max(tonumber(dt) or 0, 0), 0)
+                if runtime.timer <= 0 then
+                    runtime.status = "IDLE"
+                    runtime.timer = 0
+                end
+                return
+            end
+
+            local meanIntervalMinutes = math.max(tonumber(effect.value) or 0, 0)
+            local elapsedMs = math.max(tonumber(dt) or 0, 0)
+            local dropoutChance = meanIntervalMinutes > 0
+                and (1 - math.exp(-elapsedMs / (meanIntervalMinutes * 60 * 1000)))
+                or 0
+
+            if math.random() < dropoutChance then
+                runtime.status = "DROPOUT"
+                runtime.timer = math.max(tonumber(effect.metadata.duration) or 0, 0)
+            end
+        end
+
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing ALTERNATOR_CHARGE_DROPOUT_EFFECT")
+        local runtime = M.getEffectRuntime(vehicle, handler.getEffectName())
+        if runtime ~= nil then
+            runtime.status = "IDLE"
+            runtime.timer = 0
+        end
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+
+-- ----------------------------------------------------------
 --                     SOUND EFFECTS
 -- ----------------------------------------------------------
 
-local function adsStopAndResetNoiseSample(sample)
-    if sample == nil then return end
-    if g_soundManager:getIsSamplePlaying(sample) then
-        g_soundManager:stopSample(sample, 0, 0)
-    end
-    g_soundManager:setSampleVolumeOffset(sample, 0)
-    g_soundManager:setSamplePitchOffset(sample, 0)
-    if sample.adsOriginalLoops ~= nil then
-        sample.loops = sample.adsOriginalLoops
-    end
-    if sample.adsOriginalVolumeScale ~= nil then
-        sample.volumeScale = sample.adsOriginalVolumeScale
+local function adsStopAndResetNoiseSample(vehicle, sampleName)
+    if ADS_Audio ~= nil and vehicle ~= nil and sampleName ~= nil then
+        ADS_Audio.resetLoop(vehicle, "vehicle." .. sampleName)
     end
 end
 
@@ -5363,7 +5672,7 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
                 local baseVolumeScale = math.clamp(tonumber(currentEffect and currentEffect.value) or tonumber(effectData.value) or 1, 0, 2)
 
                 if not v:getIsMotorStarted() then
-                    adsStopAndResetNoiseSample(sample)
+                    adsStopAndResetNoiseSample(v, sampleName)
                     if spec_ads.__adsNoiseGates ~= nil then
                         spec_ads.__adsNoiseGates[effectName] = nil
                     end
@@ -5403,7 +5712,7 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
                     if (gateMode == "accel" or gateMode == "speed") and gate > 0.001 then
                         baseVolumeScale = 0.02
                     else
-                        adsStopAndResetNoiseSample(sample)
+                        adsStopAndResetNoiseSample(v, sampleName)
                         if spec_ads.__adsNoiseGates ~= nil then
                             spec_ads.__adsNoiseGates[effectName] = nil
                         end
@@ -5411,20 +5720,6 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
                     end
                 end
 
-                if sample.adsOriginalLoops == nil then
-                    sample.adsOriginalLoops = sample.loops
-                end
-                if sample.adsOriginalVolumeScale == nil then
-                    sample.adsOriginalVolumeScale = sample.volumeScale
-                end
-                sample.loops = 0
-                sample.volumeScale = sample.adsOriginalVolumeScale * baseVolumeScale
-
-                if not g_soundManager:getIsSamplePlaying(sample) then
-                    g_soundManager:playSample(sample)
-                end
-
-                g_soundManager:setSampleVolumeOffset(sample, 0)
                 local pitchOffset
                 if sampleName == "turboWhistle" then
                     local accelThreshold = 0.02
@@ -5444,7 +5739,14 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
                 else
                     pitchOffset = 0.24 * (rpmN ^ 1.35) + 0.04 * dynamicIntensity * rpmN
                 end
-                g_soundManager:setSamplePitchOffset(sample, pitchOffset)
+                if ADS_Audio ~= nil then
+                    ADS_Audio.updateLoop(v, "vehicle." .. sampleName, {
+                        active = true,
+                        volumeScale = baseVolumeScale,
+                        loops = 0,
+                        pitch = pitchOffset
+                    })
+                end
             end
 
             addFuncToActive(vehicle, effectName, activeFunc)
@@ -5454,7 +5756,7 @@ local function createEngineNoiseEffectApplicator(effectName, sampleName, gateMod
             log_dbg(string.format("Removing %s effect", effectName))
             local spec_ads = vehicle.spec_AdvancedDamageSystem
             if spec_ads ~= nil and spec_ads.samples ~= nil then
-                adsStopAndResetNoiseSample(spec_ads.samples[sampleName])
+                adsStopAndResetNoiseSample(vehicle, sampleName)
                 if spec_ads.__adsNoiseGates ~= nil then
                     spec_ads.__adsNoiseGates[effectName] = nil
                 end
@@ -5750,8 +6052,8 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
                     local easedT = t * t
                     local offset = math.max(-(baseVolume * easedT), -0.65)
 
-                    if g_soundManager:getIsSamplePlaying(starterCrankingEndSample) then
-                        g_soundManager:setSampleVolumeOffset(starterCrankingEndSample, offset)
+                    if ADS_Audio ~= nil and ADS_Audio.isPlaying(v, "vehicle.starterCrankingEnd") then
+                        ADS_Audio.setVolume(v, "vehicle.starterCrankingEnd", offset)
                     end
                 end
             end
@@ -5787,17 +6089,9 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
     remove = function(vehicle, handler)
         log_dbg("Removing ENGINE_HARD_START_MODIFIER effect.")
         local runtime = M.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
-        local starterSample = (vehicle.spec_AdvancedDamageSystem
-            and vehicle.spec_AdvancedDamageSystem.samples
-            and vehicle.spec_AdvancedDamageSystem.samples.starter)
-            or nil
-
         if runtime ~= nil then
-            if starterSample ~= nil and runtime.soundPlaying == true then
-                g_soundManager:stopSample(starterSample, 0, 0)
-            end
-            if starterSample ~= nil and runtime.originalLoops ~= nil then
-                starterSample.loops = runtime.originalLoops
+            if ADS_Audio ~= nil and runtime.soundPlaying == true then
+                ADS_Audio.stop(vehicle, "vehicle.starter")
             end
             runtime.soundPlaying = false
             runtime.status = "IDLE"
@@ -5808,6 +6102,45 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
         removeFuncFromActive(vehicle, handler.getEffectName())
     end
 }
+
+local function getStarterAttemptTimeMs()
+    if g_currentMission ~= nil and tonumber(g_currentMission.time) ~= nil then
+        return math.max(tonumber(g_currentMission.time) or 0, 0)
+    end
+    return math.max(tonumber(g_time) or 0, 0)
+end
+
+function M.resetStarterAttempt(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return
+    end
+    spec.starterAttemptInProgress = false
+end
+
+function M.beginStarterAttempt(vehicle, isManual)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+
+    local nowMs = getStarterAttemptTimeMs()
+    if isManual == true then
+        if spec.starterAttemptInProgress == true then
+            return false
+        end
+        spec.starterAttemptInProgress = true
+    elseif nowMs < math.max(tonumber(spec.starterAttemptNextAllowedTimeMs) or 0, 0) then
+        return false
+    end
+
+    local retryIntervalMs = math.max(
+        tonumber(ADS_Config.COMPONENTS.STARTER_AUTOMATIC_RETRY_INTERVAL_MS) or 1000,
+        0
+    )
+    spec.starterAttemptNextAllowedTimeMs = nowMs + retryIntervalMs
+    return true
+end
 
 function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue, callbackState, isAnalog, isMouse, deviceCategory, binding)
     local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
@@ -5827,6 +6160,9 @@ function ADS_VehiclePerformance.onStartButtonAction(self, actionName, inputValue
     spec.startButtonDown = currentlyHeld and not wasHeld
     spec.startButtonUp = not currentlyHeld and wasHeld
     spec.startButtonHeld = currentlyHeld
+    if not currentlyHeld then
+        M.resetStarterAttempt(self)
+    end
 
     if _prevStartButtonDown ~= spec.startButtonDown or _prevStartButtonUp ~= spec.startButtonUp or _prevStartButtonHeld ~= spec.startButtonHeld then
         ADS_StartButtonEvent.send(self, spec.startButtonDown, spec.startButtonHeld, spec.startButtonUp)
@@ -5857,8 +6193,55 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed)
     local hasManualStartInput = spec ~= nil and (spec.startButtonHeld == true or spec.startButtonDown == true)
     local isAutomaticStartAttempt = automaticMotorStartEnabled and not hasManualStartInput
 
+    if spec == nil then
+        superFunc(self, noEventSend)
+        return
+    end
 
-    if self.spec_AdvancedDamageSystem == nil or (engineFailure == nil and engineHardStart == nil) or passed then
+    local starterFullFailure = M.resolveEffect(self, "STARTER_FULL_FAILURE_EFFECT")
+    if starterFullFailure ~= nil and starterFullFailure.value == true then
+        local hardStartRuntime = M.getEffectRuntime(self, "ENGINE_HARD_START_MODIFIER")
+        if hardStartRuntime ~= nil and hardStartRuntime.status ~= "IDLE" then
+            hardStartRuntime.status = "IDLE"
+            hardStartRuntime.timer = 0
+            hardStartRuntime.preCrankVoltageV = nil
+            if self.isServer then
+                ADS_EffectSyncEvent.send(self, "ENGINE_HARD_START_MODIFIER", "IDLE", 0, 0, 0)
+            end
+        end
+        spec.isCranking = false
+        -- TODO(starter audio): play a dedicated solenoid click when a suitable sample exists.
+        syncStarterCrankingSample(self)
+        return
+    end
+
+    if passed then
+        superFunc(self, noEventSend)
+        return
+    end
+
+    local engagementFailure = M.resolveEffect(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT")
+    if engagementFailure ~= nil then
+        if not self.isServer then
+            if M.beginStarterAttempt(self, hasManualStartInput) then
+                ADS_EffectSyncEvent.send(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT", "ATTEMPT", 0, 0, 0)
+            end
+            return
+        end
+
+        if not M.beginStarterAttempt(self, hasManualStartInput) then
+            return
+        end
+        ADS_Factors.recordEvent(self, "starterAttempt", 1)
+        if math.random() < math.clamp(tonumber(engagementFailure.value) or 0, 0, 1) then
+            -- TODO(starter audio): add dedicated solenoid/free-spin/grind samples.
+            return
+        end
+    elseif self.isServer and M.beginStarterAttempt(self, hasManualStartInput) then
+        ADS_Factors.recordEvent(self, "starterAttempt", 1)
+    end
+
+    if engineFailure == nil and engineHardStart == nil then
         superFunc(self, noEventSend)
         return
     end
@@ -5942,8 +6325,8 @@ if VehicleMotor ~= nil and VehicleMotor.shiftGear ~= nil then
                     if vehicle.isServer and math.random() < effect.value then
                         effect.extraData.status = "FAILED"
                         ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
-                        if spec_ads and effect.value < 1.0 then
-                            g_soundManager:playSample(spec_ads.samples['transmissionShiftFailed' .. math.random(3)])
+                        if spec_ads and effect.value < 1.0 and ADS_Audio ~= nil then
+                            ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
                         end
                         return
                     end
@@ -5967,8 +6350,8 @@ if VehicleMotor ~= nil and VehicleMotor.selectGear ~= nil then
                         if vehicle.isServer and math.random() < effect.value then
                             effect.extraData.status = "FAILED"
                             ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
-                            if spec_ads and effect.value < 1.0 then
-                                g_soundManager:playSample(spec_ads.samples['transmissionShiftFailed' .. math.random(3)])
+                            if spec_ads and effect.value < 1.0 and ADS_Audio ~= nil then
+                                ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
                             end
                             return
                         end
@@ -6001,8 +6384,8 @@ if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
 
                         ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, effect.extraData.duration)
 
-                        if spec_ads and effect.value < 1.0 then
-                            g_soundManager:playSample(spec_ads.samples['transmissionShiftFailed' .. math.random(3)])
+                        if spec_ads and effect.value < 1.0 and ADS_Audio ~= nil then
+                            ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
                         end
                     end
                     if effect.value >= 1.0 then
@@ -6035,7 +6418,9 @@ M.EffectRegistry.GEAR_REJECTION_CHANCE.handler = {
                         effect.extraData.timer = effect.extraData.timer + dt
                         if effect.extraData.timer >= effect.extraData.duration then
                             effect.extraData.status = 'IDLE'
-                            g_soundManager:playSample(vehicle.spec_AdvancedDamageSystem.samples['transmissionShiftFailed' .. math.random(3)])
+                            if ADS_Audio ~= nil then
+                                ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+                            end
                         end
 
                     elseif v.isServer and v:getMotorLoadPercentage() > 0.8 and effect.extraData.status == 'IDLE' then
@@ -6047,7 +6432,9 @@ M.EffectRegistry.GEAR_REJECTION_CHANCE.handler = {
 
                                 ADS_EffectSyncEvent.send(v, "GEAR_REJECTION_CHANCE", "REJECTED", 0)
 
-                                g_soundManager:playSample(v.spec_AdvancedDamageSystem.samples.gearDisengage1)
+                                if ADS_Audio ~= nil then
+                                    ADS_Audio.play(v, "vehicle.gearDisengage1")
+                                end
                                 if v:getIsActiveForInput(true) then
                                     g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message", 3000))
                                 end

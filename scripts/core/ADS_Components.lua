@@ -17,6 +17,7 @@ M.ACTIVITY_MODES = {
     ENGINE_RUNNING = "engineRunning",
     ENGINE_ACTIVE = "engineActive",
     ENGINE_IDLE = "engineIdle",
+    THERMOSTAT_REGULATING = "thermostatRegulating",
     VEHICLE_MOVING = "vehicleMoving",
     CRANKING = "cranking",
     ELECTRICAL_ACTIVE = "electricalActive",
@@ -25,6 +26,11 @@ M.ACTIVITY_MODES = {
     HITCH_ACTIVE = "hitchActive",
     BRAKING = "braking",
     STEERING_ACTIVE = "steeringActive"
+}
+
+M.WEAR_BEHAVIORS = {
+    TIME = "time",
+    EVENT = "event"
 }
 
 M.APPLICABILITY = {
@@ -66,6 +72,7 @@ local function component(data)
     data.type = M.NODE_TYPES.COMPONENT
     data.applicability = data.applicability or M.APPLICABILITY.ALWAYS
     data.activityMode = data.activityMode or M.ACTIVITY_MODES.ALWAYS
+    data.wearBehavior = data.wearBehavior or M.WEAR_BEHAVIORS.TIME
     -- Idle modes reuse ACTIVITY_RULES; false means that the component has no idle state.
     if data.idleMode == nil then
         data.idleMode = false
@@ -180,11 +187,17 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
     local _, vehicleLifespan = getLifespanConfig()
     local baseWearPerHour = 1.0 / vehicleLifespan
     local randomFactor = 0.9 + math.random() * 0.2
-    local resource = math.clamp(
-        1.0 - math.max(tonumber(operatingHours) or 0, 0) * baseWearPerHour * randomFactor / nominalLife,
-        0.0,
-        1.0
-    )
+    local estimatedWear
+    if definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT then
+        local defaultLifespan, _, lifespanScale = getLifespanConfig()
+        local referenceEvents = math.max(tonumber(definition.referenceEvents) or 1, 1)
+        local estimatedEventsPerHour = math.max(tonumber(definition.estimatedEventsPerHour) or 0, 0)
+        estimatedWear = math.max(tonumber(operatingHours) or 0, 0)
+            * estimatedEventsPerHour / referenceEvents * lifespanScale / nominalLife
+    else
+        estimatedWear = math.max(tonumber(operatingHours) or 0, 0) * baseWearPerHour / nominalLife
+    end
+    local resource = math.clamp(1.0 - estimatedWear * randomFactor, 0.0, 1.0)
 
     return {
         id = definition.id,
@@ -283,6 +296,30 @@ M.ACTIVITY_RULES = {
     end,
     [M.ACTIVITY_MODES.ENGINE_IDLE] = function(vehicle)
         return isEngineIdle(vehicle)
+    end,
+    [M.ACTIVITY_MODES.THERMOSTAT_REGULATING] = function(vehicle)
+        if not isEngineRunning(vehicle) then
+            return false
+        end
+
+        local spec = vehicle.spec_AdvancedDamageSystem
+        local thermalConfig = ADS_Config.THERMAL ~= nil and ADS_Config.THERMAL.ENGINE or nil
+        local minimumTemperature = sanitizeNumber(
+            thermalConfig ~= nil and thermalConfig.THERMOSTAT_MIN_TEMP or nil,
+            80
+        )
+        local engineTemperature = sanitizeNumber(
+            spec ~= nil and spec.rawEngineTemperature or nil,
+            -99
+        )
+        local thermostatState = sanitizeNumber(
+            spec ~= nil and spec.thermostatState or nil,
+            0,
+            0,
+            1
+        )
+
+        return engineTemperature > minimumTemperature and thermostatState > 0
     end,
     [M.ACTIVITY_MODES.VEHICLE_MOVING] = function(vehicle)
         return vehicle ~= nil and vehicle.getLastSpeed ~= nil
@@ -914,12 +951,55 @@ M.REGISTRY = {
             component({
                 id = "thermostat",
                 name = "ads_component_thermostat",
-                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
-                nominalLife = 0.75,
-                stressMultiplier = 28.00,
+                activityMode = M.ACTIVITY_MODES.THERMOSTAT_REGULATING,
+                -- Active regulation has priority; ENGINE_RUNNING therefore becomes
+                -- the stationary-valve state while the engine is still operating.
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.20,
+                passiveWear = 0.0,
+                nominalLife = 0.90,
+                stressMultiplier = 24.00,
                 wearFactors = {
                     coolantQualityDeficit = 3.20
                 },
+                wearEffects = {
+                    {
+                        id = "THERMOSTAT_RESPONSE_MODIFIER",
+                        startProgress = 0.65,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.05, max = -0.35 }
+                        }
+                    },
+                    {
+                        id = "THERMOSTAT_INTERMITTENT_STICK_EFFECT",
+                        startProgress = 0.75,
+                        curve = "quadratic",
+                        parameters = {
+                            -- Mean active-regulation time between incidents, in minutes.
+                            value = { min = 30.0, max = 6.0 },
+                            duration = { min = 2000, max = 12000 }
+                        }
+                    },
+                    {
+                        id = "THERMOSTAT_MAX_OPENING_LIMIT",
+                        startProgress = 0.80,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.95, max = 0.80 }
+                        }
+                    },
+                    {
+                        id = "THERMOSTAT_MIN_OPENING_LIMIT",
+                        startProgress = 0.85,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.12 }
+                        }
+                    }
+                },
+                -- TODO: Revisit during the dedicated sound pass. No existing sample
+                -- represents subtle thermostat-housing chatter accurately.
                 failureModes = { "THERMOSTAT_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -937,11 +1017,30 @@ M.REGISTRY = {
                 id = "coolingFanDrive",
                 name = "ads_component_cooling_fan_drive",
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
-                nominalLife = 0.80,
+                passiveWear = 0.0,
+                nominalLife = 0.90,
                 stressMultiplier = 24.00,
                 wearFactors = {
                     coolingDemand = 1.50,
                     vibration = 16.20
+                },
+                wearEffects = {
+                    {
+                        id = "FAN_CLUTCH_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.02, max = -0.15 }
+                        }
+                    },
+                    {
+                        id = "FAN_CLUTCH_NOISE_EFFECT",
+                        startProgress = 0.80,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.15, max = 0.40 }
+                        }
+                    }
                 },
                 failureModes = { "COOLING_FAN_DRIVE_FAILURE" },
                 workshop = {
@@ -966,7 +1065,8 @@ M.REGISTRY = {
                 name = "ads_component_alternator",
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 applicability = M.APPLICABILITY.COMBUSTION_ENGINE,
-                nominalLife = 0.80,
+                passiveWear = 0.0,
+                nominalLife = 0.90,
                 stressMultiplier = 18.00,
                 wearFactors = {
                     alternatorLoad = 1.00,
@@ -974,6 +1074,18 @@ M.REGISTRY = {
                     vibration = 19.80,
                     weatherExposure = 0.20
                 },
+                wearEffects = {
+                    {
+                        id = "ALTERNATOR_OUTPUT_MODIFIER",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = -0.03, max = -0.20 }
+                        }
+                    }
+                },
+                -- TODO: Add an alternator-bearing noise effect when a suitable
+                -- dry-bearing sample is available in the dedicated sound pass.
                 failureModes = { "ALTERNATOR_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -991,11 +1103,40 @@ M.REGISTRY = {
                 id = "starterMotor",
                 name = "ads_component_starter_motor",
                 activityMode = M.ACTIVITY_MODES.CRANKING,
+                wearBehavior = M.WEAR_BEHAVIORS.EVENT,
+                wearEvent = "starterAttempt",
+                referenceEvents = ADS_Config.COMPONENTS.STARTER_CYCLES_AT_DEFAULT_LIFESPAN,
+                estimatedEventsPerHour = ADS_Config.COMPONENTS.STARTER_ESTIMATED_CYCLES_PER_OPERATING_HOUR,
+                passiveWear = 0.0,
                 applicability = M.APPLICABILITY.COMBUSTION_ENGINE,
-                nominalLife = 0.75,
-                stressMultiplier = 30.00,
+                nominalLife = ADS_Config.COMPONENTS.STARTER_NOMINAL_LIFE,
+                stressMultiplier = ADS_Config.COMPONENTS.STARTER_STRESS_MULTIPLIER,
                 wearFactors = {
-                    cranking = 5.00
+                    cranking = ADS_Config.COMPONENTS.STARTER_CRANKING_WEAR_MULTIPLIER
+                },
+                wearEffects = {
+                    {
+                        id = "ENGINE_HARD_START_MODIFIER",
+                        startProgress = ADS_Config.COMPONENTS.STARTER_WEAR_HARD_START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = {
+                                min = ADS_Config.COMPONENTS.STARTER_WEAR_HARD_START_SECONDS_MIN,
+                                max = ADS_Config.COMPONENTS.STARTER_WEAR_HARD_START_SECONDS_MAX
+                            }
+                        }
+                    },
+                    {
+                        id = "STARTER_CURRENT_DRAW_MODIFIER",
+                        startProgress = ADS_Config.COMPONENTS.STARTER_WEAR_CURRENT_DRAW_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = {
+                                min = ADS_Config.COMPONENTS.STARTER_WEAR_CURRENT_DRAW_MIN,
+                                max = ADS_Config.COMPONENTS.STARTER_WEAR_CURRENT_DRAW_MAX
+                            }
+                        }
+                    }
                 },
                 failureModes = { "STARTER_MOTOR_FAILURE" },
                 workshop = {
@@ -1015,13 +1156,40 @@ M.REGISTRY = {
             component({
                 id = "engineControlUnit",
                 name = "ads_component_engine_control_unit",
-                activityMode = M.ACTIVITY_MODES.ELECTRICAL_ACTIVE,
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 applicability = M.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL,
-                nominalLife = 0.95,
-                stressMultiplier = 28.00,
+                passiveWear = 0.0,
+                nominalLife = ADS_Config.COMPONENTS.ECU_NOMINAL_LIFE,
+                stressMultiplier = ADS_Config.COMPONENTS.ECU_STRESS_MULTIPLIER,
                 wearFactors = {
-                    engineOverheat = 65.00,
-                    vibration = 16.20
+                    engineOverheat = ADS_Config.COMPONENTS.ECU_ENGINE_OVERHEAT_WEAR_MULTIPLIER,
+                    vibration = ADS_Config.COMPONENTS.ECU_VIBRATION_WEAR_MULTIPLIER
+                },
+                wearEffects = {
+                    {
+                        id = "ENGINE_HESITATION_CHANCE",
+                        startProgress = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            -- Mean engine-running time between incidents, in minutes.
+                            value = {
+                                min = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_MEAN_MINUTES_MIN,
+                                max = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_MEAN_MINUTES_MAX
+                            },
+                            duration = {
+                                min = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_DURATION_MS_MIN,
+                                max = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_DURATION_MS_MAX
+                            },
+                            amplitude = {
+                                min = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_AMPLITUDE_MIN,
+                                max = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_AMPLITUDE_MAX
+                            },
+                            motorLoad = {
+                                min = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_MOTOR_LOAD_MIN,
+                                max = ADS_Config.COMPONENTS.ECU_WEAR_HESITATION_MOTOR_LOAD_MAX
+                            }
+                        }
+                    }
                 },
                 failureModes = { "ENGINE_CONTROL_UNIT_FAILURE" },
                 workshop = {
@@ -1610,6 +1778,23 @@ local function indexRegistry()
                 componentDefinition.systemId = systemDefinition.id
                 componentDefinition.assemblyId = assemblyDefinition.id
                 local expectedFailureId = toFailureId(componentDefinition.id)
+                if componentDefinition.wearBehavior ~= M.WEAR_BEHAVIORS.TIME
+                    and componentDefinition.wearBehavior ~= M.WEAR_BEHAVIORS.EVENT then
+                    print(string.format(
+                        "[ADS_COMPONENTS] Component '%s' has invalid wear behavior '%s'",
+                        tostring(componentDefinition.id),
+                        tostring(componentDefinition.wearBehavior)
+                    ))
+                    componentDefinition.wearBehavior = M.WEAR_BEHAVIORS.TIME
+                elseif componentDefinition.wearBehavior == M.WEAR_BEHAVIORS.EVENT
+                    and (componentDefinition.wearEvent == nil
+                        or (tonumber(componentDefinition.referenceEvents) or 0) <= 0) then
+                    print(string.format(
+                        "[ADS_COMPONENTS] Event-wear component '%s' requires wearEvent and positive referenceEvents",
+                        tostring(componentDefinition.id)
+                    ))
+                    componentDefinition.wearBehavior = M.WEAR_BEHAVIORS.TIME
+                end
                 if #(componentDefinition.failureModes or {}) ~= 1
                     or componentDefinition.failureModes[1] ~= expectedFailureId then
                     print(string.format(
@@ -2195,11 +2380,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local defaultLifespan, vehicleLifespan, lifespanStressScale = getLifespanConfig()
     local referenceWearPerHour = 1.0 / defaultLifespan
     local baseWearPerHour = referenceWearPerHour * lifespanStressScale
+    local isEventBased = definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT
     local isActive = not isUnderService and M.isComponentActive(vehicle, definition)
     local isIdle = not isUnderService
         and not isActive
         and M.isComponentIdle(vehicle, definition)
     local isPassive = not isUnderService
+        and not isEventBased
         and not isActive
         and not isIdle
         and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true
@@ -2221,7 +2408,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     end
 
     local baseActivityRate = 0.0
-    if not isUnderService then
+    if not isUnderService and not isEventBased then
         if isActive then
             baseActivityRate = 1.0
         elseif isIdle then
@@ -2234,8 +2421,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local componentFailures = getComponentFailures(vehicle, definition)
     local previousStress = math.clamp(tonumber(state.stress) or 0, 0, 1)
     local rawWearPerHourScale = baseWearPerHour / nominalLife
+    local eventCount = isEventBased and not isUnderService
+        and ADS_Factors.getEventCount(vehicle, definition.wearEvent)
+        or 0
+    local referenceEvents = math.max(tonumber(definition.referenceEvents) or 1, 1)
+    local rawBaseEventResourceLoss = eventCount / referenceEvents * lifespanStressScale / nominalLife
+    local baseEventResourceLoss = rawBaseEventResourceLoss / reliabilityDivider
     local baseResourceLossPerHour = baseActivityRate * rawWearPerHourScale / reliabilityDivider
+        + baseEventResourceLoss / math.max(dtHours, 0.0000001)
     local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
+        + rawBaseEventResourceLoss / math.max(dtHours, 0.0000001)
     local resourceLossPerHour = rawResourceLossPerHour / reliabilityDivider
     local resourceLossRateRatio = baseResourceLossPerHour > 0.000000001
         and resourceLossPerHour / baseResourceLossPerHour
@@ -2394,6 +2589,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         isIdle = isIdle,
         isPassive = isPassive,
         factorWearRate = factorWearRate,
+        wearBehavior = definition.wearBehavior,
+        eventCount = eventCount,
         dominantFactorId = dominantFactorId,
         dominantFactorRate = dominantFactorRate,
         failureTriggered = failureTriggered,

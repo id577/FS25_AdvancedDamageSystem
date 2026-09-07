@@ -6,7 +6,7 @@ local M = ADS_Factors
 --                         CONSTANTS
 -- ==========================================================
 
-M.FRAME_VERSION = 9
+M.FRAME_VERSION = 10
 M.MAX_INTENSITY = ADS_Config.FACTORS.MAX_INTENSITY
 
 M.DEFINITIONS = {
@@ -76,7 +76,7 @@ M.DIAGNOSTIC_FORMULAS = {
     coldCoolantLoad = "I = cold-coolant severity x RPM influence x AI multiplier",
     alternatorLoad = "I = quadraticAbove(alternator output ratio)",
     weatherExposure = "I = configured intensity for current rain/snow/hail exposure",
-    cranking = "I = (cranking timer / full-effect duration)^2",
+    cranking = "I = max((cranking timer - safe duration) / full-effect excess duration, 0)^2",
     brakeLoad = "I = mass severity x speed severity x brake-pedal severity",
     steeringLoad = "I = low-speed severity x steering rate x ground-friction severity",
     steeringAxleGreaseDeficit = "I = quadraticBelow(steering-axle grease level)",
@@ -237,7 +237,8 @@ local function createRuntimeState()
     return {
         pullOverloadTimer = 0,
         hydraulicMotionLoadTimer = 0,
-        crankingTimer = 0
+        crankingTimer = 0,
+        pendingEvents = {}
     }
 end
 
@@ -254,6 +255,9 @@ local function ensureRuntimeState(spec)
         3600
     )
     spec.factorRuntime.crankingTimer = sanitizeNumber(spec.factorRuntime.crankingTimer, 0, 0, 60)
+    spec.factorRuntime.pendingEvents = type(spec.factorRuntime.pendingEvents) == "table"
+        and spec.factorRuntime.pendingEvents
+        or {}
     return spec.factorRuntime
 end
 
@@ -426,7 +430,8 @@ function M.initializeState(vehicle)
         generation = 0,
         dt = 0,
         values = createEmptyValues(),
-        diagnostics = {}
+        diagnostics = {},
+        events = {}
     }
 end
 
@@ -541,10 +546,11 @@ local function updateHydraulicMotionLoadRuntime(runtime, context, C)
 end
 
 local function updateCrankingRuntime(runtime, context, C)
-    local fullEffectDuration = sanitizeNumber(C.FULL_EFFECT_DURATION_SECONDS, 5.0, 0.001)
+    local safeDuration = sanitizeNumber(C.SAFE_DURATION_SECONDS, 5.0, 0)
+    local fullEffectExcessDuration = sanitizeNumber(C.FULL_EFFECT_EXCESS_DURATION_SECONDS, 5.0, 0.001)
     local timerMaximum = math.max(
-        sanitizeNumber(C.TIMER_MAXIMUM_SECONDS, 10.0, 0),
-        fullEffectDuration
+        sanitizeNumber(C.TIMER_MAXIMUM_SECONDS, 15.0, 0),
+        safeDuration + fullEffectExcessDuration
     )
     if not context.isElectric and context.isCranking then
         local accumulationRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0)
@@ -1062,13 +1068,19 @@ local function evaluateElectricalFactors(frame, context, runtime)
     setFactor(frame, "alternatorLoad", context.alternatorLoad)
     setFactor(frame, "weatherExposure", context.weatherIntensity)
 
-    if context.isCranking and runtime.crankingTimer > 0 then
-        local durationFullEffect = sanitizeNumber(
-            ADS_Config.FACTORS.CRANKING.FULL_EFFECT_DURATION_SECONDS,
+    if context.isCranking then
+        local safeDuration = sanitizeNumber(
+            ADS_Config.FACTORS.CRANKING.SAFE_DURATION_SECONDS,
+            5.0,
+            0
+        )
+        local fullEffectExcessDuration = sanitizeNumber(
+            ADS_Config.FACTORS.CRANKING.FULL_EFFECT_EXCESS_DURATION_SECONDS,
             5.0,
             0.001
         )
-        local durationRatio = runtime.crankingTimer / durationFullEffect
+        local excessDuration = math.max(runtime.crankingTimer - safeDuration, 0)
+        local durationRatio = excessDuration / fullEffectExcessDuration
         setFactor(frame, "cranking", durationRatio * durationRatio)
     end
 end
@@ -1297,8 +1309,10 @@ function M.update(vehicle, dt)
         generation = sanitizeNumber(spec.factorFrame ~= nil and spec.factorFrame.generation or 0, 0, 0) + 1,
         dt = sanitizeNumber(dt, 0, 0),
         values = createEmptyValues(),
-        diagnostics = {}
+        diagnostics = {},
+        events = runtime.pendingEvents
     }
+    runtime.pendingEvents = {}
 
     updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
     updateHydraulicMotionLoadRuntime(runtime, context, ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD)
@@ -1335,6 +1349,31 @@ function M.get(vehicle, factorId)
     end
     factorId = M.FACTOR_ALIASES[factorId] or factorId
     return frame ~= nil and frame.values ~= nil and sanitizeNumber(frame.values[factorId], 0, 0) or 0
+end
+
+function M.recordEvent(vehicle, eventId, count)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or eventId == nil then
+        return false
+    end
+
+    local runtime = ensureRuntimeState(spec)
+    local resolvedCount = math.max(math.floor(sanitizeNumber(count, 1, 0)), 0)
+    if resolvedCount <= 0 then
+        return false
+    end
+    runtime.pendingEvents[eventId] = math.max(
+        math.floor(sanitizeNumber(runtime.pendingEvents[eventId], 0, 0)),
+        0
+    ) + resolvedCount
+    return true
+end
+
+function M.getEventCount(vehicle, eventId)
+    local frame = M.getFrame(vehicle)
+    return frame ~= nil and frame.events ~= nil
+        and math.max(math.floor(sanitizeNumber(frame.events[eventId], 0, 0)), 0)
+        or 0
 end
 
 function M.getDisplayEntries(vehicle)

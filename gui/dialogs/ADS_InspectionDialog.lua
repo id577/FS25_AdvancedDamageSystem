@@ -6,6 +6,7 @@ local modDirectory = g_currentModDirectory
 
 local BAR_COLOR_OK = {0.4878, 0.7893, 0.0564, 1.0}
 local BAR_COLOR_WARN = {0.96, 0.68, 0.16, 1.0}
+local BAR_COLOR_SEVERE = {0.95, 0.43, 0.10, 1.0}
 local BAR_COLOR_CRITICAL = {0.88, 0.18, 0.10, 1.0}
 local BAR_COLOR_DISABLED = {0.20, 0.20, 0.20, 1.0}
 local TEXT_COLOR = {0.8513, 0.8513, 0.8513, 1.0}
@@ -17,7 +18,6 @@ local DIPSTICK_GOOD_MAX_LEVEL = 1.1
 local DIPSTICK_MIN_POSITION = 0.65
 local DIPSTICK_MAX_POSITION = 0.85
 local DIPSTICK_DISPLAY_MAX_LEVEL = 1.5
-local HARDCODED_REPLACEMENT_HOURS = "4.3 h"
 local LUBRICATION_ROW_HEIGHT = 46
 local LUBRICATION_ROW_SPACING = 5
 local LUBRICATION_LIST_TOP = 305
@@ -50,13 +50,19 @@ local STATUS_PRIORITY = {
     ads_inspection_ok = 0,
     ads_inspection_status_slightly_low = 1,
     ads_inspection_status_slightly_darkened = 1,
+    ads_inspection_status_oil_darkened = 1,
+    ads_inspection_status_hydraulic_fluid_cloudy = 1,
+    ads_inspection_status_coolant_inhibitors_low = 1,
+    ads_inspection_status_filter_loading = 1,
+    ads_inspection_status_lubricant_low = 1,
+    ads_inspection_status_battery_oxidation = 1,
     ads_inspection_status_slight_moisture = 1,
     ads_inspection_status_slightly_dirty = 1,
     ads_inspection_status_slightly_dry = 1,
     ads_inspection_status_low = 2,
     ads_inspection_status_darkened = 2,
     ads_inspection_status_seepage = 2,
-    ads_inspection_status_dirty = 2,
+    ads_inspection_status_dirty = 3,
     ads_inspection_status_dry = 2,
     ads_inspection_status_very_low = 3,
     ads_inspection_status_active_leak = 3,
@@ -64,6 +70,12 @@ local STATUS_PRIORITY = {
     ads_inspection_status_very_dry = 3,
     ads_inspection_status_critically_low = 4,
     ads_inspection_status_critical_condition = 4,
+    ads_inspection_status_oil_degraded = 4,
+    ads_inspection_status_hydraulic_fluid_contaminated = 4,
+    ads_inspection_status_coolant_depleted = 4,
+    ads_inspection_status_filter_restricted = 4,
+    ads_inspection_status_lubrication_required = 4,
+    ads_inspection_status_battery_corrosion = 4,
     ads_inspection_status_severe_leak = 4,
     ads_inspection_status_critically_clogged = 4,
     ads_inspection_status_critically_dry = 4,
@@ -189,6 +201,8 @@ local function getStatusColor(statusKey, fallbackValue)
     if priority ~= nil then
         if priority >= 4 then
             return BAR_COLOR_CRITICAL
+        elseif priority >= 3 then
+            return BAR_COLOR_SEVERE
         elseif priority >= 1 then
             return BAR_COLOR_WARN
         end
@@ -204,6 +218,75 @@ local function getFluidCapacityText(vehicle, fluidKey)
     capacity = math.floor(math.max(tonumber(capacity) or 0, 0) * 10 + 0.5) / 10
     local capacityText = capacity % 1 == 0 and string.format("%d", capacity) or string.format("%.1f", capacity)
     return string.format("%s %s", capacityText, g_i18n:getText("ads_ws_liters_unit"))
+end
+
+local function getReplacementHoursText(vehicle, consumable)
+    local replacementHours = tonumber(consumable ~= nil and consumable.lastReplacementOperatingHours)
+    if replacementHours == nil then
+        return "-"
+    end
+
+    local elapsedHours = math.max(getOperatingHours(vehicle) - replacementHours, 0)
+    return string.format("%.1f %s", elapsedHours, g_i18n:getText("ads_ws_hours_unit"))
+end
+
+local function getConditionKey(value, goodKey, warningKey, overdueKey)
+    value = clamp01(value, 1)
+    if value > 0.65 then
+        return goodKey
+    elseif value > 0.50 then
+        return warningKey
+    end
+    return overdueKey
+end
+
+local function getFluidCondition(quality, warningKey, overdueKey)
+    quality = clamp01(quality, 1)
+    return getConditionKey(
+        quality,
+        "ads_inspection_status_serviceable",
+        warningKey,
+        overdueKey
+    )
+end
+
+local function getFilterCondition(clogging)
+    return getConditionKey(
+        1 - clamp01(clogging, 0),
+        "ads_inspection_status_clean",
+        "ads_inspection_status_filter_loading",
+        "ads_inspection_status_filter_restricted"
+    )
+end
+
+local function getLubricationCondition(level)
+    return getConditionKey(
+        level,
+        "ads_inspection_status_lubricated",
+        "ads_inspection_status_lubricant_low",
+        "ads_inspection_status_lubrication_required"
+    )
+end
+
+local function getBatteryCondition(health)
+    return getConditionKey(
+        health,
+        "ads_inspection_status_serviceable",
+        "ads_inspection_status_battery_oxidation",
+        "ads_inspection_status_battery_corrosion"
+    )
+end
+
+local function getCloggingCondition(clogging)
+    local cleanliness = 1 - clamp01(clogging, 0)
+    if cleanliness >= 0.75 then
+        return "ads_inspection_status_clean"
+    elseif cleanliness >= 0.50 then
+        return "ads_inspection_status_slightly_dirty"
+    elseif cleanliness >= 0.25 then
+        return "ads_inspection_status_dirty"
+    end
+    return "ads_inspection_status_critically_clogged"
 end
 
 local function getRowByTarget(dialog, target)
@@ -251,53 +334,6 @@ local function applyBreakdownInspectionFindings(dialog, additionalLines)
             end
             appendAdditionalLine(additionalLines, finding.additional)
             end
-        end
-    end
-end
-
-local function appendCloggingFinding(lines, value, stageKeys)
-    if value >= 0.85 then
-        appendAdditionalLine(lines, stageKeys[4])
-    elseif value >= 0.60 then
-        appendAdditionalLine(lines, stageKeys[3])
-    elseif value >= 0.35 then
-        appendAdditionalLine(lines, stageKeys[2])
-    elseif value > 0.15 then
-        appendAdditionalLine(lines, stageKeys[1])
-    end
-end
-
-local function applyConsumableFindings(dialog, additionalLines)
-    local spec = dialog.vehicle ~= nil and dialog.vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return
-    end
-
-    if AdvancedDamageSystem.getVehicleCapability(dialog.vehicle, "requiresBlowOut") then
-        appendCloggingFinding(additionalLines, clamp01(spec.radiatorClogging, 0), {
-            "ads_inspection_hint_radiator_clogging_stage1",
-            "ads_inspection_hint_radiator_clogging_stage2",
-            "ads_inspection_hint_radiator_clogging_stage3",
-            "ads_inspection_hint_radiator_clogging_stage4"
-        })
-        appendCloggingFinding(additionalLines, clamp01(spec.airIntakeClogging, 0), {
-            "ads_inspection_hint_air_intake_clogging_stage1",
-            "ads_inspection_hint_air_intake_clogging_stage2",
-            "ads_inspection_hint_air_intake_clogging_stage3",
-            "ads_inspection_hint_air_intake_clogging_stage4"
-        })
-    end
-
-    local lubricationLevel, hasLubricationPoint = ADS_Consumables.getLowestSupportedLubricationLevel(dialog.vehicle)
-    if hasLubricationPoint then
-        if lubricationLevel <= 0.15 then
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage4")
-        elseif lubricationLevel <= 0.35 then
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage3")
-        elseif lubricationLevel <= 0.60 then
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage2")
-        elseif lubricationLevel <= 0.85 then
-            appendAdditionalLine(additionalLines, "ads_inspection_hint_lubrication_stage1")
         end
     end
 end
@@ -531,17 +567,14 @@ function ADS_InspectionDialog:updateScreen()
     local vehicle = self.vehicle
     local spec = vehicle.spec_AdvancedDamageSystem
     local capabilities = spec.adsVehicleCapabilities or {}
-    local isElectric = capabilities.isElectricVehicle == true
-    local engineSupported = not isElectric
-    local hydraulicsSupported = capabilities.hydraulicsEnabled == true
     local blowOutSupported = capabilities.requiresBlowOut == true
     local consumables = spec.consumables or {}
     local motorOil = consumables.motorOil or {}
     local hydraulicOil = consumables.transmissionHydraulicOil or {}
     local coolant = consumables.coolant or {}
-    local cleanPlaceholder = g_i18n:getText("ads_inspection_status_clean")
-    local serviceablePlaceholder = g_i18n:getText("ads_inspection_status_serviceable")
-    local lubricatedPlaceholder = g_i18n:getText("ads_inspection_status_lubricated")
+    local airFilter = consumables.airFilter or {}
+    local batterySupported = ADS_Consumables.isConsumableApplicable(vehicle, "battery")
+    local battery = consumables.battery or {}
 
     self.technicalFluidsData = {
         {
@@ -549,10 +582,14 @@ function ADS_InspectionDialog:updateScreen()
             iconKey = "engineOil",
             title = g_i18n:getText("ads_inspection_engine_oil"),
             value = tonumber(motorOil.level) or 1,
-            condition = serviceablePlaceholder,
-            replacement = HARDCODED_REPLACEMENT_HOURS,
+            conditionStatusKey = getFluidCondition(
+                motorOil.quality,
+                "ads_inspection_status_oil_darkened",
+                "ads_inspection_status_oil_degraded"
+            ),
+            replacement = getReplacementHoursText(vehicle, motorOil),
             capacity = getFluidCapacityText(vehicle, "motorOil"),
-            supported = engineSupported,
+            supported = ADS_Consumables.isConsumableApplicable(vehicle, "motorOil"),
             higherIsBetter = true,
             barMode = "dipstick",
             showBar = true
@@ -562,10 +599,14 @@ function ADS_InspectionDialog:updateScreen()
             iconKey = "hydraulicFluid",
             title = g_i18n:getText("ads_inspection_hydraulic_fluid"),
             value = tonumber(hydraulicOil.level) or 1,
-            condition = serviceablePlaceholder,
-            replacement = HARDCODED_REPLACEMENT_HOURS,
+            conditionStatusKey = getFluidCondition(
+                hydraulicOil.quality,
+                "ads_inspection_status_hydraulic_fluid_cloudy",
+                "ads_inspection_status_hydraulic_fluid_contaminated"
+            ),
+            replacement = getReplacementHoursText(vehicle, hydraulicOil),
             capacity = getFluidCapacityText(vehicle, "transmissionHydraulicOil"),
-            supported = hydraulicsSupported,
+            supported = ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil"),
             higherIsBetter = true,
             barMode = "dipstick",
             showBar = true
@@ -575,10 +616,14 @@ function ADS_InspectionDialog:updateScreen()
             iconKey = "coolant",
             title = g_i18n:getText("ads_inspection_coolant"),
             value = tonumber(coolant.level) or 1,
-            condition = serviceablePlaceholder,
-            replacement = HARDCODED_REPLACEMENT_HOURS,
+            conditionStatusKey = getFluidCondition(
+                coolant.quality,
+                "ads_inspection_status_coolant_inhibitors_low",
+                "ads_inspection_status_coolant_depleted"
+            ),
+            replacement = getReplacementHoursText(vehicle, coolant),
             capacity = getFluidCapacityText(vehicle, "coolant"),
-            supported = engineSupported,
+            supported = ADS_Consumables.isConsumableApplicable(vehicle, "coolant"),
             higherIsBetter = true,
             barMode = "dipstick",
             showBar = true
@@ -590,10 +635,10 @@ function ADS_InspectionDialog:updateScreen()
             target = "airFilter",
             iconKey = "airFilter",
             title = g_i18n:getText("ads_inspection_air_filter"),
-            condition = cleanPlaceholder,
-            replacement = HARDCODED_REPLACEMENT_HOURS,
-            supported = engineSupported
-        },
+            conditionStatusKey = getFilterCondition(airFilter.clogging),
+            replacement = getReplacementHoursText(vehicle, airFilter),
+            supported = ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
+        }
     }
 
     self.coolingAndAirData = {
@@ -601,24 +646,27 @@ function ADS_InspectionDialog:updateScreen()
             target = "radiator",
             iconKey = "radiator",
             title = g_i18n:getText("ads_inspection_radiator"),
-            condition = cleanPlaceholder,
+            conditionStatusKey = getCloggingCondition(spec.radiatorClogging),
             supported = blowOutSupported
         },
         {
             target = "airIntake",
             iconKey = "airIntake",
             title = g_i18n:getText("ads_inspection_air_duct"),
-            condition = cleanPlaceholder,
+            conditionStatusKey = getCloggingCondition(spec.airIntakeClogging),
             supported = blowOutSupported
         }
     }
 
     self.lubricationData = {}
     for _, point in ipairs(LUBRICATION_POINTS) do
-        if capabilities[point.capability] == true then
+        if capabilities[point.capability] == true
+            and ADS_Consumables.isConsumableApplicable(vehicle, point.consumableKey) then
             table.insert(self.lubricationData, {
                 title = g_i18n:getText(point.titleKey),
-                condition = lubricatedPlaceholder,
+                conditionStatusKey = getLubricationCondition(
+                    (consumables[point.consumableKey] or {}).level
+                ),
                 iconKey = point.consumableKey,
                 supported = true
             })
@@ -627,13 +675,19 @@ function ADS_InspectionDialog:updateScreen()
 
     self:updateLubricationLayout()
 
-    self.batteryConditionElement:setText(serviceablePlaceholder)
-    self.batteryConditionElement:setTextColor(unpack(BAR_COLOR_OK))
-    self.batteryReplacementElement:setText(HARDCODED_REPLACEMENT_HOURS)
+    local batteryConditionKey = getBatteryCondition(battery.health)
+    self.batteryConditionElement:setText(batterySupported
+        and g_i18n:getText(batteryConditionKey)
+        or g_i18n:getText("ads_inspection_not_applicable"))
+    self.batteryConditionElement:setTextColor(unpack(batterySupported
+        and getStatusColor(batteryConditionKey, battery.health)
+        or MUTED_TEXT_COLOR))
+    self.batteryReplacementElement:setText(batterySupported
+        and getReplacementHoursText(vehicle, battery)
+        or "-")
 
     local additionalLines = {}
     applyBreakdownInspectionFindings(self, additionalLines)
-    applyConsumableFindings(self, additionalLines)
     self.additionalText:setText(buildAdditionalText(additionalLines))
     self.additionalText:setVisible(#additionalLines > 0)
     self.noFindingsText:setVisible(#additionalLines == 0)
@@ -694,7 +748,10 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
     local conditionElement = cell:getAttribute("inspectionCondition")
     if conditionElement ~= nil then
         conditionElement:setVisible(row.showCondition ~= false)
-        conditionElement:setText(row.supported == false and g_i18n:getText("ads_inspection_not_applicable") or row.condition or "-")
+        conditionElement:setText(row.supported == false
+            and g_i18n:getText("ads_inspection_not_applicable")
+            or row.conditionStatusKey ~= nil and g_i18n:getText(row.conditionStatusKey)
+            or row.condition or "-")
         conditionElement:setTextColor(unpack(row.supported == false
             and MUTED_TEXT_COLOR
             or getStatusColor(row.conditionStatusKey, row.conditionLevel)))

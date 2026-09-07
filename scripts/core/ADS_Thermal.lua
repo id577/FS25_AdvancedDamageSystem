@@ -99,6 +99,33 @@ local function getEffectScale(vehicle, effectId)
     return math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.0, 1.0)
 end
 
+local function getThermostatOpeningLimits(vehicle)
+    local minimumEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "THERMOSTAT_MIN_OPENING_LIMIT")
+    local maximumEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "THERMOSTAT_MAX_OPENING_LIMIT")
+    local minimumOpening = math.clamp(tonumber(minimumEffect ~= nil and minimumEffect.value) or 0.0, 0.0, 1.0)
+    local maximumOpening = math.clamp(tonumber(maximumEffect ~= nil and maximumEffect.value) or 1.0, 0.0, 1.0)
+
+    if minimumOpening > maximumOpening then
+        -- Conflicting failures collapse the usable range to one deterministic
+        -- position instead of passing inverted bounds into math.clamp.
+        local collapsedPosition = (minimumOpening + maximumOpening) * 0.5
+        return collapsedPosition, collapsedPosition
+    end
+
+    return minimumOpening, maximumOpening
+end
+
+local function getIntermittentThermostatStuckPosition(vehicle)
+    local runtime = ADS_VehiclePerformance.getEffectRuntime(
+        vehicle,
+        "THERMOSTAT_INTERMITTENT_STICK_EFFECT"
+    )
+    if runtime == nil or runtime.status ~= "STUCK" then
+        return nil
+    end
+    return sanitizeNumber(runtime.stuckPosition, nil, 0.0, 1.0)
+end
+
 local function createEngineDebugData()
     return {
         totalHeat = 0,
@@ -113,6 +140,9 @@ local function createEngineDebugData()
         coolantQualityCoolingReduction = 0,
         coolantLevelCoolingReduction = 0,
         coolantCoolingMultiplier = 1,
+        thermostatMinOpening = 0,
+        thermostatMaxOpening = 1,
+        thermostatIntermittentStuck = false,
         stiction = 0,
         waxSpeed = 0,
         kp = 0
@@ -445,11 +475,14 @@ function M.getDebugDisplayEntries(vehicle)
                 engineSpeedBoost * engineCoolingScale
             ),
             string.format(
-                "coolant quality %.3f | level %.3f | multiplier %.3f | thermostat %.3f",
+                "coolant quality %.3f | level %.3f | multiplier %.3f | thermostat %.3f [%.3f..%.3f]%s",
                 tonumber(engineDebug.coolantQualityFactor) or 0,
                 tonumber(engineDebug.coolantLevelFactor) or 0,
                 tonumber(engineDebug.coolantCoolingMultiplier) or 1,
-                tonumber(spec.thermostatState) or 0
+                tonumber(spec.thermostatState) or 0,
+                tonumber(engineDebug.thermostatMinOpening) or 0,
+                tonumber(engineDebug.thermostatMaxOpening) or 1,
+                engineDebug.thermostatIntermittentStuck == true and " STUCK" or ""
             )
         }
     ))
@@ -916,11 +949,33 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
     local dbg = spec.debugData.engineTemp
 
     local rawEngineTemp = sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, eviromentTemp, -80, 160)
-    if isMotorStarted and rawEngineTemp > C.THERMOSTAT_MIN_TEMP then
-        local thermostatScale = getEffectScale(vehicle, "THERMOSTAT_HEALTH_MODIFIER")
-        spec.thermostatState = M.getNewTermostatState(dt, rawEngineTemp, C.PID_TARGET_TEMP, spec.engTermPID, thermostatScale, spec.year, spec.thermostatStuckedPosition, dbg)
+    local minimumOpening, maximumOpening = getThermostatOpeningLimits(vehicle)
+    local intermittentStuckPosition = isMotorStarted
+        and getIntermittentThermostatStuckPosition(vehicle)
+        or nil
+    if spec.thermostatStuckedPosition ~= nil then
+        spec.thermostatState = sanitizeNumber(spec.thermostatStuckedPosition, 0, 0, 1)
+        spec.engTermPID.mechPos = spec.thermostatState
+    elseif intermittentStuckPosition ~= nil then
+        spec.thermostatState = intermittentStuckPosition
+        spec.engTermPID.mechPos = intermittentStuckPosition
+    elseif isMotorStarted and rawEngineTemp > C.THERMOSTAT_MIN_TEMP then
+        local thermostatScale = getEffectScale(vehicle, "THERMOSTAT_RESPONSE_MODIFIER")
+        spec.thermostatState = M.getNewTermostatState(
+            dt,
+            rawEngineTemp,
+            C.PID_TARGET_TEMP,
+            spec.engTermPID,
+            thermostatScale,
+            spec.year,
+            spec.thermostatStuckedPosition,
+            minimumOpening,
+            maximumOpening,
+            dbg
+        )
     else
-        spec.thermostatState = 0.0
+        spec.thermostatState = minimumOpening
+        spec.engTermPID.mechPos = minimumOpening
         spec.engTermPID.integral = 0
         spec.engTermPID.lastError = 0
 
@@ -943,6 +998,9 @@ function M.updateEngineThermalModel(vehicle, dt, spec, isMotorStarted, motorLoad
     dbg.coolantQualityCoolingReduction = coolantQualityCoolingReduction
     dbg.coolantLevelCoolingReduction = coolantLevelCoolingReduction
     dbg.coolantCoolingMultiplier = coolantCoolingMultiplier
+    dbg.thermostatMinOpening = minimumOpening
+    dbg.thermostatMaxOpening = maximumOpening
+    dbg.thermostatIntermittentStuck = intermittentStuckPosition ~= nil
 
     return dbg
 end
@@ -1290,7 +1348,7 @@ end
 --                       THERMOSTAT
 -- ==========================================================
 
-function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostatScale, year, stuckedPosition, debugData)
+function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostatScale, year, stuckedPosition, minimumOpening, maximumOpening, debugData)
     if stuckedPosition ~= nil then
         return sanitizeNumber(stuckedPosition, 0, 0, 1)
     end
@@ -1301,6 +1359,13 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
     targetTemp = sanitizeNumber(targetTemp, 80, -80, 180)
     thermostatScale = sanitizeNumber(thermostatScale, 1.0, 0, 1)
     year = sanitizeNumber(year, 2000, 1900, 2200)
+    minimumOpening = sanitizeNumber(minimumOpening, 0.0, 0.0, 1.0)
+    maximumOpening = sanitizeNumber(maximumOpening, 1.0, 0.0, 1.0)
+    if minimumOpening > maximumOpening then
+        local collapsedPosition = (minimumOpening + maximumOpening) * 0.5
+        minimumOpening = collapsedPosition
+        maximumOpening = collapsedPosition
+    end
     if pidData == nil then
         pidData = {integral = 0, lastError = 0}
     end
@@ -1310,7 +1375,7 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
 
     local isMechanical = year < C.THERMOSTAT_TYPE_YEAR_DIVIDER
     local targetPos = 0
-    local maxOpening = 1.0
+    local maxOpening = maximumOpening
 
     if isMechanical then
         local startOpenTemp = targetTemp - 7
@@ -1332,8 +1397,8 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
         local newIntegral = (pidData.integral or 0) + errorTemp * dtSeconds
         local controlSignal = pid_kp * errorTemp + C.PID_KI * newIntegral + C.PID_KD * derivative
 
-        if (controlSignal >= 0 and controlSignal <= maxOpening) or
-           (controlSignal < 0 and errorTemp > 0) or
+        if (controlSignal >= minimumOpening and controlSignal <= maxOpening) or
+           (controlSignal < minimumOpening and errorTemp > 0) or
            (controlSignal > maxOpening and errorTemp < 0) then
 
             pidData.integral = math.clamp(newIntegral, -C.PID_MAX_INTEGRAL, C.PID_MAX_INTEGRAL)
@@ -1345,7 +1410,7 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
         if debugData then debugData.kp = pid_kp end
     end
 
-    targetPos = math.clamp(targetPos, 0.0, maxOpening)
+    targetPos = math.clamp(targetPos, minimumOpening, maxOpening)
 
     local baseSpeed = isMechanical and C.MECHANIC_THERMOSTAT_MIN_WAX_SPEED or C.ELECTRONIC_THERMOSTAT_MIN_WAX_SPEED
     local yearFactor = isMechanical
@@ -1363,7 +1428,7 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
         delta = maxMove * (delta > 0 and 1 or -1)
     end
 
-    local newPos = math.clamp(currentMechPos + delta, 0.0, maxOpening)
+    local newPos = math.clamp(currentMechPos + delta, minimumOpening, maxOpening)
     pidData.mechPos = newPos
 
     local baseStiction = isMechanical
@@ -1384,7 +1449,7 @@ function M.getNewTermostatState(dt, currentTemp, targetTemp, pidData, thermostat
         debugData.waxSpeed = waxSpeed
     end
 
-    return math.clamp(math.floor(newPos / stiction) * stiction, 0.0, maxOpening)
+    return math.clamp(math.floor(newPos / stiction) * stiction, minimumOpening, maxOpening)
 end
 
 -- ==========================================================

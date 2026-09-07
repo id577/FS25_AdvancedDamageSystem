@@ -73,6 +73,14 @@ function ADS_EffectSyncEvent:run(connection)
             runtime.currentCount = self.extraInt
         end
 
+        if isFromClient and vehicle.isServer and self.status == "CRANKING"
+                and ADS_VehiclePerformance.beginStarterAttempt(
+                    vehicle,
+                    spec.startButtonHeld == true or spec.startButtonDown == true
+                ) then
+            ADS_Factors.recordEvent(vehicle, "starterAttempt", 1)
+        end
+
         if isFromClient and g_server ~= nil then
             g_server:broadcastEvent(ADS_EffectSyncEvent.new(vehicle, self.effectId, self.status, self.timer, self.extraInt, self.extraFloat), connection, nil, vehicle)
         end
@@ -80,6 +88,11 @@ function ADS_EffectSyncEvent:run(connection)
     elseif self.effectId == "ENGINE_FAILURE" then
         if runtime ~= nil then
             runtime.status = self.status
+        end
+
+    elseif self.effectId == "STARTER_ENGAGEMENT_FAILURE_EFFECT" then
+        if isFromClient and vehicle.isServer and self.status == "ATTEMPT" then
+            vehicle:startMotor(false)
         end
 
     elseif self.effectId == "PTO_AUTO_DISENGAGE_CHANCE" then
@@ -102,8 +115,9 @@ function ADS_EffectSyncEvent:run(connection)
                 motor.autoGearChangeTimer = self.extraFloat
             end
             if vehicle.spec_AdvancedDamageSystem and self.status == "FAILED" then
-                local sampleIdx = math.random(3)
-                g_soundManager:playSample(spec.samples['transmissionShiftFailed' .. sampleIdx])
+                if ADS_Audio ~= nil then
+                    ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+                end
             end
         end
 
@@ -115,7 +129,9 @@ function ADS_EffectSyncEvent:run(connection)
             if motor and motor.setGear then
                 motor:setGear(0, false)
             end
-            g_soundManager:playSample(spec.samples.gearDisengage1)
+            if ADS_Audio ~= nil then
+                ADS_Audio.play(vehicle, "vehicle.gearDisengage1")
+            end
             if vehicle:getIsActiveForInput(true) then
                 g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message"), 3000)
             end
@@ -148,7 +164,9 @@ function ADS_EffectSyncEvent.send(vehicle, effectId, status, timer, extraInt, ex
 
     if g_server ~= nil then
         g_server:broadcastEvent(ADS_EffectSyncEvent.new(vehicle, effectId, status, timer, extraInt, extraFloat), nil, nil, vehicle)
-    elseif g_client ~= nil and (effectId == "ENGINE_HARD_START_MODIFIER" or effectId == "ENGINE_FAILURE") then
+    elseif g_client ~= nil and (effectId == "ENGINE_HARD_START_MODIFIER"
+            or effectId == "ENGINE_FAILURE"
+            or effectId == "STARTER_ENGAGEMENT_FAILURE_EFFECT") then
         g_client:getServerConnection():sendEvent(ADS_EffectSyncEvent.new(vehicle, effectId, status, timer, extraInt, extraFloat))
     end
 end

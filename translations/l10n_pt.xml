@@ -522,6 +522,18 @@
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
+        <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
+        <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
+        <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Clouding"/>
+        <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminated"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitors low"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Inhibitors depleted"/>
+        <text name="ads_inspection_status_filter_loading" text="Filter loading"/>
+        <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
+        <text name="ads_inspection_status_lubricant_low" text="Lubricant low"/>
+        <text name="ads_inspection_status_lubrication_required" text="Lubrication required"/>
+        <text name="ads_inspection_status_battery_oxidation" text="Oxidation traces"/>
+        <text name="ads_inspection_status_battery_corrosion" text="Terminal corrosion"/>
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_section_fluids" text="Fluidos técnicos"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema de arrefecimento e admissão de ar"/>
@@ -691,5 +703,6 @@
         <text name="ads_reinitializeVehicles_result" text="Veículos ADS reinicializados: %d. Ocupados e ignorados: %d. Outros ignorados: %d."/>
         <text name="ads_uey_quality_age_related" text="Por idade (ADS)"/>
         <text name="ads_uey_year" text="Ano de fabrico"/>
+        <text name="input_ADS_DEBUG_MENU" text="Abrir ferramentas de depuração ADS"/>
     </texts>
 </l10n>

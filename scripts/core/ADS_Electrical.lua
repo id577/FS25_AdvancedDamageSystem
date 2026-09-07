@@ -50,8 +50,16 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
 end
 
 local function getAlternatorOutputScale(vehicle)
-    local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "ALTERNATOR_HEALTH_MODIFIER")
+    local effect = ADS_VehiclePerformance.resolveEffect(vehicle, "ALTERNATOR_OUTPUT_MODIFIER")
     return math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.0, 1.0)
+end
+
+local function getEffectiveAlternatorOutputScale(vehicle)
+    if ADS_VehiclePerformance.isAlternatorChargeDropoutActive ~= nil
+        and ADS_VehiclePerformance.isAlternatorChargeDropoutActive(vehicle) then
+        return 0
+    end
+    return getAlternatorOutputScale(vehicle)
 end
 
 local function createBatteryDebugData()
@@ -160,7 +168,16 @@ function M.getDebugDisplayEntry(vehicle)
     local fanMaximumA = 12
     local heaterMaximumA = 20
     local pulseMaximumA = math.max(20 + math.max(tonumber(spec.extraCurrentPeak) or 0, 0), 1)
-    local starterMaximumA = math.max((tonumber(C.BATTERY_CRANK_CURRENT_A) or 250) * 1.2, 1)
+    local starterMaximumA = math.max(
+        (tonumber(C.BATTERY_CRANK_CURRENT_A) or 250)
+            * 1.2
+            * (1.0 + math.max(
+                tonumber(ADS_Config.COMPONENTS.STARTER_FAILURE_CURRENT_DRAW_MAX) or 0,
+                tonumber(ADS_Config.COMPONENTS.STARTER_WEAR_CURRENT_DRAW_MAX) or 0,
+                0
+            )),
+        1
+    )
 
     local entry = {
         status = status,
@@ -186,7 +203,7 @@ function M.getDebugDisplayEntry(vehicle)
         },
         generationFactors = {
             createDebugMetric("alternator RPM", dbg.altFactor or 0, 0, 1, string.format("%.2fx", tonumber(dbg.altFactor) or 0), "generation"),
-            createDebugMetric("alternator output", getAlternatorOutputScale(vehicle), 0, 1, string.format("%.2fx", getAlternatorOutputScale(vehicle)), "generation"),
+            createDebugMetric("alternator output", getEffectiveAlternatorOutputScale(vehicle), 0, 1, string.format("%.2fx", getEffectiveAlternatorOutputScale(vehicle)), "generation"),
             createDebugMetric("acceptance", acceptK, 0, 1, string.format("%.2fx", acceptK), "acceptance"),
             createDebugMetric("temperature K", dbg.acceptTempK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptTempK) or 1), "acceptance"),
             createDebugMetric("SOC K", dbg.acceptSocK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptSocK) or 1), "acceptance"),
@@ -634,7 +651,7 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
             end
 
             altFactor = math.max(curveFactor, 0)
-            iAltRaw = (cfg.ALT_MAX_OUTPUT or 0) * altFactor * getAlternatorOutputScale(vehicle)
+            iAltRaw = (cfg.ALT_MAX_OUTPUT or 0) * altFactor * getEffectiveAlternatorOutputScale(vehicle)
 
             local loadA = math.max(iLoads or 0, 0)
             local chargeHeadroomA = math.max(iAltRaw - loadA, 0)
@@ -718,7 +735,21 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
 
     local crankingA = 0
     if spec.isCranking ~= nil and spec.isCranking then
-        crankingA = ADS_Config.ELECTRICAL.BATTERY_CRANK_CURRENT_A * (0.8 + math.random() * 0.4)
+        local starterFullFailure = ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_FULL_FAILURE_EFFECT")
+            or nil
+        local starterCurrentEffect = ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_CURRENT_DRAW_MODIFIER")
+            or nil
+        local starterCurrentScale = 1.0 + math.max(
+            tonumber(starterCurrentEffect ~= nil and starterCurrentEffect.value) or 0,
+            0
+        )
+        if starterFullFailure == nil or starterFullFailure.value ~= true then
+            crankingA = ADS_Config.ELECTRICAL.BATTERY_CRANK_CURRENT_A
+                * starterCurrentScale
+                * (0.8 + math.random() * 0.4)
+        end
     end
 
     local isPeakPulse = math.random() > 0.95
@@ -1395,8 +1426,8 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
         getBatteryTerminalVoltage(finalCompositeCtx.ocvV, totalAltA, totalLoadsA, networkIsCranking, finalCompositeCtx.rIntOhm)
 
     local networkAlternatorOutputScale = math.max(
-        getAlternatorOutputScale(consumerCtx.vehicle),
-        getAlternatorOutputScale(donorCtx.vehicle)
+        getEffectiveAlternatorOutputScale(consumerCtx.vehicle),
+        getEffectiveAlternatorOutputScale(donorCtx.vehicle)
     )
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
@@ -1713,7 +1744,7 @@ function M.updateBatteryChargingModel(self, dt)
         getBatteryTerminalVoltage(ctx.ocvV, ctx.iAltAvail, ctx.iLoads, isCranking, rIntOhm)
     batteryTerminalV = sanitizeNumber(batteryTerminalV, ctx.ocvV, 0, 30)
 
-    local alternatorOutputScale = getAlternatorOutputScale(self)
+    local alternatorOutputScale = getEffectiveAlternatorOutputScale(self)
 
     local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
         getSystemVoltage(ctx.isMotorStarted, batteryTerminalV, ctx.iAltAvail, ctx.iLoads, alternatorOutputScale)

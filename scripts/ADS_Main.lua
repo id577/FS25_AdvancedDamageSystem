@@ -15,6 +15,7 @@ local modName = g_currentModName
 source(modDirectory .. "scripts/ADS_Config.lua")
 source(modDirectory .. "scripts/ADS_Utils.lua")
 source(modDirectory .. "scripts/core/ADS_DebugTools.lua")
+source(modDirectory .. "scripts/core/ADS_Audio.lua")
 
 -- ----------------------------------------------------------
 --                         GAMEPLAY AND INTEGRATIONS
@@ -36,6 +37,7 @@ source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
 source(modDirectory .. "gui/dialogs/ADS_WorkOrderConfirmationDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_DebugDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_InspectionSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
 source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
@@ -185,29 +187,15 @@ local function initializeState()
     M.isWorkshopOpen = true
     M.currentWeather = WeatherType.SUN
     M.currentWeatherFactor = 1.0
-    M.samples = M.samples or {}
     M.UEY_AGE_RELATED_QUALITY = "AGE_RELATED_ADS"
 
-    local xmlFile = loadXMLFile(
-        "adsSounds2D",
-        Utils.getFilename("sounds/ads_sounds.xml", modDirectory)
-    )
-    M.samples.notification2D = g_soundManager:loadSample2DFromXML(
-        xmlFile,
-        "sounds",
-        "notification2D",
-        modDirectory,
-        1,
-        AudioGroup.GUI
-    )
-    M.samples.maintenanceCompleted2D = g_soundManager:loadSample2DFromXML(
-        xmlFile,
-        "sounds",
-        "maintenanceCompleted2D",
-        modDirectory,
-        1,
-        AudioGroup.GUI
-    )
+    if ADS_Audio ~= nil and ADS_Audio.loadGlobalSamples ~= nil then
+        local loadedSamples = ADS_Audio.loadGlobalSamples()
+        if loadedSamples ~= nil then
+            M.samples = loadedSamples
+        end
+    end
+    M.samples = M.samples or {}
 end
 
 -- ==========================================================
@@ -316,6 +304,7 @@ function M:onStartMission()
     ADS_SellItemDialog.register()
     ADS_WorkOrderConfirmationDialog.register()
     ADS_ServiceIntervalDialog.register()
+    ADS_DebugDialog.register()
     ADS_InspectionSetupDialog.register()
     ADS_WelcomeDialog.register()
 
@@ -1008,6 +997,10 @@ function M:loadMap()
 end
 
 function M:deleteMap()
+    if ADS_Audio ~= nil and ADS_Audio.releaseGlobalSamples ~= nil then
+        ADS_Audio.releaseGlobalSamples()
+        M.samples = nil
+    end
     self.shopMenuPageInstalled = false
     self.shopMenuFrame = nil
     M.guiProfilesLoaded = nil

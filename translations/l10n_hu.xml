@@ -522,6 +522,18 @@
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
+        <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
+        <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
+        <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Clouding"/>
+        <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminated"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitors low"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Inhibitors depleted"/>
+        <text name="ads_inspection_status_filter_loading" text="Filter loading"/>
+        <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
+        <text name="ads_inspection_status_lubricant_low" text="Lubricant low"/>
+        <text name="ads_inspection_status_lubrication_required" text="Lubrication required"/>
+        <text name="ads_inspection_status_battery_oxidation" text="Oxidation traces"/>
+        <text name="ads_inspection_status_battery_corrosion" text="Terminal corrosion"/>
         <text name="ads_inspection_not_applicable" text="N/A"/>
         <text name="ads_inspection_section_fluids" text="Műszaki folyadékok" />
         <text name="ads_inspection_section_cooling_air" text="Hűtés és levegőbeömlő rendszer" />
@@ -691,5 +703,6 @@
         <text name="ads_reinitializeVehicles_result" text="Újrainicializált ADS járművek: %d. Foglalt és kihagyott: %d. Egyéb kihagyott: %d." />
         <text name="ads_uey_quality_age_related" text="Életkor alapján (ADS)"/>
         <text name="ads_uey_year" text="Gyártási év"/>
+        <text name="input_ADS_DEBUG_MENU" text="ADS hibakereső eszközök megnyitása"/>
     </texts>
 </l10n>

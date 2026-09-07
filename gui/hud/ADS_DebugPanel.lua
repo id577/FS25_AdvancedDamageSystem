@@ -1825,9 +1825,22 @@ function M.drawActiveVehicleHUD(self)
         return key
     end
 
+    local function formatNumeric(value, precision)
+        local number = tonumber(value)
+        if number == nil then return "-" end
+        return string.format("%." .. tostring(precision or 2) .. "f", number)
+    end
+
     local breakdownEntries = {}
     if spec.activeBreakdowns and next(spec.activeBreakdowns) ~= nil then
         for id, breakdown in pairs(spec.activeBreakdowns) do
+            breakdown = type(breakdown) == "table" and breakdown or {}
+            local definition = ADS_VehiclePerformance.getConditionDefinition ~= nil
+                and ADS_VehiclePerformance.getConditionDefinition(id) or nil
+            local labelKey = definition ~= nil and (definition.name or definition.description) or nil
+            local label = labelKey ~= nil
+                and localizeDebugValue(labelKey)
+                or tostring(id or "?")
             local visible = breakdown.isVisible and "V" or "-"
             local selected = breakdown.isSelectedForRepair and "S" or "-"
             local breakdownProgress = math.clamp(
@@ -1837,16 +1850,14 @@ function M.drawActiveVehicleHUD(self)
             )
 
             table.insert(breakdownEntries, string.format(
-                "%s[progress:%.1f%%|%s%s]",
-                id,
-                breakdownProgress * 100,
-                visible,
-                selected
-            ))
+                "%s (%s) raw:%s prog:%s%% comp:%s flags:%s%s",
+                tostring(id), label, formatNumeric(breakdown.breakdownProgress or breakdown.progress, 3),
+                formatNumeric(breakdownProgress * 100, 1), tostring(breakdown.componentId or (definition ~= nil and definition.componentId) or "-"),
+                visible, selected))
         end
     end
     table.sort(breakdownEntries)
-    local breakdownLines = packEntries(breakdownEntries, 4, {1, 0.8, 0.8, 1}, 0.95)
+    local breakdownLines = packEntries(breakdownEntries, 2, {1, 0.8, 0.8, 1}, 0.9)
 
     local effectEntries = {}
     for id, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
@@ -1855,7 +1866,7 @@ function M.drawActiveVehicleHUD(self)
             local contributionEntries = {}
             for index, contribution in ipairs(effect.contributions or {}) do
                 local source = contribution.source or {}
-                local sourceName = "unknown"
+                local sourceName = tostring(source.kind or "unknown")
                 if source.kind == "wear" then
                     sourceName = "wear:" .. tostring(source.componentId)
                 elseif source.kind == "breakdown" then
@@ -1874,18 +1885,22 @@ function M.drawActiveVehicleHUD(self)
             local effectValue = type(effect.value) == "boolean"
                 and tostring(effect.value)
                 or string.format("%.2f", tonumber(effect.value) or 0)
+            local runtime = ADS_VehiclePerformance.getEffectRuntime ~= nil and ADS_VehiclePerformance.getEffectRuntime(vehicle, id) or nil
             table.insert(effectEntries, string.format(
-                "%s<%s|%s>:%s [%s]",
+                "%s<%s|%s|ch:%s> raw:%s value:%s sev:%s run:%s/%sms [%s]",
                 id,
                 tostring(effect.aggregation or "unknown"),
                 tostring(effect.kind or "unknown"),
-                effectValue,
+                tostring(effect.channel or "unknown"),
+                formatNumeric(effect.rawValue, 3), effectValue, formatNumeric(effect.severity, 3),
+                runtime ~= nil and tostring(runtime.status or "IDLE") or "-",
+                runtime ~= nil and formatNumeric(runtime.timer, 0) or "-",
                 #contributionEntries > 0 and table.concat(contributionEntries, ";") or "unknown"
             ))
         end
     end
     table.sort(effectEntries)
-    local effectLines = packEntries(effectEntries, 4, {0.8, 0.8, 1, 1}, 0.95)
+    local effectLines = packEntries(effectEntries, 1, {0.8, 0.8, 1, 1}, 0.82)
 
     local aiCruiseLines = {}
     if vehicle:getIsAIActive() and spec.debugData and spec.debugData.aiWorker then

@@ -828,8 +828,8 @@ function M.cancelFieldVisualInspection(vehicle)
     end
 
     resetFieldInspectionState(inspection, false)
-    if spec.samples ~= nil and spec.samples.inspection ~= nil then
-        g_soundManager:stopSample(spec.samples.inspection)
+    if ADS_Audio ~= nil then
+        ADS_Audio.stop(vehicle, "vehicle.inspection")
     end
     return true
 end
@@ -2324,9 +2324,8 @@ function M.startFieldVisualInspectionProcess(self)
     end
     inspection.targetNode = node
 
-    if self.isClient and spec.samples ~= nil and spec.samples.inspection ~= nil then
-        g_soundManager:playSample(spec.samples.inspection)
-        inspection.wasSoundStarted = true
+    if self.isClient and ADS_Audio ~= nil then
+        inspection.wasSoundStarted = ADS_Audio.play(self, "vehicle.inspection")
     end
 
     if self.isClient and ADS_Hud ~= nil then

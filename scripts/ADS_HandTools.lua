@@ -144,10 +144,10 @@ local function setToolSoundState(handTool, shouldPlay)
     end
 
     if shouldPlay and not spec.toolSoundPlaying then
-        g_soundManager:playSample(sample)
+        if ADS_Audio ~= nil then ADS_Audio.play(handTool, "tool.airBlower") end
         spec.toolSoundPlaying = true
     elseif not shouldPlay and spec.toolSoundPlaying then
-        g_soundManager:stopSample(sample)
+        if ADS_Audio ~= nil then ADS_Audio.stop(handTool, "tool.airBlower") end
         spec.toolSoundPlaying = false
     end
 end
@@ -168,10 +168,10 @@ local function setAirResistanceSoundState(handTool, shouldPlay)
     end
 
     if shouldPlay and not spec.airResistanceSoundPlaying then
-        g_soundManager:playSample(sample)
+        if ADS_Audio ~= nil then ADS_Audio.play(handTool, "tool.airBlower.airResistance") end
         spec.airResistanceSoundPlaying = true
     elseif not shouldPlay and spec.airResistanceSoundPlaying then
-        g_soundManager:stopSample(sample)
+        if ADS_Audio ~= nil then ADS_Audio.stop(handTool, "tool.airBlower.airResistance") end
         spec.airResistanceSoundPlaying = false
     end
 end
@@ -311,23 +311,13 @@ local function loadToolSamples(handTool, spec)
         return
     end
 
-    local xmlSoundFile = loadXMLFile("adsHandToolSounds", handTool.baseDirectory .. "sounds/ads_sounds.xml")
-    if xmlSoundFile == nil then
-        return
+    if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
+        handTool.adsAudioToolKind = spec.toolKind
+        local loadedSamples = ADS_Audio.loadToolSamples(handTool)
+        if loadedSamples ~= nil then
+            spec.samples = loadedSamples
+        end
     end
-
-    if spec.toolKind == "airBlower" then
-        spec.samples.airBlower = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "airBlowerTool", handTool.baseDirectory, handTool.components, 0, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
-        spec.samples.airBlowerAirResistance = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "airBlowerAirResistanceTool", handTool.baseDirectory, handTool.components, 0, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
-    elseif spec.toolKind == "greaseGun" then
-        spec.samples.greaseGun = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "greaseGunTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
-    elseif spec.toolKind == "jumperCables" then
-        spec.samples.jumperCablesConnect = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesConnectTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
-        spec.samples.jumperCablesDisconnect = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesDisconnectTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
-        spec.samples.jumperCablesSparks = g_soundManager:loadSampleFromXML(xmlSoundFile, "sounds", "jumperCablesSparksTool", handTool.baseDirectory, handTool.components, 1, AudioGroup.VEHICLE, handTool.i3dMappings, handTool)
-    end
-
-    delete(xmlSoundFile)
 end
 
 local function initializeAirBlowerResources(handTool, spec)
@@ -646,25 +636,25 @@ function M:applyJumperCablesState(state, targetVehicle, connectedVehicleA, conne
     if state == "jumperSelected" and targetName ~= nil then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName), 2200)
         if spec.samples ~= nil and spec.samples.jumperCablesConnect ~= nil then
-            g_soundManager:playSample(spec.samples.jumperCablesConnect)
+            if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.connect") end
         end
     elseif state == "jumperConnected" and targetName ~= nil then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_connected"), targetName), 2200)
         if spec.samples ~= nil and spec.samples.jumperCablesConnect ~= nil then
-            g_soundManager:playSample(spec.samples.jumperCablesConnect)
+            if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.connect") end
         end
         if spec.samples ~= nil and spec.samples.jumperCablesSparks ~= nil then
-            g_soundManager:playSample(spec.samples.jumperCablesSparks)
+            if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.sparks") end
         end
     elseif state == "jumperDisconnected" and targetName ~= nil then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_disconnected"), targetName), 2200)
         if spec.samples ~= nil and spec.samples.jumperCablesDisconnect ~= nil then
-            g_soundManager:playSample(spec.samples.jumperCablesDisconnect)
+            if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.disconnect") end
         end
     elseif state == "jumperAutoDisconnected" then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_jumper_cables_auto_disconnected"), 2200)
         if spec.samples ~= nil and spec.samples.jumperCablesDisconnect ~= nil then
-            g_soundManager:playSample(spec.samples.jumperCablesDisconnect)
+            if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.jumperCables.disconnect") end
         end
     elseif state == "jumperTooFar" and targetName ~= nil and firstVehicleName ~= nil then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_is_too_far"), targetName, firstVehicleName), 2200)
@@ -809,7 +799,7 @@ function M:onActionCallback(actionName, inputValue)
             end
 
             if self.isClient and spec.samples ~= nil and spec.samples.greaseGun ~= nil then
-                g_soundManager:playSample(spec.samples.greaseGun)
+                if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.greaseGun") end
             end
         elseif vehicleSpec ~= nil
             and not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") then
@@ -1033,30 +1023,9 @@ function M:onDelete()
     setToolSoundState(self, false)
     setAirResistanceSoundState(self, false)
 
-    if spec.samples ~= nil then
-        if spec.samples.airBlower ~= nil then
-            g_soundManager:deleteSample(spec.samples.airBlower)
-        end
-
-        if spec.samples.airBlowerAirResistance ~= nil then
-            g_soundManager:deleteSample(spec.samples.airBlowerAirResistance)
-        end
-
-        if spec.samples.greaseGun ~= nil then
-            g_soundManager:deleteSample(spec.samples.greaseGun)
-        end
-
-        if spec.samples.jumperCablesConnect ~= nil then
-            g_soundManager:deleteSample(spec.samples.jumperCablesConnect)
-        end
-
-        if spec.samples.jumperCablesDisconnect ~= nil then
-            g_soundManager:deleteSample(spec.samples.jumperCablesDisconnect)
-        end
-
-        if spec.samples.jumperCablesSparks ~= nil then
-            g_soundManager:deleteSample(spec.samples.jumperCablesSparks)
-        end
+    if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then
+        ADS_Audio.releaseToolSamples(self)
+        spec.samples = nil
     end
 
     if spec.dustParticleSystem ~= nil then

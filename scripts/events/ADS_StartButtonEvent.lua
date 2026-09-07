@@ -55,6 +55,10 @@ function ADS_StartButtonEvent:run(connection)
     spec.startButtonDown = self.isDown
     spec.startButtonHeld = self.isHeld
     spec.startButtonUp = self.isUp
+    if not self.isHeld and ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.resetStarterAttempt ~= nil then
+        ADS_VehiclePerformance.resetStarterAttempt(vehicle)
+    end
 end
 
 

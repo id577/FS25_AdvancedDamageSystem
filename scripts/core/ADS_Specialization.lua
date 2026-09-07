@@ -101,29 +101,6 @@ local DEFAULT_EXCLUDED_VEHICLE_NAMES = {
     ["Lizard Motorized Bike"] = true
 }
 
-local SOUND_SAMPLE_NAMES = {
-    "starter",
-    "starterCranking",
-    "starterCrankingEnd",
-    "alarm",
-    "warning",
-    "transmissionShiftFailed1",
-    "transmissionShiftFailed2",
-    "transmissionShiftFailed3",
-    "brakes1",
-    "brakes2",
-    "brakes3",
-    "turboWhistle",
-    "fanNoice",
-    "wheelHubBearingNoise",
-    "vibrationNoice",
-    "wheelSeizureGrind",
-    "gearDisengage1",
-    "engineKnocking",
-    "valveTrainNoise",
-    "inspection"
-}
-
 -- ==========================================================
 --                     SHARED HELPERS
 -- ==========================================================
@@ -923,35 +900,9 @@ local function initializeDirtyFlags(vehicle)
 end
 
 local function loadSoundSamples(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local xmlSoundFile = loadXMLFile("ads_sounds", AdvancedDamageSystem.modDirectory .. "sounds/ads_sounds.xml")
-    spec.samples = spec.samples or {}
-
-    if xmlSoundFile == nil then
-        log_dbg("ERROR: AdvancedDamageSystem - Could not load ads_sounds.xml")
-        return
+    if ADS_Audio ~= nil and ADS_Audio.loadVehicleSamples ~= nil then
+        return ADS_Audio.loadVehicleSamples(vehicle)
     end
-
-    local soundManager = g_soundManager
-    local modDirectory = AdvancedDamageSystem.modDirectory
-    local rootNode = vehicle.rootNode
-    local i3dMappings = vehicle.i3dMappings
-
-    for _, sampleName in ipairs(SOUND_SAMPLE_NAMES) do
-        spec.samples[sampleName] = soundManager:loadSampleFromXML(
-            xmlSoundFile,
-            "sounds",
-            sampleName,
-            modDirectory,
-            rootNode,
-            1,
-            AudioGroup.VEHICLE,
-            i3dMappings,
-            vehicle
-        )
-    end
-
-    delete(xmlSoundFile)
 end
 
 -- ==========================================================
@@ -1113,9 +1064,8 @@ function AdvancedDamageSystem:onDelete()
     log_dbg("onDelete called for vehicle:", self:getFullName(), "ID:", self.uniqueId)
     local spec = self.spec_AdvancedDamageSystem
 
-    if spec and spec.samples then
-        g_soundManager:deleteSamples(spec.samples)
-        log_dbg(" -> Sound samples deleted.")
+    if ADS_Audio ~= nil and ADS_Audio.releaseVehicleSamples ~= nil then
+        ADS_Audio.releaseVehicleSamples(self)
     end
 
     if ADS_Main and ADS_Main.vehicles and self.uniqueId and ADS_Main.vehicles[self.uniqueId] then

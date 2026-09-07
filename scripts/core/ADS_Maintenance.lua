@@ -3122,7 +3122,9 @@ function M.completeService(vehicle)
     if g_currentMission:getFarmId() == vehicle.ownerFarmId
         and ADS_Main.samples ~= nil
         and ADS_Main.samples.maintenanceCompleted2D ~= nil then
-        g_soundManager:playSample(ADS_Main.samples.maintenanceCompleted2D)
+        if ADS_Audio ~= nil then
+            ADS_Audio.play2D("ui.maintenance.completed")
+        end
     end
 
     if vehicle.isServer and lastEntry ~= nil then

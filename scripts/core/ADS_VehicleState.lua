@@ -562,10 +562,15 @@ local function updateStarterState(vehicle)
 
     local engineHardStartRuntime = ADS_VehiclePerformance.getEffectRuntime(vehicle, "ENGINE_HARD_START_MODIFIER")
     local engineFailedRuntime = ADS_VehiclePerformance.getEffectRuntime(vehicle, "ENGINE_FAILURE")
+    local starterFullFailure = ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_FULL_FAILURE_EFFECT")
 
     local isCranking = vehicle:getMotorState() == 3 or
         (engineHardStartRuntime ~= nil and (engineHardStartRuntime.status == "CRANKING" or engineHardStartRuntime.status == "PASSED")) or
         (engineFailedRuntime ~= nil and engineFailedRuntime.status == "CRANKING")
+
+    if starterFullFailure ~= nil and starterFullFailure.value == true then
+        isCranking = false
+    end
 
     spec.isCranking = isCranking
 end

@@ -191,9 +191,9 @@
         <text name="ads_breakdowns_overheat_protection_stage4_message" text="Двигатель заглушен для защиты от перегрева"/>
         <text name="ads_breakdowns_engine_jam_stage1_description" text="Двигатель полностью вышел из строя"/>
         <text name="ads_breakdowns_engine_jam_stage1_message" text="Двигатель заклинило"/>
-        <text name="ads_breakdowns_ecu_malfunction_stage1_description" text="Ошибки ЭБУ. Незначительно снижена мощность двигателя."/>
-        <text name="ads_breakdowns_ecu_malfunction_stage2_description" text="Сбой ЭБУ. Заметная потеря мощности и повышенный расход топлива."/>
-        <text name="ads_breakdowns_ecu_malfunction_stage3_description" text="Критический сбой ЭБУ. Значительная потеря мощности, высокий расход топлива и риск остановки двигателя."/>
+        <text name="ads_breakdowns_ecu_malfunction_stage1_description" text="Периодический сбой ЭБУ. При высокой нагрузке возможны редкие провалы тяги."/>
+        <text name="ads_breakdowns_ecu_malfunction_stage2_description" text="Сбой ЭБУ. Провалы управления учащаются, двигатель переходит в режим ограниченной мощности."/>
+        <text name="ads_breakdowns_ecu_malfunction_stage3_description" text="Критический сбой ЭБУ. Активен аварийный режим, запуск замедлен, двигатель может заглохнуть."/>
         <text name="ads_breakdowns_ecu_malfunction_stage4_description" text="Полный отказ ЭБУ. Двигатель не поддается управлению и не запускается."/>
         <text name="ads_breakdowns_ecu_malfunction_stage4_message" text="Неисправность двигателя"/>
         <text name="ads_breakdowns_corroded_wiring_stage1_description" text="Коррозия проводки и электрических разъемов. Повышенное контактное сопротивление вызывает редкое мерцание света, нестабильное питание и затрудненный запуск двигателя."/>
@@ -201,10 +201,10 @@
         <text name="ads_breakdowns_corroded_wiring_stage3_description" text="Сильная коррозия проводки и электрических разъемов. Питание критических цепей нестабильно, освещение может полностью отказать, крутящий момент двигателя снижен, вероятны остановки двигателя, запуск ненадежен."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_description" text="Отказ цепи управления стартером из-за сильной коррозии проводки. Освещение не работает, запуск двигателя невозможен."/>
         <text name="ads_breakdowns_corroded_wiring_stage4_message" text="Отказ цепи стартера"/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Неисправность регулятора генератора. Выходная мощность зарядки снижена, из-за чего аккумулятор заряжается хуже."/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Умеренная неисправность регулятора генератора. Заряд нестабилен и снижен, что приводит к плохой зарядке аккумулятора и повышенным потерям напряжения в электросистеме."/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Сильная неисправность регулятора генератора. Заряд критически снижен, напряжение нестабильно, электрическая система работает с большими потерями."/>
-        <text name="ads_breakdowns_alternator_regulator_failure_stage4_description" text="Полный отказ регулятора генератора. Зарядка аккумулятора отсутствует, электросистема питается только от оставшегося заряда батареи."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage1_description" text="Начальная неисправность генератора. Выходной ток снижен, поэтому аккумулятор заряжается медленнее."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage2_description" text="Умеренная неисправность генератора. Выходной ток снижен, а заряд периодически пропадает на короткое время."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage3_description" text="Сильная неисправность генератора. Перебои зарядки становятся регулярными и продолжительными, аккумулятор может разряжаться во время работы."/>
+        <text name="ads_breakdowns_alternator_regulator_failure_stage4_description" text="Полный отказ генератора. При полном развитии поломки зарядка отсутствует, и электросистема питается только от оставшегося заряда батареи."/>
         <text name="ads_breakdowns_alternator_regulator_failure_stage4_message" text="Отказ системы зарядки"/>
         <text name="ads_breakdowns_turbocharger_wear_stage1_description" text="Износ подшипников турбины. Слышен слабый свист, наблюдается небольшая потеря мощности на высоких оборотах."/>
         <text name="ads_breakdowns_turbocharger_wear_stage2_description" text="Утечка через уплотнения турбины. Заметная потеря мощности, повышенный расход топлива."/>
@@ -264,10 +264,10 @@
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_description" text="Полный отказ вариаторной трансмиссии. Дальнейшая эксплуатация невозможна до ремонта."/>
         <text name="ads_breakdowns_cvt_addon_malfunction_stage4_message" text="Отказ трансмиссии CVT"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message" text="Отказ гидравлического распределителя"/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage1_description" text="Термостат двигателя начинает выходить из строя. Двигатель дольше прогревается до оптимальной температуры или работает немного горячее."/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage2_description" text="Плохая реакция термостата. Регулирование температуры двигателя нестабильно, что увеличивает износ."/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage3_description" text="Термостат заклинил в закрытом положении. Двигатель будет постоянно перегреваться под нагрузкой."/>
-        <text name="ads_breakdowns_thermostat_malfunction_stage4_description" text="Полный отказ термостата. Охлаждающая жидкость не может циркулировать должным образом, что ведет к неминуемому и сильному перегреву."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage1_description" text="Термостат реагирует медленнее и может ненадолго подклинивать во время регулирования температуры."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage2_description" text="Термостат подклинивает чаще и начинает открываться не полностью, поэтому температура двигателя становится нестабильной."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage3_description" text="Рабочий диапазон термостата заметно сужен: двигатель дольше прогревается и хуже охлаждается под нагрузкой."/>
+        <text name="ads_breakdowns_thermostat_malfunction_stage4_description" text="Термостат часто и надолго зависает, а его рабочий ход сильно ограничен. При полном развитии поломки он окончательно заклинивает закрытым."/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage1_description" text="Небольшая внутренняя утечка в насосе. Гидравлическое оборудование работает немного медленнее."/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage2_description" text="Износ уплотнений насоса. Заметно более медленная работа гидравлики."/>
         <text name="ads_breakdowns_hydraulic_pump_malfunction_stage3_description" text="Повреждение гидронасоса. Оборудование работает крайне медленно и слабо."/>
@@ -303,10 +303,10 @@
         <text name="ads_breakdowns_coolant_leak_stage3_description" text="Сильная утечка охлаждающей жидкости. Потеря охлаждения значительная, риск перегрева становится высоким."/>
         <text name="ads_breakdowns_coolant_leak_stage4_description" text="Критический отказ системы охлаждения. Охлаждающей жидкости недостаточно для безопасной работы двигателя."/>
         <text name="ads_breakdowns_coolant_leak_stage4_message" text="Утечка охлаждающей жидкости"/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage1_description" text="Легкая неисправность муфты вентилятора. Вентилятор реагирует менее эффективно, охлаждение слегка ухудшается."/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage2_description" text="Умеренная неисправность муфты вентилятора. Включение вентилятора становится нестабильным, эффективность охлаждения заметно падает."/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage3_description" text="Сильная неисправность муфты вентилятора. Вентилятор не обеспечивает достаточный поток воздуха, двигатель легче перегревается."/>
-        <text name="ads_breakdowns_fun_clutch_failure_stage4_description" text="Критический отказ муфты вентилятора. Вентилятор больше не способен обеспечивать необходимое охлаждение."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage1_description" text="Легкое проскальзывание муфты вентилятора. Обдув на малой скорости слегка ухудшается, появляется слабый механический шум."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage2_description" text="Умеренное проскальзывание муфты вентилятора. Поток воздуха на малой скорости заметно снижен, механический шум отчетливо слышен."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage3_description" text="Сильное проскальзывание муфты вентилятора. При стоянке и медленном движении охлаждения недостаточно, риск перегрева повышен."/>
+        <text name="ads_breakdowns_fun_clutch_failure_stage4_description" text="Критическое проскальзывание муфты вентилятора. На малой скорости вентилятор обеспечивает лишь половину необходимого обдува; встречный поток при движении частично компенсирует отказ."/>
         <text name="ads_breakdowns_fun_clutch_failure_stage4_message" text="Отказ муфты вентилятора"/>
         <text name="ads_breakdowns_fuel_filter_clogging_stage1_description" text="Небольшое засорение топливного фильтра. Поток топлива под высокой нагрузкой слегка снижается."/>
         <text name="ads_breakdowns_fuel_filter_clogging_stage2_description" text="Умеренное засорение топливного фильтра. Подача топлива под нагрузкой заметно ограничена, мощность падает, двигатель иногда захлебывается."/>
@@ -745,6 +745,18 @@
         <text name="ads_inspection_status_clean" text="Чистый"/>
         <text name="ads_inspection_status_serviceable" text="Исправно"/>
         <text name="ads_inspection_status_lubricated" text="Смазано"/>
+        <text name="ads_inspection_status_oil_darkened" text="Потемнение"/>
+        <text name="ads_inspection_status_oil_degraded" text="Деградировало"/>
+        <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Помутнение"/>
+        <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Загрязнена"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Мало присадок"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Присадки исчерпаны"/>
+        <text name="ads_inspection_status_filter_loading" text="Накопление загрязнений"/>
+        <text name="ads_inspection_status_filter_restricted" text="Ограничен поток"/>
+        <text name="ads_inspection_status_lubricant_low" text="Мало смазки"/>
+        <text name="ads_inspection_status_lubrication_required" text="Требуется смазка"/>
+        <text name="ads_inspection_status_battery_oxidation" text="Следы окисления"/>
+        <text name="ads_inspection_status_battery_corrosion" text="Коррозия клемм"/>
         <text name="ads_inspection_not_applicable" text="Не требуется"/>
         <text name="ads_inspection_engine_oil" text="Моторное масло"/>
         <text name="ads_inspection_coolant" text="Охлаждающая жидкость"/>
@@ -804,6 +816,10 @@
         <text name="ads_inspection_hint_corroded_wiring_stage4" text="На проводке и разъемах заметны сильные следы коррозии, местами изоляция выглядит поврежденной."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="В районе генератора заметны следы перегрева и потемнение отдельных соединений."/>
         <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="В районе генератора и его проводки заметны выраженные следы перегрева и потемнение разъемов."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage1" text="Стартер прокручивает двигатель немного дольше обычного и потребляет слегка повышенный ток."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage2" text="Стартер работает заметно медленнее, потребляет повышенный ток и иногда не входит в зацепление."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage3" text="Стартер вращается очень медленно, потребляет высокий ток и часто не входит в зацепление."/>
+        <text name="ads_inspection_hint_starter_motor_failure_stage4" text="Стартер полностью отказал и не может прокручивать двигатель."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="В районе турбокомпрессора заметны маслянистые следы и потемнение отдельных соединений."/>
         <text name="ads_inspection_hint_turbocharger_malfunction_stage4" text="В районе турбокомпрессора заметны выраженные маслянистые следы, потемнение соединений и следы копоти."/>
         <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3" text="В районе трансмиссии заметны маслянистые следы и загрязнение вокруг гидравлических соединений."/>
@@ -911,10 +927,20 @@
         <text name="ads_uey_quality_age_related" text="По возрасту (ADS)"/>
         <text name="ads_uey_year" text="Год выпуска"/>
         <text name="ads_debug_tools_title" text="Средства отладки"/>
+        <text name="input_ADS_DEBUG_MENU" text="Открыть отладку ADS"/>
+        <text name="ads_debug_apply" text="Применить"/>
+        <text name="ads_debug_apply_all" text="Применить все"/>
         <text name="ads_debug_group_components" text="Компоненты"/>
         <text name="ads_debug_group_consumables" text="Расходники"/>
         <text name="ads_debug_group_vehicle" text="Состояние техники"/>
         <text name="ads_debug_group_temperature" text="Температура"/>
+        <text name="ads_debug_group_electrical" text="Электрика"/>
+        <text name="ads_debug_read_only" text="Диагностика (только чтение)"/>
+        <text name="ads_debug_engine_temperature" text="Температура двигателя"/>
+        <text name="ads_debug_transmission_temperature" text="Температура трансмиссии"/>
+        <text name="ads_debug_thermostat" text="Положение термостата"/>
+        <text name="ads_debug_system_voltage" text="Напряжение системы"/>
+        <text name="ads_debug_battery_terminal" text="Напряжение на клеммах"/>
         <text name="ads_debug_field_excluded" text="Исключено из ADS"/>
         <text name="ads_debug_field_throttle" text="Ограничение газа"/>
         <text name="ads_debug_field_thermostat" text="Положение термостата"/>

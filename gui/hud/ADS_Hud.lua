@@ -228,15 +228,8 @@ function ADS_Hud:tryPlayIndicatorActivationSound(indicatorId, runtimeState, seve
         return false
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local samples = spec.samples
-    if samples == nil then
-        return false
-    end
-
     local sampleName = config.sampleName
-    local sample = sampleName ~= nil and samples[sampleName] or nil
-    if sample == nil then
+    if sampleName == nil then
         return false
     end
 
@@ -252,7 +245,9 @@ function ADS_Hud:tryPlayIndicatorActivationSound(indicatorId, runtimeState, seve
         return false
     end
 
-    g_soundManager:playSample(sample)
+    if ADS_Audio == nil or not ADS_Audio.play(vehicle, "vehicle." .. sampleName) then
+        return false
+    end
     runtimeState.lastSoundTime = now
     runtimeState.soundPlayedForCurrentActivation = true
     runtimeState.lastSoundSeverity = severity or 0
@@ -422,8 +417,8 @@ function ADS_Hud:setNotification(text, durationMs, title, playSound)
         or (g_time + math.max(parsedDurationMs or 3000, 0))
     panel.isVisible = true
 
-    if playSound and ADS_Main ~= nil and ADS_Main.samples ~= nil and ADS_Main.samples.notification2D ~= nil then
-        g_soundManager:playSample(ADS_Main.samples.notification2D)
+    if playSound and ADS_Audio ~= nil then
+        ADS_Audio.play2D("ui.notification")
     end
 end
 

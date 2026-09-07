@@ -21,6 +21,7 @@ local adsInspectionHoldTriggered = false
 local adsInspectionConsumeUntilRelease = false
 local adsActiveInspectionVehicle = nil
 local adsInspectionProgressPercent = -1
+local adsDebugMenuActionId = nil
 
 -- ==========================================================
 --                         HELPERS
@@ -245,6 +246,29 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
     end
 end
 
+local function adsOnInputDebugMenu(_inputComponent, _actionName, inputValue, _callbackState, _isAnalog)
+    if inputValue == 0 or ADS_DebugDialog == nil then
+        return
+    end
+    if g_gui ~= nil and g_gui:getIsGuiVisible() then
+        if ADS_DebugDialog.INSTANCE ~= nil and ADS_DebugDialog.INSTANCE.isDialogOpen then
+            ADS_DebugDialog.INSTANCE:close()
+        end
+        return
+    end
+    local vehicle = g_localPlayer ~= nil and g_localPlayer.getCurrentVehicle ~= nil
+        and g_localPlayer:getCurrentVehicle() or nil
+    if vehicle == nil and ADS_Main ~= nil then
+        for _, candidate in pairs(ADS_Main.vehicles or {}) do
+            if candidate ~= nil and candidate.spec_AdvancedDamageSystem ~= nil then
+                vehicle = candidate
+                break
+            end
+        end
+    end
+    ADS_DebugDialog.show(vehicle)
+end
+
 local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     superFunc(inputComponent, dt)
 
@@ -282,6 +306,38 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         g_inputBinding:setActionEventText(adsInspectionActionId, g_i18n:getText("ads_field_inspection_hold_to_start"))
     else
         adsResetInspectionHoldState()
+    end
+end
+
+local function adsOnPlayerInputComponentRegisterGlobalActionEvents(inputComponent, contextName)
+    if not inputComponent.player.isOwner then
+        return
+    end
+
+    -- Global actions must be registered in the context supplied by the game.
+    -- This callback is invoked both on foot and while seated in a vehicle.
+    local currentContextName = g_inputBinding:getContextName()
+    local newContextName = contextName or currentContextName
+    if currentContextName ~= newContextName then
+        g_inputBinding:beginActionEventsModification(newContextName)
+    end
+
+    local _, debugEventId = g_inputBinding:registerActionEvent(
+        InputAction.ADS_DEBUG_MENU,
+        inputComponent,
+        adsOnInputDebugMenu,
+        false,
+        true,
+        false,
+        true
+    )
+    adsDebugMenuActionId = debugEventId
+    if adsDebugMenuActionId ~= nil then
+        g_inputBinding:setActionEventTextVisibility(adsDebugMenuActionId, false)
+    end
+
+    if currentContextName ~= newContextName then
+        g_inputBinding:beginActionEventsModification(currentContextName)
     end
 end
 
@@ -326,6 +382,10 @@ local function installHooks()
     PlayerInputComponent.registerActionEvents = Utils.appendedFunction(
         PlayerInputComponent.registerActionEvents,
         adsOnPlayerInputComponentRegisterActionEvents
+    )
+    PlayerInputComponent.registerGlobalPlayerActionEvents = Utils.appendedFunction(
+        PlayerInputComponent.registerGlobalPlayerActionEvents,
+        adsOnPlayerInputComponentRegisterGlobalActionEvents
     )
 end
 
