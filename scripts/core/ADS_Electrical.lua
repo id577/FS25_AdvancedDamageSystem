@@ -275,6 +275,7 @@ function M.initializeState(vehicle)
     spec.rawSystemVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.systemVoltageV = M.DEFAULTS.BATTERY_VOLTAGE
     spec.iAltAvail = M.DEFAULTS.CURRENT
+    spec.iAltRaw = M.DEFAULTS.CURRENT
     spec.iLoads = M.DEFAULTS.CURRENT
     spec.externalPowerConnection = nil
     spec._externalPowerSolveStamp = nil
@@ -329,6 +330,7 @@ function M.normalizeState(vehicle)
     )
     spec.systemVoltageV = sanitizeNumber(spec.systemVoltageV, spec.rawSystemVoltageV, 0, 30)
     spec.iAltAvail = sanitizeNumber(spec.iAltAvail, M.DEFAULTS.CURRENT, 0, 10000)
+    spec.iAltRaw = sanitizeNumber(spec.iAltRaw, spec.iAltAvail or M.DEFAULTS.CURRENT, 0, 10000)
     spec.iLoads = sanitizeNumber(spec.iLoads, M.DEFAULTS.CURRENT, 0, 10000)
     ensureBatteryDebugData(spec)
     spec.debugData.externalPower = spec.debugData.externalPower or createExternalPowerDebugData()
@@ -617,7 +619,7 @@ end
 local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batteryState)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
-        return 0
+        return 0, 0
     end
 
     local cfg = ADS_Config.ELECTRICAL or {}
@@ -682,7 +684,7 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
         dbg.acceptUsesExternalState = batteryState ~= nil
     end
 
-    return iAltAvail
+    return iAltAvail, iAltRaw
 end
 
 local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
@@ -873,8 +875,15 @@ getBatteryChargeAcceptance = function(tempC, soc, health)
 
     local tMin = C.CHARGE_ACCEPT_TEMP_MIN_C or -15
     local tMax = C.CHARGE_ACCEPT_TEMP_MAX_C or 25
+    local deepSoc = C.CHARGE_ACCEPT_DEEP_SOC or 0.20
+    local normalSoc = C.CHARGE_ACCEPT_NORMAL_SOC or 0.40
     local taperStart = C.CHARGE_TAPER_SOC_START or 0.80
     local taperEnd = C.CHARGE_TAPER_SOC_END or 0.98
+
+    local kDeep = C.CHARGE_ACCEPT_DEEP_K or 1.0
+    local kNormal = C.CHARGE_ACCEPT_NORMAL_K or 0.25
+    local kFloat = C.CHARGE_ACCEPT_FLOAT_K or 0.05
+
     local minHealthK = math.clamp(C.BATTERY_HEALTH_ACCEPTANCE_MIN or 0.35, 0.02, 1.0)
 
     tempC = tempC or 20
@@ -892,13 +901,18 @@ getBatteryChargeAcceptance = function(tempC, soc, health)
     end
 
     local socK
-    if soc <= taperStart then
-        socK = 1.0
-    elseif soc >= taperEnd then
-        socK = 0.05
-    else
+    if soc <= deepSoc then
+        socK = kDeep
+    elseif soc < normalSoc then
+        local t = (soc - deepSoc) / math.max(normalSoc - deepSoc, 0.001)
+        socK = kDeep + (kNormal - kDeep) * smoothstep(t)
+    elseif soc <= taperStart then
+        socK = kNormal
+    elseif soc < taperEnd then
         local t = (soc - taperStart) / math.max(taperEnd - taperStart, 0.001)
-        socK = 1.0 - 0.95 * smoothstep(t)
+        socK = kNormal + (kFloat - kNormal) * smoothstep(t)
+    else
+        socK = kFloat
     end
 
     local healthK = minHealthK + (1 - minHealthK) * smoothstep(health)
@@ -1020,7 +1034,9 @@ local function buildBatteryContext(vehicle, dtS)
     local healthRintMult = 1 + (1 - batteryHealth) * (maxHealthRintMult - 1)
     local rIntOhm = rRef * (rintF or 1) * healthRintMult
 
-    local iAltAvail = sanitizeNumber(calculateAlternatorOutput(vehicle, isMotorStarted, iLoads), 0, 0, 10000)
+    local iAltAvail, iAltRaw = calculateAlternatorOutput(vehicle, isMotorStarted, iLoads)
+    iAltAvail = sanitizeNumber(iAltAvail, 0, 0, 10000)
+    iAltRaw = sanitizeNumber(iAltRaw, iAltAvail, 0, 10000)
 
     local ocvV = getBatteryOpenCircuitVoltage(soc)
 
@@ -1049,7 +1065,8 @@ local function buildBatteryContext(vehicle, dtS)
         ocvV = ocvV,
 
         iLoads = iLoads,
-        iAltAvail = iAltAvail
+        iAltAvail = iAltAvail,
+        iAltRaw = iAltRaw
     }
 end
 
@@ -1276,6 +1293,7 @@ local function commitBatteryContext(vehicle, ctx, dt)
     spec.batteryChargeAh = sanitizeNumber(ctx.chargeAh, 0, 0, capacityAh)
     spec.batterySoc = sanitizeNumber(ctx.soc, 0, 0, 1)
     spec.iAltAvail = sanitizeNumber(ctx.iAltAvail, 0, 0, 10000)
+    spec.iAltRaw = sanitizeNumber(ctx.iAltRaw, spec.iAltAvail, 0, 10000)
     spec.iLoads = sanitizeNumber(ctx.iLoads, 0, 0, 10000)
     spec.batteryOpenCircuitVoltageV = sanitizeNumber(ctx.ocvV, getBatteryOpenCircuitVoltage(spec.batterySoc), 0, 30)
     spec.rawBatteryTerminalVoltageV = sanitizeNumber(ctx.rawBatteryTerminalVoltageV, spec.batteryOpenCircuitVoltageV, 0, 30)
@@ -1351,11 +1369,15 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     }
 
     if donorCtx.isMotorStarted then
-        donorCtx.iAltAvail = calculateAlternatorOutput(donorCtx.vehicle, donorCtx.isMotorStarted, donorCtx.iLoads, externalBatteryState) or 0
+        local avail, raw = calculateAlternatorOutput(donorCtx.vehicle, donorCtx.isMotorStarted, donorCtx.iLoads, externalBatteryState)
+        donorCtx.iAltAvail = avail or 0
+        donorCtx.iAltRaw = raw or donorCtx.iAltAvail
     end
 
     if consumerCtx.isMotorStarted then
-        consumerCtx.iAltAvail = calculateAlternatorOutput(consumerCtx.vehicle, consumerCtx.isMotorStarted, consumerCtx.iLoads, externalBatteryState) or 0
+        local avail, raw = calculateAlternatorOutput(consumerCtx.vehicle, consumerCtx.isMotorStarted, consumerCtx.iLoads, externalBatteryState)
+        consumerCtx.iAltAvail = avail or 0
+        consumerCtx.iAltRaw = raw or consumerCtx.iAltAvail
     end
 
     local totalLoadsA = math.max((consumerCtx.iLoads or 0) + (donorCtx.iLoads or 0), 0)

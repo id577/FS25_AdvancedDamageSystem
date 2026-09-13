@@ -40,47 +40,9 @@ local function valuesDiffer(a, b)
 end
 
 local function buildPendingConfigFromAdsConfig()
-    return {
-        tutorialMode = ADS_Config.TUTORIAL.MODE,
-
-        maintenanceInterval = ADS_Config.MAINTENANCE.INTERVAL,
-        vehicleLifespan = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN,
-        passiveWearEnabled = ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED,
-        enableWarningMessages = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES,
-        systemStressGlobalMultiplier = ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER,
-        aiOverloadControl = ADS_Config.AI_WORKER.ENABLED,
-        contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION,
-        aiWorkerTargetStress = ADS_Config.AI_WORKER.PID.TARGET_STRESS,
-        aiWorkerMinSpeed = ADS_Config.AI_WORKER.PID.MIN_SPEED,
-
-        instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION,
-        parkVehicle = ADS_Config.MAINTENANCE.PARK_VEHICLE,
-        globalPriceMultiplier = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
-        globalTimeMultiplier = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER,
-
-        dealerAlwaysAvailable = ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE,
-        mobileAlwaysAvailable = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE,
-        ownAlwaysAvailable = ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE,
-        mobileWorkshopRestrictionsEnabled = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED,
-        openHour = ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR,
-        closeHour = ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR,
-
-        engineMaxHeat = ADS_Config.THERMAL.ENGINE.MAX_HEAT,
-        transMaxHeat = ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT,
-        temperatureChangeSpeed = ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED,
-        maxDirtInfluence = ADS_Config.THERMAL.MAX_DIRT_INFLUENCE,
-        warmingBoostPower = ADS_Config.THERMAL.WARMING_BOOST_POWER,
-        coolingSlowdownPower = ADS_Config.THERMAL.COOLING_SLOWDOWN_POWER,
-
-        batteryUsableCapacityFactor = ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR,
-        alternatorMaxOutput = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT,
-        idleCurrentA = ADS_Config.ELECTRICAL.IDLE_CURRENT_A,
-
-        cloggingSpeed = ADS_Config.CONSUMABLES.CLOGGING_SPEED,
-        fieldInspectionDuration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION,
-
-        debugMode = ADS_Config.DEBUG
-    }
+    local config = ADS_SettingsSyncEvent.captureConfig()
+    config.tutorialMode = ADS_Config.TUTORIAL.MODE
+    return config
 end
 
 local function getPendingConfig()
@@ -315,6 +277,19 @@ function M.applyPendingConfigSideEffects(oldConfig, newConfig)
     end
 end
 
+function M.rescaleVehicleBatteryCharge()
+    if ADS_Main == nil or ADS_Main.vehicles == nil then
+        return
+    end
+
+    for _, vehicle in pairs(ADS_Main.vehicles) do
+        if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
+            ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
+            ADS_Electrical.markDirty(vehicle)
+        end
+    end
+end
+
 function M.commitPendingConfig(current, pending)
     if pending == nil or current == nil then
         return
@@ -336,52 +311,10 @@ function M.commitPendingConfig(current, pending)
     end
 
     ADS_Config.TUTORIAL.MODE = pending.tutorialMode
+    ADS_SettingsSyncEvent.applyConfigValues(pending)
 
-    ADS_Config.MAINTENANCE.INTERVAL = pending.maintenanceInterval
-    ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = pending.vehicleLifespan
-    ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED = pending.passiveWearEnabled
-    ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = pending.enableWarningMessages
-    ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER = pending.systemStressGlobalMultiplier
-    ADS_Config.AI_WORKER.ENABLED = pending.aiOverloadControl
-    ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION = pending.contractVehicleProtection
-    ADS_Config.AI_WORKER.PID.TARGET_STRESS = pending.aiWorkerTargetStress
-    ADS_Config.AI_WORKER.PID.MIN_SPEED = pending.aiWorkerMinSpeed
-
-    ADS_Config.MAINTENANCE.INSTANT_INSPECTION = pending.instantInspection
-    ADS_Config.MAINTENANCE.PARK_VEHICLE = pending.parkVehicle
-    ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER = pending.globalPriceMultiplier
-    ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER = pending.globalTimeMultiplier
-
-    ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE = pending.dealerAlwaysAvailable
-    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE = pending.mobileAlwaysAvailable
-    ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE = pending.ownAlwaysAvailable
-    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = pending.mobileWorkshopRestrictionsEnabled
-    ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR = pending.openHour
-    ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR = pending.closeHour
-
-    ADS_Config.THERMAL.ENGINE.MAX_HEAT = pending.engineMaxHeat
-    ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT = pending.transMaxHeat
-    ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED = pending.temperatureChangeSpeed
-    ADS_Config.THERMAL.MAX_DIRT_INFLUENCE = pending.maxDirtInfluence
-    ADS_Config.THERMAL.WARMING_BOOST_POWER = pending.warmingBoostPower
-    ADS_Config.THERMAL.COOLING_SLOWDOWN_POWER = pending.coolingSlowdownPower
-
-    ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR = pending.batteryUsableCapacityFactor
-    ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT = pending.alternatorMaxOutput
-    ADS_Config.ELECTRICAL.IDLE_CURRENT_A = pending.idleCurrentA
-
-    ADS_Config.CONSUMABLES.CLOGGING_SPEED = pending.cloggingSpeed
-    ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION = pending.fieldInspectionDuration
-
-    ADS_Config.DEBUG = pending.debugMode
-
-    if batteryFactorChanged and ADS_Main ~= nil and ADS_Main.vehicles ~= nil then
-        for _, vehicle in pairs(ADS_Main.vehicles) do
-            if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
-                ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
-                ADS_Electrical.markDirty(vehicle)
-            end
-        end
+    if batteryFactorChanged then
+        M.rescaleVehicleBatteryCharge()
     end
 
     if workshopChanged and ADS_Main ~= nil and ADS_Main.forceWorkshopUpdate ~= nil then
@@ -393,11 +326,7 @@ function M.commitPendingConfig(current, pending)
             ADS_Config.saveToXMLFile()
         end
 
-        if g_currentMission:getIsServer() and g_server ~= nil then
-            g_server:broadcastEvent(ADS_SettingsSyncEvent.new())
-        elseif g_client ~= nil then
-            ADS_SettingsSyncEvent.send()
-        end
+        ADS_SettingsSyncEvent.synchronize()
     end
 end
 

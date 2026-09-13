@@ -74,7 +74,7 @@ M.DIAGNOSTIC_FORMULAS = {
     coolantQualityDeficit = "I = quadraticBelow(coolant quality)",
     coolantLevelDeficit = "I = quadraticBelow(coolant level)",
     coldCoolantLoad = "I = cold-coolant severity x RPM influence x AI multiplier",
-    alternatorLoad = "I = quadraticAbove(alternator output ratio)",
+    alternatorLoad = "I = quadraticAbove(alternator output ratio vs RPM threshold)",
     weatherExposure = "I = configured intensity for current rain/snow/hail exposure",
     cranking = "I = max((cranking timer - safe duration) / full-effect excess duration, 0)^2",
     brakeLoad = "I = mass severity x speed severity x brake-pedal severity",
@@ -159,6 +159,11 @@ local function quadraticBelow(value, threshold, referenceValue)
     return ratio * ratio
 end
 
+local function smoothstep(x)
+    x = math.clamp(x, 0, 1)
+    return x * x * (3 - 2 * x)
+end
+
 local function approach(currentValue, targetValue, delta)
     currentValue = sanitizeNumber(currentValue, 0, 0)
     targetValue = sanitizeNumber(targetValue, 0, 0)
@@ -199,7 +204,7 @@ local function getWeatherIntensity(spec)
     return 0
 end
 
-local function getAlternatorLoad(vehicle)
+local function getAlternatorLoad(vehicle, rpmRatio)
     if vehicle == nil or vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
         return 0
     end
@@ -210,16 +215,43 @@ local function getAlternatorLoad(vehicle)
     end
 
     local alternatorLoadC = ADS_Config.FACTORS.ALTERNATOR_LOAD
-    local maximumOutput = math.max(
-        sanitizeNumber(ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT, 100, 0),
-        0.001
-    )
-    local outputRatio = sanitizeNumber(spec.iAltAvail, 0, 0) / maximumOutput
-    return math.min(quadraticAbove(
+    local currentMaxOutput = sanitizeNumber(spec.iAltRaw, 0, 0)
+    if currentMaxOutput <= 0.001 then
+        currentMaxOutput = math.max(
+            sanitizeNumber(ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT, 100, 0),
+            0.001
+        )
+    end
+    local outputRatio = math.clamp(sanitizeNumber(spec.iAltAvail, 0, 0) / currentMaxOutput, 0, 1)
+
+    if rpmRatio == nil then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local lastRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
+            and sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0)
+            or 0
+        local maxRpm = motor ~= nil and sanitizeNumber(motor.maxRpm, 0, 0) or 0
+        rpmRatio = maxRpm > 0 and (lastRpm / maxRpm) or 0
+    end
+
+    local idleThreshold = sanitizeNumber(alternatorLoadC.IDLE_OUTPUT_RATIO_THRESHOLD, 0.75)
+    local ratedThreshold = sanitizeNumber(alternatorLoadC.RATED_OUTPUT_RATIO_THRESHOLD, 0.90)
+    local idleRpm = sanitizeNumber(alternatorLoadC.IDLE_RPM_RATIO, 0.30)
+    local ratedRpm = sanitizeNumber(alternatorLoadC.RATED_RPM_RATIO, 0.70)
+    local ratedScale = sanitizeNumber(alternatorLoadC.RATED_LOAD_SCALE, 0.50)
+
+    rpmRatio = math.clamp(sanitizeNumber(rpmRatio, 0, 0, 1), 0, 1)
+    local rpmT = math.clamp((rpmRatio - idleRpm) / math.max(ratedRpm - idleRpm, 0.001), 0, 1)
+    local smoothedRpmT = smoothstep(rpmT)
+    local threshold = idleThreshold + (ratedThreshold - idleThreshold) * smoothedRpmT
+    local coolingScale = 1.0 + (ratedScale - 1.0) * smoothedRpmT
+
+    local baseLoad = quadraticAbove(
         outputRatio,
-        sanitizeNumber(alternatorLoadC.OUTPUT_RATIO_THRESHOLD, 0.5),
+        threshold,
         sanitizeNumber(alternatorLoadC.FULL_EFFECT_OUTPUT_RATIO, 1.0)
-    ), 1.0)
+    )
+
+    return math.min(baseLoad * coolingScale, 1.0)
 end
 
 local function createEmptyValues()
@@ -333,7 +365,7 @@ local function buildContext(vehicle, dt)
         isTurnedOn = vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn() == true,
         isHarvesting = spec.isHarvesting == true,
         weatherIntensity = getWeatherIntensity(spec),
-        alternatorLoad = getAlternatorLoad(vehicle),
+        alternatorLoad = getAlternatorLoad(vehicle, rpmRatio),
         capabilities = capabilities
     }
 end

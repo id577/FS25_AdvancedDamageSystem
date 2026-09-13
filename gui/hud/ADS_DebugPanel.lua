@@ -592,13 +592,19 @@ local function getEfficiencyColor(value)
     return {1.0, 0.24, 0.20, 1}
 end
 
-local function getStressColor(value)
+local function getStressColor(value, ceiling)
+    value = math.max(tonumber(value) or 0, 0)
+    ceiling = math.max(tonumber(ceiling) or 0, 0.0001)
+    local ratio = math.clamp(value / ceiling, 0, 1)
+
     if value <= 0.0001 then
         return {0.48, 0.52, 0.58, 0.88}
-    elseif value < 0.25 then
+    elseif ratio < 0.25 then
         return {1.0, 0.86, 0.30, 1}
-    elseif value < 0.50 then
+    elseif ratio < 0.50 then
         return {1.0, 0.64, 0.20, 1}
+    elseif ratio < 0.75 then
+        return {1.0, 0.45, 0.18, 1}
     end
     return {1.0, 0.24, 0.20, 1}
 end
@@ -712,11 +718,15 @@ local function drawComponentGrid(context, view, layout)
     local componentHeaderSize = context.textSize * 0.84
     local systemBarWidth = 0.030
     local systemBarHeight = context.lineHeight * 0.22
+    local stressBarWidth = cardWidth * 0.07
+    local stressBarHeight = context.lineHeight * 0.12
+    local stressMarkerWidth = 0.0009
+    local stressTextGap = 0.002
     local metricOffsets = {
-        resource = cardWidth * 0.43,
-        efficiency = cardWidth * 0.59,
-        stress = cardWidth * 0.70,
-        status = cardWidth * 0.84
+        resource = cardWidth * 0.37,
+        efficiency = cardWidth * 0.53,
+        stress = cardWidth * 0.62,
+        status = cardWidth * 0.90
     }
     local headerColor = {0.50, 0.56, 0.64, 0.95}
     local rowTopY = context.topY
@@ -742,6 +752,7 @@ local function drawComponentGrid(context, view, layout)
                 local systemValueText = string.format("%.1f%%", section.resource * 100)
                 local titleSize = context.headerSize or context.textSize
                 local titleY = rowTopY - context.lineHeight * 0.55
+                local systemValueY = systemBarY + (systemBarHeight + context.textSize) * 0.5
                 local systemValueWidth = getTextWidth(context.textSize, systemValueText)
                 context.queueText(
                     cardX + cardPadding,
@@ -753,7 +764,7 @@ local function drawComponentGrid(context, view, layout)
                 )
                 context.queueText(
                     systemBarX - systemValueWidth - 0.012,
-                    systemBarY + context.lineHeight * 0.22,
+                    systemValueY,
                     context.textSize,
                     systemValueText,
                     systemColor,
@@ -833,12 +844,62 @@ local function drawComponentGrid(context, view, layout)
                         getEfficiencyColor(componentEntry.efficiency),
                         false
                     )
+                    local stressBarX = cardX + metricOffsets.stress
+                    local stressCeiling = math.clamp(componentEntry.resource, 0, 1)
+                    local stressValue = math.clamp(componentEntry.stress, 0, 1)
+                    local stressColor = getStressColor(stressValue, stressCeiling)
+                    local stressTextSize = context.textSize
+                    local stressValueText = string.format("%.1f", componentEntry.stress * 100)
+                    local stressDeltaText = string.format(
+                        "(%+.1f)",
+                        (tonumber(componentEntry.debug.stressDeltaPerHour) or 0) * 100
+                    )
+                    local stressValueX = stressBarX + stressBarWidth + stressTextGap
+                    local stressDeltaX = stressValueX
+                        + getTextWidth(stressTextSize, stressValueText .. " ")
+                    local stressBarY = lineY - (stressTextSize + stressBarHeight) * 0.5
+                    local stressMarkerOffset = math.clamp(
+                        stressBarWidth * stressCeiling - stressMarkerWidth * 0.5,
+                        0,
+                        stressBarWidth - stressMarkerWidth
+                    )
+                    context.queueRectangle(
+                        stressBarX,
+                        stressBarY,
+                        stressBarWidth,
+                        stressBarHeight,
+                        {0.13, 0.14, 0.17, 0.95}
+                    )
+                    context.queueRectangle(
+                        stressBarX,
+                        stressBarY,
+                        stressBarWidth * stressValue,
+                        stressBarHeight,
+                        stressColor
+                    )
+                    -- Stress is shown on its absolute scale; the marker remains at
+                    -- resource because that is the breakdown ceiling for this component.
+                    context.queueRectangle(
+                        stressBarX + stressMarkerOffset,
+                        stressBarY - stressBarHeight * 0.70,
+                        stressMarkerWidth,
+                        stressBarHeight * 2.40,
+                        {0.86, 0.92, 1.0, 0.95}
+                    )
                     context.queueText(
-                        cardX + metricOffsets.stress,
+                        stressValueX,
                         lineY,
-                        context.textSize,
-                        string.format("%.1f (%+.1f)", componentEntry.stress * 100, (tonumber(componentEntry.debug.stressDeltaPerHour) or 0) * 100),
-                        getStressColor(componentEntry.stress),
+                        stressTextSize,
+                        stressValueText,
+                        stressColor,
+                        false
+                    )
+                    context.queueText(
+                        stressDeltaX,
+                        lineY,
+                        stressTextSize,
+                        stressDeltaText,
+                        stressColor,
                         false
                     )
                     local wearStatus = getComponentWearStatus(componentEntry)

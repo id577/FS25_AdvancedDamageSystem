@@ -36,8 +36,7 @@ function ADS_WorkshopChangeStatusEvent:run(connection)
         return
     end
 
-    ADS_Main.isWorkshopOpen = self.isOpen
-    g_messageCenter:publish(MessageType.ADS_WORKSHOP_CHANGE_STATUS, self.isOpen)
+    ADS_Main:applyWorkshopState(self.isOpen, true)
 end
 
 

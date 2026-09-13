@@ -4531,14 +4531,19 @@ local function syncStarterCrankingSample(vehicle)
     end
 end
 
-local function playStarterCrankingEndSample(spec, pitchOffset)
+local function playStarterCrankingEndSample(vehicle, pitchOffset)
+    if vehicle == nil or not vehicle.isClient then
+        return
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
     local starterCrankingEndSample = spec ~= nil and spec.samples ~= nil and spec.samples.starterCrankingEnd or nil
     if starterCrankingEndSample == nil then
         return
     end
 
     if ADS_Audio ~= nil and not ADS_Audio.isPlaying(vehicle, "vehicle.starterCrankingEnd") then
-        ADS_Audio.play(vehicle, "vehicle.starterCrankingEnd", {pitch = pitchOffset or 0})
+        ADS_Audio.play(vehicle, "vehicle.starterCrankingEnd", {volume = 0, pitch = pitchOffset or 0})
     end
 end
 
@@ -8083,7 +8088,7 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
             effect.extraData.timer = math.max((effect.extraData.timer or 0) - dt, endFadeMs)
 
             if v.isClient and effect.extraData.status == 'PASSED' then
-                playStarterCrankingEndSample(spec, crankingPitchOffset)
+                playStarterCrankingEndSample(v, crankingPitchOffset)
             end
 
             if effect.extraData.timer <= startFadeMs and effect.extraData.timer >= endFadeMs then
@@ -8115,9 +8120,9 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
                     effect.extraData.timer = motorStartDelay
                     effect.extraData.status = 'PASSED'
                     if v.isClient then
-                        playStarterCrankingEndSample(spec, crankingPitchOffset)
+                        playStarterCrankingEndSample(v, crankingPitchOffset)
                     end
-                    ADS_EffectSyncEvent.send(vehicle, handler.getEffectName(), "PASSED", motorStartDelay, 0, 0)
+                    ADS_EffectSyncEvent.send(v, handler.getEffectName(), "PASSED", motorStartDelay, 0, 0)
                 end
 
             elseif not spec.startButtonHeld and effect.extraData.status == 'CRANKING' then
@@ -8142,6 +8147,9 @@ M.EffectRegistry.ENGINE_HARD_START_MODIFIER.handler = {
             runtime.status = "IDLE"
             runtime.timer = 0
             runtime.preCrankVoltageV = nil
+        end
+        if ADS_Audio ~= nil then
+            ADS_Audio.stop(vehicle, "vehicle.starterCrankingEnd")
         end
         syncStarterCrankingSample(vehicle)
         removeFuncFromActive(vehicle, handler.getEffectName())

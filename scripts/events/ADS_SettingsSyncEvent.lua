@@ -70,34 +70,47 @@ local function setConfigValue(path, value)
 end
 
 
-local function applyConfig(event)
+function ADS_SettingsSyncEvent.captureConfig()
+    local config = {}
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        config[definition[1]] = getConfigValue(definition[4])
+    end
+    return config
+end
+
+
+function ADS_SettingsSyncEvent.applyConfigValues(values)
+    if values == nil then
+        return
+    end
+
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        setConfigValue(definition[4], values[definition[1]])
+    end
+end
+
+
+local function applyReceivedConfig(event)
     local oldBatteryCapacityFactor = ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR
     local oldConfig = {
         parkVehicle = ADS_Config.MAINTENANCE.PARK_VEHICLE,
         instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
     }
 
+    local receivedConfig = {}
     for _, definition in ipairs(SETTINGS_SCHEMA) do
-        local value = event[definition[1]]
-        if definition[1] == "temperatureChangeSpeed" then
-            value = math.clamp(value, 0.5, 2.0)
-        end
-        setConfigValue(definition[4], value)
+        receivedConfig[definition[1]] = event[definition[1]]
     end
+    receivedConfig.temperatureChangeSpeed = math.clamp(receivedConfig.temperatureChangeSpeed, 0.5, 2.0)
+    ADS_SettingsSyncEvent.applyConfigValues(receivedConfig)
 
     ADS_SettingsPage.applyPendingConfigSideEffects(oldConfig, {
         parkVehicle = event.parkVehicle,
         instantInspection = event.instantInspection
     })
 
-    if math.abs((oldBatteryCapacityFactor or 0) - (event.batteryUsableCapacityFactor or 0)) > 0.0001
-        and ADS_Main ~= nil and ADS_Main.vehicles ~= nil then
-        for _, vehicle in pairs(ADS_Main.vehicles) do
-            if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
-                ADS_Electrical.rescaleBatteryChargeFromSoc(vehicle)
-                ADS_Electrical.markDirty(vehicle)
-            end
-        end
+    if math.abs((oldBatteryCapacityFactor or 0) - (event.batteryUsableCapacityFactor or 0)) > 0.0001 then
+        ADS_SettingsPage.rescaleVehicleBatteryCharge()
     end
 
     ADS_Main:forceWorkshopUpdate(true)
@@ -111,8 +124,9 @@ end
 
 function ADS_SettingsSyncEvent.new()
     local self = ADS_SettingsSyncEvent.emptyNew()
-    for _, definition in ipairs(SETTINGS_SCHEMA) do
-        self[definition[1]] = getConfigValue(definition[4])
+    local config = ADS_SettingsSyncEvent.captureConfig()
+    for key, value in pairs(config) do
+        self[key] = value
     end
     return self
 end
@@ -139,7 +153,7 @@ end
 
 function ADS_SettingsSyncEvent:run(connection)
     if connection:getIsServer() then
-        applyConfig(self)
+        applyReceivedConfig(self)
         return
     end
 
@@ -149,14 +163,25 @@ function ADS_SettingsSyncEvent:run(connection)
         return
     end
 
-    applyConfig(self)
+    applyReceivedConfig(self)
     ADS_Config.saveToXMLFile()
-    g_server:broadcastEvent(ADS_SettingsSyncEvent.new(), nil, connection)
+    ADS_SettingsSyncEvent.synchronize(nil, connection)
 end
 
 
 function ADS_SettingsSyncEvent.send()
     if g_client ~= nil then
         g_client:getServerConnection():sendEvent(ADS_SettingsSyncEvent.new())
+    end
+end
+
+
+function ADS_SettingsSyncEvent.synchronize(connection, excludedConnection)
+    if connection ~= nil then
+        connection:sendEvent(ADS_SettingsSyncEvent.new())
+    elseif g_currentMission ~= nil and g_currentMission:getIsServer() and g_server ~= nil then
+        g_server:broadcastEvent(ADS_SettingsSyncEvent.new(), nil, excludedConnection)
+    else
+        ADS_SettingsSyncEvent.send()
     end
 end

@@ -874,15 +874,21 @@ function M:isWorkshopTypeOpen(workshopType)
     return self:isWorkshopTypeAlwaysAvailable(workshopType) or self.isWorkshopOpen == true
 end
 
-function M:forceWorkshopUpdate(forceNotify)
-    local isWorkshopOpen = self:evaluateWorkshopState()
-    if forceNotify or isWorkshopOpen ~= self.isWorkshopOpen then
-        self.isWorkshopOpen = isWorkshopOpen
-        if g_currentMission:getIsServer() then
-            ADS_WorkshopChangeStatusEvent.send(self.isWorkshopOpen)
-        end
-        g_messageCenter:publish(MessageType.ADS_WORKSHOP_CHANGE_STATUS, self.isWorkshopOpen)
+function M:applyWorkshopState(isWorkshopOpen, forceNotify, synchronize)
+    if not forceNotify and isWorkshopOpen == self.isWorkshopOpen then
+        return false
     end
+
+    self.isWorkshopOpen = isWorkshopOpen
+    if synchronize and g_currentMission:getIsServer() then
+        ADS_WorkshopChangeStatusEvent.send(self.isWorkshopOpen)
+    end
+    g_messageCenter:publish(MessageType.ADS_WORKSHOP_CHANGE_STATUS, self.isWorkshopOpen)
+    return true
+end
+
+function M:forceWorkshopUpdate(forceNotify)
+    self:applyWorkshopState(self:evaluateWorkshopState(), forceNotify, true)
 end
 
 -- ==========================================================
@@ -1045,7 +1051,7 @@ local function installHooks()
         FSBaseMission.sendInitialClientState,
         function(_, connection)
             if g_server ~= nil then
-                connection:sendEvent(ADS_SettingsSyncEvent.new())
+                ADS_SettingsSyncEvent.synchronize(connection)
             end
         end
     )
