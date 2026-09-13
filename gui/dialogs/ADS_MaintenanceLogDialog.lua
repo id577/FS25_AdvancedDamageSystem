@@ -193,7 +193,7 @@ function ADS_MaintenanceLogDialog:updateScreen()
     self.logDataAll = spec.maintenanceLog or {}
     self:rebuildVisibleLogData()
 
-    local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true, false)
+    local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true)
     self.balanceElement:setText(balanceText)
     ADS_Utils.updateMoneyBoxLayout(
         self.balanceTitleElement,
@@ -263,7 +263,7 @@ function ADS_MaintenanceLogDialog:updateScreen()
         end
     end
 
-    self.totalCostValue:setText(g_i18n:formatMoney(totalCost, 0, true, false))
+    self.totalCostValue:setText(g_i18n:formatMoney(totalCost, 0, true))
 
     local currentYear = g_currentMission.environment.currentYear
     local currentMonth = g_currentMission.environment.currentPeriod
@@ -274,7 +274,7 @@ function ADS_MaintenanceLogDialog:updateScreen()
     
     local costPerMonth = totalCost / age
 
-    self.costPerMonthValue:setText(g_i18n:formatMoney(costPerMonth, 0, true, false) .. " / " .. g_i18n:getText("ads_ws_age_unit"))
+    self.costPerMonthValue:setText(g_i18n:formatMoney(costPerMonth, 0, true) .. " / " .. g_i18n:getText("ads_ws_age_unit"))
     self.ownershipMonthsValue:setText(tostring(age) .. " " .. g_i18n:getText("ads_ws_age_unit"))
     self.totalBreakdownsCountValue:setText(string.format("%d", totalBreakdowns))
 
@@ -441,7 +441,7 @@ function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, in
 
     cell:getAttribute("logDescription"):setText(descText)
     
-    cell:getAttribute("logPrice"):setText(g_i18n:formatMoney(entry.price or 0, 0, true, false))
+    cell:getAttribute("logPrice"):setText(g_i18n:formatMoney(entry.price or 0, 0, true))
     color = {0.72, 0.82, 0.08, 1}
     cell:getAttribute("logPrice"):setTextColor(unpack(color))
 end

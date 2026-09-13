@@ -1899,6 +1899,60 @@ function M.drawActiveVehicleHUD(self)
                     formatNumeric(runtime.lostPowerHp, 1),
                     formatNumeric(runtime.slipRatio, 3)
                 )
+            elseif runtime ~= nil and id == "TRANSMISSION_INTERNAL_DRAG_EFFECT" then
+                runtimeDetails = string.format(
+                    " drag{active:%s target:%s loss:%s speed:%s factor:%s load:%s torque:%s lost:%shp heat:%s}",
+                    tostring(runtime.active == true),
+                    formatNumeric(runtime.targetTorqueLoss, 3),
+                    formatNumeric(runtime.appliedTorqueLoss, 3),
+                    formatNumeric(runtime.speedRatio, 3),
+                    formatNumeric(runtime.speedFactor, 3),
+                    formatNumeric(runtime.loadFactor, 3),
+                    formatNumeric(runtime.lossTorque, 1),
+                    formatNumeric(runtime.lostPowerHp, 1),
+                    formatNumeric(runtime.extraHeat, 3)
+                )
+            elseif runtime ~= nil and (id == "DRIVE_AXLE_DRAG_EFFECT" or id == "FINAL_DRIVE_DRAG_EFFECT") then
+                runtimeDetails = string.format(
+                    " finalDrag{active:%s target:%s loss:%s speed:%s torque:%s lost:%shp heat:%s}",
+                    tostring(runtime.active == true),
+                    formatNumeric(runtime.targetTorqueLoss, 3),
+                    formatNumeric(runtime.appliedTorqueLoss, 3),
+                    formatNumeric(runtime.speedRatio, 3),
+                    formatNumeric(runtime.lossTorque, 1),
+                    formatNumeric(runtime.lostPowerHp, 1),
+                    formatNumeric(runtime.extraHeat, 3)
+                )
+            elseif runtime ~= nil and (id == "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT" or id == "FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT") then
+                runtimeDetails = string.format(
+                    " finalInterrupt{active:%s status:%s timer:%s amplitude:%s torque:%s lost:%shp}",
+                    tostring(runtime.active == true),
+                    tostring(runtime.status or "IDLE"),
+                    formatNumeric(runtime.timer, 0),
+                    formatNumeric(runtime.amplitude, 3),
+                    formatNumeric(runtime.lossTorque, 1),
+                    formatNumeric(runtime.lostPowerHp, 1)
+                )
+            elseif runtime ~= nil and id == "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT" then
+                runtimeDetails = string.format(
+                    " finalTransfer{active:%s loss:%s torque:%s lost:%shp}",
+                    tostring(runtime.active == true),
+                    formatNumeric(runtime.appliedTorqueLoss, 3),
+                    formatNumeric(runtime.lossTorque, 1),
+                    formatNumeric(runtime.lostPowerHp, 1)
+                )
+            elseif runtime ~= nil and id == "GEAR_STAGE_UNAVAILABLE_EFFECT" then
+                if ADS_VehiclePerformance.getGearStageDiagnostics ~= nil then
+                    runtime = ADS_VehiclePerformance.getGearStageDiagnostics(vehicle) or runtime
+                end
+                runtimeDetails = string.format(
+                    " stages{F:[%s] R:[%s] requested:%s selected:%s direction:%s}",
+                    listToString(runtime.blockedForward),
+                    listToString(runtime.blockedReverse),
+                    formatNumeric(runtime.lastRequestedStage, 0),
+                    formatNumeric(runtime.lastSelectedStage, 0),
+                    tostring(runtime.lastDirection or "-")
+                )
             elseif runtime ~= nil and id == "CVT_SLIP_EFFECT" then
                 runtimeDetails = string.format(
                     " upper{active:%s target:%s loss:%s speed:%s load:%s torque:%s lost:%shp}",

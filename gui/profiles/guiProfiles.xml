@@ -681,9 +681,6 @@
         <textAlignment value="left"/>
         <textOffset value="10px 0px"/>
     </Profile>
-    <Profile name="ads_menuHeaderButtonVehicle" extends="ads_menuHeaderButtonFirst">
-        <textOffset value="56px 0px"/>
-    </Profile>
     <Profile name="ads_menuHeaderButtonCenter" extends="ads_menuHeaderButtonLeft">
         <textAutoWidth value="false"/>
         <textAlignment value="center"/>
@@ -714,12 +711,6 @@
         <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
         <startImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
         <endImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
-    </Profile>
-    <Profile name="ads_menuVehicleIcon" extends="emptyPanel" with="anchorTopLeft">
-        <position value="20px 7px"/>
-        <size value="46px 46px"/>
-        <imageColor value="1 1 1 1"/>
-        <imageSelectedColor value="1 1 1 1"/>
     </Profile>
     <Profile name="ads_menuTableRowCellLeftAlt" extends="baseReference" with="anchorStretchingYLeft">
         <textBold value="false"/>

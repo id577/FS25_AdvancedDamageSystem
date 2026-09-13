@@ -42,6 +42,7 @@ M.APPLICABILITY = {
     POWERSHIFT_TRANSMISSION = "powershiftTransmission",
     AUTOMATIC_TRANSMISSION = "automaticTransmission",
     CVT_TRANSMISSION = "cvtTransmission",
+    HYDRAULIC_STEPPED_TRANSMISSION = "hydraulicSteppedTransmission",
     TRANSMISSION_HYDRAULIC_CONTROL = "transmissionHydraulicControl",
     PTO = "pto",
     HYDRAULICS = "hydraulics",
@@ -343,12 +344,40 @@ M.ACTIVITY_RULES = {
         return spec ~= nil and spec.isPtoActive == true
     end,
     [M.ACTIVITY_MODES.HYDRAULICS_ACTIVE] = function(vehicle)
+        if not isEngineRunning(vehicle) then
+            return false
+        end
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-        return spec ~= nil and spec.isImplementOperating == true
+        if spec ~= nil and spec.isImplementOperating == true then
+            return true
+        end
+        if vehicle ~= nil and vehicle.getAttachedImplements ~= nil then
+            local attached = vehicle:getAttachedImplements()
+            if attached ~= nil and #attached > 0 then
+                return true
+            end
+        end
+        return false
     end,
     [M.ACTIVITY_MODES.HITCH_ACTIVE] = function(vehicle)
+        if not isEngineRunning(vehicle) then
+            return false
+        end
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-        return spec ~= nil and (spec.isImplementOperating == true or spec.isImplementLifted == true)
+        if spec == nil then
+            return false
+        end
+        if spec.isImplementOperating == true or spec.isImplementLifted == true then
+            return true
+        end
+        if spec.isImplementLowered == true then
+            local isMoving = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) > 0.01
+            local isOnField = vehicle.getIsOnField ~= nil and vehicle:getIsOnField() == true
+            if isMoving and isOnField then
+                return true
+            end
+        end
+        return false
     end,
     [M.ACTIVITY_MODES.BRAKING] = function(vehicle)
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
@@ -452,6 +481,12 @@ M.APPLICABILITY_RULES = {
     [M.APPLICABILITY.CVT_TRANSMISSION] = function(vehicle)
         return getTransmissionType(vehicle) == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
     end,
+    [M.APPLICABILITY.HYDRAULIC_STEPPED_TRANSMISSION] = function(vehicle)
+        local transmissionType = getTransmissionType(vehicle)
+        return transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
+            or transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
+            or transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+    end,
     [M.APPLICABILITY.TRANSMISSION_HYDRAULIC_CONTROL] = function(vehicle)
         local transmissionType = getTransmissionType(vehicle)
         return transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
@@ -508,7 +543,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
                 idleWear = 0.50,
-                passiveWear = 0.0,
+                passiveWear = 0.00,
                 nominalLife = 1.20,
                 stressMultiplier = 14.00,
                 wearFactors = {
@@ -557,7 +592,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
                 idleWear = 0.50,
-                passiveWear = 0.0,
+                passiveWear = 0.01,
                 nominalLife = 1.15,
                 stressMultiplier = 18.00,
                 wearFactors = {
@@ -614,7 +649,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
                 idleWear = 0.25,
-                passiveWear = 0.0,
+                passiveWear = 0.02,
                 applicability = M.APPLICABILITY.TURBOCHARGED_ENGINE,
                 nominalLife = 0.90,
                 stressMultiplier = 26.00,
@@ -679,7 +714,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
                 idleWear = 0.65,
-                passiveWear = 0.0,
+                passiveWear = 0.00,
                 nominalLife = 1.05,
                 stressMultiplier = 24.00,
                 wearFactors = {
@@ -729,7 +764,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
                 idleWear = 0.60,
-                passiveWear = 0.0,
+                passiveWear = 0.00,
                 nominalLife = 0.95,
                 stressMultiplier = 22.00,
                 wearFactors = {
@@ -798,7 +833,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
                 idleWear = 0.60,
-                passiveWear = 0.0,
+                passiveWear = 0.01,
                 nominalLife = 0.85,
                 stressMultiplier = 18.00,
                 wearFactors = {
@@ -886,8 +921,8 @@ M.REGISTRY = {
                 name = "ads_component_radiator",
                 activityMode = M.ACTIVITY_MODES.ENGINE_ACTIVE,
                 idleMode = M.ACTIVITY_MODES.ENGINE_IDLE,
-                idleWear = 0.65,
-                passiveWear = 0.02,
+                idleWear = 0.40,
+                passiveWear = 0.05,
                 nominalLife = 1.00,
                 stressMultiplier = 16.00,
                 wearFactors = {
@@ -926,6 +961,7 @@ M.REGISTRY = {
                 id = "coolantPump",
                 name = "ads_component_coolant_pump",
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                passiveWear = 0.01,
                 nominalLife = 0.85,
                 stressMultiplier = 22.00,
                 wearFactors = {
@@ -956,7 +992,7 @@ M.REGISTRY = {
                 -- the stationary-valve state while the engine is still operating.
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 idleWear = 0.20,
-                passiveWear = 0.0,
+                passiveWear = 0.00,
                 nominalLife = 0.90,
                 stressMultiplier = 24.00,
                 wearFactors = {
@@ -1017,7 +1053,7 @@ M.REGISTRY = {
                 id = "coolingFanDrive",
                 name = "ads_component_cooling_fan_drive",
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
-                passiveWear = 0.0,
+                passiveWear = 0.02,
                 nominalLife = 0.90,
                 stressMultiplier = 24.00,
                 wearFactors = {
@@ -1065,7 +1101,7 @@ M.REGISTRY = {
                 name = "ads_component_alternator",
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 applicability = M.APPLICABILITY.COMBUSTION_ENGINE,
-                passiveWear = 0.0,
+                passiveWear = 0.04,
                 nominalLife = 0.90,
                 stressMultiplier = 18.00,
                 wearFactors = {
@@ -1107,7 +1143,7 @@ M.REGISTRY = {
                 wearEvent = "starterAttempt",
                 referenceEvents = ADS_Config.COMPONENTS.STARTER_CYCLES_AT_DEFAULT_LIFESPAN,
                 estimatedEventsPerHour = ADS_Config.COMPONENTS.STARTER_ESTIMATED_CYCLES_PER_OPERATING_HOUR,
-                passiveWear = 0.0,
+                passiveWear = 0.03,
                 applicability = M.APPLICABILITY.COMBUSTION_ENGINE,
                 nominalLife = ADS_Config.COMPONENTS.STARTER_NOMINAL_LIFE,
                 stressMultiplier = ADS_Config.COMPONENTS.STARTER_STRESS_MULTIPLIER,
@@ -1158,7 +1194,7 @@ M.REGISTRY = {
                 name = "ads_component_engine_control_unit",
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 applicability = M.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL,
-                passiveWear = 0.0,
+                passiveWear = 0.01,
                 nominalLife = ADS_Config.COMPONENTS.ECU_NOMINAL_LIFE,
                 stressMultiplier = ADS_Config.COMPONENTS.ECU_STRESS_MULTIPLIER,
                 wearFactors = {
@@ -1207,7 +1243,8 @@ M.REGISTRY = {
             component({
                 id = "engineWiringHarness",
                 name = "ads_component_engine_wiring_harness",
-                activityMode = M.ACTIVITY_MODES.ALWAYS,
+                activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                passiveWear = 0.05,
                 nominalLife = 0.90,
                 stressMultiplier = 20.00,
                 wearFactors = {
@@ -1238,7 +1275,8 @@ M.REGISTRY = {
                 name = "ads_component_dry_clutch_pack",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
-                idleWear = 0.20,
+                idleWear = 0.10,
+                passiveWear = 0.05,
                 applicability = M.APPLICABILITY.MANUAL_TRANSMISSION,
                 nominalLife = 0.70,
                 stressMultiplier = 30.00,
@@ -1267,6 +1305,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 idleWear = 0.20,
+                passiveWear = 0.00,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
                 nominalLife = 0.95,
                 stressMultiplier = 26.00,
@@ -1307,7 +1346,7 @@ M.REGISTRY = {
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
                 idleWear = 0.40,
-                passiveWear = 0.0,
+                passiveWear = 0.00,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
                 nominalLife = 1.05,
                 stressMultiplier = 18.00,
@@ -1441,6 +1480,9 @@ M.REGISTRY = {
                 id = "powershiftGearSet",
                 name = "ads_component_powershift_gear_set",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.15,
+                passiveWear = 0.00,
                 applicability = M.APPLICABILITY.POWERSHIFT_TRANSMISSION,
                 nominalLife = 1.00,
                 stressMultiplier = 18.00,
@@ -1451,6 +1493,17 @@ M.REGISTRY = {
                     lugging = 6.00,
                     coldTransmission = 27.00,
                     transmissionOverheat = 70.00
+                },
+                wearEffects = {
+                    -- TODO: Add a speed-dependent planetary/bearing whine once a suitable sound asset is available.
+                    {
+                        id = "TRANSMISSION_INTERNAL_DRAG_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.40 }
+                        }
+                    }
                 },
                 failureModes = { "POWERSHIFT_GEAR_SET_FAILURE" },
                 workshop = {
@@ -1469,15 +1522,28 @@ M.REGISTRY = {
                 id = "automaticGearSet",
                 name = "ads_component_automatic_gear_set",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.20,
+                passiveWear = 0.00,
                 applicability = M.APPLICABILITY.AUTOMATIC_TRANSMISSION,
-                nominalLife = 0.95,
+                nominalLife = 1.05,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    transmissionLubricationStress = 8.00,
-                    pullOverload = 0.98,
+                    transmissionLubricationStress = 12.00,
+                    pullOverload = 1.10,
                     heavyTrailer = 1.10,
                     coldTransmission = 27.00,
                     transmissionOverheat = 90.00
+                },
+                wearEffects = {
+                    {
+                        id = "TRANSMISSION_INTERNAL_DRAG_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.02, max = 0.40 }
+                        }
+                    }
                 },
                 failureModes = { "AUTOMATIC_GEAR_SET_FAILURE" },
                 workshop = {
@@ -1496,14 +1562,48 @@ M.REGISTRY = {
                 id = "transmissionHydraulicControl",
                 name = "ads_component_transmission_hydraulic_control",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.55,
+                passiveWear = 0.00,
                 applicability = M.APPLICABILITY.TRANSMISSION_HYDRAULIC_CONTROL,
-                nominalLife = 0.80,
+                nominalLife = 1.00,
                 stressMultiplier = 26.00,
                 wearFactors = {
-                    transmissionLubricationStress = 9.00,
+                    transmissionLubricationStress = 12.00,
                     pullOverload = 0.68,
                     coldTransmission = 36.00,
                     transmissionOverheat = 100.00
+                },
+                wearEffects = {
+                    {
+                        id = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+                        applicability = M.APPLICABILITY.HYDRAULIC_STEPPED_TRANSMISSION,
+                        startProgress = 0.65,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.05, max = 0.30 },
+                            duration = { min = 100, max = 300 }
+                        }
+                    },
+                    {
+                        id = "CVT_PRESSURE_DROP_CHANCE",
+                        applicability = M.APPLICABILITY.CVT_TRANSMISSION,
+                        startProgress = 0.65,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 12.0, max = 3.0 },
+                            duration = { min = 250, max = 900 }
+                        }
+                    },
+                    {
+                        id = "CVT_MAX_RATIO_MODIFIER",
+                        applicability = M.APPLICABILITY.CVT_TRANSMISSION,
+                        startProgress = 0.80,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.03, max = 0.15 }
+                        }
+                    }
                 },
                 failureModes = { "TRANSMISSION_HYDRAULIC_CONTROL_FAILURE" },
                 workshop = {
@@ -1524,15 +1624,30 @@ M.REGISTRY = {
                 id = "differentialFinalDrive",
                 name = "ads_component_differential_final_drive",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
-                nominalLife = 1.00,
-                stressMultiplier = 12.00,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.01,
+                nominalLife = 1.15,
+                stressMultiplier = 16.00,
                 wearFactors = {
-                    finalDriveLubricationStress = 4.55,
+                    finalDriveLubricationStress = 8.00,
                     pullOverload = 1.27,
                     heavyTrailer = 1.40,
-                    wheelSlip = 10.00,
+                    wheelSlip = 4.00,
                     lugging = 5.50,
-                    vibration = 10.80
+                    vibration = 7.20
+                },
+                -- TODO: Add FINAL_DRIVE_WHINE_NOISE_EFFECT after a suitable speed-dependent
+                -- differential/final-drive whine sample is available.
+                wearEffects = {
+                    {
+                        id = "DRIVE_AXLE_DRAG_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.0, max = 0.40 }
+                        }
+                    }
                 },
                 failureModes = { "DIFFERENTIAL_FINAL_DRIVE_FAILURE" },
                 workshop = {
@@ -1551,14 +1666,27 @@ M.REGISTRY = {
                 id = "finalReductionSet",
                 name = "ads_component_final_reduction_set",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.02,
                 nominalLife = 0.95,
                 stressMultiplier = 14.00,
                 wearFactors = {
-                    finalDriveLubricationStress = 3.50,
+                    finalDriveLubricationStress = 4.00,
                     pullOverload = 1.20,
                     heavyTrailer = 1.20,
                     wheelSlip = 10.00,
                     vibration = 16.20
+                },
+                wearEffects = {
+                    {
+                        id = "DRIVE_AXLE_DRAG_EFFECT",
+                        startProgress = 0.60,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.0, max = 0.35 }
+                        }
+                    }
                 },
                 failureModes = { "FINAL_REDUCTION_SET_FAILURE" },
                 workshop = {
@@ -1579,13 +1707,26 @@ M.REGISTRY = {
                 id = "ptoClutch",
                 name = "ads_component_pto_clutch",
                 activityMode = M.ACTIVITY_MODES.PTO_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.00,
                 nominalLife = 0.75,
                 stressMultiplier = 28.00,
                 wearFactors = {
                     engineLoad = 0.52,
-                    pullOverload = 0.45,
                     ptoSharpAngle = 5.60,
-                    vibration = 12.60
+                    vibration = 12.60,
+                    transmissionLubricationStress = 6.00
+                },
+                wearEffects = {
+                    {
+                        id = "PTO_AUTO_DISENGAGE_CHANCE",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 45.0, max = 12.0 }
+                        }
+                    }
                 },
                 failureModes = { "PTO_CLUTCH_FAILURE" },
                 workshop = {
@@ -1604,13 +1745,27 @@ M.REGISTRY = {
                 id = "ptoDriveShaft",
                 name = "ads_component_pto_drive_shaft",
                 activityMode = M.ACTIVITY_MODES.PTO_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.04,
                 nominalLife = 0.75,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    engineLoad = 0.52,
+                    engineLoad = 0.50,
                     ptoSharpAngle = 8.00,
-                    vibration = 25.20,
-                    hitchGreaseDeficit = 3.75
+                    vibration = 16.00,
+                    hitchGreaseDeficit = 4.00,
+                    transmissionLubricationStress = 3.00
+                },
+                wearEffects = {
+                    {
+                        id = "PTO_TORQUE_TRANSFER_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = -0.15 }
+                        }
+                    }
                 },
                 failureModes = { "PTO_DRIVE_SHAFT_FAILURE" },
                 workshop = {
@@ -1634,13 +1789,24 @@ M.REGISTRY = {
                 id = "mainHydraulicPump",
                 name = "ads_component_main_hydraulic_pump",
                 activityMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                passiveWear = 0.01,
                 nominalLife = 0.85,
                 stressMultiplier = 24.00,
                 wearFactors = {
-                    hydraulicLubricationDeficit = 5.95,
+                    hydraulicLubricationDeficit = 6.00,
                     hydraulicMotionLoad = 4.00,
                     coldHydraulicOil = 48.00,
-                    heavyLift = 0.65
+                    heavyLift = 0.70
+                },
+                wearEffects = {
+                    {
+                        id = "HYDRAULIC_SPEED_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = -0.30 }
+                        }
+                    }
                 },
                 failureModes = { "MAIN_HYDRAULIC_PUMP_FAILURE" },
                 workshop = {
@@ -1659,14 +1825,19 @@ M.REGISTRY = {
                 id = "hydraulicValveBlock",
                 name = "ads_component_hydraulic_valve_block",
                 activityMode = M.ACTIVITY_MODES.HYDRAULICS_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.20,
+                passiveWear = 0.04,
                 nominalLife = 0.90,
                 stressMultiplier = 22.00,
                 wearFactors = {
                     hydraulicLubricationDeficit = 7.00,
-                    hydraulicMotionLoad = 2.80,
-                    coldHydraulicOil = 39.00,
+                    hydraulicMotionLoad = 3.00,
+                    coldHydraulicOil = 40.00,
                     heavyLift = 0.40
                 },
+                -- TODO: Fill wearEffects together with revision of HYDRAULIC_HOLD_DRIFT_EFFECT implementation.
+                wearEffects = nil,
                 failureModes = { "HYDRAULIC_VALVE_BLOCK_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1686,15 +1857,20 @@ M.REGISTRY = {
                 id = "hitchLiftCylinders",
                 name = "ads_component_hitch_lift_cylinders",
                 activityMode = M.ACTIVITY_MODES.HITCH_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.20,
+                passiveWear = 0.05,
                 nominalLife = 0.75,
                 stressMultiplier = 20.00,
                 wearFactors = {
-                    hydraulicLubricationDeficit = 2.45,
-                    hydraulicMotionLoad = 2.80,
+                    hydraulicLubricationDeficit = 3.00,
+                    hydraulicMotionLoad = 3.00,
                     coldHydraulicOil = 21.00,
                     heavyLift = 1.00,
-                    vibration = 10.80
+                    vibration = 10.00
                 },
+                -- TODO: Fill wearEffects together with revision of HYDRAULIC_HOLD_DRIFT_EFFECT implementation.
+                wearEffects = nil,
                 failureModes = { "HITCH_LIFT_CYLINDERS_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1712,13 +1888,18 @@ M.REGISTRY = {
                 id = "threePointHitch",
                 name = "ads_component_three_point_hitch",
                 activityMode = M.ACTIVITY_MODES.HITCH_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.05,
                 nominalLife = 0.80,
                 stressMultiplier = 12.00,
                 wearFactors = {
-                    heavyLift = 0.90,
-                    vibration = 23.40,
+                    heavyLift = 1.00,
+                    vibration = 18.00,
                     hitchGreaseDeficit = 5.00
                 },
+                -- TODO: Fill wearEffects together with revision of HYDRAULIC_HOLD_DRIFT_EFFECT implementation.
+                wearEffects = nil,
                 failureModes = { "THREE_POINT_HITCH_FAILURE" },
                 workshop = {
                     repairAllowed = true,
@@ -1741,11 +1922,24 @@ M.REGISTRY = {
                 id = "brakeMechanisms",
                 name = "ads_component_brake_mechanisms",
                 activityMode = M.ACTIVITY_MODES.BRAKING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.20,
+                passiveWear = 0.05,
                 nominalLife = 0.65,
                 stressMultiplier = 24.00,
                 wearFactors = {
                     brakeLoad = 36.00,
-                    vibration = 7.20
+                    vibration = 8.00
+                },
+                wearEffects = {
+                    {
+                        id = "BRAKE_FORCE_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = -0.30 }
+                        }
+                    }
                 },
                 failureModes = { "BRAKE_MECHANISMS_FAILURE" },
                 workshop = {
@@ -1765,13 +1959,26 @@ M.REGISTRY = {
             component({
                 id = "steeringMechanism",
                 name = "ads_component_steering_mechanism",
-                activityMode = M.ACTIVITY_MODES.STEERING_ACTIVE,
+                activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.04,
                 nominalLife = 0.85,
                 stressMultiplier = 18.00,
                 wearFactors = {
                     steeringLoad = 6.00,
-                    vibration = 21.60,
-                    steeringAxleGreaseDeficit = 4.25
+                    vibration = 18.00,
+                    steeringAxleGreaseDeficit = 4.00
+                },
+                wearEffects = {
+                    {
+                        id = "STEERING_SENSITIVITY_MODIFIER",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = 0.15 }
+                        }
+                    }
                 },
                 failureModes = { "STEERING_MECHANISM_FAILURE" },
                 workshop = {
@@ -1792,15 +1999,28 @@ M.REGISTRY = {
                 id = "frontDriveAxle",
                 name = "ads_component_front_drive_axle",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = 0.10,
+                passiveWear = 0.03,
                 nominalLife = 0.95,
                 stressMultiplier = 14.00,
                 wearFactors = {
-                    pullOverload = 1.12,
+                    pullOverload = 1.10,
                     heavyTrailer = 0.80,
                     wheelSlip = 10.00,
-                    vibration = 27.00,
-                    steeringLoad = 3.60,
-                    steeringAxleGreaseDeficit = 2.75
+                    vibration = 24.00,
+                    steeringLoad = 3.50,
+                    steeringAxleGreaseDeficit = 3.00
+                },
+                wearEffects = {
+                    {
+                        id = "DRIVE_AXLE_DRAG_EFFECT",
+                        startProgress = 0.70,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = 0.15 }
+                        }
+                    }
                 },
                 failureModes = { "FRONT_DRIVE_AXLE_FAILURE" },
                 workshop = {
@@ -2451,7 +2671,6 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         and not isActive
         and M.isComponentIdle(vehicle, definition)
     local isPassive = not isUnderService
-        and not isEventBased
         and not isActive
         and not isIdle
         and ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true
@@ -2473,10 +2692,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     end
 
     local baseActivityRate = 0.0
-    if not isUnderService and not isEventBased then
-        if isActive then
+    if not isUnderService then
+        if not isEventBased and isActive then
             baseActivityRate = 1.0
-        elseif isIdle then
+        elseif not isEventBased and isIdle then
             baseActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
         elseif isPassive then
             baseActivityRate = math.max(tonumber(definition.passiveWear) or 0.05, 0.0)

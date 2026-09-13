@@ -1460,27 +1460,6 @@ local function syncTutorialMessages(vehicle, dt)
 
 end
 
-local function getSmoothedMotorLoad(vehicle, dt)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then
-        return
-    end
-
-    if vehicle:getIsMotorStarted() then
-        local rawLoad
-        if vehicle.isServer then
-            rawLoad = math.max(vehicle:getMotorLoadPercentage() or 0, 0)
-        else
-            rawLoad = math.max(spec._netMotorLoad or 0, 0)
-        end
-        local loadTau = 300
-        local loadAlpha = math.min(dt / (loadTau + dt), 1)
-        spec._smoothedMotorLoad = (spec._smoothedMotorLoad or 0) + loadAlpha * (rawLoad - (spec._smoothedMotorLoad or 0))
-    else
-        spec._smoothedMotorLoad = 0
-    end
-end
-
 -- ==========================================================
 --                          UPDATE
 -- ==========================================================
@@ -1510,8 +1489,6 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     self:getSmoothedTemperature(updateDt)
 
     syncFuelConsumption(self)
-
-    getSmoothedMotorLoad(self, updateDt)
 
     ADS_VehiclePerformance.syncColdEngineEffect(self)
 

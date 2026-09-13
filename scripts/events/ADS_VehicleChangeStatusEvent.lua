@@ -1,14 +1,44 @@
 -- ADS_VehicleChangeStatusEvent
--- Server-to-client broadcast. Notifies clients of ADS state changes
--- (service completion, cancellation, status transition).
--- Carries an optional HUD notification string; bulk state data is
--- synchronised via the update-stream dirty-flag pipeline.
+-- Announces ADS state transitions and refreshes client presentation state.
 
 ADS_VehicleChangeStatusEvent = {}
 local ADS_VehicleChangeStatusEvent_mt = Class(ADS_VehicleChangeStatusEvent, Event)
 MessageType.ADS_VEHICLE_CHANGE_STATUS = nextMessageTypeId()
 
 InitEventClass(ADS_VehicleChangeStatusEvent, "ADS_VehicleChangeStatusEvent")
+
+
+local function isValidVehicle(vehicle)
+    return vehicle ~= nil
+        and vehicle:getIsSynchronized()
+        and vehicle.spec_AdvancedDamageSystem ~= nil
+end
+
+
+local function canRelay(connection, vehicle)
+    if connection == nil or connection:getIsServer() or not isValidVehicle(vehicle) then
+        return false
+    end
+
+    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
+    local farm = g_farmManager:getFarmByUserId(userId)
+    return farm ~= nil and farm.farmId == vehicle:getOwnerFarmId()
+end
+
+
+local function notifyOwner(vehicle, text)
+    if text == nil or text == "" or g_currentMission == nil
+        or g_currentMission:getFarmId() ~= vehicle.ownerFarmId then
+        return
+    end
+
+    if g_currentMission.hud ~= nil then
+        g_currentMission.hud:addSideNotification({ 1, 1, 1, 1 }, text)
+    end
+    if ADS_Audio ~= nil then
+        ADS_Audio.play2D("ui.maintenance.completed")
+    end
+end
 
 
 function ADS_VehicleChangeStatusEvent.emptyNew()
@@ -38,36 +68,31 @@ end
 
 
 function ADS_VehicleChangeStatusEvent:run(connection)
-    if self.vehicle ~= nil and self.vehicle:getIsSynchronized() then
-        self.vehicle:reconcileEffectLifecycle()
-
-        -- Client-side: show HUD notification + play completion sound
-        if connection:getIsServer() and self.notificationText ~= nil and self.notificationText ~= "" then
-            if g_currentMission:getFarmId() == self.vehicle.ownerFarmId and g_currentMission ~= nil and g_currentMission.hud ~= nil then
-                g_currentMission.hud:addSideNotification({1, 1, 1, 1}, self.notificationText)
-            end
-            if g_currentMission:getFarmId() == self.vehicle.ownerFarmId and ADS_Audio ~= nil then
-                ADS_Audio.play2D("ui.maintenance.completed")
-            end
-        end
-
-        g_messageCenter:publish(MessageType.ADS_VEHICLE_CHANGE_STATUS, self.vehicle)
+    if connection == nil then
+        return
     end
 
-    -- Server relay: re-broadcast if received from a client (with ownership check)
-    if not connection:getIsServer() then
-        if self.vehicle ~= nil and self.vehicle:getIsSynchronized() then
-            local userId = g_currentMission.userManager:getUserIdByConnection(connection)
-            local farm = g_farmManager:getFarmByUserId(userId)
-            if farm ~= nil and farm.farmId == self.vehicle:getOwnerFarmId() then
-                g_server:broadcastEvent(ADS_VehicleChangeStatusEvent.new(self.vehicle, self.notificationText), nil, connection, self.vehicle)
-            end
+    if connection:getIsServer() then
+        if not isValidVehicle(self.vehicle) then
+            return
         end
+        self.vehicle:reconcileEffectLifecycle()
+        notifyOwner(self.vehicle, self.notificationText)
+        g_messageCenter:publish(MessageType.ADS_VEHICLE_CHANGE_STATUS, self.vehicle)
+        return
+    end
+
+    if canRelay(connection, self.vehicle) then
+        g_server:broadcastEvent(
+            ADS_VehicleChangeStatusEvent.new(self.vehicle, self.notificationText),
+            nil,
+            connection,
+            self.vehicle
+        )
     end
 end
 
 
--- Server convenience: broadcast status change to all clients.
 function ADS_VehicleChangeStatusEvent.send(vehicle, notificationText)
     if g_server ~= nil then
         g_server:broadcastEvent(ADS_VehicleChangeStatusEvent.new(vehicle, notificationText or ""), nil, nil, vehicle)

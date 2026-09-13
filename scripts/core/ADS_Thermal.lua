@@ -178,6 +178,13 @@ local function createTransmissionDebugData()
         converterLockupExtraHeat = 0,
         converterLockupLossTorque = 0,
         converterLockupLostPowerHp = 0,
+        internalDragTorqueLoss = 0,
+        internalDragSpeedRatio = 0,
+        internalDragSpeedFactor = 0,
+        internalDragExtraHeat = 0,
+        internalDragLostPowerHp = 0,
+        finalDriveDragExtraHeat = 0,
+        cvtPressureDropExtraHeat = 0,
         cvtUpperSlipActive = 0,
         cvtUpperSlipCommandedLoss = 0,
         cvtUpperSlipTorqueLoss = 0,
@@ -561,8 +568,11 @@ function M.getDebugDisplayEntries(vehicle)
             ^ math.max(tonumber(ADS_Config.THERMAL.DELTATEMP_FACTOR_DEGREE) or 1.25, 0)
         local converterSlipHeat = math.max(tonumber(transmissionDebug.converterLockupExtraHeat) or 0, 0)
         local cvtSlipHeat = math.max(tonumber(transmissionDebug.cvtUpperSlipExtraHeat) or 0, 0)
+        local internalDragHeat = math.max(tonumber(transmissionDebug.internalDragExtraHeat) or 0, 0)
+        local finalDriveDragHeat = math.max(tonumber(transmissionDebug.finalDriveDragExtraHeat) or 0, 0)
+        local cvtPressureDropHeat = math.max(tonumber(transmissionDebug.cvtPressureDropExtraHeat) or 0, 0)
         local transmissionBaseHeat = math.max(
-            transmissionHeat - transmissionLubricationHeat - converterSlipHeat - cvtSlipHeat,
+            transmissionHeat - transmissionLubricationHeat - converterSlipHeat - cvtSlipHeat - internalDragHeat - finalDriveDragHeat - cvtPressureDropHeat,
             0
         )
         local transmissionSlipHeatMaximum = math.max(transmissionMaximumHeat - transmissionMinimumHeat, 0.001)
@@ -598,6 +608,9 @@ function M.getDebugDisplayEntries(vehicle)
                 {label = "bad lubrication", value = transmissionLubHeat, minimum = 0, maximum = math.max(lubricationPotentialHeat, 0.001)},
                 {label = "lockup slip heat", value = converterSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
                 {label = "CVT slip heat", value = cvtSlipHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+                {label = "internal drag heat", value = internalDragHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+                {label = "final-drive drag heat", value = finalDriveDragHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
+                {label = "CVT pressure drop heat", value = cvtPressureDropHeat, minimum = 0, maximum = transmissionSlipHeatMaximum},
                 {label = "load factor", value = math.max(tonumber(transmissionDebug.loadFactor) or 0, 0), valuePrefix = "x", minimum = math.max(transmissionMinimumHeat, 0), maximum = math.max(tonumber(transmissionConfig.LOAD_FACTOR_MAX) or 1.1, 0.001)},
                 {label = "slip factor", value = math.max(tonumber(transmissionDebug.slipFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.SLIP_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.CVT_SLIP_FACTOR) or 2, 1)},
                 {label = "acceleration", value = math.max(tonumber(transmissionDebug.accFactor) or 0, 0), valuePrefix = "x", minimum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR) or 1, 0), maximum = math.max(tonumber(transmissionConfig.ACCELERATION_FACTOR_MAX) or 2, 1)},
@@ -611,11 +624,14 @@ function M.getDebugDisplayEntries(vehicle)
             },
             {
                 string.format(
-                    "heat %.3f = transmission %.3f + lockup slip %.3f + CVT slip %.3f + hydraulics %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
+                    "heat %.3f = transmission %.3f + lockup slip %.3f + CVT slip %.3f + internal drag %.3f + final-drive drag %.3f + CVT pressure drop %.3f + hydraulics %.3f + lubrication %.3f | cooling %.3f = radiator %.3f + convection %.3f + speed %.3f",
                     totalTransmissionHeat,
                     transmissionBaseHeat,
                     converterSlipHeat,
                     cvtSlipHeat,
+                    internalDragHeat,
+                    finalDriveDragHeat,
+                    cvtPressureDropHeat,
                     hydraulicSteeringHeat + hydraulicHoldHeat + hydraulicMovementHeat,
                     transmissionLubHeat,
                     totalTransmissionCooling,
@@ -624,13 +640,16 @@ function M.getDebugDisplayEntries(vehicle)
                     transmissionSpeedBoost * transmissionCoolingScale
                 ),
                 string.format(
-                    "load %.3f | slip %.3f | acceleration %.3f | cooler flow %.3f | lockup slip heat %.3f | CVT slip heat %.3f",
+                    "load %.3f | slip %.3f | acceleration %.3f | cooler flow %.3f | lockup slip heat %.3f | CVT slip heat %.3f | internal drag heat %.3f | final-drive drag heat %.3f | CVT pressure drop heat %.3f",
                     tonumber(transmissionDebug.loadFactor) or 0,
                     tonumber(transmissionDebug.slipFactor) or 0,
                     tonumber(transmissionDebug.accFactor) or 0,
                     tonumber(spec.oilCoolerFlow) or 0,
                     converterSlipHeat,
-                    cvtSlipHeat
+                    cvtSlipHeat,
+                    internalDragHeat,
+                    finalDriveDragHeat,
+                    cvtPressureDropHeat
                 )
             }
         ))
@@ -1058,6 +1077,13 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
     local converterLockupExtraHeat = 0
     local converterLockupLossTorque = 0
     local converterLockupLostPowerHp = 0
+    local internalDragTorqueLoss = 0
+    local internalDragSpeedRatio = 0
+    local internalDragSpeedFactor = 0
+    local internalDragExtraHeat = 0
+    local internalDragLostPowerHp = 0
+    local finalDriveDragExtraHeat = 0
+    local cvtPressureDropExtraHeat = 0
     local cvtUpperSlipTorqueLoss = 0
     local cvtUpperSlipCommandedLoss = 0
     local cvtUpperSlipSpeedRatio = 0
@@ -1083,6 +1109,13 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
             converterLockupExtraHeat,
             converterLockupLossTorque,
             converterLockupLostPowerHp,
+            internalDragTorqueLoss,
+            internalDragSpeedRatio,
+            internalDragSpeedFactor,
+            internalDragExtraHeat,
+            internalDragLostPowerHp,
+            finalDriveDragExtraHeat,
+            cvtPressureDropExtraHeat,
             cvtUpperSlipTorqueLoss,
             cvtUpperSlipCommandedLoss,
             cvtUpperSlipSpeedRatio,
@@ -1196,6 +1229,34 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         heat = heat + cvtUpperSlipExtraHeat
     end
 
+    if ADS_VehiclePerformance.getTransmissionInternalDragHeat ~= nil then
+        internalDragExtraHeat,
+            internalDragTorqueLoss,
+            internalDragSpeedRatio,
+            internalDragSpeedFactor,
+            internalDragLostPowerHp = ADS_VehiclePerformance.getTransmissionInternalDragHeat(
+                vehicle,
+                math.max(maxHeat - minHeat, 0)
+            )
+        heat = heat + internalDragExtraHeat
+    end
+
+    if ADS_VehiclePerformance.getFinalDriveDragHeat ~= nil then
+        finalDriveDragExtraHeat = ADS_VehiclePerformance.getFinalDriveDragHeat(
+            vehicle,
+            math.max(maxHeat - minHeat, 0)
+        )
+        heat = heat + finalDriveDragExtraHeat
+    end
+
+    if ADS_VehiclePerformance.getCvtPressureDropHeat ~= nil then
+        cvtPressureDropExtraHeat = ADS_VehiclePerformance.getCvtPressureDropHeat(
+            vehicle,
+            math.max(maxHeat - minHeat, 0)
+        )
+        heat = heat + cvtPressureDropExtraHeat
+    end
+
     local lubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1.0, 0.0, 1.0)
     if lubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
         lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
@@ -1224,6 +1285,13 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         converterLockupExtraHeat,
         converterLockupLossTorque,
         converterLockupLostPowerHp,
+        internalDragTorqueLoss,
+        internalDragSpeedRatio,
+        internalDragSpeedFactor,
+        internalDragExtraHeat,
+        internalDragLostPowerHp,
+        finalDriveDragExtraHeat,
+        cvtPressureDropExtraHeat,
         cvtUpperSlipTorqueLoss,
         cvtUpperSlipCommandedLoss,
         cvtUpperSlipSpeedRatio,
@@ -1386,6 +1454,13 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
     local converterLockupExtraHeat = 0
     local converterLockupLossTorque = 0
     local converterLockupLostPowerHp = 0
+    local internalDragTorqueLoss = 0
+    local internalDragSpeedRatio = 0
+    local internalDragSpeedFactor = 0
+    local internalDragExtraHeat = 0
+    local internalDragLostPowerHp = 0
+    local finalDriveDragExtraHeat = 0
+    local cvtPressureDropExtraHeat = 0
     local cvtUpperSlipTorqueLoss = 0
     local cvtUpperSlipCommandedLoss = 0
     local cvtUpperSlipSpeedRatio = 0
@@ -1420,6 +1495,13 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         converterLockupExtraHeat,
         converterLockupLossTorque,
         converterLockupLostPowerHp,
+        internalDragTorqueLoss,
+        internalDragSpeedRatio,
+        internalDragSpeedFactor,
+        internalDragExtraHeat,
+        internalDragLostPowerHp,
+        finalDriveDragExtraHeat,
+        cvtPressureDropExtraHeat,
         cvtUpperSlipTorqueLoss,
         cvtUpperSlipCommandedLoss,
         cvtUpperSlipSpeedRatio,
@@ -1485,6 +1567,13 @@ function M.updateTransmissionThermalModel(vehicle, dt, spec, isMotorStarted, mot
         dbg.converterLockupExtraHeat = converterLockupExtraHeat
         dbg.converterLockupLossTorque = converterLockupLossTorque
         dbg.converterLockupLostPowerHp = converterLockupLostPowerHp
+        dbg.internalDragTorqueLoss = internalDragTorqueLoss
+        dbg.internalDragSpeedRatio = internalDragSpeedRatio
+        dbg.internalDragSpeedFactor = internalDragSpeedFactor
+        dbg.internalDragExtraHeat = internalDragExtraHeat
+        dbg.internalDragLostPowerHp = internalDragLostPowerHp
+        dbg.finalDriveDragExtraHeat = finalDriveDragExtraHeat
+        dbg.cvtPressureDropExtraHeat = cvtPressureDropExtraHeat
         dbg.cvtUpperSlipActive = cvtUpperSlipTorqueLoss > 0 and 1 or 0
         dbg.cvtUpperSlipCommandedLoss = cvtUpperSlipCommandedLoss
         dbg.cvtUpperSlipTorqueLoss = cvtUpperSlipTorqueLoss

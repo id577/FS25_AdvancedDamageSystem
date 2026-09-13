@@ -1123,6 +1123,109 @@ local function log_dbg(...)
 end
 
 -- ==========================================================
+--                  PERSISTENCE SCHEMA
+-- ==========================================================
+
+local CONFIG_PERSISTENCE_FIELDS = {
+    { xmlKey = "VER", valueType = "float", getValue = function() return ADS_Config.VER end },
+    { xmlKey = "MAINTENANCE_INTERVAL", valueType = "float", configPath = "MAINTENANCE.INTERVAL" },
+    { xmlKey = "VEHICLE_LIFESPAN", valueType = "float", configPath = "COMPONENTS.VEHICLE_LIFESPAN" },
+    { xmlKey = "PASSIVE_WEAR_ENABLED", valueType = "bool", configPath = "COMPONENTS.PASSIVE_WEAR_ENABLED" },
+    { xmlKey = "SYSTEM_STRESS_GLOBAL_MULTIPLIER", valueType = "float", configPath = "COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER" },
+    { xmlKey = "ENABLE_WARNING_MESSAGES", valueType = "bool", configPath = "SPECIALIZATION.ENABLE_WARNING_MESSAGES" },
+    { xmlKey = "AI_OVERLOAD_CONTROL", valueType = "bool", configPath = "AI_WORKER.ENABLED" },
+    { xmlKey = "CONTRACT_VEHICLE_PROTECTION", valueType = "bool", configPath = "AI_WORKER.CONTRACT_VEHICLE_PROTECTION" },
+    { xmlKey = "AI_WORKER_TARGET_STRESS", valueType = "float", configPath = "AI_WORKER.PID.TARGET_STRESS" },
+    { xmlKey = "AI_WORKER_MIN_SPEED", valueType = "float", configPath = "AI_WORKER.PID.MIN_SPEED" },
+    { xmlKey = "INSTANT_INSPECTION", valueType = "bool", configPath = "MAINTENANCE.INSTANT_INSPECTION" },
+    { xmlKey = "PARK_VEHICLE", valueType = "bool", configPath = "MAINTENANCE.PARK_VEHICLE" },
+    { xmlKey = "PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER" },
+    { xmlKey = "TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER" },
+    { xmlKey = "DEALER_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE", aliases = { "ALWAYS_AVAILABLE" } },
+    { xmlKey = "MOBILE_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE" },
+    { xmlKey = "OWN_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE" },
+    { xmlKey = "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" },
+    { xmlKey = "OPEN_HOUR", valueType = "float", configPath = "MAINTENANCE.WORKSHOP.OPEN_HOUR" },
+    { xmlKey = "CLOSE_HOUR", valueType = "float", configPath = "MAINTENANCE.WORKSHOP.CLOSE_HOUR" },
+    { xmlKey = "ENGINE_MAX_HEAT", valueType = "float", configPath = "THERMAL.ENGINE.MAX_HEAT" },
+    { xmlKey = "TRANS_CVT_MAX_HEAT", valueType = "float", configPath = "THERMAL.TRANSMISSION.CVT_MAX_HEAT", aliases = { "TRANS_MAX_HEAT" } },
+    { xmlKey = "TRANS_CVT_MIN_HEAT", valueType = "float", configPath = "THERMAL.TRANSMISSION.CVT_MIN_HEAT", aliases = { "TRANS_MIN_HEAT" } },
+    { xmlKey = "TRANS_MANUAL_MAX_HEAT", valueType = "float", configPath = "THERMAL.TRANSMISSION.MANUAL_MAX_HEAT" },
+    { xmlKey = "TRANS_MANUAL_MIN_HEAT", valueType = "float", configPath = "THERMAL.TRANSMISSION.MANUAL_MIN_HEAT" },
+    { xmlKey = "TRANS_PS_MAX_HEAT", valueType = "float", configPath = "THERMAL.TRANSMISSION.POWERSHIFT_MAX_HEAT" },
+    { xmlKey = "TRANS_PS_MIN_HEAT", valueType = "float", configPath = "THERMAL.TRANSMISSION.POWERSHIFT_MIN_HEAT" },
+    { xmlKey = "TEMPERATURE_CHANGE_SPEED", valueType = "float", configPath = "THERMAL.TEMPERATURE_CHANGE_SPEED", normalize = function(value) return math.clamp(value, 0.5, 2.0) end },
+    { xmlKey = "MAX_DIRT_INFLUENCE", valueType = "float", configPath = "THERMAL.MAX_DIRT_INFLUENCE" },
+    { xmlKey = "WARMING_BOOST_POWER", valueType = "float", configPath = "THERMAL.WARMING_BOOST_POWER" },
+    { xmlKey = "COOLING_SLOWDOWN_POWER", valueType = "float", configPath = "THERMAL.COOLING_SLOWDOWN_POWER" },
+    { xmlKey = "BATTERY_USABLE_CAPACITY_FACTOR", valueType = "float", configPath = "ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR" },
+    { xmlKey = "ALT_MAX_OUTPUT", valueType = "float", configPath = "ELECTRICAL.ALT_MAX_OUTPUT" },
+    { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
+    { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
+    { xmlKey = "VISUAL_INSPECTION_DURATION", valueType = "float", configPath = "CONSUMABLES.VISUAL_INSPECTION_DURATION" },
+    { xmlKey = "RAYCAST_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.RAYCAST_DISTANCE", aliases = { "JUMPER_CABLES_RAYCAST_DISTANCE" } },
+    { xmlKey = "JUMPER_CABLES_MAX_CONNECTION_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE" },
+    { xmlKey = "DEBUG_MODE", valueType = "bool", configPath = "DEBUG" },
+    { xmlKey = "TUTORIAL_MODE", valueType = "bool", configPath = "TUTORIAL.MODE" }
+}
+
+local function getConfigPathValue(configPath)
+    local value = ADS_Config
+    for pathPart in string.gmatch(configPath, "[^.]+") do
+        value = value[pathPart]
+    end
+    return value
+end
+
+local function setConfigPathValue(configPath, value)
+    local parent = ADS_Config
+    local finalPathPart
+    for pathPart in string.gmatch(configPath, "[^.]+") do
+        if finalPathPart ~= nil then
+            parent = parent[finalPathPart]
+        end
+        finalPathPart = pathPart
+    end
+    parent[finalPathPart] = value
+end
+
+local function getXMLValue(xmlFile, xmlPath, valueType)
+    if valueType == "bool" then
+        return getXMLBool(xmlFile, xmlPath)
+    end
+    return getXMLFloat(xmlFile, xmlPath)
+end
+
+local function setXMLValue(xmlFile, xmlPath, valueType, value)
+    if valueType == "bool" then
+        setXMLBool(xmlFile, xmlPath, value)
+    else
+        setXMLFloat(xmlFile, xmlPath, value)
+    end
+end
+
+local function loadPersistentConfigField(xmlFile, root, field)
+    local value = getXMLValue(xmlFile, root .. "." .. field.xmlKey, field.valueType)
+    if value == nil and field.aliases ~= nil then
+        for _, alias in ipairs(field.aliases) do
+            value = getXMLValue(xmlFile, root .. "." .. alias, field.valueType)
+            if value ~= nil then
+                break
+            end
+        end
+    end
+
+    if value ~= nil and field.configPath ~= nil then
+        if field.normalize ~= nil then
+            value = field.normalize(value)
+        end
+        setConfigPathValue(field.configPath, value)
+    end
+
+    return value
+end
+
+-- ==========================================================
 --                    SAVEGAME WRITING
 -- ==========================================================
 
@@ -1137,53 +1240,15 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
 
     local root = "advancedDamageSystem"
 
-    setXMLFloat(xmlFile, root .. ".VER", ADS_Config.VER)
-
-    setXMLFloat(xmlFile, root .. ".MAINTENANCE_INTERVAL", ADS_Config.MAINTENANCE.INTERVAL)
-    setXMLFloat(xmlFile, root .. ".VEHICLE_LIFESPAN", ADS_Config.COMPONENTS.VEHICLE_LIFESPAN)
-    setXMLBool (xmlFile, root .. ".PASSIVE_WEAR_ENABLED", ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED)
-    setXMLFloat(xmlFile, root .. ".SYSTEM_STRESS_GLOBAL_MULTIPLIER", ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER)
-    setXMLBool (xmlFile, root .. ".ENABLE_WARNING_MESSAGES", ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES)
-    setXMLBool (xmlFile, root .. ".AI_OVERLOAD_CONTROL",    ADS_Config.AI_WORKER.ENABLED)
-    setXMLBool (xmlFile, root .. ".CONTRACT_VEHICLE_PROTECTION", ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION)
-    setXMLFloat(xmlFile, root .. ".AI_WORKER_TARGET_STRESS", ADS_Config.AI_WORKER.PID.TARGET_STRESS)
-    setXMLFloat(xmlFile, root .. ".AI_WORKER_MIN_SPEED",     ADS_Config.AI_WORKER.PID.MIN_SPEED)
-
-    setXMLBool (xmlFile, root .. ".INSTANT_INSPECTION",     ADS_Config.MAINTENANCE.INSTANT_INSPECTION)
-    setXMLBool (xmlFile, root .. ".PARK_VEHICLE",           ADS_Config.MAINTENANCE.PARK_VEHICLE)
-    setXMLFloat(xmlFile, root .. ".PRICE_MULTIPLIER",       ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER)
-    setXMLFloat(xmlFile, root .. ".TIME_MULTIPLIER",        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER)
-
-    setXMLBool (xmlFile, root .. ".DEALER_ALWAYS_AVAILABLE",       ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE)
-    setXMLBool (xmlFile, root .. ".MOBILE_ALWAYS_AVAILABLE",       ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE)
-    setXMLBool (xmlFile, root .. ".OWN_ALWAYS_AVAILABLE",          ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE)
-    setXMLBool (xmlFile, root .. ".MOBILE_WORKSHOP_RESTRICTIONS_ENABLED", ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED)
-    setXMLFloat(xmlFile, root .. ".OPEN_HOUR",              ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR)
-    setXMLFloat(xmlFile, root .. ".CLOSE_HOUR",             ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR)
-
-    setXMLFloat(xmlFile, root .. ".ENGINE_MAX_HEAT",        ADS_Config.THERMAL.ENGINE.MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_CVT_MAX_HEAT",    ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_CVT_MIN_HEAT",    ADS_Config.THERMAL.TRANSMISSION.CVT_MIN_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MAX_HEAT", ADS_Config.THERMAL.TRANSMISSION.MANUAL_MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MIN_HEAT", ADS_Config.THERMAL.TRANSMISSION.MANUAL_MIN_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_PS_MAX_HEAT",     ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MAX_HEAT)
-    setXMLFloat(xmlFile, root .. ".TRANS_PS_MIN_HEAT",     ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MIN_HEAT)
-    setXMLFloat(xmlFile, root .. ".TEMPERATURE_CHANGE_SPEED", ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED)
-    setXMLFloat(xmlFile, root .. ".MAX_DIRT_INFLUENCE",     ADS_Config.THERMAL.MAX_DIRT_INFLUENCE)
-    setXMLFloat(xmlFile, root .. ".WARMING_BOOST_POWER",    ADS_Config.THERMAL.WARMING_BOOST_POWER)
-    setXMLFloat(xmlFile, root .. ".COOLING_SLOWDOWN_POWER", ADS_Config.THERMAL.COOLING_SLOWDOWN_POWER)
-
-    setXMLFloat(xmlFile, root .. ".BATTERY_USABLE_CAPACITY_FACTOR", ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR)
-    setXMLFloat(xmlFile, root .. ".ALT_MAX_OUTPUT",         ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT)
-    setXMLFloat(xmlFile, root .. ".IDLE_CURRENT_A",         ADS_Config.ELECTRICAL.IDLE_CURRENT_A)
-
-    setXMLFloat(xmlFile, root .. ".CLOGGING_SPEED",         ADS_Config.CONSUMABLES.CLOGGING_SPEED)
-    setXMLFloat(xmlFile, root .. ".VISUAL_INSPECTION_DURATION", ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION)
-    setXMLFloat(xmlFile, root .. ".RAYCAST_DISTANCE",        ADS_Config.HAND_TOOLS.RAYCAST_DISTANCE)
-    setXMLFloat(xmlFile, root .. ".JUMPER_CABLES_MAX_CONNECTION_DISTANCE", ADS_Config.HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE)
-
-    setXMLBool (xmlFile, root .. ".DEBUG_MODE",             ADS_Config.DEBUG)
-    setXMLBool (xmlFile, root .. ".TUTORIAL_MODE",          ADS_Config.TUTORIAL.MODE)
+    for _, field in ipairs(CONFIG_PERSISTENCE_FIELDS) do
+        local value
+        if field.getValue ~= nil then
+            value = field.getValue()
+        else
+            value = getConfigPathValue(field.configPath)
+        end
+        setXMLValue(xmlFile, root .. "." .. field.xmlKey, field.valueType, value)
+    end
 
     if includeTutorialMessages then
         for messageId, isShown in pairs(ADS_Config.TUTORIAL.MESSAGES) do
@@ -1283,9 +1348,8 @@ function ADS_Config.loadFromXMLFile()
     end
 
     local root = "advancedDamageSystem"
-    local v
-
-    local savedVersion = getXMLFloat(xmlFile, root .. ".VER")
+    local versionField = CONFIG_PERSISTENCE_FIELDS[1]
+    local savedVersion = getXMLValue(xmlFile, root .. "." .. versionField.xmlKey, versionField.valueType)
     if savedVersion == nil then
         log_dbg("LOAD - no VER in file, using defaults")
         delete(xmlFile)
@@ -1293,140 +1357,15 @@ function ADS_Config.loadFromXMLFile()
     end
     log_dbg("LOAD - saved VER=", tostring(savedVersion), "current VER=", tostring(ADS_Config.VER))
 
-    v = getXMLFloat(xmlFile, root .. ".MAINTENANCE_INTERVAL")
-    if v ~= nil then ADS_Config.MAINTENANCE.INTERVAL = v end
-
-    v = getXMLFloat(xmlFile, root .. ".VEHICLE_LIFESPAN")
-    if v ~= nil then ADS_Config.COMPONENTS.VEHICLE_LIFESPAN = v end
-
-    v = getXMLBool(xmlFile, root .. ".PASSIVE_WEAR_ENABLED")
-    if v ~= nil then ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED = v end
-
-    v = getXMLFloat(xmlFile, root .. ".SYSTEM_STRESS_GLOBAL_MULTIPLIER")
-    if v ~= nil then ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER = v end
-
-    v = getXMLBool(xmlFile, root .. ".ENABLE_WARNING_MESSAGES")
-    if v ~= nil then ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES = v end
-
-    v = getXMLBool(xmlFile, root .. ".AI_OVERLOAD_CONTROL")
-    if v ~= nil then ADS_Config.AI_WORKER.ENABLED = v end
-
-    v = getXMLBool(xmlFile, root .. ".CONTRACT_VEHICLE_PROTECTION")
-    if v ~= nil then ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION = v end
-
-    v = getXMLFloat(xmlFile, root .. ".AI_WORKER_TARGET_STRESS")
-    if v ~= nil then ADS_Config.AI_WORKER.PID.TARGET_STRESS = v end
-
-    v = getXMLFloat(xmlFile, root .. ".AI_WORKER_MIN_SPEED")
-    if v ~= nil then ADS_Config.AI_WORKER.PID.MIN_SPEED = v end
-
-    v = getXMLBool(xmlFile, root .. ".INSTANT_INSPECTION")
-    if v ~= nil then ADS_Config.MAINTENANCE.INSTANT_INSPECTION = v end
-
-    v = getXMLBool(xmlFile, root .. ".PARK_VEHICLE")
-    if v ~= nil then ADS_Config.MAINTENANCE.PARK_VEHICLE = v end
-
-    v = getXMLFloat(xmlFile, root .. ".PRICE_MULTIPLIER")
-    if v ~= nil then ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TIME_MULTIPLIER")
-    if v ~= nil then ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER = v end
-
-    v = getXMLBool(xmlFile, root .. ".DEALER_ALWAYS_AVAILABLE")
-    if v ~= nil then
-        ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE = v
-    else
-        v = getXMLBool(xmlFile, root .. ".ALWAYS_AVAILABLE")
-        if v ~= nil then ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE = v end
+    for fieldIndex = 2, #CONFIG_PERSISTENCE_FIELDS do
+        loadPersistentConfigField(xmlFile, root, CONFIG_PERSISTENCE_FIELDS[fieldIndex])
     end
-
-    v = getXMLBool(xmlFile, root .. ".MOBILE_ALWAYS_AVAILABLE")
-    if v ~= nil then ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE = v end
-
-    v = getXMLBool(xmlFile, root .. ".OWN_ALWAYS_AVAILABLE")
-    if v ~= nil then ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE = v end
-
-    v = getXMLBool(xmlFile, root .. ".MOBILE_WORKSHOP_RESTRICTIONS_ENABLED")
-    if v ~= nil then ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = v end
-
-    v = getXMLFloat(xmlFile, root .. ".OPEN_HOUR")
-    if v ~= nil then ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR = v end
-
-    v = getXMLFloat(xmlFile, root .. ".CLOSE_HOUR")
-    if v ~= nil then ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR = v end
-
-    v = getXMLFloat(xmlFile, root .. ".ENGINE_MAX_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.ENGINE.MAX_HEAT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TRANS_CVT_MAX_HEAT")
-    if v == nil then v = getXMLFloat(xmlFile, root .. ".TRANS_MAX_HEAT") end
-    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TRANS_CVT_MIN_HEAT")
-    if v == nil then v = getXMLFloat(xmlFile, root .. ".TRANS_MIN_HEAT") end
-    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.CVT_MIN_HEAT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MAX_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.MANUAL_MAX_HEAT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TRANS_MANUAL_MIN_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.MANUAL_MIN_HEAT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TRANS_PS_MAX_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MAX_HEAT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TRANS_PS_MIN_HEAT")
-    if v ~= nil then ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_MIN_HEAT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".TEMPERATURE_CHANGE_SPEED")
-    if v ~= nil then ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED = math.clamp(v, 0.5, 2.0) end
-
-    v = getXMLFloat(xmlFile, root .. ".MAX_DIRT_INFLUENCE")
-    if v ~= nil then ADS_Config.THERMAL.MAX_DIRT_INFLUENCE = v end
-
-    v = getXMLFloat(xmlFile, root .. ".WARMING_BOOST_POWER")
-    if v ~= nil then ADS_Config.THERMAL.WARMING_BOOST_POWER = v end
-
-    v = getXMLFloat(xmlFile, root .. ".COOLING_SLOWDOWN_POWER")
-    if v ~= nil then ADS_Config.THERMAL.COOLING_SLOWDOWN_POWER = v end
-
-    v = getXMLFloat(xmlFile, root .. ".BATTERY_USABLE_CAPACITY_FACTOR")
-    if v ~= nil then ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR = v end
-
-    v = getXMLFloat(xmlFile, root .. ".ALT_MAX_OUTPUT")
-    if v ~= nil then ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT = v end
-
-    v = getXMLFloat(xmlFile, root .. ".IDLE_CURRENT_A")
-    if v ~= nil then ADS_Config.ELECTRICAL.IDLE_CURRENT_A = v end
-
-    v = getXMLFloat(xmlFile, root .. ".CLOGGING_SPEED")
-    if v ~= nil then ADS_Config.CONSUMABLES.CLOGGING_SPEED = v end
-
-    v = getXMLFloat(xmlFile, root .. ".VISUAL_INSPECTION_DURATION")
-    if v ~= nil then ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION = v end
-
-    v = getXMLFloat(xmlFile, root .. ".RAYCAST_DISTANCE")
-    if v ~= nil then
-        ADS_Config.HAND_TOOLS.RAYCAST_DISTANCE = v
-    else
-        v = getXMLFloat(xmlFile, root .. ".JUMPER_CABLES_RAYCAST_DISTANCE")
-        if v ~= nil then ADS_Config.HAND_TOOLS.RAYCAST_DISTANCE = v end
-    end
-
-    v = getXMLFloat(xmlFile, root .. ".JUMPER_CABLES_MAX_CONNECTION_DISTANCE")
-    if v ~= nil then ADS_Config.HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE = v end
-
-    v = getXMLBool(xmlFile, root .. ".DEBUG_MODE")
-    if v ~= nil then ADS_Config.DEBUG = v end
-
-    v = getXMLBool(xmlFile, root .. ".TUTORIAL_MODE")
-    if v ~= nil then ADS_Config.TUTORIAL.MODE = v end
 
     for messageId, defaultValue in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
         if isSharedSettingsFile then
             ADS_Config.TUTORIAL.MESSAGES[messageId] = defaultValue == true
         else
-            v = getXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)))
+            local v = getXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)))
             if v ~= nil then
                 ADS_Config.TUTORIAL.MESSAGES[messageId] = v
             else

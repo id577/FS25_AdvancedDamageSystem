@@ -1,6 +1,5 @@
 -- ADS_WorkshopChangeStatusEvent
--- Server-to-client broadcast. Synchronises workshop open/close state
--- (driven by time-of-day) to all clients.
+-- Delivers the authoritative workshop availability state to clients.
 
 ADS_WorkshopChangeStatusEvent = {}
 local ADS_WorkshopChangeStatusEvent_mt = Class(ADS_WorkshopChangeStatusEvent, Event)
@@ -33,7 +32,7 @@ end
 
 
 function ADS_WorkshopChangeStatusEvent:run(connection)
-    if not connection:getIsServer() then
+    if connection == nil or not connection:getIsServer() then
         return
     end
 
@@ -42,7 +41,6 @@ function ADS_WorkshopChangeStatusEvent:run(connection)
 end
 
 
--- Server convenience: broadcast workshop state to all clients.
 function ADS_WorkshopChangeStatusEvent.send(isOpen)
     if g_server ~= nil then
         g_server:broadcastEvent(ADS_WorkshopChangeStatusEvent.new(isOpen))

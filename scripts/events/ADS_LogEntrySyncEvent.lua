@@ -1,15 +1,48 @@
 -- ADS_LogEntrySyncEvent
--- Server-to-client broadcast event. Sends a new maintenance log entry
--- to all connected clients so their local log stays in sync.
--- Replaces the former dirty-flag group [5] (adsDirtyFlag_meta) which was
--- prone to 32-bit bitmask overflow on heavily-specialised vehicles and
--- also lost entries for 3+ player sessions (pending queue cleared after
--- the first connection write).
+-- Delivers maintenance-log changes from the server to each client.
 
 ADS_LogEntrySyncEvent = {}
 local ADS_LogEntrySyncEvent_mt = Class(ADS_LogEntrySyncEvent, Event)
 
 InitEventClass(ADS_LogEntrySyncEvent, "ADS_LogEntrySyncEvent")
+
+
+local function refreshWorkshop(vehicle)
+    local dialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
+    if dialog == nil or dialog.vehicle ~= vehicle or not dialog.isDialogOpen then
+        return
+    end
+
+    dialog:updateScreen()
+    dialog:buildServiceData()
+    dialog:setupServiceLists()
+    dialog:updateInspectionState()
+end
+
+
+local function appendEntry(vehicle, serializedEntry, replaceLog)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if replaceLog then
+        spec.maintenanceLog = {}
+        spec.lastLogEntry = nil
+    end
+
+    local entry = ADS_Utils.deserializeMaintenanceLogEntry(serializedEntry)
+    if entry ~= nil then
+        spec.maintenanceLog[#spec.maintenanceLog + 1] = entry
+        spec.lastLogEntry = entry
+    end
+end
+
+
+local function broadcast(vehicle, entry, replaceLog)
+    if g_server == nil or vehicle == nil or entry == nil then
+        return
+    end
+
+    local payload = ADS_Utils.serializeMaintenanceLogEntry(entry)
+    g_server:broadcastEvent(ADS_LogEntrySyncEvent.new(vehicle, payload, replaceLog), nil, nil, vehicle)
+end
 
 
 function ADS_LogEntrySyncEvent.emptyNew()
@@ -42,54 +75,25 @@ end
 
 
 function ADS_LogEntrySyncEvent:run(connection)
+    if connection == nil or not connection:getIsServer() then
+        return
+    end
+
     local vehicle = self.vehicle
-    if vehicle == nil or not vehicle:getIsSynchronized() then
+    if vehicle == nil or not vehicle:getIsSynchronized() or vehicle.spec_AdvancedDamageSystem == nil then
         return
     end
 
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then
-        return
-    end
-
-    if self.replaceLog then
-        spec.maintenanceLog = {}
-        spec.lastLogEntry = nil
-    end
-
-    local entry = ADS_Utils.deserializeMaintenanceLogEntry(self.serializedEntry)
-    if entry ~= nil then
-        table.insert(spec.maintenanceLog, entry)
-        spec.lastLogEntry = entry
-    end
-
-    local workshopDialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
-    if workshopDialog ~= nil and workshopDialog.vehicle == vehicle
-        and workshopDialog.isDialogOpen then
-        workshopDialog:updateScreen()
-        workshopDialog:buildServiceData()
-        workshopDialog:setupServiceLists()
-        workshopDialog:updateInspectionState()
-    end
+    appendEntry(vehicle, self.serializedEntry, self.replaceLog)
+    refreshWorkshop(vehicle)
 end
 
 
---- Broadcast a log entry from server to all clients.
---- @param vehicle table  The vehicle that owns the log.
---- @param entry   table  The log entry table (will be serialized internally).
 function ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
-    if g_server ~= nil and entry ~= nil then
-        local serialized = ADS_Utils.serializeMaintenanceLogEntry(entry)
-        g_server:broadcastEvent(ADS_LogEntrySyncEvent.new(vehicle, serialized, false), nil, nil, vehicle)
-    end
+    broadcast(vehicle, entry, false)
 end
 
 
---- Replace the complete maintenance log on all clients with one entry.
---- Used by ADS reinitialization, which intentionally discards the old history.
 function ADS_LogEntrySyncEvent.replaceOnClients(vehicle, entry)
-    if g_server ~= nil and entry ~= nil then
-        local serialized = ADS_Utils.serializeMaintenanceLogEntry(entry)
-        g_server:broadcastEvent(ADS_LogEntrySyncEvent.new(vehicle, serialized, true), nil, nil, vehicle)
-    end
+    broadcast(vehicle, entry, true)
 end

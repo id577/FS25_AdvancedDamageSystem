@@ -529,7 +529,7 @@ local function getTransmissionType(vehicle)
     return AdvancedDamageSystem.TRANSMISSION_TYPES.UNKNOWN
 end
 
-local function isPowershiftTransmission(vehicle)
+local function isHydraulicSteppedTransmission(vehicle)
     local transmissionType = getTransmissionType(vehicle)
     return transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
         or transmissionType == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
@@ -541,13 +541,21 @@ local function isVariableTransmission(vehicle)
 end
 
 function M.isEntryApplicable(vehicle, entry)
-    if type(entry) ~= "table" or entry.isApplicable == nil then
+    if type(entry) ~= "table" then
         return true
     end
-    if type(entry.isApplicable) == "function" then
-        return entry.isApplicable(vehicle) == true
+    if entry.isApplicable ~= nil then
+        local isApplicable = type(entry.isApplicable) == "function"
+            and entry.isApplicable(vehicle) == true
+            or entry.isApplicable == true
+        if not isApplicable then
+            return false
+        end
     end
-    return entry.isApplicable == true
+    if entry.applicability ~= nil and ADS_Components ~= nil and ADS_Components.isApplicable ~= nil then
+        return ADS_Components.isApplicable(vehicle, entry.applicability) == true
+    end
+    return true
 end
 
 local function createEmptyComponentFailure(componentId)
@@ -635,7 +643,7 @@ M.EffectRegistry = {
     -- Fraction of the full coolant capacity lost over one configured maintenance interval.
     COOLANT_LEAK_RATE_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     CVT_MAX_RATIO_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
-    CVT_PRESSURE_DROP_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
+    CVT_PRESSURE_DROP_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
     CVT_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
         lastUpdateMs = 0,
         lastAccelerationFactor = 0.0,
@@ -664,6 +672,22 @@ M.EffectRegistry = {
     FAN_CLUTCH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     FAN_CLUTCH_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     FUEL_CONSUMPTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 10),
+    -- Fraction of discrete gear stages made unavailable; any positive value
+    -- removes at least one stage, while 1.0 removes every stage.
+    GEAR_STAGE_UNAVAILABLE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        supported = false,
+        status = "INACTIVE",
+        blockedForward = {},
+        blockedReverse = {},
+        blockedGroups = {},
+        blockedForwardCount = 0,
+        blockedReverseCount = 0,
+        totalForward = 0,
+        totalReverse = 0,
+        lastRequestedStage = nil,
+        lastSelectedStage = nil,
+        lastDirection = nil
+    }),
     GEAR_REJECTION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
     GEAR_SHIFT_FAILURE_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, status = "IDLE" }),
     HYDRAULIC_HOLD_DRIFT_EFFECT = defineEffect("max", handledValueDelivery, valueModes.DIRECT_SCALE, 0, 1, { status = "IDLE", timer = 0 }),
@@ -673,7 +697,7 @@ M.EffectRegistry = {
     LIGHTS_FLICKER_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE", maskBackup = 0 }),
     MAX_SPEED_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     MOTOR_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 10),
-    POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", backup = 0 }),
+    TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", backup = 0 }),
     PTO_AUTO_DISENGAGE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { status = "IDLE" }),
     PTO_FAILURE = defineEffect("max", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     PTO_TORQUE_TRANSFER_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 1),
@@ -714,6 +738,47 @@ M.EffectRegistry = {
             active = false
         }
     ),
+    TRANSMISSION_INTERNAL_DRAG_EFFECT = defineEffect(
+        "max",
+        handledValueDelivery,
+        valueModes.NUMBER,
+        0,
+        1,
+        {
+            targetTorqueLoss = 0,
+            appliedTorqueLoss = 0,
+            speedRatio = 0,
+            speedFactor = 0,
+            loadFactor = 0,
+            effectIntensity = 0,
+            lossTorque = 0,
+            lostPowerHp = 0,
+            extraHeat = 0,
+            active = false
+        }
+    ),
+    DRIVE_AXLE_DRAG_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        targetTorqueLoss = 0,
+        appliedTorqueLoss = 0,
+        speedRatio = 0,
+        lossTorque = 0,
+        lostPowerHp = 0,
+        extraHeat = 0,
+        active = false
+    }),
+    -- Mean moving-under-load time between interruptions, in minutes.
+    DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, {
+        timer = 0,
+        status = "IDLE",
+        amplitude = 0,
+        active = false
+    }),
+    FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
+        appliedTorqueLoss = 0,
+        lossTorque = 0,
+        lostPowerHp = 0,
+        active = false
+    }),
     TURBO_WHISTLE_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     UNLOADING_AUGER_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     UNLOADING_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -739,7 +804,7 @@ local EFFECT_REGISTRY_NAMES = {
     "FAN_CLUTCH_NOISE_EFFECT", "FUEL_CONSUMPTION_MODIFIER", "GEAR_REJECTION_CHANCE",
     "GEAR_SHIFT_FAILURE_CHANCE", "HYDRAULIC_HOLD_DRIFT_EFFECT", "HYDRAULIC_SPEED_MODIFIER",
     "IDLE_HUNTING_EFFECT", "LIGHTS_FAILURE", "LIGHTS_FLICKER_CHANCE", "MAX_SPEED_MODIFIER",
-    "MOTOR_OIL_CONSUMPTION_MODIFIER", "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+    "MOTOR_OIL_CONSUMPTION_MODIFIER", "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
     "PTO_AUTO_DISENGAGE_CHANCE", "PTO_FAILURE", "PTO_TORQUE_TRANSFER_MODIFIER",
     "STEERING_SENSITIVITY_MODIFIER", "STEERING_STATIC_BIAS_EFFECT", "STARTER_CURRENT_DRAW_MODIFIER",
     "STARTER_ENGAGEMENT_FAILURE_EFFECT", "STARTER_FULL_FAILURE_EFFECT",
@@ -749,7 +814,9 @@ local EFFECT_REGISTRY_NAMES = {
     "UNLOADING_AUGER_FAILURE", "UNLOADING_SPEED_MODIFIER", "VALVE_TRAIN_NOISE_EFFECT",
     "VIBRATION_NOISE_EFFECT", "WHEEL_HUB_BEARING_NOISE_EFFECT", "WHEEL_SEIZURE_EFFECT",
     "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "YIELD_REDUCTION_MODIFIER",
-    "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT"
+    "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT", "GEAR_STAGE_UNAVAILABLE_EFFECT",
+    "TRANSMISSION_INTERNAL_DRAG_EFFECT", "DRIVE_AXLE_DRAG_EFFECT",
+    "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -762,7 +829,10 @@ for index, effectName in ipairs(EFFECT_REGISTRY_NAMES) do
 end
 
 local EFFECT_NAME_ALIASES = {
-    TRANSMISSION_SLIP_EFFECT = "CLUTCH_SLIP_EFFECT"
+    POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+    TRANSMISSION_SLIP_EFFECT = "CLUTCH_SLIP_EFFECT",
+    FINAL_DRIVE_DRAG_EFFECT = "DRIVE_AXLE_DRAG_EFFECT",
+    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT"
 }
 
 local function normalizeEffectName(effectName)
@@ -817,9 +887,7 @@ M.ConditionRegistry = {
         indicators = {
 
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     DEAD_BATTERY ={
@@ -854,9 +922,7 @@ M.ConditionRegistry = {
         indicators = {
         { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     VOLTAGE_SAG ={
@@ -903,9 +969,7 @@ M.ConditionRegistry = {
         indicators = {
         { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     INSUFFICIENT_AIR_SUPPLY ={
@@ -940,9 +1004,7 @@ M.ConditionRegistry = {
         indicators = {
 
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     INSUFFICIENT_FUEL_SUPPLY ={
@@ -978,9 +1040,7 @@ M.ConditionRegistry = {
         indicators = {
 
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     OVERHEAT_PROTECTION ={
@@ -1023,9 +1083,7 @@ M.ConditionRegistry = {
         switchOn = true,
         switchOff = false, startProgress = 0.00 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
 
@@ -1122,12 +1180,7 @@ M.ConditionRegistry = {
             startProgress = ADS_Config.COMPONENTS.ECU_FAILURE_CRITICAL_INDICATOR_PROGRESS
         }
         },
-        inspection = {
-        { additional = "ads_breakdowns_ecu_malfunction_stage1_description", startProgress = 0.00 },
-        { additional = "ads_breakdowns_ecu_malfunction_stage2_description", startProgress = 0.25 },
-        { additional = "ads_breakdowns_ecu_malfunction_stage3_description", startProgress = 0.75 },
-        { additional = "ads_breakdowns_ecu_malfunction_stage4_description", startProgress = 1.00 }
-        }
+        inspection = {}
     },
 
     ENGINE_WIRING_HARNESS_FAILURE ={
@@ -1203,11 +1256,7 @@ M.ConditionRegistry = {
         { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-        { additional = "ads_inspection_hint_corroded_wiring_stage2", startProgress = 0.25 },
-        { additional = "ads_inspection_hint_corroded_wiring_stage3", startProgress = 0.50 },
-        { additional = "ads_inspection_hint_corroded_wiring_stage4", startProgress = 0.75 }
-        }
+        inspection = {}
     },
 
     ALTERNATOR_FAILURE ={
@@ -1260,10 +1309,7 @@ M.ConditionRegistry = {
             startProgress = 0.00
         }
         },
-        inspection = {
-        { additional = "ads_inspection_hint_alternator_regulator_failure_stage3", startProgress = 0.50 },
-        { additional = "ads_inspection_hint_alternator_regulator_failure_stage4", startProgress = 0.75 }
-        }
+        inspection = {}
     },
 
 -- ----------------------------------------------------------
@@ -1320,12 +1366,7 @@ M.ConditionRegistry = {
         }
         },
         indicators = {},
-        inspection = {
-        { additional = "ads_inspection_hint_starter_motor_failure_stage1", startProgress = 0.00 },
-        { additional = "ads_inspection_hint_starter_motor_failure_stage2", startProgress = 0.35 },
-        { additional = "ads_inspection_hint_starter_motor_failure_stage3", startProgress = 0.70 },
-        { additional = "ads_inspection_hint_starter_motor_failure_stage4", startProgress = 1.00 }
-        }
+        inspection = {}
     },
 
     TURBOCHARGER_FAILURE ={
@@ -1399,9 +1440,7 @@ M.ConditionRegistry = {
         { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-        { additional = "ads_inspection_hint_turbocharger_malfunction_stage3", startProgress = 0.50 }
-        }
+        inspection = {}
     },
 
     ENGINE_OIL_PUMP_FAILURE ={
@@ -1451,12 +1490,7 @@ M.ConditionRegistry = {
         { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.00 },
         { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-        { additional = "ads_breakdowns_oil_pump_malfunction_stage1_description", startProgress = 0.00 },
-        { additional = "ads_breakdowns_oil_pump_malfunction_stage2_description", startProgress = 0.25 },
-        { additional = "ads_breakdowns_oil_pump_malfunction_stage3_description", startProgress = 0.50 },
-        { additional = "ads_breakdowns_oil_pump_malfunction_stage4_description", startProgress = 1.00 }
-        }
+        inspection = {}
     },
 
     CYLINDER_PISTON_CRANKTRAIN_FAILURE ={
@@ -1533,9 +1567,7 @@ M.ConditionRegistry = {
         switchOn = true,
         switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     CYLINDER_HEAD_VALVE_TRAIN_FAILURE ={
@@ -1604,9 +1636,7 @@ M.ConditionRegistry = {
         { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
 -- ----------------------------------------------------------
@@ -1640,9 +1670,7 @@ M.ConditionRegistry = {
         indicators = {
 
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     MANUAL_GEAR_SET_FAILURE ={
@@ -1674,21 +1702,19 @@ M.ConditionRegistry = {
         indicators = {
 
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     TRANSMISSION_HYDRAULIC_CONTROL_FAILURE ={
         description = "ads_log_repair_desc_generic",
         effects = {
         {
-            id = "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+            id = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.2, max = 1.0 },
-                duration = { min = 700, max = 0 },
+                value = { min = 0.20, max = 0.95 },
+                duration = { min = 250, max = 700 },
             },
             metadata = {
                 disableAi = true,
@@ -1697,12 +1723,9 @@ M.ConditionRegistry = {
         },
         indicators = {
         { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-        { additional = "ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3", startProgress = 0.50 },
-        { additional = "ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage4", startProgress = 0.75 }
-        }
+        inspection = {}
     },
 
     CVT_VARIATOR_FAILURE ={
@@ -1725,9 +1748,7 @@ M.ConditionRegistry = {
         { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT ={
@@ -1738,56 +1759,24 @@ M.ConditionRegistry = {
             startProgress = 0.00,
             curve = "quadratic",
             parameters = {
-                value = { min = 2.0, max = 0.1 },
-                duration = { min = 200, max = 300 },
-            },
-        },
-        {
-            id = "ENGINE_TORQUE_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.05, max = -0.3 },
+                value = { min = 3.0, max = 0.15 },
+                duration = { min = 800, max = 3000 },
             },
         },
         {
             id = "CVT_MAX_RATIO_MODIFIER",
-            startProgress = 0.00,
+            startProgress = 0.20,
             curve = "quadratic",
             parameters = {
-                value = { min = 0.3, max = 0.8 },
-            },
-        },
-        {
-            id = "TRANASMISSION_HEAT_MODIFIER",
-            startProgress = 0.25,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.05, max = 0.15 },
-            },
-        },
-        {
-            id = "ENGINE_LIMP_EFFECT",
-            startProgress = 0.75,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.2, max = -0.2 },
-            },
-            metadata = {
-                reason = "BREAKDOWN",
-                message = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message",
-                disableAi = true,
-            },
+                value = { min = 0.10, max = 0.65 },
+            }
         },
         },
         indicators = {
         { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-        { additional = "ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage3", startProgress = 0.50 },
-        { additional = "ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage4", startProgress = 0.75 }
-        }
+        inspection = {}
     },
 
     POWERSHIFT_CLUTCH_PACK_FAILURE = {
@@ -1810,9 +1799,7 @@ M.ConditionRegistry = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE = {
@@ -1831,15 +1818,215 @@ M.ConditionRegistry = {
         inspection = {}
     },
 
-    POWERSHIFT_GEAR_SET_FAILURE = createEmptyComponentFailure("powershiftGearSet"),
+    POWERSHIFT_GEAR_SET_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "TRANSMISSION_INTERNAL_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            },
+            {
+                -- Keep a last usable ratio until the explicit terminal stage.
+                -- Severity quantization can otherwise round a near-terminal
+                -- progressive value up to 1.0 prematurely.
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 0.35,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.02, max = 0.95 }
+                }
+            },
+            {
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                }
+            }
+        },
+        indicators = {},
+        inspection = {}
+    },
 
-    AUTOMATIC_GEAR_SET_FAILURE = createEmptyComponentFailure("automaticGearSet"),
+    AUTOMATIC_GEAR_SET_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "TRANSMISSION_INTERNAL_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            },
+            {
+                -- Keep a last usable ratio until the explicit terminal stage.
+                -- Severity quantization can otherwise round a near-terminal
+                -- progressive value up to 1.0 prematurely.
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 0.35,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.02, max = 0.95 }
+                }
+            },
+            {
+                id = "GEAR_STAGE_UNAVAILABLE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
 
-    DIFFERENTIAL_FINAL_DRIVE_FAILURE = createEmptyComponentFailure("differentialFinalDrive"),
+    DIFFERENTIAL_FINAL_DRIVE_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.40, max = 1.0 }
+                }
+            },
+            {
+                id = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+                startProgress = 0.15,
+                curve = "quadratic",
+                parameters = {
+                    -- Mean moving-under-load time between interruptions, in minutes.
+                    value = { min = 6.0, max = 0.50 },
+                    duration = { min = 250, max = 800 },
+                    amplitude = { min = 0.30, max = 0.80 }
+                }
+            },
+            {
+                -- Retain partial drive before the terminal mechanical separation.
+                id = "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.20, max = 0.95 }
+                }
+            },
+            {
+                -- An exact terminal value avoids severity quantization leaving drive.
+                id = "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
 
-    FINAL_REDUCTION_SET_FAILURE = createEmptyComponentFailure("finalReductionSet"),
+    FINAL_REDUCTION_SET_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.35, max = 0.85 }
+                }
+            },
+            {
+                id = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+                startProgress = 0.15,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 5.0, max = 0.40 },
+                    duration = { min = 200, max = 700 },
+                    amplitude = { min = 0.30, max = 0.75 }
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 0.75,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.50, max = 1.0 }
+                },
+                metadata = {
+                    disableAi = true
+                }
+            },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
 
-    PTO_DRIVE_SHAFT_FAILURE = createEmptyComponentFailure("ptoDriveShaft"),
+PTO_DRIVE_SHAFT_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "PTO_AUTO_DISENGAGE_CHANCE",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 20.0, max = 2.0 }
+                }
+            },
+            {
+                -- Strict terminal failure of PTO drive at 1.0
+                id = "PTO_FAILURE",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_pto_clutch_slip_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
 
     CVT_ADDON_MALFUNCTION ={
         description = "ads_log_repair_desc_generic",
@@ -1861,150 +2048,245 @@ M.ConditionRegistry = {
         { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
 -- ----------------------------------------------------------
 --                       HYDRAULICS
 -- ----------------------------------------------------------
 
-    MAIN_HYDRAULIC_PUMP_FAILURE ={
+MAIN_HYDRAULIC_PUMP_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
-        {
-            id = "HYDRAULIC_SPEED_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.20, max = -1.0 },
+            {
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -0.30, max = -0.90 }
+                }
             },
-            metadata = {
-                message = 'ads_breakdowns_hydraulic_pump_malfunction_stage4_message',
-                disableAi = true,
-            },
-        },
+            {
+                -- Strict terminal failure of hydraulic pump at 1.0
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_pump_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
         },
         indicators = {
-        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
-    HITCH_LIFT_CYLINDERS_FAILURE  ={
+HITCH_LIFT_CYLINDERS_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
-        {
-            id = "HYDRAULIC_SPEED_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.10, max = -7.0 },
+            {
+                id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.10, max = 0.85 }
+                }
             },
-            metadata = {
-                message = 'ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message',
-                disableAi = true,
+            {
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -0.15, max = -0.75 }
+                }
             },
-        },
-        {
-            id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.01, max = 1.0 },
-                massRatio = { min = 0.5, max = 0.0 },
-            },
-        },
+            {
+                -- Strict terminal failure of lift cylinders at 1.0
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
         },
         indicators = {
-        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-        { target = "hydraulicFluid", status = "ads_inspection_status_slight_moisture", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1", startProgress = 0.00 },
-        { target = "hydraulicFluid", status = "ads_inspection_status_seepage", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2", startProgress = 0.25 },
-        { target = "hydraulicFluid", status = "ads_inspection_status_active_leak", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage3", startProgress = 0.50 },
-        { target = "hydraulicFluid", status = "ads_inspection_status_severe_leak", additional = "ads_inspection_hint_hydraulic_cylinder_internal_leak_stage4", startProgress = 0.75 }
-        }
+        inspection = {}
     },
 
-    HYDRAULIC_VALVE_BLOCK_FAILURE = createEmptyComponentFailure("hydraulicValveBlock"),
-
-    THREE_POINT_HITCH_FAILURE = createEmptyComponentFailure("threePointHitch"),
-
-    PTO_CLUTCH_FAILURE   ={
+-- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
+    HYDRAULIC_VALVE_BLOCK_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
-        {
-            id = "PTO_TORQUE_TRANSFER_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.2, max = 0.6 },
+            {
+                id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.15, max = 0.85 }
+                }
             },
-        },
-        {
-            id = "PTO_AUTO_DISENGAGE_CHANCE",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 24, max = 6.0 },
+            {
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -0.25, max = -0.80 }
+                }
             },
-        },
-        {
-            id = "PTO_FAILURE",
-            startProgress = 0.75,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 1.0, max = 1.0 },
-            },
-            metadata = {
-                message = "ads_breakdowns_pto_clutch_slip_stage4_message",
-                reason = "BREAKDOWN",
-                disableAi = true,
-            },
-        },
+            {
+                -- Strict terminal failure of valve block at 1.0
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_control_valve_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
         },
         indicators = {
-        { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
+        inspection = {}
+    },
 
-        }
+-- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
+    THREE_POINT_HITCH_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.10, max = 0.80 }
+                }
+            },
+            {
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -0.15, max = -0.75 }
+                }
+            },
+            {
+                -- Strict terminal failure of hitch linkage at 1.0
+                id = "HYDRAULIC_SPEED_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_hydraulic_cylinder_internal_leak_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
+
+PTO_CLUTCH_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "PTO_AUTO_DISENGAGE_CHANCE",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 15.0, max = 1.5 }
+                }
+            },
+            {
+                -- Strict terminal failure of PTO drive at 1.0
+                id = "PTO_FAILURE",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_pto_clutch_slip_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
     },
 
 -- ----------------------------------------------------------
 --                        CHASSIS
 -- ----------------------------------------------------------
 
-    BRAKE_MECHANISMS_FAILURE ={
+BRAKE_MECHANISMS_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
-        {
-            id = "BRAKE_FORCE_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.30, max = -1.0 },
+            {
+                id = "BRAKE_FORCE_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -0.35, max = -0.85 }
+                }
             },
-            metadata = {
-                message = "ads_breakdowns_brake_malfunction_stage4_message",
-                disableAi = true,
-            },
-        },
+            {
+                -- Strict terminal failure of brakes at 1.0
+                id = "BRAKE_FORCE_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = -1.0, max = -1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_brake_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
         },
         indicators = {
-        { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
-        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+            { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     BEARING_WEAR ={
@@ -2066,44 +2348,103 @@ M.ConditionRegistry = {
         indicators = {
         { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
-    FRONT_DRIVE_AXLE_FAILURE = createEmptyComponentFailure("frontDriveAxle"),
-
-    STEERING_MECHANISM_FAILURE ={
+    FRONT_DRIVE_AXLE_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
-        {
-            id = "STEERING_STATIC_BIAS_EFFECT",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.003, max = 0.03 },
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.35, max = 0.85 }
+                }
             },
-        },
-        {
-            id = "STEERING_SENSITIVITY_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.10, max = 0.99 },
+            {
+                id = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+                startProgress = 0.15,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 5.0, max = 0.40 },
+                    duration = { min = 200, max = 700 },
+                    amplitude = { min = 0.30, max = 0.75 }
+                }
             },
-            metadata = {
-                message = "ads_breakdowns_steering_linkage_wear_stage4_message",
-                disableAi = true,
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 0.75,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.50, max = 1.0 }
+                },
+                metadata = {
+                    disableAi = true
+                }
             },
-        },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.0, max = 1.0 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_bearing_wear_stage4_message",
+                    disableAi = true,
+                    reason = "BREAKDOWN"
+                }
+            }
         },
         indicators = {
-        { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
-        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
+        inspection = {}
+    },
 
-        }
+STEERING_MECHANISM_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "STEERING_STATIC_BIAS_EFFECT",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.003, max = 0.030 }
+                }
+            },
+            {
+                id = "STEERING_SENSITIVITY_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.15, max = 0.75 }
+                }
+            },
+            {
+                -- Strict terminal failure of steering at 1.0
+                id = "STEERING_SENSITIVITY_MODIFIER",
+                startProgress = 1.00,
+                activationProgress = 1.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.95, max = 0.95 }
+                },
+                metadata = {
+                    message = "ads_breakdowns_steering_linkage_wear_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {
+            { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
+            { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
     },
 
     TRACK_TENSIONER_MALFUNCTION ={
@@ -2177,11 +2518,7 @@ M.ConditionRegistry = {
         { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
         { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-        { additional = "ads_inspection_hint_track_tensioner_malfunction_stage2", startProgress = 0.25 },
-        { additional = "ads_inspection_hint_track_tensioner_malfunction_stage3", startProgress = 0.50 },
-        { additional = "ads_inspection_hint_track_tensioner_malfunction_stage4", startProgress = 0.75 }
-        }
+        inspection = {}
     },
 
 -- ----------------------------------------------------------
@@ -2240,9 +2577,7 @@ M.ConditionRegistry = {
         { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
         { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     RADIATOR_FAILURE ={
@@ -2264,12 +2599,7 @@ M.ConditionRegistry = {
         { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
         { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-        { target = "coolant", status = "ads_inspection_status_slightly_low", additional = "ads_inspection_hint_coolant_leak_stage1", startProgress = 0.00 },
-        { target = "coolant", status = "ads_inspection_status_low", additional = "ads_inspection_hint_coolant_leak_stage2", startProgress = 0.25 },
-        { target = "coolant", status = "ads_inspection_status_very_low", additional = "ads_inspection_hint_coolant_leak_stage3", startProgress = 0.50 },
-        { target = "coolant", status = "ads_inspection_status_critically_low", additional = "ads_inspection_hint_coolant_leak_stage4", startProgress = 0.75 }
-        }
+        inspection = {}
     },
 
     COOLING_FAN_DRIVE_FAILURE ={
@@ -2296,9 +2626,7 @@ M.ConditionRegistry = {
         -- progress alone must not illuminate them while ram air still keeps the
         -- engine within its safe range.
         indicators = {},
-        inspection = {
-
-        }
+        inspection = {}
     },
 
 -- ----------------------------------------------------------
@@ -2380,9 +2708,7 @@ M.ConditionRegistry = {
         { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.20 },
         { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.70 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     INJECTOR_SET_FAILURE ={
@@ -2469,9 +2795,7 @@ M.ConditionRegistry = {
         { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.20 },
         { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.70 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     FUEL_FILTER_CLOGGING ={
@@ -2523,9 +2847,7 @@ M.ConditionRegistry = {
         indicators = {
 
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     FUEL_LINE_AIR_LEAK ={
@@ -2577,9 +2899,7 @@ M.ConditionRegistry = {
         indicators = {
 
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
 -- ----------------------------------------------------------
@@ -2606,9 +2926,7 @@ M.ConditionRegistry = {
         {  id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
     UNLOADING_AUGER_MALFUNCTION ={
@@ -2639,9 +2957,7 @@ M.ConditionRegistry = {
         { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
         { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {
-
-        }
+        inspection = {}
     },
 
 
@@ -2694,7 +3010,7 @@ local COMPONENT_FAILURE_IDS = {
 
 local function markEffectsApplicable(effects, applicability)
     for _, effect in ipairs(effects or {}) do
-        effect.isApplicable = applicability
+        effect.applicability = applicability
     end
 end
 
@@ -2702,7 +3018,7 @@ local function appendApplicableEntries(target, source, applicability)
     target = target or {}
     for _, entry in ipairs(source or {}) do
         local copy = ADS_Utils.deepCopy(entry)
-        copy.isApplicable = applicability
+        copy.applicability = applicability
         table.insert(target, copy)
     end
     return target
@@ -2716,20 +3032,26 @@ local function mergeTransmissionHydraulicFailure()
         return
     end
 
-    markEffectsApplicable(definition.effects, isPowershiftTransmission)
+    local steppedApplicability = ADS_Components ~= nil and ADS_Components.APPLICABILITY ~= nil
+        and ADS_Components.APPLICABILITY.HYDRAULIC_STEPPED_TRANSMISSION
+        or "hydraulicSteppedTransmission"
+    local cvtApplicability = ADS_Components ~= nil and ADS_Components.APPLICABILITY ~= nil
+        and ADS_Components.APPLICABILITY.CVT_TRANSMISSION
+        or "cvtTransmission"
+    markEffectsApplicable(definition.effects, steppedApplicability)
     for _, finding in ipairs(definition.inspection or {}) do
-        finding.isApplicable = isPowershiftTransmission
+        finding.applicability = steppedApplicability
     end
 
     definition.effects = appendApplicableEntries(
         definition.effects,
         cvtDefinition.effects,
-        isVariableTransmission
+        cvtApplicability
     )
     definition.inspection = appendApplicableEntries(
         definition.inspection,
         cvtDefinition.inspection,
-        isVariableTransmission
+        cvtApplicability
     )
 
     registry.TRANSMISSION_HYDRAULIC_CONTROL_CVT_VARIANT = nil
@@ -2829,7 +3151,9 @@ function M.getConditionDefinitionByNameOrId(conditionNameOrId)
 end
 
 local EFFECT_POSITIONAL_PARAMETERS = {
-    ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" }
+    ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" },
+    DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
+    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" }
 }
 
 function M.getEffectParameterSchema(effectName)
@@ -5150,6 +5474,296 @@ M.EffectRegistry.TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT.handler = {
 }
 
 -- ----------------------------------------------------------
+--             TRANSMISSION_INTERNAL_DRAG_EFFECT
+-- ----------------------------------------------------------
+
+-- Internal bearing and gear drag rises mostly with rotational speed.  A small
+-- load floor is retained so the effect does not disappear entirely at light
+-- throttle, but speed remains the dominant input.
+local TRANSMISSION_INTERNAL_DRAG = {
+    MAX_TORQUE_LOSS = 0.60,
+    START_SPEED_RATIO = 0.05,
+    FULL_SPEED_RATIO = 0.70,
+    MIN_LOAD_FACTOR = 0.35,
+    ENGAGE_TAU_MS = 700,
+    RELEASE_TAU_MS = 250,
+    MAX_EXTRA_HEAT = 0.18,
+    IDLE_HEAT_FACTOR = 0.25
+}
+
+local function getTransmissionInternalDragTarget(vehicle, motor, effectValue)
+    if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return 0, 0, 0, 0, false
+    end
+
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+    local lastSpeed = vehicle.getLastSpeed ~= nil
+        and math.abs(tonumber(vehicle:getLastSpeed()) or 0)
+        or 0
+    local speedRatio = math.clamp(lastSpeed / maximumSpeed, 0, 1)
+    local speedFactor = math.clamp(
+        (speedRatio - TRANSMISSION_INTERNAL_DRAG.START_SPEED_RATIO)
+            / (TRANSMISSION_INTERNAL_DRAG.FULL_SPEED_RATIO - TRANSMISSION_INTERNAL_DRAG.START_SPEED_RATIO),
+        0,
+        1
+    )
+    local stableDrive = tonumber(motor.gear) ~= 0
+        and math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+        and (tonumber(motor.gearChangeTimer) or 0) <= 0
+        and (tonumber(motor.groupChangeTimer) or 0) <= 0
+        and (tonumber(motor.directionChangeTimer) or 0) <= 0
+        and (tonumber(motor.clutchSlippingTimer) or 0) <= 0
+    if not stableDrive or speedFactor <= 0 then
+        return 0, speedRatio, speedFactor, 0, false
+    end
+
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then
+        accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0))
+    end
+    local motorLoad = vehicle.getMotorLoadPercentage ~= nil
+        and math.clamp(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0, 1)
+        or 0
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local smoothedLoad = spec ~= nil and math.clamp(tonumber(spec.dynamicMotorLoad) or 0, 0, 1) or 0
+    local loadFactor = math.max(
+        TRANSMISSION_INTERNAL_DRAG.MIN_LOAD_FACTOR,
+        math.max(accelerator, motorLoad, smoothedLoad)
+    )
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS
+        * speedFactor
+        * loadFactor
+    return targetLoss, speedRatio, speedFactor, loadFactor, targetLoss > 0.0001
+end
+
+local function updateTransmissionInternalDragRuntime(vehicle, dt)
+    local effectName = "TRANSMISSION_INTERNAL_DRAG_EFFECT"
+    local effect = getEffectState(vehicle, effectName)
+    local runtime = M.getEffectRuntime(vehicle, effectName)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then
+        return
+    end
+
+    local targetLoss, speedRatio, speedFactor, loadFactor, active = getTransmissionInternalDragTarget(
+        vehicle,
+        motor,
+        effect.value
+    )
+    local appliedLoss = math.clamp(
+        tonumber(runtime.appliedTorqueLoss) or 0,
+        0,
+        TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS
+    )
+    local tau = targetLoss > appliedLoss
+        and TRANSMISSION_INTERNAL_DRAG.ENGAGE_TAU_MS
+        or TRANSMISSION_INTERNAL_DRAG.RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then
+        appliedLoss = 0
+    end
+
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.speedFactor = speedFactor
+    runtime.loadFactor = loadFactor
+    runtime.effectIntensity = math.clamp(tonumber(effect.value) or 0, 0, 1)
+    runtime.active = active and appliedLoss > 0.0001
+    if appliedLoss == 0 then
+        runtime.lossTorque = 0
+        runtime.lostPowerHp = 0
+        runtime.extraHeat = 0
+    end
+end
+
+M.EffectRegistry.TRANSMISSION_INTERNAL_DRAG_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying TRANSMISSION_INTERNAL_DRAG_EFFECT:", effectData.value)
+        addFuncToActive(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT", updateTransmissionInternalDragRuntime)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing TRANSMISSION_INTERNAL_DRAG_EFFECT effect.")
+        local runtime = M.getEffectRuntime(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss = 0
+            runtime.appliedTorqueLoss = 0
+            runtime.speedRatio = 0
+            runtime.speedFactor = 0
+            runtime.loadFactor = 0
+            runtime.effectIntensity = 0
+            runtime.lossTorque = 0
+            runtime.lostPowerHp = 0
+            runtime.extraHeat = 0
+            runtime.active = false
+        end
+        removeFuncFromActive(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
+--                  FINAL DRIVE EFFECTS
+-- ----------------------------------------------------------
+
+local FINAL_DRIVE = {
+    MAX_DRAG_TORQUE_LOSS = 0.60,
+    DRAG_START_SPEED_RATIO = 0.02,
+    DRAG_FULL_SPEED_RATIO = 0.75,
+    DRAG_ENGAGE_TAU_MS = 650,
+    DRAG_RELEASE_TAU_MS = 250,
+    MAX_DRAG_HEAT = 0.10
+}
+
+local function getFinalDriveSpeedRatio(vehicle, motor)
+    local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+        and tonumber(motor:getMaximumBackwardSpeed())
+        or tonumber(motor:getMaximumForwardSpeed())
+    maximumSpeed = math.max((maximumSpeed or 0) * 3.6, 0.001)
+
+    -- Stock VehicleMotor documents differentialRotSpeed as rad/s; its virtual
+    -- one-metre wheel means rad/s maps to m/s. More Realistic has used a
+    -- millisecond-scaled variant, so pick the conversion that agrees with the
+    -- available vehicle-speed signal rather than assuming either convention.
+    local differentialRot = math.abs(tonumber(motor.differentialRotSpeed) or 0)
+    local vehicleSpeed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    local stockDifferentialSpeed = differentialRot * 3.6
+    local moreRealisticDifferentialSpeed = differentialRot * 3600
+    local differentialSpeed = stockDifferentialSpeed
+    if vehicleSpeed > 0.1
+        and math.abs(moreRealisticDifferentialSpeed - vehicleSpeed)
+            < math.abs(stockDifferentialSpeed - vehicleSpeed) then
+        differentialSpeed = moreRealisticDifferentialSpeed
+    end
+    local speedKph = differentialSpeed > 0.01 and differentialSpeed or vehicleSpeed
+    return math.clamp(speedKph / maximumSpeed, 0, 1), speedKph
+end
+
+local function getFinalDriveDragTarget(vehicle, motor, effectValue)
+    if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then
+        return 0, 0, false
+    end
+    local speedRatio = getFinalDriveSpeedRatio(vehicle, motor)
+    local speedFactor = math.clamp(
+        (speedRatio - FINAL_DRIVE.DRAG_START_SPEED_RATIO)
+            / (FINAL_DRIVE.DRAG_FULL_SPEED_RATIO - FINAL_DRIVE.DRAG_START_SPEED_RATIO),
+        0,
+        1
+    )
+    local stableDrive = tonumber(motor.gear) ~= 0 and math.abs(tonumber(motor.gearRatio) or 0) > 0.000001
+    if not stableDrive or speedFactor <= 0 then
+        return 0, speedRatio, false
+    end
+    local targetLoss = math.clamp(tonumber(effectValue) or 0, 0, 1)
+        * FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS * speedFactor
+    return targetLoss, speedRatio, targetLoss > 0.0001
+end
+
+local function updateDriveAxleDragRuntime(vehicle, dt)
+    local effect = getEffectState(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    local runtime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if effect == nil or runtime == nil or motor == nil then return end
+    local targetLoss, speedRatio, active = getFinalDriveDragTarget(vehicle, motor, effect.value)
+    local appliedLoss = math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS)
+    local tau = targetLoss > appliedLoss and FINAL_DRIVE.DRAG_ENGAGE_TAU_MS or FINAL_DRIVE.DRAG_RELEASE_TAU_MS
+    local alpha = 1 - math.exp(-math.max(tonumber(dt) or 0, 0) / math.max(tau, 1))
+    appliedLoss = appliedLoss + (targetLoss - appliedLoss) * alpha
+    if targetLoss == 0 and appliedLoss < 0.0001 then appliedLoss = 0 end
+    runtime.targetTorqueLoss = targetLoss
+    runtime.appliedTorqueLoss = appliedLoss
+    runtime.speedRatio = speedRatio
+    runtime.active = active and appliedLoss > 0.0001
+    if appliedLoss == 0 then runtime.lossTorque, runtime.lostPowerHp, runtime.extraHeat = 0, 0, 0 end
+end
+
+M.EffectRegistry.DRIVE_AXLE_DRAG_EFFECT.handler = {
+    apply = function(vehicle)
+        addFuncToActive(vehicle, "DRIVE_AXLE_DRAG_EFFECT", updateDriveAxleDragRuntime)
+    end,
+    remove = function(vehicle)
+        local runtime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+        if runtime ~= nil then
+            runtime.targetTorqueLoss, runtime.appliedTorqueLoss, runtime.speedRatio = 0, 0, 0
+            runtime.lossTorque, runtime.lostPowerHp, runtime.extraHeat, runtime.active = 0, 0, 0, false
+        end
+        removeFuncFromActive(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    end
+}
+M.EffectRegistry.FINAL_DRIVE_DRAG_EFFECT = M.EffectRegistry.DRIVE_AXLE_DRAG_EFFECT
+
+local function isFinalDriveUnderLoad(vehicle, motor)
+    local speedRatio, speedKph = getFinalDriveSpeedRatio(vehicle, motor)
+    local accelerator = math.abs(tonumber(motor.lastAcceleratorPedal) or 0)
+    if vehicle.getAccelerationAxis ~= nil then accelerator = math.max(accelerator, math.abs(tonumber(vehicle:getAccelerationAxis()) or 0)) end
+    local load = vehicle.getMotorLoadPercentage ~= nil and math.max(tonumber(vehicle:getMotorLoadPercentage()) or 0, 0) or 0
+    return speedKph > 1 and speedRatio > 0 and math.max(accelerator, load) > 0.1
+end
+
+M.EffectRegistry.DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT.handler = {
+    getEffectName = function() return "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT" end,
+    apply = function(vehicle, effectData, handler)
+        local effectName = handler.getEffectName()
+        addFuncToActive(vehicle, effectName, function(v, dt)
+            local effect = getEffectState(v, effectName)
+            local motor = v.getMotor ~= nil and v:getMotor() or nil
+            if effect == nil or motor == nil then return end
+            local runtime = effect.extraData
+            runtime.status = tostring(runtime.status or "IDLE")
+            runtime.timer = math.max(tonumber(runtime.timer) or 0, 0)
+            runtime.amplitude = math.clamp(tonumber(effect.metadata.amplitude) or 0, 0, 1)
+            if runtime.status == "INTERRUPTING" then
+                runtime.timer = runtime.timer - math.max(tonumber(dt) or 0, 0)
+                if runtime.timer <= 0 then runtime.timer, runtime.status = 0, "IDLE" end
+            elseif v.isServer and v.getIsMotorStarted ~= nil and v:getIsMotorStarted()
+                and isFinalDriveUnderLoad(v, motor)
+                and math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                runtime.status = "INTERRUPTING"
+                runtime.timer = math.max(tonumber(effect.metadata.duration) or 0, 1)
+                if ADS_EffectSyncEvent ~= nil and ADS_EffectSyncEvent.send ~= nil then
+                    ADS_EffectSyncEvent.send(v, effectName, runtime.status, runtime.timer, 0, runtime.amplitude)
+                end
+            end
+            runtime.active = runtime.status == "INTERRUPTING" and runtime.timer > 0
+        end)
+    end,
+    remove = function(vehicle, handler)
+        local runtime = M.getEffectRuntime(vehicle, handler.getEffectName())
+        if runtime ~= nil then
+            runtime.status, runtime.timer, runtime.amplitude, runtime.active = "IDLE", 0, 0, false
+            runtime.lossTorque, runtime.lostPowerHp = 0, 0
+        end
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end
+}
+M.EffectRegistry.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = M.EffectRegistry.DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT
+
+M.EffectRegistry.FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT.handler = {
+    apply = function(vehicle)
+        addFuncToActive(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT", function(v)
+            local effect = getEffectState(v, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+            local runtime = M.getEffectRuntime(v, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+            if effect ~= nil and runtime ~= nil then
+                runtime.appliedTorqueLoss = math.clamp(tonumber(effect.value) or 0, 0, 1)
+                runtime.active = runtime.appliedTorqueLoss > 0
+            end
+        end)
+    end,
+    remove = function(vehicle)
+        local runtime = M.getEffectRuntime(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+        if runtime ~= nil then
+            runtime.appliedTorqueLoss, runtime.lossTorque, runtime.lostPowerHp, runtime.active = 0, 0, 0, false
+        end
+        removeFuncFromActive(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
 --                    CVT_SLIP_EFFECT
 -- ----------------------------------------------------------
 
@@ -5295,6 +5909,24 @@ function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpee
         cvtRuntime.lossTorque = 0
         cvtRuntime.lostPowerHp = 0
     end
+    local internalDragRuntime = M.getEffectRuntime(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+    if internalDragRuntime ~= nil then
+        internalDragRuntime.lossTorque = 0
+        internalDragRuntime.lostPowerHp = 0
+    end
+    local finalDriveDragRuntime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    local finalDriveInterruptionRuntime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT")
+    local finalDriveTransferRuntime = M.getEffectRuntime(vehicle, "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT")
+    for _, finalDriveRuntime in pairs({
+        drag = finalDriveDragRuntime,
+        interruption = finalDriveInterruptionRuntime,
+        transfer = finalDriveTransferRuntime
+    }) do
+        if finalDriveRuntime ~= nil then
+            finalDriveRuntime.lossTorque = 0
+            finalDriveRuntime.lostPowerHp = 0
+        end
+    end
 
     local isDriveCall = runtime ~= nil
         and runtime.active == true
@@ -5358,6 +5990,83 @@ function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpee
         end
     end
 
+    local isInternalDragDriveCall = internalDragRuntime ~= nil
+        and internalDragRuntime.active == true
+        and (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isInternalDragDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local appliedLoss = math.clamp(
+            tonumber(internalDragRuntime.appliedTorqueLoss) or 0,
+            0,
+            TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS
+        )
+        if motor ~= nil and accelerator > 0 and appliedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * appliedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            internalDragRuntime.lossTorque = lossTorque
+            internalDragRuntime.lostPowerHp = lossTorque * motorRotSpeed * 1.36
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+        end
+    end
+
+    local isFinalDriveCall = (tonumber(maxSpeed) or 0) > 0
+        and (tonumber(maxAcceleration) or 0) > 0
+        and (math.abs(tonumber(minGearRatio) or 0) > 0.000001
+            or math.abs(tonumber(maxGearRatio) or 0) > 0.000001)
+    if isFinalDriveCall then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local accelerator = math.clamp(math.abs(tonumber(acceleratorPedal) or 0), 0, 1)
+        local dragLoss = finalDriveDragRuntime ~= nil and finalDriveDragRuntime.active == true
+            and math.clamp(tonumber(finalDriveDragRuntime.appliedTorqueLoss) or 0, 0, FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS)
+            or 0
+        local interruptionLoss = finalDriveInterruptionRuntime ~= nil and finalDriveInterruptionRuntime.active == true
+            and math.clamp(tonumber(finalDriveInterruptionRuntime.amplitude) or 0, 0, 1)
+            or 0
+        local transferLoss = finalDriveTransferRuntime ~= nil and finalDriveTransferRuntime.active == true
+            and math.clamp(tonumber(finalDriveTransferRuntime.appliedTorqueLoss) or 0, 0, 1)
+            or 0
+        local combinedLoss = 1 - (1 - dragLoss) * (1 - interruptionLoss) * (1 - transferLoss)
+        if motor ~= nil and accelerator > 0 and combinedLoss > 0 then
+            local rpm = math.clamp(
+                math.abs(motor.getNonClampedMotorRpm ~= nil
+                    and (tonumber(motor:getNonClampedMotorRpm()) or 0)
+                    or (tonumber(motor.lastMotorRpm) or 0)),
+                tonumber(motor.minRpm) or 0,
+                tonumber(motor.maxRpm) or math.huge
+            )
+            local curveTorque = motor.getTorqueCurveValue ~= nil
+                and math.max(tonumber(motor:getTorqueCurveValue(rpm)) or 0, 0)
+                or math.max(tonumber(motor.peakMotorTorque) or 0, 0)
+            local lossTorque = curveTorque * accelerator * combinedLoss
+            local motorRotSpeed = math.max(tonumber(motor.motorRotSpeed) or rpm * math.pi / 30, 0)
+            neededPtoTorque = (tonumber(neededPtoTorque) or 0) + lossTorque
+            local function recordFinalDriveLoss(runtime, lossFraction)
+                if runtime ~= nil and lossFraction > 0 then
+                    local partTorque = curveTorque * accelerator * lossFraction
+                    runtime.lossTorque = partTorque
+                    runtime.lostPowerHp = partTorque * motorRotSpeed * 1.36
+                end
+            end
+            recordFinalDriveLoss(finalDriveDragRuntime, dragLoss)
+            recordFinalDriveLoss(finalDriveInterruptionRuntime, interruptionLoss)
+            recordFinalDriveLoss(finalDriveTransferRuntime, transferLoss)
+        end
+    end
+
     return superFunc(vehicle, acceleratorPedal, maxSpeed, maxAcceleration,
         minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
         maxClutchTorque, neededPtoTorque)
@@ -5388,6 +6097,45 @@ function M.getTorqueConverterLockupSlipHeat(vehicle, motor, motorLoad, heatRange
         * normalizedLostPower
     return extraHeat, torqueLoss, slipRatio, loadFactor, lossTorque, lostPowerHp
 end
+
+function M.getTransmissionInternalDragHeat(vehicle, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "TRANSMISSION_INTERNAL_DRAG_EFFECT")
+    if runtime == nil or runtime.active ~= true then
+        return 0, 0, 0, 0, 0
+    end
+
+    local speedRatio = math.clamp(tonumber(runtime.speedRatio) or 0, 0, 1)
+    local speedFactor = math.clamp(tonumber(runtime.speedFactor) or 0, 0, 1)
+    local effectIntensity = math.clamp(tonumber(runtime.effectIntensity) or 0, 0, 1)
+    -- Bearing and gear losses produce heat whenever the transmission rotates;
+    -- unlike clutch slip, this baseline does not require applied drive torque.
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * TRANSMISSION_INTERNAL_DRAG.MAX_EXTRA_HEAT
+        * effectIntensity
+        * (TRANSMISSION_INTERNAL_DRAG.IDLE_HEAT_FACTOR
+            + (1 - TRANSMISSION_INTERNAL_DRAG.IDLE_HEAT_FACTOR) * speedFactor)
+    runtime.extraHeat = extraHeat
+    return extraHeat,
+        math.clamp(tonumber(runtime.appliedTorqueLoss) or 0, 0, TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS),
+        speedRatio,
+        speedFactor,
+        math.max(tonumber(runtime.lostPowerHp) or 0, 0)
+end
+
+function M.getDriveAxleDragHeat(vehicle, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    if runtime == nil or runtime.active ~= true then return 0 end
+    local effect = M.resolveEffect(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
+    if effect == nil then return 0 end
+    -- Drive-axle / final-drive drag is dissipated into the shared transmission-oil thermal mass.
+    local extraHeat = math.max(tonumber(heatRange) or 0, 0)
+        * FINAL_DRIVE.MAX_DRAG_HEAT
+        * math.clamp(tonumber(effect.value) or 0, 0, 1)
+        * math.clamp(tonumber(runtime.speedRatio) or 0, 0, 1)
+    runtime.extraHeat = extraHeat
+    return extraHeat
+end
+M.getFinalDriveDragHeat = M.getDriveAxleDragHeat
 
 function M.getCvtUpperSlipHeat(vehicle, motor, heatRange)
     local runtime = M.getEffectRuntime(vehicle, "CVT_SLIP_EFFECT")
@@ -5553,16 +6301,410 @@ if VehicleMotor ~= nil and VehicleMotor.getMinMaxGearRatio ~= nil then
 end
 
 -- ----------------------------------------------------------
---       POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT
+--              GEAR_STAGE_UNAVAILABLE_EFFECT
 -- ----------------------------------------------------------
 
-M.EffectRegistry.POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
+local GEAR_STAGE_EFFECT_NAME = "GEAR_STAGE_UNAVAILABLE_EFFECT"
+
+local function getGearStageFailureOrder(stageCount)
+    local order = {}
+    stageCount = math.max(math.floor(tonumber(stageCount) or 0), 0)
+    if stageCount == 0 then
+        return order
+    end
+
+    -- Large gear lists usually represent several working ranges. Split them into
+    -- balanced groups of about six stages, then remove an equal number from every
+    -- group. Within a group the interior stages disappear before its boundaries,
+    -- preserving usable low, middle, and high ratios as severity rises.
+    local rangeCount = math.max(math.ceil(stageCount / 6), 1)
+    local baseRangeSize = math.floor(stageCount / rangeCount)
+    local largerRangeCount = stageCount % rangeCount
+    local rangeOrders = {}
+    local maximumRangeOrderLength = 0
+    local rangeStart = 1
+
+    for rangeIndex = 1, rangeCount do
+        local rangeSize = baseRangeSize + (rangeIndex <= largerRangeCount and 1 or 0)
+        local rangeEnd = rangeStart + rangeSize - 1
+        local rangeOrder = {}
+        local lowerInterior = rangeStart + 1
+        local upperInterior = rangeEnd - 1
+
+        while lowerInterior <= upperInterior do
+            table.insert(rangeOrder, lowerInterior)
+            if upperInterior ~= lowerInterior then
+                table.insert(rangeOrder, upperInterior)
+            end
+            lowerInterior = lowerInterior + 1
+            upperInterior = upperInterior - 1
+        end
+        if rangeEnd > rangeStart then
+            table.insert(rangeOrder, rangeEnd)
+        end
+        table.insert(rangeOrder, rangeStart)
+
+        rangeOrders[rangeIndex] = rangeOrder
+        maximumRangeOrderLength = math.max(maximumRangeOrderLength, #rangeOrder)
+        rangeStart = rangeEnd + 1
+    end
+
+    for orderIndex = 1, maximumRangeOrderLength do
+        for rangeIndex = 1, rangeCount do
+            local stage = rangeOrders[rangeIndex][orderIndex]
+            if stage ~= nil and stage ~= 1 then
+                table.insert(order, stage)
+            end
+        end
+    end
+
+    -- First gear is the final surviving ratio until the explicit 1.0 failure.
+    table.insert(order, 1)
+
+    return order
+end
+
+function M.getUnavailableGearStages(stageCount, value)
+    stageCount = math.max(math.floor(tonumber(stageCount) or 0), 0)
+    value = math.clamp(tonumber(value) or 0, 0, 1)
+    if stageCount == 0 or value <= 0 then
+        return {}
+    end
+
+    local blockedCount
+    if value >= 1 then
+        blockedCount = stageCount
+    else
+        -- Scale over the removable stages, keeping at least one ratio available
+        -- for every partial severity. This matters especially for short reverse lists.
+        blockedCount = math.ceil(value * math.max(stageCount - 1, 0))
+    end
+
+    local blocked = {}
+    local order = getGearStageFailureOrder(stageCount)
+    for index = 1, blockedCount do
+        blocked[index] = order[index]
+    end
+    table.sort(blocked)
+    return blocked
+end
+
+local function makeBlockedStageSet(stageCount, value)
+    local blockedList = M.getUnavailableGearStages(stageCount, value)
+    local blockedSet = {}
+    for _, stage in ipairs(blockedList) do
+        blockedSet[stage] = true
+    end
+    return blockedList, blockedSet
+end
+
+function M.selectAvailableGearStage(stageCount, value, requestedStage, referenceStage)
+    stageCount = math.max(math.floor(tonumber(stageCount) or 0), 0)
+    requestedStage = math.floor(tonumber(requestedStage) or 0)
+    referenceStage = math.floor(tonumber(referenceStage) or requestedStage)
+    value = math.clamp(tonumber(value) or 0, 0, 1)
+    if value <= 0 then
+        return requestedStage
+    end
+    if requestedStage <= 0 or stageCount == 0 then
+        return 0
+    end
+
+    requestedStage = math.clamp(requestedStage, 1, stageCount)
+    local _, blocked = makeBlockedStageSet(stageCount, value)
+    if blocked[requestedStage] ~= true then
+        return requestedStage
+    end
+
+    local function scan(first, last, step)
+        for stage = first, last, step do
+            if blocked[stage] ~= true then
+                return stage
+            end
+        end
+        return nil
+    end
+
+    local selected
+    if requestedStage > referenceStage then
+        selected = scan(requestedStage + 1, stageCount, 1)
+            or scan(requestedStage - 1, 1, -1)
+    elseif requestedStage < referenceStage then
+        selected = scan(requestedStage - 1, 1, -1)
+            or scan(requestedStage + 1, stageCount, 1)
+    else
+        selected = scan(requestedStage - 1, 1, -1)
+            or scan(requestedStage + 1, stageCount, 1)
+    end
+    return selected or 0
+end
+
+local function getGearStageEffectSupport(vehicle, motor)
+    local transmissionTypes = AdvancedDamageSystem ~= nil
+        and AdvancedDamageSystem.TRANSMISSION_TYPES
+        or nil
+    if transmissionTypes == nil then
+        return false, "UNSUPPORTED"
+    end
+
+    local transmissionType = getTransmissionType(vehicle)
+    local isSupportedType = transmissionType == transmissionTypes.MANUAL_POWERSHIFT
+        or transmissionType == transmissionTypes.POWERSHIFT
+        or transmissionType == transmissionTypes.AUTOMATIC
+    local hasStages = motor ~= nil
+        and ((motor.forwardGears ~= nil and #motor.forwardGears > 0)
+            or (motor.backwardGears ~= nil and #motor.backwardGears > 0))
+    local isGroupOnly = motor ~= nil
+        and VehicleMotor ~= nil
+        and VehicleMotor.TRANSMISSION_TYPE ~= nil
+        and motor.groupType == VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
+        and motor.gearType ~= VehicleMotor.TRANSMISSION_TYPE.POWERSHIFT
+        and math.max(
+            motor.forwardGears ~= nil and #motor.forwardGears or 0,
+            motor.backwardGears ~= nil and #motor.backwardGears or 0
+        ) <= 1
+        and motor.gearGroups ~= nil
+        and #motor.gearGroups > 1
+    if isGroupOnly then
+        return false, "GROUP_ONLY_UNSUPPORTED"
+    elseif not hasStages then
+        return false, "NO_STAGES"
+    elseif not isSupportedType then
+        return false, "UNSUPPORTED"
+    end
+    return true, nil
+end
+
+local function refreshGearStageRuntime(vehicle, motor, value)
+    local runtime = M.getEffectRuntime(vehicle, GEAR_STAGE_EFFECT_NAME)
+    if runtime == nil then
+        return nil
+    end
+
+    local totalForward = motor ~= nil and motor.forwardGears ~= nil and #motor.forwardGears or 0
+    local totalReverse = motor ~= nil and motor.backwardGears ~= nil and #motor.backwardGears or 0
+    if totalReverse == 0 and motor ~= nil and motor.forwardGears ~= nil then
+        totalReverse = #motor.forwardGears
+    end
+    runtime.totalForward = totalForward
+    runtime.totalReverse = totalReverse
+    local supported, unsupportedStatus = getGearStageEffectSupport(vehicle, motor)
+    runtime.supported = supported
+    runtime.blockedForward = supported and M.getUnavailableGearStages(totalForward, value) or {}
+    runtime.blockedReverse = supported and M.getUnavailableGearStages(totalReverse, value) or {}
+    runtime.blockedGroups = {}
+    runtime.blockedForwardCount = #runtime.blockedForward
+    runtime.blockedReverseCount = #runtime.blockedReverse
+
+    if runtime.supported ~= true then
+        runtime.status = unsupportedStatus
+    elseif (tonumber(value) or 0) <= 0 then
+        runtime.status = "INACTIVE"
+    elseif value >= 1 then
+        runtime.status = "FULL_FAILURE"
+    else
+        runtime.status = "ACTIVE"
+    end
+    return runtime
+end
+
+local function getCurrentGearStageAxis(motor, gears)
+    if motor == nil then
+        return nil, 0, nil
+    end
+    gears = gears or motor.currentGears
+    if motor.backwardGears ~= nil and gears == motor.backwardGears then
+        return "REVERSE", #motor.backwardGears, motor.backwardGears
+    end
+    if motor.forwardGears ~= nil and gears == motor.forwardGears then
+        return motor.currentDirection ~= nil and motor.currentDirection < 0 and "REVERSE" or "FORWARD",
+            #motor.forwardGears,
+            motor.forwardGears
+    end
+    return nil, 0, gears
+end
+
+local function resolveGearStageRequest(motor, requestedStage, referenceStage, gears)
+    local vehicle = motor ~= nil and motor.vehicle or nil
+    local effect = vehicle ~= nil and getEffectState(vehicle, GEAR_STAGE_EFFECT_NAME) or nil
+    if effect == nil then
+        return requestedStage
+    end
+
+    local runtime = refreshGearStageRuntime(vehicle, motor, effect.value)
+    local direction, stageCount = getCurrentGearStageAxis(motor, gears)
+    if runtime == nil or runtime.supported ~= true or stageCount == 0 then
+        return requestedStage
+    end
+
+    local selectedStage = M.selectAvailableGearStage(
+        stageCount,
+        effect.value,
+        requestedStage,
+        referenceStage
+    )
+    if selectedStage ~= requestedStage or runtime.lastRequestedStage == nil then
+        runtime.lastRequestedStage = requestedStage
+        runtime.lastSelectedStage = selectedStage
+        runtime.lastDirection = direction
+    end
+    return selectedStage
+end
+
+local function forceMotorToNeutral(motor)
+    if motor == nil then
+        return
+    end
+    local previousGear = motor.gear or 0
+    motor.targetGear = 0
+    motor.minGearRatio = 0
+    motor.maxGearRatio = 0
+    if motor.applyTargetGear ~= nil then
+        motor:applyTargetGear()
+    end
+    if motor.gear ~= 0 or motor.minGearRatio ~= 0 or motor.maxGearRatio ~= 0 then
+        motor.gear = 0
+        motor.minGearRatio = 0
+        motor.maxGearRatio = 0
+        if motor.vehicle ~= nil and SpecializationUtil ~= nil
+            and SpecializationUtil.raiseEvent ~= nil then
+            SpecializationUtil.raiseEvent(motor.vehicle, "onGearChanged", 0, 0, 0, previousGear)
+        end
+    end
+end
+
+function M.getGearStageDiagnostics(vehicle)
+    local runtime = M.getEffectRuntime(vehicle, GEAR_STAGE_EFFECT_NAME)
+    if runtime == nil then
+        return nil
+    end
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local effect = M.resolveEffect(vehicle, GEAR_STAGE_EFFECT_NAME)
+    return refreshGearStageRuntime(vehicle, motor, effect ~= nil and effect.value or 0)
+end
+
+M.EffectRegistry.GEAR_STAGE_UNAVAILABLE_EFFECT.handler = {
+    apply = function(vehicle, effectData)
+        log_dbg("Applying GEAR_STAGE_UNAVAILABLE_EFFECT:", effectData.value)
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        local runtime = refreshGearStageRuntime(vehicle, motor, effectData.value)
+        if not vehicle.isServer or runtime == nil or runtime.supported ~= true then
+            return
+        end
+
+        local requestedStage = motor.gear ~= nil and motor.gear > 0
+            and motor.gear
+            or motor.targetGear
+        local selectedStage = resolveGearStageRequest(motor, requestedStage, motor.gear)
+        if selectedStage ~= requestedStage then
+            if selectedStage == 0 then
+                forceMotorToNeutral(motor)
+            elseif motor.setGear ~= nil then
+                motor:setGear(selectedStage)
+            end
+        end
+    end,
+
+    remove = function(vehicle)
+        log_dbg("Removing GEAR_STAGE_UNAVAILABLE_EFFECT effect.")
+    end
+}
+
+if VehicleMotor ~= nil and VehicleMotor.setGear ~= nil then
+    VehicleMotor.setGear = Utils.overwrittenFunction(VehicleMotor.setGear, function(self, superFunc, gearIndex, isLocked)
+        if self.vehicle ~= nil and self.vehicle.isServer then
+            gearIndex = resolveGearStageRequest(self, gearIndex, self.targetGear or self.gear)
+        end
+        return superFunc(self, gearIndex, isLocked)
+    end)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
+    VehicleMotor.applyTargetGear = Utils.overwrittenFunction(VehicleMotor.applyTargetGear, function(self, superFunc)
+        if self.vehicle ~= nil and self.vehicle.isServer then
+            self.targetGear = resolveGearStageRequest(self, self.targetGear, self.previousGear or self.gear)
+        end
+        return superFunc(self)
+    end)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getBestStartGear ~= nil then
+    VehicleMotor.getBestStartGear = Utils.overwrittenFunction(VehicleMotor.getBestStartGear, function(self, superFunc, gears)
+        local selectedStage, selectedGroup = superFunc(self, gears)
+        if self.vehicle ~= nil and self.vehicle.isServer then
+            selectedStage = resolveGearStageRequest(self, selectedStage, self.gear, gears)
+        end
+        return selectedStage, selectedGroup
+    end)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.findGearChangeTargetGearPrediction ~= nil then
+    VehicleMotor.findGearChangeTargetGearPrediction = Utils.overwrittenFunction(
+        VehicleMotor.findGearChangeTargetGearPrediction,
+        function(self, superFunc, curGear, gears, gearSign, gearChangeTimer, acceleratorPedal, dt)
+            local selectedStage = superFunc(
+                self,
+                curGear,
+                gears,
+                gearSign,
+                gearChangeTimer,
+                acceleratorPedal,
+                dt
+            )
+            if self.vehicle ~= nil and self.vehicle.isServer then
+                selectedStage = resolveGearStageRequest(self, selectedStage, curGear, gears)
+            end
+            return selectedStage
+        end
+    )
+end
+
+if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
+    VehicleMotor.updateGear = Utils.overwrittenFunction(VehicleMotor.updateGear, function(self, superFunc, acceleratorPedal, brakePedal, dt)
+        local vehicle = self.vehicle
+        if vehicle ~= nil and vehicle.isServer then
+            local effect = getEffectState(vehicle, GEAR_STAGE_EFFECT_NAME)
+            local runtime = effect ~= nil and refreshGearStageRuntime(vehicle, self, effect.value) or nil
+            if runtime ~= nil and runtime.supported == true then
+                local requestedStage = self.gear ~= nil and self.gear > 0
+                    and self.gear
+                    or self.targetGear
+                local selectedStage = resolveGearStageRequest(
+                    self,
+                    requestedStage,
+                    self.previousGear or requestedStage
+                )
+                if selectedStage ~= requestedStage then
+                    if selectedStage == 0 then
+                        forceMotorToNeutral(self)
+                    else
+                        self:setGear(selectedStage)
+                    end
+                end
+                if runtime.status == "FULL_FAILURE" then
+                    if self.gear ~= 0 or self.targetGear ~= 0
+                        or self.minGearRatio ~= 0 or self.maxGearRatio ~= 0 then
+                        forceMotorToNeutral(self)
+                    end
+                    return 0, brakePedal
+                end
+            end
+        end
+        return superFunc(self, acceleratorPedal, brakePedal, dt)
+    end)
+end
+
+-- ----------------------------------------------------------
+--       TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT
+-- ----------------------------------------------------------
+
+M.EffectRegistry.TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
     getEffectName = function()
-        return "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT"
+        return "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT"
     end,
 
     apply = function(vehicle, effectData, handler)
-        log_dbg("Applying POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT:", effectData.value)
+        log_dbg("Applying TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT:", effectData.value)
 
         local effectName = handler.getEffectName()
 
@@ -5570,7 +6712,7 @@ M.EffectRegistry.POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
             vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] = function(v, dt)
 
                 if v:getIsMotorStarted() then
-                    local effect = getEffectState(v, "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
+                    local effect = getEffectState(v, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
                     if effect and effect.value > 0 and effect.extraData.status ~= "IDLE" then
                         local motor = v:getMotor()
                         effect.extraData.timer = effect.extraData.timer + dt
@@ -5596,7 +6738,7 @@ M.EffectRegistry.POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
     end,
 
     remove = function(vehicle, handler)
-        log_dbg("Removing POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT effect.")
+        log_dbg("Removing TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT effect.")
 
         local effectName = handler.getEffectName()
         if vehicle.spec_AdvancedDamageSystem.activeFunctions[effectName] ~= nil then
@@ -5611,7 +6753,7 @@ if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
         if vehicle ~= nil then
             local spec_ads = vehicle.spec_AdvancedDamageSystem
             if spec_ads ~= nil then
-                local effect = getEffectState(vehicle, "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
+                local effect = getEffectState(vehicle, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
                 if effect ~= nil and effect.value ~= nil and effect.extraData.status == "IDLE" then
                     if effect.value >= 1.0 then
                         self.targetGear = self.previousGear
@@ -6661,6 +7803,30 @@ M.EffectRegistry.WHEEL_SEIZURE_GRIND_NOISE_EFFECT.handler = createEngineNoiseEff
 -- ----------------------------------------------------------
 --                CVT_PRESSURE_DROP_CHANCE
 -- ----------------------------------------------------------
+
+local CVT_PRESSURE_DROP_HEAT = {
+    -- A pressure-loss incident sheds energy in the variator, but it must not
+    -- create a standing thermal penalty between incidents.
+    MAX_EXTRA_HEAT = 0.12
+}
+
+function M.getCvtPressureDropHeat(vehicle, heatRange)
+    local runtime = M.getEffectRuntime(vehicle, "CVT_PRESSURE_DROP_CHANCE")
+    if runtime == nil or runtime.status ~= "PROGRESS" or (tonumber(runtime.timer) or 0) <= 0 then
+        return 0
+    end
+
+    local effect = M.resolveEffect(vehicle, "CVT_PRESSURE_DROP_CHANCE")
+    if effect == nil then
+        return 0
+    end
+    local duration = math.max(tonumber(effect.metadata ~= nil and effect.metadata.duration) or 0, 1)
+    local remainingFraction = math.clamp((tonumber(runtime.timer) or 0) / duration, 0, 1)
+    return math.max(tonumber(heatRange) or 0, 0)
+        * CVT_PRESSURE_DROP_HEAT.MAX_EXTRA_HEAT
+        * math.clamp(tonumber(effect.severity) or 0, 0, 1)
+        * (0.5 + 0.5 * remainingFraction)
+end
 
 M.EffectRegistry.CVT_PRESSURE_DROP_CHANCE.handler = {
     getEffectName = function()

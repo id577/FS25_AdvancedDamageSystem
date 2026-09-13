@@ -132,7 +132,6 @@ function M.initializeState(vehicle)
     spec.avgAbsDiffAcc = 0
     spec.fuelUsage = 0
     spec._fuelUsageRaw = 0
-    spec._smoothedMotorLoad = 0
     spec._netMotorLoad = 0
     spec._netDynamicMotorLoad = 0
     spec.activeDraftMaxForce = 0

@@ -1216,116 +1216,178 @@ end
 --           MAINTENANCE LOG STREAM SERIALIZATION
 -- ==========================================================
 
+local MAINTENANCE_LOG_CODECS = {
+    number = {
+        encode = function(value, defaultValue) return tostring(value or defaultValue) end,
+        decode = function(value, defaultValue) return tonumber(value) or defaultValue end
+    },
+    string = {
+        encode = function(value, defaultValue) return tostring(value or defaultValue) end,
+        decode = function(value, defaultValue) return value ~= nil and value ~= "" and value or defaultValue end
+    },
+    nullableString = {
+        encode = function(value) return tostring(value or "") end,
+        decode = function(value) return value ~= nil and value ~= "" and value or nil end
+    },
+    rawBoolean = {
+        encode = function(value, defaultValue) return tostring(value or defaultValue) end,
+        decode = function(value, defaultValue)
+            return ADS_Utils.normalizeBoolValue(value, defaultValue)
+        end
+    },
+    boolean = {
+        encode = function(value, defaultValue)
+            return tostring(ADS_Utils.normalizeBoolValue(value, defaultValue))
+        end,
+        decode = function(value, defaultValue)
+            return ADS_Utils.normalizeBoolValue(value, defaultValue)
+        end
+    },
+    date = {
+        encode = function(value) return ADS_Utils.serializeDate(value) end,
+        decode = function(value) return ADS_Utils.deserializeDate(value) end
+    },
+    optionalFloat = {
+        encode = function(value) return tostring(ADS_Utils.encodeOptionalFloat(value)) end,
+        decode = function(value) return ADS_Utils.decodeOptionalFloat(value) end
+    },
+    encodedString = {
+        encode = function(value, defaultValue)
+            return ADS_Utils.encodeDelimitedString(value or defaultValue)
+        end,
+        decode = function(value)
+            return ADS_Utils.decodeDelimitedString(value or "")
+        end
+    },
+    components = {
+        encode = function(value)
+            return ADS_Utils.encodeDelimitedString(ADS_Utils.serializeComponentSnapshot(value))
+        end,
+        decode = function(value)
+            return ADS_Utils.deserializeComponentSnapshot(ADS_Utils.decodeDelimitedString(value or ""))
+        end
+    },
+    effects = {
+        encode = function(value)
+            return ADS_Utils.encodeDelimitedString(ADS_Utils.serializeEffectSnapshot(value))
+        end,
+        decode = function(value)
+            return ADS_Utils.deserializeEffectSnapshot(ADS_Utils.decodeDelimitedString(value or ""))
+        end
+    },
+    breakdowns = {
+        encode = function(value)
+            return ADS_Utils.encodeDelimitedString(ADS_Utils.serializeBreakdowns(value or {}))
+        end,
+        decode = function(value)
+            return ADS_Utils.deserializeBreakdowns(ADS_Utils.decodeDelimitedString(value or ""))
+        end
+    },
+    list = {
+        encode = function(value)
+            return ADS_Utils.encodeDelimitedString(table.concat(value or {}, ","))
+        end,
+        decode = function(value)
+            return ADS_Utils.parseCsvList(ADS_Utils.decodeDelimitedString(value or ""))
+        end
+    },
+    indicators = {
+        encode = function(value)
+            local activeIds = {}
+            for indicatorId, isActive in pairs(value or {}) do
+                if isActive then
+                    activeIds[#activeIds + 1] = tostring(indicatorId)
+                end
+            end
+            table.sort(activeIds)
+            return ADS_Utils.encodeDelimitedString(table.concat(activeIds, ","))
+        end,
+        decode = function(value)
+            local activeIndicators = {}
+            local decoded = ADS_Utils.decodeDelimitedString(value or "")
+            for _, indicatorId in ipairs(ADS_Utils.parseCsvList(decoded)) do
+                if indicatorId ~= "" then
+                    activeIndicators[indicatorId] = true
+                end
+            end
+            return activeIndicators
+        end
+    },
+    consumables = {
+        encode = function(value)
+            return ADS_Utils.encodeDelimitedString(ADS_Utils.serializeConsumablesSnapshot(value))
+        end,
+        decode = function(value)
+            return ADS_Utils.deserializeConsumablesSnapshot(ADS_Utils.decodeDelimitedString(value or ""))
+        end
+    }
+}
+
+local MAINTENANCE_LOG_SCHEMA = {
+    { "entry", "id", "number", 0 },
+    { "entry", "type", "nullableString" },
+    { "entry", "price", "number", 0 },
+    { "entry", "date", "date" },
+    { "entry", "location", "string", "UNKNOWN" },
+    { "entry", "optionOne", "string", "NONE" },
+    { "entry", "optionTwo", "string", "NONE" },
+    { "entry", "optionThree", "rawBoolean", false },
+    { "entry", "isVisible", "boolean", true },
+    { "entry", "isCompleted", "boolean", true },
+    { "entry", "isLegacyEntry", "boolean", false },
+    { "condition", "year", "number", 0 },
+    { "condition", "operatingHours", "number", 0 },
+    { "condition", "age", "number", 0 },
+    { "condition", "condition", "optionalFloat" },
+    { "condition", "service", "optionalFloat" },
+    { "condition", "reliability", "number", 1 },
+    { "condition", "maintainability", "number", 1 },
+    { "condition", "components", "components" },
+    { "condition", "batterySoc", "number", 1 },
+    { "condition", "activeEffects", "effects" },
+    { "condition", "activeBreakdowns", "breakdowns" },
+    { "condition", "selectedBreakdowns", "list" },
+    { "condition", "activeIndicators", "indicators" },
+    { "condition", "batteryHealth", "number", 1 },
+    { "condition", "consumables", "consumables" },
+    { "entry", "procedureType", "encodedString", "" },
+    { "entry", "targetId", "encodedString", "" },
+    { "entry", "breakdownId", "encodedString", "" },
+    { "entry", "workOrderId", "number", 0 },
+    { "entry", "inspectionLevel", "number", 0 },
+    { "entry", "inspectionSnapshot", "encodedString", "" }
+}
+
 function ADS_Utils.serializeMaintenanceLogEntry(entry)
     if entry == nil then return "" end
+
     local cd = entry.conditionData or {}
-    local serializedComponents = ADS_Utils.encodeDelimitedString(
-        ADS_Utils.serializeComponentSnapshot(cd.components)
-    )
-    local serializedBreakdowns = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeBreakdowns(cd.activeBreakdowns or {}))
-    local serializedSelectedBreakdowns = ADS_Utils.encodeDelimitedString(table.concat(cd.selectedBreakdowns or {}, ","))
-    local serializedEffects = ADS_Utils.encodeDelimitedString(ADS_Utils.serializeEffectSnapshot(cd.activeEffects))
-    local activeIndicatorIds = {}
-    for indicatorId, isActive in pairs(cd.activeIndicators or {}) do
-        if isActive then
-            table.insert(activeIndicatorIds, tostring(indicatorId))
-        end
+    local parts = {}
+    for index, definition in ipairs(MAINTENANCE_LOG_SCHEMA) do
+        local source = definition[1] == "condition" and cd or entry
+        local codec = MAINTENANCE_LOG_CODECS[definition[3]]
+        parts[index] = codec.encode(source[definition[2]], definition[4])
     end
-    table.sort(activeIndicatorIds)
-    local serializedIndicators = ADS_Utils.encodeDelimitedString(table.concat(activeIndicatorIds, ","))
-    local serializedConsumables = ADS_Utils.encodeDelimitedString(
-        ADS_Utils.serializeConsumablesSnapshot(cd.consumables)
-    )
-    local parts = {
-        tostring(entry.id or 0),
-        tostring(entry.type or ""),
-        tostring(entry.price or 0),
-        ADS_Utils.serializeDate(entry.date),
-        tostring(entry.location or "UNKNOWN"),
-        tostring(entry.optionOne or "NONE"),
-        tostring(entry.optionTwo or "NONE"),
-        tostring(entry.optionThree or false),
-        tostring(ADS_Utils.normalizeBoolValue(entry.isVisible, true)),
-        tostring(ADS_Utils.normalizeBoolValue(entry.isCompleted, true)),
-        tostring(ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false)),
-        tostring(cd.year or 0),
-        tostring(cd.operatingHours or 0),
-        tostring(cd.age or 0),
-        tostring(ADS_Utils.encodeOptionalFloat(cd.condition)),
-        tostring(ADS_Utils.encodeOptionalFloat(cd.service)),
-        tostring(cd.reliability or 1),
-        tostring(cd.maintainability or 1),
-        serializedComponents,
-        tostring(cd.batterySoc or 1),
-        serializedEffects,
-        serializedBreakdowns,
-        serializedSelectedBreakdowns,
-        serializedIndicators,
-        tostring(cd.batteryHealth or 1),
-        serializedConsumables,
-        ADS_Utils.encodeDelimitedString(entry.procedureType or ""),
-        ADS_Utils.encodeDelimitedString(entry.targetId or ""),
-        ADS_Utils.encodeDelimitedString(entry.breakdownId or ""),
-        tostring(entry.workOrderId or 0),
-        tostring(entry.inspectionLevel or 0),
-        ADS_Utils.encodeDelimitedString(entry.inspectionSnapshot or "")
-    }
     return table.concat(parts, "|")
 end
 
 function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
     if serialized == nil or serialized == "" then return nil end
+
     local parts = {}
     for part in string.gmatch(serialized .. "|", "(.-)|") do
-        table.insert(parts, part)
+        parts[#parts + 1] = part
     end
     if #parts < 11 then return nil end
 
     local result = {
-        id = tonumber(parts[1]) or 0,
-        type = parts[2] ~= "" and parts[2] or nil,
-        price = tonumber(parts[3]) or 0,
-        date = ADS_Utils.deserializeDate(parts[4]),
-        location = parts[5] ~= "" and parts[5] or "UNKNOWN",
-        optionOne = parts[6] ~= "" and parts[6] or "NONE",
-        optionTwo = parts[7] ~= "" and parts[7] or "NONE",
-        optionThree = ADS_Utils.normalizeBoolValue(parts[8], false),
-        isVisible = ADS_Utils.normalizeBoolValue(parts[9], true),
-        isCompleted = ADS_Utils.normalizeBoolValue(parts[10], true),
-        isLegacyEntry = ADS_Utils.normalizeBoolValue(parts[11], false),
-        conditionData = {
-            year = tonumber(parts[12]) or 0,
-            operatingHours = tonumber(parts[13]) or 0,
-            age = tonumber(parts[14]) or 0,
-            condition = ADS_Utils.decodeOptionalFloat(parts[15]),
-            service = ADS_Utils.decodeOptionalFloat(parts[16]),
-            reliability = tonumber(parts[17]) or 1,
-            maintainability = tonumber(parts[18]) or 1,
-            components = ADS_Utils.deserializeComponentSnapshot(
-                ADS_Utils.decodeDelimitedString(parts[19] or "")
-            ),
-            systems = {},
-            batterySoc = tonumber(parts[20]) or 1,
-            batteryHealth = tonumber(parts[25]) or 1,
-            consumables = ADS_Utils.deserializeConsumablesSnapshot(
-                ADS_Utils.decodeDelimitedString(parts[26] or "")
-            ),
-            activeBreakdowns = ADS_Utils.deserializeBreakdowns(ADS_Utils.decodeDelimitedString(parts[22] or "")),
-            selectedBreakdowns = ADS_Utils.parseCsvList(ADS_Utils.decodeDelimitedString(parts[23] or "")),
-            activeEffects = ADS_Utils.deserializeEffectSnapshot(ADS_Utils.decodeDelimitedString(parts[21] or "")),
-            activeIndicators = {}
-        },
-        procedureType = ADS_Utils.decodeDelimitedString(parts[27] or ""),
-        targetId = ADS_Utils.decodeDelimitedString(parts[28] or ""),
-        breakdownId = ADS_Utils.decodeDelimitedString(parts[29] or ""),
-        workOrderId = tonumber(parts[30]) or 0,
-        inspectionLevel = tonumber(parts[31]) or 0,
-        inspectionSnapshot = ADS_Utils.decodeDelimitedString(parts[32] or "")
+        conditionData = { systems = {} }
     }
-    for _, indicatorId in ipairs(ADS_Utils.parseCsvList(ADS_Utils.decodeDelimitedString(parts[24] or ""))) do
-        if indicatorId ~= nil and indicatorId ~= "" then
-            result.conditionData.activeIndicators[indicatorId] = true
-        end
+
+    for index, definition in ipairs(MAINTENANCE_LOG_SCHEMA) do
+        local target = definition[1] == "condition" and result.conditionData or result
+        local codec = MAINTENANCE_LOG_CODECS[definition[3]]
+        target[definition[2]] = codec.decode(parts[index], definition[4])
     end
     return result
 end

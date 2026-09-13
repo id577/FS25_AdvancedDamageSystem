@@ -1,7 +1,5 @@
 -- ADS_SettingsSyncEvent
--- Client-to-server event. Replicates all adjustable ADS_Config values
--- from the admin client to the dedicated server so both machines share
--- identical tuning.  Sent once after every in-game settings change.
+-- Synchronizes the adjustable settings between an admin client and the server.
 
 ADS_SettingsSyncEvent = {}
 local ADS_SettingsSyncEvent_mt = Class(ADS_SettingsSyncEvent, Event)
@@ -9,123 +7,69 @@ local ADS_SettingsSyncEvent_mt = Class(ADS_SettingsSyncEvent, Event)
 InitEventClass(ADS_SettingsSyncEvent, "ADS_SettingsSyncEvent")
 
 
-function ADS_SettingsSyncEvent.emptyNew()
-    return Event.new(ADS_SettingsSyncEvent_mt)
+local SETTINGS_SCHEMA = {
+    { "maintenanceInterval", "float", 5, { "MAINTENANCE", "INTERVAL" } },
+    { "vehicleLifespan", "float", 100, { "COMPONENTS", "VEHICLE_LIFESPAN" } },
+    { "passiveWearEnabled", "bool", false, { "COMPONENTS", "PASSIVE_WEAR_ENABLED" } },
+    { "enableWarningMessages", "bool", false, { "SPECIALIZATION", "ENABLE_WARNING_MESSAGES" } },
+    { "systemStressGlobalMultiplier", "float", 1.0, { "COMPONENTS", "SYSTEM_STRESS_GLOBAL_MULTIPLIER" } },
+    { "aiOverloadControl", "bool", false, { "AI_WORKER", "ENABLED" } },
+    { "contractVehicleProtection", "bool", false, { "AI_WORKER", "CONTRACT_VEHICLE_PROTECTION" } },
+    { "aiWorkerTargetStress", "float", 0.3, { "AI_WORKER", "PID", "TARGET_STRESS" } },
+    { "aiWorkerMinSpeed", "float", 3.0, { "AI_WORKER", "PID", "MIN_SPEED" } },
+    { "instantInspection", "bool", false, { "MAINTENANCE", "INSTANT_INSPECTION" } },
+    { "parkVehicle", "bool", false, { "MAINTENANCE", "PARK_VEHICLE" } },
+    { "globalPriceMultiplier", "float", 1, { "MAINTENANCE", "GLOBAL_SERVICE_PRICE_MULTIPLIER" } },
+    { "globalTimeMultiplier", "float", 1, { "MAINTENANCE", "GLOBAL_SERVICE_TIME_MULTIPLIER" } },
+    { "dealerAlwaysAvailable", "bool", false, { "MAINTENANCE", "WORKSHOP", "DEALER_ALWAYS_AVAILABLE" } },
+    { "mobileAlwaysAvailable", "bool", false, { "MAINTENANCE", "WORKSHOP", "MOBILE_ALWAYS_AVAILABLE" } },
+    { "ownAlwaysAvailable", "bool", false, { "MAINTENANCE", "WORKSHOP", "OWN_ALWAYS_AVAILABLE" } },
+    { "mobileWorkshopRestrictionsEnabled", "bool", false, { "MAINTENANCE", "WORKSHOP", "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" } },
+    { "openHour", "float", 8, { "MAINTENANCE", "WORKSHOP", "OPEN_HOUR" } },
+    { "closeHour", "float", 19, { "MAINTENANCE", "WORKSHOP", "CLOSE_HOUR" } },
+    { "engineMaxHeat", "float", 1.05, { "THERMAL", "ENGINE", "MAX_HEAT" } },
+    { "transMaxHeat", "float", 1.05, { "THERMAL", "TRANSMISSION", "CVT_MAX_HEAT" } },
+    { "temperatureChangeSpeed", "float", 1.4, { "THERMAL", "TEMPERATURE_CHANGE_SPEED" } },
+    { "maxDirtInfluence", "float", 0.2, { "THERMAL", "MAX_DIRT_INFLUENCE" } },
+    { "warmingBoostPower", "float", 1.0, { "THERMAL", "WARMING_BOOST_POWER" } },
+    { "coolingSlowdownPower", "float", 1.0, { "THERMAL", "COOLING_SLOWDOWN_POWER" } },
+    { "batteryUsableCapacityFactor", "float", 0.1, { "ELECTRICAL", "BATTERY_USABLE_CAPACITY_FACTOR" } },
+    { "alternatorMaxOutput", "float", 100, { "ELECTRICAL", "ALT_MAX_OUTPUT" } },
+    { "idleCurrentA", "float", 0.5, { "ELECTRICAL", "IDLE_CURRENT_A" } },
+    { "cloggingSpeed", "float", 1.0, { "CONSUMABLES", "CLOGGING_SPEED" } },
+    { "fieldInspectionDuration", "float", 6000, { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
+    { "debugMode", "bool", false, { "DEBUG" } }
+}
+
+local STREAM_WRITERS = {
+    bool = function(streamId, value) streamWriteBool(streamId, value or false) end,
+    float = streamWriteFloat32
+}
+
+local STREAM_READERS = {
+    bool = streamReadBool,
+    float = streamReadFloat32
+}
+
+
+local function getConfigValue(path)
+    local value = ADS_Config
+    for _, key in ipairs(path) do
+        value = value[key]
+    end
+    return value
 end
 
 
-function ADS_SettingsSyncEvent.new()
-    local self = ADS_SettingsSyncEvent.emptyNew()
-
-    self.maintenanceInterval       = ADS_Config.MAINTENANCE.INTERVAL
-    self.vehicleLifespan           = ADS_Config.COMPONENTS.VEHICLE_LIFESPAN
-    self.passiveWearEnabled        = ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED
-    self.enableWarningMessages     = ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES
-    self.systemStressGlobalMultiplier = ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER
-    self.aiOverloadControl         = ADS_Config.AI_WORKER.ENABLED
-    self.contractVehicleProtection = ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION
-    self.aiWorkerTargetStress      = ADS_Config.AI_WORKER.PID.TARGET_STRESS
-    self.aiWorkerMinSpeed          = ADS_Config.AI_WORKER.PID.MIN_SPEED
-    self.instantInspection         = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
-    self.parkVehicle               = ADS_Config.MAINTENANCE.PARK_VEHICLE
-    self.globalPriceMultiplier     = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER
-    self.globalTimeMultiplier      = ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER
-    self.dealerAlwaysAvailable     = ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE
-    self.mobileAlwaysAvailable     = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE
-    self.ownAlwaysAvailable        = ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE
-    self.mobileWorkshopRestrictionsEnabled = ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED
-    self.openHour                  = ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR
-    self.closeHour                 = ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR
-    self.engineMaxHeat             = ADS_Config.THERMAL.ENGINE.MAX_HEAT
-    self.transMaxHeat              = ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT
-    self.temperatureChangeSpeed    = ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED
-    self.maxDirtInfluence          = ADS_Config.THERMAL.MAX_DIRT_INFLUENCE
-    self.warmingBoostPower         = ADS_Config.THERMAL.WARMING_BOOST_POWER
-    self.coolingSlowdownPower      = ADS_Config.THERMAL.COOLING_SLOWDOWN_POWER
-    self.batteryUsableCapacityFactor = ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR
-    self.alternatorMaxOutput       = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT
-    self.idleCurrentA              = ADS_Config.ELECTRICAL.IDLE_CURRENT_A
-    self.cloggingSpeed             = ADS_Config.CONSUMABLES.CLOGGING_SPEED
-    self.fieldInspectionDuration   = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
-    self.debugMode                 = ADS_Config.DEBUG
-
-    return self
+local function setConfigValue(path, value)
+    local target = ADS_Config
+    for index = 1, #path - 1 do
+        target = target[path[index]]
+    end
+    target[path[#path]] = value
 end
 
 
-function ADS_SettingsSyncEvent:writeStream(streamId, connection)
-    streamWriteFloat32(streamId, self.maintenanceInterval   or 5)
-    streamWriteFloat32(streamId, self.vehicleLifespan       or 100)
-    streamWriteBool(streamId,    self.passiveWearEnabled == true)
-    streamWriteBool(streamId,    self.enableWarningMessages or false)
-    streamWriteFloat32(streamId, self.systemStressGlobalMultiplier or 1.0)
-    streamWriteBool(streamId,    self.aiOverloadControl      or false)
-    streamWriteBool(streamId,    self.contractVehicleProtection or false)
-    streamWriteFloat32(streamId, self.aiWorkerTargetStress   or 0.3)
-    streamWriteFloat32(streamId, self.aiWorkerMinSpeed       or 3.0)
-    streamWriteBool(streamId,    self.instantInspection      or false)
-    streamWriteBool(streamId,    self.parkVehicle            or false)
-    streamWriteFloat32(streamId, self.globalPriceMultiplier  or 1)
-    streamWriteFloat32(streamId, self.globalTimeMultiplier   or 1)
-    streamWriteBool(streamId,    self.dealerAlwaysAvailable  or false)
-    streamWriteBool(streamId,    self.mobileAlwaysAvailable  or false)
-    streamWriteBool(streamId,    self.ownAlwaysAvailable     or false)
-    streamWriteBool(streamId,    self.mobileWorkshopRestrictionsEnabled or false)
-    streamWriteFloat32(streamId, self.openHour               or 8)
-    streamWriteFloat32(streamId, self.closeHour              or 19)
-    streamWriteFloat32(streamId, self.engineMaxHeat          or 1.05)
-    streamWriteFloat32(streamId, self.transMaxHeat           or 1.05)
-    streamWriteFloat32(streamId, self.temperatureChangeSpeed or 1.4)
-    streamWriteFloat32(streamId, self.maxDirtInfluence       or 0.2)
-    streamWriteFloat32(streamId, self.warmingBoostPower      or 1.0)
-    streamWriteFloat32(streamId, self.coolingSlowdownPower   or 1.0)
-    streamWriteFloat32(streamId, self.batteryUsableCapacityFactor or 0.1)
-    streamWriteFloat32(streamId, self.alternatorMaxOutput    or 100)
-    streamWriteFloat32(streamId, self.idleCurrentA           or 0.5)
-    streamWriteFloat32(streamId, self.cloggingSpeed          or 1.0)
-    streamWriteFloat32(streamId, self.fieldInspectionDuration or 6000)
-    streamWriteBool(streamId,    self.debugMode              or false)
-end
-
-
-function ADS_SettingsSyncEvent:readStream(streamId, connection)
-    self.maintenanceInterval       = streamReadFloat32(streamId)
-    self.vehicleLifespan           = streamReadFloat32(streamId)
-    self.passiveWearEnabled        = streamReadBool(streamId)
-    self.enableWarningMessages     = streamReadBool(streamId)
-    self.systemStressGlobalMultiplier = streamReadFloat32(streamId)
-    self.aiOverloadControl         = streamReadBool(streamId)
-    self.contractVehicleProtection = streamReadBool(streamId)
-    self.aiWorkerTargetStress      = streamReadFloat32(streamId)
-    self.aiWorkerMinSpeed          = streamReadFloat32(streamId)
-    self.instantInspection         = streamReadBool(streamId)
-    self.parkVehicle               = streamReadBool(streamId)
-    self.globalPriceMultiplier     = streamReadFloat32(streamId)
-    self.globalTimeMultiplier      = streamReadFloat32(streamId)
-    self.dealerAlwaysAvailable     = streamReadBool(streamId)
-    self.mobileAlwaysAvailable     = streamReadBool(streamId)
-    self.ownAlwaysAvailable        = streamReadBool(streamId)
-    self.mobileWorkshopRestrictionsEnabled = streamReadBool(streamId)
-    self.openHour                  = streamReadFloat32(streamId)
-    self.closeHour                 = streamReadFloat32(streamId)
-    self.engineMaxHeat             = streamReadFloat32(streamId)
-    self.transMaxHeat              = streamReadFloat32(streamId)
-    self.temperatureChangeSpeed    = streamReadFloat32(streamId)
-    self.maxDirtInfluence          = streamReadFloat32(streamId)
-    self.warmingBoostPower         = streamReadFloat32(streamId)
-    self.coolingSlowdownPower      = streamReadFloat32(streamId)
-    self.batteryUsableCapacityFactor = streamReadFloat32(streamId)
-    self.alternatorMaxOutput       = streamReadFloat32(streamId)
-    self.idleCurrentA              = streamReadFloat32(streamId)
-    self.cloggingSpeed             = streamReadFloat32(streamId)
-    self.fieldInspectionDuration   = streamReadFloat32(streamId)
-    self.debugMode                 = streamReadBool(streamId)
-
-    self:run(connection)
-end
-
-
--- Apply received values to ADS_Config.
 local function applyConfig(event)
     local oldBatteryCapacityFactor = ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR
     local oldConfig = {
@@ -133,44 +77,18 @@ local function applyConfig(event)
         instantInspection = ADS_Config.MAINTENANCE.INSTANT_INSPECTION
     }
 
-    ADS_Config.MAINTENANCE.INTERVAL                         = event.maintenanceInterval
-    ADS_Config.COMPONENTS.VEHICLE_LIFESPAN                 = event.vehicleLifespan
-    ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED              = event.passiveWearEnabled
-    ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES                = event.enableWarningMessages
-    ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER   = event.systemStressGlobalMultiplier
-    ADS_Config.AI_WORKER.ENABLED       = event.aiOverloadControl
-    ADS_Config.AI_WORKER.CONTRACT_VEHICLE_PROTECTION            = event.contractVehicleProtection
-    ADS_Config.AI_WORKER.PID.TARGET_STRESS            = event.aiWorkerTargetStress
-    ADS_Config.AI_WORKER.PID.MIN_SPEED                = event.aiWorkerMinSpeed
-    ADS_Config.MAINTENANCE.INSTANT_INSPECTION               = event.instantInspection
-    ADS_Config.MAINTENANCE.PARK_VEHICLE                     = event.parkVehicle
-    ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER  = event.globalPriceMultiplier
-    ADS_Config.MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER   = event.globalTimeMultiplier
-    ADS_Config.MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE             = event.dealerAlwaysAvailable
-    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE             = event.mobileAlwaysAvailable
-    ADS_Config.MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE                = event.ownAlwaysAvailable
-    ADS_Config.MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = event.mobileWorkshopRestrictionsEnabled
-    ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR                           = event.openHour
-    ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR                          = event.closeHour
-    ADS_Config.THERMAL.ENGINE.MAX_HEAT                      = event.engineMaxHeat
-    ADS_Config.THERMAL.TRANSMISSION.CVT_MAX_HEAT            = event.transMaxHeat
-    ADS_Config.THERMAL.TEMPERATURE_CHANGE_SPEED             = math.clamp(event.temperatureChangeSpeed, 0.5, 2.0)
-    ADS_Config.THERMAL.MAX_DIRT_INFLUENCE                   = event.maxDirtInfluence
-    ADS_Config.THERMAL.WARMING_BOOST_POWER                  = event.warmingBoostPower
-    ADS_Config.THERMAL.COOLING_SLOWDOWN_POWER               = event.coolingSlowdownPower
-    ADS_Config.ELECTRICAL.BATTERY_USABLE_CAPACITY_FACTOR    = event.batteryUsableCapacityFactor
-    ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT                    = event.alternatorMaxOutput
-    ADS_Config.ELECTRICAL.IDLE_CURRENT_A                    = event.idleCurrentA
-    ADS_Config.CONSUMABLES.CLOGGING_SPEED                    = event.cloggingSpeed
-    ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION         = event.fieldInspectionDuration
-    ADS_Config.DEBUG                                        = event.debugMode
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        local value = event[definition[1]]
+        if definition[1] == "temperatureChangeSpeed" then
+            value = math.clamp(value, 0.5, 2.0)
+        end
+        setConfigValue(definition[4], value)
+    end
 
-    local newConfig = {
+    ADS_SettingsPage.applyPendingConfigSideEffects(oldConfig, {
         parkVehicle = event.parkVehicle,
         instantInspection = event.instantInspection
-    }
-
-    ADS_SettingsPage.applyPendingConfigSideEffects(oldConfig, newConfig)
+    })
 
     if math.abs((oldBatteryCapacityFactor or 0) - (event.batteryUsableCapacityFactor or 0)) > 0.0001
         and ADS_Main ~= nil and ADS_Main.vehicles ~= nil then
@@ -186,24 +104,57 @@ local function applyConfig(event)
 end
 
 
-function ADS_SettingsSyncEvent:run(connection)
-    if not connection:getIsServer() then
-        local userId = g_currentMission.userManager:getUserIdByConnection(connection)
-        local user = g_currentMission.userManager:getUserByUserId(userId)
-        if user == nil or not user:getIsMasterUser() then
-            return
-        end
+function ADS_SettingsSyncEvent.emptyNew()
+    return Event.new(ADS_SettingsSyncEvent_mt)
+end
 
-        applyConfig(self)
-        ADS_Config.saveToXMLFile()
-        g_server:broadcastEvent(ADS_SettingsSyncEvent.new(), nil, connection)
-    else
-        applyConfig(self)
+
+function ADS_SettingsSyncEvent.new()
+    local self = ADS_SettingsSyncEvent.emptyNew()
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        self[definition[1]] = getConfigValue(definition[4])
+    end
+    return self
+end
+
+
+function ADS_SettingsSyncEvent:writeStream(streamId, connection)
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        local value = self[definition[1]]
+        if value == nil then
+            value = definition[3]
+        end
+        STREAM_WRITERS[definition[2]](streamId, value)
     end
 end
 
 
--- Send current config from client to server.
+function ADS_SettingsSyncEvent:readStream(streamId, connection)
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        self[definition[1]] = STREAM_READERS[definition[2]](streamId)
+    end
+    self:run(connection)
+end
+
+
+function ADS_SettingsSyncEvent:run(connection)
+    if connection:getIsServer() then
+        applyConfig(self)
+        return
+    end
+
+    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
+    local user = g_currentMission.userManager:getUserByUserId(userId)
+    if user == nil or not user:getIsMasterUser() then
+        return
+    end
+
+    applyConfig(self)
+    ADS_Config.saveToXMLFile()
+    g_server:broadcastEvent(ADS_SettingsSyncEvent.new(), nil, connection)
+end
+
+
 function ADS_SettingsSyncEvent.send()
     if g_client ~= nil then
         g_client:getServerConnection():sendEvent(ADS_SettingsSyncEvent.new())

@@ -232,7 +232,7 @@ function ADS_ReportDialog:updateScreen()
         return math.clamp(tonumber(state ~= nil and state.efficiency) or 1, 0, 1)
     end
 
-    local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true, false)
+    local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true)
     self.balanceElement:setText(balanceText)
     ADS_Utils.updateMoneyBoxLayout(
         self.balanceTitleElement,
@@ -461,7 +461,7 @@ function ADS_ReportDialog:updateScreen()
         )
     end
 
-    local powershiftLagValue = getTransmissionEffectValue(activeEffects, "POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
+    local powershiftLagValue = getTransmissionEffectValue(activeEffects, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
     if powershiftLagValue ~= nil and not hasTransmissionIssues then
         hasTransmissionIssues = true
         addTransmissionTextSpec(

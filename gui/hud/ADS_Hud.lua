@@ -89,8 +89,6 @@ function ADS_Hud:new()
         year = 1950
     }
 
-    self.fuelConsoText = {}
-
     self.notificationPanel = {
         x = 0.40,
         y = 0.14,   
@@ -319,7 +317,6 @@ function ADS_Hud:draw()
     if self.vehicle ~= nil then
         self:drawThrottlePedalLimit()
         self:drawDashboard()
-        self:drawFuelConsumption()
     end
 end
 
@@ -783,8 +780,6 @@ function ADS_Hud:storeScaledValues()
     self.tsTempText.offsetX, self.tsTempText.offsetY = self:scalePixelValuesToScreenVector(38, 3)
 	self.tsTempText.size = self:scalePixelToScreenHeight(8)
 
-    self.fuelConsoText.offsetX, self.fuelConsoText.offsetY = self:scalePixelValuesToScreenVector(8, 1)
-    self.fuelConsoText.size = self:scalePixelToScreenHeight(10)
 end
 
 function ADS_Hud:drawDashboard()
@@ -921,7 +916,7 @@ function ADS_Hud:drawDashboard()
     end
 
     local engineTemp, transTemp, systemVoltageV = spec.engineTemperature, spec.transmissionTemperature, spec.systemVoltageV
-    local motorLoad = math.min(spec.dynamicMotorLoad or spec._smoothedMotorLoad or 0, 1)
+    local motorLoad = math.min(spec.dynamicMotorLoad or 0, 1)
 
     local tempSign = "°C"
     local voltageSing = "V"
@@ -968,67 +963,6 @@ function ADS_Hud:drawDashboard()
 
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
     setTextBold(false)
-end
-
--- =====================================================================================
---                          FUEL CONSUMPTION HUD
--- =====================================================================================
-
-function ADS_Hud:drawFuelConsumption()
-    local vehicle = self.vehicle
-    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or vehicle.spec_motorized == nil then
-        return
-    end
-    local sm = g_currentMission.hud.speedMeter
-    if sm == nil or sm.fuelIcon == nil then
-        return
-    end
-
-    local fuelLevel, fuelCapacity, fuelType = SpeedMeterDisplay.getVehicleFuelLevelAndCapacity(vehicle)
-    if fuelCapacity == nil or fuelCapacity <= 0 then
-        return
-    end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local consumption = 0
-    if vehicle:getIsMotorStarted() then
-        if vehicle:getIsADSExcluded() then
-            consumption = vehicle.spec_motorized.lastFuelUsageDisplay or vehicle.spec_motorized.lastFuelUsage or 0
-        else
-            consumption = spec.fuelUsage or 0
-        end
-    end
-
-    local isElectric  = (fuelType == FillType.ELECTRICCHARGE)
-    local unit        = isElectric and "kW" or "L/h"
-
-    local fuelIconX, fuelIconY = sm.fuelIcon:getPosition()
-    local fuelIconW = sm.fuelIcon.width or 0
-    local centerX = fuelIconX + fuelIconW * 0.5
-    local textY   = fuelIconY + self.fuelConsoText.offsetY
-
-    local valueStr = string.format("%.1f", consumption)
-    local gap = 0.002
-
-    setTextBold(true)
-    local valueWidth = getTextWidth(self.fuelConsoText.size, valueStr)
-    local unitWidth  = getTextWidth(self.fuelConsoText.size, unit)
-    local totalWidth = valueWidth + gap + unitWidth
-    local startX = centerX - totalWidth * 0.5
-
-    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_TOP)
-    setTextAlignment(RenderText.ALIGN_LEFT)
-
-    setTextColor(1, 0.4287, 0.0006, 1)
-    renderText(startX, textY, self.fuelConsoText.size, valueStr)
-
-    setTextColor(1, 1, 1, 1)
-    renderText(startX + valueWidth + gap, textY, self.fuelConsoText.size, unit)
-
-    setTextBold(false)
-    setTextColor(1, 1, 1, 1)
-    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
-    setTextAlignment(RenderText.ALIGN_LEFT)
 end
 
 -- =====================================================================================
