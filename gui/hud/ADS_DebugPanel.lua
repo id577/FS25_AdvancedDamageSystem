@@ -1017,42 +1017,562 @@ end
 
 local CONSUMABLE_GRID_COLUMNS = 3
 
-local function buildConsumableDebugView(vehicle)
+local function buildConsumableDebugView(vehicle, spec)
+    spec = spec or (vehicle ~= nil and vehicle.spec_AdvancedDamageSystem) or nil
+    if spec == nil or spec.consumables == nil then
+        return { sections = {}, entriesById = {}, entryCount = 0, title = "CONSUMABLES" }
+    end
+
     local view = {
         sections = {},
         entriesById = {},
-        entryCount = 0,
-        criticalCount = 0,
-        fastestEntry = nil
+        entryCount = 0
     }
-    local entriesByGroup = {}
-    local entries = ADS_Consumables ~= nil and ADS_Consumables.getDisplayEntries ~= nil
-        and ADS_Consumables.getDisplayEntries(vehicle)
-        or {}
 
-    for _, entry in ipairs(entries) do
-        entriesByGroup[entry.group] = entriesByGroup[entry.group] or {}
-        table.insert(entriesByGroup[entry.group], entry)
-        view.entriesById[entry.id] = entry
-        view.entryCount = view.entryCount + 1
-        if entry.condition < 0.50 then
-            view.criticalCount = view.criticalCount + 1
-        end
-        if view.fastestEntry == nil
-            or math.abs(entry.ratePerHour) > math.abs(view.fastestEntry.ratePerHour) then
-            view.fastestEntry = entry
-        end
+    local consumables = spec.consumables
+    local debugData = spec.debugData or {}
+    local capabilities = spec.adsVehicleCapabilities or {}
+    local fluidCapacities = spec.fluidCapacities or {}
+
+    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local function perHourPercent(perIntervalValue)
+        return math.max(tonumber(perIntervalValue) or 0, 0) / maintenanceInterval * 100
     end
 
-    for _, group in ipairs((ADS_Consumables ~= nil and ADS_Consumables.DEBUG_GROUPS) or {}) do
-        local groupEntries = entriesByGroup[group.id] or {}
-        if #groupEntries > 0 then
-            table.insert(view.sections, {
-                id = group.id,
-                title = group.debugName,
-                entries = groupEntries,
-                lineCount = 3 + #groupEntries
+    local function formatCapacity(value)
+        local capacity = math.max(tonumber(value) or 0, 0)
+        if math.abs(capacity - math.floor(capacity + 0.5)) < 0.001 then
+            return string.format("%.0f", capacity)
+        end
+        return string.format("%.1f", capacity)
+    end
+
+    local function registerEntry(section, entry)
+        table.insert(section.entries, entry)
+        view.entriesById[entry.id] = entry
+        if entry.parentId ~= nil and view.entriesById[entry.parentId] == nil then
+            view.entriesById[entry.parentId] = entry
+        end
+        view.entryCount = view.entryCount + 1
+    end
+
+    -- 1. MOTOR OIL
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+        and consumables.motorOil ~= nil then
+
+        local motorOil = consumables.motorOil
+        local dbg = debugData.engineConsumables or {}
+        local levelLossPerHour = perHourPercent(dbg.levelToReducePerInterval)
+        local qualityLossPerHour = perHourPercent(dbg.qualityToReducePerInterval)
+        local totalLossRate = levelLossPerHour + qualityLossPerHour
+        local lubricationLevel = math.clamp(tonumber(spec.engineLubricationLevel) or 1.0, 0, 1)
+
+        local section = {
+            id = "motorOil",
+            title = "MOTOR OIL",
+            resource = lubricationLevel,
+            ratePerHour = -totalLossRate,
+            entries = {}
+        }
+
+        local oilDetailTitle = string.format(
+            "MOTOR OIL [%s] | Cap: %s L | Lube: %.1f%% | Level: %.1f%% (-%.3f%%/h) | Quality: %.1f%% (-%.3f%%/h)",
+            tostring(motorOil.tier or "ORIGINAL"),
+            formatCapacity(fluidCapacities.motorOilLiters),
+            lubricationLevel * 100,
+            (tonumber(motorOil.level) or 1) * 100,
+            levelLossPerHour,
+            (tonumber(motorOil.quality) or 1) * 100,
+            qualityLossPerHour
+        )
+        local oilDetailLines = {
+            string.format(
+                "loss/h: level %.3f%% | quality %.3f%% | unfiltered %.3f%% | wear multiplier x%.3f",
+                levelLossPerHour,
+                qualityLossPerHour,
+                perHourPercent(dbg.unfilteredQualityToReducePerInterval),
+                tonumber(dbg.wearMultiplier) or 1
+            ),
+            string.format(
+                "inputs: load %.3f | temp %.3f | system wear %.3f | deposits %.3f",
+                tonumber(dbg.loadInfluence) or 0,
+                tonumber(dbg.tempInfluence) or 0,
+                tonumber(dbg.wearInfluence) or 0,
+                tonumber(dbg.depositQualityDegradationInfluence) or 0
+            ),
+            string.format(
+                "lubrication: base %.3f | modifier %+.3f | final %.3f",
+                tonumber(dbg.engineLubricationBaseLevel) or 1,
+                tonumber(dbg.engineLubricationModifier) or 0,
+                tonumber(dbg.engineLubricationLevel) or lubricationLevel
+            )
+        }
+
+        registerEntry(section, {
+            id = "motorOil_level",
+            parentId = "motorOil",
+            name = "Oil Level",
+            condition = math.clamp(tonumber(motorOil.level) or 1.0, 0, 1),
+            ratePerHour = -levelLossPerHour,
+            detailTitle = oilDetailTitle,
+            detailLines = oilDetailLines
+        })
+
+        registerEntry(section, {
+            id = "motorOil_quality",
+            parentId = "motorOil",
+            name = "Oil Quality",
+            condition = math.clamp(tonumber(motorOil.quality) or 1.0, 0, 1),
+            ratePerHour = -qualityLossPerHour,
+            detailTitle = oilDetailTitle,
+            detailLines = oilDetailLines
+        })
+
+        if consumables.oilFilter ~= nil then
+            local filterClog = math.clamp(tonumber(consumables.oilFilter.clogging) or 0, 0, 1)
+            local filterClogRate = perHourPercent(dbg.filterCloggingToAddPerInterval)
+            registerEntry(section, {
+                id = "oilFilter",
+                parentId = "oilFilter",
+                name = "Oil Filter",
+                condition = 1.0 - filterClog,
+                ratePerHour = -filterClogRate,
+                detailTitle = string.format(
+                    "OIL FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.3f%%/h clogging",
+                    (1.0 - filterClog) * 100,
+                    filterClog * 100,
+                    filterClogRate
+                ),
+                detailLines = {
+                    string.format("clogging added per h: %.3f%% | unfiltered quality penalty: %.3f%%/h", filterClogRate, perHourPercent(dbg.unfilteredQualityToReducePerInterval)),
+                    "Replace filter at maintenance or full workshop service"
+                }
             })
+        end
+
+        if consumables.engineDeposits ~= nil then
+            local depositsLvl = math.clamp(tonumber(consumables.engineDeposits.level) or 0, 0, 1)
+            local deltaPerSec = tonumber(dbg.engineDepositDeltaPerSecond) or 0
+            local deltaPerMinPct = deltaPerSec * 60 * 100
+            registerEntry(section, {
+                id = "engineDeposits",
+                parentId = "engineDeposits",
+                name = "Deposits",
+                condition = 1.0 - depositsLvl,
+                ratePerHour = -deltaPerSec * 3600,
+                customRateText = string.format("%+.2f%%/m", deltaPerMinPct),
+                customRateColor = deltaPerMinPct > 0.001 and {1.0, 0.56, 0.18, 1} or {0.48, 0.52, 0.58, 0.88},
+                detailTitle = string.format(
+                    "ENGINE DEPOSITS | Cleanliness: %.1f%% (Deposits: %.1f%%) | Mode: %s | Delta: %+.3f%%/min",
+                    (1.0 - depositsLvl) * 100,
+                    depositsLvl * 100,
+                    tostring(dbg.engineDepositMode or "unknown"),
+                    deltaPerMinPct
+                ),
+                detailLines = {
+                    string.format("equivalent idle: %.1f min | oil degradation multiplier: x%.2f", (tonumber(dbg.engineDepositEquivalentSeconds) or 0) / 60, tonumber(dbg.contaminantLoadMultiplier) or 1),
+                    "High engine load burns deposits; idle/cold running increases deposits"
+                }
+            })
+        end
+
+        section.lineCount = 3 + #section.entries
+        table.insert(view.sections, section)
+    end
+
+    -- 2. TRANSMISSION OIL
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
+        and consumables.transmissionHydraulicOil ~= nil then
+
+        local transOil = consumables.transmissionHydraulicOil
+        local dbg = debugData.transmissionHydraulicConsumables or {}
+        local levelLossPerHour = perHourPercent(dbg.levelToReducePerInterval)
+        local qualityLossPerHour = perHourPercent(dbg.qualityToReducePerInterval)
+        local totalLossRate = levelLossPerHour + qualityLossPerHour
+        local lubricationLevel = math.clamp(tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0, 0, 1)
+
+        local section = {
+            id = "transmissionHydraulicOil",
+            title = "TRANSMISSION OIL",
+            resource = lubricationLevel,
+            ratePerHour = -totalLossRate,
+            entries = {}
+        }
+
+        local transDetailTitle = string.format(
+            "TRANSMISSION/HYDRAULIC OIL [%s] | Cap: %s L | Lube: %.1f%% | Level: %.1f%% (-%.3f%%/h) | Quality: %.1f%% (-%.3f%%/h)",
+            tostring(transOil.tier or "ORIGINAL"),
+            formatCapacity(fluidCapacities.transmissionHydraulicOilLiters),
+            lubricationLevel * 100,
+            (tonumber(transOil.level) or 1) * 100,
+            levelLossPerHour,
+            (tonumber(transOil.quality) or 1) * 100,
+            qualityLossPerHour
+        )
+        local transDetailLines = {
+            string.format(
+                "loss/h: level %.3f%% | quality %.3f%% | wear multiplier x%.3f",
+                levelLossPerHour,
+                qualityLossPerHour,
+                tonumber(dbg.wearMultiplier) or 1
+            ),
+            string.format(
+                "inputs: load %.3f | temp %.3f | system wear %.3f",
+                tonumber(dbg.loadInfluence) or 0,
+                tonumber(dbg.tempInfluence) or 0,
+                tonumber(dbg.wearInfluence) or 0
+            )
+        }
+
+        registerEntry(section, {
+            id = "transmissionHydraulicOil_level",
+            parentId = "transmissionHydraulicOil",
+            name = "Oil Level",
+            condition = math.clamp(tonumber(transOil.level) or 1.0, 0, 1),
+            ratePerHour = -levelLossPerHour,
+            detailTitle = transDetailTitle,
+            detailLines = transDetailLines
+        })
+
+        registerEntry(section, {
+            id = "transmissionHydraulicOil_quality",
+            parentId = "transmissionHydraulicOil",
+            name = "Oil Quality",
+            condition = math.clamp(tonumber(transOil.quality) or 1.0, 0, 1),
+            ratePerHour = -qualityLossPerHour,
+            detailTitle = transDetailTitle,
+            detailLines = transDetailLines
+        })
+
+        if consumables.transmissionHydraulicOilFilter ~= nil then
+            local filterClog = math.clamp(tonumber(consumables.transmissionHydraulicOilFilter.clogging) or 0, 0, 1)
+            local filterClogRate = perHourPercent(dbg.filterCloggingToAddPerInterval)
+            registerEntry(section, {
+                id = "transmissionHydraulicOilFilter",
+                parentId = "transmissionHydraulicOilFilter",
+                name = "Oil Filter",
+                condition = 1.0 - filterClog,
+                ratePerHour = -filterClogRate,
+                detailTitle = string.format(
+                    "TRANSMISSION OIL FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.3f%%/h clogging",
+                    (1.0 - filterClog) * 100,
+                    filterClog * 100,
+                    filterClogRate
+                ),
+                detailLines = {
+                    string.format("clogging added per h: %.3f%%", filterClogRate),
+                    "Protects gearbox, clutches, and hydraulic valves from debris"
+                }
+            })
+        end
+
+        section.lineCount = 3 + #section.entries
+        table.insert(view.sections, section)
+    end
+
+    -- 3. COOLANT
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "coolant")
+        and consumables.coolant ~= nil then
+
+        local coolant = consumables.coolant
+        local dbg = debugData.coolant or {}
+        local levelLossPerHour = perHourPercent(dbg.levelToReducePerInterval)
+        local qualityLossPerHour = perHourPercent(dbg.qualityToReducePerInterval)
+        local overallCondition = math.clamp(math.min(tonumber(coolant.level) or 1.0, tonumber(coolant.quality) or 1.0), 0, 1)
+
+        local section = {
+            id = "coolant",
+            title = "COOLANT",
+            resource = overallCondition,
+            ratePerHour = -(levelLossPerHour + qualityLossPerHour),
+            entries = {}
+        }
+
+        local coolantDetailTitle = string.format(
+            "COOLANT | Cap: %s L | State: %.1f%% | Level: %.1f%% (-%.3f%%/h) | Quality: %.1f%% (-%.3f%%/h)",
+            formatCapacity(fluidCapacities.coolantLiters),
+            overallCondition * 100,
+            (tonumber(coolant.level) or 1) * 100,
+            levelLossPerHour,
+            (tonumber(coolant.quality) or 1) * 100,
+            qualityLossPerHour
+        )
+        local coolantDetailLines = {
+            string.format(
+                "temp: %.1fC | boil: %.3f | leak: %.3f | sys wear: %.3f | quality mult: x%.3f",
+                tonumber(dbg.engineTemperature) or 0,
+                tonumber(dbg.boilInfluence) or 0,
+                tonumber(dbg.radiatorLeakRate) or 0,
+                tonumber(dbg.wearInfluence) or 0,
+                tonumber(dbg.qualityMultiplier) or 1
+            )
+        }
+
+        registerEntry(section, {
+            id = "coolant_level",
+            parentId = "coolant",
+            name = "Cool. Level",
+            condition = math.clamp(tonumber(coolant.level) or 1.0, 0, 1),
+            ratePerHour = -levelLossPerHour,
+            detailTitle = coolantDetailTitle,
+            detailLines = coolantDetailLines
+        })
+
+        registerEntry(section, {
+            id = "coolant_quality",
+            parentId = "coolant",
+            name = "Cool. Qual.",
+            condition = math.clamp(tonumber(coolant.quality) or 1.0, 0, 1),
+            ratePerHour = -qualityLossPerHour,
+            detailTitle = coolantDetailTitle,
+            detailLines = coolantDetailLines
+        })
+
+        if capabilities.requiresBlowOut == true or spec.radiatorClogging ~= nil then
+            local radClog = math.clamp(tonumber(spec.radiatorClogging) or 0, 0, 1)
+            local radDbg = debugData.radiator or {}
+            local radClogRate = perHourPercent(radDbg.cloggingToAddPerInterval)
+            registerEntry(section, {
+                id = "radiator",
+                parentId = "radiator",
+                name = "Radiator",
+                condition = 1.0 - radClog,
+                ratePerHour = -radClogRate,
+                detailTitle = string.format(
+                    "RADIATOR CLOGGING | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.3f%%/h",
+                    (1.0 - radClog) * 100,
+                    radClog * 100,
+                    radClogRate
+                ),
+                detailLines = {
+                    string.format("field: %s | dust: %s | debris: %s | wetness: %.3f | mult: x%.3f", tostring(radDbg.isOnField == true), tostring(radDbg.hasDust == true), tostring(radDbg.hasDebris == true), tonumber(radDbg.baseWetnessFactor or 1) or 1, tonumber(radDbg.totalMultiplier or 1) or 1),
+                    "Use service air compressor / blower tool to blow out radiator fins"
+                }
+            })
+        end
+
+        section.lineCount = 3 + #section.entries
+        table.insert(view.sections, section)
+    end
+
+    -- 4. AIR INTAKE
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
+        and (consumables.airFilter ~= nil or spec.airIntakeClogging ~= nil) then
+
+        local airFilterDbg = debugData.airFilter or {}
+        local airIntakeDbg = debugData.airIntake or {}
+        local airFilterClogRate = perHourPercent(airFilterDbg.cloggingToAddPerInterval)
+        local airSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0, 1)
+
+        local section = {
+            id = "airIntake",
+            title = "AIR INTAKE",
+            resource = airSupplyLevel,
+            ratePerHour = -airFilterClogRate,
+            entries = {}
+        }
+
+        if consumables.airFilter ~= nil then
+            local filterClog = math.clamp(tonumber(consumables.airFilter.clogging) or 0, 0, 1)
+            registerEntry(section, {
+                id = "airFilter",
+                parentId = "airFilter",
+                name = "Air Filter",
+                condition = 1.0 - filterClog,
+                ratePerHour = -airFilterClogRate,
+                detailTitle = string.format(
+                    "AIR FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Supply: %.1f%% | Rate: +%.3f%%/h",
+                    (1.0 - filterClog) * 100,
+                    filterClog * 100,
+                    airSupplyLevel * 100,
+                    airFilterClogRate
+                ),
+                detailLines = {
+                    string.format("field: %s | dust: %s | debris: %s | mult: x%.3f", tostring(airFilterDbg.isOnField == true), tostring(airFilterDbg.hasDust == true), tostring(airFilterDbg.hasDebris == true), tonumber(airFilterDbg.totalMultiplier or 1) or 1),
+                    "Clogged air filter restricts engine intake airflow, reducing torque and increasing fuel burn"
+                }
+            })
+        end
+
+        if capabilities.requiresBlowOut == true or spec.airIntakeClogging ~= nil then
+            local intakeClog = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0, 1)
+            local intakeClogRate = perHourPercent(airIntakeDbg.cloggingToAddPerInterval)
+            registerEntry(section, {
+                id = "airIntake",
+                parentId = "airIntake",
+                name = "Intake Screen",
+                condition = 1.0 - intakeClog,
+                ratePerHour = -intakeClogRate,
+                detailTitle = string.format(
+                    "AIR INTAKE SCREEN | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.3f%%/h",
+                    (1.0 - intakeClog) * 100,
+                    intakeClog * 100,
+                    intakeClogRate
+                ),
+                detailLines = {
+                    string.format("field: %s | dust: %s | debris: %s | wetness: %.3f | mult: x%.3f", tostring(airIntakeDbg.isOnField == true), tostring(airIntakeDbg.hasDust == true), tostring(airIntakeDbg.hasDebris == true), tonumber(airIntakeDbg.wetness or 0) or 0, tonumber(airIntakeDbg.totalMultiplier or 1) or 1),
+                    "Clean with manual blower or compressed air line"
+                }
+            })
+        end
+
+        section.lineCount = 3 + #section.entries
+        table.insert(view.sections, section)
+    end
+
+    -- 5. FUEL SYSTEM
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "fuelFilter")
+        and consumables.fuelFilter ~= nil then
+
+        local fuelFilter = consumables.fuelFilter
+        local dbg = debugData.fuelFilter or {}
+        local filterClog = math.clamp(tonumber(fuelFilter.clogging) or 0, 0, 1)
+        local filterClogRate = perHourPercent(dbg.cloggingToAddPerInterval)
+
+        local section = {
+            id = "fuelFilter",
+            title = "FUEL SYSTEM",
+            resource = 1.0 - filterClog,
+            ratePerHour = -filterClogRate,
+            entries = {}
+        }
+
+        registerEntry(section, {
+            id = "fuelFilter",
+            parentId = "fuelFilter",
+            name = "Fuel Filter",
+            condition = 1.0 - filterClog,
+            ratePerHour = -filterClogRate,
+            detailTitle = string.format(
+                "FUEL FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.3f%%/h",
+                (1.0 - filterClog) * 100,
+                filterClog * 100,
+                filterClogRate
+            ),
+            detailLines = {
+                string.format("consumption: ratio %.1f%% (q: %.3f, inf: %.3f) | mult: x%.3f", (tonumber(dbg.currentFuelUsageRatio) or 0) * 100, tonumber(dbg.consumptionFactor) or 0, tonumber(dbg.consumptionInfluence) or 0, tonumber(dbg.totalMultiplier) or 1),
+                string.format("system: resource %.1f%% (q: %.3f, inf: %.3f)", (tonumber(dbg.fuelSystemResource) or 0) * 100, tonumber(dbg.systemWearFactor) or 0, tonumber(dbg.wearInfluence) or 0)
+            }
+        })
+
+        section.lineCount = 3 + #section.entries
+        table.insert(view.sections, section)
+    end
+
+    -- 6. BATTERY
+    if ADS_Consumables ~= nil and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "battery")
+        and consumables.battery ~= nil then
+
+        local battery = consumables.battery
+        local dbg = debugData.batteryConsumable or {}
+        local health = math.clamp(tonumber(battery.health) or 1.0, 0, 1)
+        local healthLossRate = perHourPercent(dbg.healthToReducePerInterval)
+        local soc = math.clamp(tonumber(dbg.soc) or 1.0, 0, 1)
+
+        local section = {
+            id = "battery",
+            title = "BATTERY",
+            resource = health,
+            ratePerHour = -healthLossRate,
+            entries = {}
+        }
+
+        local batteryDetailTitle = string.format(
+            "BATTERY | Health: %.1f%% (-%.3f%%/h) | SoC: %.1f%% | Mode: %s | Temp: %.1fC",
+            health * 100,
+            healthLossRate,
+            soc * 100,
+            dbg.isActive == true and "active" or "passive",
+            tonumber(dbg.batteryTempC) or 0
+        )
+        local batteryDetailLines = {
+            string.format("base: %.3f | deep discharge: x%.3f | overheat: %.3f | vibration: %.3f | mult: x%.3f", tonumber(dbg.baseDegradationRate) or 0, tonumber(dbg.deepDischargeMultiplier) or 1, tonumber(dbg.overheatInfluence) or 0, tonumber(dbg.vibrationInfluence) or 0, tonumber(dbg.totalMultiplier) or 1),
+            "Deep discharge and extreme cold/heat accelerate lead-acid battery degradation"
+        }
+
+        registerEntry(section, {
+            id = "battery",
+            parentId = "battery",
+            name = "Health",
+            condition = health,
+            ratePerHour = -healthLossRate,
+            detailTitle = batteryDetailTitle,
+            detailLines = batteryDetailLines
+        })
+
+        registerEntry(section, {
+            id = "battery_soc",
+            parentId = "battery",
+            name = "SoC",
+            condition = soc,
+            ratePerHour = 0,
+            customRateText = dbg.isActive == true and "active" or "idle",
+            customRateColor = dbg.isActive == true and {0.42, 0.76, 1.0, 1} or {0.48, 0.52, 0.58, 0.88},
+            detailTitle = batteryDetailTitle,
+            detailLines = batteryDetailLines
+        })
+
+        section.lineCount = 3 + #section.entries
+        table.insert(view.sections, section)
+    end
+
+    -- 7. LUBRICATION POINTS
+    if ADS_Consumables ~= nil and ADS_Consumables.getLowestSupportedLubricationLevel ~= nil then
+        local lubPointsDbg = debugData.lubricationPoints or {}
+        local lowestLubLevel, hasLubricationPoint = ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
+        local lowestLub = math.clamp(tonumber(lowestLubLevel) or 1.0, 0, 1)
+        local lubSection = {
+            id = "lubricationPoints",
+            title = "LUBRICATION POINTS",
+            resource = lowestLub,
+            ratePerHour = 0,
+            entries = {}
+        }
+        local maxLubRate = 0
+
+        local function checkLubPoint(capKey, consKey, dbgKey, displayName)
+            if capabilities[capKey] == true and consumables[consKey] ~= nil then
+                local pDbg = lubPointsDbg[dbgKey] or {}
+                local pLevel = math.clamp(tonumber(consumables[consKey].level) or 1.0, 0, 1)
+                local pRate = perHourPercent(pDbg.levelToReducePerInterval)
+                maxLubRate = math.max(maxLubRate, pRate)
+
+                registerEntry(lubSection, {
+                    id = consKey,
+                    parentId = consKey,
+                    name = displayName,
+                    condition = pLevel,
+                    ratePerHour = -pRate,
+                    detailTitle = string.format(
+                        "GREASE POINT: %s | Level: %.1f%% (-%.3f%%/h) | Mult: x%.3f",
+                        displayName,
+                        pLevel * 100,
+                        pRate,
+                        tonumber(pDbg.totalMultiplier) or 1
+                    ),
+                    detailLines = {
+                        string.format("base: %.3f | work: %.3f | drive: %.3f | dirt: %.3f | moisture: %.3f | vib: %.3f | steer: %.3f", tonumber(pDbg.baseRate) or 0, tonumber(pDbg.workingInfluence) or 0, tonumber(pDbg.driveInfluence) or 0, tonumber(pDbg.dirtInfluence) or 0, tonumber(pDbg.moistureInfluence) or 0, tonumber(pDbg.vibrationInfluence) or 0, (tonumber(pDbg.steeringInfluence) or 0) + (tonumber(pDbg.stationarySteeringInfluence) or 0)),
+                        "Use grease gun to replenish lubrication and prevent joint / bushing wear"
+                    }
+                })
+            end
+        end
+
+        checkLubPoint("frontAxleSteeringLubricationEnabled", "chassisLubrication", "chassis", "Chassis")
+        checkLubPoint("hitchLubricationEnabled", "hitchLubrication", "hitch", "Hitch & PTO")
+        checkLubPoint("workUnitLubricationEnabled", "workUnitLubrication", "workUnit", "Work Unit")
+        checkLubPoint("loaderEquipmentLubricationEnabled", "loaderLubrication", "loader", "Loader")
+
+        if #lubSection.entries > 0 then
+            lubSection.ratePerHour = -maxLubRate
+            lubSection.lineCount = 3 + #lubSection.entries
+            table.insert(view.sections, lubSection)
         end
     end
 
@@ -1068,7 +1588,7 @@ local function buildConsumableGridLayout(view, lineHeight)
         detailGap = lineHeight * 0.5,
         rows = {},
         gridHeight = 0,
-        detailLineCount = 3
+        detailLineCount = 4
     }
     for index, section in ipairs(view.sections) do
         local rowIndex = math.floor((index - 1) / layout.columns) + 1
@@ -1098,11 +1618,16 @@ local function drawConsumableGrid(context, view, layout)
         context.gridWidth - (layout.columns - 1) * layout.gapX
     ) / layout.columns
     local padding = 0.003
-    local conditionOffset = cardWidth * 0.55
-    local rateOffset = cardWidth * 0.70
-    local barWidth = cardWidth * 0.12
+    local barWidth = cardWidth * 0.14
     local barHeight = context.lineHeight * 0.20
+    local systemBarWidth = 0.030
+    local systemBarHeight = context.lineHeight * 0.22
     local rowTopY = context.topY
+
+    local colStateOffset = cardWidth * 0.38
+    local colRateOffset = cardWidth * 0.56
+    local subHeaderSize = context.textSize * 0.82
+    local subHeaderColor = {0.50, 0.56, 0.64, 0.95}
 
     for rowIndex, row in ipairs(layout.rows) do
         for columnIndex = 1, layout.columns do
@@ -1117,6 +1642,8 @@ local function drawConsumableGrid(context, view, layout)
                     cardHeight + context.lineHeight * 0.08,
                     {0.06, 0.08, 0.11, 0.20}
                 )
+
+                -- Header: Title (left)
                 local titleY = rowTopY - context.lineHeight * 0.55
                 context.queueText(
                     cardX + padding,
@@ -1126,6 +1653,46 @@ local function drawConsumableGrid(context, view, layout)
                     {1, 1, 1, 1},
                     true
                 )
+
+                -- Header: Progress bar (right)
+                local systemColor = getRemainingValueColor(section.resource)
+                local systemBarX = cardX + cardWidth - padding - systemBarWidth
+                local systemBarY = rowTopY - context.lineHeight * 0.84
+                context.queueRectangle(
+                    systemBarX,
+                    systemBarY,
+                    systemBarWidth,
+                    systemBarHeight,
+                    {0.13, 0.14, 0.17, 0.95}
+                )
+                context.queueRectangle(
+                    systemBarX,
+                    systemBarY,
+                    systemBarWidth * section.resource,
+                    systemBarHeight,
+                    systemColor
+                )
+
+                -- Header: Value + instant loss in parentheses (left of progress bar)
+                local systemValueText = ""
+                if math.abs(section.ratePerHour or 0) > 0.000001 then
+                    systemValueText = string.format("%.1f%% (-%.2f%%/h)", section.resource * 100, math.abs(section.ratePerHour * 100))
+                else
+                    systemValueText = string.format("%.1f%%", section.resource * 100)
+                end
+                local systemValueSize = context.textSize * 0.92
+                local systemValueWidth = getTextWidth(systemValueSize, systemValueText)
+                local systemValueY = systemBarY + (systemBarHeight + systemValueSize) * 0.5
+                context.queueText(
+                    systemBarX - systemValueWidth - 0.006,
+                    systemValueY,
+                    systemValueSize,
+                    systemValueText,
+                    systemColor,
+                    true
+                )
+
+                -- Horizontal divider line
                 context.queueRectangle(
                     cardX + padding,
                     rowTopY - context.lineHeight * 1.50,
@@ -1134,10 +1701,20 @@ local function drawConsumableGrid(context, view, layout)
                     {0.34, 0.37, 0.42, 0.90}
                 )
 
+                -- Sub-headers: PARAM, STATE%, RATE/H, BAR
                 local lineY = rowTopY - context.lineHeight * 1.78
+                context.queueText(cardX + padding, lineY, subHeaderSize, "PARAM", subHeaderColor, true)
+                context.queueText(cardX + colStateOffset, lineY, subHeaderSize, "STATE%", subHeaderColor, true)
+                context.queueText(cardX + colRateOffset, lineY, subHeaderSize, "RATE/H", subHeaderColor, true)
+                context.queueText(cardX + cardWidth - padding - barWidth, lineY, subHeaderSize, "BAR", subHeaderColor, true)
+
+                -- Entries under the line
+                lineY = lineY - context.lineHeight
                 for _, entry in ipairs(section.entries) do
                     local color = getRemainingValueColor(entry.condition)
-                    local selected = entry.id == context.self.debugSelectedConsumableId
+                    local isSelected = (entry.id == context.self.debugSelectedConsumableId)
+                        or (entry.parentId ~= nil and entry.parentId == context.self.debugSelectedConsumableId)
+
                     context.registerButton(
                         "consumable:" .. tostring(entry.id),
                         cardX,
@@ -1147,7 +1724,7 @@ local function drawConsumableGrid(context, view, layout)
                         "consumable",
                         entry.id
                     )
-                    if selected then
+                    if isSelected then
                         context.queueRectangle(
                             cardX,
                             lineY - context.lineHeight * 0.82,
@@ -1156,27 +1733,45 @@ local function drawConsumableGrid(context, view, layout)
                             {0.24, 0.55, 0.90, 0.18}
                         )
                     end
-                    context.queueText(cardX + padding, lineY, context.textSize, entry.debugName, color, false)
+
+                    -- Parameter name
+                    context.queueText(cardX + padding, lineY, context.textSize, entry.name, color, false)
+
+                    -- State %
                     context.queueText(
-                        cardX + conditionOffset,
+                        cardX + colStateOffset,
                         lineY,
                         context.textSize,
                         string.format("%.1f%%", entry.condition * 100),
                         color,
                         false
                     )
+
+                    -- Rate
+                    local rateText = "0.000%/h"
+                    local rateColor = {0.48, 0.52, 0.58, 0.88}
+                    if entry.customRateText ~= nil then
+                        rateText = entry.customRateText
+                        rateColor = entry.customRateColor or color
+                    elseif math.abs(entry.ratePerHour or 0) > 0.000001 then
+                        rateText = string.format("%+.3f%%/h", entry.ratePerHour * 100)
+                        rateColor = color
+                    end
                     context.queueText(
-                        cardX + rateOffset,
+                        cardX + colRateOffset,
                         lineY,
                         context.textSize,
-                        string.format("%+.3f%%/h", entry.ratePerHour * 100),
-                        math.abs(entry.ratePerHour) > 0.000001 and color or {0.48, 0.52, 0.58, 0.88},
+                        rateText,
+                        rateColor,
                         false
                     )
-                    local barX = cardX + cardWidth - padding - barWidth
-                    local barY = lineY - context.lineHeight * 0.55
-                    context.queueRectangle(barX, barY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
-                    context.queueRectangle(barX, barY, barWidth * entry.condition, barHeight, color)
+
+                    -- Progress bar
+                    local entryBarX = cardX + cardWidth - padding - barWidth
+                    local entryBarY = lineY - context.lineHeight * 0.55
+                    context.queueRectangle(entryBarX, entryBarY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+                    context.queueRectangle(entryBarX, entryBarY, barWidth * math.clamp(entry.condition, 0, 1), barHeight, color)
+
                     lineY = lineY - context.lineHeight
                 end
             end
@@ -1187,24 +1782,26 @@ local function drawConsumableGrid(context, view, layout)
         end
     end
 
-    local entry = view.entriesById[context.self.debugSelectedConsumableId]
-    local detailLines = {"Click a consumable to show its diagnostics", "", ""}
+    -- Bottom Diagnostics Area
+    local selectedEntry = view.entriesById[context.self.debugSelectedConsumableId]
+    local detailLines = {}
     local detailColor = {0.46, 0.49, 0.54, 0.82}
-    if entry ~= nil then
-        detailLines[1] = string.format(
-            "%s [%s] | condition %.1f%% | %s | rate %+.3f%%/h",
-            entry.debugName,
-            entry.id,
-            entry.condition * 100,
-            entry.stateText,
-            entry.ratePerHour * 100
+
+    if selectedEntry ~= nil then
+        detailLines[1] = selectedEntry.detailTitle or string.format(
+            "%s | condition %.1f%% | rate %+.3f%%/h",
+            selectedEntry.name,
+            selectedEntry.condition * 100,
+            (selectedEntry.ratePerHour or 0) * 100
         )
-        for index, line in ipairs(entry.detailLines or {}) do
+        for index, line in ipairs(selectedEntry.detailLines or {}) do
             if index < layout.detailLineCount then
-                detailLines[index + 1] = line
+                table.insert(detailLines, line)
             end
         end
-        detailColor = getRemainingValueColor(entry.condition)
+        detailColor = getRemainingValueColor(selectedEntry.condition)
+    else
+        table.insert(detailLines, "Click a consumable parameter to show its diagnostics")
     end
 
     local detailY = context.topY - layout.gridHeight - layout.detailGap
@@ -2233,7 +2830,7 @@ function M.drawActiveVehicleHUD(self)
 
     local componentView = buildComponentDebugView(vehicle, spec)
     local componentLayout = buildComponentGridLayout(componentView, activeLineHeight)
-    local consumableView = buildConsumableDebugView(vehicle)
+    local consumableView = buildConsumableDebugView(vehicle, spec)
     local consumableLayout = buildConsumableGridLayout(consumableView, activeLineHeight)
     local temperatureView = buildTemperatureDebugView(vehicle)
     local electricalView = buildElectricalDebugView(vehicle)
@@ -2929,6 +3526,7 @@ function M.drawActiveVehicleHUD(self)
             currentY = currentY - consumableContentTopGap
             drawConsumableGrid({
                 self = self,
+                vehicle = vehicle,
                 gridX = textStartX,
                 gridWidth = panel.width - panel.padding * 2,
                 topY = currentY,

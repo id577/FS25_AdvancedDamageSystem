@@ -591,7 +591,7 @@
         <text name="ads_ws_consumable_work_unit_lubrication" text="Смазка рабочего агрегата"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Смазка ходовой"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Смазка погрузчика"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Смазка навески"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Смазка навески и кардана"/>
         <text name="ads_ws_consumable_battery" text="Аккумулятор"/>
         <text name="ads_ws_action_lubrication" text="Смазка"/>
         <text name="ads_ws_work_status_active" text="Работа выполняется..."/>
@@ -680,6 +680,8 @@
         <text name="ads_state_lubrication_level_normal" text="В норме"/>
         <text name="ads_ws_detail_battery_charge" text="Заряд"/>
         <text name="ads_ws_detail_service_type" text="Тип обслуживания"/>
+        <text name="ads_ws_label_oil_tier" text="Класс масла"/>
+        <text name="ads_ws_label_coolant_tier" text="Класс антифриза"/>
         <text name="ads_ws_detail_lubrication" text="Смазка"/>
         <text name="ads_ws_detail_fluid" text="Жидкость"/>
         <text name="ads_ws_detail_consumable" text="Расходник"/>

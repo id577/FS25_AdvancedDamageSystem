@@ -15,6 +15,15 @@ M.DEFAULTS = {
 
 M.SYNC_EPSILON = 0.005
 
+M.OIL_TIERS = {
+    LIZARD = 1,
+    ORIGINAL = 2,
+    PREMIUM = 3,
+    [1] = "LIZARD",
+    [2] = "ORIGINAL",
+    [3] = "PREMIUM"
+}
+
 M.FLUID_KEYS = {
     motorOil = true,
     transmissionHydraulicOil = true,
@@ -161,10 +170,27 @@ local function getFuelComponentResource(vehicle)
     return totalWeight > 0 and weightedResource / totalWeight or 1.0
 end
 
+local function normalizeOilTier(tier)
+    if tier == nil then
+        return "ORIGINAL"
+    end
+    local normalized = string.upper(tostring(tier))
+    if M.OIL_TIERS[normalized] ~= nil then
+        return normalized
+    end
+    return "ORIGINAL"
+end
+
+local function getOilTierRank(tier)
+    local normalized = normalizeOilTier(tier)
+    return M.OIL_TIERS[normalized] or 2
+end
+
 local function createOilState()
     return {
         level = M.DEFAULTS.LEVEL,
         quality = M.DEFAULTS.LEVEL,
+        tier = "ORIGINAL",
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -180,6 +206,7 @@ local function createCoolantState()
     return {
         level = M.DEFAULTS.LEVEL,
         quality = M.DEFAULTS.LEVEL,
+        tier = "ORIGINAL",
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -514,6 +541,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#engineAirSupplyLevel", "Engine air supply level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#level", "Motor oil level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#quality", "Motor oil quality")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.motorOil#tier", "Motor oil tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.motorOil#contamination", "Legacy motor oil contamination")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.engineDeposits#level", "Engine deposit level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#level", "Transmission and hydraulic oil level")
@@ -637,7 +665,7 @@ function M.canTopUpFluid(vehicle, consumableKey)
     return (tonumber(state.level) or 1) < maximumLevel
 end
 
-function M.topUpFluid(vehicle, consumableKey)
+function M.topUpFluid(vehicle, consumableKey, tier)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.level == nil or M.FLUID_KEYS[consumableKey] ~= true
         or not vehicle.isServer or not M.canTopUpFluid(vehicle, consumableKey) then
@@ -660,12 +688,20 @@ function M.topUpFluid(vehicle, consumableKey)
     end
     state.level = 1.0
 
+    if (consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant") and tier ~= nil then
+        local currentTier = state.tier or "ORIGINAL"
+        local addedTier = normalizeOilTier(tier)
+        if getOilTierRank(addedTier) < getOilTierRank(currentTier) then
+            state.tier = addedTier
+        end
+    end
+
     updateDerivedOilState(vehicle)
     M.raiseDirty(vehicle)
     return true
 end
 
-function M.replaceConsumable(vehicle, consumableKey)
+function M.replaceConsumable(vehicle, consumableKey, tier)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or M.REPLACEABLE_KEYS[consumableKey] ~= true
         or not vehicle.isServer then
@@ -676,6 +712,9 @@ function M.replaceConsumable(vehicle, consumableKey)
     if state.quality ~= nil then state.quality = 1.0 end
     if state.clogging ~= nil then state.clogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end
+    if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" then
+        state.tier = normalizeOilTier(tier)
+    end
 
     local environment = g_currentMission ~= nil and g_currentMission.environment or nil
     if environment ~= nil then
@@ -704,11 +743,11 @@ function M.replaceConsumable(vehicle, consumableKey)
     return true
 end
 
-function M.replaceFluid(vehicle, consumableKey)
+function M.replaceFluid(vehicle, consumableKey, tier)
     if M.FLUID_KEYS[consumableKey] ~= true then
         return false
     end
-    return M.replaceConsumable(vehicle, consumableKey)
+    return M.replaceConsumable(vehicle, consumableKey, tier)
 end
 
 function M.lubricatePoint(vehicle, consumableKey)
@@ -875,6 +914,7 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".hitchLubrication#level", sanitizeNumber(consumables.hitchLubrication.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".motorOil#level", sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".motorOil#quality", sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".motorOil#tier", motorOil.tier or "ORIGINAL")
     if xmlFile.removeProperty ~= nil then
         xmlFile:removeProperty(consumablesKey .. ".motorOil#contamination")
     end
@@ -891,6 +931,10 @@ function M.saveState(vehicle, xmlFile, key)
         consumablesKey .. ".transmissionHydraulicOil#quality",
         sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0)
     )
+    xmlFile:setValue(
+        consumablesKey .. ".transmissionHydraulicOil#tier",
+        transmissionHydraulicOil.tier or "ORIGINAL"
+    )
     if xmlFile.removeProperty ~= nil then
         xmlFile:removeProperty(consumablesKey .. ".transmissionHydraulicOil#contamination")
     end
@@ -903,6 +947,7 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".fuelFilter#clogging", sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".coolant#level", sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".coolant#quality", sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".coolant#tier", coolant.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".battery#health", sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
 end
 
@@ -959,6 +1004,9 @@ function M.loadState(vehicle, xmlFile, key)
         consumablesKey .. ".motorOil#contamination",
         consumables.motorOil.quality
     )
+    consumables.motorOil.tier = normalizeOilTier(
+        xmlFile:getValue(consumablesKey .. ".motorOil#tier", consumables.motorOil.tier)
+    )
     consumables.engineDeposits.level = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".engineDeposits#level", M.DEFAULTS.DEPOSITS),
         M.DEFAULTS.DEPOSITS,
@@ -982,6 +1030,12 @@ function M.loadState(vehicle, xmlFile, key)
         consumablesKey .. ".transmissionHydraulicOil#quality",
         consumablesKey .. ".transmissionHydraulicOil#contamination",
         consumables.transmissionHydraulicOil.quality
+    )
+    consumables.transmissionHydraulicOil.tier = normalizeOilTier(
+        xmlFile:getValue(
+            consumablesKey .. ".transmissionHydraulicOil#tier",
+            consumables.transmissionHydraulicOil.tier
+        )
     )
     consumables.transmissionHydraulicOilFilter.clogging = sanitizeNumber(
         xmlFile:getValue(
@@ -1023,6 +1077,12 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    consumables.coolant.tier = normalizeOilTier(
+        xmlFile:getValue(
+            consumablesKey .. ".coolant#tier",
+            consumables.coolant.tier
+        )
+    )
     consumables.battery.health = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".battery#health", consumables.battery.health),
         M.DEFAULTS.BATTERY_HEALTH,
@@ -1054,17 +1114,20 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.hitchLubrication.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[motorOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.engineDeposits.level, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[transmissionHydraulicOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[coolant.tier or "ORIGINAL"] or 2)
 end
 
 function M.readStream(vehicle, streamId)
@@ -1078,17 +1141,23 @@ function M.readStream(vehicle, streamId)
     consumables.hitchLubrication.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.motorOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.motorOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    local tierIndex = streamReadUInt8(streamId)
+    consumables.motorOil.tier = M.OIL_TIERS[tierIndex] or "ORIGINAL"
     consumables.engineDeposits.level = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.oilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.airFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     spec.engineAirSupplyLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.transmissionHydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.transmissionHydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    local transmissionTierIndex = streamReadUInt8(streamId)
+    consumables.transmissionHydraulicOil.tier = M.OIL_TIERS[transmissionTierIndex] or "ORIGINAL"
     consumables.transmissionHydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.fuelFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.battery.health = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
     consumables.coolant.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    local coolantTierIndex = streamReadUInt8(streamId)
+    consumables.coolant.tier = M.OIL_TIERS[coolantTierIndex] or "ORIGINAL"
     updateDerivedOilState(vehicle)
 end
 
@@ -1133,17 +1202,20 @@ function M.initializeSyncState(vehicle)
     syncState.hitchLubricationLevel = consumables.hitchLubrication.level
     syncState.motorOilLevel = motorOil.level
     syncState.motorOilQuality = motorOil.quality
+    syncState.motorOilTier = motorOil.tier or "ORIGINAL"
     syncState.engineDepositLevel = consumables.engineDeposits.level
     syncState.oilFilterClogging = consumables.oilFilter.clogging
     syncState.airFilterClogging = consumables.airFilter.clogging
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
     syncState.transmissionHydraulicOilLevel = transmissionHydraulicOil.level
     syncState.transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
+    syncState.transmissionHydraulicOilTier = transmissionHydraulicOil.tier or "ORIGINAL"
     syncState.transmissionHydraulicOilFilterClogging = consumables.transmissionHydraulicOilFilter.clogging
     syncState.fuelFilterClogging = consumables.fuelFilter.clogging
     syncState.batteryHealth = consumables.battery.health
     syncState.coolantLevel = coolant.level
     syncState.coolantQuality = coolant.quality
+    syncState.coolantTier = coolant.tier or "ORIGINAL"
 end
 
 function M.raiseDirty(vehicle)
@@ -1196,6 +1268,7 @@ function M.markDirty(vehicle)
         )
         or syncFloatChanged(syncState.motorOilLevel, motorOil.level, M.SYNC_EPSILON)
         or syncFloatChanged(syncState.motorOilQuality, motorOil.quality, M.SYNC_EPSILON)
+        or syncState.motorOilTier ~= motorOil.tier
         or syncFloatChanged(
             syncState.engineDepositLevel,
             consumables.engineDeposits.level,
@@ -1226,6 +1299,7 @@ function M.markDirty(vehicle)
             transmissionHydraulicOil.quality,
             M.SYNC_EPSILON
         )
+        or syncState.transmissionHydraulicOilTier ~= transmissionHydraulicOil.tier
         or syncFloatChanged(
             syncState.transmissionHydraulicOilFilterClogging,
             consumables.transmissionHydraulicOilFilter.clogging,
@@ -1250,7 +1324,8 @@ function M.markDirty(vehicle)
             syncState.coolantQuality,
             coolant.quality,
             M.SYNC_EPSILON
-        ) then
+        )
+        or syncState.coolantTier ~= coolant.tier then
         return M.raiseDirty(vehicle)
     end
 
@@ -1311,15 +1386,19 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     spec.debugData = spec.debugData or {}
     spec.debugData.engineConsumables = spec.debugData.engineConsumables or {}
 
+    local oilTierName = normalizeOilTier(motorOil.tier)
+    local tiersConfig = C.MOTOR_OIL_TIERS or {}
+    local tierConfig = tiersConfig[oilTierName] or tiersConfig.ORIGINAL or {}
+    local overheatThreshold = sanitizeNumber(tierConfig.OVERHEAT_THRESHOLD, C.MOTOR_OIL_OVERHEAT_THRESHOLD or 95, 50, 150)
+    local tierBurnMultiplier = sanitizeNumber(tierConfig.BURN_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+    local tierQualityMultiplier = sanitizeNumber(tierConfig.QUALITY_DEGRADATION_MULTIPLIER, 1.0, 0.1, 5.0)
+
     local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, C.MOTOR_OIL_OVERLOAD_THRESHOLD, false, 1.05)
-    local motorTempFactor = ADS_Utils.calculateQuadraticMultiplier(motorTemp, C.MOTOR_OIL_OVERHEAT_THRESHOLD, false, 120)
-    local engineResource = getSystemResource(vehicle, "engine")
-    local engineWearFactor = ADS_Utils.calculateQuadraticMultiplier(engineResource, 0.66, true)
+    local motorTempFactor = ADS_Utils.calculateQuadraticMultiplier(motorTemp, overheatThreshold, false, 120)
 
     local loadInfluence = motorLoadFactor * (C.MOTOR_OIL_OVERLOAD_FACTOR or 0)
     local tempInfluence = motorTempFactor * (C.MOTOR_OIL_OVERHEAT_FACTOR or 0)
-    local wearInfluence = engineWearFactor * (C.MOTOR_OIL_ENGINE_WEAR_FACTOR or 0)
-    local wearMultiplier = 1 + loadInfluence + tempInfluence + wearInfluence
+    local wearMultiplier = 1 + loadInfluence + tempInfluence
     local engineDepositLevel = sanitizeNumber(spec.consumables.engineDeposits.level, 0.0, 0.0, 1.0)
     local depositQualityDegradationInfluence = engineDepositLevel * sanitizeNumber(
         C.ENGINE_DEPOSITS.MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_MAXIMUM_INCREASE,
@@ -1339,13 +1418,16 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     )
 
     local levelToReduce = C.MOTOR_OIL_BURN_RATE
+        * tierBurnMultiplier
         * wearMultiplier
         * oilConsumptionMultiplier
         * dtMultiplier
     local baseQualityToReduce = C.MOTOR_OIL_QUALITY_DEGRADATION_RATE
+        * tierQualityMultiplier
         * wearMultiplier
         * dtMultiplier
     local generatedQualityLoss = C.MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE
+        * tierQualityMultiplier
         * wearMultiplier
         * contaminantLoadMultiplier
         * dtMultiplier
@@ -1365,13 +1447,14 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.motorLoad = motorLoad
     dbg.motorTemp = motorTemp
     dbg.dtMultiplier = dtMultiplier
+    dbg.motorOilTier = oilTierName
+    dbg.overheatThreshold = overheatThreshold
+    dbg.tierBurnMultiplier = tierBurnMultiplier
+    dbg.tierQualityMultiplier = tierQualityMultiplier
     dbg.motorLoadFactor = motorLoadFactor
     dbg.motorTempFactor = motorTempFactor
-    dbg.engineResource = engineResource
-    dbg.engineWearFactor = engineWearFactor
     dbg.loadInfluence = loadInfluence
     dbg.tempInfluence = tempInfluence
-    dbg.wearInfluence = wearInfluence
     dbg.wearMultiplier = wearMultiplier
     dbg.engineDepositLevel = engineDepositLevel
     dbg.depositQualityDegradationInfluence = depositQualityDegradationInfluence
@@ -1518,24 +1601,44 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     spec.debugData = spec.debugData or {}
     spec.debugData.transmissionHydraulicConsumables = spec.debugData.transmissionHydraulicConsumables or {}
 
-    local transmissionResource = getSystemResource(vehicle, "transmission")
-    local hydraulicsResource = getSystemResource(vehicle, "hydraulics")
-    local averageSystemResource = (transmissionResource + hydraulicsResource) * 0.5
-    local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, C.HYDRAULIC_OIL_OVERLOAD_THRESHOLD, false, 1.05)
-    local transmissionTempFactor = isCVT and ADS_Utils.calculateQuadraticMultiplier(transmissionTemp, C.HYDRAULIC_OIL_OVERHEAT_THRESHOLD, false, 120) or 0.0
-    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(averageSystemResource, 0.66, true)
+    local oilTierName = normalizeOilTier(oil.tier)
+    local tiersConfig = C.HYDRAULIC_OIL_TIERS or {}
+    local tierConfig = tiersConfig[oilTierName] or tiersConfig.ORIGINAL or {}
+    local overheatThreshold = sanitizeNumber(tierConfig.OVERHEAT_THRESHOLD, C.HYDRAULIC_OIL_OVERHEAT_THRESHOLD or 95, 50, 150)
+    local overloadThreshold = sanitizeNumber(tierConfig.OVERLOAD_THRESHOLD, C.HYDRAULIC_OIL_OVERLOAD_THRESHOLD or 0.85, 0.5, 1.0)
+    local tierBurnMultiplier = sanitizeNumber(tierConfig.BURN_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+    local tierQualityMultiplier = sanitizeNumber(tierConfig.QUALITY_DEGRADATION_MULTIPLIER, 1.0, 0.1, 5.0)
+
+    local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, overloadThreshold, false, 1.05)
+    local transmissionTempFactor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemp, overheatThreshold, false, 120)
 
     local loadInfluence = motorLoadFactor * (C.HYDRAULIC_OIL_OVERLOAD_FACTOR or 0)
     local tempInfluence = transmissionTempFactor * (C.HYDRAULIC_OIL_OVERHEAT_FACTOR or 0)
-    local wearInfluence = systemWearFactor * (C.HYDRAULIC_OIL_SYSTEM_WEAR_FACTOR or 0)
-    local wearMultiplier = 1 + loadInfluence + tempInfluence + wearInfluence
+    local wearMultiplier = 1 + loadInfluence + tempInfluence
 
-    local levelToReduce = C.HYDRAULIC_OIL_BURN_RATE * wearMultiplier * dtMultiplier
+    local hydraulicConsumptionEffect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, "HYDRAULIC_OIL_CONSUMPTION_MODIFIER")
+        or nil
+    local hydraulicConsumptionMultiplier = 1 + sanitizeNumber(
+        hydraulicConsumptionEffect ~= nil and hydraulicConsumptionEffect.value,
+        0,
+        0,
+        50
+    )
+
+    local levelToReduce = C.HYDRAULIC_OIL_BURN_RATE
+        * tierBurnMultiplier
+        * wearMultiplier
+        * hydraulicConsumptionMultiplier
+        * dtMultiplier
     local baseQualityToReduce = C.HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE
+        * tierQualityMultiplier
         * wearMultiplier
         * dtMultiplier
     local generatedQualityLoss =
         C.HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE
+        * tierQualityMultiplier
         * wearMultiplier
         * dtMultiplier
     local filterCloggingToAdd = generatedQualityLoss
@@ -1552,20 +1655,21 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
         calculateTransmissionHydraulicLubricationLevel(oil)
 
     local dbg = spec.debugData.transmissionHydraulicConsumables
+    dbg.oilTier = oilTierName
+    dbg.tierBurnMultiplier = tierBurnMultiplier
+    dbg.tierQualityMultiplier = tierQualityMultiplier
+    dbg.overheatThreshold = overheatThreshold
+    dbg.overloadThreshold = overloadThreshold
     dbg.motorLoad = motorLoad
     dbg.transmissionTemp = transmissionTemp
     dbg.isCVT = isCVT
     dbg.dtMultiplier = dtMultiplier
     dbg.motorLoadFactor = motorLoadFactor
     dbg.transmissionTempFactor = transmissionTempFactor
-    dbg.transmissionResource = transmissionResource
-    dbg.hydraulicsResource = hydraulicsResource
-    dbg.averageSystemResource = averageSystemResource
-    dbg.systemWearFactor = systemWearFactor
     dbg.loadInfluence = loadInfluence
     dbg.tempInfluence = tempInfluence
-    dbg.wearInfluence = wearInfluence
     dbg.wearMultiplier = wearMultiplier
+    dbg.hydraulicConsumptionMultiplier = hydraulicConsumptionMultiplier
     dbg.levelToReduce = levelToReduce
     dbg.baseQualityToReduce = baseQualityToReduce
     dbg.qualityToReduce = qualityToReduce
@@ -1667,8 +1771,8 @@ end
 --                         COOLANT
 -- ==========================================================
 
-local function calculateCoolantBoilInfluence(engineTemperature, C)
-    local threshold = tonumber(C.COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD) or 105
+local function calculateCoolantBoilInfluence(engineTemperature, C, boilThreshold)
+    local threshold = tonumber(boilThreshold) or tonumber(C.COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD) or 105
     local maximumTemperature = math.max(
         tonumber(C.COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD_MAX) or 125,
         threshold + 0.1
@@ -1691,55 +1795,65 @@ function M.updateCoolantConsumable(self, dt)
     end
 
     local C = ADS_Config.CONSUMABLES
+    local coolant = spec.consumables.coolant
     local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
-    local coolant = spec.consumables.coolant
-    local coolingSystemResource = getSystemResource(self, "cooling")
-    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(
-        coolingSystemResource,
-        0.66,
-        true
-    )
-    local wearInfluence = systemWearFactor * math.max(
-        tonumber(C.COOLANT_QUALITY_DEGRADATION_WEAR_FACTOR) or 0,
-        0
-    )
-    local qualityMultiplier = 1.0 + wearInfluence
     local engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
-    local boilInfluence, boilCurve = calculateCoolantBoilInfluence(engineTemperature, C)
-    local radiatorLeakEffect = ADS_VehiclePerformance ~= nil
+
+    local coolantTierName = normalizeOilTier(coolant.tier)
+    local tiersConfig = C.COOLANT_TIERS or {}
+    local tierConfig = tiersConfig[coolantTierName] or tiersConfig.ORIGINAL or {}
+    local overheatThreshold = sanitizeNumber(tierConfig.OVERHEAT_THRESHOLD, 95, 50, 150)
+    local boilThreshold = sanitizeNumber(tierConfig.BOIL_OVERHEAT_THRESHOLD, C.COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD or 105, 70, 150)
+    local tierQualityMultiplier = sanitizeNumber(tierConfig.QUALITY_DEGRADATION_MULTIPLIER, 1.0, 0.1, 5.0)
+
+    local overheatFactor = ADS_Utils.calculateQuadraticMultiplier(
+        engineTemperature,
+        overheatThreshold,
+        false,
+        125
+    )
+    local tempInfluence = overheatFactor * 1.5
+    local qualityMultiplier = 1.0 + tempInfluence
+
+    local boilInfluence, boilCurve = calculateCoolantBoilInfluence(engineTemperature, C, boilThreshold)
+    local coolantLeakEffect = ADS_VehiclePerformance ~= nil
         and ADS_VehiclePerformance.resolveEffect ~= nil
         and ADS_VehiclePerformance.resolveEffect(self, "COOLANT_LEAK_RATE_MODIFIER")
         or nil
-    local radiatorLeakRate = sanitizeNumber(
-        radiatorLeakEffect ~= nil and radiatorLeakEffect.value,
+    local coolantLeakRate = sanitizeNumber(
+        coolantLeakEffect ~= nil and coolantLeakEffect.value,
         0.0,
         0.0,
-        1.0
+        2.0
     )
     local levelLossRate = math.max(tonumber(C.COOLANT_LOSS_RATE) or 0, 0)
         + boilInfluence
-        + radiatorLeakRate
+        + coolantLeakRate
     local levelToReduce = levelLossRate * dtMultiplier
     local qualityToReduce = math.max(
         tonumber(C.COOLANT_QUALITY_DEGRADATION_RATE) or 0,
         0
-    ) * qualityMultiplier * dtMultiplier
+    ) * tierQualityMultiplier * qualityMultiplier * dtMultiplier
 
     coolant.level = math.max(sanitizeNumber(coolant.level, M.DEFAULTS.LEVEL, 0, 1) - levelToReduce, 0.0)
     coolant.quality = math.max(sanitizeNumber(coolant.quality, M.DEFAULTS.LEVEL, 0, 1) - qualityToReduce, 0.0)
     ensureDebugData(spec)
     local dbg = spec.debugData.coolant
+    dbg.coolantTier = coolantTierName
+    dbg.tierQualityMultiplier = tierQualityMultiplier
+    dbg.overheatThreshold = overheatThreshold
+    dbg.boilThreshold = boilThreshold
     dbg.level = coolant.level
     dbg.quality = coolant.quality
-    dbg.coolingSystemResource = coolingSystemResource
-    dbg.systemWearFactor = systemWearFactor
-    dbg.wearInfluence = wearInfluence
+    dbg.overheatFactor = overheatFactor
+    dbg.tempInfluence = tempInfluence
     dbg.qualityMultiplier = qualityMultiplier
     dbg.engineTemperature = engineTemperature
     dbg.boilCurve = boilCurve
     dbg.boilInfluence = boilInfluence
-    dbg.radiatorLeakRate = radiatorLeakRate
+    dbg.coolantLeakRate = coolantLeakRate
+    dbg.radiatorLeakRate = coolantLeakRate
     dbg.levelLossRate = levelLossRate
     dbg.levelToReduce = levelToReduce
     dbg.qualityToReduce = qualityToReduce

@@ -32,7 +32,7 @@ local CONSUMABLE_CATALOG = {
     {id = "workUnitLubrication", nameKey = "ads_ws_consumable_work_unit_lubrication", name = "Work unit lubrication", fluid = true, sectionId = "lubrication"},
     {id = "chassisLubrication", nameKey = "ads_ws_consumable_chassis_lubrication", name = "Chassis lubrication", fluid = true, sectionId = "lubrication"},
     {id = "loaderLubrication", nameKey = "ads_ws_consumable_loader_lubrication", name = "Loader lubrication", fluid = true, sectionId = "lubrication"},
-    {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication", name = "Hitch lubrication", fluid = true, sectionId = "lubrication"},
+    {id = "hitchLubrication", nameKey = "ads_ws_consumable_hitch_lubrication", name = "Hitch and PTO driveshaft lubrication", fluid = true, sectionId = "lubrication"},
     {id = "battery", nameKey = "ads_ws_consumable_battery", name = "Battery", sectionId = "other"}
 }
 
@@ -1169,16 +1169,7 @@ local function getConsumableRecommendation(state, kind, consumableId)
     local clogging = tonumber(state.clogging)
     local health = tonumber(state.health)
     if kind == "fluid" then
-        local rawLubricationThreshold = tonumber(
-            ADS_Config.CONSUMABLES.HYDRAULIC_OIL_RAW_BAD_LUBRICATION_THRESHOLD
-        ) or 0.75
-        local harmfulTransmissionLubrication =
-            consumableId == "transmissionHydraulicOil"
-            and level ~= nil
-            and quality ~= nil
-            and math.min(level, quality) < rawLubricationThreshold
-        if harmfulTransmissionLubrication
-            or (quality ~= nil and quality < 0.50) then
+        if quality ~= nil and quality < 0.50 then
             return "critical", "replace"
         elseif level ~= nil and level < 0.80 then
             return "critical", "topUp"
@@ -1500,13 +1491,43 @@ function ADS_WorkshopDialog:buildServiceData()
             secondaryActionKind = secondaryActionKind,
             detailKind = detailKind,
             detailMetrics = detailMetrics,
-            detailDescription = getLocalizedText(descriptionKey, descriptionFallback),
+            detailDescription = (function()
+                local desc = getLocalizedText(descriptionKey, descriptionFallback)
+                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" then
+                    local fluidObj = self.vehicle ~= nil
+                        and self.vehicle.spec_AdvancedDamageSystem ~= nil
+                        and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
+                        and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
+                    local tier = consumableState ~= nil and consumableState.tier or (fluidObj ~= nil and fluidObj.tier or nil)
+                    if tier ~= nil and hasInspectedConsumable then
+                        local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
+                        local labelKey = definition.id == "coolant" and "ads_ws_label_coolant_tier" or "ads_ws_label_oil_tier"
+                        local labelFallback = definition.id == "coolant" and "Coolant grade" or "Oil grade"
+                        desc = string.format("%s %s: %s.", desc, getLocalizedText(labelKey, labelFallback), tierText)
+                    end
+                end
+                return desc
+            end)(),
             detailFooterLabel = getLocalizedText("ads_ws_detail_service_type", "Service type"),
-            detailFooterValue = isLubrication
-                and getLocalizedText("ads_ws_detail_lubricate", "Lubricate")
-                or (topUpItem ~= nil
-                    and getLocalizedText("ads_ws_detail_top_up_and_replace", "Top up / Replace")
-                    or getLocalizedText("ads_ws_detail_replace", "Replace")),
+            detailFooterValue = (function()
+                local val = isLubrication
+                    and getLocalizedText("ads_ws_detail_lubricate", "Lubricate")
+                    or (topUpItem ~= nil
+                        and getLocalizedText("ads_ws_detail_top_up_and_replace", "Top up / Replace")
+                        or getLocalizedText("ads_ws_detail_replace", "Replace"))
+                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" then
+                    local fluidObj = self.vehicle ~= nil
+                        and self.vehicle.spec_AdvancedDamageSystem ~= nil
+                        and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
+                        and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
+                    local tier = consumableState ~= nil and consumableState.tier or (fluidObj ~= nil and fluidObj.tier or nil)
+                    if tier ~= nil then
+                        local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
+                        val = string.format("%s (%s)", val, tierText)
+                    end
+                end
+                return val
+            end)(),
             conditionState = conditionState,
             condition = condition
         }

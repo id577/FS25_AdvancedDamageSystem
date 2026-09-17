@@ -50,10 +50,10 @@ M.DEFINITIONS = {
 }
 
 M.DIAGNOSTIC_FORMULAS = {
-    engineLubricationDeficit = "I = quadraticBelow(engine lubrication) x dynamic motor load",
+    engineLubricationDeficit = "I = linearBelow(engine lubrication) x dynamic motor load",
     engineLoad = "I = quadraticAbove(dynamic motor load)",
     lugging = "I = quadraticAbove(dynamic load - RPM ratio) x AI multiplier",
-    airRestriction = "I = quadraticBelow(engine air supply) x dynamic motor load",
+    airRestriction = "I = linearBelow(engine air supply) x dynamic motor load",
     coldEngine = "I = quadraticBelow(engine temperature) x quadraticAbove(RPM ratio)",
     engineOverheat = "I = overheat severity x (minimum load influence + load severity)",
     transmissionLubricationStress = "I = transmission-oil deficit x combined load/RPM/slip influence",
@@ -63,30 +63,30 @@ M.DIAGNOSTIC_FORMULAS = {
     wheelSlip = "I = slip severity x ground friction^exponent x motor load",
     coldTransmission = "I = quadraticBelow(transmission temperature) x quadraticAbove(RPM ratio)",
     transmissionOverheat = "I = heat severity x combined load/RPM/slip influence",
-    hydraulicLubricationDeficit = "I = quadraticBelow(transmission-hydraulic oil level)",
+    hydraulicLubricationDeficit = "I = linearBelow(transmission-hydraulic oil level)",
     hydraulicMotionLoad = "I = operating-mass severity x accumulated motion-duration influence",
     coldHydraulicOil = "I = cold-oil severity x operating-mass influence",
     heavyLift = "I = quadraticAbove(lifted mass / vehicle mass)",
     vibration = "I = quadraticAbove(smoothed vibration) x field multiplier",
     ptoSharpAngle = "I = PTO-angle severity x combined load/RPM influence",
-    hitchGreaseDeficit = "I = quadraticBelow(hitch grease level)",
+    hitchGreaseDeficit = "I = linearBelow(hitch grease level)",
     coolingDemand = "I = quadraticAbove(thermostat state)",
-    coolantQualityDeficit = "I = quadraticBelow(coolant quality)",
-    coolantLevelDeficit = "I = quadraticBelow(coolant level)",
+    coolantQualityDeficit = "I = linearBelow(coolant quality)",
+    coolantLevelDeficit = "I = linearBelow(coolant level)",
     coldCoolantLoad = "I = cold-coolant severity x RPM influence x AI multiplier",
     alternatorLoad = "I = quadraticAbove(alternator output ratio vs RPM threshold)",
     weatherExposure = "I = configured intensity for current rain/snow/hail exposure",
     cranking = "I = max((cranking timer - safe duration) / full-effect excess duration, 0)^2",
     brakeLoad = "I = mass severity x speed severity x brake-pedal severity",
     steeringLoad = "I = low-speed severity x steering rate x ground-friction severity",
-    steeringAxleGreaseDeficit = "I = quadraticBelow(steering-axle grease level)",
+    steeringAxleGreaseDeficit = "I = linearBelow(steering-axle grease level)",
     lowFuelStarvation = "I = low-fuel severity x load influence",
     coldFuel = "I = cold-fuel severity x load influence",
     engineDeposits = "I = engine deposit level",
     highFuelDemand = "I = quadraticAbove(smoothed fuel-usage ratio)",
     fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
     wetCrop = "I = harvesting state x configured weather intensity",
-    workUnitLubricationDeficit = "I = quadraticBelow(work-unit grease level)"
+    workUnitLubricationDeficit = "I = linearBelow(work-unit grease level)"
 }
 
 M.FACTOR_ALIASES = {
@@ -157,6 +157,30 @@ local function quadraticBelow(value, threshold, referenceValue)
     local span = math.max(threshold - referenceValue, 0.0001)
     local ratio = (threshold - value) / span
     return ratio * ratio
+end
+
+local function linearAbove(value, threshold, referenceValue)
+    value = sanitizeNumber(value, 0)
+    threshold = sanitizeNumber(threshold, 0)
+    referenceValue = sanitizeNumber(referenceValue, threshold + 1)
+    if value <= threshold then
+        return 0
+    end
+
+    local span = math.max(referenceValue - threshold, 0.0001)
+    return math.min((value - threshold) / span, 1.0)
+end
+
+local function linearBelow(value, threshold, referenceValue)
+    value = sanitizeNumber(value, threshold)
+    threshold = sanitizeNumber(threshold, 0)
+    referenceValue = sanitizeNumber(referenceValue, threshold - 1)
+    if value >= threshold then
+        return 0
+    end
+
+    local span = math.max(threshold - referenceValue, 0.0001)
+    return math.min((threshold - value) / span, 1.0)
 end
 
 local function smoothstep(x)
@@ -610,7 +634,7 @@ local function evaluateEngineFactors(frame, context)
 
     local F = ADS_Config.FACTORS
     local lubricationC = F.ENGINE_LUBRICATION_DEFICIT
-    local lubricationDeficit = quadraticBelow(
+    local lubricationDeficit = linearBelow(
         context.engineLubricationLevel,
         sanitizeNumber(lubricationC.LUBRICATION_THRESHOLD, 0.5),
         0
@@ -641,7 +665,7 @@ local function evaluateEngineFactors(frame, context)
     end
 
     local airRestrictionC = F.AIR_RESTRICTION
-    local airDeficit = quadraticBelow(
+    local airDeficit = linearBelow(
         context.engineAirSupplyLevel,
         sanitizeNumber(airRestrictionC.AIR_SUPPLY_THRESHOLD, 0.5),
         0
@@ -708,7 +732,7 @@ end
 
 local function calculateTransmissionOilLubricationDeficit(lubricationLevel, C)
     return math.min(
-        quadraticBelow(
+        linearBelow(
             lubricationLevel,
             sanitizeNumber(C.LUBRICATION_THRESHOLD, 0.5),
             0
@@ -1042,7 +1066,7 @@ local function evaluateHydraulicFactors(frame, context, runtime)
 
     if context.capabilities.hitchLubricationEnabled == true then
         local hitchGreaseC = F.HITCH_GREASE_DEFICIT
-        setFactor(frame, "hitchGreaseDeficit", quadraticBelow(
+        setFactor(frame, "hitchGreaseDeficit", linearBelow(
             context.hitchLubricationLevel,
             sanitizeNumber(hitchGreaseC.LUBRICATION_THRESHOLD, 0.5),
             sanitizeNumber(hitchGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
@@ -1063,13 +1087,13 @@ local function evaluateCoolingFactors(frame, context)
             sanitizeNumber(F.COOLING_DEMAND.FULL_EFFECT_THERMOSTAT_STATE, 1.0)
         ))
 
-        setFactor(frame, "coolantQualityDeficit", quadraticBelow(
+        setFactor(frame, "coolantQualityDeficit", linearBelow(
             context.coolantQuality,
             sanitizeNumber(F.COOLANT_QUALITY_DEFICIT.QUALITY_THRESHOLD, 0.5),
             sanitizeNumber(F.COOLANT_QUALITY_DEFICIT.FULL_EFFECT_QUALITY, 0.0)
         ))
 
-        setFactor(frame, "coolantLevelDeficit", quadraticBelow(
+        setFactor(frame, "coolantLevelDeficit", linearBelow(
             context.coolantLevel,
             sanitizeNumber(F.COOLANT_LEVEL_DEFICIT.LEVEL_THRESHOLD, 0.8),
             sanitizeNumber(F.COOLANT_LEVEL_DEFICIT.FULL_EFFECT_LEVEL, 0.0)
@@ -1204,7 +1228,7 @@ local function evaluateChassisFactors(frame, context)
 
     if context.capabilities.frontAxleSteeringLubricationEnabled == true then
         local steeringAxleGreaseC = F.STEERING_AXLE_GREASE_DEFICIT
-        setFactor(frame, "steeringAxleGreaseDeficit", quadraticBelow(
+        setFactor(frame, "steeringAxleGreaseDeficit", linearBelow(
             context.chassisLubricationLevel,
             sanitizeNumber(steeringAxleGreaseC.LUBRICATION_THRESHOLD, 0.5),
             sanitizeNumber(steeringAxleGreaseC.FULL_EFFECT_LUBRICATION_LEVEL, 0.0)
@@ -1275,7 +1299,7 @@ local function evaluateFuelFactors(frame, context)
     ), 1))
 
     local fuelFilterRestrictionC = F.FUEL_FILTER_RESTRICTION
-    local fuelFilterCloggingSeverity = math.min(quadraticAbove(
+    local fuelFilterCloggingSeverity = math.min(linearAbove(
         context.fuelFilterClogging,
         sanitizeNumber(fuelFilterRestrictionC.CLOGGING_THRESHOLD, 0.5),
         sanitizeNumber(fuelFilterRestrictionC.FULL_EFFECT_CLOGGING, 1.0)
@@ -1320,7 +1344,7 @@ local function evaluateWorkProcessFactors(frame, context)
     -- and full-effect level to ADS_Config, and assign differentiated multipliers only to
     -- bearings, chains, knife drives, and other components that depend on this lubricant.
     if context.capabilities.workUnitLubricationEnabled == true then
-        setFactor(frame, "workUnitLubricationDeficit", quadraticBelow(context.workUnitLubricationLevel, 0.5, 0))
+        setFactor(frame, "workUnitLubricationDeficit", linearBelow(context.workUnitLubricationLevel, 0.5, 0))
     end
 end
 

@@ -863,10 +863,15 @@ local function getCoolantCoolingState(spec, thermalConfig, C)
         ),
         1.0
     )
+    local coolantTier = coolant.tier or "ORIGINAL"
+    local tiersConfig = (ADS_Config.CONSUMABLES or {}).COOLANT_TIERS or {}
+    local tierConfig = tiersConfig[coolantTier] or tiersConfig.ORIGINAL or {}
+    local tierCoolingMultiplier = sanitizeNumber(tierConfig.COOLING_EFFICIENCY_MULTIPLIER, 1.0, 0.1, 3.0)
+
     local coolingMultiplier = math.clamp(
-        (1.0 - qualityReduction) * (1.0 - levelReduction),
+        (1.0 - qualityReduction) * (1.0 - levelReduction) * tierCoolingMultiplier,
         0.0,
-        1.0
+        2.0
     )
 
     return coolantQuality,

@@ -630,7 +630,7 @@
         <text name="ads_ws_consumable_work_unit_lubrication" text="Work unit lubrication"/>
         <text name="ads_ws_consumable_chassis_lubrication" text="Chassis lubrication"/>
         <text name="ads_ws_consumable_loader_lubrication" text="Loader lubrication"/>
-        <text name="ads_ws_consumable_hitch_lubrication" text="Hitch lubrication"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Hitch and PTO driveshaft lubrication"/>
         <text name="ads_ws_consumable_battery" text="Battery"/>
         <text name="ads_ws_action_lubrication" text="Lubrication"/>
         <text name="ads_ws_work_status_active" text="Work in progress..."/>
@@ -719,6 +719,8 @@
         <text name="ads_state_lubrication_level_normal" text="Normal"/>
         <text name="ads_ws_detail_battery_charge" text="Charge"/>
         <text name="ads_ws_detail_service_type" text="Service type"/>
+        <text name="ads_ws_label_oil_tier" text="Oil grade"/>
+        <text name="ads_ws_label_coolant_tier" text="Coolant grade"/>
         <text name="ads_ws_detail_lubrication" text="Lubrication"/>
         <text name="ads_ws_detail_fluid" text="Fluid"/>
         <text name="ads_ws_detail_consumable" text="Consumable"/>

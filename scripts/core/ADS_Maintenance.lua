@@ -2390,11 +2390,11 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         table.sort(procedure.resolvedBreakdownIds)
         success = vehicle:replaceADSComponent(procedure.targetId, procedure.partType)
     elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
-        success = vehicle:topUpFluid(procedure.targetId)
+        success = vehicle:topUpFluid(procedure.targetId, procedure.consumableQuality)
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID then
-        success = vehicle:replaceFluid(procedure.targetId)
+        success = vehicle:replaceFluid(procedure.targetId, procedure.consumableQuality)
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
-        success = vehicle:replaceADSConsumable(procedure.targetId)
+        success = vehicle:replaceADSConsumable(procedure.targetId, procedure.consumableQuality)
     elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
         success = vehicle:lubricateADSPoint(procedure.targetId)
     end

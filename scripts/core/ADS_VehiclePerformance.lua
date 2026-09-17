@@ -641,7 +641,7 @@ M.EffectRegistry = {
     BRAKE_FORCE_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0, { timer = 0, soundPlayed = false }),
     BREAKDOWN_PROBABILITIES_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.NUMBER, 0, 10),
     -- Fraction of the full coolant capacity lost over one configured maintenance interval.
-    COOLANT_LEAK_RATE_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
+    COOLANT_LEAK_RATE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 2),
     CVT_MAX_RATIO_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     CVT_PRESSURE_DROP_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
     CVT_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, {
@@ -691,6 +691,7 @@ M.EffectRegistry = {
     GEAR_REJECTION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE" }),
     GEAR_SHIFT_FAILURE_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, status = "IDLE" }),
     HYDRAULIC_HOLD_DRIFT_EFFECT = defineEffect("max", handledValueDelivery, valueModes.DIRECT_SCALE, 0, 1, { status = "IDLE", timer = 0 }),
+    HYDRAULIC_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50),
     HYDRAULIC_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     IDLE_HUNTING_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, rpmBackup = 0 }),
     LIGHTS_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
@@ -816,7 +817,8 @@ local EFFECT_REGISTRY_NAMES = {
     "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "YIELD_REDUCTION_MODIFIER",
     "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT", "GEAR_STAGE_UNAVAILABLE_EFFECT",
     "TRANSMISSION_INTERNAL_DRAG_EFFECT", "DRIVE_AXLE_DRAG_EFFECT",
-    "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT"
+    "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT",
+    "HYDRAULIC_OIL_CONSUMPTION_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1316,7 +1318,24 @@ M.ConditionRegistry = {
 --                         ENGINE
 -- ----------------------------------------------------------
 
-    COOLANT_PUMP_FAILURE = createEmptyComponentFailure("coolantPump"),
+    COOLANT_PUMP_FAILURE = {
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "COOLANT_LEAK_RATE_MODIFIER",
+                startProgress = 0.00,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 0.30, max = 0.70 }
+                }
+            }
+        },
+        indicators = {
+            { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
+            { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
+        },
+        inspection = {}
+    },
 
     STARTER_MOTOR_FAILURE = {
         kind = M.CONDITION_KINDS.COMPONENT,
@@ -1720,6 +1739,14 @@ M.ConditionRegistry = {
                 disableAi = true,
             },
         },
+        {
+            id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.50, max = 8.00 },
+            },
+        },
         },
         indicators = {
         { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
@@ -1770,6 +1797,14 @@ M.ConditionRegistry = {
             parameters = {
                 value = { min = 0.10, max = 0.65 },
             }
+        },
+        {
+            id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.50, max = 8.00 },
+            },
         },
         },
         indicators = {
@@ -1905,6 +1940,14 @@ M.ConditionRegistry = {
                 }
             },
             {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.00, max = 5.00 }
+                }
+            },
+            {
                 id = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
                 startProgress = 0.15,
                 curve = "quadratic",
@@ -1951,6 +1994,14 @@ M.ConditionRegistry = {
                 curve = "quadratic",
                 parameters = {
                     value = { min = 0.35, max = 0.85 }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.25,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 1.00, max = 5.00 }
                 }
             },
             {
@@ -2067,6 +2118,14 @@ MAIN_HYDRAULIC_PUMP_FAILURE = {
                 }
             },
             {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 3.00, max = 20.00 }
+                }
+            },
+            {
                 -- Strict terminal failure of hydraulic pump at 1.0
                 id = "HYDRAULIC_SPEED_MODIFIER",
                 startProgress = 1.00,
@@ -2106,6 +2165,14 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
                 curve = "quadratic",
                 parameters = {
                     value = { min = -0.15, max = -0.75 }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 5.00, max = 30.00 }
                 }
             },
             {
@@ -2149,6 +2216,14 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
                 curve = "quadratic",
                 parameters = {
                     value = { min = -0.25, max = -0.80 }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = 0.20,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = 2.00, max = 15.00 }
                 }
             },
             {
