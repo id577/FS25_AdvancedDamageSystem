@@ -1493,16 +1493,23 @@ function ADS_WorkshopDialog:buildServiceData()
             detailMetrics = detailMetrics,
             detailDescription = (function()
                 local desc = getLocalizedText(descriptionKey, descriptionFallback)
-                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" then
-                    local fluidObj = self.vehicle ~= nil
+                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "airFilter" or definition.id == "fuelFilter" then
+                    local consumableObj = self.vehicle ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
-                    local tier = consumableState ~= nil and consumableState.tier or (fluidObj ~= nil and fluidObj.tier or nil)
+                    local tier = consumableState ~= nil and consumableState.tier or (consumableObj ~= nil and consumableObj.tier or nil)
                     if tier ~= nil and hasInspectedConsumable then
                         local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
-                        local labelKey = definition.id == "coolant" and "ads_ws_label_coolant_tier" or "ads_ws_label_oil_tier"
-                        local labelFallback = definition.id == "coolant" and "Coolant grade" or "Oil grade"
+                        local labelKey = "ads_ws_label_oil_tier"
+                        local labelFallback = "Oil grade"
+                        if definition.id == "coolant" then
+                            labelKey = "ads_ws_label_coolant_tier"
+                            labelFallback = "Coolant grade"
+                        elseif definition.id == "airFilter" or definition.id == "fuelFilter" then
+                            labelKey = "ads_ws_label_filter_tier"
+                            labelFallback = "Filter grade"
+                        end
                         desc = string.format("%s %s: %s.", desc, getLocalizedText(labelKey, labelFallback), tierText)
                     end
                 end
@@ -1515,12 +1522,12 @@ function ADS_WorkshopDialog:buildServiceData()
                     or (topUpItem ~= nil
                         and getLocalizedText("ads_ws_detail_top_up_and_replace", "Top up / Replace")
                         or getLocalizedText("ads_ws_detail_replace", "Replace"))
-                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" then
-                    local fluidObj = self.vehicle ~= nil
+                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "airFilter" or definition.id == "fuelFilter" then
+                    local consumableObj = self.vehicle ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
-                    local tier = consumableState ~= nil and consumableState.tier or (fluidObj ~= nil and fluidObj.tier or nil)
+                    local tier = consumableState ~= nil and consumableState.tier or (consumableObj ~= nil and consumableObj.tier or nil)
                     if tier ~= nil then
                         local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
                         val = string.format("%s (%s)", val, tierText)

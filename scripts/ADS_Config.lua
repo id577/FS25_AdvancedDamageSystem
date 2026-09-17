@@ -582,7 +582,19 @@ ADS_Config = {
             TUTORIAL_DEPOSIT_WARNING_SECONDS = 120
         },
 
-        AIR_FILTER_CLOGGING_RATE = 0.25,
+        AIR_FILTER_CLOGGING_RATE = 0.2,
+        AIR_FILTER_DEFAULT_TIER = "ORIGINAL",
+        AIR_FILTER_TIERS = {
+            LIZARD = {
+                CLOGGING_RATE_MULTIPLIER = 1.25
+            },
+            ORIGINAL = {
+                CLOGGING_RATE_MULTIPLIER = 1.00
+            },
+            PREMIUM = {
+                CLOGGING_RATE_MULTIPLIER = 0.75
+            }
+        },
         AIR_INTAKE_CLOGGING_RATE = 1.0,
 
         HYDRAULIC_OIL_BURN_RATE = 0.01,
@@ -619,9 +631,20 @@ ADS_Config = {
             }
         },
 
-        FUEL_FILTER_CLOGGING_RATE = 0.20,
+        FUEL_FILTER_CLOGGING_RATE = 0.15,
         FUEL_FILTER_CONSUMPTION_FACTOR = 1.0,
-        FUEL_FILTER_SYSTEM_WEAR_FACTOR = 1.0,
+        FUEL_FILTER_DEFAULT_TIER = "ORIGINAL",
+        FUEL_FILTER_TIERS = {
+            LIZARD = {
+                CLOGGING_RATE_MULTIPLIER = 1.25
+            },
+            ORIGINAL = {
+                CLOGGING_RATE_MULTIPLIER = 1.00
+            },
+            PREMIUM = {
+                CLOGGING_RATE_MULTIPLIER = 0.75
+            }
+        },
 
         BATTERY_ACTIVE_DEGRADATION_RATE = 0.05,
         BATTERY_PASSIVE_DEGRADATION_RATE = 0.005,

@@ -721,6 +721,7 @@
         <text name="ads_ws_detail_service_type" text="Service type"/>
         <text name="ads_ws_label_oil_tier" text="Oil grade"/>
         <text name="ads_ws_label_coolant_tier" text="Coolant grade"/>
+        <text name="ads_ws_label_filter_tier" text="Filter grade"/>
         <text name="ads_ws_detail_lubrication" text="Lubrication"/>
         <text name="ads_ws_detail_fluid" text="Fluid"/>
         <text name="ads_ws_detail_consumable" text="Consumable"/>

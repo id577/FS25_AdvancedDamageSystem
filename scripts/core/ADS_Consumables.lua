@@ -150,25 +150,6 @@ local function getSystemResource(vehicle, systemId)
     )
 end
 
-local function getFuelComponentResource(vehicle)
-    local weightedResource = 0.0
-    local totalWeight = 0.0
-    for _, componentId in ipairs({ "highPressureFuelPump", "injectorSet" }) do
-        local state = ADS_Components.getComponentState(vehicle, componentId)
-        local definition = ADS_Components.COMPONENTS_BY_ID[componentId]
-        if state ~= nil then
-            local weight = math.max(tonumber(
-                definition ~= nil
-                    and definition.workshop ~= nil
-                    and definition.workshop.priceRatio
-            ) or 0, 0)
-            weightedResource = weightedResource + sanitizeNumber(state.resource, 1.0, 0.0, 1.0) * weight
-            totalWeight = totalWeight + weight
-        end
-    end
-
-    return totalWeight > 0 and weightedResource / totalWeight or 1.0
-end
 
 local function normalizeOilTier(tier)
     if tier == nil then
@@ -215,6 +196,7 @@ end
 local function createFilterState()
     return {
         clogging = M.DEFAULTS.CLOGGING,
+        tier = "ORIGINAL",
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -419,12 +401,11 @@ end
 
 local function createFuelFilterDebugData()
     return {
+        fuelFilterTier = "ORIGINAL",
+        tierCloggingMultiplier = 1.0,
         currentFuelUsageRatio = 0.0,
         consumptionFactor = 0.0,
-        fuelSystemResource = 1.0,
-        systemWearFactor = 0.0,
         consumptionInfluence = 0.0,
-        wearInfluence = 0.0,
         totalMultiplier = 1.0,
         cloggingToAdd = 0.0,
         cloggingToAddPerInterval = 0.0,
@@ -434,11 +415,9 @@ end
 
 local function createCoolantDebugData()
     return {
+        coolantTier = "ORIGINAL",
         level = M.DEFAULTS.LEVEL,
         quality = M.DEFAULTS.LEVEL,
-        coolingSystemResource = 1.0,
-        systemWearFactor = 0.0,
-        wearInfluence = 0.0,
         qualityMultiplier = 1.0,
         engineTemperature = 0.0,
         boilCurve = 0.0,
@@ -546,13 +525,17 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.engineDeposits#level", "Engine deposit level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#level", "Transmission and hydraulic oil level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#quality", "Transmission and hydraulic oil quality")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.transmissionHydraulicOil#tier", "Transmission and hydraulic oil tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOil#contamination", "Legacy transmission and hydraulic oil contamination")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.coolant#level", "Coolant level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.coolant#quality", "Coolant quality")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.coolant#tier", "Coolant tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.oilFilter#clogging", "Oil filter clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOilFilter#clogging", "Transmission and hydraulic oil filter clogging level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#clogging", "Air filter clogging level")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.airFilter#tier", "Air filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.fuelFilter#clogging", "Fuel filter clogging level")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.fuelFilter#tier", "Fuel filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.battery#health", "Battery health")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.workUnitLubrication#level", "Harvest work unit lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.chassisLubrication#level", "Front axle and steering lubrication level")
@@ -712,7 +695,7 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
     if state.quality ~= nil then state.quality = 1.0 end
     if state.clogging ~= nil then state.clogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end
-    if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" then
+    if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" or consumableKey == "airFilter" or consumableKey == "fuelFilter" then
         state.tier = normalizeOilTier(tier)
     end
 
@@ -943,8 +926,10 @@ function M.saveState(vehicle, xmlFile, key)
         sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0)
     )
     xmlFile:setValue(consumablesKey .. ".airFilter#clogging", sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier or "ORIGINAL")
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".fuelFilter#clogging", sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".fuelFilter#tier", consumables.fuelFilter.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".coolant#level", sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".coolant#quality", sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".coolant#tier", coolant.tier or "ORIGINAL")
@@ -1052,6 +1037,9 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    consumables.airFilter.tier = normalizeOilTier(
+        xmlFile:getValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier)
+    )
     local derivedAirSupplyLevel = 1.0 - math.max(spec.airIntakeClogging, consumables.airFilter.clogging)
     spec.engineAirSupplyLevel = sanitizeNumber(
         xmlFile:getValue(key .. "#engineAirSupplyLevel", derivedAirSupplyLevel),
@@ -1064,6 +1052,9 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         0.0,
         1.0
+    )
+    consumables.fuelFilter.tier = normalizeOilTier(
+        xmlFile:getValue(consumablesKey .. ".fuelFilter#tier", consumables.fuelFilter.tier)
     )
     consumables.coolant.level = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".coolant#level", consumables.coolant.level),
@@ -1118,12 +1109,14 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.engineDeposits.level, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.airFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[transmissionHydraulicOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.fuelFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
@@ -1146,6 +1139,8 @@ function M.readStream(vehicle, streamId)
     consumables.engineDeposits.level = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.oilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.airFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    local airFilterTierIndex = streamReadUInt8(streamId)
+    consumables.airFilter.tier = M.OIL_TIERS[airFilterTierIndex] or "ORIGINAL"
     spec.engineAirSupplyLevel = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.transmissionHydraulicOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.transmissionHydraulicOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
@@ -1153,6 +1148,8 @@ function M.readStream(vehicle, streamId)
     consumables.transmissionHydraulicOil.tier = M.OIL_TIERS[transmissionTierIndex] or "ORIGINAL"
     consumables.transmissionHydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.fuelFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    local fuelFilterTierIndex = streamReadUInt8(streamId)
+    consumables.fuelFilter.tier = M.OIL_TIERS[fuelFilterTierIndex] or "ORIGINAL"
     consumables.battery.health = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
     consumables.coolant.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
@@ -1206,12 +1203,14 @@ function M.initializeSyncState(vehicle)
     syncState.engineDepositLevel = consumables.engineDeposits.level
     syncState.oilFilterClogging = consumables.oilFilter.clogging
     syncState.airFilterClogging = consumables.airFilter.clogging
+    syncState.airFilterTier = consumables.airFilter.tier or "ORIGINAL"
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
     syncState.transmissionHydraulicOilLevel = transmissionHydraulicOil.level
     syncState.transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
     syncState.transmissionHydraulicOilTier = transmissionHydraulicOil.tier or "ORIGINAL"
     syncState.transmissionHydraulicOilFilterClogging = consumables.transmissionHydraulicOilFilter.clogging
     syncState.fuelFilterClogging = consumables.fuelFilter.clogging
+    syncState.fuelFilterTier = consumables.fuelFilter.tier or "ORIGINAL"
     syncState.batteryHealth = consumables.battery.health
     syncState.coolantLevel = coolant.level
     syncState.coolantQuality = coolant.quality
@@ -1284,6 +1283,7 @@ function M.markDirty(vehicle)
             consumables.airFilter.clogging,
             M.SYNC_EPSILON
         )
+        or syncState.airFilterTier ~= consumables.airFilter.tier
         or syncFloatChanged(
             syncState.engineAirSupplyLevel,
             spec.engineAirSupplyLevel,
@@ -1310,6 +1310,7 @@ function M.markDirty(vehicle)
             consumables.fuelFilter.clogging,
             M.SYNC_EPSILON
         )
+        or syncState.fuelFilterTier ~= consumables.fuelFilter.tier
         or syncFloatChanged(
             syncState.batteryHealth,
             consumables.battery.health,
@@ -1532,7 +1533,12 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
         intakeDbg.cloggingToAddPerInterval = safeDtMultiplier > 0 and intakeCloggingToAdd / safeDtMultiplier or 0
     end
 
-    local filterMultiplier = 1.0 + (hasDust and 1.0 or 0.0) + (hasDebris and 1.0 or 0.0)
+    local airFilterTierName = normalizeOilTier(airFilter.tier)
+    local tiersConfig = C.AIR_FILTER_TIERS or {}
+    local tierConfig = tiersConfig[airFilterTierName] or tiersConfig.ORIGINAL or {}
+    local tierCloggingMultiplier = sanitizeNumber(tierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+
+    local filterMultiplier = (1.0 + (hasDust and 1.0 or 0.0) + (hasDebris and 1.0 or 0.0)) * tierCloggingMultiplier
     local filterCloggingToAdd = (C.AIR_FILTER_CLOGGING_RATE or 0) * filterMultiplier * safeDtMultiplier
 
     airFilterClogging = math.min(airFilterClogging + filterCloggingToAdd, 1.0)
@@ -1541,6 +1547,8 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     spec.engineAirSupplyLevel = math.clamp(1.0 - math.max(airFilterClogging, airIntakeClogging), 0.0, 1.0)
 
     local filterDbg = spec.debugData.airFilter
+    filterDbg.airFilterTier = airFilterTierName
+    filterDbg.tierCloggingMultiplier = tierCloggingMultiplier
     filterDbg.isOnField = isOnField
     filterDbg.hasDust = hasDust
     filterDbg.hasDebris = hasDebris
@@ -1734,20 +1742,22 @@ function M.updateFuelFilterConsumable(self, dt)
         0.0,
         1.0
     )
-    local fuelSystemResource = getFuelComponentResource(self)
+    local fuelFilter = spec.consumables.fuelFilter
+    local fuelFilterTierName = normalizeOilTier(fuelFilter.tier)
+    local tiersConfig = C.FUEL_FILTER_TIERS or {}
+    local tierConfig = tiersConfig[fuelFilterTierName] or tiersConfig.ORIGINAL or {}
+    local tierCloggingMultiplier = sanitizeNumber(tierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+
     local consumptionFactor = ADS_Utils.calculateQuadraticMultiplier(
         currentFuelUsageRatio,
         0.0,
         false,
         1.0
     )
-    local systemWearFactor = ADS_Utils.calculateQuadraticMultiplier(fuelSystemResource, 0.66, true)
     local consumptionInfluence = consumptionFactor * (C.FUEL_FILTER_CONSUMPTION_FACTOR or 0)
-    local wearInfluence = systemWearFactor * (C.FUEL_FILTER_SYSTEM_WEAR_FACTOR or 0)
-    local totalMultiplier = 1.0 + consumptionInfluence + wearInfluence
+    local totalMultiplier = (1.0 + consumptionInfluence) * tierCloggingMultiplier
     local cloggingToAdd = (C.FUEL_FILTER_CLOGGING_RATE or 0) * totalMultiplier * dtMultiplier
 
-    local fuelFilter = spec.consumables.fuelFilter
     fuelFilter.clogging = math.min(
         math.clamp(tonumber(fuelFilter.clogging) or 0, 0.0, 1.0) + cloggingToAdd,
         1.0
@@ -1755,12 +1765,11 @@ function M.updateFuelFilterConsumable(self, dt)
 
     ensureDebugData(spec)
     local dbg = spec.debugData.fuelFilter
+    dbg.fuelFilterTier = fuelFilterTierName
+    dbg.tierCloggingMultiplier = tierCloggingMultiplier
     dbg.currentFuelUsageRatio = currentFuelUsageRatio
     dbg.consumptionFactor = consumptionFactor
-    dbg.fuelSystemResource = fuelSystemResource
-    dbg.systemWearFactor = systemWearFactor
     dbg.consumptionInfluence = consumptionInfluence
-    dbg.wearInfluence = wearInfluence
     dbg.totalMultiplier = totalMultiplier
     dbg.cloggingToAdd = cloggingToAdd
     dbg.cloggingToAddPerInterval = dtMultiplier > 0 and cloggingToAdd / dtMultiplier or 0
