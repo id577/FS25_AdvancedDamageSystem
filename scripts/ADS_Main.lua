@@ -971,9 +971,7 @@ function M:update(dt)
                     end
                 end
 
-                if not vehicle:getIsOperating() then
-                    spec.isUnderRoof = vehicle:isUnderRoof()
-                end
+                spec.isUnderRoof = vehicle:isUnderRoof()
 
                 spec.metaUpdateTimer = spec.metaUpdateTimer - ADS_Config.MAIN.META_UPDATE_DELAY
             end

@@ -683,6 +683,7 @@
         <text name="ads_ws_label_oil_tier" text="Класс масла"/>
         <text name="ads_ws_label_coolant_tier" text="Класс антифриза"/>
         <text name="ads_ws_label_filter_tier" text="Класс фильтра"/>
+        <text name="ads_ws_label_battery_tier" text="Класс аккумулятора"/>
         <text name="ads_ws_detail_lubrication" text="Смазка"/>
         <text name="ads_ws_detail_fluid" text="Жидкость"/>
         <text name="ads_ws_detail_consumable" text="Расходник"/>

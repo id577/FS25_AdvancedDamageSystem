@@ -568,6 +568,19 @@ ADS_Config = {
             }
         },
 
+        OIL_FILTER_DEFAULT_TIER = "ORIGINAL",
+        OIL_FILTER_TIERS = {
+            LIZARD = {
+                CLOGGING_RATE_MULTIPLIER = 1.25
+            },
+            ORIGINAL = {
+                CLOGGING_RATE_MULTIPLIER = 1.00
+            },
+            PREMIUM = {
+                CLOGGING_RATE_MULTIPLIER = 0.75
+            }
+        },
+
         ENGINE_DEPOSITS = {
             MAXIMUM_LEVEL = 1.0,
             FULL_ACCUMULATION_SECONDS = 30 * 60,
@@ -631,6 +644,19 @@ ADS_Config = {
             }
         },
 
+        HYDRAULIC_OIL_FILTER_DEFAULT_TIER = "ORIGINAL",
+        HYDRAULIC_OIL_FILTER_TIERS = {
+            LIZARD = {
+                CLOGGING_RATE_MULTIPLIER = 1.25
+            },
+            ORIGINAL = {
+                CLOGGING_RATE_MULTIPLIER = 1.00
+            },
+            PREMIUM = {
+                CLOGGING_RATE_MULTIPLIER = 0.75
+            }
+        },
+
         FUEL_FILTER_CLOGGING_RATE = 0.15,
         FUEL_FILTER_CONSUMPTION_FACTOR = 1.0,
         FUEL_FILTER_DEFAULT_TIER = "ORIGINAL",
@@ -646,7 +672,7 @@ ADS_Config = {
             }
         },
 
-        BATTERY_ACTIVE_DEGRADATION_RATE = 0.05,
+        BATTERY_ACTIVE_DEGRADATION_RATE = 0.08333,
         BATTERY_PASSIVE_DEGRADATION_RATE = 0.005,
         BATTERY_OVERHEAT_THRESHOLD = 35,
         BATTERY_OVERHEAT_MAX_TEMP = 60,
@@ -654,6 +680,31 @@ ADS_Config = {
         BATTERY_VIBRATION_FACTOR = 0.2,
         BATTERY_DEEP_DISCHARGE_THRESHOLD = 0.2,
         BATTERY_DEEP_DISCHARGE_FACTOR = 2.0,
+
+        BATTERY_DEFAULT_TIER = "ORIGINAL",
+        BATTERY_TIERS = {
+            LIZARD = {
+                CAPACITY_MULTIPLIER = 0.85,
+                DEGRADATION_RATE_MULTIPLIER = 1.25,
+                DEEP_DISCHARGE_FACTOR = 1.25,
+                VIBRATION_FACTOR = 1.25,
+                INTERNAL_RESISTANCE_MULTIPLIER = 1.15
+            },
+            ORIGINAL = {
+                CAPACITY_MULTIPLIER = 1.00,
+                DEGRADATION_RATE_MULTIPLIER = 1.00,
+                DEEP_DISCHARGE_FACTOR = 1.00,
+                VIBRATION_FACTOR = 1.00,
+                INTERNAL_RESISTANCE_MULTIPLIER = 1.00
+            },
+            PREMIUM = {
+                CAPACITY_MULTIPLIER = 1.20,
+                DEGRADATION_RATE_MULTIPLIER = 0.75,
+                DEEP_DISCHARGE_FACTOR = 0.60,
+                VIBRATION_FACTOR = 0.50,
+                INTERNAL_RESISTANCE_MULTIPLIER = 0.80
+            }
+        },
 
         COOLANT_LOSS_RATE = 0.00,
         COOLANT_QUALITY_DEGRADATION_RATE = 0.10,
@@ -684,24 +735,14 @@ ADS_Config = {
             }
         },
 
-        HARVEST_LUBRICATION_REDUCE_RATE = 0.25,
-        HARVEST_LUBRICATION_WORKING_FACTOR = 1.0,
+        HARVEST_LUBRICATION_REDUCE_RATE = 0.50,
+        CHASSIS_LUBRICATION_REDUCE_RATE = 0.25,
+        LOADER_LUBRICATION_REDUCE_RATE = 0.50,
+        HITCH_LUBRICATION_REDUCE_RATE = 0.25,
 
-        CHASSIS_LUBRICATION_REDUCE_RATE = 0.5,
-        CHASSIS_LUBRICATION_DRIVE_FACTOR = 1.0,
-        CHASSIS_LUBRICATION_VIB_FACTOR = 1.0,
-        CHASSIS_LUBRICATION_STEERING_FACTOR = 0.2,
-        CHASSIS_LUBRICATION_STATIONARY_STEERING_FACTOR = 1.0,
-
-        LOADER_LUBRICATION_REDUCE_RATE = 0.25,
-        LOADER_LUBRICATION_WORKING_FACTOR = 1.0,
-        LOADER_LUBRICATION_DIRT_FACTOR = 1.0,
-        LOADER_LUBRICATION_MOISTURE_FACTOR = 0.5,
-
-        HITCH_LUBRICATION_REDUCE_RATE = 0.50,
-        HITCH_LUBRICATION_WORKING_FACTOR = 1.0,
-        HITCH_LUBRICATION_DIRT_FACTOR = 1.0,
-        HITCH_LUBRICATION_MOISTURE_FACTOR = 0.5,
+        LUBRICATION_ROOF_MULTIPLIER = 0.5,
+        LUBRICATION_RAIN_MULTIPLIER = 2.0,
+        LUBRICATION_ACTIVE_MULTIPLIER = 2.0,
 
         CLOGGING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,

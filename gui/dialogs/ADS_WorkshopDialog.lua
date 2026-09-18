@@ -1493,7 +1493,7 @@ function ADS_WorkshopDialog:buildServiceData()
             detailMetrics = detailMetrics,
             detailDescription = (function()
                 local desc = getLocalizedText(descriptionKey, descriptionFallback)
-                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "airFilter" or definition.id == "fuelFilter" then
+                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "oilFilter" or definition.id == "transmissionHydraulicOilFilter" or definition.id == "airFilter" or definition.id == "fuelFilter" or definition.id == "battery" then
                     local consumableObj = self.vehicle ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
@@ -1506,9 +1506,12 @@ function ADS_WorkshopDialog:buildServiceData()
                         if definition.id == "coolant" then
                             labelKey = "ads_ws_label_coolant_tier"
                             labelFallback = "Coolant grade"
-                        elseif definition.id == "airFilter" or definition.id == "fuelFilter" then
+                        elseif definition.id == "oilFilter" or definition.id == "transmissionHydraulicOilFilter" or definition.id == "airFilter" or definition.id == "fuelFilter" then
                             labelKey = "ads_ws_label_filter_tier"
                             labelFallback = "Filter grade"
+                        elseif definition.id == "battery" then
+                            labelKey = "ads_ws_label_battery_tier"
+                            labelFallback = "Battery grade"
                         end
                         desc = string.format("%s %s: %s.", desc, getLocalizedText(labelKey, labelFallback), tierText)
                     end
@@ -1522,7 +1525,7 @@ function ADS_WorkshopDialog:buildServiceData()
                     or (topUpItem ~= nil
                         and getLocalizedText("ads_ws_detail_top_up_and_replace", "Top up / Replace")
                         or getLocalizedText("ads_ws_detail_replace", "Replace"))
-                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "airFilter" or definition.id == "fuelFilter" then
+                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "oilFilter" or definition.id == "transmissionHydraulicOilFilter" or definition.id == "airFilter" or definition.id == "fuelFilter" or definition.id == "battery" then
                     local consumableObj = self.vehicle ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil

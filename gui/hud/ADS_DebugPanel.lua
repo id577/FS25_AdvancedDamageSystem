@@ -1146,6 +1146,7 @@ local function buildConsumableDebugView(vehicle, spec)
                 ),
                 detailLines = {
                     string.format("clogging added per h: %.1f%% | unfiltered quality penalty: %.1f%%/h", filterClogRate * 100, perHourRate(dbg.unfilteredQualityToReducePerInterval) * 100),
+                    string.format("grade: %s | tier mult: x%.2f", tostring(dbg.oilFilterTier or "ORIGINAL"), tonumber(dbg.oilFilterTierCloggingMultiplier) or 1),
                     "Replace filter at maintenance or full workshop service"
                 }
             })
@@ -1263,6 +1264,7 @@ local function buildConsumableDebugView(vehicle, spec)
                 ),
                 detailLines = {
                     string.format("clogging added per h: %.1f%%", filterClogRate * 100),
+                    string.format("grade: %s | tier mult: x%.2f", tostring(dbg.oilFilterTier or "ORIGINAL"), tonumber(dbg.oilFilterTierCloggingMultiplier) or 1),
                     "Protects gearbox, clutches, and hydraulic valves from debris"
                 }
             })
@@ -1483,8 +1485,10 @@ local function buildConsumableDebugView(vehicle, spec)
             entries = {}
         }
 
+        local tier = battery.tier or dbg.tier or "ORIGINAL"
         local batteryDetailTitle = string.format(
-            "BATTERY | Health: %.1f%% (-%.1f%%/h) | SoC: %.1f%% | Mode: %s | Temp: %.1fC",
+            "BATTERY [%s] | Health: %.1f%% (-%.1f%%/h) | SoC: %.1f%% | Mode: %s | Temp: %.1fC",
+            tier,
             health * 100,
             healthLossRate * 100,
             soc * 100,
@@ -1492,7 +1496,17 @@ local function buildConsumableDebugView(vehicle, spec)
             tonumber(dbg.batteryTempC) or 0
         )
         local batteryDetailLines = {
-            string.format("base: %.3f | deep discharge: x%.2f | overheat: %.3f | vibration: %.3f | mult: x%.2f", tonumber(dbg.baseDegradationRate) or 0, tonumber(dbg.deepDischargeMultiplier) or 1, tonumber(dbg.overheatInfluence) or 0, tonumber(dbg.vibrationInfluence) or 0, tonumber(dbg.totalMultiplier) or 1),
+            string.format("tier: %s (deg: x%.2f, deep dis: x%.2f, vib: x%.2f) | base: %.3f | deep dis: x%.2f | overheat: %.3f | vib: %.3f | mult: x%.2f",
+                tier,
+                tonumber(dbg.tierDegradationMult) or 1,
+                tonumber(dbg.tierDeepDischargeMult) or 1,
+                tonumber(dbg.tierVibrationMult) or 1,
+                tonumber(dbg.baseDegradationRate) or 0,
+                tonumber(dbg.deepDischargeMultiplier) or 1,
+                tonumber(dbg.overheatInfluence) or 0,
+                tonumber(dbg.vibrationInfluence) or 0,
+                tonumber(dbg.totalMultiplier) or 1
+            ),
             "Deep discharge and extreme cold/heat accelerate lead-acid battery degradation"
         }
 
@@ -1543,6 +1557,8 @@ local function buildConsumableDebugView(vehicle, spec)
                 local pRate = perHourRate(pDbg.levelToReducePerInterval)
                 maxLubRate = math.max(maxLubRate, pRate)
 
+                local envDesc = pDbg.isUnderRoof and "roof (0.5x)" or (pDbg.isWet and "rain (2.0x)" or "open (1.0x)")
+                local actDesc = pDbg.isActive and "active (2.0x)" or "idle (1.0x)"
                 registerEntry(lubSection, {
                     id = consKey,
                     parentId = consKey,
@@ -1557,7 +1573,7 @@ local function buildConsumableDebugView(vehicle, spec)
                         tonumber(pDbg.totalMultiplier) or 1
                     ),
                     detailLines = {
-                        string.format("base: %.3f | work: %.3f | drive: %.3f | dirt: %.3f | moisture: %.3f | vib: %.3f | steer: %.3f", tonumber(pDbg.baseRate) or 0, tonumber(pDbg.workingInfluence) or 0, tonumber(pDbg.driveInfluence) or 0, tonumber(pDbg.dirtInfluence) or 0, tonumber(pDbg.moistureInfluence) or 0, tonumber(pDbg.vibrationInfluence) or 0, (tonumber(pDbg.steeringInfluence) or 0) + (tonumber(pDbg.stationarySteeringInfluence) or 0)),
+                        string.format("base: %.2f | mult: x%.2f (%s, %s)", tonumber(pDbg.baseRate) or 0, tonumber(pDbg.totalMultiplier) or 1, envDesc, actDesc),
                         "Use grease gun to replenish lubrication and prevent joint / bushing wear"
                     }
                 })
@@ -2947,7 +2963,8 @@ function M.drawActiveVehicleHUD(self)
 
     local batteryConsumableLines = {}
     addLine(batteryConsumableLines, string.format(
-        "health: %.1f%% (-%.3f%%/h) | mode: %s | base: %.3f | soc: %.1f%% (q: %.3f, m: %.3f) | temp: %.1fC (q: %.3f, inf: %.3f) | vib r/s: %.3f/%.3f (q: %.3f, field: %.2f, inf: %.3f) | m: %.3f",
+        "tier: %s | health: %.1f%% (-%.3f%%/h) | mode: %s | base: %.3f | soc: %.1f%% (q: %.3f, m: %.3f) | temp: %.1fC (q: %.3f, inf: %.3f) | vib r/s: %.3f/%.3f (q: %.3f, field: %.2f, inf: %.3f) | m: %.3f",
+        tostring(consumables.battery.tier or "ORIGINAL"),
         (tonumber(consumables.battery.health) or 0) * 100,
         perHourPercent(batteryConsumableDbg.healthToReducePerInterval),
         batteryConsumableDbg.isActive == true and "active" or "passive",
@@ -2974,47 +2991,17 @@ function M.drawActiveVehicleHUD(self)
 
         local dbg = lubricationPointsDbg[debugKey] or {}
         local lines = {}
-        if kind == "chassis" then
-            addLine(lines, string.format(
-                "lvl: %.1f%% (-%.3f%%/h) | base: %.3f | drive: %.3f | vib: %.3f (q: %.3f) | steer: %.3f | stationary: %.3f (q: %.3f) | m: %.3f | sp: %.2f",
-                asPercent(spec[levelKey] or 1),
-                perHourPercent(dbg.levelToReducePerInterval),
-                tonumber(dbg.baseRate) or 0,
-                tonumber(dbg.driveInfluence) or 0,
-                tonumber(dbg.vibrationInfluence) or 0,
-                tonumber(dbg.vibrationCurve) or 0,
-                tonumber(dbg.steeringInfluence) or 0,
-                tonumber(dbg.stationarySteeringInfluence) or 0,
-                tonumber(dbg.stationarySteeringCurve) or 0,
-                tonumber(dbg.totalMultiplier) or 1,
-                tonumber(dbg.speed) or 0
-            ), {0.92, 0.82, 0.55, 1}, 0.95)
-        elseif kind == "exposed" then
-            addLine(lines, string.format(
-                "lvl: %.1f%% (-%.3f%%/h) | base: %.3f | work: %.3f (%s) | dirt: %.1f%% q/inf: %.3f/%.3f | wet: %.3f (%s) | m: %.3f",
-                asPercent(spec[levelKey] or 1),
-                perHourPercent(dbg.levelToReducePerInterval),
-                tonumber(dbg.baseRate) or 0,
-                tonumber(dbg.workingInfluence) or 0,
-                tostring(dbg.isWorking == true),
-                asPercent(dbg.dirtLevel or 0),
-                tonumber(dbg.dirtCurve) or 0,
-                tonumber(dbg.dirtInfluence) or 0,
-                tonumber(dbg.moistureInfluence) or 0,
-                tostring(dbg.isWetWeather == true),
-                tonumber(dbg.totalMultiplier) or 1
-            ), {0.92, 0.82, 0.55, 1}, 0.95)
-        else
-            addLine(lines, string.format(
-                "lvl: %.1f%% (-%.3f%%/h) | base: %.3f | work: %.3f (%s) | m: %.3f",
-                asPercent(spec[levelKey] or 1),
-                perHourPercent(dbg.levelToReducePerInterval),
-                tonumber(dbg.baseRate) or 0,
-                tonumber(dbg.workingInfluence) or 0,
-                tostring(dbg.isWorking == true),
-                tonumber(dbg.totalMultiplier) or 1
-            ), {0.92, 0.82, 0.55, 1}, 0.95)
-        end
+        local envDesc = dbg.isUnderRoof and "roof" or (dbg.isWet and "rain" or "open")
+        local actDesc = dbg.isActive and "act" or "idle"
+        addLine(lines, string.format(
+            "lvl: %.1f%% (-%.2f%%/h) | base: %.2f | m: x%.2f (%s, %s)",
+            asPercent(spec[levelKey] or 1),
+            perHourPercent(dbg.levelToReducePerInterval),
+            tonumber(dbg.baseRate) or 0,
+            tonumber(dbg.totalMultiplier) or 1,
+            envDesc,
+            actDesc
+        ), {0.92, 0.82, 0.55, 1}, 0.95)
         table.insert(lubricationPointSections, {title = title, lines = lines, group = "consumables"})
     end
 

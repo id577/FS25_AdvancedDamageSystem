@@ -1407,6 +1407,27 @@ end
 
 function M.isUnderRoof(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then
+        return false
+    end
+
+    local rootVehicle = vehicle.rootVehicle or vehicle
+    local isMotorStarted = (vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true)
+        or (rootVehicle.getIsMotorStarted ~= nil and rootVehicle:getIsMotorStarted() == true)
+        or (vehicle.getIsOperating ~= nil and vehicle:getIsOperating() == true)
+
+    local movementVehicle = rootVehicle
+    local speed = movementVehicle.getLastSpeed ~= nil and math.abs(tonumber(movementVehicle:getLastSpeed(true)) or 0) or 0
+    local stationarySpeedLimit = tonumber(ADS_Config.VEHICLE_STATE.ROOF_STATIONARY_SPEED_LIMIT) or 0.5
+    local isStationary = speed <= stationarySpeedLimit
+
+    if isMotorStarted or not isStationary then
+        spec.roofWasStationary = false
+        spec.roofLastRaycastTime = nil
+        spec.roofRaycastResult = false
+        return false
+    end
+
     local node = vehicle.rootNode
     if (node == nil or node == 0) and vehicle.components ~= nil and vehicle.components[1] ~= nil then
         node = vehicle.components[1].node
@@ -1418,49 +1439,6 @@ function M.isUnderRoof(vehicle)
 
     local x, y, z = getWorldTranslation(node)
     local mission = g_currentMission
-    local isIndoorMask = false
-
-    if mission ~= nil and mission.indoorMask ~= nil then
-        if mission.indoorMask.getIsIndoorAtWorldPosition ~= nil then
-            isIndoorMask = mission.indoorMask:getIsIndoorAtWorldPosition(x, z) == true
-        else
-            local handle, firstChannel, numChannels = mission.indoorMask:getDensityMapData()
-            if handle ~= nil and handle ~= 0 and mission.terrainSize ~= nil and mission.terrainSize > 0 then
-                local maskSize = getBitVectorMapSize(handle)
-                if maskSize ~= nil and maskSize > 0 then
-                    local terrainHalfSize = mission.terrainSize * 0.5
-                    local worldToDensityMap = maskSize / mission.terrainSize
-                    local xI = math.floor((x + terrainHalfSize) * worldToDensityMap)
-                    local zI = math.floor((z + terrainHalfSize) * worldToDensityMap)
-
-                    if xI >= 0 and xI < maskSize and zI >= 0 and zI < maskSize then
-                        local maskValue = getBitVectorMapPoint(handle, xI, zI, firstChannel, numChannels)
-                        local indoorValue = IndoorMask ~= nil and IndoorMask.INDOOR or 1
-                        isIndoorMask = maskValue == indoorValue
-                    end
-                end
-            end
-        end
-    end
-
-    local movementVehicle = vehicle.rootVehicle or vehicle
-    local speed = movementVehicle.getLastSpeed ~= nil and math.abs(tonumber(movementVehicle:getLastSpeed(true)) or 0) or 0
-    local stationarySpeedLimit = tonumber(ADS_Config.VEHICLE_STATE.ROOF_STATIONARY_SPEED_LIMIT) or 0.5
-    local isStationary = speed <= stationarySpeedLimit
-
-    if not isStationary then
-        if spec ~= nil then
-            spec.roofWasStationary = false
-            spec.roofLastRaycastTime = nil
-            spec.roofRaycastResult = nil
-        end
-        return isIndoorMask
-    end
-
-    if spec == nil then
-        return isIndoorMask
-    end
-
     local now = (mission ~= nil and mission.time) or g_time or 0
     local raycastInterval = tonumber(ADS_Config.VEHICLE_STATE.ROOF_RAYCAST_INTERVAL) or 5000
     local lastRaycastTime = tonumber(spec.roofLastRaycastTime)
@@ -1496,7 +1474,7 @@ function M.isUnderRoof(vehicle)
         return spec.roofRaycastResult == true
     end
 
-    return isIndoorMask
+    return false
 end
 
 -- ==========================================================

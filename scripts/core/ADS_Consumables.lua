@@ -205,6 +205,7 @@ end
 local function createBatteryState()
     return {
         health = M.DEFAULTS.BATTERY_HEALTH,
+        tier = "ORIGINAL",
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -262,25 +263,15 @@ local LUBRICATION_POINTS = {
 local function createLubricationPointDebugData()
     return {
         baseRate = 0.0,
-        workingInfluence = 0.0,
-        driveInfluence = 0.0,
-        vibrationCurve = 0.0,
-        vibrationInfluence = 0.0,
-        steeringInfluence = 0.0,
-        stationarySteeringCurve = 0.0,
-        stationarySteeringInfluence = 0.0,
-        dirtCurve = 0.0,
-        dirtInfluence = 0.0,
-        moistureInfluence = 0.0,
+        envMultiplier = 1.0,
+        activeMultiplier = 1.0,
         totalMultiplier = 1.0,
+        isUnderRoof = false,
+        isWet = false,
+        isActive = false,
         levelToReduce = 0.0,
         levelToReducePerInterval = 0.0,
-        level = M.DEFAULTS.LEVEL,
-        isWorking = false,
-        isDriving = false,
-        isSteering = false,
-        isWetWeather = false,
-        dirtLevel = 0.0
+        level = M.DEFAULTS.LEVEL
     }
 end
 
@@ -433,6 +424,10 @@ end
 
 local function createBatteryConsumableDebugData()
     return {
+        tier = "ORIGINAL",
+        tierDegradationMult = 1.0,
+        tierDeepDischargeMult = 1.0,
+        tierVibrationMult = 1.0,
         isActive = false,
         baseDegradationRate = 0.0,
         dtMultiplier = 0.0,
@@ -531,12 +526,15 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.coolant#quality", "Coolant quality")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.coolant#tier", "Coolant tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.oilFilter#clogging", "Oil filter clogging level")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.oilFilter#tier", "Oil filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.transmissionHydraulicOilFilter#clogging", "Transmission and hydraulic oil filter clogging level")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.transmissionHydraulicOilFilter#tier", "Transmission and hydraulic oil filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#clogging", "Air filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.airFilter#tier", "Air filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.fuelFilter#clogging", "Fuel filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.fuelFilter#tier", "Fuel filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.battery#health", "Battery health")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.battery#tier", "Battery tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.workUnitLubrication#level", "Harvest work unit lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.chassisLubrication#level", "Front axle and steering lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.loaderLubrication#level", "Loader equipment lubrication level")
@@ -581,6 +579,9 @@ function M.normalizeState(vehicle)
         end
         if defaultState.health ~= nil then
             state.health = sanitizeNumber(state.health, defaultState.health, 0.0001, 1)
+        end
+        if defaultState.tier ~= nil then
+            state.tier = normalizeOilTier(state.tier)
         end
     end
     spec.airIntakeClogging = sanitizeNumber(spec.airIntakeClogging, M.DEFAULTS.CLOGGING, 0)
@@ -695,7 +696,7 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
     if state.quality ~= nil then state.quality = 1.0 end
     if state.clogging ~= nil then state.clogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end
-    if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" or consumableKey == "airFilter" or consumableKey == "fuelFilter" then
+    if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" or consumableKey == "oilFilter" or consumableKey == "transmissionHydraulicOilFilter" or consumableKey == "airFilter" or consumableKey == "fuelFilter" or consumableKey == "battery" then
         state.tier = normalizeOilTier(tier)
     end
 
@@ -906,6 +907,7 @@ function M.saveState(vehicle, xmlFile, key)
         sanitizeNumber(consumables.engineDeposits.level, M.DEFAULTS.DEPOSITS, 0.0, 1.0)
     )
     xmlFile:setValue(consumablesKey .. ".oilFilter#clogging", sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
+    xmlFile:setValue(consumablesKey .. ".oilFilter#tier", consumables.oilFilter.tier or "ORIGINAL")
     xmlFile:setValue(
         consumablesKey .. ".transmissionHydraulicOil#level",
         sanitizeNumber(transmissionHydraulicOil.level, 1.0, 0.0, 1.0)
@@ -925,6 +927,10 @@ function M.saveState(vehicle, xmlFile, key)
         consumablesKey .. ".transmissionHydraulicOilFilter#clogging",
         sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0)
     )
+    xmlFile:setValue(
+        consumablesKey .. ".transmissionHydraulicOilFilter#tier",
+        consumables.transmissionHydraulicOilFilter.tier or "ORIGINAL"
+    )
     xmlFile:setValue(consumablesKey .. ".airFilter#clogging", sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier or "ORIGINAL")
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
@@ -934,6 +940,7 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".coolant#quality", sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".coolant#tier", coolant.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".battery#health", sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
+    xmlFile:setValue(consumablesKey .. ".battery#tier", consumables.battery.tier or "ORIGINAL")
 end
 
 local function loadOilQuality(xmlFile, qualityKey, legacyContaminationKey, fallback)
@@ -1004,6 +1011,9 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    consumables.oilFilter.tier = normalizeOilTier(
+        xmlFile:getValue(consumablesKey .. ".oilFilter#tier", consumables.oilFilter.tier)
+    )
     consumables.transmissionHydraulicOil.level = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".transmissionHydraulicOil#level", consumables.transmissionHydraulicOil.level),
         1.0,
@@ -1030,6 +1040,12 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         0.0,
         1.0
+    )
+    consumables.transmissionHydraulicOilFilter.tier = normalizeOilTier(
+        xmlFile:getValue(
+            consumablesKey .. ".transmissionHydraulicOilFilter#tier",
+            consumables.transmissionHydraulicOilFilter.tier
+        )
     )
     consumables.airFilter.clogging = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".airFilter#clogging", consumables.airFilter.clogging),
@@ -1080,6 +1096,12 @@ function M.loadState(vehicle, xmlFile, key)
         0.0001,
         1.0
     )
+    consumables.battery.tier = normalizeOilTier(
+        xmlFile:getValue(
+            consumablesKey .. ".battery#tier",
+            consumables.battery.tier
+        )
+    )
     M.normalizeState(vehicle)
 end
 
@@ -1108,6 +1130,7 @@ function M.writeStream(vehicle, streamId)
     streamWriteUInt8(streamId, M.OIL_TIERS[motorOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.engineDeposits.level, 0.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.oilFilter.clogging, 0.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.oilFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[consumables.airFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
@@ -1115,9 +1138,11 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(transmissionHydraulicOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[transmissionHydraulicOil.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.transmissionHydraulicOilFilter.clogging, 0.0, 0.0, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.transmissionHydraulicOilFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[consumables.fuelFilter.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
+    streamWriteUInt8(streamId, M.OIL_TIERS[consumables.battery.tier or "ORIGINAL"] or 2)
     streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[coolant.tier or "ORIGINAL"] or 2)
@@ -1138,6 +1163,8 @@ function M.readStream(vehicle, streamId)
     consumables.motorOil.tier = M.OIL_TIERS[tierIndex] or "ORIGINAL"
     consumables.engineDeposits.level = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     consumables.oilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    local oilFilterTierIndex = streamReadUInt8(streamId)
+    consumables.oilFilter.tier = M.OIL_TIERS[oilFilterTierIndex] or "ORIGINAL"
     consumables.airFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     local airFilterTierIndex = streamReadUInt8(streamId)
     consumables.airFilter.tier = M.OIL_TIERS[airFilterTierIndex] or "ORIGINAL"
@@ -1147,10 +1174,14 @@ function M.readStream(vehicle, streamId)
     local transmissionTierIndex = streamReadUInt8(streamId)
     consumables.transmissionHydraulicOil.tier = M.OIL_TIERS[transmissionTierIndex] or "ORIGINAL"
     consumables.transmissionHydraulicOilFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
+    local transmissionOilFilterTierIndex = streamReadUInt8(streamId)
+    consumables.transmissionHydraulicOilFilter.tier = M.OIL_TIERS[transmissionOilFilterTierIndex] or "ORIGINAL"
     consumables.fuelFilter.clogging = sanitizeNumber(streamReadFloat32(streamId), 0.0, 0.0, 1.0)
     local fuelFilterTierIndex = streamReadUInt8(streamId)
     consumables.fuelFilter.tier = M.OIL_TIERS[fuelFilterTierIndex] or "ORIGINAL"
     consumables.battery.health = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0001, 1.0)
+    local batteryTierIndex = streamReadUInt8(streamId)
+    consumables.battery.tier = M.OIL_TIERS[batteryTierIndex] or "ORIGINAL"
     consumables.coolant.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     local coolantTierIndex = streamReadUInt8(streamId)
@@ -1202,6 +1233,7 @@ function M.initializeSyncState(vehicle)
     syncState.motorOilTier = motorOil.tier or "ORIGINAL"
     syncState.engineDepositLevel = consumables.engineDeposits.level
     syncState.oilFilterClogging = consumables.oilFilter.clogging
+    syncState.oilFilterTier = consumables.oilFilter.tier or "ORIGINAL"
     syncState.airFilterClogging = consumables.airFilter.clogging
     syncState.airFilterTier = consumables.airFilter.tier or "ORIGINAL"
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
@@ -1209,9 +1241,11 @@ function M.initializeSyncState(vehicle)
     syncState.transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
     syncState.transmissionHydraulicOilTier = transmissionHydraulicOil.tier or "ORIGINAL"
     syncState.transmissionHydraulicOilFilterClogging = consumables.transmissionHydraulicOilFilter.clogging
+    syncState.transmissionHydraulicOilFilterTier = consumables.transmissionHydraulicOilFilter.tier or "ORIGINAL"
     syncState.fuelFilterClogging = consumables.fuelFilter.clogging
     syncState.fuelFilterTier = consumables.fuelFilter.tier or "ORIGINAL"
     syncState.batteryHealth = consumables.battery.health
+    syncState.batteryTier = consumables.battery.tier or "ORIGINAL"
     syncState.coolantLevel = coolant.level
     syncState.coolantQuality = coolant.quality
     syncState.coolantTier = coolant.tier or "ORIGINAL"
@@ -1278,6 +1312,7 @@ function M.markDirty(vehicle)
             consumables.oilFilter.clogging,
             M.SYNC_EPSILON
         )
+        or syncState.oilFilterTier ~= consumables.oilFilter.tier
         or syncFloatChanged(
             syncState.airFilterClogging,
             consumables.airFilter.clogging,
@@ -1305,6 +1340,7 @@ function M.markDirty(vehicle)
             consumables.transmissionHydraulicOilFilter.clogging,
             M.SYNC_EPSILON
         )
+        or syncState.transmissionHydraulicOilFilterTier ~= consumables.transmissionHydraulicOilFilter.tier
         or syncFloatChanged(
             syncState.fuelFilterClogging,
             consumables.fuelFilter.clogging,
@@ -1316,6 +1352,7 @@ function M.markDirty(vehicle)
             consumables.battery.health,
             M.SYNC_EPSILON
         )
+        or syncState.batteryTier ~= consumables.battery.tier
         or syncFloatChanged(
             syncState.coolantLevel,
             coolant.level,
@@ -1394,6 +1431,11 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     local tierBurnMultiplier = sanitizeNumber(tierConfig.BURN_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
     local tierQualityMultiplier = sanitizeNumber(tierConfig.QUALITY_DEGRADATION_MULTIPLIER, 1.0, 0.1, 5.0)
 
+    local oilFilterTierName = normalizeOilTier(oilFilter.tier)
+    local filterTiersConfig = C.OIL_FILTER_TIERS or {}
+    local filterTierConfig = filterTiersConfig[oilFilterTierName] or filterTiersConfig.ORIGINAL or {}
+    local tierCloggingMultiplier = sanitizeNumber(filterTierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+
     local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, C.MOTOR_OIL_OVERLOAD_THRESHOLD, false, 1.05)
     local motorTempFactor = ADS_Utils.calculateQuadraticMultiplier(motorTemp, overheatThreshold, false, 120)
 
@@ -1432,9 +1474,10 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
         * wearMultiplier
         * contaminantLoadMultiplier
         * dtMultiplier
-    local filterCloggingToAdd = generatedQualityLoss
+    local capturedContamination = generatedQualityLoss
         * math.min(1 - oilFilter.clogging, 0.9)
-    local unfilteredQualityToReduce = generatedQualityLoss - filterCloggingToAdd
+    local filterCloggingToAdd = capturedContamination * tierCloggingMultiplier
+    local unfilteredQualityToReduce = generatedQualityLoss - capturedContamination
     local qualityToReduce = baseQualityToReduce + unfilteredQualityToReduce
 
     motorOil.level = math.max(motorOil.level - levelToReduce, 0.0)
@@ -1449,9 +1492,11 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.motorTemp = motorTemp
     dbg.dtMultiplier = dtMultiplier
     dbg.motorOilTier = oilTierName
+    dbg.oilFilterTier = oilFilterTierName
     dbg.overheatThreshold = overheatThreshold
     dbg.tierBurnMultiplier = tierBurnMultiplier
     dbg.tierQualityMultiplier = tierQualityMultiplier
+    dbg.oilFilterTierCloggingMultiplier = tierCloggingMultiplier
     dbg.motorLoadFactor = motorLoadFactor
     dbg.motorTempFactor = motorTempFactor
     dbg.loadInfluence = loadInfluence
@@ -1617,6 +1662,11 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
     local tierBurnMultiplier = sanitizeNumber(tierConfig.BURN_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
     local tierQualityMultiplier = sanitizeNumber(tierConfig.QUALITY_DEGRADATION_MULTIPLIER, 1.0, 0.1, 5.0)
 
+    local oilFilterTierName = normalizeOilTier(oilFilter.tier)
+    local filterTiersConfig = C.HYDRAULIC_OIL_FILTER_TIERS or {}
+    local filterTierConfig = filterTiersConfig[oilFilterTierName] or filterTiersConfig.ORIGINAL or {}
+    local tierCloggingMultiplier = sanitizeNumber(filterTierConfig.CLOGGING_RATE_MULTIPLIER, 1.0, 0.1, 5.0)
+
     local motorLoadFactor = ADS_Utils.calculateQuadraticMultiplier(motorLoad, overloadThreshold, false, 1.05)
     local transmissionTempFactor = ADS_Utils.calculateQuadraticMultiplier(transmissionTemp, overheatThreshold, false, 120)
 
@@ -1649,9 +1699,10 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
         * tierQualityMultiplier
         * wearMultiplier
         * dtMultiplier
-    local filterCloggingToAdd = generatedQualityLoss
+    local capturedContamination = generatedQualityLoss
         * math.min(1 - oilFilter.clogging, 0.9)
-    local unfilteredQualityToReduce = generatedQualityLoss - filterCloggingToAdd
+    local filterCloggingToAdd = capturedContamination * tierCloggingMultiplier
+    local unfilteredQualityToReduce = generatedQualityLoss - capturedContamination
     local qualityToReduce = baseQualityToReduce + unfilteredQualityToReduce
 
     oil.level = math.max(oil.level - levelToReduce, 0.0)
@@ -1664,8 +1715,10 @@ local function updateTransmissionHydraulicLubState(vehicle, spec, motorLoad, tra
 
     local dbg = spec.debugData.transmissionHydraulicConsumables
     dbg.oilTier = oilTierName
+    dbg.oilFilterTier = oilFilterTierName
     dbg.tierBurnMultiplier = tierBurnMultiplier
     dbg.tierQualityMultiplier = tierQualityMultiplier
+    dbg.oilFilterTierCloggingMultiplier = tierCloggingMultiplier
     dbg.overheatThreshold = overheatThreshold
     dbg.overloadThreshold = overloadThreshold
     dbg.motorLoad = motorLoad
@@ -1874,14 +1927,16 @@ end
 --                         BATTERY
 -- ==========================================================
 
-local function calculateBatteryDeepDischargeMultiplier(batterySoc, C)
+local function calculateBatteryDeepDischargeMultiplier(batterySoc, C, tierFactorMult)
     local threshold = math.clamp(tonumber(C.BATTERY_DEEP_DISCHARGE_THRESHOLD) or 0, 0.0001, 1.0)
-    local maximumMultiplier = math.max(tonumber(C.BATTERY_DEEP_DISCHARGE_FACTOR) or 1.0, 1.0)
+    local baseFactor = math.max(tonumber(C.BATTERY_DEEP_DISCHARGE_FACTOR) or 1.0, 1.0)
+    local factorScale = (tierFactorMult ~= nil) and math.max(tonumber(tierFactorMult) or 0, 0) or 1.0
+    local maximumMultiplier = 1.0 + (baseFactor - 1.0) * factorScale
     local curve = ADS_Utils.calculateQuadraticMultiplier(batterySoc, threshold, true, 0.0)
     return 1.0 + curve * (maximumMultiplier - 1.0), curve
 end
 
-local function calculateBatteryVibrationInfluence(vibState, C)
+local function calculateBatteryVibrationInfluence(vibState, C, tierFactorMult)
     local electricalVibrationConfig = ADS_Config.FACTORS.ELECTRICAL_VIBRATION or {}
     local threshold = tonumber(electricalVibrationConfig.SIGNAL_THRESHOLD) or 0.08
     local maximumSignal = math.max(
@@ -1890,7 +1945,8 @@ local function calculateBatteryVibrationInfluence(vibState, C)
     )
     local signal = math.max(tonumber(vibState.smoothed) or 0, 0)
     local fieldMultiplier = math.max(tonumber(vibState.fieldMultiplier) or 1.0, 0)
-    local strength = math.max(tonumber(C.BATTERY_VIBRATION_FACTOR) or 0, 0)
+    local factorScale = (tierFactorMult ~= nil) and math.max(tonumber(tierFactorMult) or 0, 0) or 1.0
+    local strength = math.max(tonumber(C.BATTERY_VIBRATION_FACTOR) or 0, 0) * factorScale
     local curve = ADS_Utils.calculateQuadraticMultiplier(
         math.min(signal, maximumSignal),
         threshold,
@@ -1944,18 +2000,29 @@ function M.updateBatteryConsumable(self, dt)
     local batterySoc = sanitizeNumber(spec.batterySoc, 1.0, 0.0, 1.0)
     local batteryTempC = sanitizeNumber(spec.batteryTempC, 0, -80, 85)
     local vibState = spec.chassisVibState or {}
+    local batteryTier = (spec.consumables.battery ~= nil and spec.consumables.battery.tier)
+        or C.BATTERY_DEFAULT_TIER or "ORIGINAL"
+    local tierConfig = (C.BATTERY_TIERS and C.BATTERY_TIERS[batteryTier]) or {}
+    local tierDegradationMult = tonumber(tierConfig.DEGRADATION_RATE_MULTIPLIER) or 1.0
+    local tierDeepDischargeMult = tonumber(tierConfig.DEEP_DISCHARGE_FACTOR) or 1.0
+    local tierVibrationMult = tonumber(tierConfig.VIBRATION_FACTOR) or 1.0
+
     local deepDischargeMultiplier, deepDischargeCurve =
-        calculateBatteryDeepDischargeMultiplier(batterySoc, C)
+        calculateBatteryDeepDischargeMultiplier(batterySoc, C, tierDeepDischargeMult)
     local vibrationInfluence, vibrationCurve, vibrationSignal, vibrationFieldMultiplier =
-        calculateBatteryVibrationInfluence(vibState, C)
+        calculateBatteryVibrationInfluence(vibState, C, tierVibrationMult)
     local overheatInfluence, overheatCurve = calculateBatteryOverheatInfluence(batteryTempC, C)
     local totalMultiplier = deepDischargeMultiplier + vibrationInfluence + overheatInfluence
-    local healthToReduce = baseDegradationRate * totalMultiplier * dtMultiplier
+    local healthToReduce = baseDegradationRate * tierDegradationMult * totalMultiplier * dtMultiplier
 
     spec.consumables.battery.health = math.max(batteryHealth - healthToReduce, 0.0001)
 
     ensureDebugData(spec)
     local dbg = spec.debugData.batteryConsumable
+    dbg.tier = batteryTier
+    dbg.tierDegradationMult = tierDegradationMult
+    dbg.tierDeepDischargeMult = tierDeepDischargeMult
+    dbg.tierVibrationMult = tierVibrationMult
     dbg.isActive = isActive
     dbg.baseDegradationRate = baseDegradationRate
     dbg.dtMultiplier = dtMultiplier
@@ -2082,78 +2149,54 @@ local function getIsWetWeather()
     return weather == WeatherType.RAIN or weather == WeatherType.SNOW or isHail
 end
 
-local function getDirtCurve(vehicle)
-    local dirtLevel = math.clamp(
-        tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0,
-        0.0,
-        1.0
-    )
-    return dirtLevel, ADS_Utils.calculateQuadraticMultiplier(dirtLevel, 0.5, false, 1.0)
-end
-
-local function getLoaderEquipmentIsMoving(vehicle, spec)
-    local cylindered = vehicle.spec_cylindered
-    if cylindered ~= nil then
-        if cylindered.movingToolNeedsSound == true then
-            return true
-        end
-        for _, tool in ipairs(cylindered.movingTools or {}) do
-            if math.abs(tonumber(tool.move) or 0) > 0.001
-                or math.abs(tonumber(tool.externalMove) or 0) > 0.001 then
-                return true
-            end
-
-            local currentPosition = nil
-            if Cylindered ~= nil and Cylindered.getMovingToolState ~= nil then
-                local ok, state = pcall(Cylindered.getMovingToolState, vehicle, tool)
-                if ok then
-                    currentPosition = tonumber(state)
-                end
-            end
-            if currentPosition ~= nil then
-                spec.loaderLubricationPositionCache = spec.loaderLubricationPositionCache or {}
-                local previousPosition = spec.loaderLubricationPositionCache[tool]
-                spec.loaderLubricationPositionCache[tool] = currentPosition
-                if previousPosition ~= nil and math.abs(currentPosition - previousPosition) > 0.0001 then
-                    return true
-                end
-            end
-        end
+local function getIsVehicleUnderRoof(vehicle, spec)
+    if spec ~= nil and spec.isUnderRoof ~= nil then
+        return spec.isUnderRoof == true
     end
-
-    for _, implement in ipairs(spec.implements or {}) do
-        if implement.isCylinderedMoving == true then
-            return true
-        end
+    if vehicle.isUnderRoof ~= nil then
+        return vehicle:isUnderRoof() == true
     end
     return false
 end
 
-local function getHitchIsMoving(spec)
-    for _, implement in ipairs(spec.implements or {}) do
-        if implement.isMoving == true then
-            return true
-        end
+local function calculateLubricationMultipliers(vehicle, spec, isOpenUnit, isActive)
+    local C = ADS_Config.CONSUMABLES
+    local isUnderRoof = getIsVehicleUnderRoof(vehicle, spec)
+    local isWet = false
+    local envMultiplier = 1.0
+
+    if isUnderRoof then
+        envMultiplier = math.max(tonumber(C.LUBRICATION_ROOF_MULTIPLIER) or 0.5, 0.0)
+    elseif isOpenUnit and getIsWetWeather() then
+        isWet = true
+        envMultiplier = math.max(tonumber(C.LUBRICATION_RAIN_MULTIPLIER) or 2.0, 0.0)
     end
-    return false
+
+    local activeMultiplier = isActive
+        and math.max(tonumber(C.LUBRICATION_ACTIVE_MULTIPLIER) or 2.0, 0.0)
+        or 1.0
+
+    local totalMultiplier = envMultiplier * activeMultiplier
+    return envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet
 end
 
-local function applyLubricationReduction(spec, consumableKey, baseRate, influences, dtMultiplier, dbg)
-    local totalInfluence = 0
-    for _, influence in ipairs(influences) do
-        totalInfluence = totalInfluence + math.max(tonumber(influence) or 0, 0)
-    end
-
-    local totalMultiplier = 1.0 + totalInfluence
-    local levelToReduce = math.max(tonumber(baseRate) or 0, 0) * totalMultiplier * dtMultiplier
+local function applyLubricationReduction(spec, consumableKey, baseRate, envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet, isActive, dtMultiplier, dbg)
+    local rate = math.max(tonumber(baseRate) or 0, 0)
+    local mult = math.max(tonumber(totalMultiplier) or 1.0, 0.0)
+    local levelToReduce = rate * mult * dtMultiplier
     local lubrication = spec.consumables[consumableKey]
     lubrication.level = math.max(
         sanitizeNumber(lubrication.level, M.DEFAULTS.LEVEL, 0.0, 1.0) - levelToReduce,
         0.0
     )
 
-    dbg.baseRate = math.max(tonumber(baseRate) or 0, 0)
-    dbg.totalMultiplier = totalMultiplier
+    dbg.baseRate = rate
+    dbg.envMultiplier = envMultiplier
+    dbg.activeMultiplier = activeMultiplier
+    dbg.totalMultiplier = mult
+    dbg.isUnderRoof = isUnderRoof
+    dbg.isWet = isWet
+    dbg.isActive = isActive
     dbg.levelToReduce = levelToReduce
     dbg.levelToReducePerInterval = dtMultiplier > 0 and levelToReduce / dtMultiplier or 0
     dbg.level = lubrication.level
@@ -2163,16 +2206,20 @@ function M.updateWorkUnitLubrication(self, dtMultiplier)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
     local dbg = spec.debugData.lubricationPoints.workUnit
-    local isWorking = self.getIsTurnedOn ~= nil and self:getIsTurnedOn() == true
-    local workingInfluence = isWorking and math.max(tonumber(C.HARVEST_LUBRICATION_WORKING_FACTOR) or 0, 0) or 0
+    local isActive = self.getIsTurnedOn ~= nil and self:getIsTurnedOn() == true
+    local envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet =
+        calculateLubricationMultipliers(self, spec, true, isActive)
 
-    dbg.isWorking = isWorking
-    dbg.workingInfluence = workingInfluence
     applyLubricationReduction(
         spec,
         "workUnitLubrication",
         C.HARVEST_LUBRICATION_REDUCE_RATE,
-        {workingInfluence},
+        envMultiplier,
+        activeMultiplier,
+        totalMultiplier,
+        isUnderRoof,
+        isWet,
+        isActive,
         dtMultiplier,
         dbg
     )
@@ -2181,142 +2228,76 @@ end
 function M.updateChassisLubrication(self, dtMultiplier)
     local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
-    local vibrationC = ADS_Config.FACTORS.VIBRATION
-    local steeringLoadC = ADS_Config.FACTORS.STEERING_LOAD
     local dbg = spec.debugData.lubricationPoints.chassis
-    local speed = math.max(tonumber(self.getLastSpeed ~= nil and self:getLastSpeed() or 0) or 0, 0)
-    local isDriving = speed > 0.003
-    local vibState = spec.chassisVibState or {}
-    local vibSignal = math.max(tonumber(vibState.smoothed) or 0, 0)
-    local vibThreshold = tonumber(vibrationC.SIGNAL_THRESHOLD) or 0.08
-    local vibMaxSignal = math.max(
-        tonumber(vibrationC.FULL_EFFECT_SIGNAL) or 0.36,
-        vibThreshold + 0.001
-    )
-    local vibrationCurve = isDriving
-        and ADS_Utils.calculateQuadraticMultiplier(vibSignal, vibThreshold, false, vibMaxSignal)
-        or 0
-    local vibrationInfluence = vibrationCurve * math.max(tonumber(C.CHASSIS_LUBRICATION_VIB_FACTOR) or 0, 0)
+    local speed = self.getLastSpeed ~= nil and math.abs(tonumber(self:getLastSpeed()) or 0) or 0
+    local isActive = speed > 0.1
+    local envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet =
+        calculateLubricationMultipliers(self, spec, false, isActive)
 
-    local steerState = spec.chassisSteerState or {}
-    local steerRateFactor = math.clamp(tonumber(steerState.rateFactor) or 0, 0.0, 1.0)
-    local isSteering = steerState.isMoving == true and steerRateFactor > 0
-    local steeringInfluence = isDriving and isSteering
-        and math.max(tonumber(C.CHASSIS_LUBRICATION_STEERING_FACTOR) or 0, 0)
-        or 0
-    local speedThreshold = math.max(
-        tonumber(steeringLoadC.SPEED_THRESHOLD) or 4.0,
-        0.0001
-    )
-    local speedFullEffect = math.clamp(
-        tonumber(steeringLoadC.SPEED_FULL_EFFECT) or 0,
-        0,
-        math.max(speedThreshold - 0.0001, 0)
-    )
-    local lowSpeedCurve = ADS_Utils.calculateQuadraticMultiplier(
-        math.clamp(speed, 0, speedThreshold),
-        speedThreshold,
-        true,
-        speedFullEffect
-    )
-    local groundContact = math.clamp(tonumber(steerState.groundContact) or 0, 0.0, 1.0)
-    local groundFrictionFullEffect = math.max(
-        tonumber(steeringLoadC.GROUND_FRICTION_FULL_EFFECT) or 1.0,
-        0.0001
-    )
-    local groundFriction = math.clamp(
-        (math.max(tonumber(spec.avgTireGroundFrictionCoeff) or 0, 0) / groundFrictionFullEffect) ^ 2,
-        0.0,
-        1.0
-    )
-    local stationarySteeringCurve = steerState.isLowSpeedActive == true
-        and isSteering
-        and lowSpeedCurve * steerRateFactor * groundContact * groundFriction
-        or 0
-    local stationarySteeringInfluence = stationarySteeringCurve
-        * math.max(tonumber(C.CHASSIS_LUBRICATION_STATIONARY_STEERING_FACTOR) or 0, 0)
-    local driveInfluence = isDriving and math.max(tonumber(C.CHASSIS_LUBRICATION_DRIVE_FACTOR) or 0, 0) or 0
-
-    dbg.isDriving = isDriving
-    dbg.isSteering = isSteering
-    dbg.driveInfluence = driveInfluence
-    dbg.vibrationCurve = vibrationCurve
-    dbg.vibrationInfluence = vibrationInfluence
-    dbg.steeringInfluence = steeringInfluence
-    dbg.stationarySteeringCurve = stationarySteeringCurve
-    dbg.stationarySteeringInfluence = stationarySteeringInfluence
-    dbg.speed = speed
-    dbg.vibrationSignal = vibSignal
-    dbg.steerRateFactor = steerRateFactor
     applyLubricationReduction(
         spec,
         "chassisLubrication",
         C.CHASSIS_LUBRICATION_REDUCE_RATE,
-        {driveInfluence, vibrationInfluence, steeringInfluence, stationarySteeringInfluence},
-        dtMultiplier,
-        dbg
-    )
-end
-
-local function updateExposedLubricationPoint(self, consumableKey, debugKey, baseRate, workingFactor, dirtFactor, moistureFactor, isWorking, dtMultiplier)
-    local spec = self.spec_AdvancedDamageSystem
-    local dbg = spec.debugData.lubricationPoints[debugKey]
-    local dirtLevel, dirtCurve = getDirtCurve(self)
-    local isWetWeather = getIsWetWeather()
-    local workingInfluence = isWorking and math.max(tonumber(workingFactor) or 0, 0) or 0
-    local dirtInfluence = dirtCurve * math.max(tonumber(dirtFactor) or 0, 0)
-    local moistureInfluence = isWetWeather and math.max(tonumber(moistureFactor) or 0, 0) or 0
-
-    dbg.isWorking = isWorking
-    dbg.isWetWeather = isWetWeather
-    dbg.dirtLevel = dirtLevel
-    dbg.dirtCurve = dirtCurve
-    dbg.workingInfluence = workingInfluence
-    dbg.dirtInfluence = dirtInfluence
-    dbg.moistureInfluence = moistureInfluence
-    applyLubricationReduction(
-        spec,
-        consumableKey,
-        baseRate,
-        {workingInfluence, dirtInfluence, moistureInfluence},
+        envMultiplier,
+        activeMultiplier,
+        totalMultiplier,
+        isUnderRoof,
+        isWet,
+        isActive,
         dtMultiplier,
         dbg
     )
 end
 
 function M.updateLoaderLubrication(self, dtMultiplier)
+    local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
-    updateExposedLubricationPoint(
-        self,
+    local dbg = spec.debugData.lubricationPoints.loader
+    local envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet =
+        calculateLubricationMultipliers(self, spec, true, false)
+
+    applyLubricationReduction(
+        spec,
         "loaderLubrication",
-        "loader",
         C.LOADER_LUBRICATION_REDUCE_RATE,
-        C.LOADER_LUBRICATION_WORKING_FACTOR,
-        C.LOADER_LUBRICATION_DIRT_FACTOR,
-        C.LOADER_LUBRICATION_MOISTURE_FACTOR,
-        getLoaderEquipmentIsMoving(self, self.spec_AdvancedDamageSystem),
-        dtMultiplier
+        envMultiplier,
+        activeMultiplier,
+        totalMultiplier,
+        isUnderRoof,
+        isWet,
+        false,
+        dtMultiplier,
+        dbg
     )
 end
 
 function M.updateHitchLubrication(self, dtMultiplier)
+    local spec = self.spec_AdvancedDamageSystem
     local C = ADS_Config.CONSUMABLES
-    updateExposedLubricationPoint(
-        self,
+    local dbg = spec.debugData.lubricationPoints.hitch
+    local attached = self.getAttachedImplements ~= nil and self:getAttachedImplements() or nil
+    local isActive = attached ~= nil and #attached > 0
+    local envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet =
+        calculateLubricationMultipliers(self, spec, true, isActive)
+
+    applyLubricationReduction(
+        spec,
         "hitchLubrication",
-        "hitch",
         C.HITCH_LUBRICATION_REDUCE_RATE,
-        C.HITCH_LUBRICATION_WORKING_FACTOR,
-        C.HITCH_LUBRICATION_DIRT_FACTOR,
-        C.HITCH_LUBRICATION_MOISTURE_FACTOR,
-        getHitchIsMoving(self.spec_AdvancedDamageSystem),
-        dtMultiplier
+        envMultiplier,
+        activeMultiplier,
+        totalMultiplier,
+        isUnderRoof,
+        isWet,
+        isActive,
+        dtMultiplier,
+        dbg
     )
 end
 
 function M.updateLubricationPoints(self, dt)
     local spec = self.spec_AdvancedDamageSystem
-    if spec == nil then
+    if spec == nil or (self.getIsADSExcluded ~= nil and self:getIsADSExcluded()) then
         return
     end
 
