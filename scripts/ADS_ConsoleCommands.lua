@@ -579,10 +579,13 @@ function AdvancedDamageSystem.ConsoleCommands:randomizeConsumables()
     end
 
     ADS_Consumables.normalizeState(vehicle)
+    local effectiveFilterClogging = ADS_Consumables.isConsumableInstalled(vehicle, "airFilter")
+        and (tonumber(spec.consumables.airFilter.clogging) or 0)
+        or 0
     spec.engineAirSupplyLevel = math.clamp(
         1.0 - math.max(
             tonumber(spec.airIntakeClogging) or 0,
-            tonumber(spec.consumables.airFilter.clogging) or 0
+            effectiveFilterClogging
         ),
         0.0,
         1.0

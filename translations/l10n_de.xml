@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Regelt, wie schnell sich Kühler und Lufteinlass bei der Arbeit in Staub, Spreu und Ernteresten zusetzen. Höhere Werte beschleunigen die Verschmutzung. Bei 100 % entspricht die Verschmutzungsgeschwindigkeit ungefähr einem Drittel des Wartungsintervalls."/>
         <text name="ads_fieldInspectionDuration_label" text="Dauer der Inspektion"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Legt fest, wie lange eine Feldinspektion vor Schichtbeginn in Echtzeitsekunden dauert."/>
+        <text name="ads_preShiftInspectionCache_label" text="Cache der Vorschichtprüfung"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Nach einer abgeschlossenen Vorschichtprüfung dauert die erneute Prüfung desselben Fahrzeugs nur 1 Sekunde. Der Cache wird zurückgesetzt, wenn der Motor gestartet wird, oder nach 5 Minuten."/>
         <text name="ads_lubricationReducePerDay_label" text="Austrocknungsrate der Schmierung"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Legt fest, wie stark die Schmierung innerhalb eines Spieltags austrocknet. Bei 0 % trocknet die Schmierung mit der Zeit nicht aus."/>
         <text name="ads_ws_header_title" text="Werkstatt"/>
@@ -521,6 +523,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -539,6 +545,12 @@
         <text name="ads_inspection_section_cooling_air" text="Kühlsystem und Luftansaugung"/>
         <text name="ads_inspection_section_lubrication" text="Schmierstellen"/>
         <text name="ads_inspection_section_additional" text="Zusätzliche Hinweise"/>
+        <text name="ads_inspection_action_drain" text="Ablassen"/>
+        <text name="ads_inspection_action_remove" text="Ausbauen"/>
+        <text name="ads_inspection_drain_confirm" text="Möchten Sie wirklich %s vollständig ablassen?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Flüssigkeit ablassen"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Motoröl"/>
         <text name="ads_inspection_coolant" text="Kühlmittel"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulikflüssigkeit"/>

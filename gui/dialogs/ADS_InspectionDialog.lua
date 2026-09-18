@@ -12,6 +12,7 @@ local BAR_COLOR_DISABLED = {0.20, 0.20, 0.20, 1.0}
 local TEXT_COLOR = {0.8513, 0.8513, 0.8513, 1.0}
 local MUTED_TEXT_COLOR = {0.40, 0.40, 0.40, 1.0}
 local DIPSTICK_MIN_LEVEL = 0.8
+local DIPSTICK_NEAR_MIN_LEVEL = 0.85
 local DIPSTICK_MAX_LEVEL = 1.2
 local DIPSTICK_GOOD_MIN_LEVEL = 0.9
 local DIPSTICK_GOOD_MAX_LEVEL = 1.1
@@ -49,6 +50,7 @@ local ROW_ICONS = {
 local STATUS_PRIORITY = {
     ads_inspection_ok = 0,
     ads_inspection_status_slightly_low = 1,
+    ads_inspection_status_near_minimum = 1,
     ads_inspection_status_slightly_darkened = 1,
     ads_inspection_status_oil_darkened = 1,
     ads_inspection_status_hydraulic_fluid_cloudy = 1,
@@ -65,6 +67,7 @@ local STATUS_PRIORITY = {
     ads_inspection_status_dirty = 3,
     ads_inspection_status_dry = 2,
     ads_inspection_status_very_low = 3,
+    ads_inspection_status_below_minimum = 4,
     ads_inspection_status_active_leak = 3,
     ads_inspection_status_heavily_clogged = 3,
     ads_inspection_status_very_dry = 3,
@@ -77,6 +80,8 @@ local STATUS_PRIORITY = {
     ads_inspection_status_lubrication_required = 4,
     ads_inspection_status_battery_corrosion = 4,
     ads_inspection_status_severe_leak = 4,
+    ads_inspection_status_absent = 5,
+    ads_inspection_status_dismantled = 5,
     ads_inspection_status_critically_clogged = 4,
     ads_inspection_status_critically_dry = 4,
     ads_inspection_status_not_required = 0
@@ -240,17 +245,29 @@ local function getConditionKey(value, goodKey, warningKey, overdueKey)
     return overdueKey
 end
 
-local function getFluidCondition(quality, warningKey, overdueKey)
+local function getFluidCondition(quality, level, warningKey, overdueKey)
     quality = clamp01(quality, 1)
-    return getConditionKey(
-        quality,
-        "ads_inspection_status_serviceable",
-        warningKey,
-        overdueKey
-    )
+    level = clamp01(level, 1)
+
+    if level <= 0 then
+        return "ads_inspection_status_absent"
+    elseif quality <= 0.50 then
+        return overdueKey
+    elseif level < DIPSTICK_MIN_LEVEL then
+        return "ads_inspection_status_below_minimum"
+    elseif quality <= 0.65 then
+        return warningKey
+    elseif level < DIPSTICK_NEAR_MIN_LEVEL then
+        return "ads_inspection_status_near_minimum"
+    end
+    return "ads_inspection_status_serviceable"
 end
 
-local function getFilterCondition(clogging)
+local function getFilterCondition(clogging, installed)
+    if installed == false then
+        return "ads_inspection_status_dismantled"
+    end
+
     return getConditionKey(
         1 - clamp01(clogging, 0),
         "ads_inspection_status_clean",
@@ -268,7 +285,11 @@ local function getLubricationCondition(level)
     )
 end
 
-local function getBatteryCondition(health)
+local function getBatteryCondition(health, installed)
+    if installed == false then
+        return "ads_inspection_status_dismantled"
+    end
+
     return getConditionKey(
         health,
         "ads_inspection_status_serviceable",
@@ -391,6 +412,7 @@ end
 function ADS_InspectionDialog.new(target, customMt)
     local dialog = MessageDialog.new(target, customMt or ADS_InspectionDialog_mt)
     dialog.vehicle = nil
+    dialog.isDialogOpen = false
     dialog.technicalFluidsData = {}
     dialog.filtersData = {}
     dialog.coolingAndAirData = {}
@@ -579,11 +601,13 @@ function ADS_InspectionDialog:updateScreen()
     self.technicalFluidsData = {
         {
             target = "engineOil",
+            consumableKey = "motorOil",
             iconKey = "engineOil",
             title = g_i18n:getText("ads_inspection_engine_oil"),
             value = tonumber(motorOil.level) or 1,
             conditionStatusKey = getFluidCondition(
                 motorOil.quality,
+                motorOil.level,
                 "ads_inspection_status_oil_darkened",
                 "ads_inspection_status_oil_degraded"
             ),
@@ -596,11 +620,13 @@ function ADS_InspectionDialog:updateScreen()
         },
         {
             target = "hydraulicFluid",
+            consumableKey = "transmissionHydraulicOil",
             iconKey = "hydraulicFluid",
             title = g_i18n:getText("ads_inspection_hydraulic_fluid"),
             value = tonumber(hydraulicOil.level) or 1,
             conditionStatusKey = getFluidCondition(
                 hydraulicOil.quality,
+                hydraulicOil.level,
                 "ads_inspection_status_hydraulic_fluid_cloudy",
                 "ads_inspection_status_hydraulic_fluid_contaminated"
             ),
@@ -613,11 +639,13 @@ function ADS_InspectionDialog:updateScreen()
         },
         {
             target = "coolant",
+            consumableKey = "coolant",
             iconKey = "coolant",
             title = g_i18n:getText("ads_inspection_coolant"),
             value = tonumber(coolant.level) or 1,
             conditionStatusKey = getFluidCondition(
                 coolant.quality,
+                coolant.level,
                 "ads_inspection_status_coolant_inhibitors_low",
                 "ads_inspection_status_coolant_depleted"
             ),
@@ -633,10 +661,14 @@ function ADS_InspectionDialog:updateScreen()
     self.filtersData = {
         {
             target = "airFilter",
+            consumableKey = "airFilter",
             iconKey = "airFilter",
             title = g_i18n:getText("ads_inspection_air_filter"),
-            conditionStatusKey = getFilterCondition(airFilter.clogging),
-            replacement = getReplacementHoursText(vehicle, airFilter),
+            conditionStatusKey = getFilterCondition(airFilter.clogging, airFilter.installed),
+            replacement = airFilter.installed == false
+                and "-"
+                or getReplacementHoursText(vehicle, airFilter),
+            installed = airFilter.installed ~= false,
             supported = ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
         }
     }
@@ -675,7 +707,7 @@ function ADS_InspectionDialog:updateScreen()
 
     self:updateLubricationLayout()
 
-    local batteryConditionKey = getBatteryCondition(battery.health)
+    local batteryConditionKey = getBatteryCondition(battery.health, battery.installed)
     self.batteryConditionElement:setText(batterySupported
         and g_i18n:getText(batteryConditionKey)
         or g_i18n:getText("ads_inspection_not_applicable"))
@@ -683,8 +715,14 @@ function ADS_InspectionDialog:updateScreen()
         and getStatusColor(batteryConditionKey, battery.health)
         or MUTED_TEXT_COLOR))
     self.batteryReplacementElement:setText(batterySupported
-        and getReplacementHoursText(vehicle, battery)
+        and (battery.installed == false and "-" or getReplacementHoursText(vehicle, battery))
         or "-")
+    if self.batteryRemoveButton ~= nil then
+        self.batteryRemoveButton:setVisible(batterySupported and battery.installed ~= false)
+        self.batteryRemoveButton.adsConsumableKey = "battery"
+        self.batteryRemoveButton.adsConsumableTitle =
+            g_i18n:getText("ads_inspection_section_battery")
+    end
 
     local additionalLines = {}
     applyBreakdownInspectionFindings(self, additionalLines)
@@ -782,14 +820,29 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         capacityElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
     end
 
+    local drainButton = cell:getAttribute("inspectionDrainAction")
+    if drainButton ~= nil then
+        drainButton.adsConsumableKey = row.consumableKey
+        drainButton.adsConsumableTitle = row.title
+    end
+
+    local removeButton = cell:getAttribute("inspectionRemoveAction")
+    if removeButton ~= nil then
+        removeButton:setVisible(row.installed ~= false)
+        removeButton.adsConsumableKey = row.consumableKey
+        removeButton.adsConsumableTitle = row.title
+    end
+
     configureBar(cell, row)
 end
 
 function ADS_InspectionDialog:onOpen()
     ADS_InspectionDialog:superClass().onOpen(self)
+    self.isDialogOpen = true
 end
 
 function ADS_InspectionDialog:onClose()
+    self.isDialogOpen = false
     self.vehicle = nil
     ADS_InspectionDialog:superClass().onClose(self)
 end
@@ -802,4 +855,48 @@ function ADS_InspectionDialog:onClickServiceInterval()
     if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
         ADS_ServiceIntervalDialog.show(self.vehicle)
     end
+end
+
+function ADS_InspectionDialog:onClickDrain(button)
+    local consumableKey = button ~= nil and button.adsConsumableKey or nil
+    if consumableKey == nil or self.vehicle == nil then
+        return
+    end
+
+    local vehicle = self.vehicle
+    local title = button.adsConsumableTitle or consumableKey
+    local confirmKey = "ads_inspection_drain_confirm"
+    local confirmText = g_i18n:getText(confirmKey)
+    if confirmText == nil or confirmText == "" or confirmText == confirmKey then
+        confirmText = "Drain %s?"
+    end
+    local confirmTitle = g_i18n:getText("ads_inspection_drain_confirm_title") or ""
+    local message = string.format(confirmText, title)
+    YesNoDialog.show(function(_, confirmed)
+        if confirmed == true then
+            ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, "drain")
+        end
+    end, self, message, confirmTitle)
+end
+
+function ADS_InspectionDialog:onClickRemove(button)
+    local consumableKey = button ~= nil and button.adsConsumableKey or nil
+    if consumableKey == nil or self.vehicle == nil then
+        return
+    end
+
+    local vehicle = self.vehicle
+    local title = button.adsConsumableTitle or consumableKey
+    local confirmKey = "ads_inspection_remove_confirm"
+    local confirmText = g_i18n:getText(confirmKey)
+    if confirmText == nil or confirmText == "" or confirmText == confirmKey then
+        confirmText = "Remove the %s?"
+    end
+    local confirmTitle = g_i18n:getText("ads_inspection_remove_confirm_title") or ""
+    local message = string.format(confirmText, title)
+    YesNoDialog.show(function(_, confirmed)
+        if confirmed == true then
+            ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, "remove")
+        end
+    end, self, message, confirmTitle)
 end

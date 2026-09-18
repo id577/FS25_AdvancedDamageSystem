@@ -17,6 +17,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Регулює швидкість засмічення радіатора та повітрозабірника під час роботи в пилу, соломі та рослинних залишках. Вищі значення прискорюють засмічення. При 100% швидкість засмічення становить приблизно третину сервісного інтервалу."/>
         <text name="ads_fieldInspectionDuration_label" text="Тривалість огляду"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Встановлює час проведення передзмінного огляду в реальних секундах."/>
+        <text name="ads_preShiftInspectionCache_label" text="Кеш передзмінного огляду"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Після завершення передзмінного огляду повторний огляд тієї самої техніки займає лише 1 секунду. Кеш скидається після запуску двигуна або через 5 хвилин."/>
         <text name="ads_lubricationReducePerDay_label" text="Швидкість висихання змазки"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Встановлює, наскільки сильно змазка висихає за один ігровий день. При 0% змазка не висихає з часом."/>
         <text name="ads_ws_header_title" text="Майстерня"/>
@@ -526,6 +528,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -544,6 +550,12 @@
         <text name="ads_inspection_section_cooling_air" text="Система охолодження та впуску"/>
         <text name="ads_inspection_section_lubrication" text="Точки змащування"/>
         <text name="ads_inspection_section_additional" text="Додаткові замітки"/>
+        <text name="ads_inspection_action_drain" text="Злити"/>
+        <text name="ads_inspection_action_remove" text="Зняти"/>
+        <text name="ads_inspection_drain_confirm" text="Ви дійсно хочете повністю злити %s?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Злив рідини"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Моторне масло"/>
         <text name="ads_inspection_coolant" text="Антифриз"/>
         <text name="ads_inspection_hydraulic_fluid" text="Гідравлічне масло"/>

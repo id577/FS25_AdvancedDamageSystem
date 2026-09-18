@@ -3,7 +3,7 @@
 -- ==========================================================
 
 ADS_Config = {
-    VER = 136,
+    VER = 137,
     DEBUG = false,
 
 -- ==========================================================
@@ -631,6 +631,11 @@ ADS_Config = {
             TUTORIAL_DEPOSIT_WARNING_SECONDS = 120
         },
 
+        MISSING_AIR_FILTER = {
+            ENGINE_DEPOSIT_RATE_MULTIPLIER = 10.0,
+            MOTOR_OIL_CONTAMINATION_RATE_MULTIPLIER = 10.0
+        },
+
         AIR_FILTER_CLOGGING_RATE = 0.2,
         AIR_FILTER_DEFAULT_TIER = "ORIGINAL",
         AIR_FILTER_TIERS = {
@@ -782,7 +787,14 @@ ADS_Config = {
 
         CLOGGING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
-        VISUAL_INSPECTION_DURATION = 6000
+        VISUAL_INSPECTION_DURATION = 6000,
+
+        -- A completed field inspection is cached per vehicle on the client.
+        -- Repeating it before the timeout and without an engine start takes
+        -- PRESHIFT_INSPECTION_CACHE_DURATION instead of the full duration.
+        PRESHIFT_INSPECTION_CACHE_ENABLED = true,
+        PRESHIFT_INSPECTION_CACHE_DURATION = 1000,
+        PRESHIFT_INSPECTION_CACHE_TIMEOUT = 5 * 60 * 1000
     },
 
 -- ==========================================================
@@ -1338,6 +1350,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "IDLE_CURRENT_A", valueType = "float", configPath = "ELECTRICAL.IDLE_CURRENT_A" },
     { xmlKey = "CLOGGING_SPEED", valueType = "float", configPath = "CONSUMABLES.CLOGGING_SPEED" },
     { xmlKey = "VISUAL_INSPECTION_DURATION", valueType = "float", configPath = "CONSUMABLES.VISUAL_INSPECTION_DURATION" },
+    { xmlKey = "PRESHIFT_INSPECTION_CACHE", valueType = "bool", configPath = "CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED" },
     { xmlKey = "RAYCAST_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.RAYCAST_DISTANCE", aliases = { "JUMPER_CABLES_RAYCAST_DISTANCE" } },
     { xmlKey = "JUMPER_CABLES_MAX_CONNECTION_DISTANCE", valueType = "float", configPath = "HAND_TOOLS.JUMPER_CABLES_MAX_CONNECTION_DISTANCE" },
     { xmlKey = "DEBUG_MODE", valueType = "bool", configPath = "DEBUG" },

@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Règle la vitesse à laquelle le radiateur et l'admission d'air s'encrassent lors du travail dans la poussière, la menue paille et les résidus de culture. Des valeurs plus élevées accélèrent l'encrassement. À 100 %, la vitesse d'encrassement correspond à environ un tiers de l'intervalle d'entretien."/>
         <text name="ads_fieldInspectionDuration_label" text="Duree de l'inspection"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Definit la duree d'une inspection de terrain avant la prise de service, en secondes reelles."/>
+        <text name="ads_preShiftInspectionCache_label" text="Cache d'inspection avant la prise de service"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Apres une inspection avant la prise de service terminee, refaire l'inspection du meme vehicule ne prend qu'une seconde. Le cache est reinitialise au demarrage du moteur ou apres 5 minutes."/>
         <text name="ads_lubricationReducePerDay_label" text="Vitesse de dessechement de la lubrification"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Definit la quantite de lubrification qui seche en une journee de jeu. A 0 %, la lubrification ne seche pas avec le temps."/>
         <text name="ads_ws_header_title" text="Atelier"/>
@@ -521,6 +523,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -539,6 +545,12 @@
         <text name="ads_inspection_section_cooling_air" text="Système de refroidissement et admission d'air"/>
         <text name="ads_inspection_section_lubrication" text="Points de graissage"/>
         <text name="ads_inspection_section_additional" text="Observations complémentaires"/>
+        <text name="ads_inspection_action_drain" text="Vidanger"/>
+        <text name="ads_inspection_action_remove" text="Déposer"/>
+        <text name="ads_inspection_drain_confirm" text="Voulez-vous vraiment vidanger entièrement le %s ?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Vidange du liquide"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Huile moteur"/>
         <text name="ads_inspection_coolant" text="Liquide de refroidissement"/>
         <text name="ads_inspection_hydraulic_fluid" text="Liquide hydraulique"/>

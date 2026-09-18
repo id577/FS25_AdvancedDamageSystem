@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Adjusts how quickly the radiator and air intake clog while working in dust, chaff, and crop residue. Higher values make clogging build up faster. At 100%, the clogging rate is roughly one third of the service interval."/>
         <text name="ads_fieldInspectionDuration_label" text="Inspection Duration"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Sets how long a pre-shift field inspection takes, in real seconds."/>
+        <text name="ads_preShiftInspectionCache_label" text="Pre-shift Inspection Cache"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="After a completed pre-shift inspection, repeating it on the same vehicle takes only 1 second. The cache is reset when the engine is started or after 5 minutes."/>
         <text name="ads_lubricationReducePerDay_label" text="Lubrication Drying Rate"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Sets how much lubrication dries out over one in-game day. At 0%, lubrication does not dry out over time."/>
         <text name="ads_ws_header_title" text="Workshop"/>
@@ -603,6 +605,12 @@
         <text name="ads_inspection_section_cooling_air" text="Cooling and Air Intake"/>
         <text name="ads_inspection_section_lubrication" text="Lubrication Points"/>
         <text name="ads_inspection_section_additional" text="Visual Findings"/>
+        <text name="ads_inspection_action_drain" text="Drain"/>
+        <text name="ads_inspection_action_remove" text="Remove"/>
+        <text name="ads_inspection_drain_confirm" text="Do you really want to completely drain the %s?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Drain Fluid"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_section_filters" text="Filters and Battery"/>
         <text name="ads_inspection_section_battery" text="Battery"/>
         <text name="ads_ws_section_fluids" text="Technical Fluids"/>
@@ -660,6 +668,7 @@
         <text name="ads_ws_component_status_replacement" text="Replacement required"/>
         <text name="ads_ws_component_status_preventive_repair" text="Preventive repair"/>
         <text name="ads_ws_component_status_fault" text="Fault detected"/>
+        <text name="ads_ws_component_status_dismantled" text="Dismantled"/>
         <text name="ads_ws_component_description_not_inspected" text="The component has not been inspected or the latest inspection data is outdated."/>
         <text name="ads_ws_component_description_no_visible_defects" text="No visible signs of a fault were found. Detailed condition data is unavailable."/>
         <text name="ads_ws_component_description_normal" text="The inspected values are within the normal operating range."/>
@@ -755,6 +764,7 @@
         <text name="ads_ws_detail_lubrication_attention_description" text="Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="The lubrication point currently has a sufficient lubricant level."/>
         <text name="ads_ws_detail_consumable_unknown_description" text="The consumable has not been inspected. Condition data is unavailable."/>
+        <text name="ads_ws_detail_consumable_absent_description" text="The consumable is not installed. Install a replacement to restore its function."/>
         <text name="ads_ws_package_heading" text="Service packages"/>
         <text name="ads_ws_package_basic" text="Basic service"/>
         <text name="ads_ws_package_basic_description" text="Oil + filter / Lubrication"/>
@@ -792,6 +802,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>

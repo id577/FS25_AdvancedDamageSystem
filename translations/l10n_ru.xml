@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Регулирует, как быстро радиатор и воздухозаборник засоряются во время работы в пыли, полове и растительных остатках. Более высокие значения ускоряют накопление засорения. При 100% скорость засорения составляет примерно треть от сервисного интервала."/>
         <text name="ads_fieldInspectionDuration_label" text="Длительность осмотра"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Задает длительность предсменного осмотра техники в реальных секундах."/>
+        <text name="ads_preShiftInspectionCache_label" text="Кэш предсменного осмотра"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="После завершенного предсменного осмотра повторный осмотр этой же техники занимает всего 1 секунду. Кэш сбрасывается при запуске двигателя или через 5 минут."/>
         <text name="ads_lubricationReducePerDay_label" text="Высыхание смазки"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Определяет, какая доля смазки высыхает за одни игровые сутки. При 0% смазка не высыхает со временем."/>
         <text name="ads_ws_header_title" text="Мастерская"/>
@@ -564,6 +566,12 @@
         <text name="ads_inspection_section_cooling_air" text="Охлаждение и воздухозабор"/>
         <text name="ads_inspection_section_lubrication" text="Точки смазки"/>
         <text name="ads_inspection_section_additional" text="Результаты осмотра"/>
+        <text name="ads_inspection_action_drain" text="Слить"/>
+        <text name="ads_inspection_action_remove" text="Снять"/>
+        <text name="ads_inspection_drain_confirm" text="Вы действительно хотите полностью слить «%s»?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Слив жидкости"/>
+        <text name="ads_inspection_remove_confirm" text="Вы действительно хотите снять «%s»?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Демонтаж расходника"/>
         <text name="ads_inspection_section_filters" text="Фильтры и аккумулятор"/>
         <text name="ads_inspection_section_battery" text="Аккумулятор"/>
         <text name="ads_ws_section_fluids" text="Технические жидкости"/>
@@ -621,6 +629,7 @@
         <text name="ads_ws_component_status_replacement" text="Требует замены"/>
         <text name="ads_ws_component_status_preventive_repair" text="Профилактический ремонт"/>
         <text name="ads_ws_component_status_fault" text="Обнаружена неисправность"/>
+        <text name="ads_ws_component_status_dismantled" text="Демонтировано"/>
         <text name="ads_ws_component_description_not_inspected" text="Компонент не осмотрен или данные последнего осмотра устарели."/>
         <text name="ads_ws_component_description_no_visible_defects" text="Видимых признаков неисправности не обнаружено. Подробные данные о состоянии недоступны."/>
         <text name="ads_ws_component_description_normal" text="Полученные при осмотре значения находятся в нормальном рабочем диапазоне."/>
@@ -716,6 +725,7 @@
         <text name="ads_ws_detail_lubrication_attention_description" text="Уровень смазки недостаточен. Обслуживание восстановит смазку и снизит износ компонентов."/>
         <text name="ads_ws_detail_lubrication_normal_description" text="В точке смазки сейчас достаточно смазочного материала."/>
         <text name="ads_ws_detail_consumable_unknown_description" text="Расходный материал не осмотрен. Данные о его состоянии недоступны."/>
+        <text name="ads_ws_detail_consumable_absent_description" text="Расходник отсутствует. Установите новый, чтобы восстановить работу."/>
         <text name="ads_ws_package_heading" text="Пакеты ТО"/>
         <text name="ads_ws_package_basic" text="Базовое ТО"/>
         <text name="ads_ws_package_basic_description" text="Масло + фильтр / Смазка"/>
@@ -753,6 +763,10 @@
         <text name="ads_inspection_placeholder" text="Заглушка"/>
         <text name="ads_inspection_status_clean" text="Чистый"/>
         <text name="ads_inspection_status_serviceable" text="Исправно"/>
+        <text name="ads_inspection_status_below_minimum" text="Ниже минимума"/>
+        <text name="ads_inspection_status_absent" text="Отсутствует"/>
+        <text name="ads_inspection_status_dismantled" text="Демонтировано"/>
+        <text name="ads_inspection_status_near_minimum" text="Близко к минимуму"/>
         <text name="ads_inspection_status_lubricated" text="Смазано"/>
         <text name="ads_inspection_status_oil_darkened" text="Потемнение"/>
         <text name="ads_inspection_status_oil_degraded" text="Деградировало"/>

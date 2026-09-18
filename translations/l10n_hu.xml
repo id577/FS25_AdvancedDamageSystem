@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Beállítja, milyen gyorsan tömődik el a hűtő és a levegőbeömlő porban, pelyvában és növényi maradványok között végzett munka során. Magasabb értéknél gyorsabban rakódik le a szennyeződés. 100%-on az eltömődés üteme nagyjából a szervizintervallum egyharmada." />
         <text name="ads_fieldInspectionDuration_label" text="Átvizsgálás időtartama" />
         <text name="ads_fieldInspectionDuration_tooltip" text="Beállítja, mennyi ideig tartson a műszak előtti terepi átvizsgálás valós másodpercben." />
+        <text name="ads_preShiftInspectionCache_label" text="Műszak előtti ellenőrzés gyorsítótára" />
+        <text name="ads_preShiftInspectionCache_tooltip" text="Egy befejezett műszak előtti ellenőrzés után ugyanazon jármű ismételt ellenőrzése csak 1 másodpercet vesz igénybe. A gyorsítótár a motor indításakor vagy 5 perc elteltével törlődik." />
         <text name="ads_lubricationReducePerDay_label" text="Kenés kiszáradási üteme" />
         <text name="ads_lubricationReducePerDay_tooltip" text="Beállítja, mennyi kenés szárad ki egy játékon belüli nap alatt. 0%-on a kenés idővel nem szárad ki." />
         <text name="ads_ws_header_title" text="Műhely" />
@@ -521,6 +523,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -539,6 +545,12 @@
         <text name="ads_inspection_section_cooling_air" text="Hűtés és levegőbeömlő rendszer" />
         <text name="ads_inspection_section_lubrication" text="Kenési pontok" />
         <text name="ads_inspection_section_additional" text="További megjegyzések" />
+        <text name="ads_inspection_action_drain" text="Leengedés" />
+        <text name="ads_inspection_action_remove" text="Leszerelés" />
+        <text name="ads_inspection_drain_confirm" text="Biztosan teljesen leengedi a következőt: %s?" />
+        <text name="ads_inspection_drain_confirm_title" text="Folyadék leengedése" />
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Motorolaj" />
         <text name="ads_inspection_coolant" text="Hűtőfolyadék" />
         <text name="ads_inspection_hydraulic_fluid" text="Hidraulikaolaj" />

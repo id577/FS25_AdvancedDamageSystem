@@ -1471,6 +1471,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     end
 
     self:updateVehicleStateSnapshot(dt)
+    ADS_Consumables.updatePreShiftInspectionCache(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
     ADS_ThrottleControl.update(self)
 
@@ -1490,16 +1491,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     syncFuelConsumption(self)
 
-    ADS_VehiclePerformance.syncColdEngineEffect(self)
-
-    self:syncVoltageSagEffect(updateDt)
-
-    ADS_VehiclePerformance.syncInsufficientAirSupplyEffect(self)
-    ADS_VehiclePerformance.syncInsufficientFuelSupplyEffect(self)
-
-    self:syncDeadBatteryEffect()
-
-    ADS_VehiclePerformance.syncOverheatProtection(self, updateDt)
+    ADS_VehiclePerformance.syncRuntimeStates(self, updateDt)
 
     syncBlinkingWarning(self, updateDt)
 

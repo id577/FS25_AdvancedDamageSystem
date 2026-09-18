@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Toz, saman ve mahsul artıkları içinde çalışırken radyatörün ve hava girişinin ne kadar hızlı tıkanacağını ayarlar. Daha yüksek değerler, tıkanmanın daha hızlı artmasına neden olur. %100 değerinde, tıkanma oranı bakım aralığının yaklaşık üçte biri kadardır."/>
         <text name="ads_fieldInspectionDuration_label" text="Denetim Süresi"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Vardiya öncesi saha denetiminin ne kadar süreceğini, gerçek saniye cinsinden belirler."/>
+        <text name="ads_preShiftInspectionCache_label" text="Vardiya Öncesi Denetim Önbelleği"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Tamamlanan bir vardiya öncesi denetimden sonra aynı aracın tekrar denetlenmesi yalnızca 1 saniye sürer. Önbellek, motor çalıştırıldığında veya 5 dakika sonra sıfırlanır."/>
         <text name="ads_lubricationReducePerDay_label" text="Yağlama Kuruma Hızı"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Oyun içi bir gün boyunca yağlamanın ne kadar kuruyacağını belirler. %0 ayarında, yağlama zamanla kurumaz."/>
         <text name="ads_ws_header_title" text="Workshop"/>
@@ -527,6 +529,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -545,6 +551,12 @@
         <text name="ads_inspection_section_cooling_air" text="Soğutma ve Hava Emme Sistemi"/>
         <text name="ads_inspection_section_lubrication" text="Yağlama Noktaları"/>
         <text name="ads_inspection_section_additional" text="Ek Notlar"/>
+        <text name="ads_inspection_action_drain" text="Boşalt"/>
+        <text name="ads_inspection_action_remove" text="Sök"/>
+        <text name="ads_inspection_drain_confirm" text="%s'i tamamen boşaltmak istediğinizden emin misiniz?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Sıvı boşaltma"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Motor Yağı"/>
         <text name="ads_inspection_coolant" text="Soğutma sıvısı"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hidrolik Yağı"/>

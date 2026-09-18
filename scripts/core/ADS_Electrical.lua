@@ -62,6 +62,9 @@ local function getEffectiveAlternatorOutputScale(vehicle)
     return getAlternatorOutputScale(vehicle)
 end
 
+M.getAlternatorOutputScale = getAlternatorOutputScale
+M.getEffectiveAlternatorOutputScale = getEffectiveAlternatorOutputScale
+
 local function createBatteryDebugData()
     return {
         soc = 1.0,
@@ -89,6 +92,33 @@ local function ensureBatteryDebugData(spec)
     spec.debugData = spec.debugData or {}
     spec.debugData.battery = spec.debugData.battery or createBatteryDebugData()
     return spec.debugData.battery
+end
+
+-- A vehicle without an installed battery keeps no physical battery state:
+-- the battery model is skipped and every battery-specific value is neutral.
+local function resetRemovedBatteryState(spec)
+    spec.batterySoc = 0
+    spec.batteryChargeAh = 0
+    spec.batteryTempC = nil
+
+    local dbg = ensureBatteryDebugData(spec)
+    dbg.soc = 0
+    dbg.chargeAh = 0
+    dbg.iNet = 0
+    dbg.iNetRaw = 0
+    dbg.dAh = 0
+    dbg.iBatteryA = 0
+    dbg.batteryTempC = nil
+    dbg.battTempTargetC = nil
+    dbg.battTempTargetJouleRiseC = 0
+    dbg.pJouleW = 0
+    dbg.dTJoule = 0
+    dbg.rIntOhm = 0
+    dbg.termLoadDropV = 0
+    dbg.termChargeRiseV = 0
+    dbg.termDischargeA = 0
+    dbg.termChargeA = 0
+    dbg.termIsCranking = 0
 end
 
 -- ==========================================================
@@ -279,7 +309,6 @@ function M.initializeState(vehicle)
     spec.iLoads = M.DEFAULTS.CURRENT
     spec.externalPowerConnection = nil
     spec._externalPowerSolveStamp = nil
-    spec.syncVoltageSagEffectTimer = nil
     spec.debugData = spec.debugData or {}
     spec.debugData.battery = createBatteryDebugData()
     spec.debugData.externalPower = createExternalPowerDebugData()
@@ -384,6 +413,10 @@ end
 function M.setFullyCharged(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
+        return false
+    end
+
+    if not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
         return false
     end
 
@@ -627,13 +660,27 @@ local function evaluateAlternatorRpmCurve(curveData, rpmNorm)
     return points[#points].y
 end
 
-local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batteryState)
+local function getEnvironmentTemperatureC()
+    local environmentTemp = 15
+    if g_currentMission ~= nil
+        and g_currentMission.environment ~= nil
+        and g_currentMission.environment.weather ~= nil
+        and g_currentMission.environment.weather.forecast ~= nil then
+        local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
+        environmentTemp = sanitizeNumber(weather ~= nil and weather.temperature or nil, 15, -80, 80)
+    end
+
+    return environmentTemp
+end
+
+local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batteryState, batteryBacked)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
         return 0, 0
     end
 
     local cfg = ADS_Config.ELECTRICAL or {}
+    local isBatteryBacked = batteryBacked ~= false
 
     local iAltAvail = 0
     local iAltRaw = 0
@@ -642,7 +689,9 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
 
     local batteryTempC = spec.batteryTempC
     local batterySoc = spec.batterySoc
-    local batteryHealth = spec.consumables.battery.health
+    local batteryHealth = (spec.consumables ~= nil and spec.consumables.battery ~= nil)
+        and spec.consumables.battery.health
+        or 1.0
 
     if batteryState ~= nil then
         batteryTempC = batteryState.tempC
@@ -669,13 +718,20 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
             local loadA = math.max(iLoads or 0, 0)
             local chargeHeadroomA = math.max(iAltRaw - loadA, 0)
 
-            acceptK, tempK, socK, healthK =
-                getBatteryChargeAcceptance(batteryTempC, batterySoc, batteryHealth)
-
-            if iAltRaw <= loadA then
-                iAltAvail = iAltRaw
+            if not isBatteryBacked then
+                -- Without a battery the alternator only carries the loads;
+                -- there is no charge acceptance to limit or to target.
+                acceptK = 0
+                iAltAvail = math.min(iAltRaw, loadA)
             else
-                iAltAvail = loadA + chargeHeadroomA * acceptK
+                acceptK, tempK, socK, healthK =
+                    getBatteryChargeAcceptance(batteryTempC, batterySoc, batteryHealth)
+
+                if iAltRaw <= loadA then
+                    iAltAvail = iAltRaw
+                else
+                    iAltAvail = loadA + chargeHeadroomA * acceptK
+                end
             end
         end
     end
@@ -834,7 +890,7 @@ local function getBatteryTerminalVoltage(ocvV, iAltAvail, iLoads, isCranking, rI
     return vTerm, loadDropV, chargeRiseV, iDischarge, iCharge
 end
 
-local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLoads, alternatorOutputScale)
+local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, skipBatterySupport)
     local C = ADS_Config.ELECTRICAL
 
     batteryTerminalV = batteryTerminalV or 12.0
@@ -873,10 +929,20 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     else
         local batterySupportV = batteryTerminalV
             + (regulatedV - batteryTerminalV) * supportGain * alternatorOutputScale
-        rawSystemV = math.max(regulatedV - sagV, batterySupportV)
+        if skipBatterySupport then
+            -- Without a battery nothing holds the bus up during a deficit.
+            rawSystemV = regulatedV - sagV
+        else
+            rawSystemV = math.max(regulatedV - sagV, batterySupportV)
+        end
     end
 
-    rawSystemV = math.clamp(rawSystemV, C.MIN_SYSTEM_VOLTAGE or 9.0, maxSystemV)
+    local minSystemV = C.MIN_SYSTEM_VOLTAGE or 9.0
+    if skipBatterySupport then
+        -- Without a battery the bus has no floor either.
+        minSystemV = 0
+    end
+    rawSystemV = math.clamp(rawSystemV, minSystemV, maxSystemV)
 
     return rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV
 end
@@ -1006,20 +1072,13 @@ end
 
 local function buildBatteryContext(vehicle, dtS)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then
+    if spec == nil or not ADS_Consumables.isConsumableInstalled(vehicle, "battery") then
         return nil
     end
 
     local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
 
-    local environmentTemp = 15
-    if g_currentMission ~= nil
-        and g_currentMission.environment ~= nil
-        and g_currentMission.environment.weather ~= nil
-        and g_currentMission.environment.weather.forecast ~= nil then
-        local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
-        environmentTemp = sanitizeNumber(weather ~= nil and weather.temperature or nil, 15, -80, 80)
-    end
+    local environmentTemp = getEnvironmentTemperatureC()
 
     spec.batteryTempC = sanitizeNumber(spec.batteryTempC, environmentTemp, -80, 85)
     local capF, rintF = getBatteryTempFactors(spec.batteryTempC)
@@ -1592,67 +1651,11 @@ end
 -- ==========================================================
 
 function M.syncDeadBatteryEffect(self)
-    local spec = self.spec_AdvancedDamageSystem
-    if spec == nil then return end
-
-    local breakdownId = 'DEAD_BATTERY'
-    if spec.batterySoc < 0.001 and self.isServer then
-        if (self:getIsMotorStarted() and getAlternatorOutputScale(self) < 0.01) or not self:getIsMotorStarted() then
-            if not self:hasBreakdown(breakdownId) and spec.externalPowerConnection == nil then
-                self:addBreakdown(breakdownId, { breakdownProgress = 1.0 })
-                if spec.isCranking ~= nil and spec.isCranking then
-                    local engineHardStartEffect = ADS_VehiclePerformance.resolveEffect(self, "ENGINE_HARD_START_MODIFIER")
-                    local engineHardStartRuntime = ADS_VehiclePerformance.getEffectRuntime(self, "ENGINE_HARD_START_MODIFIER")
-                    local engineFailedEffect = ADS_VehiclePerformance.resolveEffect(self, "ENGINE_FAILURE")
-                    local engineFailedRuntime = ADS_VehiclePerformance.getEffectRuntime(self, "ENGINE_FAILURE")
-                    if engineHardStartEffect ~= nil and engineHardStartRuntime ~= nil and engineHardStartRuntime.status ~= nil then
-                        engineHardStartRuntime.status = "IDLE"
-                    end
-                    if engineFailedEffect ~= nil and engineFailedRuntime ~= nil and engineFailedRuntime.status ~= nil then
-                        engineFailedRuntime.status = "IDLE"
-                    end
-                end
-            end
-        end
-    elseif self:hasBreakdown(breakdownId) then
-        self:removeBreakdown(breakdownId)
-    end
+    -- Deprecated: Handled centrally by ADS_VehiclePerformance.syncRuntimeStates
 end
 
 function M.syncVoltageSagEffect(self, dt)
-    local spec = self.spec_AdvancedDamageSystem
-    if spec == nil or not self.isServer then return end
-
-    local triggerDelayMs = 2000
-    if spec.syncVoltageSagEffectTimer == nil then
-        spec.syncVoltageSagEffectTimer = triggerDelayMs
-    end
-
-    local motorState = self:getMotorState()
-    local isCranking = spec.isCranking ~= nil and spec.isCranking
-    local breakdownId = 'VOLTAGE_SAG'
-    local systemVoltageV = sanitizeNumber(spec.rawSystemVoltageV or spec.systemVoltageV, 12.7, 0, 30)
-    local isVoltageSagging = (motorState == 1 and systemVoltageV < 12.0 and not isCranking) or (motorState == 4 and systemVoltageV < 13.0)
-    local clearToRemove = not isCranking
-
-    if isVoltageSagging then
-        local breakdownProgress = math.clamp(1 - (systemVoltageV - 9.0) / 4.0, 0.0, 1.0)
-        if not self:hasBreakdown(breakdownId) then
-            spec.syncVoltageSagEffectTimer = math.max((spec.syncVoltageSagEffectTimer or triggerDelayMs) - (dt or 0), 0)
-            if spec.syncVoltageSagEffectTimer <= 0 then
-                self:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
-                spec.syncVoltageSagEffectTimer = triggerDelayMs
-            end
-        else
-            spec.syncVoltageSagEffectTimer = triggerDelayMs
-            self:setBreakdownProgress(breakdownId, breakdownProgress)
-        end
-    elseif clearToRemove and not isVoltageSagging then
-        spec.syncVoltageSagEffectTimer = triggerDelayMs
-        if self:hasBreakdown(breakdownId) then
-            self:removeBreakdown(breakdownId)
-        end
-    end
+    -- Deprecated: Handled centrally by ADS_VehiclePerformance.syncRuntimeStates
 end
 
 -- ==========================================================
@@ -1664,9 +1667,123 @@ function M.updateBatterySystems(self, dt)
     self:updateBatteryConsumable(dt)
 end
 
+local function getExternalPowerBusVoltage(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil then
+        return 0
+    end
+
+    local connectionVehicle = normalizeExternalPowerConnection(spec.externalPowerConnection)
+    if connectionVehicle == nil or connectionVehicle == vehicle then
+        return 0
+    end
+    if connectionVehicle.rootNode ~= nil and not entityExists(connectionVehicle.rootNode) then
+        return 0
+    end
+
+    local connectionSpec = connectionVehicle.spec_AdvancedDamageSystem
+    if connectionSpec == nil then
+        return 0
+    end
+
+    return sanitizeNumber(connectionSpec.systemVoltageV, 0, 0, 30)
+end
+
+-- Without an installed battery only the vehicle electrical system is solved:
+-- the alternator feeds the loads and the battery-specific quantities stay off.
+local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec)
+    local dtS = math.max(sanitizeNumber(dt, 0, 0) / 1000, 0)
+    if dtS <= 0 then
+        return
+    end
+
+    resetRemovedBatteryState(spec)
+
+    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() or false
+    local environmentTemp = getEnvironmentTemperatureC()
+    local iLoads = sanitizeNumber(
+        calculateCurrentLoadAmps(vehicle, isMotorStarted, environmentTemp),
+        0,
+        0,
+        10000
+    )
+    local iAltAvail, iAltRaw = calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, nil, false)
+    iAltAvail = sanitizeNumber(iAltAvail, 0, 0, 10000)
+    iAltRaw = sanitizeNumber(iAltRaw, iAltAvail, 0, 10000)
+
+    local alternatorOutputScale = getEffectiveAlternatorOutputScale(vehicle)
+    local rawBatteryTerminalV = isMotorStarted and 0 or getExternalPowerBusVoltage(vehicle)
+
+    local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
+        getSystemVoltage(isMotorStarted, rawBatteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, true)
+    rawSystemV = sanitizeNumber(rawSystemV, 0, 0, 30)
+    if isMotorStarted then
+        rawBatteryTerminalV = rawSystemV
+    end
+
+    spec.iAltAvail = iAltAvail
+    spec.iAltRaw = iAltRaw
+    spec.batteryOpenCircuitVoltageV = 0
+    spec.rawBatteryTerminalVoltageV = rawBatteryTerminalV
+    spec.rawSystemVoltageV = rawSystemV
+    spec.debugData = spec.debugData or {}
+    spec.debugData.externalPower = spec.debugData.externalPower or createExternalPowerDebugData()
+
+    local C = ADS_Config.ELECTRICAL or {}
+    if rawSystemV <= 0 then
+        -- No source at all: the bus collapses immediately without a battery.
+        spec.batteryTerminalVoltageV = 0
+        spec.systemVoltageV = 0
+    else
+        local safeDt = sanitizeNumber(dt, 0, 0)
+        local batteryVAlpha = math.min(safeDt / ((C.BATTERY_VOLTAGE_TAU_MS or 300) + safeDt), 1)
+        local systemVAlpha = math.min(safeDt / ((C.SYSTEM_VOLTAGE_TAU_MS or 250) + safeDt), 1)
+
+        local currentBatteryTerminalV = sanitizeNumber(spec.batteryTerminalVoltageV, rawBatteryTerminalV, 0, 30)
+        spec.batteryTerminalVoltageV = sanitizeNumber(
+            currentBatteryTerminalV + batteryVAlpha * (rawBatteryTerminalV - currentBatteryTerminalV),
+            rawBatteryTerminalV,
+            0,
+            30
+        )
+
+        local currentSystemV = sanitizeNumber(spec.systemVoltageV, rawSystemV, 0, 30)
+        spec.systemVoltageV = sanitizeNumber(
+            currentSystemV + systemVAlpha * (rawSystemV - currentSystemV),
+            rawSystemV,
+            0,
+            30
+        )
+    end
+
+    local dbg = ensureBatteryDebugData(spec)
+    dbg.iNet = iAltAvail - iLoads
+    dbg.iNetRaw = dbg.iNet
+    dbg.ocvV = 0
+    dbg.acceptK = 0
+    dbg.acceptUsesExternalState = false
+    dbg.batteryTerminalV = rawBatteryTerminalV
+    dbg.rawBatteryTerminalVoltageV = rawBatteryTerminalV
+    dbg.batteryTerminalVoltageV = spec.batteryTerminalVoltageV
+    dbg.systemVoltageV = rawSystemV
+    dbg.rawSystemVoltageV = rawSystemV
+    dbg.systemVoltageVSmoothed = spec.systemVoltageV
+    if regulatedV ~= nil then dbg.regulatedVoltageV = regulatedV end
+    if deficitA ~= nil then dbg.altDeficitA = deficitA end
+    if sagV ~= nil then dbg.altSagV = sagV end
+    if regulationHealth ~= nil then dbg.altRegulationHealth = regulationHealth end
+    if healthDeficitMult ~= nil then dbg.altHealthDeficitMult = healthDeficitMult end
+    if chargeHeadroomV ~= nil then dbg.altChargeHeadroomV = chargeHeadroomV end
+end
+
 function M.updateBatteryChargingModel(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
+        return
+    end
+
+    if not ADS_Consumables.isConsumableInstalled(self, "battery") then
+        updateBatteryChargingModelWithoutBattery(self, dt, spec)
         return
     end
 

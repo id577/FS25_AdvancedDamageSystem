@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <GUI onOpen="onOpen" onClose="onClose">
     <GuiElement profile="newLayer"/>
-    <RoundCorner profile="ads_dialogScreenBlocker" id="dialogScreenBlocker"/>
-    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+    <RoundCorner profile="adsInspectionScreenBlocker" id="dialogScreenBlocker"/>
+    <Bitmap profile="adsInspectionFullscreenBg" id="dialogBg"/>
 
     <GuiElement profile="ads_dialogBg" id="dialogElement" with="anchorMiddleCenter" position="0px -50px">
         <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
@@ -83,10 +83,10 @@
                                 <RoundCorner profile="adsInspectionWsRowSurface"/>
                                 <Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
-                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="300px 46px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
-                                <RoundCorner profile="adsInspectionWsValuePill" position="575px 5px" size="60px 22px" name="inspectionReplacement"/>
-                                <Text profile="adsInspectionWsPillText" position="575px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
-                                <GuiElement position="750px 0px" size="420px 46px" name="inspectionLevelContainer">
+                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="160px 46px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
+                                <RoundCorner profile="adsInspectionWsValuePill" position="435px 5px" size="60px 22px" name="inspectionReplacement"/>
+                                <Text profile="adsInspectionWsPillText" position="435px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
+                                <GuiElement position="640px 0px" size="420px 46px" name="inspectionLevelContainer">
                                     <RoundCorner profile="ads_inspectionBarTrack" position="0px 19px" size="420px 8px" name="inspectionLevelTrack">
                                         <RoundCorner profile="ads_inspectionBarFill" position="0px 0px" size="210px 8px" name="inspectionLevelFill"/>
                                         <RoundCorner profile="ads_inspectionBarMarker" position="209px -2px" size="2px 12px" name="inspectionLevelMarker"/>
@@ -96,8 +96,11 @@
                                     <Text profile="ads_inspectionBarLimitCenter" position="262px 8px" size="24px 9px" text="MIN"/>
                                     <Text profile="ads_inspectionBarLimitCenter" position="346px 8px" size="24px 9px" text="MAX"/>
                                 </GuiElement>
-                                <RoundCorner profile="adsInspectionWsValuePill" position="1244px 5px" size="60px 22px" name="inspectionCapacity"/>
-                                <Text profile="adsInspectionWsPillText" position="1244px 11px" size="60px 22px" name="inspectionCapacityText" text="-"/>
+                                <RoundCorner profile="adsInspectionWsValuePill" position="1134px 5px" size="60px 22px" name="inspectionCapacity"/>
+                                <Text profile="adsInspectionWsPillText" position="1134px 11px" size="60px 22px" name="inspectionCapacityText" text="-"/>
+                                <Button profile="adsInspectionWsRowActionButton" name="inspectionDrainAction" text="$l10n_ads_inspection_action_drain" onClick="onClickDrain">
+                                    <RoundCorner profile="adsInspectionWsRowActionSurface"/>
+                                </Button>
                             </ListItem>
                         </SmoothList>
                     </GuiElement>
@@ -114,17 +117,23 @@
                             <ListItem profile="adsInspectionWsListItem" name="filtersRowTemplate" size="650px 46px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
-                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="300px 46px" name="inspectionCondition" text="-"/>
-                                <RoundCorner profile="adsInspectionWsValuePill" position="575px 5px" size="60px 22px" name="inspectionReplacement"/>
-                                <Text profile="adsInspectionWsPillText" position="575px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
+                                <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="160px 46px" name="inspectionCondition" text="-"/>
+                                <RoundCorner profile="adsInspectionWsValuePill" position="435px 5px" size="60px 22px" name="inspectionReplacement"/>
+                                <Text profile="adsInspectionWsPillText" position="435px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
+                                <Button profile="adsInspectionWsRowActionButtonCompact" name="inspectionRemoveAction" text="$l10n_ads_inspection_action_remove" onClick="onClickRemove">
+                                    <RoundCorner profile="adsInspectionWsRowActionSurface"/>
+                                </Button>
                             </ListItem>
                         </SmoothList>
                         <GuiElement profile="adsInspectionWsStaticRow" position="20px 208px">
                             <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" id="batteryIconElement"/>
                             <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" text="$l10n_ads_inspection_section_battery"/>
-                            <Text profile="adsInspectionWsStatusValue" id="batteryConditionElement" position="255px 0px" size="300px 46px" text="-"/>
-                            <RoundCorner profile="adsInspectionWsValuePill" position="575px 5px" size="60px 22px"/>
-                            <Text profile="adsInspectionWsPillText" id="batteryReplacementElement" position="575px 11px" size="60px 22px" text="-"/>
+                            <Text profile="adsInspectionWsStatusValue" id="batteryConditionElement" position="255px 0px" size="160px 46px" text="-"/>
+                            <RoundCorner profile="adsInspectionWsValuePill" position="435px 5px" size="60px 22px"/>
+                            <Text profile="adsInspectionWsPillText" id="batteryReplacementElement" position="435px 11px" size="60px 22px" text="-"/>
+                            <Button profile="adsInspectionWsRowActionButtonCompact" id="batteryRemoveButton" text="$l10n_ads_inspection_action_remove" onClick="onClickRemove">
+                                <RoundCorner profile="adsInspectionWsRowActionSurface"/>
+                            </Button>
                         </GuiElement>
                     </GuiElement>
                     <GuiElement profile="adsInspectionWsSection" id="coolingAndAirSectionElement">
@@ -179,6 +188,8 @@
     </GuiElement>
 
     <GuiProfiles>
+        <Profile name="adsInspectionScreenBlocker" extends="ads_dialogScreenBlocker"><color value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionFullscreenBg" extends="dialogFullscreenBg"><imageColor value="0 0 0 0.7"/><color value="0 0 0 0.7"/></Profile>
         <Profile name="adsInspectionWsLowerLayout" extends="baseReference" with="anchorTopCenter"><position value="0px -228px"/><size value="1410px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionWsWidePanel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="1390px 210px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionWsWidePanelBorder" extends="adsWsMainPanelBorder"><size value="1390px 210px"/></Profile>
@@ -204,5 +215,8 @@
         <Profile name="adsInspectionWsFindingsText" extends="adsInspectionWsCell"><textSize value="14px"/><textVerticalAlignment value="top"/><textMaxNumLines value="8"/></Profile>
         <Profile name="adsInspectionWsValuePill" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><color value="0.015 0.015 0.015 0.98"/><cornerSize value="0.85"/></Profile>
         <Profile name="adsInspectionWsPillText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="12px"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textColor value="$preset_adsInspectionText"/></Profile>
+        <Profile name="adsInspectionWsRowActionButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1240px 9px"/><size value="92px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textDisabledColor value="0.38 0.38 0.36 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionWsRowActionButtonCompact" extends="adsInspectionWsRowActionButton"><position value="545px 9px"/><size value="90px 28px"/></Profile>
+        <Profile name="adsInspectionWsRowActionSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.075 0.075 0.07 1"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="0.028 0.028 0.026 1"/><cornerSize value="0.16"/></Profile>
     </GuiProfiles>
 </GUI>

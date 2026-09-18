@@ -1039,6 +1039,18 @@ local function buildConsumableDebugView(vehicle, spec)
         return math.max(tonumber(perIntervalValue) or 0, 0) / maintenanceInterval
     end
 
+    local C_CONS = ADS_Config ~= nil and ADS_Config.CONSUMABLES or {}
+    local C_MAINT = ADS_Config ~= nil and ADS_Config.MAINTENANCE or {}
+    local critGeneral = tonumber(C_MAINT.CONSUMABLE_STATUS_CRITICAL_CONDITION) or 0.50
+    local warnGeneral = tonumber(C_MAINT.CONSUMABLE_STATUS_NORMAL_CONDITION) or 0.65
+    local critFluidLevel = tonumber(C_CONS.MOTOR_OIL_LOW_LEVEL_THRESHOLD) or 0.80
+    local warnFluidLevel = 0.85
+    local critFluidQuality = tonumber(C_CONS.MOTOR_OIL_BAD_QUALITY_THRESHOLD) or 0.50
+    local warnFluidQuality = warnGeneral
+    local critLube = tonumber(C_CONS.MOTOR_OIL_BAD_LUBRICATION_THRESHOLD) or 0.50
+    local critBatterySoc = tonumber(C_CONS.BATTERY_DEEP_DISCHARGE_THRESHOLD) or 0.20
+    local warnBatterySoc = 0.50
+
     local function formatCapacity(value)
         local capacity = math.max(tonumber(value) or 0, 0)
         if math.abs(capacity - math.floor(capacity + 0.5)) < 0.001 then
@@ -1073,6 +1085,9 @@ local function buildConsumableDebugView(vehicle, spec)
             title = "MOTOR OIL",
             resource = lubricationLevel,
             ratePerHour = -totalLossRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critLube,
+            threshold = critLube,
             entries = {}
         }
 
@@ -1115,6 +1130,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Oil Level",
             condition = math.clamp(tonumber(motorOil.level) or 1.0, 0, 1),
             ratePerHour = -levelLossRate,
+            warningThreshold = warnFluidLevel,
+            criticalThreshold = critFluidLevel,
+            threshold = critFluidLevel,
             detailTitle = oilDetailTitle,
             detailLines = oilDetailLines
         })
@@ -1125,6 +1143,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Oil Quality",
             condition = math.clamp(tonumber(motorOil.quality) or 1.0, 0, 1),
             ratePerHour = -qualityLossRate,
+            warningThreshold = warnFluidQuality,
+            criticalThreshold = critFluidQuality,
+            threshold = critFluidQuality,
             detailTitle = oilDetailTitle,
             detailLines = oilDetailLines
         })
@@ -1138,6 +1159,9 @@ local function buildConsumableDebugView(vehicle, spec)
                 name = "Oil Filter",
                 condition = 1.0 - filterClog,
                 ratePerHour = -filterClogRate,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
                 detailTitle = string.format(
                     "OIL FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.1f%%/h clogging",
                     (1.0 - filterClog) * 100,
@@ -1162,6 +1186,9 @@ local function buildConsumableDebugView(vehicle, spec)
                 name = "Deposits",
                 condition = 1.0 - depositsLvl,
                 ratePerHour = -deltaPerSec * 3600,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
                 customRateText = math.abs(deltaPerMinPct) < 0.05 and "0.0%/m" or string.format("%+.1f%%/m", deltaPerMinPct),
                 customRateColor = deltaPerMinPct > 0.001 and {1.0, 0.56, 0.18, 1} or {0.48, 0.52, 0.58, 0.88},
                 detailTitle = string.format(
@@ -1199,6 +1226,9 @@ local function buildConsumableDebugView(vehicle, spec)
             title = "TRANSMISSION OIL",
             resource = lubricationLevel,
             ratePerHour = -totalLossRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critLube,
+            threshold = critLube,
             entries = {}
         }
 
@@ -1233,6 +1263,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Oil Level",
             condition = math.clamp(tonumber(transOil.level) or 1.0, 0, 1),
             ratePerHour = -levelLossRate,
+            warningThreshold = warnFluidLevel,
+            criticalThreshold = critFluidLevel,
+            threshold = critFluidLevel,
             detailTitle = transDetailTitle,
             detailLines = transDetailLines
         })
@@ -1243,6 +1276,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Oil Quality",
             condition = math.clamp(tonumber(transOil.quality) or 1.0, 0, 1),
             ratePerHour = -qualityLossRate,
+            warningThreshold = warnFluidQuality,
+            criticalThreshold = critFluidQuality,
+            threshold = critFluidQuality,
             detailTitle = transDetailTitle,
             detailLines = transDetailLines
         })
@@ -1256,6 +1292,9 @@ local function buildConsumableDebugView(vehicle, spec)
                 name = "Oil Filter",
                 condition = 1.0 - filterClog,
                 ratePerHour = -filterClogRate,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
                 detailTitle = string.format(
                     "TRANSMISSION OIL FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.1f%%/h clogging",
                     (1.0 - filterClog) * 100,
@@ -1290,6 +1329,9 @@ local function buildConsumableDebugView(vehicle, spec)
             title = "COOLANT",
             resource = overallCondition,
             ratePerHour = -(levelLossRate + qualityLossRate),
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
             entries = {}
         }
 
@@ -1319,6 +1361,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Cool. Level",
             condition = math.clamp(tonumber(coolant.level) or 1.0, 0, 1),
             ratePerHour = -levelLossRate,
+            warningThreshold = warnFluidLevel,
+            criticalThreshold = critFluidLevel,
+            threshold = critFluidLevel,
             detailTitle = coolantDetailTitle,
             detailLines = coolantDetailLines
         })
@@ -1329,6 +1374,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Cool. Qual.",
             condition = math.clamp(tonumber(coolant.quality) or 1.0, 0, 1),
             ratePerHour = -qualityLossRate,
+            warningThreshold = warnFluidQuality,
+            criticalThreshold = critFluidQuality,
+            threshold = critFluidQuality,
             detailTitle = coolantDetailTitle,
             detailLines = coolantDetailLines
         })
@@ -1343,6 +1391,9 @@ local function buildConsumableDebugView(vehicle, spec)
                 name = "Radiator",
                 condition = 1.0 - radClog,
                 ratePerHour = -radClogRate,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
                 detailTitle = string.format(
                     "RADIATOR CLOGGING | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.1f%%/h",
                     (1.0 - radClog) * 100,
@@ -1375,6 +1426,9 @@ local function buildConsumableDebugView(vehicle, spec)
             title = "AIR INTAKE",
             resource = airSupplyLevel,
             ratePerHour = -airFilterClogRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
             entries = {}
         }
 
@@ -1386,6 +1440,9 @@ local function buildConsumableDebugView(vehicle, spec)
                 name = "Air Filter",
                 condition = 1.0 - filterClog,
                 ratePerHour = -airFilterClogRate,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
                 detailTitle = string.format(
                     "AIR FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Supply: %.1f%% | Rate: +%.1f%%/h",
                     (1.0 - filterClog) * 100,
@@ -1409,6 +1466,9 @@ local function buildConsumableDebugView(vehicle, spec)
                 name = "Intake Screen",
                 condition = 1.0 - intakeClog,
                 ratePerHour = -intakeClogRate,
+                warningThreshold = warnGeneral,
+                criticalThreshold = critGeneral,
+                threshold = critGeneral,
                 detailTitle = string.format(
                     "AIR INTAKE SCREEN | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.1f%%/h",
                     (1.0 - intakeClog) * 100,
@@ -1441,6 +1501,9 @@ local function buildConsumableDebugView(vehicle, spec)
             title = "FUEL SYSTEM",
             resource = 1.0 - filterClog,
             ratePerHour = -filterClogRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
             entries = {}
         }
 
@@ -1450,6 +1513,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Fuel Filter",
             condition = 1.0 - filterClog,
             ratePerHour = -filterClogRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
             detailTitle = string.format(
                 "FUEL FILTER | Cleanliness: %.1f%% (Clog: %.1f%%) | Rate: +%.1f%%/h",
                 (1.0 - filterClog) * 100,
@@ -1482,6 +1548,9 @@ local function buildConsumableDebugView(vehicle, spec)
             title = "BATTERY",
             resource = health,
             ratePerHour = -healthLossRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
             entries = {}
         }
 
@@ -1516,6 +1585,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "Health",
             condition = health,
             ratePerHour = -healthLossRate,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
             detailTitle = batteryDetailTitle,
             detailLines = batteryDetailLines
         })
@@ -1526,6 +1598,9 @@ local function buildConsumableDebugView(vehicle, spec)
             name = "SoC",
             condition = soc,
             ratePerHour = 0,
+            warningThreshold = warnBatterySoc,
+            criticalThreshold = critBatterySoc,
+            threshold = critBatterySoc,
             customRateText = dbg.isActive == true and "active" or "idle",
             customRateColor = dbg.isActive == true and {0.42, 0.76, 1.0, 1} or {0.48, 0.52, 0.58, 0.88},
             detailTitle = batteryDetailTitle,
@@ -1546,6 +1621,9 @@ local function buildConsumableDebugView(vehicle, spec)
             title = "LUBRICATION POINTS",
             resource = lowestLub,
             ratePerHour = 0,
+            warningThreshold = warnGeneral,
+            criticalThreshold = critGeneral,
+            threshold = critGeneral,
             entries = {}
         }
         local maxLubRate = 0
@@ -1565,6 +1643,9 @@ local function buildConsumableDebugView(vehicle, spec)
                     name = displayName,
                     condition = pLevel,
                     ratePerHour = -pRate,
+                    warningThreshold = warnGeneral,
+                    criticalThreshold = critGeneral,
+                    threshold = critGeneral,
                     detailTitle = string.format(
                         "GREASE POINT: %s | Level: %.1f%% (-%.1f%%/h) | Mult: x%.2f",
                         displayName,
@@ -1638,12 +1719,47 @@ local function drawConsumableGrid(context, view, layout)
     local barHeight = context.lineHeight * 0.20
     local systemBarWidth = 0.030
     local systemBarHeight = context.lineHeight * 0.22
+    local markerWidth = 0.0009
     local rowTopY = context.topY
 
     local colStateOffset = cardWidth * 0.38
     local colRateOffset = cardWidth * 0.56
     local subHeaderSize = context.textSize * 0.82
     local subHeaderColor = {0.50, 0.56, 0.64, 0.95}
+
+    local function getConsumableStatusColor(value, warningThreshold, criticalThreshold)
+        local val = math.clamp(tonumber(value) or 0, 0, 1)
+        local crit = criticalThreshold or 0.50
+        local warn = warningThreshold or 0.65
+        if val < crit then
+            return {1.0, 0.24, 0.20, 1}
+        elseif val < warn then
+            return {1.0, 0.86, 0.30, 1}
+        end
+        return {0.82, 0.92, 1.0, 1}
+    end
+
+    local function getEntryColor(entry)
+        if entry == nil then
+            return {0.82, 0.92, 1.0, 1}
+        end
+        return getConsumableStatusColor(
+            entry.condition,
+            entry.warningThreshold or 0.65,
+            entry.criticalThreshold or entry.threshold or 0.50
+        )
+    end
+
+    local function getSectionColor(section)
+        if section == nil then
+            return {0.82, 0.92, 1.0, 1}
+        end
+        return getConsumableStatusColor(
+            section.resource,
+            section.warningThreshold or 0.65,
+            section.criticalThreshold or section.threshold or 0.50
+        )
+    end
 
     for rowIndex, row in ipairs(layout.rows) do
         for columnIndex = 1, layout.columns do
@@ -1671,7 +1787,7 @@ local function drawConsumableGrid(context, view, layout)
                 )
 
                 -- Header: Progress bar (right)
-                local systemColor = getRemainingValueColor(section.resource)
+                local systemColor = getSectionColor(section)
                 local systemBarX = cardX + cardWidth - padding - systemBarWidth
                 local systemBarY = rowTopY - context.lineHeight * 0.84
                 context.queueRectangle(
@@ -1684,10 +1800,25 @@ local function drawConsumableGrid(context, view, layout)
                 context.queueRectangle(
                     systemBarX,
                     systemBarY,
-                    systemBarWidth * section.resource,
+                    systemBarWidth * math.clamp(section.resource, 0, 1),
                     systemBarHeight,
                     systemColor
                 )
+                local systemThreshold = section.criticalThreshold or section.threshold or 0.50
+                if systemThreshold ~= nil and systemThreshold > 0 and systemThreshold < 1 then
+                    local markerOffset = math.clamp(
+                        systemBarWidth * systemThreshold - markerWidth * 0.5,
+                        0,
+                        systemBarWidth - markerWidth
+                    )
+                    context.queueRectangle(
+                        systemBarX + markerOffset,
+                        systemBarY - systemBarHeight * 0.60,
+                        markerWidth,
+                        systemBarHeight * 2.20,
+                        {0.86, 0.92, 1.0, 0.95}
+                    )
+                end
 
                 -- Header: Value + instant loss in parentheses (left of progress bar)
                 local systemValueText = ""
@@ -1728,7 +1859,7 @@ local function drawConsumableGrid(context, view, layout)
                 -- Entries under the line
                 lineY = lineY - context.lineHeight
                 for _, entry in ipairs(section.entries) do
-                    local color = getRemainingValueColor(entry.condition)
+                    local color = getEntryColor(entry)
                     local isSelected = (entry.id == context.self.debugSelectedConsumableId)
                         or (entry.parentId ~= nil and entry.parentId == context.self.debugSelectedConsumableId)
 
@@ -1792,6 +1923,22 @@ local function drawConsumableGrid(context, view, layout)
                     context.queueRectangle(entryBarX, entryBarY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
                     context.queueRectangle(entryBarX, entryBarY, barWidth * math.clamp(entry.condition, 0, 1), barHeight, color)
 
+                    local entryThreshold = entry.criticalThreshold or entry.threshold or 0.50
+                    if entryThreshold ~= nil and entryThreshold > 0 and entryThreshold < 1 then
+                        local markerOffset = math.clamp(
+                            barWidth * entryThreshold - markerWidth * 0.5,
+                            0,
+                            barWidth - markerWidth
+                        )
+                        context.queueRectangle(
+                            entryBarX + markerOffset,
+                            entryBarY - barHeight * 0.60,
+                            markerWidth,
+                            barHeight * 2.20,
+                            {0.86, 0.92, 1.0, 0.95}
+                        )
+                    end
+
                     lineY = lineY - context.lineHeight
                 end
             end
@@ -1819,7 +1966,7 @@ local function drawConsumableGrid(context, view, layout)
                 table.insert(detailLines, line)
             end
         end
-        detailColor = getRemainingValueColor(selectedEntry.condition)
+        detailColor = getEntryColor(selectedEntry)
     else
         table.insert(detailLines, "Click a consumable parameter to show its diagnostics")
     end

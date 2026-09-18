@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Upravuje, jak rychle se zanáší chladič a sání vzduchu při práci v prachu, plevách a zbytcích plodin. Vyšší hodnoty způsobují rychlejší zanášení. Při 100 % odpovídá rychlost zanášení zhruba jedné třetině servisního intervalu."/>
         <text name="ads_fieldInspectionDuration_label" text="Doba trvání prohlídky"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Nastavuje, jak dlouho trvá předsměnová kontrola v terénu (v reálných sekundách)."/>
+        <text name="ads_preShiftInspectionCache_label" text="Mezipaměť předsměnové prohlídky"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Po dokončení předsměnové prohlídky trvá opakovaná prohlídka stejného vozidla jen 1 sekundu. Mezipaměť se resetuje při nastartování motoru nebo po 5 minutách."/>
         <text name="ads_lubricationReducePerDay_label" text="Rychlost vysychání maziva"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Nastavuje, kolik maziva vyschne za jeden herní den. Při 0 % mazivo časem nevysychá."/>
         <text name="ads_ws_header_title" text="Dílna"/>
@@ -527,6 +529,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -545,6 +551,12 @@
         <text name="ads_inspection_section_cooling_air" text="Chlazení a sání vzduchu"/>
         <text name="ads_inspection_section_lubrication" text="Mazací body"/>
         <text name="ads_inspection_section_additional" text="Další poznámky"/>
+        <text name="ads_inspection_action_drain" text="Vypustit"/>
+        <text name="ads_inspection_action_remove" text="Demontovat"/>
+        <text name="ads_inspection_drain_confirm" text="Opravdu chcete zcela vypustit %s?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Vypuštění kapaliny"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Motorový olej"/>
         <text name="ads_inspection_coolant" text="Chladicí kapalina"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulická kapalina"/>

@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Dostosuj, jak szybko chłodnica i dolot powietrza zapychają się podczas pracy w kurzu, plewach i resztkach roślinnych. Wyższe wartości powodują szybsze narastanie zanieczyszczeń. Przy 100% tempo zapychania wynosi około jednej trzeciej interwału serwisowego."/>
         <text name="ads_fieldInspectionDuration_label" text="Czas trwania inspekcji"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Określa, ile rzeczywistych sekund trwa inspekcja polowa przed rozpoczęciem zmiany."/>
+        <text name="ads_preShiftInspectionCache_label" text="Pamięć podręczna inspekcji przed zmianą"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Po ukończeniu inspekcji przed zmianą powtórzenie jej dla tego samego pojazdu zajmuje tylko 1 sekundę. Pamięć jest resetowana po uruchomieniu silnika lub po 5 minutach."/>
         <text name="ads_lubricationReducePerDay_label" text="Tempo wysychania smarowania"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Określa, ile smarowania wysycha w ciągu jednego dnia w grze. Przy 0% smarowanie nie wysycha z upływem czasu."/>
         <text name="ads_ws_header_title" text="Warsztat"/>
@@ -527,6 +529,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -545,6 +551,12 @@
         <text name="ads_inspection_section_cooling_air" text="System chłodzenia i wlot powietrza"/>
         <text name="ads_inspection_section_lubrication" text="Punkty smarowania"/>
         <text name="ads_inspection_section_additional" text="Uwagi dodatkowe"/>
+        <text name="ads_inspection_action_drain" text="Spuścić"/>
+        <text name="ads_inspection_action_remove" text="Wymontować"/>
+        <text name="ads_inspection_drain_confirm" text="Czy na pewno chcesz całkowicie spuścić %s?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Spuszczanie płynu"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Olej silnikowy"/>
         <text name="ads_inspection_coolant" text="Płyn chłodniczy"/>
         <text name="ads_inspection_hydraulic_fluid" text="Olej hydrauliczny"/>

@@ -631,6 +631,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_fieldInspectionDuration_label"),
         g_i18n:getText("ads_fieldInspectionDuration_tooltip")
     )
+    page.ads_preShiftInspectionCache = M:addBinaryOption(
+        page,
+        "onPreShiftInspectionCacheChanged",
+        g_i18n:getText("ads_preShiftInspectionCache_label"),
+        g_i18n:getText("ads_preShiftInspectionCache_tooltip")
+    )
     -- ----------------------------------------------------------
     --                         AI AND OTHER
     -- ----------------------------------------------------------
@@ -799,6 +805,7 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_mobileWorkshopAvailable:setIsChecked(pending.mobileAlwaysAvailable, false, false)
     currentPage.ads_ownWorkshopAvailable:setIsChecked(pending.ownAlwaysAvailable, false, false)
     currentPage.ads_mobileWorkshopRestrictions:setIsChecked(pending.mobileWorkshopRestrictionsEnabled, false, false)
+    currentPage.ads_preShiftInspectionCache:setIsChecked(pending.preShiftInspectionCache, false, false)
     currentPage.ads_debugMode:setIsChecked(pending.debugMode, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
@@ -838,6 +845,7 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_thermalSensitivity:setDisabled(disableAll)
     currentPage.ads_cloggingSpeed:setDisabled(disableAll)
     currentPage.ads_fieldInspectionDuration:setDisabled(disableAll)
+    currentPage.ads_preShiftInspectionCache:setDisabled(disableAll)
     currentPage.ads_aiOverloadAndOverheatControl:setDisabled(disableAll)
     currentPage.ads_contractVehicleProtection:setDisabled(disableAll)
     currentPage.ads_aiWorkerTargetStress:setDisabled(disableAll or not pending.aiOverloadControl)
@@ -1072,6 +1080,10 @@ end
 
 function M:onFieldInspectionDurationChanged(state)
     setPendingValue("fieldInspectionDuration", M.steps.fieldInspectionDuration.values[state])
+end
+
+function M:onPreShiftInspectionCacheChanged(state)
+    setPendingValue("preShiftInspectionCache", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
 -- ----------------------------------------------------------

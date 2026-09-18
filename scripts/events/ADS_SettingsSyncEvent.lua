@@ -38,6 +38,7 @@ local SETTINGS_SCHEMA = {
     { "idleCurrentA", "float", 0.5, { "ELECTRICAL", "IDLE_CURRENT_A" } },
     { "cloggingSpeed", "float", 1.0, { "CONSUMABLES", "CLOGGING_SPEED" } },
     { "fieldInspectionDuration", "float", 6000, { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
+    { "preShiftInspectionCache", "bool", true, { "CONSUMABLES", "PRESHIFT_INSPECTION_CACHE_ENABLED" } },
     { "debugMode", "bool", false, { "DEBUG" } }
 }
 

@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Define a velocidade com que o radiador e a admissão de ar entopem ao trabalhar em poeira, palha fina e resíduos de colheita. Valores mais altos aceleram o entupimento. A 100%, a velocidade de entupimento corresponde a cerca de um terço do intervalo de manutenção."/>
         <text name="ads_fieldInspectionDuration_label" text="Duração da inspeção"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Define quanto tempo uma inspeção de campo pré-turno leva, em segundos reais."/>
+        <text name="ads_preShiftInspectionCache_label" text="Cache da inspeção pré-turno"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Após concluir uma inspeção pré-turno, repeti-la no mesmo veículo leva apenas 1 segundo. O cache é redefinido quando o motor é ligado ou após 5 minutos."/>
         <text name="ads_lubricationReducePerDay_label" text="Taxa de secagem da lubrificação"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Define quanto da lubrificação seca ao longo de um dia no jogo. Em 0%, a lubrificação não seca com o tempo."/>
         <text name="ads_ws_header_title" text="Oficina"/>
@@ -521,6 +523,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -539,6 +545,12 @@
         <text name="ads_inspection_section_cooling_air" text="Sistema de arrefecimento e admissão de ar"/>
         <text name="ads_inspection_section_lubrication" text="Pontos de lubrificação"/>
         <text name="ads_inspection_section_additional" text="Observações complementares"/>
+        <text name="ads_inspection_action_drain" text="Drenar"/>
+        <text name="ads_inspection_action_remove" text="Remover"/>
+        <text name="ads_inspection_drain_confirm" text="Deseja realmente drenar completamente o %s?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Drenar fluido"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Óleo do motor"/>
         <text name="ads_inspection_coolant" text="Líquido de arrefecimento"/>
         <text name="ads_inspection_hydraulic_fluid" text="Fluido hidráulico"/>

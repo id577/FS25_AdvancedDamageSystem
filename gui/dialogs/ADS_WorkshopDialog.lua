@@ -88,7 +88,8 @@ local COMPONENT_STATUS = {
     ATTENTION = "attention",
     REPLACEMENT = "replacement",
     PREVENTIVE_REPAIR = "preventiveRepair",
-    FAULT = "fault"
+    FAULT = "fault",
+    DISMOUNTED = "dismounted"
 }
 
 local COMPONENT_STATUS_PRESENTATIONS = {
@@ -131,6 +132,12 @@ local COMPONENT_STATUS_PRESENTATIONS = {
     [COMPONENT_STATUS.FAULT] = {
         textKey = "ads_ws_component_status_fault",
         fallback = "Fault detected",
+        icon = "workshop_status_fault.dds",
+        color = {0.9, 0.16, 0.12, 1}
+    },
+    [COMPONENT_STATUS.DISMOUNTED] = {
+        textKey = "ads_ws_component_status_dismantled",
+        fallback = "Dismantled",
         icon = "workshop_status_fault.dds",
         color = {0.9, 0.16, 0.12, 1}
     }
@@ -1205,7 +1212,12 @@ local function getConsumableRecommendation(state, kind, consumableId)
 end
 
 local function getConsumableStatusText(statusKind)
-    if statusKind == "replace" then
+    if statusKind == "dismantled" then
+        return getLocalizedText(
+            "ads_ws_component_status_dismantled",
+            "Dismantled"
+        )
+    elseif statusKind == "replace" then
         return getLocalizedText(
             "ads_ws_component_status_replacement",
             "Replacement required"
@@ -1274,6 +1286,11 @@ function ADS_WorkshopDialog:buildServiceData()
         local consumableState = consumableStates[definition.id]
         local condition = getConsumableCondition(consumableState)
         local isLubrication = definition.sectionId == "lubrication"
+        local liveConsumable = self.vehicle ~= nil
+            and self.vehicle.spec_AdvancedDamageSystem ~= nil
+            and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
+            and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
+        local isDismantled = liveConsumable ~= nil and liveConsumable.installed == false
         local recommendation, consumableStatusKind = getConsumableRecommendation(
             consumableState,
             isLubrication and "lubrication"
@@ -1281,6 +1298,9 @@ function ADS_WorkshopDialog:buildServiceData()
                     or (definition.id == "battery" and "battery" or "filter")),
             definition.id
         )
+        if isDismantled then
+            recommendation, consumableStatusKind = "critical", "dismantled"
+        end
         local replaceId = "consumable_" .. definition.id .. "_replace"
         local topUpId = definition.fluid and ("consumable_" .. definition.id .. "_top_up") or nil
         local replaceItem = nil
@@ -1358,7 +1378,7 @@ function ADS_WorkshopDialog:buildServiceData()
             or (definition.fluid and "fluid"
                 or (definition.id == "battery" and "battery" or "filter"))
         local detailMetrics = {}
-        local hasConsumableData = consumableState ~= nil
+        local hasConsumableData = consumableState ~= nil and not isDismantled
         if detailKind == "fluid" then
             detailMetrics = {
                 createWorkshopMetric(
@@ -1428,27 +1448,32 @@ function ADS_WorkshopDialog:buildServiceData()
         local conditionState = getConditionStateForValue(condition)
         local hasInspectedConsumable = consumableState ~= nil
         local needsAttention = recommendation ~= nil
-        local descriptionKey = not hasInspectedConsumable
-            and "ads_ws_detail_consumable_unknown_description"
-            or (needsAttention
-                and ("ads_ws_detail_" .. detailKind .. "_attention_description")
-                or ("ads_ws_detail_" .. detailKind .. "_normal_description"))
-        local descriptionFallback = not hasInspectedConsumable
-            and "The consumable has not been inspected. Condition data is unavailable."
-            or ({
-            fluid = needsAttention
-                and "Fluid condition requires attention. Top up restores the level; replacement restores level and quality."
-                or "Fluid level and quality are within the normal operating range.",
-            filter = needsAttention
-                and "The filter is restricted by contamination. Replacement restores full flow and filtration efficiency."
-                or "The filter remains serviceable and provides normal flow.",
-            battery = needsAttention
-                and "Battery health is reduced. Replacement restores starting and electrical reliability."
-                or "Battery health and electrical reliability are normal.",
-            lubrication = needsAttention
-                and "Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."
-                or "The lubrication point currently has a sufficient lubricant level."
+        local descriptionKey = "ads_ws_detail_consumable_unknown_description"
+        local descriptionFallback = "The consumable has not been inspected. Condition data is unavailable."
+        if isDismantled then
+            descriptionKey = "ads_ws_detail_consumable_absent_description"
+            descriptionFallback = "The consumable is not installed on the vehicle. Install a replacement to restore its function."
+        elseif hasInspectedConsumable then
+            if needsAttention then
+                descriptionKey = "ads_ws_detail_" .. detailKind .. "_attention_description"
+            else
+                descriptionKey = "ads_ws_detail_" .. detailKind .. "_normal_description"
+            end
+            descriptionFallback = ({
+                fluid = needsAttention
+                    and "Fluid condition requires attention. Top up restores the level; replacement restores level and quality."
+                    or "Fluid level and quality are within the normal operating range.",
+                filter = needsAttention
+                    and "The filter is restricted by contamination. Replacement restores full flow and filtration efficiency."
+                    or "The filter remains serviceable and provides normal flow.",
+                battery = needsAttention
+                    and "Battery health is reduced. Replacement restores starting and electrical reliability."
+                    or "Battery health and electrical reliability are normal.",
+                lubrication = needsAttention
+                    and "Lubrication is insufficient. Servicing restores the lubrication level and reduces component wear."
+                    or "The lubrication point currently has a sufficient lubricant level."
             })[detailKind]
+        end
 
         local primaryId = nil
         local secondaryId = nil
@@ -1469,12 +1494,17 @@ function ADS_WorkshopDialog:buildServiceData()
 
         local rowStatus = getConsumableStatusText(consumableStatusKind)
 
-        local consumablesStale = inspectionReport.consumablesStale == true
-        local statusPresentation = getConsumableStatusPresentation(
-            recommendation,
-            hasConsumableData,
-            consumablesStale
-        )
+        local consumablesStale = inspectionReport.consumablesStale == true and not isDismantled
+        local statusPresentation
+        if isDismantled then
+            statusPresentation = COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.DISMOUNTED]
+        else
+            statusPresentation = getConsumableStatusPresentation(
+                recommendation,
+                hasConsumableData,
+                consumablesStale
+            )
+        end
         local row = {
             name = displayName,
             status = rowStatus,
@@ -1499,7 +1529,7 @@ function ADS_WorkshopDialog:buildServiceData()
                         and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
                     local tier = consumableState ~= nil and consumableState.tier or (consumableObj ~= nil and consumableObj.tier or nil)
-                    if tier ~= nil and hasInspectedConsumable then
+                    if tier ~= nil and hasInspectedConsumable and not isDismantled then
                         local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
                         local labelKey = "ads_ws_label_oil_tier"
                         local labelFallback = "Oil grade"
@@ -1531,7 +1561,7 @@ function ADS_WorkshopDialog:buildServiceData()
                         and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
                         and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
                     local tier = consumableState ~= nil and consumableState.tier or (consumableObj ~= nil and consumableObj.tier or nil)
-                    if tier ~= nil then
+                    if tier ~= nil and not isDismantled then
                         local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
                         val = string.format("%s (%s)", val, tierText)
                     end

@@ -56,6 +56,11 @@ M.LUBRICATION_KEYS = {
     hitchLubrication = true
 }
 
+M.DISMANTLE_KEYS = {
+    airFilter = true,
+    battery = true
+}
+
 M.APPLICABILITY_BY_KEY = {
     motorOil = { systemIds = { "engine" } },
     oilFilter = { systemIds = { "engine" } },
@@ -197,6 +202,7 @@ local function createFilterState()
     return {
         clogging = M.DEFAULTS.CLOGGING,
         tier = "ORIGINAL",
+        installed = true,
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -206,6 +212,7 @@ local function createBatteryState()
     return {
         health = M.DEFAULTS.BATTERY_HEALTH,
         tier = "ORIGINAL",
+        installed = true,
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -473,7 +480,9 @@ local function createFieldInspectionState()
         startTime = 0,
         targetNode = nil,
         targetVehicle = nil,
-        wasSoundStarted = false
+        wasSoundStarted = false,
+        cacheValid = false,
+        cacheValidUntil = 0
     }
 end
 
@@ -505,6 +514,41 @@ local function resetFieldInspectionState(inspection, completed)
     inspection.wasSoundStarted = false
 end
 
+local function getPreShiftInspectionTimeMs()
+    if g_currentMission ~= nil and tonumber(g_currentMission.time) ~= nil then
+        return math.max(tonumber(g_currentMission.time) or 0, 0)
+    end
+    return math.max(tonumber(g_time) or 0, 0)
+end
+
+local function isPreShiftInspectionCacheEnabled()
+    return ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_ENABLED ~= false
+end
+
+local function isPreShiftInspectionCacheUsable(vehicle, inspection)
+    if not isPreShiftInspectionCacheEnabled()
+        or inspection == nil
+        or inspection.cacheValid ~= true then
+        return false
+    end
+
+    if vehicle ~= nil and vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+        return false
+    end
+
+    return getPreShiftInspectionTimeMs() <= (tonumber(inspection.cacheValidUntil) or 0)
+end
+
+local function armPreShiftInspectionCache(inspection)
+    if inspection == nil or not isPreShiftInspectionCacheEnabled() then
+        return
+    end
+
+    inspection.cacheValid = true
+    inspection.cacheValidUntil = getPreShiftInspectionTimeMs()
+        + math.max(tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_TIMEOUT) or 0, 0)
+end
+
 -- ==========================================================
 --                    SCHEMA REGISTRATION
 -- ==========================================================
@@ -531,10 +575,12 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.transmissionHydraulicOilFilter#tier", "Transmission and hydraulic oil filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.airFilter#clogging", "Air filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.airFilter#tier", "Air filter tier")
+    schemaSavegame:register(XMLValueType.BOOL, baseKey .. ".consumables.airFilter#installed", "Air filter installed on the vehicle")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.fuelFilter#clogging", "Fuel filter clogging level")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.fuelFilter#tier", "Fuel filter tier")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.battery#health", "Battery health")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. ".consumables.battery#tier", "Battery tier")
+    schemaSavegame:register(XMLValueType.BOOL, baseKey .. ".consumables.battery#installed", "Battery installed on the vehicle")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.workUnitLubrication#level", "Harvest work unit lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.chassisLubrication#level", "Front axle and steering lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.loaderLubrication#level", "Loader equipment lubrication level")
@@ -582,6 +628,9 @@ function M.normalizeState(vehicle)
         end
         if defaultState.tier ~= nil then
             state.tier = normalizeOilTier(state.tier)
+        end
+        if defaultState.installed ~= nil then
+            state.installed = state.installed ~= false
         end
     end
     spec.airIntakeClogging = sanitizeNumber(spec.airIntakeClogging, M.DEFAULTS.CLOGGING, 0)
@@ -696,6 +745,7 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
     if state.quality ~= nil then state.quality = 1.0 end
     if state.clogging ~= nil then state.clogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end
+    if state.installed ~= nil then state.installed = true end
     if consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant" or consumableKey == "oilFilter" or consumableKey == "transmissionHydraulicOilFilter" or consumableKey == "airFilter" or consumableKey == "fuelFilter" or consumableKey == "battery" then
         state.tier = normalizeOilTier(tier)
     end
@@ -732,6 +782,75 @@ function M.replaceFluid(vehicle, consumableKey, tier)
         return false
     end
     return M.replaceConsumable(vehicle, consumableKey, tier)
+end
+
+function M.setFluidLevel(vehicle, consumableKey, level)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or state.level == nil or M.FLUID_KEYS[consumableKey] ~= true then
+        return false
+    end
+
+    state.level = sanitizeNumber(level, state.level, 0.0, 1.0)
+    updateDerivedOilState(vehicle)
+    return true
+end
+
+function M.drainFluid(vehicle, consumableKey)
+    if vehicle == nil or not vehicle.isServer
+        or not M.isConsumableApplicable(vehicle, consumableKey) then
+        return false
+    end
+    if not M.setFluidLevel(vehicle, consumableKey, 0.0) then
+        return false
+    end
+
+    M.raiseDirty(vehicle)
+    return true
+end
+
+function M.isConsumableInstalled(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    return state == nil or state.installed ~= false
+end
+
+function M.setConsumableInstalled(vehicle, consumableKey, installed)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or state.installed == nil then
+        return false
+    end
+
+    state.installed = installed == true
+    updateDerivedOilState(vehicle)
+    return true
+end
+
+function M.dismantleConsumable(vehicle, consumableKey)
+    if vehicle == nil or not vehicle.isServer
+        or M.DISMANTLE_KEYS[consumableKey] ~= true
+        or not M.isConsumableApplicable(vehicle, consumableKey) then
+        return false
+    end
+    if not M.setConsumableInstalled(vehicle, consumableKey, false) then
+        return false
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if consumableKey == "airFilter" then
+        spec.engineAirSupplyLevel = math.clamp(
+            1.0 - math.max(tonumber(spec.airIntakeClogging) or 0, 0.0),
+            0.0,
+            1.0
+        )
+    elseif consumableKey == "battery" and ADS_Electrical ~= nil
+        and ADS_Electrical.setChargeState ~= nil then
+        ADS_Electrical.setChargeState(vehicle, 0, 0)
+        if ADS_Electrical.markDirty ~= nil then
+            ADS_Electrical.markDirty(vehicle)
+        end
+    end
+
+    M.raiseDirty(vehicle)
+    return true
 end
 
 function M.lubricatePoint(vehicle, consumableKey)
@@ -865,6 +984,7 @@ function M.completeFieldVisualInspection(vehicle)
     end
 
     resetFieldInspectionState(inspection, true)
+    armPreShiftInspectionCache(inspection)
     return true
 end
 
@@ -877,6 +997,23 @@ function M.advanceFieldVisualInspection(vehicle, dt)
 
     inspection.elapsedTime = math.min(inspection.elapsedTime + dt, inspection.duration)
     return inspection.elapsedTime, inspection.duration, inspection.elapsedTime >= inspection.duration
+end
+
+function M.updatePreShiftInspectionCache(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local inspection = spec ~= nil and spec.fieldInspection or nil
+    if inspection == nil or inspection.cacheValid ~= true then
+        return
+    end
+
+    local isExpired = getPreShiftInspectionTimeMs()
+        > (tonumber(inspection.cacheValidUntil) or 0)
+    local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
+
+    if isExpired or isMotorStarted then
+        inspection.cacheValid = false
+        inspection.cacheValidUntil = 0
+    end
 end
 
 -- ==========================================================
@@ -933,6 +1070,7 @@ function M.saveState(vehicle, xmlFile, key)
     )
     xmlFile:setValue(consumablesKey .. ".airFilter#clogging", sanitizeNumber(consumables.airFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier or "ORIGINAL")
+    xmlFile:setValue(consumablesKey .. ".airFilter#installed", consumables.airFilter.installed ~= false)
     xmlFile:setValue(key .. "#engineAirSupplyLevel", sanitizeNumber(spec.engineAirSupplyLevel, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".fuelFilter#clogging", sanitizeNumber(consumables.fuelFilter.clogging, 0.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".fuelFilter#tier", consumables.fuelFilter.tier or "ORIGINAL")
@@ -941,6 +1079,7 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".coolant#tier", coolant.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".battery#health", sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
     xmlFile:setValue(consumablesKey .. ".battery#tier", consumables.battery.tier or "ORIGINAL")
+    xmlFile:setValue(consumablesKey .. ".battery#installed", consumables.battery.installed ~= false)
 end
 
 local function loadOilQuality(xmlFile, qualityKey, legacyContaminationKey, fallback)
@@ -1056,6 +1195,10 @@ function M.loadState(vehicle, xmlFile, key)
     consumables.airFilter.tier = normalizeOilTier(
         xmlFile:getValue(consumablesKey .. ".airFilter#tier", consumables.airFilter.tier)
     )
+    consumables.airFilter.installed = xmlFile:getValue(
+        consumablesKey .. ".airFilter#installed",
+        true
+    ) ~= false
     local derivedAirSupplyLevel = 1.0 - math.max(spec.airIntakeClogging, consumables.airFilter.clogging)
     spec.engineAirSupplyLevel = sanitizeNumber(
         xmlFile:getValue(key .. "#engineAirSupplyLevel", derivedAirSupplyLevel),
@@ -1102,6 +1245,10 @@ function M.loadState(vehicle, xmlFile, key)
             consumables.battery.tier
         )
     )
+    consumables.battery.installed = xmlFile:getValue(
+        consumablesKey .. ".battery#installed",
+        true
+    ) ~= false
     M.normalizeState(vehicle)
 end
 
@@ -1146,6 +1293,8 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(coolant.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(coolant.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[coolant.tier or "ORIGINAL"] or 2)
+    streamWriteBool(streamId, consumables.airFilter.installed ~= false)
+    streamWriteBool(streamId, consumables.battery.installed ~= false)
 end
 
 function M.readStream(vehicle, streamId)
@@ -1186,6 +1335,8 @@ function M.readStream(vehicle, streamId)
     consumables.coolant.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     local coolantTierIndex = streamReadUInt8(streamId)
     consumables.coolant.tier = M.OIL_TIERS[coolantTierIndex] or "ORIGINAL"
+    consumables.airFilter.installed = streamReadBool(streamId) ~= false
+    consumables.battery.installed = streamReadBool(streamId) ~= false
     updateDerivedOilState(vehicle)
 end
 
@@ -1236,6 +1387,7 @@ function M.initializeSyncState(vehicle)
     syncState.oilFilterTier = consumables.oilFilter.tier or "ORIGINAL"
     syncState.airFilterClogging = consumables.airFilter.clogging
     syncState.airFilterTier = consumables.airFilter.tier or "ORIGINAL"
+    syncState.airFilterInstalled = consumables.airFilter.installed ~= false
     syncState.engineAirSupplyLevel = spec.engineAirSupplyLevel
     syncState.transmissionHydraulicOilLevel = transmissionHydraulicOil.level
     syncState.transmissionHydraulicOilQuality = transmissionHydraulicOil.quality
@@ -1246,6 +1398,7 @@ function M.initializeSyncState(vehicle)
     syncState.fuelFilterTier = consumables.fuelFilter.tier or "ORIGINAL"
     syncState.batteryHealth = consumables.battery.health
     syncState.batteryTier = consumables.battery.tier or "ORIGINAL"
+    syncState.batteryInstalled = consumables.battery.installed ~= false
     syncState.coolantLevel = coolant.level
     syncState.coolantQuality = coolant.quality
     syncState.coolantTier = coolant.tier or "ORIGINAL"
@@ -1319,6 +1472,7 @@ function M.markDirty(vehicle)
             M.SYNC_EPSILON
         )
         or syncState.airFilterTier ~= consumables.airFilter.tier
+        or syncState.airFilterInstalled ~= (consumables.airFilter.installed ~= false)
         or syncFloatChanged(
             syncState.engineAirSupplyLevel,
             spec.engineAirSupplyLevel,
@@ -1353,6 +1507,7 @@ function M.markDirty(vehicle)
             M.SYNC_EPSILON
         )
         or syncState.batteryTier ~= consumables.battery.tier
+        or syncState.batteryInstalled ~= (consumables.battery.installed ~= false)
         or syncFloatChanged(
             syncState.coolantLevel,
             coolant.level,
@@ -1374,8 +1529,24 @@ end
 --                         ENGINE
 -- ==========================================================
 
-local function updateEngineDepositState(spec, motorLoad, speed, dt)
+local function resolveEffectRateMultiplier(vehicle, effectId, maximumMultiplier)
+    local effect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, effectId)
+        or nil
+    local value = sanitizeNumber(effect ~= nil and effect.value, 0.0, 0.0, 1.0)
+    local maximum = math.max(tonumber(maximumMultiplier) or 1.0, 1.0)
+    return 1.0 + (maximum - 1.0) * value
+end
+
+local function updateEngineDepositState(vehicle, spec, motorLoad, speed, dt)
     local C = ADS_Config.CONSUMABLES.ENGINE_DEPOSITS
+    local missingFilterConfig = ADS_Config.CONSUMABLES.MISSING_AIR_FILTER or {}
+    local depositRateMultiplier = resolveEffectRateMultiplier(
+        vehicle,
+        "ENGINE_DEPOSIT_RATE_MODIFIER",
+        missingFilterConfig.ENGINE_DEPOSIT_RATE_MULTIPLIER
+    )
     local deposits = spec.consumables.engineDeposits
     local maximumLevel = sanitizeNumber(C.MAXIMUM_LEVEL, 1.0, 0.0001, 1.0)
     local fullAccumulationSeconds = sanitizeNumber(C.FULL_ACCUMULATION_SECONDS, 30 * 60, 0.001)
@@ -1392,7 +1563,7 @@ local function updateEngineDepositState(spec, motorLoad, speed, dt)
 
     if isIdling then
         mode = "accumulation"
-        equivalentRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0)
+        equivalentRate = sanitizeNumber(C.ACCUMULATION_RATE, 1.0, 0) * depositRateMultiplier
     elseif motorLoad >= sanitizeNumber(C.BURN_OFF_LOAD_THRESHOLD, 0.6, 0) then
         mode = "burnOff"
         equivalentRate = -sanitizeNumber(C.BURN_OFF_RECOVERY_RATE, 2.0, 0)
@@ -1413,6 +1584,7 @@ local function updateEngineDepositState(spec, motorLoad, speed, dt)
     dbg.engineDepositMode = mode
     dbg.engineDepositEquivalentSeconds = equivalentProgress * fullAccumulationSeconds
     dbg.engineDepositEquivalentRate = equivalentRate
+    dbg.engineDepositRateMultiplier = depositRateMultiplier
     dbg.engineDepositDeltaPerSecond = dtSeconds > 0 and (deposits.level - previousLevel) / dtSeconds or 0
     dbg.engineDepositIsIdling = isIdling
 end
@@ -1459,6 +1631,12 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
         0,
         10
     )
+    local missingFilterConfig = C.MISSING_AIR_FILTER or {}
+    local oilContaminationMultiplier = resolveEffectRateMultiplier(
+        vehicle,
+        "OIL_CONTAMINATION_RATE_MODIFIER",
+        missingFilterConfig.MOTOR_OIL_CONTAMINATION_RATE_MULTIPLIER
+    )
 
     local levelToReduce = C.MOTOR_OIL_BURN_RATE
         * tierBurnMultiplier
@@ -1473,6 +1651,7 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
         * tierQualityMultiplier
         * wearMultiplier
         * contaminantLoadMultiplier
+        * oilContaminationMultiplier
         * dtMultiplier
     local capturedContamination = generatedQualityLoss
         * math.min(1 - oilFilter.clogging, 0.9)
@@ -1506,6 +1685,7 @@ local function updateMotorLubState(vehicle, spec, motorLoad, motorTemp, dtMultip
     dbg.depositQualityDegradationInfluence = depositQualityDegradationInfluence
     dbg.contaminantLoadMultiplier = contaminantLoadMultiplier
     dbg.oilConsumptionMultiplier = oilConsumptionMultiplier
+    dbg.oilContaminationMultiplier = oilContaminationMultiplier
     dbg.levelToReduce = levelToReduce
     dbg.baseQualityToReduce = baseQualityToReduce
     dbg.qualityToReduce = qualityToReduce
@@ -1535,6 +1715,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     local safeSpeed = math.max(tonumber(speed) or 0, 0)
     local airIntakeClogging = math.clamp(tonumber(spec.airIntakeClogging) or 0, 0.0, 1.0)
     local airFilter = spec.consumables.airFilter
+    local airFilterInstalled = airFilter.installed ~= false
     local airFilterClogging = math.clamp(tonumber(airFilter.clogging) or 0, 0.0, 1.0)
     local dirtLevel = math.clamp(tonumber(vehicle.getDirtAmount ~= nil and vehicle:getDirtAmount() or 0) or 0, 0.0, 1.0)
     local isOnField = vehicle.getIsOnField ~= nil and vehicle:getIsOnField() or false
@@ -1586,10 +1767,19 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
     local filterMultiplier = (1.0 + (hasDust and 1.0 or 0.0) + (hasDebris and 1.0 or 0.0)) * tierCloggingMultiplier
     local filterCloggingToAdd = (C.AIR_FILTER_CLOGGING_RATE or 0) * filterMultiplier * safeDtMultiplier
 
-    airFilterClogging = math.min(airFilterClogging + filterCloggingToAdd, 1.0)
+    if airFilterInstalled then
+        airFilterClogging = math.min(airFilterClogging + filterCloggingToAdd, 1.0)
+        airFilter.clogging = airFilterClogging
+    else
+        filterCloggingToAdd = 0
+    end
     spec.airIntakeClogging = airIntakeClogging
-    airFilter.clogging = airFilterClogging
-    spec.engineAirSupplyLevel = math.clamp(1.0 - math.max(airFilterClogging, airIntakeClogging), 0.0, 1.0)
+    local effectiveFilterClogging = airFilterInstalled and airFilterClogging or 0.0
+    spec.engineAirSupplyLevel = math.clamp(
+        1.0 - math.max(effectiveFilterClogging, airIntakeClogging),
+        0.0,
+        1.0
+    )
 
     local filterDbg = spec.debugData.airFilter
     filterDbg.airFilterTier = airFilterTierName
@@ -1637,7 +1827,7 @@ function M.updateEngineConsumables(self, dt)
     local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
-    updateEngineDepositState(spec, motorLoad, speed, dt)
+    updateEngineDepositState(self, spec, motorLoad, speed, dt)
     updateMotorLubState(self, spec, motorLoad, motorTemp, dtMultiplier)
     updateAirSupplyState(self, spec, speed, dtMultiplier)
 end
@@ -1976,6 +2166,20 @@ end
 function M.updateBatteryConsumable(self, dt)
     local spec = self.spec_AdvancedDamageSystem
     if spec == nil then
+        return
+    end
+
+    if not M.isConsumableInstalled(self, "battery") then
+        ensureDebugData(spec)
+        local dbg = spec.debugData.batteryConsumable
+        dbg.isActive = false
+        dbg.baseDegradationRate = 0
+        dbg.dtMultiplier = 0
+        dbg.health = spec.consumables.battery.health
+        dbg.soc = 0
+        dbg.batteryTempC = 0
+        dbg.healthToReduce = 0
+        dbg.healthToReducePerInterval = 0
         return
     end
 
@@ -2415,10 +2619,18 @@ function M.startFieldVisualInspectionProcess(self)
         return false
     end
 
+    local duration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
+    if isPreShiftInspectionCacheUsable(self, inspection) then
+        duration = math.max(
+            tonumber(ADS_Config.CONSUMABLES.PRESHIFT_INSPECTION_CACHE_DURATION) or 0,
+            0
+        )
+    end
+
     inspection.isActive = true
     inspection.elapsedTime = 0
-    inspection.duration = ADS_Config.CONSUMABLES.VISUAL_INSPECTION_DURATION
-    inspection.startTime = g_time
+    inspection.duration = duration
+    inspection.startTime = getPreShiftInspectionTimeMs()
     inspection.targetVehicle = self
     inspection.wasSoundStarted = false
 

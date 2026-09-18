@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="먼지나 왕겨, 작물 잔여물 속에서 작업할 때 라디에이터와 흡기구가 얼마나 빨리 막히는지를 조정합니다. 값이 높을수록 더 빨리 막힙니다. 100%일 때, 막힘 속도는 정비 주기의 약 1/3입니다."/>
         <text name="ads_fieldInspectionDuration_label" text="점검 소요 시간"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="작업 시작 전 현장 점검에 걸리는 시간을 실제 초 단위로 설정합니다."/>
+        <text name="ads_preShiftInspectionCache_label" text="근무 전 점검 캐시"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="근무 전 점검을 마친 뒤 같은 차량을 다시 점검하면 1초밖에 걸리지 않습니다. 엔진을 시동하거나 5분이 지나면 캐시가 초기화됩니다."/>
         <text name="ads_lubricationReducePerDay_label" text="윤활 건조 속도"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="게임 내 하루 동안 윤활이 얼마나 마르는지 설정합니다. 0%에서는 시간이 지나도 윤활이 마르지 않습니다."/>
         <text name="ads_ws_header_title" text="정비소"/>
@@ -527,6 +529,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -545,6 +551,12 @@
         <text name="ads_inspection_section_cooling_air" text="냉각 및 흡기 시스템"/>
         <text name="ads_inspection_section_lubrication" text="윤활 부위"/>
         <text name="ads_inspection_section_additional" text="추가 참고 사항"/>
+        <text name="ads_inspection_action_drain" text="배출"/>
+        <text name="ads_inspection_action_remove" text="탈거"/>
+        <text name="ads_inspection_drain_confirm" text="%s을(를) 완전히 배출하시겠습니까?"/>
+        <text name="ads_inspection_drain_confirm_title" text="액체 배출"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="엔진 오일"/>
         <text name="ads_inspection_coolant" text="냉각수"/>
         <text name="ads_inspection_hydraulic_fluid" text="유압유"/>

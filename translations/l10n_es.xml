@@ -16,6 +16,8 @@
         <text name="ads_cloggingSpeed_tooltip" text="Ajusta la rapidez con que se obstruyen el radiador y la toma de aire al trabajar en polvo, paja y residuos de cultivos. Valores más altos aceleran la obstrucción. Al 100%, la tasa de obstrucción es aproximadamente un tercio del intervalo de servicio."/>
         <text name="ads_fieldInspectionDuration_label" text="Duración de la inspección"/>
         <text name="ads_fieldInspectionDuration_tooltip" text="Establece cuánto tarda una inspección de campo previa al turno, en segundos reales."/>
+        <text name="ads_preShiftInspectionCache_label" text="Caché de inspección previa al turno"/>
+        <text name="ads_preShiftInspectionCache_tooltip" text="Tras completar una inspección previa al turno, repetirla en el mismo vehículo tarda solo 1 segundo. La caché se restablece al arrancar el motor o después de 5 minutos."/>
         <text name="ads_lubricationReducePerDay_label" text="Tasa de secado de la lubricación"/>
         <text name="ads_lubricationReducePerDay_tooltip" text="Establece cuánto se seca la lubricación durante un día del juego. Al 0%, la lubricación no se seca con el tiempo."/>
         <text name="ads_ws_header_title" text="Taller"/>
@@ -527,6 +529,10 @@
         <text name="ads_inspection_placeholder" text="TBD"/>
         <text name="ads_inspection_status_clean" text="Clean"/>
         <text name="ads_inspection_status_serviceable" text="Serviceable"/>
+        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
+        <text name="ads_inspection_status_absent" text="Absent"/>
+        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
+        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
         <text name="ads_inspection_status_lubricated" text="Lubricated"/>
         <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
         <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
@@ -545,6 +551,12 @@
         <text name="ads_inspection_section_cooling_air" text="Sistema de refrigeración y admisión de aire"/>
         <text name="ads_inspection_section_lubrication" text="Puntos de lubricación"/>
         <text name="ads_inspection_section_additional" text="Notas adicionales"/>
+        <text name="ads_inspection_action_drain" text="Drenar"/>
+        <text name="ads_inspection_action_remove" text="Desmontar"/>
+        <text name="ads_inspection_drain_confirm" text="¿Realmente quieres drenar por completo el %s?"/>
+        <text name="ads_inspection_drain_confirm_title" text="Drenar líquido"/>
+        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
         <text name="ads_inspection_engine_oil" text="Aceite del motor"/>
         <text name="ads_inspection_coolant" text="Refrigerante"/>
         <text name="ads_inspection_hydraulic_fluid" text="Fluido hidráulico"/>
