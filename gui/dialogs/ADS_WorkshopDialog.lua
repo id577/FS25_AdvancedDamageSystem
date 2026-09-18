@@ -409,15 +409,15 @@ local function getQualityPriceMultiplier(qualityType, quality)
             and ADS_Maintenance.getConsumableQualityMultiplier(quality) or 1
     elseif qualityType == QUALITY_TYPE_COMPONENT then
         local multipliers = maintenanceConfig.PARTS_PRICE_MULTIPLIERS or {}
-        local partTypes = AdvancedDamageSystem.PART_TYPES
-        if quality == partTypes.USED then
-            return tonumber(multipliers.USED) or 1
-        elseif quality == partTypes.AFTERMARKET then
-            return tonumber(multipliers.AFTERMARKET) or 1
-        elseif quality == partTypes.PREMIUM then
-            return tonumber(multipliers.PREMIUM) or 1
+        local partTypes = AdvancedDamageSystem.PART_TYPES or {}
+        if quality == partTypes.USED or quality == "USED" then
+            return tonumber(multipliers.USED) or 0.50
+        elseif quality == partTypes.AFTERMARKET or quality == "AFTERMARKET" then
+            return tonumber(multipliers.AFTERMARKET) or 0.75
+        elseif quality == partTypes.PREMIUM or quality == "PREMIUM" then
+            return tonumber(multipliers.PREMIUM) or 1.50
         end
-        return tonumber(multipliers.OEM) or 1
+        return tonumber(multipliers.OEM) or 1.00
     end
     return 1
 end
@@ -1706,7 +1706,15 @@ function ADS_WorkshopDialog:buildServiceData()
                 inspectionCurrent,
                 state
             ),
-            detailDescription = getComponentStatusDescription(statusId),
+            detailDescription = (function()
+                local desc = getComponentStatusDescription(statusId)
+                local installedPartType = state ~= nil and state.partType or (liveState ~= nil and liveState.partType or nil)
+                if installedPartType ~= nil and inspectionCurrent and inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
+                    local partTypeText = getLocalizedText(installedPartType, installedPartType)
+                    desc = string.format("%s %s: %s.", desc, getLocalizedText("ads_ws_label_part_tier", "Part grade"), partTypeText)
+                end
+                return desc
+            end)(),
             detailFooterLabel = getLocalizedText(
                 "ads_ws_detail_labor_hours",
                 "Repair / replacement time"
@@ -2076,9 +2084,28 @@ local function populateServiceDetails(self, cell, row)
                 presentation.titleKey,
                 presentation.title
             ))
+            local descriptionKey = presentation.descriptionKey
+            local descriptionText = presentation.description
+            if action.prefix == "secondary" and row.secondaryActionKind == "replaceComponent" then
+                local quality = getOrderItemQuality(self, action.item)
+                local partTypes = AdvancedDamageSystem.PART_TYPES or {}
+                if quality == partTypes.USED or quality == "USED" then
+                    descriptionKey = "ads_ws_detail_replace_component_used_description"
+                    descriptionText = "Used part: 40-80% condition, 0-80% stress, reduces appraisal (-20%)"
+                elseif quality == partTypes.AFTERMARKET or quality == "AFTERMARKET" then
+                    descriptionKey = "ads_ws_detail_replace_component_aftermarket_description"
+                    descriptionText = "Aftermarket part: 100% condition, +15% wear rate, 2.0x stress, appraisal -5%"
+                elseif quality == partTypes.PREMIUM or quality == "PREMIUM" then
+                    descriptionKey = "ads_ws_detail_replace_component_premium_description"
+                    descriptionText = "Premium part: 100% condition, +33% lifespan, 0.6x stress, appraisal bonus (+10%)"
+                else
+                    descriptionKey = "ads_ws_detail_replace_component_oem_description"
+                    descriptionText = "OEM part: 100% condition, factory standard reliability"
+                end
+            end
             setCellAttributeText(cell, action.prefix .. "ActionDescription", getLocalizedText(
-                presentation.descriptionKey,
-                presentation.description
+                descriptionKey,
+                descriptionText
             ))
             setCellAttributeText(
                 cell,

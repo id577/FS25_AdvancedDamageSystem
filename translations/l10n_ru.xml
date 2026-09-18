@@ -684,6 +684,7 @@
         <text name="ads_ws_label_coolant_tier" text="Класс антифриза"/>
         <text name="ads_ws_label_filter_tier" text="Класс фильтра"/>
         <text name="ads_ws_label_battery_tier" text="Класс аккумулятора"/>
+        <text name="ads_ws_label_part_tier" text="Класс запчасти"/>
         <text name="ads_ws_detail_lubrication" text="Смазка"/>
         <text name="ads_ws_detail_fluid" text="Жидкость"/>
         <text name="ads_ws_detail_consumable" text="Расходник"/>
@@ -695,6 +696,10 @@
         <text name="ads_ws_detail_added" text="Добавлено"/>
         <text name="ads_ws_detail_repair_description" text="Восстановить рабочее состояние"/>
         <text name="ads_ws_detail_replace_description" text="Установить новый компонент — состояние 100%"/>
+        <text name="ads_ws_detail_replace_component_used_description" text="Б/У деталь: ресурс 40–80%, накопленный стресс 0–80%, снижение оценки техники (-20%)"/>
+        <text name="ads_ws_detail_replace_component_aftermarket_description" text="Аналог: ресурс 100%, износ +15%, чувствительность к стрессу 2.0x, скидка на оценку (-5%)"/>
+        <text name="ads_ws_detail_replace_component_oem_description" text="Оригинал: ресурс 100%, заводской стандарт износа и надежности"/>
+        <text name="ads_ws_detail_replace_component_premium_description" text="Премиум: ресурс 100%, повышенный ресурс (+33%), устойчивость к стрессу (0.6x), бонус к оценке (+10%)"/>
         <text name="ads_ws_detail_top_up_and_replace" text="Доливка / Замена"/>
         <text name="ads_ws_detail_top_up" text="Долить"/>
         <text name="ads_ws_detail_lubricate" text="Смазать"/>

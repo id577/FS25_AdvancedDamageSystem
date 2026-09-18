@@ -135,12 +135,37 @@ end
 
 local function normalizePartType(partType)
     local requested = tostring(partType or "")
-    for key, value in pairs(AdvancedDamageSystem.PART_TYPES or {}) do
-        if type(key) == "string" and requested == tostring(value) then
-            return value
+    local partTypes = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.PART_TYPES or nil
+    if partTypes ~= nil then
+        for key, value in pairs(partTypes) do
+            if type(key) == "string" and (requested == tostring(value) or string.upper(requested) == string.upper(key)) then
+                return value
+            end
         end
     end
     return getDefaultPartType()
+end
+
+local function getPartTierKey(partType)
+    local requested = tostring(partType or "")
+    local partTypes = AdvancedDamageSystem ~= nil and AdvancedDamageSystem.PART_TYPES or nil
+    if partTypes ~= nil then
+        for key, value in pairs(partTypes) do
+            if type(key) == "string" and (requested == tostring(value) or string.upper(requested) == string.upper(key)) then
+                return key
+            end
+        end
+    end
+    return "OEM"
+end
+
+local function getPartTierConfig(partType)
+    local tierKey = getPartTierKey(partType)
+    local tiers = ADS_Config.COMPONENTS ~= nil and ADS_Config.COMPONENTS.PART_TIERS or nil
+    if tiers ~= nil then
+        return tiers[tierKey] or tiers.OEM or {}
+    end
+    return {}
 end
 
 local function createComponentState(componentId)
@@ -2728,7 +2753,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
     local defaultLifespan, vehicleLifespan, lifespanStressScale = getLifespanConfig()
     local referenceWearPerHour = 1.0 / defaultLifespan
-    local baseWearPerHour = referenceWearPerHour * lifespanStressScale
+    local tierConfig = getPartTierConfig(state.partType)
+    local wearRateMultiplier = math.max(tonumber(tierConfig.WEAR_RATE_MULTIPLIER) or 1.0, 0.0)
+    local stressRateMultiplier = math.max(tonumber(tierConfig.STRESS_MULTIPLIER) or 1.0, 0.0)
+    local baseWearPerHour = referenceWearPerHour * lifespanStressScale * wearRateMultiplier
     local isEventBased = definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT
     local eventCount = isEventBased and not isUnderService
         and ADS_Factors.getEventCount(vehicle, definition.wearEvent)
@@ -2785,7 +2813,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local previousStress = math.clamp(tonumber(state.stress) or 0, 0, 1)
     local rawWearPerHourScale = baseWearPerHour / nominalLife
     local referenceEvents = math.max(tonumber(definition.referenceEvents) or 1, 1)
-    local rawBaseEventResourceLoss = eventCount / referenceEvents * lifespanStressScale / nominalLife
+    local rawBaseEventResourceLoss = eventCount / referenceEvents * lifespanStressScale / nominalLife * wearRateMultiplier
     local baseEventResourceLoss = rawBaseEventResourceLoss / reliabilityDivider
     local baseResourceLossPerHour = baseActivityRate * rawWearPerHourScale / reliabilityDivider
         + baseEventResourceLoss / math.max(dtHours, 0.0000001)
@@ -2808,9 +2836,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     )
     local effectiveResource = 1.0
     local breakdownStressToAdd = 0.0
-    local factorStressToAdd = rawFactorResourceLoss
+    local unscaledFactorResourceLoss = factorWearRate
+        * (referenceWearPerHour * lifespanStressScale / nominalLife)
+        * dtHours
+    local factorStressToAdd = unscaledFactorResourceLoss
         * stressMultiplier
         * factorStressGlobalMultiplier
+        * stressRateMultiplier
         / reliabilityDivider
     local hasFailure = #componentFailures > 0
     local stressToAdd = hasFailure and 0.0 or factorStressToAdd
@@ -3205,11 +3237,26 @@ function M.replaceComponent(vehicle, componentId, partType)
         return false
     end
 
-    -- TODO(workshop part quality): apply the selected part quality to the
-    -- restored resource/progress once quality balance is implemented.
-    state.resource = 1.0
-    state.stress = 0.0
-    state.partType = normalizePartType(partType)
+    local normalizedType = normalizePartType(partType)
+    local tierKey = getPartTierKey(normalizedType)
+    local tierConfig = getPartTierConfig(normalizedType)
+
+    if tierKey == "USED" then
+        local minRes = math.max(tonumber(tierConfig.MIN_INITIAL_RESOURCE) or 0.40, 0.0)
+        local maxRes = math.min(tonumber(tierConfig.MAX_INITIAL_RESOURCE) or 0.80, 1.0)
+        local rawRes = minRes + math.random() * (maxRes - minRes)
+        state.resource = math.clamp(math.floor(rawRes * 1000 + 0.5) / 1000, minRes, maxRes)
+
+        local minStress = math.max(tonumber(tierConfig.MIN_INITIAL_STRESS) or 0.00, 0.0)
+        local maxStress = math.min(tonumber(tierConfig.MAX_INITIAL_STRESS) or 0.80, 1.0)
+        local rawStress = minStress + math.random() * (maxStress - minStress)
+        state.stress = math.clamp(math.floor(rawStress * 1000 + 0.5) / 1000, minStress, maxStress)
+    else
+        state.resource = 1.0
+        state.stress = 0.0
+    end
+
+    state.partType = normalizedType
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
         0.0,
@@ -3347,6 +3394,34 @@ function M.getConditionLevel(vehicle)
     return sanitizeNumber(spec.conditionLevel, 1.0, 0.0, 1.0)
 end
 
+function M.getPartsAppraisalMultiplier(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or type(spec.components) ~= "table" then
+        return 1.0
+    end
+
+    local totalWeight = 0.0
+    local weightedMultiplier = 0.0
+
+    for componentId, state in pairs(spec.components) do
+        local definition = M.COMPONENTS_BY_ID[componentId]
+        local priceRatio = definition ~= nil and definition.workshop ~= nil
+            and tonumber(definition.workshop.priceRatio) or 1.0
+        priceRatio = math.max(priceRatio, 0.0001)
+
+        local tierConfig = getPartTierConfig(state.partType)
+        local appraisalMult = tonumber(tierConfig.APPRAISAL_MULTIPLIER) or 1.0
+
+        weightedMultiplier = weightedMultiplier + appraisalMult * priceRatio
+        totalWeight = totalWeight + priceRatio
+    end
+
+    if totalWeight > 0 then
+        return weightedMultiplier / totalWeight
+    end
+    return 1.0
+end
+
 function M.getSellPrice(self, superFunc)
     if self.spec_AdvancedDamageSystem == nil or self:getIsADSExcluded() then
         return superFunc(self)
@@ -3358,12 +3433,15 @@ function M.getSellPrice(self, superFunc)
     end
 
     local overallCondition = M.getConditionLevel(self)
+    local partsAppraisal = M.getPartsAppraisalMultiplier(self)
+    local valuation = configuredPrice * overallCondition * partsAppraisal
+    local maxSellRatio = MAXIMUM_SELL_PRICE_RATIO * math.max(partsAppraisal, 1.0)
 
     -- TODO: Add price adjustments for active component breakdowns and consumable condition.
     return math.clamp(
-        configuredPrice * overallCondition,
+        valuation,
         configuredPrice * MINIMUM_SELL_PRICE_RATIO,
-        configuredPrice * MAXIMUM_SELL_PRICE_RATIO
+        configuredPrice * maxSellRatio
     )
 end
 
@@ -3456,6 +3534,7 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "hasADSComponentSystem", M.hasComponentSystem)
     SpecializationUtil.registerFunction(vehicleType, "getConditionLevel", M.getConditionLevel)
     SpecializationUtil.registerFunction(vehicleType, "updateConditionLevel", M.updateConditionLevel)
+    SpecializationUtil.registerFunction(vehicleType, "getPartsAppraisalMultiplier", M.getPartsAppraisalMultiplier)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentActive", M.isComponentActive)
     SpecializationUtil.registerFunction(vehicleType, "getIsComponentIdle", M.isComponentIdle)
     SpecializationUtil.registerFunction(vehicleType, "initializeComponentsFromOperatingHours", M.initializeFromOperatingHours)
@@ -3489,6 +3568,7 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.calculateComponentEfficiency = M.calculateEfficiency
     AdvancedDamageSystem.getConditionLevel = M.getConditionLevel
     AdvancedDamageSystem.updateConditionLevel = M.updateConditionLevel
+    AdvancedDamageSystem.getPartsAppraisalMultiplier = M.getPartsAppraisalMultiplier
     AdvancedDamageSystem.isComponentActive = M.isComponentActive
     AdvancedDamageSystem.isComponentIdle = M.isComponentIdle
     AdvancedDamageSystem.initializeComponentsFromOperatingHours = M.initializeFromOperatingHours
