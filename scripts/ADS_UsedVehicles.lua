@@ -28,7 +28,7 @@ local UEY_HOURS_CONDITION_END_VALUE = math.exp(
 local RED_TAPE_BASE_MIN_HOURS = 5
 local RED_TAPE_BASE_MAX_HOURS = 15
 local RED_TAPE_REFERENCE_LIFESPAN = 100
-local ORDINARY_COMPONENT_RANDOM_AMPLITUDE = 0.10
+local ORDINARY_COMPONENT_RANDOM_AMPLITUDE = 0.20
 local SPECIAL_COMPONENT_RANDOM_AMPLITUDE = 0.20
 
 -- ==========================================================
@@ -252,6 +252,7 @@ function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
         return false
     end
 
+    ADS_Consumables.initializeFromVanillaDamage(vehicle)
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
     return true, targetCondition, vanillaSellPrice, configuredPrice
@@ -666,6 +667,7 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
         targetCondition,
         SPECIAL_COMPONENT_RANDOM_AMPLITUDE
     )
+    ADS_Consumables.initializeFromVanillaDamage(vehicle)
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
     vehicle:reconcileEffectLifecycle()
@@ -769,6 +771,13 @@ local function initializeUEYVehicle(vehicle, item)
         vehicle,
         targetCondition,
         SPECIAL_COMPONENT_RANDOM_AMPLITUDE
+    )
+    ADS_Consumables.initializeFromVanillaDamage(
+        vehicle,
+        math.max(
+            vehicle.getDamageAmount ~= nil and (tonumber(vehicle:getDamageAmount()) or 0) or 0,
+            tonumber(item.damage) or 0
+        )
     )
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)

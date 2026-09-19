@@ -591,18 +591,108 @@ end
 --                    STATE INITIALIZATION
 -- ==========================================================
 
+local INITIAL_FLUID_LEVEL_KEYS = {
+    "motorOil",
+    "transmissionHydraulicOil",
+    "coolant"
+}
+
+-- Fields derived from the vanilla damage of a used vehicle. "inverted"
+-- fields grow with wear (clogging), the others drop from 1.0 toward the
+-- configured wear threshold.
+local INITIAL_DAMAGE_TARGETS = {
+    { key = "motorOil", field = "quality" },
+    { key = "transmissionHydraulicOil", field = "quality" },
+    { key = "coolant", field = "quality" },
+    { key = "oilFilter", field = "clogging", inverted = true },
+    { key = "transmissionHydraulicOilFilter", field = "clogging", inverted = true },
+    { key = "airFilter", field = "clogging", inverted = true },
+    { key = "fuelFilter", field = "clogging", inverted = true },
+    { key = "battery", field = "health" }
+}
+
+local function getInitialWearThreshold(consumableKey)
+    local initialization = ADS_Config.CONSUMABLES.INITIAL_CONDITION or {}
+    local thresholds = initialization.WEAR_THRESHOLDS or {}
+    return sanitizeNumber(
+        thresholds[consumableKey],
+        initialization.DEFAULT_WEAR_THRESHOLD or 0.50,
+        0.0001,
+        0.9999
+    )
+end
+
+local function applyInitialFluidLevels(consumables)
+    local initialization = ADS_Config.CONSUMABLES.INITIAL_CONDITION or {}
+    local minLevel = sanitizeNumber(initialization.FLUID_LEVEL_MIN, 0.87, 0.0, 1.0)
+    local maxLevel = sanitizeNumber(initialization.FLUID_LEVEL_MAX, 0.97, minLevel, 1.0)
+
+    for _, consumableKey in ipairs(INITIAL_FLUID_LEVEL_KEYS) do
+        local state = consumables[consumableKey]
+        if state ~= nil then
+            state.level = minLevel + math.random() * (maxLevel - minLevel)
+        end
+    end
+end
+
 function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
 
     spec.engineLubricationLevel = M.DEFAULTS.LEVEL
     spec.engineAirSupplyLevel = M.DEFAULTS.LEVEL
     spec.consumables = createConsumablesState()
+    applyInitialFluidLevels(spec.consumables)
     spec.airIntakeClogging = M.DEFAULTS.CLOGGING
     spec.radiatorClogging = M.DEFAULTS.CLOGGING
     spec.transmissionHydraulicLubricationLevel = M.DEFAULTS.LEVEL
     spec.fieldInspection = createFieldInspectionState()
     ensureDebugData(spec)
     updateDerivedOilState(vehicle)
+end
+
+-- Applies the vanilla damage amount of a used vehicle to its consumables.
+-- Must run before the damage is zeroed by the ADS initialization paths.
+function M.initializeFromVanillaDamage(vehicle, damageAmount, randomAmplitude)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.consumables == nil or not vehicle.isServer then
+        return false
+    end
+
+    local resolvedDamage = tonumber(damageAmount)
+    if resolvedDamage == nil then
+        resolvedDamage = vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() or 0
+    end
+    resolvedDamage = math.clamp(tonumber(resolvedDamage) or 0, 0.0, 1.0)
+    if resolvedDamage <= 0.0001 then
+        return false
+    end
+
+    local initialization = ADS_Config.CONSUMABLES.INITIAL_CONDITION or {}
+    local amplitude = sanitizeNumber(
+        randomAmplitude,
+        initialization.DAMAGE_RANDOM_AMPLITUDE or 0.20,
+        0.0,
+        0.95
+    )
+
+    for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
+        local state = spec.consumables[target.key]
+        if state ~= nil then
+            local threshold = getInitialWearThreshold(target.key)
+            local randomFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
+            local wear = resolvedDamage * (1.0 - threshold) * randomFactor
+
+            if target.inverted then
+                state[target.field] = math.clamp(wear, 0.0, 1.0)
+            else
+                state[target.field] = math.clamp(1.0 - wear, 0.0, 1.0)
+            end
+        end
+    end
+
+    updateDerivedOilState(vehicle)
+    M.raiseDirty(vehicle)
+    return true
 end
 
 function M.normalizeState(vehicle)

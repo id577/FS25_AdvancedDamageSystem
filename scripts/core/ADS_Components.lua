@@ -213,7 +213,7 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
     local nominalLife = math.max(tonumber(definition.nominalLife) or 1.0, 0.000001)
     local _, vehicleLifespan = getLifespanConfig()
     local baseWearPerHour = 1.0 / vehicleLifespan
-    local randomFactor = 0.9 + math.random() * 0.2
+    local randomFactor = 0.8 + math.random() * 0.4
     local estimatedWear
     if definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT then
         local defaultLifespan, _, lifespanScale = getLifespanConfig()

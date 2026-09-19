@@ -9064,6 +9064,17 @@ function ADS_VehiclePerformance.startMotor(self, superFunc, noEventSend, passed)
         return
     end
 
+    -- Automatic start repeats the request every frame while the engine is off.
+    -- Attempts refused by the blocking effects below never engage the starter,
+    -- so they must not be recorded as starter attempts and accumulate wear.
+    local isBlockedAutomaticAttempt = isAutomaticStartAttempt
+        and not (self:getIsAIActive() and not engineFailure)
+        and (engineFailure ~= nil or engineHardStart ~= nil)
+
+    if isBlockedAutomaticAttempt then
+        return
+    end
+
     local engagementFailure = M.resolveEffect(self, "STARTER_ENGAGEMENT_FAILURE_EFFECT")
     if engagementFailure ~= nil then
         if not self.isServer then

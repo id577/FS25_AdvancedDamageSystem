@@ -620,6 +620,27 @@ ADS_Config = {
         -- Workshop top-up is available only below this fluid level.
         FLUID_TOP_UP_MAX_LEVEL = 0.90,
 
+        -- Consumable state of a used vehicle is derived from the vanilla
+        -- damage amount before that damage is zeroed. WEAR_THRESHOLDS hold
+        -- the value at which a field counts as worn out: a fully damaged
+        -- vehicle starts exactly at the threshold.
+        INITIAL_CONDITION = {
+            DAMAGE_RANDOM_AMPLITUDE = 0.20,
+            FLUID_LEVEL_MIN = 0.87,
+            FLUID_LEVEL_MAX = 0.97,
+            DEFAULT_WEAR_THRESHOLD = 0.50,
+            WEAR_THRESHOLDS = {
+                motorOil = 0.50,
+                transmissionHydraulicOil = 0.50,
+                coolant = 0.50,
+                oilFilter = 0.50,
+                transmissionHydraulicOilFilter = 0.50,
+                airFilter = 0.50,
+                fuelFilter = 0.50,
+                battery = 0.50
+            }
+        },
+
         MOTOR_OIL_BURN_RATE = 0.08,
         MOTOR_OIL_QUALITY_DEGRADATION_RATE = 0.26,
         MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE = 0.52,
