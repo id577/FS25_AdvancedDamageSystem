@@ -216,6 +216,7 @@ local function commitResolvedEffectChanges(vehicle, resolvedChanged, lifecycleCh
 
     if resolvedChanged then
         M.invalidateResolvedEffects(vehicle)
+        M.refreshMotorPerformance(vehicle, false)
     end
     if lifecycleChanged and vehicle.reconcileEffectLifecycle ~= nil then
         vehicle:reconcileEffectLifecycle()
@@ -440,9 +441,13 @@ end
 
 function M.readUpdateStream(vehicle, streamId)
     if streamReadBool(streamId) then
-        local _, lifecycleChanged = M.readStream(vehicle, streamId)
+        local resolvedChanged, lifecycleChanged = M.readStream(vehicle, streamId)
         if lifecycleChanged then
             vehicle:reconcileEffectLifecycle()
+        elseif resolvedChanged then
+            -- Severity-only updates do not add or remove handlers, but the motor
+            -- properties must still follow the new effect values.
+            M.refreshMotorPerformance(vehicle, false)
         end
     end
 end
@@ -904,21 +909,25 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            checkActivate = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if spec == nil then return false end
-                local engTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
-                if engTemp <= -10 then
-                    local breakdownProgress = math.clamp(1 - (engTemp + 30) / 20, 0, 1)
-                    return true, breakdownProgress
-                end
-                return false
-            end,
-            getProgress = function(vehicle)
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.COLD_ENGINE,
+            calculateProgress = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil then return 0.0 end
-                local engTemp = AdvancedDamageSystem.sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, -99, -99, 160)
-                return math.clamp(1 - (engTemp + 30) / 20, 0, 1)
+                local coldEngineConfig = ADS_Config.RUNTIME_STATES.COLD_ENGINE
+                local engTemp = AdvancedDamageSystem.sanitizeNumber(
+                    spec.rawEngineTemperature or spec.engineTemperature,
+                    -99,
+                    -99,
+                    160
+                )
+                if engTemp <= coldEngineConfig.ACTIVATION_TEMPERATURE then
+                    return math.clamp(
+                        1 - (engTemp - coldEngineConfig.MINIMUM_TEMPERATURE) / coldEngineConfig.TEMPERATURE_SPAN,
+                        0.0,
+                        1.0
+                    )
+                end
+                return 0.0
             end
         }
     },
@@ -957,9 +966,9 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            checkActivate = function(vehicle)
+            calculateProgress = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
-                if spec == nil then return false end
+                if spec == nil then return 0.0 end
                 local batteryInstalled = true
                 if ADS_Consumables ~= nil and ADS_Consumables.isConsumableInstalled ~= nil then
                     batteryInstalled = ADS_Consumables.isConsumableInstalled(vehicle, "battery")
@@ -977,10 +986,10 @@ M.ConditionRegistry = {
                     local isMotorStarted = vehicle.getIsMotorStarted ~= nil
                         and vehicle:getIsMotorStarted() == true
                     if not isMotorStarted or altScale < 0.01 then
-                        return true, 1.0
+                        return 1.0
                     end
                 end
-                return false
+                return 0.0
             end,
             onActivate = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
@@ -1044,7 +1053,10 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            activationDelay = 2000,
+            activationDelay = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG.ACTIVATION_DELAY,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.VOLTAGE_SAG,
+            -- A gap without sagging restarts the activation delay unless the
+            -- starter is cranking, where brief voltage dips are expected.
             shouldResetActivationTimer = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 return spec == nil or spec.isCranking ~= true
@@ -1052,31 +1064,43 @@ M.ConditionRegistry = {
             checkActivate = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil then return false end
+                local sagConfig = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG
                 local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
                 local isCranking = spec.isCranking ~= nil and spec.isCranking
                 local systemVoltageV = AdvancedDamageSystem.sanitizeNumber(spec.rawSystemVoltageV or spec.systemVoltageV, 12.7, 0, 30)
-                local isVoltageSagging = (motorState == 1 and systemVoltageV < 12.0 and not isCranking) or (motorState == 4 and systemVoltageV < 13.0)
-                if isVoltageSagging then
-                    local breakdownProgress = math.clamp(1 - (systemVoltageV - 9.0) / 4.0, 0.0, 1.0)
-                    return true, breakdownProgress
-                end
-                return false
+                local isVoltageSagging = (motorState == 1 and systemVoltageV < sagConfig.LOW_VOLTAGE_LIMIT and not isCranking)
+                    or (motorState == 4 and systemVoltageV < sagConfig.RUNNING_VOLTAGE_LIMIT)
+                return isVoltageSagging
             end,
             checkDeactivate = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil then return true end
                 local isCranking = spec.isCranking ~= nil and spec.isCranking
                 if isCranking then return false end
+                local sagConfig = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG
                 local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
                 local systemVoltageV = AdvancedDamageSystem.sanitizeNumber(spec.rawSystemVoltageV or spec.systemVoltageV, 12.7, 0, 30)
-                local isVoltageSagging = (motorState == 1 and systemVoltageV < 12.0) or (motorState == 4 and systemVoltageV < 13.0)
+                local isVoltageSagging = (motorState == 1 and systemVoltageV < sagConfig.LOW_VOLTAGE_LIMIT)
+                    or (motorState == 4 and systemVoltageV < sagConfig.RUNNING_VOLTAGE_LIMIT)
                 return not isVoltageSagging
             end,
-            getProgress = function(vehicle)
+            calculateProgress = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil then return 0.0 end
+                local sagConfig = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG
+                local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+                local isCranking = spec.isCranking ~= nil and spec.isCranking
                 local systemVoltageV = AdvancedDamageSystem.sanitizeNumber(spec.rawSystemVoltageV or spec.systemVoltageV, 12.7, 0, 30)
-                return math.clamp(1 - (systemVoltageV - 9.0) / 4.0, 0.0, 1.0)
+                local isVoltageSagging = (motorState == 1 and systemVoltageV < sagConfig.LOW_VOLTAGE_LIMIT and not isCranking)
+                    or (motorState == 4 and systemVoltageV < sagConfig.RUNNING_VOLTAGE_LIMIT)
+                if isVoltageSagging then
+                    return math.clamp(
+                        1 - (systemVoltageV - sagConfig.MINIMUM_VOLTAGE) / sagConfig.VOLTAGE_SPAN,
+                        0.0,
+                        1.0
+                    )
+                end
+                return 0.0
             end
         }
     },
@@ -1115,23 +1139,16 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            checkActivate = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if spec == nil then return false end
-                local threshold = ADS_Config.FACTORS.AIR_RESTRICTION.AIR_SUPPLY_THRESHOLD
-                local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
-                if engineAirSupplyLevel < threshold then
-                    local breakdownProgress = math.clamp(1 - engineAirSupplyLevel / threshold, 0, 1)
-                    return true, breakdownProgress
-                end
-                return false
-            end,
-            getProgress = function(vehicle)
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.INSUFFICIENT_AIR_SUPPLY,
+            calculateProgress = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil then return 0.0 end
-                local threshold = ADS_Config.FACTORS.AIR_RESTRICTION.AIR_SUPPLY_THRESHOLD
+                local threshold = tonumber(ADS_Config.FACTORS.AIR_RESTRICTION.AIR_SUPPLY_THRESHOLD) or 0.5
                 local engineAirSupplyLevel = math.clamp(tonumber(spec.engineAirSupplyLevel) or 1.0, 0.0, 1.0)
-                return math.clamp(1 - engineAirSupplyLevel / threshold, 0, 1)
+                if threshold > 0 and engineAirSupplyLevel < threshold then
+                    return math.clamp(1 - engineAirSupplyLevel / threshold, 0.0, 1.0)
+                end
+                return 0.0
             end
         }
     },
@@ -1167,18 +1184,15 @@ M.ConditionRegistry = {
                     or ADS_Consumables.isConsumableApplicable == nil
                     or ADS_Consumables.isConsumableApplicable(vehicle, "airFilter")
             end,
-            checkActivate = function(vehicle)
+            calculateProgress = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil or spec.consumables == nil or spec.consumables.airFilter == nil then
-                    return false
+                    return 0.0
                 end
                 if spec.consumables.airFilter.installed == false then
-                    return true, 1.0
+                    return 1.0
                 end
-                return false
-            end,
-            getProgress = function(vehicle)
-                return 1.0
+                return 0.0
             end
         }
     },
@@ -1218,26 +1232,8 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
-            checkActivate = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if spec == nil or spec.consumables == nil or spec.consumables.fuelFilter == nil then return false end
-                local threshold = math.clamp(
-                    tonumber(ADS_Config.FACTORS.FUEL_FILTER_RESTRICTION.CLOGGING_THRESHOLD) or 0.5,
-                    0.0,
-                    1.0
-                )
-                local fuelFilterClogging = math.clamp(tonumber(spec.consumables.fuelFilter.clogging) or 0, 0.0, 1.0)
-                if fuelFilterClogging >= threshold then
-                    local breakdownProgress = math.clamp(
-                        (fuelFilterClogging - threshold) / math.max(1 - threshold, 0.000001),
-                        0,
-                        1
-                    )
-                    return true, breakdownProgress
-                end
-                return false
-            end,
-            getProgress = function(vehicle)
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.INSUFFICIENT_FUEL_SUPPLY,
+            calculateProgress = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 if spec == nil or spec.consumables == nil or spec.consumables.fuelFilter == nil then return 0.0 end
                 local threshold = math.clamp(
@@ -1246,11 +1242,14 @@ M.ConditionRegistry = {
                     1.0
                 )
                 local fuelFilterClogging = math.clamp(tonumber(spec.consumables.fuelFilter.clogging) or 0, 0.0, 1.0)
-                return math.clamp(
-                    (fuelFilterClogging - threshold) / math.max(1 - threshold, 0.000001),
-                    0,
-                    1
-                )
+                if fuelFilterClogging >= threshold then
+                    return math.clamp(
+                        (fuelFilterClogging - threshold) / math.max(1 - threshold, 0.000001),
+                        0.0,
+                        1.0
+                    )
+                end
+                return 0.0
             end
         }
     },
@@ -1297,6 +1296,7 @@ M.ConditionRegistry = {
         },
         inspection = {},
         state = {
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.OVERHEAT_PROTECTION,
             isApplicable = function(vehicle)
                 local spec = vehicle.spec_AdvancedDamageSystem
                 return spec ~= nil and (spec.year or 2020) >= 2000
@@ -1304,19 +1304,26 @@ M.ConditionRegistry = {
             checkActivate = function(vehicle)
                 if vehicle.getIsMotorStarted == nil or not vehicle:getIsMotorStarted() then return false end
                 local hottestTemperature = getHottestPowertrainTemperature(vehicle)
-                if hottestTemperature > 105 then
-                    local breakdownProgress = math.clamp((hottestTemperature - 105) / 25, 0, 1)
-                    return true, breakdownProgress
-                end
-                return false
+                return hottestTemperature > ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.ACTIVATION_TEMPERATURE
             end,
             checkDeactivate = function(vehicle)
                 local hottestTemperature = getHottestPowertrainTemperature(vehicle)
-                return hottestTemperature < 100
+                return hottestTemperature < ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION.DEACTIVATION_TEMPERATURE
             end,
-            getProgress = function(vehicle)
+            calculateProgress = function(vehicle)
+                local overheatConfig = ADS_Config.RUNTIME_STATES.OVERHEAT_PROTECTION
                 local hottestTemperature = getHottestPowertrainTemperature(vehicle)
-                return math.clamp((hottestTemperature - 105) / 25, 0, 1)
+                if hottestTemperature > overheatConfig.ACTIVATION_TEMPERATURE then
+                    return math.clamp(
+                        (hottestTemperature - overheatConfig.ACTIVATION_TEMPERATURE) / overheatConfig.TEMPERATURE_SPAN,
+                        0.0,
+                        1.0
+                    )
+                elseif hottestTemperature >= overheatConfig.DEACTIVATION_TEMPERATURE then
+                    -- Hysteresis zone: keep minimum active limp progress if already active
+                    return overheatConfig.HOLD_PROGRESS
+                end
+                return 0.0
             end,
             onActivate = function(vehicle)
                 if vehicle.getIsControlled ~= nil and vehicle:getIsControlled() then
@@ -3586,28 +3593,46 @@ function M.syncRuntimeStates(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return end
 
+    -- A non-zero depth here can only be a batch aborted by an error in an
+    -- earlier update; without recovery its flags would never be flushed again.
+    if (tonumber(spec.effectUpdateBatchDepth) or 0) > 0 then
+        log_dbg("Recovering aborted effect update batch; depth:", spec.effectUpdateBatchDepth)
+        spec.effectUpdateBatchDepth = 0
+        spec.effectUpdateBatchResolvedChanged = false
+        spec.effectUpdateBatchLifecycleChanged = false
+    end
+
     local activeBreakdowns = vehicle:getActiveBreakdowns()
+    local dtSeconds = math.max(
+        (tonumber(dt) or tonumber(ADS_Config.SPECIALIZATION.UPDATE_DELAY) or 100) / 1000,
+        0.001
+    )
+    local isADSExcluded = vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()
+    local activationThreshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.ACTIVATION_THRESHOLD) or 0.01,
+        0.000001,
+        1.0
+    )
+    local deactivationThreshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.DEACTIVATION_THRESHOLD) or 0.001,
+        0.0,
+        activationThreshold
+    )
+
+    M.beginEffectUpdateBatch(vehicle)
 
     for _, stateEntry in ipairs(M.RUNTIME_STATE_DEFINITIONS or {}) do
         local stateId = stateEntry.id
         local stateCfg = stateEntry.state
 
         if stateCfg ~= nil then
-            local isApplicable = stateCfg.isApplicable == nil or stateCfg.isApplicable(vehicle)
-            local isActive = activeBreakdowns[stateId] ~= nil
+            local isApplicable = not isADSExcluded and (stateCfg.isApplicable == nil or stateCfg.isApplicable(vehicle))
+            local currentBreakdown = activeBreakdowns[stateId]
+            local isActive = currentBreakdown ~= nil
+            local currentProgress = isActive and math.clamp(tonumber(currentBreakdown.breakdownProgress) or 0.0, 0.0, 1.0) or 0.0
 
-            if isActive then
-                local shouldDeactivate = not isApplicable
-                if not shouldDeactivate then
-                    if stateCfg.checkDeactivate ~= nil then
-                        shouldDeactivate = stateCfg.checkDeactivate(vehicle, dt)
-                    elseif stateCfg.checkActivate ~= nil then
-                        local canStayActive = stateCfg.checkActivate(vehicle, dt)
-                        shouldDeactivate = not canStayActive
-                    end
-                end
-
-                if shouldDeactivate then
+            if not isApplicable then
+                if isActive then
                     vehicle:removeBreakdown(stateId)
                     if spec.runtimeStateTimers ~= nil then
                         spec.runtimeStateTimers[stateId] = nil
@@ -3615,63 +3640,123 @@ function M.syncRuntimeStates(vehicle, dt)
                     if stateCfg.onDeactivate ~= nil then
                         stateCfg.onDeactivate(vehicle)
                     end
-                else
-                    local progress = nil
-                    if stateCfg.getProgress ~= nil then
-                        progress = stateCfg.getProgress(vehicle, dt)
-                    elseif stateCfg.checkActivate ~= nil then
-                        local _, p = stateCfg.checkActivate(vehicle, dt)
-                        progress = p
-                    end
-
-                    if progress ~= nil then
-                        vehicle:setBreakdownProgress(stateId, progress)
-                    end
-
-                    if stateCfg.onUpdate ~= nil then
-                        stateCfg.onUpdate(vehicle, dt, progress)
+                end
+            else
+                local targetProgress = 0.0
+                local hasExplicitProgress = false
+                if stateCfg.calculateProgress ~= nil then
+                    targetProgress = stateCfg.calculateProgress(vehicle, dt) or 0.0
+                    hasExplicitProgress = true
+                elseif stateCfg.getProgress ~= nil then
+                    targetProgress = stateCfg.getProgress(vehicle, dt) or 0.0
+                    hasExplicitProgress = true
+                elseif stateCfg.checkActivate ~= nil then
+                    local shouldAct, prog = stateCfg.checkActivate(vehicle, dt)
+                    if shouldAct then
+                        targetProgress = prog or 1.0
+                        hasExplicitProgress = prog ~= nil
+                    else
+                        targetProgress = 0.0
                     end
                 end
-            elseif isApplicable then
-                local shouldActivate, progress = false, nil
-                if stateCfg.checkActivate ~= nil then
-                    shouldActivate, progress = stateCfg.checkActivate(vehicle, dt)
-                end
+                targetProgress = math.clamp(tonumber(targetProgress) or 0.0, 0.0, 1.0)
 
-                if shouldActivate then
-                    local delay = tonumber(stateCfg.activationDelay) or 0
-                    local ready = true
-
-                    if delay > 0 then
-                        spec.runtimeStateTimers = spec.runtimeStateTimers or {}
-                        local currentTimer = spec.runtimeStateTimers[stateId] or delay
-                        currentTimer = math.max(currentTimer - (dt or 0), 0)
-                        spec.runtimeStateTimers[stateId] = currentTimer
-                        ready = currentTimer <= 0
+                local nextProgress = targetProgress
+                if stateCfg.smoothingRate ~= nil and isActive then
+                    local rate = 0.0
+                    if type(stateCfg.smoothingRate) == "table" then
+                        if targetProgress > currentProgress then
+                            rate = tonumber(stateCfg.smoothingRate.attack) or tonumber(stateCfg.smoothingRate.worsen) or 0.0
+                        else
+                            rate = tonumber(stateCfg.smoothingRate.release) or tonumber(stateCfg.smoothingRate.recover) or 0.0
+                        end
+                    elseif type(stateCfg.smoothingRate) == "number" then
+                        rate = stateCfg.smoothingRate
                     end
 
-                    if ready then
-                        vehicle:addBreakdown(stateId, { breakdownProgress = progress or 1.0 })
+                    if rate > 0 then
+                        local maxDelta = rate * dtSeconds
+                        if targetProgress > currentProgress then
+                            nextProgress = math.min(targetProgress, currentProgress + maxDelta)
+                        elseif targetProgress < currentProgress then
+                            nextProgress = math.max(targetProgress, currentProgress - maxDelta)
+                        end
+                    end
+                end
+                nextProgress = math.clamp(nextProgress, 0.0, 1.0)
+
+                if isActive then
+                    local canDeactivate = true
+                    if stateCfg.checkDeactivate ~= nil then
+                        canDeactivate = stateCfg.checkDeactivate(vehicle, dt) == true
+                    end
+
+                    if nextProgress <= deactivationThreshold and canDeactivate then
+                        vehicle:removeBreakdown(stateId)
                         if spec.runtimeStateTimers ~= nil then
                             spec.runtimeStateTimers[stateId] = nil
                         end
-                        if stateCfg.onActivate ~= nil then
-                            stateCfg.onActivate(vehicle, progress or 1.0)
+                        if stateCfg.onDeactivate ~= nil then
+                            stateCfg.onDeactivate(vehicle)
+                        end
+                    else
+                        if nextProgress <= deactivationThreshold and not canDeactivate then
+                            nextProgress = activationThreshold
+                        end
+                        vehicle:setBreakdownProgress(stateId, nextProgress)
+                        if stateCfg.onUpdate ~= nil then
+                            stateCfg.onUpdate(vehicle, dt, nextProgress)
                         end
                     end
                 else
-                    local shouldResetTimer = stateCfg.shouldResetActivationTimer == nil
-                        or stateCfg.shouldResetActivationTimer(vehicle, dt) == true
-                    if shouldResetTimer
-                        and spec.runtimeStateTimers ~= nil
-                        and spec.runtimeStateTimers[stateId] ~= nil then
-                        spec.runtimeStateTimers[stateId] = nil
+                    local wantsActivate = nextProgress >= activationThreshold
+                    if stateCfg.checkActivate ~= nil then
+                        local shouldAct, prog = stateCfg.checkActivate(vehicle, dt)
+                        wantsActivate = shouldAct == true
+                        if wantsActivate and not hasExplicitProgress and prog ~= nil then
+                            nextProgress = prog
+                        end
+                    end
+
+                    if wantsActivate then
+                        local delay = tonumber(stateCfg.activationDelay) or 0
+                        local ready = true
+
+                        if delay > 0 then
+                            spec.runtimeStateTimers = spec.runtimeStateTimers or {}
+                            local currentTimer = spec.runtimeStateTimers[stateId] or delay
+                            currentTimer = math.max(currentTimer - (dt or 0), 0)
+                            spec.runtimeStateTimers[stateId] = currentTimer
+                            ready = currentTimer <= 0
+                        end
+
+                        if ready then
+                            -- Explicit checkActivate states may start below the
+                            -- activation threshold (e.g. overheat just above its limit).
+                            local initProgress = nextProgress > 0.0 and nextProgress or 1.0
+                            vehicle:addBreakdown(stateId, { breakdownProgress = initProgress })
+                            if spec.runtimeStateTimers ~= nil then
+                                spec.runtimeStateTimers[stateId] = nil
+                            end
+                            if stateCfg.onActivate ~= nil then
+                                stateCfg.onActivate(vehicle, initProgress)
+                            end
+                        end
+                    else
+                        local shouldResetTimer = stateCfg.shouldResetActivationTimer == nil
+                            or stateCfg.shouldResetActivationTimer(vehicle, dt) == true
+                        if shouldResetTimer
+                            and spec.runtimeStateTimers ~= nil
+                            and spec.runtimeStateTimers[stateId] ~= nil then
+                            spec.runtimeStateTimers[stateId] = nil
+                        end
                     end
                 end
             end
         end
     end
 
+    M.endEffectUpdateBatch(vehicle, false, false)
     M.checkLegacyThermalDamage(vehicle, dt)
 end
 

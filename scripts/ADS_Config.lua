@@ -530,6 +530,43 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                      RUNTIME STATES
+-- ==========================================================
+
+    RUNTIME_STATES = {
+        -- A state activates above ACTIVATION_THRESHOLD and only releases below
+        -- DEACTIVATION_THRESHOLD, so noisy telemetry cannot flip it every tick.
+        ACTIVATION_THRESHOLD = 0.01,
+        DEACTIVATION_THRESHOLD = 0.001,
+        SMOOTHING_RATES = {
+            COLD_ENGINE = 0.2,
+            VOLTAGE_SAG = 0.5,
+            INSUFFICIENT_AIR_SUPPLY = 0.5,
+            INSUFFICIENT_FUEL_SUPPLY = 0.5,
+            OVERHEAT_PROTECTION = 0.3
+        },
+        COLD_ENGINE = {
+            ACTIVATION_TEMPERATURE = -10,
+            MINIMUM_TEMPERATURE = -30,
+            TEMPERATURE_SPAN = 20
+        },
+        VOLTAGE_SAG = {
+            ACTIVATION_DELAY = 2000,
+            -- Sag limits for motorState 1 (ignition on, starter idle) and 4 (running).
+            LOW_VOLTAGE_LIMIT = 12.0,
+            RUNNING_VOLTAGE_LIMIT = 13.0,
+            MINIMUM_VOLTAGE = 9.0,
+            VOLTAGE_SPAN = 4.0
+        },
+        OVERHEAT_PROTECTION = {
+            ACTIVATION_TEMPERATURE = 105,
+            DEACTIVATION_TEMPERATURE = 100,
+            TEMPERATURE_SPAN = 25,
+            HOLD_PROGRESS = 0.05
+        }
+    },
+
+-- ==========================================================
 --                        AI WORKER
 -- ==========================================================
 
@@ -1096,7 +1133,7 @@ ADS_Config = {
             LOAD_FACTOR_MAX = 1.0,
             WARMING_BOOST_THRESHOLD = 50,
             BAD_LUBRICATION_THRESHOLD = 0.5,
-            BAD_LUBRICATION_EXTRA_HEAT = 0.35,
+            BAD_LUBRICATION_EXTRA_HEAT = 1.0,
             BAD_COOLANT_QUALITY_MAX_COOLING_REDUCTION = 0.15,
             LOW_COOLANT_LEVEL_MAX_COOLING_REDUCTION = 1.0,
             THERMOSTAT_MIN_TEMP = 80,
@@ -1134,11 +1171,11 @@ ADS_Config = {
             POWERSHIFT_MIN_HEAT = 0.10,
 
             BAD_LUBRICATION_THRESHOLD = 0.5,
-            MANUAL_BAD_LUBRICATION_EXTRA_HEAT = 0.10,
-            MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT = 0.25,
-            AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT = 0.30,
-            POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT = 0.35,
-            CVT_BAD_LUBRICATION_EXTRA_HEAT = 0.45,
+            MANUAL_BAD_LUBRICATION_EXTRA_HEAT = 0.20,
+            MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT = 0.5,
+            AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT = 0.70,
+            POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT = 0.80,
+            CVT_BAD_LUBRICATION_EXTRA_HEAT = 1.0,
 
             LOAD_FACTOR_MAX = 1.1,
             WARMING_BOOST_THRESHOLD = 45,

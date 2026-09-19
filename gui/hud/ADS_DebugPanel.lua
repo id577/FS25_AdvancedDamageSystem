@@ -832,7 +832,7 @@ local function drawComponentGrid(context, view, layout)
                         cardX + metricOffsets.resource,
                         lineY,
                         context.textSize,
-                        string.format("%.1f (-%.1f)", componentEntry.resource * 100, componentEntry.resourceLossPerHour * 100),
+                        string.format("%.1f (-%.2f)", componentEntry.resource * 100, componentEntry.resourceLossPerHour * 100),
                         getRemainingValueColor(componentEntry.resource),
                         false
                     )
