@@ -466,7 +466,12 @@ local function updateDynamicMotorLoad(vehicle, dt)
         return 0
     end
 
-    local motorLoad = AdvancedDamageSystem.sanitizeNumber(vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
+    local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    local isEngineActive = motorState == MotorState.ON or motorState == MotorState.STARTING
+    local motorLoad = 0
+    if isEngineActive then
+        motorLoad = AdvancedDamageSystem.sanitizeNumber(vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
+    end
     local hasMoreRealistic = g_modIsLoaded ~= nil and g_modIsLoaded["MoreRealistic"] == true
 
     if hasMoreRealistic then
@@ -478,7 +483,7 @@ local function updateDynamicMotorLoad(vehicle, dt)
 
     local dynamicMotorLoad = motorLoad
 
-    if vehicle:getIsOnField() then
+    if isEngineActive and vehicle:getIsOnField() then
         local isWorking = false
         if vehicle.spec_attacherJoints and vehicle.spec_attacherJoints.attachedImplements and next(vehicle.spec_attacherJoints.attachedImplements) ~= nil then
             for _, implementData in pairs(vehicle.spec_attacherJoints.attachedImplements) do
@@ -1483,6 +1488,11 @@ end
 
 local function getSyncMotorLoad(vehicle)
     if vehicle == nil or vehicle.getMotorLoadPercentage == nil then
+        return 0
+    end
+
+    local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    if motorState ~= nil and motorState ~= MotorState.ON and motorState ~= MotorState.STARTING then
         return 0
     end
 

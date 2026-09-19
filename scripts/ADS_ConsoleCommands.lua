@@ -1504,11 +1504,40 @@ function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
 
+    local activeBreakdowns = vehicle:getActiveBreakdowns()
+    local affectedComponentIds = {}
+
+    local function collectAffectedComponent(breakdownId)
+        local breakdown = activeBreakdowns[breakdownId]
+        if type(breakdown) == "table"
+            and breakdown.componentId ~= nil
+            and breakdown.componentId ~= "" then
+            affectedComponentIds[breakdown.componentId] = true
+        end
+    end
+
     if args and args[1] then
         local breakdownId = string.upper(args[1])
+        collectAffectedComponent(breakdownId)
         vehicle:removeBreakdown(breakdownId)
     else
+        for breakdownId in pairs(activeBreakdowns) do
+            collectAffectedComponent(breakdownId)
+        end
         vehicle:removeBreakdown()
+    end
+
+    local resetCount = 0
+    for componentId in pairs(affectedComponentIds) do
+        local state = ADS_Components.getComponentState(vehicle, componentId)
+        if state ~= nil then
+            state.stress = 0.0
+            resetCount = resetCount + 1
+        end
+    end
+
+    if resetCount > 0 then
+        applyComponentConsoleChanges(vehicle, false)
     end
 end
 

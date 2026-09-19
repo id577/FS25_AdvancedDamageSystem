@@ -36,6 +36,14 @@ M.CONDITION_KINDS = {
     COMPONENT = "COMPONENT"
 }
 
+-- Component failures stay owned by their component for repair and diagnostics,
+-- but only STRESS failures may be rolled by wear or stress. CONDITION failures
+-- are added exclusively by their event or runtime state.
+M.FAILURE_TRIGGERS = {
+    STRESS = "STRESS",
+    CONDITION = "CONDITION"
+}
+
 -- ==========================================================
 --                         HELPERS
 -- ==========================================================
@@ -666,14 +674,18 @@ M.EffectRegistry = {
     EMPTY_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1, { status = "IDLE" }),
     ENGINE_HARD_START_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", currentCount = 0, soundPlaying = false }),
-    ENGINE_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 10),
+    ENGINE_MAX_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 10),
     -- Mean engine-running time between hesitation incidents, in minutes.
     ENGINE_HESITATION_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, { timer = 0, status = "IDLE", cruiseState = 0 }),
     ENGINE_KNOCKING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_LUBRICATION_LEVEL_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 0),
+    -- Fraction of the engine heat added by mechanical issues such as bad lubrication.
+    ENGINE_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_DEPOSIT_RATE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 1),
     OIL_CONTAMINATION_RATE_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_LIMP_EFFECT = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    -- Mean engine-running time between seizure incidents, in minutes.
+    ENGINE_SEIZURE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, { timer = 0, status = "IDLE" }),
     ENGINE_STALLS_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000),
     ENGINE_TORQUE_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     FAN_CLUTCH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
@@ -699,6 +711,8 @@ M.EffectRegistry = {
     GEAR_SHIFT_FAILURE_CHANCE = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, status = "IDLE" }),
     HYDRAULIC_HOLD_DRIFT_EFFECT = defineEffect("max", handledValueDelivery, valueModes.DIRECT_SCALE, 0, 1, { status = "IDLE", timer = 0 }),
     HYDRAULIC_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 50),
+    -- Fraction of the hydraulic heat added by mechanical issues such as bad lubrication.
+    HYDRAULIC_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     HYDRAULIC_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     IDLE_HUNTING_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, rpmBackup = 0 }),
     LIGHTS_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
@@ -727,7 +741,9 @@ M.EffectRegistry = {
     THERMOSTAT_MIN_OPENING_LIMIT = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
     THERMOSTAT_RESPONSE_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     THERMOSTAT_STUCK_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, -1, 1),
-    TRANASMISSION_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 10),
+    TRANSMISSION_MAX_HEAT_MODIFIER = defineEffect("sum", valueDelivery, valueModes.NUMBER, -1, 10),
+    -- Fraction of the transmission heat added by mechanical issues such as bad lubrication.
+    TRANSMISSION_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     CLUTCH_SLIP_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { accumulatedMod = 0.0 }),
     TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT = defineEffect(
         "max",
@@ -806,7 +822,7 @@ local EFFECT_REGISTRY_NAMES = {
     "BREAKDOWN_PROBABILITIES_MODIFIER", "COOLANT_LEAK_RATE_MODIFIER", "CVT_MAX_RATIO_MODIFIER",
     "CVT_PRESSURE_DROP_CHANCE", "CVT_SLIP_EFFECT", "DARK_EXHAUST_EFFECT",
     "ELECTRICAL_CONTACT_RESISTANCE_EFFECT", "EMPTY_EFFECT", "ENGINE_FAILURE",
-    "ENGINE_HARD_START_MODIFIER", "ENGINE_HEAT_MODIFIER", "ENGINE_HESITATION_CHANCE",
+    "ENGINE_HARD_START_MODIFIER", "ENGINE_MAX_HEAT_MODIFIER", "ENGINE_HESITATION_CHANCE",
     "ENGINE_KNOCKING_NOISE_EFFECT", "ENGINE_LUBRICATION_LEVEL_MODIFIER", "ENGINE_LIMP_EFFECT",
     "ENGINE_STALLS_CHANCE", "ENGINE_TORQUE_MODIFIER", "FAN_CLUTCH_MODIFIER",
     "FAN_CLUTCH_NOISE_EFFECT", "FUEL_CONSUMPTION_MODIFIER", "GEAR_REJECTION_CHANCE",
@@ -818,7 +834,7 @@ local EFFECT_REGISTRY_NAMES = {
     "STARTER_ENGAGEMENT_FAILURE_EFFECT", "STARTER_FULL_FAILURE_EFFECT",
     "THERMOSTAT_INTERMITTENT_STICK_EFFECT", "THERMOSTAT_MAX_OPENING_LIMIT",
     "THERMOSTAT_MIN_OPENING_LIMIT", "THERMOSTAT_RESPONSE_MODIFIER", "THERMOSTAT_STUCK_EFFECT",
-    "TRANASMISSION_HEAT_MODIFIER", "CLUTCH_SLIP_EFFECT", "TURBO_WHISTLE_NOISE_EFFECT",
+    "TRANSMISSION_MAX_HEAT_MODIFIER", "CLUTCH_SLIP_EFFECT", "TURBO_WHISTLE_NOISE_EFFECT",
     "UNLOADING_AUGER_FAILURE", "UNLOADING_SPEED_MODIFIER", "VALVE_TRAIN_NOISE_EFFECT",
     "VIBRATION_NOISE_EFFECT", "WHEEL_HUB_BEARING_NOISE_EFFECT", "WHEEL_SEIZURE_EFFECT",
     "WHEEL_SEIZURE_GRIND_NOISE_EFFECT", "YIELD_REDUCTION_MODIFIER",
@@ -826,7 +842,9 @@ local EFFECT_REGISTRY_NAMES = {
     "TRANSMISSION_INTERNAL_DRAG_EFFECT", "DRIVE_AXLE_DRAG_EFFECT",
     "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT", "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT",
     "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ENGINE_DEPOSIT_RATE_MODIFIER",
-    "OIL_CONTAMINATION_RATE_MODIFIER"
+    "OIL_CONTAMINATION_RATE_MODIFIER", "ENGINE_HEAT_MODIFIER",
+    "ENGINE_SEIZURE_CHANCE", "TRANSMISSION_HEAT_MODIFIER",
+    "HYDRAULIC_HEAT_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -840,6 +858,7 @@ end
 
 local EFFECT_NAME_ALIASES = {
     POWERSHIFT_ENGAGEMENT_LAG_AND_HARSH_EFFECT = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+    TRANASMISSION_HEAT_MODIFIER = "TRANSMISSION_MAX_HEAT_MODIFIER",
     TRANSMISSION_SLIP_EFFECT = "CLUTCH_SLIP_EFFECT",
     FINAL_DRIVE_DRAG_EFFECT = "DRIVE_AXLE_DRAG_EFFECT",
     FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT"
@@ -883,6 +902,48 @@ local function getHottestPowertrainTemperature(vehicle)
 end
 
 M.getHottestPowertrainTemperature = getHottestPowertrainTemperature
+
+local function getEngineLubricationDeficitProgress(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0.0
+    end
+
+    local threshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.LOW_ENGINE_LUBRICATION.LUBRICATION_THRESHOLD) or 0.5,
+        0.0001,
+        1.0
+    )
+    local lubricationLevel = math.clamp(tonumber(spec.engineLubricationLevel) or 1.0, 0.0, 1.0)
+    if lubricationLevel < threshold then
+        return math.clamp((threshold - lubricationLevel) / threshold, 0.0, 1.0)
+    end
+
+    return 0.0
+end
+
+local function getHydraulicLubricationDeficitProgress(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 0.0
+    end
+
+    local threshold = math.clamp(
+        tonumber(ADS_Config.RUNTIME_STATES.LOW_HYDRAULIC_LUBRICATION.LUBRICATION_THRESHOLD) or 0.5,
+        0.0001,
+        1.0
+    )
+    local lubricationLevel = math.clamp(
+        tonumber(spec.transmissionHydraulicLubricationLevel) or 1.0,
+        0.0,
+        1.0
+    )
+    if lubricationLevel < threshold then
+        return math.clamp((threshold - lubricationLevel) / threshold, 0.0, 1.0)
+    end
+
+    return 0.0
+end
 
 M.ConditionRegistry = {
 
@@ -1126,7 +1187,7 @@ M.ConditionRegistry = {
             },
         },
         {
-            id = "ENGINE_HEAT_MODIFIER",
+            id = "ENGINE_MAX_HEAT_MODIFIER",
             startProgress = 0.50,
             curve = "quadratic",
             parameters = {
@@ -1343,9 +1404,193 @@ M.ConditionRegistry = {
         }
     },
 
+    LOW_ENGINE_LUBRICATION ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "ENGINE_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = 1.0 },
+            },
+        },
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.02, max = -0.10 },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.04, max = 0.16 },
+            },
+        },
+        {
+            id = "MOTOR_OIL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.50 },
+            },
+        },
+        {
+            id = "ENGINE_SEIZURE_CHANCE",
+            startProgress = 0.60,
+            curve = "quadratic",
+            parameters = {
+                -- Mean engine-running time between seizures, in minutes.
+                value = { min = 40.0, max = 1.0 },
+            },
+        },
+        {
+            id = "ENGINE_KNOCKING_NOISE_EFFECT",
+            startProgress = 0.25,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.10, max = 0.60 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.OIL, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.075 },
+        { id = db.OIL, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_ENGINE_LUBRICATION,
+            checkActivate = function(vehicle)
+                return getEngineLubricationDeficitProgress(vehicle) > 0.0
+            end,
+            calculateProgress = getEngineLubricationDeficitProgress
+        }
+    },
 
-
-
+    LOW_HYDRAULIC_LUBRICATION ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            -- Base coefficient also covers vehicles with an unknown transmission type.
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.MANUAL_POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.AUTOMATIC
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.POWERSHIFT
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "TRANSMISSION_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            isApplicable = function(vehicle)
+                return getTransmissionType(vehicle)
+                    == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+            end,
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.TRANSMISSION.CVT_BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        {
+            id = "HYDRAULIC_SPEED_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = -0.05, max = -1.0 },
+            },
+        },
+        {
+            id = "HYDRAULIC_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = 0.0,
+                    max = ADS_Config.THERMAL.HYDRAULIC.BAD_LUBRICATION_EXTRA_HEAT
+                },
+            },
+        },
+        },
+        indicators = {
+        { id = db.TRANSMISSION, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.075 },
+        { id = db.TRANSMISSION, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return ADS_Consumables == nil
+                    or ADS_Consumables.isConsumableApplicable == nil
+                    or ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
+            end,
+            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.LOW_HYDRAULIC_LUBRICATION,
+            checkActivate = function(vehicle)
+                return getHydraulicLubricationDeficitProgress(vehicle) > 0.0
+            end,
+            calculateProgress = getHydraulicLubricationDeficitProgress
+        }
+    },
 
 -- ----------------------------------------------------------
 --                 SELECTABLE: ELECTRICAL
@@ -1737,7 +1982,7 @@ M.ConditionRegistry = {
             },
         },
         {
-            id = "ENGINE_HEAT_MODIFIER",
+            id = "ENGINE_MAX_HEAT_MODIFIER",
             startProgress = 0.25,
             curve = "quadratic",
             parameters = {
@@ -1840,6 +2085,33 @@ M.ConditionRegistry = {
         color = color.CRITICAL,
         switchOn = true,
         switchOff = false, startProgress = 0.50 }
+        },
+        inspection = {}
+    },
+
+    ENGINE_SEIZURE ={
+        description = "ads_log_repair_desc_generic",
+        sound = "vehicle.engineSeizure",
+        trigger = M.FAILURE_TRIGGERS.CONDITION,
+        effects = {
+        {
+            id = "ENGINE_FAILURE",
+            startProgress = 0.00,
+            activationProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+            metadata = {
+                starter = false,
+                message = "ads_breakdowns_engine_jam_stage1_message",
+                reason = "BREAKDOWN",
+                disableAi = true,
+            },
+        },
+        },
+        indicators = {
+        { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
         },
         inspection = {}
     },
@@ -3304,6 +3576,7 @@ setmetatable(M.ConditionRegistry, {
 
 local COMPONENT_FAILURE_IDS = {
     CYLINDER_PISTON_CRANKTRAIN_FAILURE = "cylinderPistonCranktrain",
+    ENGINE_SEIZURE = "cylinderPistonCranktrain",
     CYLINDER_HEAD_VALVE_TRAIN_FAILURE = "cylinderHeadValveTrain",
     TURBOCHARGER_FAILURE = "turbocharger",
     ENGINE_OIL_PUMP_FAILURE = "engineOilPump",
@@ -3392,6 +3665,9 @@ local function initializeConditionDefinitions()
 
     for _, definition in pairs(M.ConditionRegistry) do
         definition.kind = definition.kind or M.CONDITION_KINDS.COMPONENT
+        if definition.kind == M.CONDITION_KINDS.COMPONENT then
+            definition.trigger = definition.trigger or M.FAILURE_TRIGGERS.STRESS
+        end
         definition.description = definition.description or "ads_log_repair_desc_generic"
         definition.effects = definition.effects or {}
         definition.indicators = definition.indicators or {}
@@ -3447,12 +3723,14 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "TRACK_TENSIONER_MALFUNCTION", "THERMOSTAT_FAILURE", "RADIATOR_FAILURE",
     "COOLING_FAN_DRIVE_FAILURE", "HIGH_PRESSURE_FUEL_PUMP_FAILURE", "INJECTOR_SET_FAILURE",
     "FUEL_FILTER_CLOGGING", "FUEL_LINE_AIR_LEAK", "UNLOADING_AUGER_MALFUNCTION",
-    "HITCH_LIFT_CYLINDERS_FAILURE", "PTO_CLUTCH_FAILURE", "HARVEST_PROCESSING_SYSTEM_WEAR"
+    "HITCH_LIFT_CYLINDERS_FAILURE", "PTO_CLUTCH_FAILURE", "HARVEST_PROCESSING_SYSTEM_WEAR",
+    "ENGINE_SEIZURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
     "COLD_ENGINE", "DEAD_BATTERY", "VOLTAGE_SAG", "INSUFFICIENT_AIR_SUPPLY",
-    "INSUFFICIENT_FUEL_SUPPLY", "OVERHEAT_PROTECTION", "MISSING_AIR_FILTER"
+    "INSUFFICIENT_FUEL_SUPPLY", "OVERHEAT_PROTECTION", "MISSING_AIR_FILTER",
+    "LOW_ENGINE_LUBRICATION", "LOW_HYDRAULIC_LUBRICATION"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -3811,9 +4089,37 @@ end
 
 M.getConditionDefinition = getConditionDefinition
 
+function M.isFailureRandomlyTriggerable(conditionReference)
+    if conditionReference == nil then
+        return false
+    end
+    local definition = type(conditionReference) == "table"
+        and conditionReference
+        or getConditionDefinition(conditionReference)
+    return definition ~= nil
+        and definition.kind == M.CONDITION_KINDS.COMPONENT
+        and definition.trigger ~= M.FAILURE_TRIGGERS.CONDITION
+end
+
 function M.isComponentBreakdown(breakdownId)
     local definition = getConditionDefinition(breakdownId)
     return definition ~= nil and definition.kind == M.CONDITION_KINDS.COMPONENT
+end
+
+-- A one-shot breakdown reaction (for example the engine seizure) must not ride
+-- the state stream, because then it would replay when a savegame is loaded or
+-- a client joins. The server plays it locally and broadcasts it as a transient
+-- event instead.
+local function playBreakdownSound(vehicle, soundId)
+    if vehicle == nil or soundId == nil then
+        return
+    end
+    if vehicle.isClient and ADS_Audio ~= nil then
+        ADS_Audio.play(vehicle, soundId)
+    end
+    if vehicle.isServer and ADS_EffectSyncEvent ~= nil and ADS_EffectSyncEvent.send ~= nil then
+        ADS_EffectSyncEvent.send(vehicle, "BREAKDOWN_SOUND", soundId)
+    end
 end
 
 function M.addBreakdown(self, breakdownId, options)
@@ -3861,6 +4167,9 @@ function M.addBreakdown(self, breakdownId, options)
     commitResolvedEffectChanges(self, true, true)
 
     M.raiseDirty(self)
+    if registryEntry.sound ~= nil then
+        playBreakdownSound(self, registryEntry.sound)
+    end
     return true
 end
 
@@ -7283,6 +7592,15 @@ local function restoreHydraulicHoldDriftSpeedLimitBypass(implement)
     implement.ads_holdDriftBypassSpeedLimit = nil
 end
 
+local function getHydraulicPerformance(hydraulicModifier)
+    local minimumPerformance = math.clamp(
+        tonumber(ADS_Config.HYDRAULICS.MIN_SPEED_PERFORMANCE) or 0.01,
+        0.0001,
+        1.0
+    )
+    return math.max(minimumPerformance, 1.0 + (tonumber(hydraulicModifier) or 0))
+end
+
 -- ----------------------------------------------------------
 --                HYDRAULIC_SPEED_MODIFIER
 -- ----------------------------------------------------------
@@ -7376,7 +7694,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, 
         return superFunc(self, dt, ...)
     end
 
-    local raisePerformance = math.max(0.05, 1.0 + hydraulicModifier)
+    local raisePerformance = getHydraulicPerformance(hydraulicModifier)
     local holdDriftPerformance = math.max(tonumber(hydraulicHoldModifier) or 0, 0.01)
 
     for _, implement in ipairs(spec.attachedImplements) do
@@ -7431,7 +7749,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc
         return superFunc(self, dt, ...)
     end
 
-    local performance = math.max(0.05, 1.0 + hydraulicModifier)
+    local performance = getHydraulicPerformance(hydraulicModifier)
 
     for _, tool in ipairs(spec.movingTools) do
         if tool.ads_originalSpeeds == nil then
@@ -7487,7 +7805,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToFoldable(self, superFunc, 
         return superFunc(self, direction, moveToMiddle, noEventSend)
     end
 
-    local performance = math.max(0.05, 1.0 + hydraulicModifier)
+    local performance = getHydraulicPerformance(hydraulicModifier)
 
     for _, foldingPart in ipairs(spec.foldingParts) do
         if foldingPart.ads_originalSpeedScale == nil then
@@ -7522,7 +7840,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToPlowRotation(self, superFu
     local result = superFunc(self, rotationMax, noEventSend, turnAnimationTime)
 
     if hydraulicModifier ~= 0 and turnAnimationTime == nil then
-        local performance = math.max(0.05, 1.0 + hydraulicModifier)
+        local performance = getHydraulicPerformance(hydraulicModifier)
         local spec = self.spec_plow
         local turnAnimation = spec.rotationPart.turnAnimation
 
@@ -7544,7 +7862,7 @@ function ADS_VehiclePerformance.applyHydraulicDamageToPlowCenterRotation(self, s
     local result = superFunc(self, noEventSend)
 
     if hydraulicModifier ~= 0 then
-        local performance = math.max(0.05, 1.0 + hydraulicModifier)
+        local performance = getHydraulicPerformance(hydraulicModifier)
         local spec = self.spec_plow
         local turnAnimation = spec.rotationPart.turnAnimation
 
@@ -8357,6 +8675,38 @@ M.EffectRegistry.ENGINE_STALLS_CHANCE.handler = {
     end,
     remove = function(vehicle, handler)
         log_dbg("Removing ENGINE_STALLS_CHANCE effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+    end,
+}
+
+-- ----------------------------------------------------------
+--                 ENGINE_SEIZURE_CHANCE
+-- ----------------------------------------------------------
+
+M.EffectRegistry.ENGINE_SEIZURE_CHANCE.handler = {
+    getEffectName = function() return "ENGINE_SEIZURE_CHANCE" end,
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying ENGINE_SEIZURE_CHANCE effect.")
+        local effectName = handler.getEffectName()
+        local activeFunc = function(v, dt)
+            if not v.isServer then return end
+            if not v:getIsMotorStarted() then return end
+            if v:hasBreakdown("ENGINE_SEIZURE") then return end
+
+            local effect = M.resolveEffect(v, "ENGINE_SEIZURE_CHANCE")
+            if effect == nil or effect.value <= 0 then return end
+
+            if math.random() < ADS_Utils.getChancePerFrameFromMeanTime(dt, effect.value) then
+                v:addBreakdown("ENGINE_SEIZURE", {
+                    breakdownProgress = 0.0,
+                    isVisible = true
+                })
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+    remove = function(vehicle, handler)
+        log_dbg("Removing ENGINE_SEIZURE_CHANCE effect.")
         removeFuncFromActive(vehicle, handler.getEffectName())
     end,
 }

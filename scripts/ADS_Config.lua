@@ -543,7 +543,9 @@ ADS_Config = {
             VOLTAGE_SAG = 0.5,
             INSUFFICIENT_AIR_SUPPLY = 0.5,
             INSUFFICIENT_FUEL_SUPPLY = 0.5,
-            OVERHEAT_PROTECTION = 0.3
+            OVERHEAT_PROTECTION = 0.3,
+            LOW_ENGINE_LUBRICATION = 0.3,
+            LOW_HYDRAULIC_LUBRICATION = 0.3
         },
         COLD_ENGINE = {
             ACTIVATION_TEMPERATURE = -10,
@@ -563,6 +565,14 @@ ADS_Config = {
             DEACTIVATION_TEMPERATURE = 100,
             TEMPERATURE_SPAN = 25,
             HOLD_PROGRESS = 0.05
+        },
+        LOW_ENGINE_LUBRICATION = {
+            -- Engine lubrication state below this value starts the state.
+            LUBRICATION_THRESHOLD = 0.5
+        },
+        LOW_HYDRAULIC_LUBRICATION = {
+            -- Transmission/hydraulic lubrication state below this value starts the state.
+            LUBRICATION_THRESHOLD = 0.5
         }
     },
 
@@ -1102,6 +1112,16 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                        HYDRAULICS
+-- ==========================================================
+
+    HYDRAULICS = {
+        -- Lowest hydraulic performance multiplier; 0.01 is a virtual stop that
+        -- still keeps the attacher move-time division safe.
+        MIN_SPEED_PERFORMANCE = 0.01
+    },
+
+-- ==========================================================
 --                         THERMAL
 -- ==========================================================
 
@@ -1132,7 +1152,6 @@ ADS_Config = {
             LOAD_FACTOR_MIN = 0.1,
             LOAD_FACTOR_MAX = 1.0,
             WARMING_BOOST_THRESHOLD = 50,
-            BAD_LUBRICATION_THRESHOLD = 0.5,
             BAD_LUBRICATION_EXTRA_HEAT = 1.0,
             BAD_COOLANT_QUALITY_MAX_COOLING_REDUCTION = 0.15,
             LOW_COOLANT_LEVEL_MAX_COOLING_REDUCTION = 1.0,
@@ -1170,7 +1189,6 @@ ADS_Config = {
             POWERSHIFT_MAX_HEAT = 0.85,
             POWERSHIFT_MIN_HEAT = 0.10,
 
-            BAD_LUBRICATION_THRESHOLD = 0.5,
             MANUAL_BAD_LUBRICATION_EXTRA_HEAT = 0.20,
             MANUAL_POWERSHIFT_BAD_LUBRICATION_EXTRA_HEAT = 0.5,
             AUTOMATIC_BAD_LUBRICATION_EXTRA_HEAT = 0.70,
@@ -1207,7 +1225,6 @@ ADS_Config = {
             MOVEMENT_HEAT_MIN = 0.50,
             MOVEMENT_HEAT_MAX = 0.75,
             HEAVY_MASS_RATIO_FULL_EFFECT = 1.0,
-            BAD_LUBRICATION_THRESHOLD = 0.5,
             BAD_LUBRICATION_EXTRA_HEAT = 0.35
         }
     },

@@ -448,7 +448,7 @@ function M.getDebugDisplayEntries(vehicle)
     ) * engineMaximumDeltaFactor
     local engineMaximumSpeedCooling = (engineMaximumRadiatorCooling + engineMaximumConvectionCooling)
         * math.max(tonumber(ADS_Config.THERMAL.SPEED_COOLING_MAX_EFFECT) or 0.3, 0)
-    local engineHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_HEAT_MODIFIER")
+    local engineHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_MAX_HEAT_MODIFIER")
     local enginePotentialHeat = math.max(
         (tonumber(engineConfig.MAX_HEAT) or 1.05)
             + math.max(tonumber(engineHeatEffect ~= nil and engineHeatEffect.value) or 0, 0),
@@ -540,7 +540,7 @@ function M.getDebugDisplayEntries(vehicle)
             and totalTransmissionCooling / transmissionCoolingParts
             or 0
         local transmissionMinimumHeat, transmissionMaximumHeat, transmissionType = getTransmissionHeatRange(vehicle)
-        local transmissionHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "TRANASMISSION_HEAT_MODIFIER")
+        local transmissionHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "TRANSMISSION_MAX_HEAT_MODIFIER")
         transmissionMaximumHeat = math.max(
             transmissionMaximumHeat
                 + math.max(tonumber(transmissionHeatEffect ~= nil and transmissionHeatEffect.value) or 0, 0),
@@ -800,7 +800,7 @@ local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
         return 0, 0, 0
     end
 
-    local engineHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_HEAT_MODIFIER")
+    local engineHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "ENGINE_MAX_HEAT_MODIFIER")
     local engineHeatModifier = engineHeatEffect ~= nil and engineHeatEffect.value or 0
     local engineMaxHeat = C.MAX_HEAT + sanitizeNumber(engineHeatModifier, 0, -C.MAX_HEAT, 1000)
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, 20, -80, 160)
@@ -813,14 +813,18 @@ local function getEngineHeat(vehicle, spec, motorLoad, isMotorStarted)
         * warmBoost
     local lubricationHeatFactor = 0
     local lubricationExtraHeat = 0
-    local engineLubricationLevel = sanitizeNumber(spec.engineLubricationLevel, 1.0, 0.0, 1.0)
+    local lubricationHeatEffect = ADS_VehiclePerformance.resolveEffect(
+        vehicle,
+        "ENGINE_HEAT_MODIFIER"
+    )
+    lubricationHeatFactor = sanitizeNumber(
+        lubricationHeatEffect ~= nil and lubricationHeatEffect.value,
+        0.0,
+        0.0,
+        1.0
+    )
 
-    if engineLubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
-        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
-            engineLubricationLevel,
-            C.BAD_LUBRICATION_THRESHOLD,
-            true
-        )
+    if lubricationHeatFactor > 0 then
         lubricationExtraHeat = heat
             * math.clamp(motorLoad, 0.0, C.LOAD_FACTOR_MAX)
             * lubricationHeatFactor
@@ -1175,7 +1179,7 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         )
     end
 
-    local transmissionHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "TRANASMISSION_HEAT_MODIFIER")
+    local transmissionHeatEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "TRANSMISSION_MAX_HEAT_MODIFIER")
     local transmissionHeatModifier = transmissionHeatEffect ~= nil and transmissionHeatEffect.value or 0
     maxHeat = maxHeat + sanitizeNumber(transmissionHeatModifier, 0, -maxHeat, 1000)
     local rawTransmissionTemperature = sanitizeNumber(spec.rawTransmissionTemperature, 20, -80, 180)
@@ -1262,17 +1266,20 @@ local function getTransmissionHeat(vehicle, spec, isMotorStarted, motorLoad, mot
         heat = heat + cvtPressureDropExtraHeat
     end
 
-    local lubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1.0, 0.0, 1.0)
-    if lubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
-        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
-            lubricationLevel,
-            C.BAD_LUBRICATION_THRESHOLD,
-            true
-        )
+    local transmissionHeatModifierEffect = ADS_VehiclePerformance.resolveEffect(
+        vehicle,
+        "TRANSMISSION_HEAT_MODIFIER"
+    )
+    lubricationHeatFactor = sanitizeNumber(
+        transmissionHeatModifierEffect ~= nil and transmissionHeatModifierEffect.value,
+        0.0,
+        0.0,
+        1.0
+    )
+    if lubricationHeatFactor > 0 then
         lubricationExtraHeat = heat
             * math.clamp(motorLoad, 0.0, 1.0)
             * lubricationHeatFactor
-            * badLubricationExtraHeat
         heat = heat + lubricationExtraHeat
     end
 
@@ -1368,14 +1375,18 @@ local function getHydraulicHeat(vehicle, spec, isMotorStarted)
     end
 
     local heat = steeringHeat + holdHeat + movementHeat
-    local lubricationLevel = sanitizeNumber(spec.transmissionHydraulicLubricationLevel, 1.0, 0.0, 1.0)
-    if heat > 0 and lubricationLevel < C.BAD_LUBRICATION_THRESHOLD then
-        lubricationHeatFactor = ADS_Utils.calculateQuadraticMultiplier(
-            lubricationLevel,
-            C.BAD_LUBRICATION_THRESHOLD,
-            true
-        )
-        lubricationExtraHeat = heat * lubricationHeatFactor * C.BAD_LUBRICATION_EXTRA_HEAT
+    local hydraulicHeatModifierEffect = ADS_VehiclePerformance.resolveEffect(
+        vehicle,
+        "HYDRAULIC_HEAT_MODIFIER"
+    )
+    lubricationHeatFactor = sanitizeNumber(
+        hydraulicHeatModifierEffect ~= nil and hydraulicHeatModifierEffect.value,
+        0.0,
+        0.0,
+        1.0
+    )
+    if heat > 0 and lubricationHeatFactor > 0 then
+        lubricationExtraHeat = heat * lubricationHeatFactor
         heat = heat + lubricationExtraHeat
     end
 

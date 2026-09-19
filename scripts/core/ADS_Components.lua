@@ -604,7 +604,7 @@ M.REGISTRY = {
                         }
                     }
                 },
-                failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE" },
+                failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE", "ENGINE_SEIZURE" },
                 workshop = {
                     repairAllowed = true,
                     diagnosticDifficulty = 0.70,
@@ -2169,12 +2169,22 @@ local function indexRegistry()
                     ))
                     componentDefinition.wearBehavior = M.WEAR_BEHAVIORS.TIME
                 end
-                if #(componentDefinition.failureModes or {}) ~= 1
-                    or componentDefinition.failureModes[1] ~= expectedFailureId then
+                -- The generated failure is the component's primary stress
+                -- failure; extra condition-triggered failures are allowed.
+                local failureModes = componentDefinition.failureModes or {}
+                if failureModes[1] ~= expectedFailureId then
                     print(string.format(
                         "[ADS_COMPONENTS] Component '%s' must use failure '%s'",
                         tostring(componentDefinition.id),
                         expectedFailureId
+                    ))
+                elseif ADS_VehiclePerformance ~= nil
+                    and ADS_VehiclePerformance.isFailureRandomlyTriggerable ~= nil
+                    and not ADS_VehiclePerformance.isFailureRandomlyTriggerable(failureModes[1]) then
+                    print(string.format(
+                        "[ADS_COMPONENTS] Component '%s' primary failure '%s' must be stress-triggerable",
+                        tostring(componentDefinition.id),
+                        tostring(failureModes[1])
                     ))
                 end
                 M.COMPONENTS_BY_ID[componentDefinition.id] = componentDefinition
@@ -2609,6 +2619,9 @@ function M.calculateEfficiency(definition, resource, vehicle)
     return math.clamp(resource / firstEffectResource, 0.0, 1.0)
 end
 
+-- Random wear/stress failures must stay separate from condition-triggered
+-- failures: the latter are owned by the component for repair purposes but are
+-- only added by their own event or runtime state.
 local function getApplicableFailureModes(vehicle, definition)
     local result = {}
     local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or nil
@@ -2618,8 +2631,11 @@ local function getApplicableFailureModes(vehicle, definition)
 
     for _, failureMode in ipairs(definition.failureModes or {}) do
         local breakdownDefinition = registry[failureMode]
+        local isRandomlyTriggerable = ADS_VehiclePerformance.isFailureRandomlyTriggerable == nil
+            or ADS_VehiclePerformance.isFailureRandomlyTriggerable(breakdownDefinition)
         local isApplicable = breakdownDefinition ~= nil
             and breakdownDefinition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
+            and isRandomlyTriggerable
             and M.hasComponent(vehicle, definition.id)
         if isApplicable and (vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(failureMode)) then
             table.insert(result, failureMode)

@@ -90,7 +90,7 @@ For testing and debugging, ADS includes console commands. Most commands require 
 | **ads_debug** | Toggles ADS debug mode on/off. | `ads_debug` |
 | **ads_listBreakdowns** | Lists all available breakdown IDs from the registry. | `ads_listBreakdowns` |
 | **ads_addBreakdown** | Adds a breakdown to the current vehicle. Optional arguments: breakdown ID and stage. | `ads_addBreakdown ECU_MALFUNCTION 2` |
-| **ads_removeBreakdown** | Removes a specific breakdown from the current vehicle. If no ID is provided, all active breakdowns are removed. | `ads_removeBreakdown ECU_MALFUNCTION` |
+| **ads_removeBreakdown** | Removes a specific breakdown from the current vehicle and resets stress to 0 for the affected components. If no ID is provided, all active breakdowns are removed. | `ads_removeBreakdown ECU_MALFUNCTION` |
 | **ads_advanceBreakdown** | Advances a specific active breakdown to the next stage. If no ID is provided, all active breakdowns are advanced where possible. | `ads_advanceBreakdown ECU_MALFUNCTION` |
 | **ads_setCondition** | Sets the Condition value for all enabled systems on the current vehicle (`0.0`-`1.0`). | `ads_setCondition 0.5` |
 | **ads_setSystemCondition** | Sets Condition for one specific system on the current vehicle (`0.0`-`1.0`). | `ads_setSystemCondition engine 0.75` |

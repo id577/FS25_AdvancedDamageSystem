@@ -740,7 +740,7 @@ function ADS_Hud:storeScaledValues()
     local batteryWidth, batteryHeight = self:scalePixelValuesToScreenVector(19, 19)
     self.indicators.battery.icon:setDimension(batteryWidth, batteryHeight)
 
-    self.indicators.oil.offsetX, self.indicators.oil.offsetY = self:scalePixelValuesToScreenVector(22, -30)
+    self.indicators.oil.offsetX, self.indicators.oil.offsetY = self:scalePixelValuesToScreenVector(-45, -32)
     local oilWidth, oilHeight = self:scalePixelValuesToScreenVector(19, 19)
     self.indicators.oil.icon:setDimension(oilWidth, oilHeight)
 
@@ -748,7 +748,7 @@ function ADS_Hud:storeScaledValues()
     local engineWidth, engineHeight = self:scalePixelValuesToScreenVector(16, 16)
     self.indicators.engine.icon:setDimension(engineWidth, engineHeight)
 
-    self.indicators.transmission.offsetX, self.indicators.transmission.offsetY = self:scalePixelValuesToScreenVector(30, -13)
+    self.indicators.transmission.offsetX, self.indicators.transmission.offsetY = self:scalePixelValuesToScreenVector(-45, -32)
     local transmissionWidth, transmissionHeight = self:scalePixelValuesToScreenVector(19, 19)
     self.indicators.transmission.icon:setDimension(transmissionWidth, transmissionHeight)
 
@@ -864,6 +864,15 @@ function ADS_Hud:drawDashboard()
         and self.indicators.service.year < spec.year
         and coolantSlotVisible
         and coolantTargetColor == colors.DEFAULT
+    -- The oil and brake lamps share one socket; the oil warning takes priority.
+    -- The oil lamp never joins the startup lamp test and only appears while the
+    -- engine runs with an active low-lubrication warning.
+    local oilWarningActive = vehicle:getMotorState() == 4
+        and calculateIndicatorTargetColor(self.indicators.oil.name, false) ~= colors.DEFAULT
+    -- The transmission lamp is reserved for the transmission/hydraulic fluid
+    -- condition and only appears while the engine runs.
+    local transmissionWarningActive = vehicle:getMotorState() == 4
+        and calculateIndicatorTargetColor(self.indicators.transmission.name, false) ~= colors.DEFAULT
 
     g_currentMission.hud.speedMeter.speedTextSize = self:scalePixelToScreenHeight(43)
     local speedBgX, speedBgY = g_currentMission.hud.speedMeter.speedBg:getPosition()
@@ -876,10 +885,8 @@ function ADS_Hud:drawDashboard()
         local isIndicatorVisible = true
 
         icon:setPosition(posX + hudIndicatorData.offsetX, posY + hudIndicatorData.offsetY)
-        if (hudIndicatorId == self.indicators.coolant.name
-            and AdvancedDamageSystem.getIsElectricVehicle(vehicle))
-            or hudIndicatorId == self.indicators.oil.name
-            or hudIndicatorId == self.indicators.transmission.name then
+        if hudIndicatorId == self.indicators.coolant.name
+            and AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
             isIndicatorVisible = false
         else
             if vehicle:getLastSpeed() >= 99.9 then
@@ -900,6 +907,16 @@ function ADS_Hud:drawDashboard()
             isIndicatorVisible = false
         elseif hudIndicatorId == self.indicators.service.name then
             isIndicatorVisible = serviceVisible
+        elseif hudIndicatorId == self.indicators.oil.name then
+            -- The oil lamp stays hidden until the low-lubrication condition lights it.
+            isIndicatorVisible = oilWarningActive
+        elseif hudIndicatorId == self.indicators.transmission.name then
+            -- Same rules as the engine oil lamp, but the oil warning takes
+            -- priority because the transmission lamp shares the brake socket.
+            isIndicatorVisible = transmissionWarningActive and not oilWarningActive
+        elseif hudIndicatorId == self.indicators.brakes.name
+            and (oilWarningActive or transmissionWarningActive) then
+            isIndicatorVisible = false
         end
 
         icon:setVisible(isIndicatorVisible)

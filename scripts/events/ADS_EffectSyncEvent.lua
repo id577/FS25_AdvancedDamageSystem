@@ -83,6 +83,15 @@ EFFECT_HANDLERS.ENGINE_FAILURE = function(event, vehicle, spec, runtime)
 end
 
 
+EFFECT_HANDLERS.BREAKDOWN_SOUND = function(event, vehicle)
+    -- The breakdown definition owns the logical audio id; the event only
+    -- carries it so one-shot breakdown sounds need no dedicated event class.
+    if event.status ~= "" and ADS_Audio ~= nil then
+        ADS_Audio.play(vehicle, event.status)
+    end
+end
+
+
 EFFECT_HANDLERS.STARTER_ENGAGEMENT_FAILURE_EFFECT = function(event, vehicle, spec, runtime, isFromClient)
     if isFromClient and vehicle.isServer and event.status == "ATTEMPT" then
         vehicle:startMotor(false)
