@@ -2970,14 +2970,20 @@ function M.drawActiveVehicleHUD(self)
         table.insert(factorsByGroup[entry.group], entry)
     end
 
+    local factorGroupGapLines = 0.45
     local factorContentLineCount = 0
     for _, columnDefinition in ipairs(factorColumnDefinitions) do
         local columnLineCount = 0
+        local visibleGroupCount = 0
         for _, groupDefinition in ipairs(columnDefinition.groups) do
             local groupEntries = factorsByGroup[groupDefinition.id] or {}
             if #groupEntries > 0 then
                 columnLineCount = columnLineCount + 3 + #groupEntries
+                visibleGroupCount = visibleGroupCount + 1
             end
+        end
+        if visibleGroupCount > 1 then
+            columnLineCount = columnLineCount + (visibleGroupCount - 1) * factorGroupGapLines
         end
         columnDefinition.lineCount = columnLineCount
         factorContentLineCount = math.max(factorContentLineCount, columnLineCount)
@@ -3493,28 +3499,37 @@ function M.drawActiveVehicleHUD(self)
                 + factorNameWidth
                 + getTextWidth(factorLineSize, " ")
             local factorBarOffset = factorValueOffset
-                + getTextWidth(factorLineSize, "1.000")
+                + getTextWidth(factorLineSize, "100.0%")
                 + getTextWidth(factorLineSize, "    ")
 
+            local factorGroupGap = activeLineHeight * factorGroupGapLines
             for columnIndex, columnDefinition in ipairs(factorColumnDefinitions) do
                 local columnX = textStartX
                     + (columnIndex - 1) * (factorColumnWidth + factorColumnGap)
                 local columnY = currentY
+                local hasDrawnGroup = false
 
                 for _, groupDefinition in ipairs(columnDefinition.groups) do
                     local groupEntries = factorsByGroup[groupDefinition.id] or {}
                     if #groupEntries > 0 then
+                        if hasDrawnGroup then
+                            columnY = columnY - factorGroupGap
+                        end
+                        hasDrawnGroup = true
+
+                        local groupTopY = columnY
                         local groupLineCount = 3 + #groupEntries
+                        local groupHeight = groupLineCount * activeLineHeight
                         queueRectangle(
                             columnX,
-                            columnY - groupLineCount * activeLineHeight + activeLineHeight * 0.12,
+                            groupTopY - groupHeight + activeLineHeight * 0.12,
                             factorColumnWidth,
-                            groupLineCount * activeLineHeight,
+                            groupHeight,
                             {0.06, 0.08, 0.11, 0.20}
                         )
                         queueText(
                             columnX,
-                            columnY - activeLineHeight * 0.55,
+                            groupTopY - activeLineHeight * 0.55,
                             sectionHeaderSize,
                             groupDefinition.label,
                             {0.82, 0.90, 1.0, 1},
@@ -3522,25 +3537,25 @@ function M.drawActiveVehicleHUD(self)
                         )
                         queueRectangle(
                             columnX,
-                            columnY - activeLineHeight * 1.50,
+                            groupTopY - activeLineHeight * 1.50,
                             factorColumnWidth,
                             activeLineHeight * 0.10,
                             {0.34, 0.37, 0.42, 0.90}
                         )
-                        columnY = columnY - activeLineHeight * 1.78
 
+                        local entryY = groupTopY - activeLineHeight * 1.78
                         for _, entry in ipairs(groupEntries) do
                             local intensity = math.clamp(tonumber(entry.intensity) or 0, 0, 1)
                             local isActive = intensity > 0.0001
                             local isSelected = entry.id == self.debugSelectedFactorId
                             local factorColor = entry.color or getFactorIntensityColor(intensity)
                             local barX = columnX + factorBarOffset
-                            local barY = columnY - activeLineHeight * 0.56
+                            local barY = entryY - activeLineHeight * 0.56
 
                             registerButton(
                                 "factor:" .. tostring(entry.id),
                                 columnX,
-                                columnY - activeLineHeight * 0.82,
+                                entryY - activeLineHeight * 0.82,
                                 factorColumnWidth,
                                 activeLineHeight * 0.92,
                                 "factor",
@@ -3549,7 +3564,7 @@ function M.drawActiveVehicleHUD(self)
                             if isSelected then
                                 queueRectangle(
                                     columnX,
-                                    columnY - activeLineHeight * 0.82,
+                                    entryY - activeLineHeight * 0.82,
                                     factorColumnWidth,
                                     activeLineHeight * 0.92,
                                     {0.24, 0.55, 0.90, 0.16}
@@ -3558,7 +3573,7 @@ function M.drawActiveVehicleHUD(self)
 
                             queueText(
                                 columnX,
-                                columnY,
+                                entryY,
                                 factorLineSize,
                                 tostring(entry.debugName or entry.id or "?"),
                                 factorColor,
@@ -3566,9 +3581,9 @@ function M.drawActiveVehicleHUD(self)
                             )
                             queueText(
                                 columnX + factorValueOffset,
-                                columnY,
+                                entryY,
                                 factorLineSize,
-                                string.format("%.3f", intensity),
+                                string.format("%.1f%%", intensity * 100),
                                 factorColor,
                                 false
                             )
@@ -3576,8 +3591,10 @@ function M.drawActiveVehicleHUD(self)
                             if isActive then
                                 queueRectangle(barX, barY, factorBarWidth * intensity, factorBarHeight, factorColor)
                             end
-                            columnY = columnY - activeLineHeight
+                            entryY = entryY - activeLineHeight
                         end
+
+                        columnY = groupTopY - groupHeight
                     end
                 end
             end
@@ -3587,11 +3604,11 @@ function M.drawActiveVehicleHUD(self)
             local factorDetailColor = {0.46, 0.49, 0.54, 0.82}
             if selectedFactorEntry ~= nil then
                 factorDetailText = string.format(
-                    "%s | %s | inputs: %s | result: %.3f",
+                    "%s | %s | inputs: %s | result: %.1f%%",
                     tostring(selectedFactorEntry.debugName or selectedFactorEntry.id or "?"),
                     tostring(selectedFactorEntry.formula or ""),
                     tostring(selectedFactorEntry.diagnostic or ""),
-                    math.clamp(tonumber(selectedFactorEntry.intensity) or 0, 0, 1)
+                    math.clamp(tonumber(selectedFactorEntry.intensity) or 0, 0, 1) * 100
                 )
                 factorDetailColor = selectedFactorEntry.color or {0.82, 0.90, 1.0, 1}
             end

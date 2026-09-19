@@ -3569,6 +3569,33 @@ function M.updateServiceInterval(vehicle, intervalHours, shouldSetInterval, shou
     return true
 end
 
+-- Sets the passed part of the service interval from the vanilla damage of a
+-- used vehicle: damage 0.4 with a 5 h interval means exactly 2 h already
+-- elapsed. Must run before the damage is zeroed by the ADS initialization paths.
+function M.initializeServiceIntervalFromDamage(vehicle, damageAmount)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then
+        return false
+    end
+
+    local resolvedDamage = tonumber(damageAmount)
+    if resolvedDamage == nil then
+        resolvedDamage = vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() or 0
+    end
+    resolvedDamage = AdvancedDamageSystem.sanitizeNumber(resolvedDamage, 0, 0.0, 1.0)
+    if resolvedDamage <= 0.0001 then
+        return false
+    end
+
+    local elapsedHours = resolvedDamage * M.getServiceInterval(vehicle)
+    spec.serviceIntervalResetOperatingHours = math.max(
+        getServiceCounterOperatingHours(vehicle) - elapsedHours,
+        0
+    )
+    M.raiseDirty(vehicle)
+    return true
+end
+
 -- Compatibility wrappers for integrations which used the previous API names.
 function M.getMaintenanceInterval(vehicle)
     return M.getServiceInterval(vehicle)

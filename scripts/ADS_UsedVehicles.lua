@@ -237,6 +237,11 @@ local function clearInitialBreakdowns(vehicle)
     -- TODO: Generate initial component-bound breakdowns from the initialized component state.
 end
 
+local function initializeDamageDerivedState(vehicle, damageAmount)
+    ADS_Consumables.initializeFromVanillaDamage(vehicle, damageAmount)
+    ADS_Maintenance.initializeServiceIntervalFromDamage(vehicle, damageAmount)
+end
+
 function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if vehicle == nil or spec == nil or vehicle:getIsADSExcluded() then
@@ -252,7 +257,7 @@ function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
         return false
     end
 
-    ADS_Consumables.initializeFromVanillaDamage(vehicle)
+    initializeDamageDerivedState(vehicle)
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
     return true, targetCondition, vanillaSellPrice, configuredPrice
@@ -667,7 +672,7 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
         targetCondition,
         SPECIAL_COMPONENT_RANDOM_AMPLITUDE
     )
-    ADS_Consumables.initializeFromVanillaDamage(vehicle)
+    initializeDamageDerivedState(vehicle)
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
     vehicle:reconcileEffectLifecycle()
@@ -772,7 +777,7 @@ local function initializeUEYVehicle(vehicle, item)
         targetCondition,
         SPECIAL_COMPONENT_RANDOM_AMPLITUDE
     )
-    ADS_Consumables.initializeFromVanillaDamage(
+    initializeDamageDerivedState(
         vehicle,
         math.max(
             vehicle.getDamageAmount ~= nil and (tonumber(vehicle:getDamageAmount()) or 0) or 0,

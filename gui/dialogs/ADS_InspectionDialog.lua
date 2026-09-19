@@ -117,10 +117,10 @@ end
 local function getOperatingHours(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local operatingTime = spec ~= nil and tonumber(spec.realOperatingTime) or nil
-    if operatingTime == nil and vehicle ~= nil and vehicle.getOperatingTime ~= nil then
+    if (operatingTime == nil or operatingTime <= 0) and vehicle ~= nil and vehicle.getOperatingTime ~= nil then
         operatingTime = tonumber(vehicle:getOperatingTime())
     end
-    if operatingTime == nil and vehicle ~= nil then
+    if (operatingTime == nil or operatingTime <= 0) and vehicle ~= nil then
         operatingTime = tonumber(vehicle.operatingTime)
     end
 

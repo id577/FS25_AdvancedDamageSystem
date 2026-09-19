@@ -61,6 +61,22 @@ M.DISMANTLE_KEYS = {
     battery = true
 }
 
+-- Consumables whose last replacement time is tracked, saved and synchronized.
+local REPLACEMENT_HOURS_KEYS = {
+    "motorOil",
+    "transmissionHydraulicOil",
+    "coolant",
+    "oilFilter",
+    "transmissionHydraulicOilFilter",
+    "airFilter",
+    "fuelFilter",
+    "battery",
+    "workUnitLubrication",
+    "chassisLubrication",
+    "loaderLubrication",
+    "hitchLubrication"
+}
+
 M.APPLICABILITY_BY_KEY = {
     motorOil = { systemIds = { "engine" } },
     oilFilter = { systemIds = { "engine" } },
@@ -145,6 +161,13 @@ local function syncFloatChanged(firstValue, secondValue, epsilon)
     local first = sanitizeNumber(firstValue, 0)
     local second = sanitizeNumber(secondValue, 0)
     return math.abs(first - second) > (epsilon or 0)
+end
+
+local function syncReplacementHoursChanged(syncValue, currentValue)
+    if (syncValue == nil) ~= (currentValue == nil) then
+        return true
+    end
+    return syncFloatChanged(syncValue, currentValue, M.SYNC_EPSILON)
 end
 
 local function getSystemResource(vehicle, systemId)
@@ -585,6 +608,14 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.chassisLubrication#level", "Front axle and steering lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.loaderLubrication#level", "Loader equipment lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.hitchLubrication#level", "Hitch lubrication level")
+
+    for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+        schemaSavegame:register(
+            XMLValueType.FLOAT,
+            baseKey .. ".consumables." .. consumableKey .. "#replacementHours",
+            "Operating hours at the last replacement"
+        )
+    end
 end
 
 -- ==========================================================
@@ -599,16 +630,17 @@ local INITIAL_FLUID_LEVEL_KEYS = {
 
 -- Fields derived from the vanilla damage of a used vehicle. "inverted"
 -- fields grow with wear (clogging), the others drop from 1.0 toward the
--- configured wear threshold.
+-- configured wear threshold. rateKey names the base degradation value per
+-- maintenance interval used to derive the time since the last replacement.
 local INITIAL_DAMAGE_TARGETS = {
-    { key = "motorOil", field = "quality" },
-    { key = "transmissionHydraulicOil", field = "quality" },
-    { key = "coolant", field = "quality" },
-    { key = "oilFilter", field = "clogging", inverted = true },
-    { key = "transmissionHydraulicOilFilter", field = "clogging", inverted = true },
-    { key = "airFilter", field = "clogging", inverted = true },
-    { key = "fuelFilter", field = "clogging", inverted = true },
-    { key = "battery", field = "health" }
+    { key = "motorOil", field = "quality", rateKey = "MOTOR_OIL_QUALITY_DEGRADATION_RATE" },
+    { key = "transmissionHydraulicOil", field = "quality", rateKey = "HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE" },
+    { key = "coolant", field = "quality", rateKey = "COOLANT_QUALITY_DEGRADATION_RATE" },
+    { key = "oilFilter", field = "clogging", inverted = true, rateKey = "MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
+    { key = "transmissionHydraulicOilFilter", field = "clogging", inverted = true, rateKey = "HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE" },
+    { key = "airFilter", field = "clogging", inverted = true, rateKey = "AIR_FILTER_CLOGGING_RATE" },
+    { key = "fuelFilter", field = "clogging", inverted = true, rateKey = "FUEL_FILTER_CLOGGING_RATE" },
+    { key = "battery", field = "health", rateKey = "BATTERY_ACTIVE_DEGRADATION_RATE" }
 }
 
 local function getInitialWearThreshold(consumableKey)
@@ -633,6 +665,24 @@ local function applyInitialFluidLevels(consumables)
             state.level = minLevel + math.random() * (maxLevel - minLevel)
         end
     end
+end
+
+-- A freshly spawned used vehicle can still have realOperatingTime at zero
+-- while the vanilla counter already holds its hours, so an unset value must
+-- fall back to the vehicle API instead of producing zero-based replacements.
+local function getCurrentOperatingHours(vehicle, spec)
+    local operatingTime = spec ~= nil and tonumber(spec.realOperatingTime) or nil
+    if (operatingTime == nil or operatingTime <= 0) and vehicle.getOperatingTime ~= nil then
+        operatingTime = tonumber(vehicle:getOperatingTime())
+    end
+    return math.max(operatingTime or 0, 0) / (60 * 60 * 1000)
+end
+
+local function getBaseDegradationRate(rateKey)
+    if rateKey == nil then
+        return 0
+    end
+    return math.max(tonumber(ADS_Config.CONSUMABLES[rateKey]) or 0, 0)
 end
 
 function M.initializeState(vehicle)
@@ -675,17 +725,31 @@ function M.initializeFromVanillaDamage(vehicle, damageAmount, randomAmplitude)
         0.95
     )
 
+    local maintenanceInterval = math.max(
+        tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5,
+        0.0001
+    )
+    local currentOperatingHours = getCurrentOperatingHours(vehicle, spec)
+
     for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
         local state = spec.consumables[target.key]
         if state ~= nil then
             local threshold = getInitialWearThreshold(target.key)
             local randomFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
             local wear = resolvedDamage * (1.0 - threshold) * randomFactor
+            local value = target.inverted
+                and math.clamp(wear, 0.0, 1.0)
+                or math.clamp(1.0 - wear, 0.0, 1.0)
+            state[target.field] = value
 
-            if target.inverted then
-                state[target.field] = math.clamp(wear, 0.0, 1.0)
-            else
-                state[target.field] = math.clamp(1.0 - wear, 0.0, 1.0)
+            local baseRate = getBaseDegradationRate(target.rateKey)
+            local consumed = target.inverted and value or (1.0 - value)
+            if baseRate > 0 and consumed > 0 and currentOperatingHours > 0 then
+                local elapsedHours = consumed * maintenanceInterval / baseRate
+                state.lastReplacementOperatingHours = math.max(
+                    currentOperatingHours - elapsedHours,
+                    0
+                )
             end
         end
     end
@@ -693,6 +757,43 @@ function M.initializeFromVanillaDamage(vehicle, damageAmount, randomAmplitude)
     updateDerivedOilState(vehicle)
     M.raiseDirty(vehicle)
     return true
+end
+
+-- A worn consumable can never have been replaced at hour zero: a replacement
+-- resets the state, so a zero timestamp next to a worn field comes from the
+-- removed zero-based initialization and is recalculated here.
+local function repairZeroReplacementHours(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.consumables == nil then
+        return
+    end
+
+    local currentOperatingHours = getCurrentOperatingHours(vehicle, spec)
+    if currentOperatingHours <= 0 then
+        return
+    end
+
+    local maintenanceInterval = math.max(
+        tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5,
+        0.0001
+    )
+
+    for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
+        local state = spec.consumables[target.key]
+        if state ~= nil and state.lastReplacementOperatingHours == 0 then
+            local value = tonumber(state[target.field])
+            local consumed = target.inverted
+                and (value or 0)
+                or (value ~= nil and (1.0 - value) or 0)
+            local baseRate = getBaseDegradationRate(target.rateKey)
+            if baseRate > 0 and consumed > 0 then
+                state.lastReplacementOperatingHours = math.max(
+                    currentOperatingHours - consumed * maintenanceInterval / baseRate,
+                    0
+                )
+            end
+        end
+    end
 end
 
 function M.normalizeState(vehicle)
@@ -1170,6 +1271,16 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".battery#health", sanitizeNumber(consumables.battery.health, 1.0, 0.0001, 1.0))
     xmlFile:setValue(consumablesKey .. ".battery#tier", consumables.battery.tier or "ORIGINAL")
     xmlFile:setValue(consumablesKey .. ".battery#installed", consumables.battery.installed ~= false)
+
+    for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+        local replacementHours = consumables[consumableKey].lastReplacementOperatingHours
+        if replacementHours ~= nil then
+            xmlFile:setValue(
+                consumablesKey .. "." .. consumableKey .. "#replacementHours",
+                sanitizeNumber(replacementHours, 0, 0)
+            )
+        end
+    end
 end
 
 local function loadOilQuality(xmlFile, qualityKey, legacyContaminationKey, fallback)
@@ -1339,6 +1450,16 @@ function M.loadState(vehicle, xmlFile, key)
         consumablesKey .. ".battery#installed",
         true
     ) ~= false
+
+    for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+        local replacementHours = tonumber(
+            xmlFile:getValue(consumablesKey .. "." .. consumableKey .. "#replacementHours")
+        )
+        if replacementHours ~= nil then
+            consumables[consumableKey].lastReplacementOperatingHours = math.max(replacementHours, 0)
+        end
+    end
+    repairZeroReplacementHours(vehicle)
     M.normalizeState(vehicle)
 end
 
@@ -1385,6 +1506,12 @@ function M.writeStream(vehicle, streamId)
     streamWriteUInt8(streamId, M.OIL_TIERS[coolant.tier or "ORIGINAL"] or 2)
     streamWriteBool(streamId, consumables.airFilter.installed ~= false)
     streamWriteBool(streamId, consumables.battery.installed ~= false)
+    for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+        streamWriteFloat32(
+            streamId,
+            sanitizeNumber(consumables[consumableKey].lastReplacementOperatingHours, -1, -1)
+        )
+    end
 end
 
 function M.readStream(vehicle, streamId)
@@ -1427,6 +1554,12 @@ function M.readStream(vehicle, streamId)
     consumables.coolant.tier = M.OIL_TIERS[coolantTierIndex] or "ORIGINAL"
     consumables.airFilter.installed = streamReadBool(streamId) ~= false
     consumables.battery.installed = streamReadBool(streamId) ~= false
+    for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+        local replacementHours = streamReadFloat32(streamId)
+        consumables[consumableKey].lastReplacementOperatingHours = replacementHours >= 0
+            and replacementHours
+            or nil
+    end
     updateDerivedOilState(vehicle)
 end
 
@@ -1492,6 +1625,10 @@ function M.initializeSyncState(vehicle)
     syncState.coolantLevel = coolant.level
     syncState.coolantQuality = coolant.quality
     syncState.coolantTier = coolant.tier or "ORIGINAL"
+    for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+        syncState[consumableKey .. "ReplacementHours"] = consumables[consumableKey]
+            .lastReplacementOperatingHours
+    end
 end
 
 function M.raiseDirty(vehicle)
@@ -1610,6 +1747,15 @@ function M.markDirty(vehicle)
         )
         or syncState.coolantTier ~= coolant.tier then
         return M.raiseDirty(vehicle)
+    end
+
+    for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+        if syncReplacementHoursChanged(
+            syncState[consumableKey .. "ReplacementHours"],
+            consumables[consumableKey].lastReplacementOperatingHours
+        ) then
+            return M.raiseDirty(vehicle)
+        end
     end
 
     return false

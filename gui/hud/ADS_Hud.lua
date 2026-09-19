@@ -328,10 +328,13 @@ function ADS_Hud:drawThrottlePedalLimit()
     end
 
     local value = math.clamp(tonumber(spec.acceleratorPedalLimit) or 1.0, 0.0, 1.0)
-    local backgroundWidth = self:scalePixelToScreenWidth(10)
-    local backgroundHeight = self:scalePixelToScreenHeight(166)
-    local trackWidth = self:scalePixelToScreenWidth(4)
+    local marginPixels = 2.5
+    local trackWidth = self:scalePixelToScreenWidth(6.4)
     local trackHeight = self:scalePixelToScreenHeight(160)
+    local marginWidth = self:scalePixelToScreenWidth(marginPixels)
+    local marginHeight = self:scalePixelToScreenHeight(marginPixels)
+    local backgroundWidth = trackWidth + marginWidth * 2
+    local backgroundHeight = trackHeight + marginHeight * 2
     local speedMeter = g_currentMission.hud.speedMeter
     local speedBg = speedMeter ~= nil and speedMeter.speedBg or nil
     local speedBgX = speedBg ~= nil and speedBg.x or (g_hudAnchorRight or 0.95)
@@ -344,10 +347,10 @@ function ADS_Hud:drawThrottlePedalLimit()
     local gap = self:scalePixelToScreenWidth(gapPixels)
     local backgroundX = speedBgX - gap - backgroundWidth
     local backgroundY = speedBgY + (speedBgHeight - backgroundHeight) * 0.5 - self:scalePixelToScreenHeight(10)
-    local trackX = backgroundX + (backgroundWidth - trackWidth) * 0.5
-    local trackY = backgroundY + (backgroundHeight - trackHeight) * 0.5
+    local trackX = backgroundX + marginWidth
+    local trackY = backgroundY + marginHeight
 
-    drawFilledRect(backgroundX, backgroundY, backgroundWidth, backgroundHeight, 0, 0, 0, 0.3)
+    self:drawPanelBackground(self.panelBackgroundRounded, backgroundX, backgroundY, backgroundWidth, backgroundHeight, {0, 0, 0, 0.7})
     drawFilledRect(trackX, trackY, trackWidth, trackHeight, 0, 0, 0, 1)
 
     local fillHeight = trackHeight * value
@@ -362,13 +365,15 @@ function ADS_Hud:drawThrottlePedalLimit()
         drawFilledRect(trackX, tickY, trackWidth, tickHeight, 0, 0, 0, 0.55)
     end
 
-    local textSize = self:scalePixelToScreenHeight(14)
+    local textSize = self:scalePixelToScreenHeight(16)
     local textX = backgroundX + backgroundWidth * 0.5
-    local textY = backgroundY + backgroundHeight + self:scalePixelToScreenHeight(5)
+    local textY = backgroundY + backgroundHeight + self:scalePixelToScreenHeight(7)
     setTextAlignment(RenderText.ALIGN_CENTER)
-    setTextColor(1, 1, 1, 0.85)
-    setTextBold(false)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextColor(1, 1, 1, 1)
+    setTextBold(true)
     renderText(textX, textY, textSize, string.format("%d%%", math.floor(value * 100 + 0.5)))
+    setTextBold(false)
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextColor(1, 1, 1, 1)
 end
@@ -1063,8 +1068,10 @@ function ADS_Hud:showInfoVehicle(box)
         local spec = self.spec_AdvancedDamageSystem
         
         box:addLine(g_i18n:getText('ads_ws_label_condition'), ADS_Utils.formatCondition(self:getLastInspectedCondition()))
-        box:addLine(g_i18n:getText("ads_ws_label_last_inspection"), ADS_Utils.formatTimeAgo(self:getLastInspectionDate()))
-        box:addLine(g_i18n:getText("ads_ws_label_last_maintenance"), ADS_Utils.formatTimeAgo(self:getLastMaintenanceDate()))
+        box:addLine(g_i18n:getText("ads_ws_label_service_interval"), ADS_Utils.formatOperatingHours(
+            tonumber(self:getServiceIntervalElapsedHours()) or 0,
+            tonumber(self:getServiceInterval()) or 0
+        ))
         if spec.currentState ~= AdvancedDamageSystem.STATUS.READY and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
             local maintenanceStatusText = string.format(g_i18n:getText("ads_spec_last_maintenance_until_format"), g_i18n:getText(spec.currentState), ADS_Utils.formatFinishTime(self:getServiceFinishTime()))
             box:addLine(maintenanceStatusText)

@@ -197,6 +197,14 @@ local function getVehicleOperatingHours(vehicle)
     return 0
 end
 
+local function getMinimumInitialResource()
+    return math.clamp(
+        tonumber(ADS_Config.COMPONENTS.MIN_INITIAL_RESOURCE) or 0.0,
+        0.0,
+        0.95
+    )
+end
+
 local function getLifespanConfig()
     local defaultLifespan = math.max(
         tonumber(ADS_Config.COMPONENTS.DEFAULT_VEHICLE_LIFESPAN) or 100,
@@ -224,7 +232,13 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
     else
         estimatedWear = math.max(tonumber(operatingHours) or 0, 0) * baseWearPerHour / nominalLife
     end
-    local resource = math.clamp(1.0 - estimatedWear * randomFactor, 0.0, 1.0)
+    local resource = 1.0 - estimatedWear * randomFactor
+    if resource < getMinimumInitialResource() then
+        -- The base is raised to the floor and only then spread by the same
+        -- +/-20% roll, so a used vehicle cannot spawn with a dead component.
+        resource = getMinimumInitialResource() * randomFactor
+    end
+    resource = math.clamp(resource, 0.0, 1.0)
 
     return {
         id = definition.id,
@@ -2457,6 +2471,10 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
     local initializedState = {}
     for _, entry in ipairs(entries) do
         local resource = math.clamp(1.0 - wearScale * entry.score, 0.0, 1.0)
+        if resource < getMinimumInitialResource() then
+            local valueFactor = 1.0 - amplitude + math.random() * amplitude * 2.0
+            resource = getMinimumInitialResource() * valueFactor
+        end
         initializedState[entry.definition.id] = {
             id = entry.definition.id,
             resource = resource,
@@ -2783,7 +2801,10 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
 
     if not isUnderService then
         if isEventBased then
-            if eventCount > 0 then
+            -- Discrete events cover single engagements, while the activity rule
+            -- keeps time-based factors running during the actual engagement,
+            -- such as starter wear while the engine is being cranked.
+            if eventCount > 0 or M.isComponentActive(vehicle, definition) then
                 isActive = true
             elseif ADS_Config.COMPONENTS.PASSIVE_WEAR_ENABLED == true
                 and vehicle.spec_AdvancedDamageSystem.isUnderRoof ~= true then
