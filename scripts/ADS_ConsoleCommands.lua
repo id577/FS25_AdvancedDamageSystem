@@ -1245,33 +1245,39 @@ end
 -- ----------------------------------------------------------
 
 function AdvancedDamageSystem.ConsoleCommands:breakdownsList()
-    print("--- Available Breakdowns ---")
+    print("--- Available Breakdowns and States ---")
 
-    local breakdowns = {}
+    local entries = {}
     for id, data in pairs(ADS_VehiclePerformance.ConditionRegistry) do
         if data.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
             local component = ADS_Components ~= nil
                 and ADS_Components.getComponentDefinition ~= nil
                 and ADS_Components.getComponentDefinition(data.componentId)
                 or nil
-            table.insert(breakdowns, {
+            table.insert(entries, {
                 registryId = data.registryId,
                 name = id,
-                componentName = component ~= nil and component.name or data.componentId or "No component"
+                ownerName = component ~= nil and component.name or data.componentId or "No component"
+            })
+        elseif data.kind == ADS_VehiclePerformance.CONDITION_KINDS.STATE then
+            table.insert(entries, {
+                registryId = data.registryId,
+                name = id,
+                ownerName = "state"
             })
         end
     end
 
-    if #breakdowns > 0 then
-        table.sort(breakdowns, function(left, right)
+    if #entries > 0 then
+        table.sort(entries, function(left, right)
             return left.registryId < right.registryId
         end)
-        for _, breakdown in ipairs(breakdowns) do
+        for _, entry in ipairs(entries) do
             print(string.format(
                 " - %d | %s | %s",
-                breakdown.registryId,
-                breakdown.name,
-                breakdown.componentName
+                entry.registryId,
+                entry.name,
+                entry.ownerName
             ))
         end
     else
@@ -1291,27 +1297,45 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     if not vehicle then return end
 
     if not args or not args[1] then
-        print("ADS: Specify a component breakdown short ID or name. Use ads_breakdownsList to list IDs.")
+        print("ADS: Specify a breakdown or state short ID or name. Use ads_breakdownsList to list IDs.")
         return
     end
 
     local breakdownId, registryEntry = ADS_VehiclePerformance.getConditionDefinitionByNameOrId(args[1])
-    local breakdownProgress = math.clamp(tonumber(args[2]) or 0.0, 0.0, 1.0)
+    local isComponent = registryEntry ~= nil
+        and registryEntry.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
+    local isState = registryEntry ~= nil
+        and registryEntry.kind == ADS_VehiclePerformance.CONDITION_KINDS.STATE
 
-    if registryEntry == nil
-        or registryEntry.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+    if not isComponent and not isState then
         print(string.format("ADS Error: Breakdown with ID or name '%s' not found.", tostring(args[1])))
         self:breakdownsList()
         return
     end
 
-    if registryEntry.componentId == nil
-        or ADS_Components == nil
-        or ADS_Components.hasComponent == nil
-        or not ADS_Components.hasComponent(vehicle, registryEntry.componentId) then
+    if isComponent
+        and (registryEntry.componentId == nil
+            or ADS_Components == nil
+            or ADS_Components.hasComponent == nil
+            or not ADS_Components.hasComponent(vehicle, registryEntry.componentId)) then
         print(string.format("ADS Error: Breakdown with ID '%s' not applicable to %s", breakdownId, vehicle:getFullName()))
         return
     end
+
+    if isState and registryEntry.state ~= nil
+        and registryEntry.state.isApplicable ~= nil
+        and not registryEntry.state.isApplicable(vehicle) then
+        print(string.format("ADS Error: State with ID '%s' not applicable to %s", breakdownId, vehicle:getFullName()))
+        return
+    end
+
+    -- A state has no telemetry to derive its progress from, so a state added
+    -- without an explicit value starts fully applied.
+    local breakdownProgress = tonumber(args[2])
+    if breakdownProgress == nil then
+        breakdownProgress = isState and 1.0 or 0.0
+    end
+    breakdownProgress = math.clamp(breakdownProgress, 0.0, 1.0)
 
     local wasAdded = vehicle:addBreakdown(breakdownId, { breakdownProgress = breakdownProgress })
     if not wasAdded then
@@ -1321,11 +1345,13 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
         ))
         return
     end
-    ADS_Components.setComponentBreakdownProgress(
-        vehicle,
-        registryEntry.componentId,
-        breakdownProgress
-    )
+    if isComponent then
+        ADS_Components.setComponentBreakdownProgress(
+            vehicle,
+            registryEntry.componentId,
+            breakdownProgress
+        )
+    end
     print(string.format(
         "ADS: Added breakdown '%s' at %.1f%% progress to '%s'.",
         breakdownId,
@@ -1550,28 +1576,83 @@ function AdvancedDamageSystem.ConsoleCommands:setBreakdownProgress(rawArgs, rawA
     local args = parseArguments(rawArgs, rawArgTwo)
     local vehicle = self:getTargetVehicle()
     if not vehicle then return end
-    if args == nil or args[1] == nil or tonumber(args[2]) == nil then
-        print("ADS: Usage: ads_setBreakdownProgress <id> <0.0-1.0>")
+
+    if args[1] == nil or args[3] ~= nil then
+        print("ADS: Usage: ads_setBreakdownProgress [shortId|name] <0.0-1.0>")
+        print("Example: ads_setBreakdownProgress 0.50")
+        print("Example: ads_setBreakdownProgress 1 0.50")
         return
     end
-    local breakdownId = string.upper(args[1])
-    local breakdownProgress = math.clamp(tonumber(args[2]), 0.0, 1.0)
-    if not vehicle:setBreakdownProgress(breakdownId, breakdownProgress, true) then
-        print(string.format("ADS Error: Active breakdown with ID '%s' not found or progress unchanged.", breakdownId))
+
+    local rawBreakdownId = args[2] ~= nil and args[1] or nil
+    local breakdownProgress = tonumber(args[2] ~= nil and args[2] or args[1])
+    if breakdownProgress == nil or breakdownProgress < 0.0 or breakdownProgress > 1.0 then
+        print("ADS Error: Invalid progress. Please provide a number between 0.0 and 1.0.")
         return
     end
-    local breakdown = vehicle:getActiveBreakdowns()[breakdownId]
-    if breakdown.componentId ~= nil and ADS_Components ~= nil then
-        ADS_Components.setComponentBreakdownProgress(
-            vehicle,
-            breakdown.componentId,
-            breakdownProgress
-        )
+
+    local activeBreakdowns = vehicle:getActiveBreakdowns()
+    if next(activeBreakdowns) == nil then
+        print(string.format("ADS Error: No active breakdowns found on '%s'.", vehicle:getFullName()))
+        return
+    end
+
+    local breakdownIds = {}
+    if rawBreakdownId ~= nil then
+        local breakdownId, registryEntry = ADS_VehiclePerformance.getConditionDefinitionByNameOrId(rawBreakdownId)
+        if registryEntry == nil
+            or registryEntry.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+            print(string.format("ADS Error: Breakdown with ID or name '%s' not found.", tostring(rawBreakdownId)))
+            self:breakdownsList()
+            return
+        end
+        if activeBreakdowns[breakdownId] == nil then
+            print(string.format("ADS Error: Breakdown '%s' is not active on '%s'.", breakdownId, vehicle:getFullName()))
+            return
+        end
+        breakdownIds[1] = breakdownId
+    else
+        for breakdownId in pairs(activeBreakdowns) do
+            local _, registryEntry = ADS_VehiclePerformance.getConditionDefinitionByNameOrId(breakdownId)
+            if registryEntry ~= nil
+                and registryEntry.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
+                table.insert(breakdownIds, breakdownId)
+            end
+        end
+        table.sort(breakdownIds)
+    end
+
+    if #breakdownIds == 0 then
+        print(string.format("ADS Error: No active component breakdowns found on '%s'.", vehicle:getFullName()))
+        return
+    end
+
+    local changedCount = 0
+    for _, breakdownId in ipairs(breakdownIds) do
+        if vehicle:setBreakdownProgress(breakdownId, breakdownProgress, true) then
+            changedCount = changedCount + 1
+        end
+    end
+
+    if rawBreakdownId ~= nil then
+        if changedCount == 0 then
+            print(string.format("ADS: Breakdown '%s' is already at %.1f%% progress.", breakdownIds[1], breakdownProgress * 100))
+            return
+        end
+        print(string.format("ADS: Set breakdown '%s' progress to %.1f%%.", breakdownIds[1], breakdownProgress * 100))
+        return
+    end
+
+    if changedCount == 0 then
+        print(string.format("ADS: All %d active breakdowns are already at %.1f%% progress.", #breakdownIds, breakdownProgress * 100))
+        return
     end
     print(string.format(
-        "ADS: Set breakdown '%s' progress to %.1f%%.",
-        breakdownId,
-        breakdownProgress * 100
+        "ADS: Set progress to %.1f%% for %d of %d active breakdowns on '%s'.",
+        breakdownProgress * 100,
+        changedCount,
+        #breakdownIds,
+        vehicle:getFullName()
     ))
 end
 
@@ -1940,11 +2021,11 @@ addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_breakdownsList", "Lists all component breakdown short IDs and names.", "breakdownsList", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_effectsList", "Lists all effect short IDs, names and parameters.", "effectsList", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_addBreakdown", "Adds a component breakdown. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_addBreakdown", "Adds a breakdown or runtime state. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <shortId|name> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeEffect", "Removes a debug effect. Usage: ads_removeEffect <shortId|name>", "removeEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeBreakdown", "Removes a breakdown. Usage: ads_removeBreakdown [id]", "removeBreakdown", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_setBreakdownProgress", "Sets active breakdown progress. Usage: ads_setBreakdownProgress <id> <0.0-1.0>", "setBreakdownProgress", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_setBreakdownProgress", "Sets active breakdown progress. Usage: ads_setBreakdownProgress [shortId|name] <0.0-1.0>", "setBreakdownProgress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <type> [count]", "startMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_finishService", "Instantly finishes current service.", "finishMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)

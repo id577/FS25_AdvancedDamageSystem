@@ -782,5 +782,31 @@
         <text name="ads_ws_overview_data_now" text="AHORA"/>
         <text name="ads_ws_overview_data_ago" text="hace %s"/>
         <text name="ads_ws_inspection_button" text="Inspección"/>
+        <text name="ads_ws_data_warning" text="¡Atención! Los datos se confirmaron hace %s. Repita la inspección para actualizarlos."/>
+        <text name="ads_ws_status_all_good" text="La máquina está en perfecto estado. Sin recomendaciones."/>
+        <text name="ads_ws_status_data_outdated" text="Estado desconocido: los datos están desactualizados desde hace %s."/>
+        <text name="ads_ws_status_critical" text="Fallos críticos detectados. Se requiere acción."/>
+        <text name="ads_ws_status_recommended" text="Hay trabajos recomendados. Planifique el mantenimiento."/>
+        <text name="ads_ws_nav_additional" text="EXTRA"/>
+        <text name="ads_ws_additional_title" text="Trabajos adicionales"/>
+        <text name="ads_ws_additional_add" text="Añadir al pedido"/>
+        <text name="ads_ws_additional_remove" text="Quitar del pedido"/>
+        <text name="ads_ws_additional_work" text="Trabajo adicional"/>
+        <text name="ads_ws_progress_action_additional" text="trabajo adicional"/>
+        <text name="ads_ws_work_additional" text="Trabajo adicional"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Tratamiento protector de carrocería"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Protección de cera y polímero para pintura y metal"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Repintado completo"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Repintado completo de la carrocería con preparación"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Reprogramación del motor"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Calibración para máxima potencia y par"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Software de motor económico"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Calibración económica con respuesta suave"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Restaurar software de fábrica"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Restaurar la calibración original del fabricante"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Ajuste de campo de la transmisión"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Estrategia de cambio para campo y bajas velocidades"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Ajuste de transporte de la transmisión"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Estrategia de cambio para transporte y remolque"/>
     </texts>
 </l10n>

@@ -20,6 +20,8 @@ local DIPSTICK_DISPLAY_MAX_LEVEL = 1.15
 local LUBRICATION_ROW_HEIGHT = 46
 local LUBRICATION_ROW_SPACING = 5
 local LUBRICATION_LIST_TOP = 305
+local FINDINGS_ROW_HEIGHT = 18
+local FINDINGS_ROW_SPACING = 1
 local BOTTOM_PANEL_HEIGHT = 360
 
 local SECTION_ICONS = {
@@ -29,6 +31,10 @@ local SECTION_ICONS = {
     lubricationIconElement = "badge_lubrication.dds",
     visualFindingsIconElement = "badge_visual_findings.dds"
 }
+
+local WORKSHOP_ICON_DIRECTORY = "images/icons/workshop/"
+local FINDING_ICON_OK = "workshop_status_no_visible_defects.dds"
+local FINDING_ICON_ATTENTION = "workshop_status_attention.dds"
 
 local ROW_ICON_DIRECTORY = "images/icons/service/"
 local ROW_ICONS = {
@@ -130,12 +136,27 @@ local function appendAdditionalLine(lines, textKey)
     table.insert(lines, text)
 end
 
-local function buildAdditionalText(lines)
-    local formattedLines = {}
+local function buildFindingsData(lines)
+    local findings = {}
     for _, line in ipairs(lines or {}) do
-        table.insert(formattedLines, "- " .. line)
+        table.insert(findings, {
+            text = line,
+            icon = FINDING_ICON_ATTENTION,
+            textColor = BAR_COLOR_WARN,
+            iconColor = BAR_COLOR_WARN
+        })
     end
-    return table.concat(formattedLines, "\n")
+
+    if #findings == 0 then
+        table.insert(findings, {
+            text = g_i18n:getText("ads_inspection_no_suspicious_symptoms"),
+            icon = FINDING_ICON_OK,
+            textColor = BAR_COLOR_OK,
+            iconColor = BAR_COLOR_OK
+        })
+    end
+
+    return findings
 end
 
 local function getBarColor(value, higherIsBetter, supported)
@@ -390,7 +411,7 @@ end
 function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
-    local workshopIconDirectory = modDirectory .. "images/icons/workshop/"
+    local workshopIconDirectory = modDirectory .. WORKSHOP_ICON_DIRECTORY
     local vehicleSummaryIcons = {
         {dialog.vehicleValueIcon, "workshop_total_cost.dds"},
         {dialog.vehicleAgeIcon, "workshop_log_date.dds"},
@@ -429,6 +450,7 @@ function ADS_InspectionDialog.new(target, customMt)
     dialog.filtersData = {}
     dialog.coolingAndAirData = {}
     dialog.lubricationData = {}
+    dialog.findingsData = {}
     return dialog
 end
 
@@ -570,20 +592,28 @@ function ADS_InspectionDialog:updateLubricationLayout()
     local titlePositionPx = iconPositionPx - 1
     local linePositionPx = iconPositionPx - 11
     local findingsHeightPx = math.max(linePositionPx - 15, 32)
-    local findingsTextHeightPx = math.max(findingsHeightPx - 14, 16)
+
+    -- Snap the findings viewport to whole rows so a finding is never clipped in half.
+    local findingsPitchPx = FINDINGS_ROW_HEIGHT + FINDINGS_ROW_SPACING
+    local findingsAvailablePx = math.max(findingsHeightPx - 14, FINDINGS_ROW_HEIGHT)
+    local visibleFindings = math.max(math.floor(findingsAvailablePx / findingsPitchPx), 1)
+    local findingsListPx = math.min(#self.findingsData, visibleFindings) * findingsPitchPx
+        - FINDINGS_ROW_SPACING
+    local findingsListPositionPx = findingsHeightPx - 10 - findingsListPx
 
     local _, iconPositionY = getNormalizedScreenValues(0, iconPositionPx)
     local _, titlePositionY = getNormalizedScreenValues(0, titlePositionPx)
     local _, linePositionY = getNormalizedScreenValues(0, linePositionPx)
     local _, findingsHeightY = getNormalizedScreenValues(0, findingsHeightPx)
-    local _, findingsTextHeightY = getNormalizedScreenValues(0, findingsTextHeightPx)
+    local _, findingsListHeightY = getNormalizedScreenValues(0, findingsListPx)
+    local _, findingsListPositionY = getNormalizedScreenValues(0, findingsListPositionPx)
 
     self.visualFindingsIconElement:setPosition(nil, iconPositionY)
     self.visualFindingsTitleElement:setPosition(nil, titlePositionY)
     self.visualFindingsLineElement:setPosition(nil, linePositionY)
     self.findingsRowElement:setSize(nil, findingsHeightY)
-    self.additionalText:setSize(nil, findingsTextHeightY)
-    self.noFindingsText:setSize(nil, findingsTextHeightY)
+    self.findingsList:setSize(nil, findingsListHeightY)
+    self.findingsList:setPosition(nil, findingsListPositionY)
 end
 
 function ADS_InspectionDialog:updateScreen()
@@ -716,6 +746,10 @@ function ADS_InspectionDialog:updateScreen()
         end
     end
 
+    local additionalLines = {}
+    applyBreakdownInspectionFindings(self, additionalLines)
+    self.findingsData = buildFindingsData(additionalLines)
+
     self:updateLubricationLayout()
 
     local batteryConditionKey = getBatteryCondition(battery.health, battery.installed)
@@ -743,17 +777,12 @@ function ADS_InspectionDialog:updateScreen()
         ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION
     )
 
-    local additionalLines = {}
-    applyBreakdownInspectionFindings(self, additionalLines)
-    self.additionalText:setText(buildAdditionalText(additionalLines))
-    self.additionalText:setVisible(#additionalLines > 0)
-    self.noFindingsText:setVisible(#additionalLines == 0)
-
     local lists = {
         self.technicalFluidsList,
         self.filtersList,
         self.coolingAndAirList,
-        self.lubricationList
+        self.lubricationList,
+        self.findingsList
     }
     for _, list in ipairs(lists) do
         list:setDataSource(self)
@@ -774,6 +803,8 @@ local function getListData(self, list)
         return self.coolingAndAirData
     elseif list == self.lubricationList then
         return self.lubricationData
+    elseif list == self.findingsList then
+        return self.findingsData
     end
     return nil
 end
@@ -787,6 +818,21 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
     local data = getListData(self, list)
     local row = data ~= nil and data[index] or nil
     if row == nil then
+        return
+    end
+
+    if list == self.findingsList then
+        local iconElement = cell:getAttribute("findingIcon")
+        if iconElement ~= nil then
+            iconElement:setImageFilename(modDirectory .. WORKSHOP_ICON_DIRECTORY .. row.icon)
+            iconElement:setImageColor(nil, unpack(row.iconColor))
+        end
+
+        local textElement = cell:getAttribute("findingText")
+        if textElement ~= nil then
+            textElement:setText(row.text)
+            textElement:setTextColor(unpack(row.textColor))
+        end
         return
     end
 

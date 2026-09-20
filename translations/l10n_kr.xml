@@ -782,5 +782,31 @@
         <text name="ads_ws_overview_data_now" text="지금"/>
         <text name="ads_ws_overview_data_ago" text="%s 전"/>
         <text name="ads_ws_inspection_button" text="점검"/>
+        <text name="ads_ws_data_warning" text="주의! 데이터는 %s 전에 확인되었습니다. 점검을 다시 실행하여 갱신하세요."/>
+        <text name="ads_ws_status_all_good" text="기계는 완전히 정상 작동합니다. 권장 사항 없음."/>
+        <text name="ads_ws_status_data_outdated" text="상태 알 수 없음: 데이터가 %s만큼 오래되었습니다."/>
+        <text name="ads_ws_status_critical" text="심각한 고장이 발견되었습니다. 조치가 필요합니다."/>
+        <text name="ads_ws_status_recommended" text="권장 작업이 있습니다. 정비를 계획하세요."/>
+        <text name="ads_ws_nav_additional" text="추가 작업"/>
+        <text name="ads_ws_additional_title" text="추가 작업"/>
+        <text name="ads_ws_additional_add" text="주문에 추가"/>
+        <text name="ads_ws_additional_remove" text="주문에서 제거"/>
+        <text name="ads_ws_additional_work" text="추가 작업"/>
+        <text name="ads_ws_progress_action_additional" text="추가 작업"/>
+        <text name="ads_ws_work_additional" text="추가 작업"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="차체 보호 처리"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="도장과 금속을 위한 왁스 및 폴리머 보호"/>
+        <text name="ads_ws_additional_full_repaint_name" text="전체 도색"/>
+        <text name="ads_ws_additional_full_repaint_description" text="표면 준비를 포함한 전체 차체 도색"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="엔진 칩 튜닝"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="최대 출력과 토크를 위한 캘리브레이션"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="엔진 연비 소프트웨어"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="부드러운 응답의 연비 절약 캘리브레이션"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="공장 소프트웨어 복원"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="제조사 원래 캘리브레이션 복원"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="변속기 필드 튜닝"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="필드 작업과 저속에 맞춘 변속 전략"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="변속기 수송 튜닝"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="도로 수송과 견인에 맞춘 변속 전략"/>
     </texts>
 </l10n>

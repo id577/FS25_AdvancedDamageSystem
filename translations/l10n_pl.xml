@@ -782,6 +782,32 @@
         <text name="ads_ws_overview_data_now" text="TERAZ"/>
         <text name="ads_ws_overview_data_ago" text="%s temu"/>
         <text name="ads_ws_inspection_button" text="Przegląd"/>
+        <text name="ads_ws_data_warning" text="Uwaga! Dane zostały potwierdzone %s temu. Powtórz przegląd, aby je zaktualizować."/>
+        <text name="ads_ws_status_all_good" text="Maszyna jest w pełni sprawna. Brak zaleceń."/>
+        <text name="ads_ws_status_data_outdated" text="Stan nieznany: dane są nieaktualne od %s."/>
+        <text name="ads_ws_status_critical" text="Wykryto krytyczne usterki. Wymagane działanie."/>
+        <text name="ads_ws_status_recommended" text="Dostępne zalecane prace. Zaplanuj konserwację."/>
+        <text name="ads_ws_nav_additional" text="DODATKI"/>
+        <text name="ads_ws_additional_title" text="Prace dodatkowe"/>
+        <text name="ads_ws_additional_add" text="Dodaj do zlecenia"/>
+        <text name="ads_ws_additional_remove" text="Usuń ze zlecenia"/>
+        <text name="ads_ws_additional_work" text="Praca dodatkowa"/>
+        <text name="ads_ws_progress_action_additional" text="praca dodatkowa"/>
+        <text name="ads_ws_work_additional" text="Praca dodatkowa"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Ochronna obróbka nadwozia"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Ochrona woskowo-polimerowa lakieru i metalu"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Pełne lakierowanie"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Pełne lakierowanie nadwozia z przygotowaniem"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Chip tuning silnika"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Kalibracja pod maksymalną moc i moment"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Ekonomiczny software silnika"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Oszczędna kalibracja z płynną reakcją"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Przywróć fabryczny software"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Przywróć oryginalną kalibrację producenta"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Strojenie skrzyni do pola"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Strategia zmiany biegów do pola i małych prędkości"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Strojenie skrzyni do transportu"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Strategia zmiany biegów do transportu i ciągnięcia"/>
     </texts>
 </l10n>
 

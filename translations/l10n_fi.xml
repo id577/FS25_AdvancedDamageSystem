@@ -783,5 +783,31 @@
         <text name="ads_ws_overview_data_now" text="NYT"/>
         <text name="ads_ws_overview_data_ago" text="%s sitten"/>
         <text name="ads_ws_inspection_button" text="Tarkastus"/>
+        <text name="ads_ws_data_warning" text="Huomio! Tiedot vahvistettiin %s sitten. Toista tarkastus päivittääksesi ne."/>
+        <text name="ads_ws_status_all_good" text="Kone on täysin kunnossa. Ei suosituksia."/>
+        <text name="ads_ws_status_data_outdated" text="Tila tuntematon: tiedot ovat vanhentuneet %s sitten."/>
+        <text name="ads_ws_status_critical" text="Havaittu kriittisiä vikoja. Toimenpiteitä tarvitaan."/>
+        <text name="ads_ws_status_recommended" text="Suositeltuja töitä saatavilla. Suunnittele huolto."/>
+        <text name="ads_ws_nav_additional" text="LISÄTYÖT"/>
+        <text name="ads_ws_additional_title" text="Lisätyöt"/>
+        <text name="ads_ws_additional_add" text="Lisää tilaukseen"/>
+        <text name="ads_ws_additional_remove" text="Poista tilauksesta"/>
+        <text name="ads_ws_additional_work" text="Lisätyö"/>
+        <text name="ads_ws_progress_action_additional" text="lisätyö"/>
+        <text name="ads_ws_work_additional" text="Lisätyö"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Korinosan suojakäsittely"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Vaha- ja polymeerisuoja maalille ja metallille"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Täysmaalaus"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Korinosan täysmaalaus pintavalmistelulla"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Moottorin lastutus"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Kalibrointi maksimitehoa ja -vääntöä varten"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Moottorin talousohjelmisto"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Taloudellinen kalibrointi ja pehmeä vaste"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Tehdasohjelmiston palautus"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Palauta alkuperäinen valmistajakalibrointi"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Vaihteiston peltosäätö"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Vaihtostrategia peltotöihin ja mataliin nopeuksiin"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Vaihteiston tiesäätö"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Vaihtostrategia tiekuljetuksiin ja vetoon"/>
     </texts>
 </l10n>

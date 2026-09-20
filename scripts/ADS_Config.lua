@@ -536,7 +536,11 @@ ADS_Config = {
 
     VEHICLE_PERFORMANCE = {
         -- Rebuild cached motor properties only after a meaningful scale change.
-        MOTOR_SCALE_STEP = 0.01
+        MOTOR_SCALE_STEP = 0.01,
+        -- Protective body treatment: the resolved effect value reduces the
+        -- paint wear rate by this fraction, so value 1.0 means paint degrades
+        -- ten times slower (multiplier 0.1).
+        PAINT_WEAR_REDUCTION = 0.9
     },
 
 -- ==========================================================
@@ -1151,6 +1155,103 @@ ADS_Config = {
         },
         AGE_FACTOR_PRICE_FACTOR = 0.01,
         OWN_WORKSHOP_PRICE_MULTIPLIER = 0.8,
+
+        -- Additional works are priced as a share of the configured new
+        -- vehicle price and clamped to an absolute range, so a repaint or a
+        -- firmware change stays sensible on both cheap and expensive machines.
+        -- baseHours is the workshop time before the global time multiplier.
+        -- Works sharing an exclusiveGroup replace each other in the order.
+        ADDITIONAL_WORKS = {
+            {
+                id = "bodyProtectiveTreatment",
+                icon = "workshop_body_protective_treatment.dds",
+                nameKey = "ads_ws_additional_body_protective_treatment_name",
+                name = "Protective body treatment",
+                descriptionKey = "ads_ws_additional_body_protective_treatment_description",
+                description = "Wax and polymer protection for paint and metal",
+                priceRatio = 0.006,
+                minPrice = 300,
+                maxPrice = 4000,
+                baseHours = 2.0
+            },
+            {
+                id = "fullRepaint",
+                icon = "workshop_full_repaint.dds",
+                nameKey = "ads_ws_additional_full_repaint_name",
+                name = "Full repaint",
+                descriptionKey = "ads_ws_additional_full_repaint_description",
+                description = "Complete body repaint with surface preparation",
+                priceRatio = 0.025,
+                minPrice = 1500,
+                maxPrice = 12000,
+                baseHours = 8.0
+            },
+            {
+                id = "engineChipTuning",
+                icon = "workshop_engine_chip_tuning.dds",
+                nameKey = "ads_ws_additional_engine_chip_tuning_name",
+                name = "Engine chip tuning",
+                descriptionKey = "ads_ws_additional_engine_chip_tuning_description",
+                description = "Calibration for maximum power and torque",
+                priceRatio = 0.018,
+                minPrice = 1000,
+                maxPrice = 9000,
+                baseHours = 3.5,
+                exclusiveGroup = "engineFirmware"
+            },
+            {
+                id = "engineEconomyFirmware",
+                icon = "workshop_engine_economy_firmware.dds",
+                nameKey = "ads_ws_additional_engine_economy_firmware_name",
+                name = "Economy engine firmware",
+                descriptionKey = "ads_ws_additional_engine_economy_firmware_description",
+                description = "Fuel-saving calibration with a smooth response",
+                priceRatio = 0.010,
+                minPrice = 600,
+                maxPrice = 5000,
+                baseHours = 2.0,
+                exclusiveGroup = "engineFirmware"
+            },
+            {
+                id = "engineFactoryFirmware",
+                icon = "workshop_engine_factory_firmware.dds",
+                nameKey = "ads_ws_additional_engine_factory_firmware_name",
+                name = "Factory firmware restore",
+                descriptionKey = "ads_ws_additional_engine_factory_firmware_description",
+                description = "Restore the original manufacturer calibration",
+                priceRatio = 0.005,
+                minPrice = 300,
+                maxPrice = 2500,
+                baseHours = 1.5,
+                exclusiveGroup = "engineFirmware"
+            },
+            {
+                id = "transmissionFieldTuning",
+                icon = "workshop_transmission_field_tuning.dds",
+                nameKey = "ads_ws_additional_transmission_field_tuning_name",
+                name = "Transmission field tuning",
+                descriptionKey = "ads_ws_additional_transmission_field_tuning_description",
+                description = "Shift strategy tuned for fieldwork and low speeds",
+                priceRatio = 0.008,
+                minPrice = 500,
+                maxPrice = 4000,
+                baseHours = 2.5,
+                exclusiveGroup = "transmissionTuning"
+            },
+            {
+                id = "transmissionTransportTuning",
+                icon = "workshop_transmission_transport_tuning.dds",
+                nameKey = "ads_ws_additional_transmission_transport_tuning_name",
+                name = "Transmission transport tuning",
+                descriptionKey = "ads_ws_additional_transmission_transport_tuning_description",
+                description = "Shift strategy tuned for road transport and hauling",
+                priceRatio = 0.008,
+                minPrice = 500,
+                maxPrice = 4000,
+                baseHours = 2.0,
+                exclusiveGroup = "transmissionTuning"
+            }
+        },
     },
 
 -- ==========================================================

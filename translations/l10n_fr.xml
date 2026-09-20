@@ -775,5 +775,31 @@
         <text name="ads_ws_overview_data_now" text="MAINTENANT"/>
         <text name="ads_ws_overview_data_ago" text="il y a %s"/>
         <text name="ads_ws_inspection_button" text="Inspection"/>
+        <text name="ads_ws_data_warning" text="Attention ! Les données ont été confirmées il y a %s. Répétez l'inspection pour les actualiser."/>
+        <text name="ads_ws_status_all_good" text="La machine est en parfait état de fonctionnement. Aucune recommandation."/>
+        <text name="ads_ws_status_data_outdated" text="État inconnu : les données sont obsolètes depuis %s."/>
+        <text name="ads_ws_status_critical" text="Défauts critiques détectés. Intervention requise."/>
+        <text name="ads_ws_status_recommended" text="Travaux recommandés disponibles. Planifiez l'entretien."/>
+        <text name="ads_ws_nav_additional" text="SUPPL."/>
+        <text name="ads_ws_additional_title" text="Travaux supplémentaires"/>
+        <text name="ads_ws_additional_add" text="Ajouter à la commande"/>
+        <text name="ads_ws_additional_remove" text="Retirer de la commande"/>
+        <text name="ads_ws_additional_work" text="Travail supplémentaire"/>
+        <text name="ads_ws_progress_action_additional" text="travail supplémentaire"/>
+        <text name="ads_ws_work_additional" text="Travail supplémentaire"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Traitement protecteur de carrosserie"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Protection cire et polymère pour peinture et métal"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Peinture complète"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Peinture complète de la carrosserie avec préparation"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Reprogrammation moteur"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Calibration pour puissance et couple maximaux"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Logiciel moteur économique"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Calibration économe avec réponse en douceur"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Restaurer le logiciel d'origine"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Restaurer la calibration d'origine du constructeur"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Réglage boîte pour le champ"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Passages réglés pour le champ et les basses vitesses"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Réglage boîte pour la route"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Passages réglés pour la route et le remorquage"/>
     </texts>
 </l10n>

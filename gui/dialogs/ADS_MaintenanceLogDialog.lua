@@ -34,7 +34,8 @@ local PROCEDURE_NAME_KEYS = {
     topUpFluid = "ads_ws_detail_top_up",
     replaceFluid = "ads_ws_detail_replace",
     replaceConsumable = "ads_ws_detail_replace",
-    lubricate = "ads_ws_detail_lubricate"
+    lubricate = "ads_ws_detail_lubricate",
+    additionalWork = "ads_ws_additional_work"
 }
 
 local CONSUMABLE_SECTIONS = {
@@ -157,6 +158,11 @@ local function getEntryProcedureName(entry)
     end
     local component = ADS_Components.getComponentDefinition(entry.targetId)
     local targetKey = component ~= nil and component.name or CONSUMABLE_NAMES[entry.targetId]
+    if targetKey == nil and ADS_Maintenance ~= nil
+        and ADS_Maintenance.getAdditionalWorkDefinition ~= nil then
+        local additionalWork = ADS_Maintenance.getAdditionalWorkDefinition(entry.targetId)
+        targetKey = additionalWork ~= nil and additionalWork.nameKey or nil
+    end
     return string.format("%s: %s", getText(actionKey, entry.procedureType), getText(targetKey, entry.targetId))
 end
 
@@ -353,7 +359,23 @@ local function buildWorkRow(entry)
     if workTypeKey == nil then return nil end
     local component = ADS_Components.getComponentDefinition(entry.targetId)
     local consumableKey = component == nil and CONSUMABLE_NAMES[entry.targetId] or nil
-    if component == nil and consumableKey == nil then return nil end
+    local additionalWork = component == nil and consumableKey == nil and ADS_Maintenance ~= nil
+        and ADS_Maintenance.getAdditionalWorkDefinition ~= nil
+        and ADS_Maintenance.getAdditionalWorkDefinition(entry.targetId) or nil
+    if component == nil and consumableKey == nil and additionalWork == nil then return nil end
+
+    if additionalWork ~= nil then
+        return {
+            name = getText(additionalWork.nameKey, additionalWork.name),
+            icon = additionalWork.icon ~= nil
+                and (WORKSHOP_ICON_DIRECTORY .. additionalWork.icon)
+                or (WORKSHOP_ICON_DIRECTORY .. "workshop_additional_works.dds"),
+            workType = getText(workTypeKey, entry.procedureType),
+            tierBadge = nil,
+            price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
+            noExpand = true
+        }
+    end
 
     return {
         name = component ~= nil

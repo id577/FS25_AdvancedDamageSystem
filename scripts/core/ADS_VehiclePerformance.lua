@@ -719,6 +719,9 @@ M.EffectRegistry = {
     LIGHTS_FLICKER_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE", maskBackup = 0 }),
     MAX_SPEED_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     MOTOR_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 10),
+    -- Protective body treatment level: value 1.0 slows paint wear down ten
+    -- times, intermediate values scale the protection linearly.
+    PAINT_WEAR_RATE_MODIFIER = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
     TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 60, { timer = 0, status = "IDLE", backup = 0 }),
     PTO_AUTO_DISENGAGE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { status = "IDLE" }),
     PTO_FAILURE = defineEffect("max", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
@@ -844,7 +847,7 @@ local EFFECT_REGISTRY_NAMES = {
     "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ENGINE_DEPOSIT_RATE_MODIFIER",
     "OIL_CONTAMINATION_RATE_MODIFIER", "ENGINE_HEAT_MODIFIER",
     "ENGINE_SEIZURE_CHANCE", "TRANSMISSION_HEAT_MODIFIER",
-    "HYDRAULIC_HEAT_MODIFIER"
+    "HYDRAULIC_HEAT_MODIFIER", "PAINT_WEAR_RATE_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1598,6 +1601,48 @@ M.ConditionRegistry = {
     },
 
 -- ----------------------------------------------------------
+--                    TUNING WORKS
+-- ----------------------------------------------------------
+
+    BODY_PROTECTIVE_TREATMENT ={
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "PAINT_WEAR_RATE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.0, max = 1.0 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle.spec_wearable ~= nil
+            end,
+            -- The workshop owns this state: the stored progress is the
+            -- treatment level, it is never derived from telemetry, and only
+            -- an explicit addBreakdown installs the work.
+            checkActivate = function(vehicle)
+                local spec = vehicle.spec_AdvancedDamageSystem
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.BODY_PROTECTIVE_TREATMENT
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true, math.clamp(tonumber(breakdown.breakdownProgress) or 1.0, 0.0, 1.0)
+            end
+        }
+    },
+
+-- ----------------------------------------------------------
 --                 SELECTABLE: ELECTRICAL
 -- ----------------------------------------------------------
 
@@ -1763,7 +1808,9 @@ M.ConditionRegistry = {
         { id = db.BATTERY, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_engine_wiring_harness" }
+        }
     },
 
     ALTERNATOR_FAILURE ={
@@ -1839,7 +1886,9 @@ M.ConditionRegistry = {
             { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
             { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_coolant_pump" }
+        }
     },
 
     STARTER_MOTOR_FAILURE = {
@@ -1964,7 +2013,9 @@ M.ConditionRegistry = {
         { id = db.ENGINE, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
         { id = db.ENGINE, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_turbocharger" }
+        }
     },
 
     ENGINE_OIL_PUMP_FAILURE ={
@@ -2514,7 +2565,9 @@ M.ConditionRegistry = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_differential_final_drive" }
+        }
     },
 
     FINAL_REDUCTION_SET_FAILURE = {
@@ -2574,7 +2627,9 @@ M.ConditionRegistry = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_final_reduction_set" }
+        }
     },
 
 PTO_DRIVE_SHAFT_FAILURE = {
@@ -2608,7 +2663,9 @@ PTO_DRIVE_SHAFT_FAILURE = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_pto_drive_shaft" }
+        }
     },
 
     CVT_ADDON_MALFUNCTION ={
@@ -2727,7 +2784,9 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_hitch_lift_cylinders" }
+        }
     },
 
 -- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
@@ -2778,7 +2837,9 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_hydraulic_valve_block" }
+        }
     },
 
 -- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
@@ -2821,7 +2882,9 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_three_point_hitch" }
+        }
     },
 
 PTO_CLUTCH_FAILURE = {
@@ -2893,7 +2956,9 @@ BRAKE_MECHANISMS_FAILURE = {
             { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_brake_mechanisms" }
+        }
     },
 
     BEARING_WEAR ={
@@ -3009,7 +3074,9 @@ BRAKE_MECHANISMS_FAILURE = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_front_drive_axle" }
+        }
     },
 
 STEERING_MECHANISM_FAILURE = {
@@ -3051,7 +3118,9 @@ STEERING_MECHANISM_FAILURE = {
             { id = db.WARNING, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.25 },
             { id = db.WARNING, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_steering_mechanism" }
+        }
     },
 
     TRACK_TENSIONER_MALFUNCTION ={
@@ -3206,7 +3275,9 @@ STEERING_MECHANISM_FAILURE = {
         { id = db.COOLANT, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
         { id = db.COOLANT, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
         },
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_radiator" }
+        }
     },
 
     COOLING_FAN_DRIVE_FAILURE ={
@@ -3233,7 +3304,9 @@ STEERING_MECHANISM_FAILURE = {
         -- progress alone must not illuminate them while ram air still keeps the
         -- engine within its safe range.
         indicators = {},
-        inspection = {}
+        inspection = {
+            { startProgress = 0.25, additional = "ads_inspection_finding_cooling_fan_drive" }
+        }
     },
 
 -- ----------------------------------------------------------
@@ -3735,7 +3808,8 @@ local BREAKDOWN_REGISTRY_NAMES = {
 local RUNTIME_STATE_REGISTRY_NAMES = {
     "COLD_ENGINE", "DEAD_BATTERY", "VOLTAGE_SAG", "INSUFFICIENT_AIR_SUPPLY",
     "INSUFFICIENT_FUEL_SUPPLY", "OVERHEAT_PROTECTION", "MISSING_AIR_FILTER",
-    "LOW_ENGINE_LUBRICATION", "LOW_HYDRAULIC_LUBRICATION"
+    "LOW_ENGINE_LUBRICATION", "LOW_HYDRAULIC_LUBRICATION",
+    "BODY_PROTECTIVE_TREATMENT"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -7916,6 +7990,41 @@ end
 -- ==========================================================
 --               VEHICLE AND WORK PERFORMANCE
 -- ==========================================================
+
+-- ----------------------------------------------------------
+--                PAINT_WEAR_RATE_MODIFIER
+-- ----------------------------------------------------------
+
+-- Vanilla keeps paint wear in Wearable:updateWearAmount, which is called
+-- directly through the wearable node's stored updateFunc (not through the
+-- vehicle method table), so the whole class function must be wrapped.
+function ADS_VehiclePerformance.updateWearAmountOverwrite(vehicle, superFunc, nodeData, dt)
+    local wearAmount = superFunc(vehicle, nodeData, dt)
+    local effect = M.resolveEffect(vehicle, "PAINT_WEAR_RATE_MODIFIER")
+    if effect == nil or effect.value == nil or effect.value <= 0.0 then
+        return wearAmount
+    end
+
+    local configuration = ADS_Config.VEHICLE_PERFORMANCE or {}
+    local reduction = math.clamp(
+        tonumber(configuration.PAINT_WEAR_REDUCTION) or 0.0,
+        0.0,
+        1.0
+    )
+    local wearScale = math.clamp(
+        1.0 - (tonumber(effect.value) or 0.0) * reduction,
+        0.0,
+        1.0
+    )
+    return wearAmount * wearScale
+end
+
+if Wearable ~= nil and Wearable.updateWearAmount ~= nil then
+    Wearable.updateWearAmount = Utils.overwrittenFunction(
+        Wearable.updateWearAmount,
+        ADS_VehiclePerformance.updateWearAmountOverwrite
+    )
+end
 
 -- ----------------------------------------------------------
 --                   MAX_SPEED_MODIFIER

@@ -781,5 +781,31 @@
         <text name="ads_ws_overview_data_now" text="ЗАРАЗ"/>
         <text name="ads_ws_overview_data_ago" text="%s тому"/>
         <text name="ads_ws_inspection_button" text="Огляд"/>
+        <text name="ads_ws_data_warning" text="Увага! Дані були підтверджені %s тому. Проведіть повторний огляд, щоб їх актуалізувати."/>
+        <text name="ads_ws_status_all_good" text="Техніка повністю справна. Рекомендацій немає."/>
+        <text name="ads_ws_status_data_outdated" text="Стан невідомий: дані застаріли на %s."/>
+        <text name="ads_ws_status_critical" text="Виявлено критичні несправності. Потрібне втручання."/>
+        <text name="ads_ws_status_recommended" text="Є рекомендовані роботи. Заплануйте обслуговування."/>
+        <text name="ads_ws_nav_additional" text="ДОД. РОБОТИ"/>
+        <text name="ads_ws_additional_title" text="Додаткові роботи"/>
+        <text name="ads_ws_additional_add" text="Додати до замовлення"/>
+        <text name="ads_ws_additional_remove" text="Прибрати із замовлення"/>
+        <text name="ads_ws_additional_work" text="Додаткова робота"/>
+        <text name="ads_ws_progress_action_additional" text="додаткова робота"/>
+        <text name="ads_ws_work_additional" text="Додаткова робота"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Захисна обробка кузова"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Віскополімерний захист фарби та металу"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Повне перефарбування"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Повне перефарбування кузова з підготовкою"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Чип-тюнінг двигуна"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Калібрування на максимальну потужність і момент"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Економна прошивка двигуна"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Економне калібрування з плавним відгуком"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Відновлення заводської прошивки"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Відновлення заводського калібрування"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Польове налаштування трансмісії"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Стратегія перемикання для поля та малих швидкостей"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Транспортне налаштування трансмісії"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Стратегія перемикання для дороги та буксирування"/>
     </texts>
 </l10n>

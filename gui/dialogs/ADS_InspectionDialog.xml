@@ -193,8 +193,12 @@
                         <Text profile="adsInspectionWsSectionTitle" id="visualFindingsTitleElement" position="54px 76px" text="$l10n_ads_inspection_section_additional"/>
                         <Bitmap profile="adsInspectionWsSectionLine" id="visualFindingsLineElement" position="20px 66px"/>
                         <RoundCorner profile="adsInspectionWsFindingsRow" id="findingsRowElement" position="20px 10px">
-                            <Text profile="adsInspectionWsFindingsText" id="additionalText" position="16px 4px" size="618px 27px" text=""/>
-                            <Text profile="adsInspectionWsFindingsText" id="noFindingsText" position="16px 4px" size="618px 27px" text="$l10n_ads_inspection_no_suspicious_symptoms"/>
+                            <SmoothList profile="adsInspectionWsFindingsList" id="findingsList" position="14px 4px" size="622px 27px">
+                                <ListItem profile="adsInspectionWsFindingsItem" name="findingsRowTemplate" size="622px 18px">
+                                    <Bitmap profile="adsInspectionWsFindingIcon" name="findingIcon"/>
+                                    <Text profile="adsInspectionWsFindingText" position="21px 0px" size="601px 18px" name="findingText" textLayoutMode="scrolling"/>
+                                </ListItem>
+                            </SmoothList>
                             <Bitmap profile="adsInspectionWsRowDivider"/>
                         </RoundCorner>
                     </GuiElement>
@@ -235,7 +239,10 @@
         <Profile name="adsInspectionWsCell" extends="adsWsCell"><textSize value="14px"/></Profile>
         <Profile name="adsInspectionWsStatusValue" extends="adsInspectionWsCell"><textColor value="$preset_adsInspectionAccent"/></Profile>
         <Profile name="adsInspectionWsFindingsRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="650px 51px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.2"/></Profile>
-        <Profile name="adsInspectionWsFindingsText" extends="adsInspectionWsCell"><textSize value="14px"/><textVerticalAlignment value="top"/><textMaxNumLines value="8"/></Profile>
+        <Profile name="adsInspectionWsFindingsList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><listItemSpacing value="1px"/></Profile>
+        <Profile name="adsInspectionWsFindingsItem" extends="fs25_calendarListItem" with="anchorTopStretchingX"><height value="18px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsFindingIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 1px"/><size value="16px 16px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
+        <Profile name="adsInspectionWsFindingText" extends="adsInspectionWsCell"><textSize value="13px"/><textVerticalAlignment value="middle"/><textMaxNumLines value="1"/></Profile>
         <Profile name="adsInspectionWsValuePill" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><color value="0.015 0.015 0.015 0.98"/><cornerSize value="0.85"/></Profile>
         <Profile name="adsInspectionWsPillText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><textSize value="12px"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textColor value="$preset_adsInspectionText"/></Profile>
         <Profile name="adsInspectionWsRowActionButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1240px 9px"/><size value="92px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textDisabledColor value="0.38 0.38 0.36 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>

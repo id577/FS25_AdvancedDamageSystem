@@ -775,5 +775,31 @@
         <text name="ads_ws_overview_data_now" text="JETZT"/>
         <text name="ads_ws_overview_data_ago" text="vor %s"/>
         <text name="ads_ws_inspection_button" text="Inspektion"/>
+        <text name="ads_ws_data_warning" text="Achtung! Die Daten wurden zuletzt vor %s bestätigt. Wiederholen Sie die Inspektion, um sie zu aktualisieren."/>
+        <text name="ads_ws_status_all_good" text="Die Maschine ist voll funktionsfähig. Keine Empfehlungen."/>
+        <text name="ads_ws_status_data_outdated" text="Zustand unbekannt: Die Daten sind um %s veraltet."/>
+        <text name="ads_ws_status_critical" text="Kritische Fehler erkannt. Eingriff erforderlich."/>
+        <text name="ads_ws_status_recommended" text="Empfohlene Arbeiten verfügbar. Planen Sie die Wartung."/>
+        <text name="ads_ws_nav_additional" text="ZUSATZ"/>
+        <text name="ads_ws_additional_title" text="Zusätzliche Arbeiten"/>
+        <text name="ads_ws_additional_add" text="Zur Bestellung hinzufügen"/>
+        <text name="ads_ws_additional_remove" text="Aus Bestellung entfernen"/>
+        <text name="ads_ws_additional_work" text="Zusätzliche Arbeit"/>
+        <text name="ads_ws_progress_action_additional" text="zusätzliche Arbeit"/>
+        <text name="ads_ws_work_additional" text="Zusätzliche Arbeit"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Schutzbehandlung der Karosserie"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Wachs- und Polymerschutz für Lack und Metall"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Komplettlackierung"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Komplette Neulackierung mit Untergrundvorbereitung"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor-Chiptuning"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Kalibrierung für maximale Leistung und Drehmoment"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor-Sparsoftware"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Sparende Kalibrierung mit weichem Ansprechverhalten"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Werkssoftware wiederherstellen"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Originale Herstellerkalibrierung wiederherstellen"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Getriebe-Feldabstimmung"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Schaltstrategie für Feldarbeit und langsame Fahrt"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Getriebe-Transportabstimmung"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Schaltstrategie für Straßentransport und Zugarbeit"/>
     </texts>
 </l10n>

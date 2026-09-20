@@ -849,47 +849,20 @@
         <text name="ads_inspection_status_very_dry" text="Very Dry"/>
         <text name="ads_inspection_status_critically_dry" text="Critically Dry"/>
         <text name="ads_inspection_status_not_required" text="Not Required"/>
-        <text name="ads_inspection_hint_coolant_leak_stage1" text="Slight traces of coolant are visible near the cooling system connections."/>
-        <text name="ads_inspection_hint_coolant_leak_stage2" text="Coolant residue is visible, and the coolant level is below normal."/>
-        <text name="ads_inspection_hint_coolant_leak_stage3" text="Noticeable coolant loss is visible around the cooling system area."/>
-        <text name="ads_inspection_hint_coolant_leak_stage4" text="Coolant level is critically low, with heavy traces of coolant visible."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="The engine oil looks slightly darkened."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="The engine oil appears darker than normal."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="The oil condition appears critical."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="A faint oily film is visible around the hydraulic cylinder area."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Hydraulic seepage is visible around the cylinder."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage3" text="Clear hydraulic fluid traces are visible near the cylinder."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage4" text="Heavy hydraulic fluid traces are visible. The cylinder area is heavily contaminated with fluid."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage1" text="The radiator surface is slightly dirty."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage2" text="The radiator is noticeably dirty."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage3" text="The radiator is heavily clogged with dirt and debris."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage4" text="The radiator is critically clogged with dirt and debris."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage1" text="The air intake duct shows light contamination."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage2" text="The air intake duct is noticeably dirty."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage3" text="The air intake duct is heavily clogged with dust and debris."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage4" text="The air intake duct is critically clogged with dust and debris."/>
-        <text name="ads_inspection_hint_lubrication_stage1" text="Lubrication points look slightly dry."/>
-        <text name="ads_inspection_hint_lubrication_stage2" text="Lubrication points look dry and insufficiently greased."/>
-        <text name="ads_inspection_hint_lubrication_stage3" text="Lubrication points are very dry, with little visible grease remaining."/>
-        <text name="ads_inspection_hint_lubrication_stage4" text="Lubrication points are critically dry, with almost no visible grease remaining."/>
-        <text name="ads_inspection_hint_corroded_wiring_stage2" text="Light traces of oxidation are visible on some electrical connections."/>
-        <text name="ads_inspection_hint_corroded_wiring_stage3" text="Pronounced oxidation and contamination are visible on the wiring and connectors."/>
-        <text name="ads_inspection_hint_corroded_wiring_stage4" text="Severe corrosion is visible on the wiring and connectors, and some insulation appears damaged."/>
-        <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Signs of overheating and darkening are visible around the alternator and some connections."/>
-        <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Pronounced signs of overheating and darkened connectors are visible around the alternator and its wiring."/>
-        <text name="ads_inspection_hint_starter_motor_failure_stage1" text="The starter turns somewhat longer than normal and draws slightly more current."/>
-        <text name="ads_inspection_hint_starter_motor_failure_stage2" text="Starter operation is noticeably slow; current draw is elevated and engagement can occasionally fail."/>
-        <text name="ads_inspection_hint_starter_motor_failure_stage3" text="The starter cranks very slowly, draws heavy current, and frequently fails to engage."/>
-        <text name="ads_inspection_hint_starter_motor_failure_stage4" text="The starter has failed completely and cannot crank the engine."/>
-        <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Oily traces and darkened connections are visible around the turbocharger area."/>
-        <text name="ads_inspection_hint_turbocharger_malfunction_stage4" text="Heavy oily traces, darkened connections, and soot marks are visible around the turbocharger area."/>
-        <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3" text="Oily traces and contamination are visible around the transmission hydraulic connections."/>
-        <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage4" text="Heavy oily traces and strong contamination are visible around the transmission hydraulic connections."/>
-        <text name="ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage3" text="Oily traces and darkened connections are visible around the CVT hydraulic control block."/>
-        <text name="ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage4" text="Heavy oily traces and strong contamination are visible around the CVT hydraulic control block connections."/>
-        <text name="ads_inspection_hint_track_tensioner_malfunction_stage2" text="The track tension appears slightly uneven."/>
-        <text name="ads_inspection_hint_track_tensioner_malfunction_stage3" text="The track appears loose, with noticeable uneven tension."/>
-        <text name="ads_inspection_hint_track_tensioner_malfunction_stage4" text="The track is visibly sagging, and the tension appears severely compromised."/>
+        <text name="ads_inspection_finding_engine_wiring_harness" text="Engine wiring harness: connector corrosion or insulation damage detected."/>
+        <text name="ads_inspection_finding_coolant_pump" text="Coolant pump: coolant residue detected at the weep hole."/>
+        <text name="ads_inspection_finding_turbocharger" text="Turbocharger: oil seepage detected at the intake connection."/>
+        <text name="ads_inspection_finding_differential_final_drive" text="Differential: oil seepage detected at an axle seal."/>
+        <text name="ads_inspection_finding_final_reduction_set" text="Final drive: oil seepage detected at a hub seal."/>
+        <text name="ads_inspection_finding_pto_drive_shaft" text="PTO drive shaft: spline or guard damage detected."/>
+        <text name="ads_inspection_finding_hitch_lift_cylinders" text="Hitch lift cylinders: load drift detected."/>
+        <text name="ads_inspection_finding_hydraulic_valve_block" text="Hydraulic valve block: oil seepage detected at valve connections."/>
+        <text name="ads_inspection_finding_three_point_hitch" text="Three-point hitch: excessive linkage play or a missing retainer detected."/>
+        <text name="ads_inspection_finding_brake_mechanisms" text="Brake mechanisms: fluid leakage detected at a line or wheel brake."/>
+        <text name="ads_inspection_finding_front_drive_axle" text="Front drive axle: oil seepage detected at an axle or hub seal."/>
+        <text name="ads_inspection_finding_steering_mechanism" text="Steering mechanism: excessive linkage play detected."/>
+        <text name="ads_inspection_finding_radiator" text="Radiator: coolant residue detected on the core."/>
+        <text name="ads_inspection_finding_cooling_fan_drive" text="Cooling fan drive: oil leakage or belt damage detected."/>
         
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
         <text name="ads_ingame_menu_section_active" text="ADS Vehicles"/>
@@ -1047,5 +1020,31 @@
         <text name="ads_ws_overview_data_now" text="NOW"/>
         <text name="ads_ws_overview_data_ago" text="%s ago"/>
         <text name="ads_ws_inspection_button" text="Inspection"/>
+        <text name="ads_ws_data_warning" text="Attention! The data was last confirmed %s ago. Repeat the inspection to refresh it."/>
+        <text name="ads_ws_status_all_good" text="The machine is in full working order. No recommendations."/>
+        <text name="ads_ws_status_data_outdated" text="State unknown: the data is outdated by %s."/>
+        <text name="ads_ws_status_critical" text="Critical faults detected. Action required."/>
+        <text name="ads_ws_status_recommended" text="Recommended work available. Plan the maintenance."/>
+        <text name="ads_ws_nav_additional" text="ADDITIONAL"/>
+        <text name="ads_ws_additional_title" text="Additional works"/>
+        <text name="ads_ws_additional_add" text="Add to order"/>
+        <text name="ads_ws_additional_remove" text="Remove from order"/>
+        <text name="ads_ws_additional_work" text="Additional work"/>
+        <text name="ads_ws_progress_action_additional" text="additional work"/>
+        <text name="ads_ws_work_additional" text="Additional work"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Protective body treatment"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Wax and polymer protection for paint and metal"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Full repaint"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Complete body repaint with surface preparation"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Engine chip tuning"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Calibration for maximum power and torque"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Economy engine firmware"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Fuel-saving calibration with a smooth response"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Factory firmware restore"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Restore the original manufacturer calibration"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Transmission field tuning"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Shift strategy tuned for fieldwork and low speeds"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transmission transport tuning"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Shift strategy tuned for road transport and hauling"/>
     </texts>
 </l10n>

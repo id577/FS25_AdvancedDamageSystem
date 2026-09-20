@@ -1006,5 +1006,31 @@
         <text name="ads_ws_overview_data_now" text="СЕЙЧАС"/>
         <text name="ads_ws_overview_data_ago" text="%s назад"/>
         <text name="ads_ws_inspection_button" text="Осмотр"/>
+        <text name="ads_ws_data_warning" text="Внимание! Данные были подтверждены %s назад. Проведите повторный осмотр, чтобы актуализировать их."/>
+        <text name="ads_ws_status_all_good" text="Техника полностью исправна. Рекомендаций нет."/>
+        <text name="ads_ws_status_data_outdated" text="Состояние неизвестно: данные устарели на %s."/>
+        <text name="ads_ws_status_critical" text="Обнаружены критические неисправности. Требуется вмешательство."/>
+        <text name="ads_ws_status_recommended" text="Есть рекомендованные работы. Запланируйте обслуживание."/>
+        <text name="ads_ws_nav_additional" text="ДОП. РАБОТЫ"/>
+        <text name="ads_ws_additional_title" text="Дополнительные работы"/>
+        <text name="ads_ws_additional_add" text="Добавить в заказ"/>
+        <text name="ads_ws_additional_remove" text="Убрать из заказа"/>
+        <text name="ads_ws_additional_work" text="Дополнительная работа"/>
+        <text name="ads_ws_progress_action_additional" text="дополнительная работа"/>
+        <text name="ads_ws_work_additional" text="Дополнительная работа"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Защитная обработка кузова"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Воскополимерная защита краски и металла"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Полная покраска"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Полная перекраска кузова с подготовкой поверхности"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Чип-тюнинг двигателя"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Калибровка на максимальную мощность и крутящий момент"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Экономическая прошивка двигателя"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Экономичная калибровка с плавным откликом"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Возврат к заводской прошивке"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Восстановление заводской калибровки производителя"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Полевая настройка трансмиссии"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Настройка переключений для полевых работ и малых скоростей"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Транспортная настройка трансмиссии"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Настройка переключений для дорожных перевозок"/>
     </texts>
 </l10n>

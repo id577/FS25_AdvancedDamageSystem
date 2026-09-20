@@ -77,7 +77,8 @@ M.PROCEDURE_TYPES = {
     REPLACE_FLUID = "replaceFluid",
     REPLACE_CONSUMABLE = "replaceConsumable",
     LUBRICATE = "lubricate",
-    REPAINT = "repaint"
+    REPAINT = "repaint",
+    ADDITIONAL_WORK = "additionalWork"
 }
 
 M.INSPECTION_LEVELS = {
@@ -94,7 +95,8 @@ M.PROCEDURE_PRIORITY = {
     [M.PROCEDURE_TYPES.REPLACE_FLUID] = 32,
     [M.PROCEDURE_TYPES.TOP_UP_FLUID] = 33,
     [M.PROCEDURE_TYPES.LUBRICATE] = 34,
-    [M.PROCEDURE_TYPES.REPAINT] = 40
+    [M.PROCEDURE_TYPES.REPAINT] = 40,
+    [M.PROCEDURE_TYPES.ADDITIONAL_WORK] = 50
 }
 
 -- ==========================================================
@@ -1647,6 +1649,64 @@ function M.calculateShopSupplies(materialTotal)
     return math.max(materialTotal * rate, minimum)
 end
 
+-- ==========================================================
+--                     ADDITIONAL WORKS
+-- ==========================================================
+
+function M.getAdditionalWorkDefinitions()
+    local config = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    return config ~= nil and config.ADDITIONAL_WORKS or {}
+end
+
+function M.getAdditionalWorkDefinition(targetId)
+    for _, definition in ipairs(M.getAdditionalWorkDefinitions()) do
+        if definition.id == targetId then
+            return definition
+        end
+    end
+    return nil
+end
+
+function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return nil, "invalidVehicle"
+    end
+    local definition = M.getAdditionalWorkDefinition(targetId)
+    if definition == nil then
+        return nil, "additionalWorkNotFound"
+    end
+
+    local config = ADS_Config.MAINTENANCE
+    local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
+        and ADS_Components.getConfiguredVehiclePrice(vehicle)
+        or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
+    newPrice = math.max(tonumber(newPrice) or 0, 0)
+
+    local workshopKey = ADS_Utils.getNameByValue(
+        AdvancedDamageSystem.WORKSHOP,
+        workshopType or vehicle.spec_AdvancedDamageSystem.workshopType
+    )
+    local workshopMultiplier = config.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
+    local price = newPrice
+        * math.max(tonumber(definition.priceRatio) or 0, 0)
+        * workshopMultiplier
+        * math.max(tonumber(config.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
+    price = math.ceil(price / 10) * 10
+    local minPrice = math.max(tonumber(definition.minPrice) or 0, 0)
+    local maxPrice = math.max(tonumber(definition.maxPrice) or price, minPrice)
+    price = math.clamp(price, minPrice, maxPrice)
+
+    local hours = math.max(tonumber(definition.baseHours) or 0, 0)
+        * math.max(tonumber(config.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
+    return {
+        price = price,
+        duration = math.max(hours * 3600000, 1000),
+        hours = hours,
+        materialPrice = 0,
+        laborPrice = price
+    }
+end
+
 function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
     local price = vehicle:getPrice()
     local spec = vehicle.spec_AdvancedDamageSystem
@@ -1901,6 +1961,18 @@ local function calculateProcedurePriceAndDuration(vehicle, procedure, workshopTy
         duration = quote.duration
         materialPrice = quote.materialPrice
         laborPrice = quote.laborPrice
+    elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
+        local quote, errorCode = M.getAdditionalWorkQuote(
+            vehicle,
+            procedure.targetId,
+            workshopType
+        )
+        if quote == nil then
+            return nil, nil, errorCode
+        end
+        price = quote.price
+        duration = quote.duration
+        laborPrice = quote.laborPrice
     else
         return nil, nil, "unsupportedProcedure"
     end
@@ -2006,6 +2078,10 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
             return false, "lubricationPointNotFound"
         elseif (tonumber(state.level) or 1) >= 1 then
             return false, "lubricationAlreadyFull"
+        end
+    elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
+        if M.getAdditionalWorkDefinition(procedure.targetId) == nil then
+            return false, "additionalWorkNotFound"
         end
     else
         return false, "invalidProcedureType"
@@ -3002,6 +3078,11 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         success = vehicle:replaceADSConsumable(procedure.targetId, procedure.consumableQuality)
     elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
         success = vehicle:lubricateADSPoint(procedure.targetId)
+    elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
+        -- TODO: apply the additional work effect (protective treatment,
+        -- repaint, engine firmware, transmission tuning) in the gameplay
+        -- stage. Until then the order is charged, timed and logged.
+        success = true
     end
 
     if not success then

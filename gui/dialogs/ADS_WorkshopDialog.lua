@@ -12,11 +12,12 @@ local WORKSHOP_ICON_DIRECTORY = modDirectory .. "images/icons/workshop/"
 local EXCLUSIVE_ACTIONS = {}
 
 local MAX_SERVICE_PACKAGES = 3
+local MAX_ADDITIONAL_WORKS = 7
 local QUALITY_TYPE_CONSUMABLE = "consumable"
 local QUALITY_TYPE_COMPONENT = "component"
 
 -- Text slots of the quality selectors that the tier badge replaces.
-local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 72}
+local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 80}
 local ORDER_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 104}
 
 local CONSUMABLE_QUALITY_OPTIONS = {
@@ -59,6 +60,7 @@ local function registerOrderItem(item)
         existing.price = item.price
         existing.hours = item.hours
         existing.icon = item.icon
+        existing.iconDirectory = item.iconDirectory
         existing.qualityType = item.qualityType
         existing.partPrice = item.partPrice
         existing.laborPrice = item.laborPrice
@@ -208,6 +210,8 @@ local function getWorkSourceLabel(procedureType)
         return getLocalizedText("ads_ws_work_component_repaired", "Repaired")
     elseif procedureType == procedureTypes.REPLACE_COMPONENT then
         return getLocalizedText("ads_ws_work_component_replaced", "Replaced")
+    elseif procedureType == procedureTypes.ADDITIONAL_WORK then
+        return getLocalizedText("ads_ws_work_additional", "Additional work")
     end
     return getLocalizedText("ads_ws_work_completed", "Work completed")
 end
@@ -786,6 +790,64 @@ local function setElementColor(element, color)
     return false
 end
 
+local function getUiPixelWidth()
+    if GuiUtils == nil or GuiUtils.getNormalizedScreenValues == nil then
+        return nil
+    end
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    local pixelWidth = pixel ~= nil and pixel[1] or nil
+    if pixelWidth == nil or pixelWidth <= 0 or pixelWidth >= 0.1 then
+        return nil
+    end
+    return pixelWidth
+end
+
+local function measureTextWidthPx(element, text, fontSizePx)
+    local pixelWidth = getUiPixelWidth()
+    if pixelWidth == nil then
+        return nil
+    end
+    if element ~= nil and element.getTextWidth ~= nil then
+        local ok, width = pcall(element.getTextWidth, element, false)
+        if ok and type(width) == "number" and width > 0 then
+            return width / pixelWidth
+        end
+    end
+    return #tostring(text or "") * (tonumber(fontSizePx) or 10) * 0.66
+end
+
+-- Keeps an icon immediately to the left of centered text.
+local function alignIconToCenteredText(icon, textElement, containerWidthPx,
+    iconSizePx, gapPx, iconYpx, text, fontSizePx)
+    if icon == nil then
+        return
+    end
+    local textWidth = measureTextWidthPx(textElement, text, fontSizePx)
+    if textWidth == nil then
+        return
+    end
+    local textLeft = math.max((containerWidthPx - textWidth) * 0.5, 4)
+    local iconX = math.max(textLeft - gapPx - iconSizePx, 4)
+    local position = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", math.floor(iconX + 0.5), iconYpx)
+    )
+    icon:setPosition(position[1], position[2])
+end
+
+local function setElementBoundsPx(element, x, y, width, height)
+    if element == nil then
+        return
+    end
+    local position = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", x, y)
+    )
+    element:setPosition(position[1], position[2])
+    local size = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", width, height)
+    )
+    element:setSize(size[1], size[2])
+end
+
 local function populateMetricBar(cell, prefix, metric)
     local track = cell:getAttribute(prefix .. "BarTrack")
     if track == nil then
@@ -1035,6 +1097,52 @@ local function getIsWorkshopOpen(self)
         or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self))
 end
 
+local function getAdditionalWorkDefinitions()
+    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    return maintenanceConfig ~= nil and maintenanceConfig.ADDITIONAL_WORKS or {}
+end
+
+local function getAdditionalWorkDefinition(workId)
+    for _, definition in ipairs(getAdditionalWorkDefinitions()) do
+        if definition.id == workId then
+            return definition
+        end
+    end
+    return nil
+end
+
+-- Additional works are ordinary cart positions: they are registered together
+-- with the rest of the order items so the same selection, totals and start-work
+-- flow applies to them.
+local function registerAdditionalWorkOrderItems(self)
+    local procedureTypes = ADS_Maintenance ~= nil
+        and ADS_Maintenance.PROCEDURE_TYPES or nil
+    if procedureTypes == nil or procedureTypes.ADDITIONAL_WORK == nil
+        or ADS_Maintenance.getAdditionalWorkQuote == nil then
+        return
+    end
+
+    local workshopType = getActiveWorkshopType(self)
+    for _, definition in ipairs(getAdditionalWorkDefinitions()) do
+        local quote = ADS_Maintenance.getAdditionalWorkQuote(
+            self.vehicle,
+            definition.id,
+            workshopType
+        )
+        registerOrderItem({
+            id = "additional_" .. definition.id,
+            name = getLocalizedText(definition.nameKey, definition.name),
+            price = quote ~= nil and quote.price or 0,
+            hours = quote ~= nil and quote.hours or (tonumber(definition.baseHours) or 0),
+            icon = definition.icon,
+            iconDirectory = WORKSHOP_ICON_DIRECTORY,
+            procedureType = procedureTypes.ADDITIONAL_WORK,
+            targetId = definition.id,
+            disabled = quote == nil
+        })
+    end
+end
+
 local PROCEDURE_STATUS_PRESENTATIONS = nil
 
 local function getProcedureStatusPresentation(procedureType)
@@ -1075,6 +1183,10 @@ local function getProcedureStatusPresentation(procedureType)
             [procedureTypes.REPAINT] = {
                 key = "ads_ws_progress_action_repaint",
                 fallback = "repainting"
+            },
+            [procedureTypes.ADDITIONAL_WORK] = {
+                key = "ads_ws_progress_action_additional",
+                fallback = "additional work"
             }
         }
     end
@@ -1095,6 +1207,10 @@ local function getProcedureTargetName(procedure)
         if consumable.id == procedure.targetId then
             return getLocalizedText(consumable.nameKey, consumable.name)
         end
+    end
+    local additionalWork = getAdditionalWorkDefinition(procedure.targetId)
+    if additionalWork ~= nil then
+        return getLocalizedText(additionalWork.nameKey, additionalWork.name)
     end
     return tostring(procedure.targetId)
 end
@@ -2085,6 +2201,8 @@ function ADS_WorkshopDialog:buildServiceData()
         section.items[#section.items + 1] = row
     end
 
+    registerAdditionalWorkOrderItems(self)
+
     local criticalItems = {}
     local recommendedItems = {}
     local function addOverviewItem(target, source, status)
@@ -2175,6 +2293,10 @@ function ADS_WorkshopDialog:buildServiceData()
             metaText = performanceMetaText
         }
     end
+    self.criticalRecommendationCount = #criticalItems
+    self.recommendedRecommendationCount = #recommendedItems
+    self.hasOverviewRecommendations = #criticalItems > 0
+        or #recommendedItems > 0
 end
 
 function ADS_WorkshopDialog:setupServiceLists()
@@ -2182,7 +2304,9 @@ function ADS_WorkshopDialog:setupServiceLists()
         if list ~= nil then
             list:setDataSource(self)
             list:setDelegate(self)
-            list:reloadData()
+            -- Sections are rebuilt together with the data, otherwise stale
+            -- headers stay attached to the new rows.
+            list:reloadData(true)
         end
     end
     if self.orderList ~= nil then
@@ -2510,7 +2634,9 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         local removeIcon = cell:getAttribute("removeOrderIcon")
 
         if icon ~= nil then
-            icon:setImageFilename(SERVICE_ICON_DIRECTORY .. item.icon)
+            icon:setImageFilename(
+                (item.iconDirectory or SERVICE_ICON_DIRECTORY) .. item.icon
+            )
         end
         if name ~= nil then
             name:setText(item.name)
@@ -2785,6 +2911,11 @@ function ADS_WorkshopDialog:onOpen()
     self.lastObservedWorkOrderStatus = workOrder ~= nil and workOrder.status or nil
     self.lastObservedCompletedCount = workOrder ~= nil
         and #(workOrder.completedProcedures or {}) or 0
+    local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
+    self.lastObservedStatus = self.vehicle ~= nil
+        and self.vehicle:getCurrentStatus() or nil
+    self.lastObservedLogCount = spec ~= nil
+        and #(spec.maintenanceLog or {}) or 0
     self:setupServiceLists()
     self:setupQualityControls()
     self:setActivePage(self.activePage)
@@ -2816,15 +2947,19 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.orderTimeIcon, "workshop_work_time.dds"},
         {self.orderFinishTimeIcon, "workshop_finish_time.dds"},
         {self.clearOrderIcon, "workshop_cart.dds"},
-        {self.serviceLogIcon, "workshop_service_log_entry.dds"},
         {self.footerInspectionIcon, "workshop_diagnostics.dds"},
-        {self.clearOrderIcon, "workshop_cart.dds"},
+        {self.overviewDataWarningIcon, "workshop_status_attention.dds"},
+        {self.maintenanceDataWarningIcon, "workshop_status_attention.dds"},
+        {self.repairDataWarningIcon, "workshop_status_attention.dds"},
+        {self.overviewStatusBlockIcon, "workshop_status_all_good.dds"},
         {self.overviewNavIcon, "workshop_overview.dds"},
         {self.maintenanceNavIcon, "workshop_maintenance.dds"},
         {self.repairNavIcon, "workshop_repair.dds"},
         {self.startWorkIcon, "workshop_start_work.dds"},
         {self.headerClockIcon, "workshop_work_time.dds"},
-        {self.headerFinishIcon, "workshop_finish_time.dds"}
+        {self.headerFinishIcon, "workshop_finish_time.dds"},
+        {self.additionalWorksNavIcon, "workshop_additional_works.dds"},
+        {self.additionalWorksTitleIcon, "badge_additional_works.dds"}
     }
 
     local servicePackages = getServicePackageDefinitions()
@@ -2833,6 +2968,22 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         if definition ~= nil and definition.icon ~= nil then
             table.insert(icons, {self["servicePackageIcon" .. index], definition.icon})
         end
+    end
+
+    local additionalWorks = getAdditionalWorkDefinitions()
+    for index = 1, MAX_ADDITIONAL_WORKS do
+        local definition = additionalWorks[index]
+        if definition ~= nil and definition.icon ~= nil then
+            table.insert(icons, {self["additionalCardIcon" .. index], definition.icon})
+        end
+        table.insert(icons, {
+            self["additionalCardPriceIcon" .. index],
+            "workshop_total_cost.dds"
+        })
+        table.insert(icons, {
+            self["additionalCardDurationIcon" .. index],
+            "workshop_work_time.dds"
+        })
     end
 
     for _, entry in ipairs(icons) do
@@ -2866,10 +3017,12 @@ function ADS_WorkshopDialog:setActivePage(pageName)
     self.overviewPage:setVisible(pageName == "overview")
     self.maintenancePage:setVisible(pageName == "maintenance")
     self.repairPage:setVisible(pageName == "repair")
+    self.additionalWorksPage:setVisible(pageName == "additionalWorks")
 
     self.overviewNavSelection:setVisible(pageName == "overview")
     self.maintenanceNavSelection:setVisible(pageName == "maintenance")
     self.repairNavSelection:setVisible(pageName == "repair")
+    self.additionalWorksNavSelection:setVisible(pageName == "additionalWorks")
 
     local activeTextColor = {0.02, 0.02, 0.02, 1}
     local inactiveTextColor = {0.86, 0.86, 0.86, 1}
@@ -2878,7 +3031,8 @@ function ADS_WorkshopDialog:setActivePage(pageName)
     local navigationButtons = {
         {self.overviewNavButton, self.overviewNavText, self.overviewNavIcon, "overview"},
         {self.maintenanceNavButton, self.maintenanceNavText, self.maintenanceNavIcon, "maintenance"},
-        {self.repairNavButton, self.repairNavText, self.repairNavIcon, "repair"}
+        {self.repairNavButton, self.repairNavText, self.repairNavIcon, "repair"},
+        {self.additionalWorksNavButton, self.additionalWorksNavText, self.additionalWorksNavIcon, "additionalWorks"}
     }
 
     for _, entry in ipairs(navigationButtons) do
@@ -2905,9 +3059,142 @@ function ADS_WorkshopDialog:updateInspectionState()
     local workshopOpen = getIsWorkshopOpen(self)
     local showProgress = inProgress or workInProgress
     local showOverview = hasData and not showProgress
+
+    local inspectionStale = inspectionReport.inspectionStale == true
+    local hasRecommendations = self.hasOverviewRecommendations == true
+
+    local staleHoursText = nil
+    if not showProgress and inspectionStale
+        and inspectionReport.latestInspection ~= nil then
+        local elapsedHours = math.max(
+            tonumber(inspectionReport.latestInspection.elapsedHours) or 0,
+            0
+        )
+        staleHoursText = formatElapsedHours(elapsedHours)
+    end
+
+    -- The small stale-data banner stays on the maintenance and repair pages.
+    -- The overview explains the same situation with the large status block.
+    local warningText = staleHoursText ~= nil
+        and string.format(
+            getLocalizedText(
+                "ads_ws_data_warning",
+                "Attention! The data was last confirmed %s ago. Repeat the inspection to refresh it."
+            ),
+            staleHoursText
+        )
+        or nil
+
+    local statusText = nil
+    local statusColor = nil
+    local statusIcon = nil
+    local criticalCount = tonumber(self.criticalRecommendationCount) or 0
+    local recommendedCount = tonumber(self.recommendedRecommendationCount) or 0
+    if not showProgress and criticalCount > 0 then
+        statusText = getLocalizedText(
+            "ads_ws_status_critical",
+            "Critical faults detected. Action required."
+        )
+        statusColor = {0.9, 0.16, 0.12, 1}
+        statusIcon = "workshop_status_fault.dds"
+    elseif not showProgress and recommendedCount > 0 then
+        statusText = getLocalizedText(
+            "ads_ws_status_recommended",
+            "Recommended work available. Plan the maintenance."
+        )
+        statusColor = {0.95, 0.78, 0.02, 1}
+        statusIcon = "workshop_status_attention.dds"
+    elseif not showProgress and staleHoursText ~= nil then
+        statusText = string.format(
+            getLocalizedText(
+                "ads_ws_status_data_outdated",
+                "State unknown: the data is outdated by %s."
+            ),
+            staleHoursText
+        )
+        statusColor = {0.65, 0.65, 0.65, 1}
+        statusIcon = "workshop_status_unknown.dds"
+    elseif not showProgress and not inspectionStale and not hasRecommendations then
+        statusText = getLocalizedText(
+            "ads_ws_status_all_good",
+            "The machine is in full working order. No recommendations."
+        )
+        statusColor = {0.455, 0.565, 0.115, 1}
+        statusIcon = "workshop_status_all_good.dds"
+    end
+
+    for _, entry in ipairs({
+        {
+            self.maintenanceDataWarning,
+            self.maintenanceDataWarningText,
+            self.maintenanceDataWarningIcon
+        },
+        {
+            self.repairDataWarning,
+            self.repairDataWarningText,
+            self.repairDataWarningIcon
+        }
+    }) do
+        if entry[1] ~= nil then
+            entry[1]:setVisible(warningText ~= nil)
+        end
+        if entry[2] ~= nil then
+            entry[2]:setText(warningText or "")
+        end
+        if warningText ~= nil then
+            alignIconToCenteredText(
+                entry[3], entry[2], 770, 18, 6, 6, warningText, 11
+            )
+        end
+    end
+    if self.overviewDataWarning ~= nil then
+        self.overviewDataWarning:setVisible(false)
+    end
+    if self.overviewStatusBlock ~= nil then
+        self.overviewStatusBlock:setVisible(statusText ~= nil)
+    end
+    if self.overviewStatusBlockText ~= nil then
+        self.overviewStatusBlockText:setText(statusText or "")
+        if statusColor ~= nil then
+            self.overviewStatusBlockText:setTextColor(
+                statusColor[1], statusColor[2], statusColor[3], statusColor[4]
+            )
+        end
+    end
+    if self.overviewStatusBlockIcon ~= nil and statusIcon ~= nil then
+        self.overviewStatusBlockIcon:setImageFilename(
+            WORKSHOP_ICON_DIRECTORY .. statusIcon
+        )
+        self.overviewStatusBlockIcon:setImageColor(
+            nil, statusColor[1], statusColor[2], statusColor[3], statusColor[4]
+        )
+    end
+    if self.overviewStatusBlockDivider ~= nil and statusColor ~= nil then
+        self.overviewStatusBlockDivider:setImageColor(
+            nil, statusColor[1], statusColor[2], statusColor[3], statusColor[4]
+        )
+    end
+    if statusText ~= nil then
+        alignIconToCenteredText(
+            self.overviewStatusBlockIcon,
+            self.overviewStatusBlockText,
+            770, 64, 14, 10, statusText, 20
+        )
+    end
+
+    -- Hidden banners must not reserve their space.
+    local overviewListHeight = statusText ~= nil and 408 or 498
+    setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
+    local sideListHeight = warningText ~= nil and 460 or 498
+    setElementBoundsPx(self.repairList, 20, 20, 770, sideListHeight)
+    setElementBoundsPx(self.maintenanceList, 20, 20, 770,
+        warningText ~= nil and 310 or 351)
+    setElementBoundsPx(self.servicePackagesContainer, 20,
+        warningText ~= nil and 338 or 379, 770, 142)
+
     if self.overviewList ~= nil then
         self.overviewList:setVisible(showOverview)
-        self.overviewList:reloadData()
+        self.overviewList:reloadData(true)
     end
     if self.overviewEmptyText ~= nil then
         self.overviewEmptyText:setText(getLocalizedText(
@@ -2933,6 +3220,11 @@ function ADS_WorkshopDialog:updateInspectionState()
         end
         self.inspectionButton:setText(utf8ToUpper(buttonText))
         self.inspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
+        alignIconToCenteredText(
+            self.footerInspectionIcon,
+            self.inspectionButton,
+            340, 18, 6, 9, utf8ToUpper(buttonText), 13
+        )
     end
     if self.inspectionProgressContainer ~= nil then
         self.inspectionProgressContainer:setVisible(inProgress or workInProgress)
@@ -2987,10 +3279,18 @@ function ADS_WorkshopDialog:update(dt)
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
     local workOrderStatus = workOrder ~= nil and workOrder.status or nil
     local completedCount = workOrder ~= nil and #(workOrder.completedProcedures or {}) or 0
+    local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
+    local currentStatus = self.vehicle ~= nil
+        and self.vehicle:getCurrentStatus() or nil
+    local logCount = spec ~= nil and #(spec.maintenanceLog or {}) or 0
     if workOrderStatus ~= self.lastObservedWorkOrderStatus
-        or completedCount ~= self.lastObservedCompletedCount then
+        or completedCount ~= self.lastObservedCompletedCount
+        or currentStatus ~= self.lastObservedStatus
+        or logCount ~= self.lastObservedLogCount then
         self.lastObservedWorkOrderStatus = workOrderStatus
         self.lastObservedCompletedCount = completedCount
+        self.lastObservedStatus = currentStatus
+        self.lastObservedLogCount = logCount
         self.workOrderRequestPending = false
         if runningWorkOrder == nil then
             self.orderSelection = {}
@@ -3083,6 +3383,93 @@ function ADS_WorkshopDialog:updateServicePackageControls()
             end
         end
     end
+end
+
+function ADS_WorkshopDialog:updateAdditionalWorkControls()
+    local definitions = getAdditionalWorkDefinitions()
+    local running = getRunningWorkOrder(self.vehicle) ~= nil
+    local canOrder = getIsWorkshopOpen(self) and not running
+        and not self.inspectionInProgress
+
+    for index = 1, MAX_ADDITIONAL_WORKS do
+        local definition = definitions[index]
+        local button = self["additionalCard" .. index]
+        if button ~= nil then
+            button:setVisible(definition ~= nil)
+            if definition ~= nil then
+                local itemId = "additional_" .. definition.id
+                local item = ORDER_ITEM_BY_ID[itemId]
+                local selected = self.orderSelection[itemId] == true
+                local disabled = not canOrder or item == nil or item.disabled == true
+                button.adsAdditionalWorkId = definition.id
+
+                button:setSelected(selected)
+                button:setDisabled(disabled)
+
+                local titleText = self["additionalCardTitle" .. index]
+                if titleText ~= nil then
+                    titleText:setText(getLocalizedText(definition.nameKey, definition.name))
+                end
+                local descriptionText = self["additionalCardDescription" .. index]
+                if descriptionText ~= nil then
+                    descriptionText:setText(getLocalizedText(
+                        definition.descriptionKey,
+                        definition.description
+                    ))
+                end
+                local priceText = self["additionalCardPrice" .. index]
+                if priceText ~= nil then
+                    priceText:setText(item ~= nil
+                        and g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
+                        or "-")
+                end
+                local durationText = self["additionalCardDuration" .. index]
+                if durationText ~= nil then
+                    durationText:setText(item ~= nil and formatOrderItemHours(item) or "-")
+                end
+                local actionText = self["additionalCardAction" .. index]
+                if actionText ~= nil then
+                    actionText:setText(getLocalizedText(
+                        selected and "ads_ws_additional_remove" or "ads_ws_additional_add",
+                        selected and "Remove" or "Add to order"
+                    ))
+                end
+            end
+        end
+    end
+end
+
+function ADS_WorkshopDialog:onClickAdditionalWork(button)
+    local workId = button ~= nil and button.adsAdditionalWorkId or nil
+    local itemId = workId ~= nil and ("additional_" .. workId) or nil
+    local item = itemId ~= nil and ORDER_ITEM_BY_ID[itemId] or nil
+    if item == nil or not getIsWorkshopOpen(self) or self.inspectionInProgress
+        or getRunningWorkOrder(self.vehicle) ~= nil
+        or item.disabled == true
+        or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
+        return
+    end
+
+    local selected = not self.orderSelection[itemId]
+    if selected then
+        -- Firmware and transmission variants replace each other, so only one
+        -- work of a group can stay in the order.
+        local definition = getAdditionalWorkDefinition(workId)
+        local exclusiveGroup = definition ~= nil and definition.exclusiveGroup or nil
+        if exclusiveGroup ~= nil then
+            for _, other in ipairs(getAdditionalWorkDefinitions()) do
+                if other.id ~= workId and other.exclusiveGroup == exclusiveGroup then
+                    self.orderSelection["additional_" .. other.id] = false
+                end
+            end
+        end
+    end
+    self.orderSelection[itemId] = selected
+
+    self:syncOrderControls()
+    self:refreshOrderSummary()
+    self:setupServiceLists()
+    self:updateHeaderTime()
 end
 
 -- The quality selectors keep their arrows but show the selected tier as a
@@ -3192,6 +3579,7 @@ function ADS_WorkshopDialog:syncOrderControls()
         end
     end
     self:updateServicePackageControls()
+    self:updateAdditionalWorkControls()
 end
 
 function ADS_WorkshopDialog:clearOrderSelection()
@@ -3494,7 +3882,9 @@ function ADS_WorkshopDialog:onClickStartWork()
     for _, item in ipairs(self.orderListItems or {}) do
         confirmationItems[#confirmationItems + 1] = {
             name = item.name,
-            icon = item.icon ~= nil and SERVICE_ICON_DIRECTORY .. item.icon or nil,
+            icon = item.icon ~= nil
+                and (item.iconDirectory or SERVICE_ICON_DIRECTORY) .. item.icon
+                or nil,
             duration = ADS_Utils.formatDuration(tonumber(item.hours) or 0),
             price = g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
         }
@@ -3502,6 +3892,7 @@ function ADS_WorkshopDialog:onClickStartWork()
     if suppliesPrice > 0 then
         confirmationItems[#confirmationItems + 1] = {
             name = getLocalizedText("ads_ws_shop_supplies", "Workshop supplies and diagnostics"),
+            icon = WORKSHOP_ICON_DIRECTORY .. "workshop_supplies_diagnostics.dds",
             duration = "",
             price = g_i18n:formatMoney(suppliesPrice, 0, true, false)
         }

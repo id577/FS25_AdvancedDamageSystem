@@ -775,5 +775,31 @@
         <text name="ads_ws_overview_data_now" text="MOST"/>
         <text name="ads_ws_overview_data_ago" text="%s ezelőtt"/>
         <text name="ads_ws_inspection_button" text="Vizsgálat"/>
+        <text name="ads_ws_data_warning" text="Figyelem! Az adatok %s ezelőtt lettek megerősítve. Ismételje meg a vizsgálatot a frissítéshez."/>
+        <text name="ads_ws_status_all_good" text="A gép teljesen üzemképes. Nincs javaslat."/>
+        <text name="ads_ws_status_data_outdated" text="Ismeretlen állapot: az adatok %s óta elavultak."/>
+        <text name="ads_ws_status_critical" text="Kritikus hibák észlelve. Beavatkozás szükséges."/>
+        <text name="ads_ws_status_recommended" text="Javasolt munkák elérhetők. Ütemezze a karbantartást."/>
+        <text name="ads_ws_nav_additional" text="KIEGÉSZÍTŐK"/>
+        <text name="ads_ws_additional_title" text="Kiegészítő munkák"/>
+        <text name="ads_ws_additional_add" text="Hozzáadás a rendeléshez"/>
+        <text name="ads_ws_additional_remove" text="Eltávolítás a rendelésből"/>
+        <text name="ads_ws_additional_work" text="Kiegészítő munka"/>
+        <text name="ads_ws_progress_action_additional" text="kiegészítő munka"/>
+        <text name="ads_ws_work_additional" text="Kiegészítő munka"/>
+        <text name="ads_ws_additional_body_protective_treatment_name" text="Karosszéria védőkezelés"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Viasz és polimer védelem fényezéshez és fémhez"/>
+        <text name="ads_ws_additional_full_repaint_name" text="Teljes újrafényezés"/>
+        <text name="ads_ws_additional_full_repaint_description" text="Teljes karosszéria-fényezés felület-előkészítéssel"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor chip tuning"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Kalibrálás maximális teljesítményhez és nyomatékhoz"/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Takarékos motor szoftver"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Takarékos kalibrálás sima reakcióval"/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Gyári szoftver visszaállítása"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Az eredeti gyári kalibráció visszaállítása"/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Váltó hangolása táblai munkához"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Váltási stratégia táblai munkához, lassú haladáshoz"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Váltó hangolása szállításhoz"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Váltási stratégia szállításhoz és vontatáshoz"/>
     </texts>
 </l10n>
