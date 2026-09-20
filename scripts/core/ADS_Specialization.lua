@@ -1058,6 +1058,13 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     if ADS_Electrical.finalizeLoadedState(self, restoreBatteryChargeFromSoc) then
         log_dbg(" -> Restored inconsistent battery charge from saved SOC.")
     end
+
+    -- The initial service record is created after all subsystems finalized
+    -- their loaded state, so it reflects the actual initial vehicle state.
+    -- It is created on the server and delivered to clients with the log stream.
+    if self.isServer then
+        ADS_Maintenance.ensureBaselineLogEntry(self)
+    end
 end
 
 function AdvancedDamageSystem:onDelete()

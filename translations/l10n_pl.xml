@@ -773,11 +773,15 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Usunięcie nie zostało potwierdzone."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Podczas ostatniego przeglądu nie wykryto żadnych problemów."/>
-        <text name="ads_ws_inspection_repeat" text="Powtórz przegląd"/>
         <text name="ads_ws_inspection_update" text="Zaktualizuj dane przeglądu"/>
         <text name="ads_ws_detail_data_as_of" text="Dane aktualne na %s · %s podczas przeglądu · %s od tego czasu"/>
         <text name="ads_ws_report_button" text="Raport"/>
         <text name="ads_ws_detail_source_initial" text="Dane początkowe"/>
+        <text name="ads_ws_overview_performance" text="Wydajność"/>
+        <text name="ads_ws_overview_last_update" text="Zaktualizowano: %s"/>
+        <text name="ads_ws_overview_data_now" text="TERAZ"/>
+        <text name="ads_ws_overview_data_ago" text="%s temu"/>
+        <text name="ads_ws_inspection_button" text="Przegląd"/>
     </texts>
 </l10n>
 

@@ -772,10 +772,14 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Усунення не підтверджено."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Під час останнього огляду проблем не виявлено."/>
-        <text name="ads_ws_inspection_repeat" text="Повторити огляд"/>
         <text name="ads_ws_inspection_update" text="Оновити дані огляду"/>
         <text name="ads_ws_detail_data_as_of" text="Дані актуальні на %s · %s на момент перевірки · %s відтоді"/>
         <text name="ads_ws_report_button" text="Звіт"/>
         <text name="ads_ws_detail_source_initial" text="Початкові дані"/>
+        <text name="ads_ws_overview_performance" text="Характеристики"/>
+        <text name="ads_ws_overview_last_update" text="Оновлено: %s"/>
+        <text name="ads_ws_overview_data_now" text="ЗАРАЗ"/>
+        <text name="ads_ws_overview_data_ago" text="%s тому"/>
+        <text name="ads_ws_inspection_button" text="Огляд"/>
     </texts>
 </l10n>

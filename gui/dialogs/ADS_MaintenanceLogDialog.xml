@@ -96,6 +96,7 @@
                             <Text profile="adsLogHistoryType" name="logType" textLayoutMode="scrolling"/>
                             <Bitmap profile="adsLogHistoryHoursIcon" name="logHoursIcon"/>
                             <Text profile="adsLogHistoryHours" name="logHours"/>
+                            <Bitmap profile="adsLogHistoryDivider"/>
                         </ListItem>
                     </SmoothList>
                     <Text profile="adsLogEmptyLeft" id="emptylogText" text="$l10n_ads_log_empty"/>
@@ -138,6 +139,7 @@
                             <Bitmap profile="adsLogStatusIcon" name="statusIcon"/>
                             <Text profile="adsLogDetailStatus" name="partStatus" textLayoutMode="scrolling"/>
                             <Bitmap profile="adsLogExpandIcon" name="expandIcon"/>
+                            <Bitmap profile="adsLogDetailsRowDivider"/>
                         </ListItem>
                         <ListItem profile="adsLogWorkRow" name="workRowTemplate">
                             <RoundCorner profile="adsLogDetailRowSurface"/>
@@ -147,6 +149,7 @@
                             <RoundCorner profile="ads_tierBadge" name="tierBadge" position="525px 12px" visible="false"/>
                             <Text profile="ads_tierBadgeText" name="tierBadgeText" position="525px 12px" visible="false"/>
                             <Text profile="adsLogWorkPrice" name="workPrice"/>
+                            <Bitmap profile="adsLogDetailsRowDivider"/>
                         </ListItem>
                         <ListItem profile="adsLogDetailExpandedRow" name="detailExpandedRowTemplate">
                             <RoundCorner profile="adsLogDetailRowSurface"/>
@@ -171,6 +174,7 @@
                             <RoundCorner profile="adsLogMetricTrackThree" name="metricThreeBarTrack"><RoundCorner profile="adsLogMetricFill" name="metricThreeBarFill"/><Bitmap profile="adsLogMetricNoData" name="metricThreeNoDataPattern"/><Bitmap profile="adsLogMetricDivider" position="28px 0px"/><Bitmap profile="adsLogMetricDivider" position="60px 0px"/><Bitmap profile="adsLogMetricDivider" position="92px 0px"/><Bitmap profile="adsLogMetricDivider" position="124px 0px"/></RoundCorner>
                             <Text profile="adsLogMetricValueThree" name="metricThreeValue"/>
                             <Text profile="adsLogConditionDescription" name="conditionDescription"/>
+                            <Bitmap profile="adsLogDetailsRowDivider"/>
                         </ListItem>
                     </SmoothList>
                     <Text profile="adsLogEmptyCenter" id="emptyDetailsText" text="$l10n_ads_log_no_historical_data"/>
@@ -303,7 +307,9 @@
         <Profile name="adsLogSpecBarTrack" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="188px 22px"/><size value="120px 8px"/><color value="0.14 0.14 0.13 1"/><cornerSize value="0.12"/></Profile>
         <Profile name="adsLogSpecBarFill" extends="adsLogMetricFill"><size value="0px 8px"/></Profile>
         <Profile name="adsLogSpecNoData" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="120px 8px"/><imageSliceId value="noSlice"/><visible value="false"/></Profile>
-        <Profile name="adsLogSpecDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="8px 1px"/><size value="292px 1px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.10 0.10 0.095 1"/></Profile>
+        <Profile name="adsLogSpecDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="309px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
+        <Profile name="adsLogHistoryDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="189px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
+        <Profile name="adsLogDetailsRowDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="779px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
         <Profile name="adsLogEmptyRight" extends="ads_textHeaderGrey"><position value="12px 250px"/><size value="316px 50px"/></Profile>
     </GuiProfiles>
 </GUI>

@@ -576,12 +576,6 @@ function M.initializeState(vehicle)
     spec.workOrder = nil
     spec.lastInspectionSnapshot = nil
     M.resetServiceState(vehicle)
-    -- Every vehicle owns an initialization record from the first moment, so
-    -- the log and the workshop never face a "no data at all" state. It is
-    -- created on the server and delivered to clients with the log stream.
-    if vehicle.isServer then
-        M.addBaselineLogEntry(vehicle)
-    end
 end
 
 function M.resetServiceState(vehicle)
@@ -1047,11 +1041,68 @@ function M.resetLogWithBaseline(vehicle)
     return M.addBaselineLogEntry(vehicle)
 end
 
+-- An initial record saved by an older or interrupted initialization can be
+-- missing its component snapshot. Rebuild only those missing parts from the
+-- now finalized vehicle state, so the record matches the initial condition.
+local function refreshIncompleteBaseline(vehicle)
+    if vehicle == nil or not vehicle.isServer then
+        return false
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local entry = spec ~= nil and spec.maintenanceLog ~= nil
+        and spec.maintenanceLog[1] or nil
+    if entry == nil
+        or entry.isCompleted == false
+        or entry.type ~= AdvancedDamageSystem.STATUS.INSPECTION
+        or ADS_Utils.normalizeBoolValue(entry.isVisible, true) ~= false
+        or (entry.inspectionSnapshot ~= nil and entry.inspectionSnapshot ~= "")
+        or (entry.procedureType ~= nil and entry.procedureType ~= "") then
+        return false
+    end
+    local conditionData = entry.conditionData
+    if conditionData == nil
+        or (conditionData.components ~= nil
+            and next(conditionData.components) ~= nil) then
+        return false
+    end
+    local components = ADS_Components ~= nil
+        and ADS_Components.createComponentSnapshot ~= nil
+        and ADS_Components.createComponentSnapshot(vehicle) or nil
+    if components == nil or next(components) == nil then
+        return false
+    end
+
+    conditionData.components = components
+    conditionData.consumables = ADS_Utils.createConsumablesSnapshot(spec.consumables)
+    local battery = spec.consumables ~= nil and spec.consumables.battery or nil
+    if battery ~= nil then
+        conditionData.batteryHealth = tonumber(battery.health)
+            or conditionData.batteryHealth or 1
+    end
+    conditionData.condition = vehicle:getConditionLevel()
+    conditionData.activeBreakdowns = ADS_Utils.deepCopy(vehicle:getActiveBreakdowns())
+    conditionData.operatingHours = getServiceCounterOperatingHours(vehicle)
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment ~= nil then
+        entry.date = {
+            day = environment.currentDayInPeriod or 1,
+            month = environment.currentPeriod,
+            year = environment.currentYear
+        }
+    end
+    if ADS_LogEntrySyncEvent ~= nil
+        and ADS_LogEntrySyncEvent.replaceOnClients ~= nil then
+        ADS_LogEntrySyncEvent.replaceOnClients(vehicle, entry)
+    end
+    return true
+end
+
 function M.ensureBaselineLogEntry(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.maintenanceLog == nil or #spec.maintenanceLog == 0 then
         return M.addBaselineLogEntry(vehicle)
     end
+    refreshIncompleteBaseline(vehicle)
     return spec.maintenanceLog[1]
 end
 
@@ -2355,7 +2406,7 @@ function M.getInspectionRecheckHours()
     return math.max(tonumber(
         maintenanceConfig ~= nil
             and maintenanceConfig.INSPECTION_RECHECK_OPERATING_HOURS
-    ) or 0.5, 0)
+    ) or 0.1, 0)
 end
 
 -- The first record of every vehicle is the hidden baseline created at
@@ -2386,6 +2437,18 @@ local function isConfirmedLogEntry(entry)
         return isBaselineLogEntry(entry)
     end
     return true
+end
+
+-- The initialization record is a full data source but is intentionally kept
+-- out of the service history list.
+function M.getBaselineLogEntry(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local entry = spec ~= nil and spec.maintenanceLog ~= nil
+        and spec.maintenanceLog[1] or nil
+    if isBaselineLogEntry(entry) then
+        return entry
+    end
+    return nil
 end
 
 local function getConfirmedEntryOperatingHours(entry)

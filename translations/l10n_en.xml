@@ -123,6 +123,9 @@
         <text name="ads_ws_option_no" text="No"/>
         <text name="ads_ws_status_open" text="Workshop is open"/>
         <text name="ads_ws_status_closed" text="Workshop is closed"/>
+        <text name="ads_ws_header_status_always" text="OPEN 24/7"/>
+        <text name="ads_ws_header_status_open_until" text="OPEN UNTIL %s"/>
+        <text name="ads_ws_header_status_opens_at" text="OPENS AT %s"/>
         <text name="ads_ws_inspecting_status" text="Inspecting..."/>
         <text name="ads_ws_status_in_progress_format" text="%s in progress until %s..."/>
         <text name="ads_ws_task_inspection" text="Inspection"/>
@@ -729,11 +732,6 @@
         <text name="ads_state_lubrication_level_normal" text="Normal"/>
         <text name="ads_ws_detail_battery_charge" text="Charge"/>
         <text name="ads_ws_detail_service_type" text="Service type"/>
-        <text name="ads_ws_label_oil_tier" text="Oil grade"/>
-        <text name="ads_ws_label_coolant_tier" text="Coolant grade"/>
-        <text name="ads_ws_label_filter_tier" text="Filter grade"/>
-        <text name="ads_ws_label_battery_tier" text="Battery grade"/>
-        <text name="ads_ws_label_part_tier" text="Part grade"/>
         <text name="ads_ws_detail_lubrication" text="Lubrication"/>
         <text name="ads_ws_detail_fluid" text="Fluid"/>
         <text name="ads_ws_detail_consumable" text="Consumable"/>
@@ -1040,10 +1038,14 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Elimination has not been confirmed."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="No problems were found during the last inspection."/>
-        <text name="ads_ws_inspection_repeat" text="Repeat inspection"/>
         <text name="ads_ws_inspection_update" text="Update inspection data"/>
         <text name="ads_ws_detail_data_as_of" text="Data current as of %s · %s at the check · %s since"/>
         <text name="ads_ws_report_button" text="Report"/>
         <text name="ads_ws_detail_source_initial" text="Initial data"/>
+        <text name="ads_ws_overview_performance" text="Performance"/>
+        <text name="ads_ws_overview_last_update" text="Updated: %s"/>
+        <text name="ads_ws_overview_data_now" text="NOW"/>
+        <text name="ads_ws_overview_data_ago" text="%s ago"/>
+        <text name="ads_ws_inspection_button" text="Inspection"/>
     </texts>
 </l10n>

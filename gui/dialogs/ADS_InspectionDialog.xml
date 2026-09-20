@@ -111,6 +111,7 @@
                                 <Button profile="adsInspectionWsRowActionButton" name="inspectionDrainAction" text="$l10n_ads_inspection_action_drain" onClick="onClickDrain">
                                     <RoundCorner profile="adsInspectionWsRowActionSurface"/>
                                 </Button>
+                                <Bitmap profile="adsInspectionWsWideRowDivider"/>
                             </ListItem>
                         </SmoothList>
                     </GuiElement>
@@ -135,6 +136,7 @@
                                 <Button profile="adsInspectionWsRowActionButtonCompact" name="inspectionRemoveAction" text="$l10n_ads_inspection_action_remove" onClick="onClickRemove">
                                     <RoundCorner profile="adsInspectionWsRowActionSurface"/>
                                 </Button>
+                                <Bitmap profile="adsInspectionWsRowDivider"/>
                             </ListItem>
                         </SmoothList>
                         <GuiElement profile="adsInspectionWsStaticRow" position="20px 208px">
@@ -148,6 +150,7 @@
                             <Button profile="adsInspectionWsRowActionButtonCompact" id="batteryRemoveButton" text="$l10n_ads_inspection_action_remove" onClick="onClickRemove">
                                 <RoundCorner profile="adsInspectionWsRowActionSurface"/>
                             </Button>
+                            <Bitmap profile="adsInspectionWsRowDivider"/>
                         </GuiElement>
                     </GuiElement>
                     <GuiElement profile="adsInspectionWsSection" id="coolingAndAirSectionElement">
@@ -159,6 +162,7 @@
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
                                 <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="375px 46px" name="inspectionCondition" text="-"/>
+                                <Bitmap profile="adsInspectionWsRowDivider"/>
                             </ListItem>
                         </SmoothList>
                     </GuiElement>
@@ -176,10 +180,12 @@
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
                                 <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="375px 46px" name="inspectionCondition" text="-"/>
+                                <Bitmap profile="adsInspectionWsRowDivider"/>
                             </ListItem>
                         </SmoothList>
                         <GuiElement profile="adsInspectionWsStaticRow" id="lubricationEmptyElement" position="20px 259px" visible="false">
                             <RoundCorner profile="adsInspectionWsRowSurface"/><Text profile="adsInspectionWsCell" position="20px 0px" size="620px 46px" text="$l10n_ads_inspection_not_applicable"/>
+                            <Bitmap profile="adsInspectionWsRowDivider"/>
                         </GuiElement>
                     </GuiElement>
                     <GuiElement profile="adsInspectionWsSection" id="visualFindingsSectionElement">
@@ -189,6 +195,7 @@
                         <RoundCorner profile="adsInspectionWsFindingsRow" id="findingsRowElement" position="20px 10px">
                             <Text profile="adsInspectionWsFindingsText" id="additionalText" position="16px 4px" size="618px 27px" text=""/>
                             <Text profile="adsInspectionWsFindingsText" id="noFindingsText" position="16px 4px" size="618px 27px" text="$l10n_ads_inspection_no_suspicious_symptoms"/>
+                            <Bitmap profile="adsInspectionWsRowDivider"/>
                         </RoundCorner>
                     </GuiElement>
                 </GuiElement>
@@ -222,6 +229,8 @@
         <Profile name="adsInspectionWsListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="46px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionWsStaticRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="650px 46px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionWsRowSurface" extends="adsWsRowSurface" with="anchorStretchingYStretchingX"><position value="0px 0px"/><size value="100% 100%"/></Profile>
+        <Profile name="adsInspectionWsRowDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="643px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
+        <Profile name="adsInspectionWsWideRowDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="1343px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
         <Profile name="adsInspectionWsPartIcon" extends="adsWsPartIcon"><position value="11px 7px"/><size value="32px 32px"/><imageSize value="64 64"/></Profile>
         <Profile name="adsInspectionWsCell" extends="adsWsCell"><textSize value="14px"/></Profile>
         <Profile name="adsInspectionWsStatusValue" extends="adsInspectionWsCell"><textColor value="$preset_adsInspectionAccent"/></Profile>

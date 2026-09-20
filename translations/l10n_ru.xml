@@ -122,6 +122,9 @@
         <text name="ads_ws_option_no" text="Нет"/>
         <text name="ads_ws_status_open" text="Мастерская открыта"/>
         <text name="ads_ws_status_closed" text="Мастерская закрыта"/>
+        <text name="ads_ws_header_status_always" text="Работает круглосуточно"/>
+        <text name="ads_ws_header_status_open_until" text="Работает до %s"/>
+        <text name="ads_ws_header_status_opens_at" text="Откроется в %s"/>
         <text name="ads_ws_inspecting_status" text="Идет осмотр..."/>
         <text name="ads_ws_status_in_progress_format" text="%s в процессе до %s..."/>
         <text name="ads_ws_task_inspection" text="Осмотр"/>
@@ -690,11 +693,6 @@
         <text name="ads_state_lubrication_level_normal" text="В норме"/>
         <text name="ads_ws_detail_battery_charge" text="Заряд"/>
         <text name="ads_ws_detail_service_type" text="Тип обслуживания"/>
-        <text name="ads_ws_label_oil_tier" text="Класс масла"/>
-        <text name="ads_ws_label_coolant_tier" text="Класс антифриза"/>
-        <text name="ads_ws_label_filter_tier" text="Класс фильтра"/>
-        <text name="ads_ws_label_battery_tier" text="Класс аккумулятора"/>
-        <text name="ads_ws_label_part_tier" text="Класс запчасти"/>
         <text name="ads_ws_detail_lubrication" text="Смазка"/>
         <text name="ads_ws_detail_fluid" text="Жидкость"/>
         <text name="ads_ws_detail_consumable" text="Расходник"/>
@@ -999,10 +997,14 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Устранение не подтверждено."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="При последнем осмотре проблем не обнаружено."/>
-        <text name="ads_ws_inspection_repeat" text="Повторить осмотр"/>
         <text name="ads_ws_inspection_update" text="Обновить данные осмотра"/>
         <text name="ads_ws_detail_data_as_of" text="Данные актуальны на %s · %s на момент проверки · %s с тех пор"/>
         <text name="ads_ws_report_button" text="Отчёт"/>
         <text name="ads_ws_detail_source_initial" text="Исходные данные"/>
+        <text name="ads_ws_overview_performance" text="Характеристики"/>
+        <text name="ads_ws_overview_last_update" text="Обновлено: %s"/>
+        <text name="ads_ws_overview_data_now" text="СЕЙЧАС"/>
+        <text name="ads_ws_overview_data_ago" text="%s назад"/>
+        <text name="ads_ws_inspection_button" text="Осмотр"/>
     </texts>
 </l10n>

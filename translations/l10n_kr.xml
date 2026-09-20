@@ -773,10 +773,14 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="제거가 확인되지 않았습니다."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="마지막 점검에서 문제가 발견되지 않았습니다."/>
-        <text name="ads_ws_inspection_repeat" text="점검 반복"/>
         <text name="ads_ws_inspection_update" text="점검 데이터 업데이트"/>
         <text name="ads_ws_detail_data_as_of" text="%s 기준 데이터 · 점검 시 %s · 이후 %s"/>
         <text name="ads_ws_report_button" text="보고서"/>
         <text name="ads_ws_detail_source_initial" text="초기 데이터"/>
+        <text name="ads_ws_overview_performance" text="성능"/>
+        <text name="ads_ws_overview_last_update" text="업데이트: %s"/>
+        <text name="ads_ws_overview_data_now" text="지금"/>
+        <text name="ads_ws_overview_data_ago" text="%s 전"/>
+        <text name="ads_ws_inspection_button" text="점검"/>
     </texts>
 </l10n>

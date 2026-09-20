@@ -774,11 +774,15 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Giderme onaylanmadı."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Son denetimde herhangi bir sorun bulunamadı."/>
-        <text name="ads_ws_inspection_repeat" text="Denetimi yinele"/>
         <text name="ads_ws_inspection_update" text="Denetim verilerini güncelle"/>
         <text name="ads_ws_detail_data_as_of" text="Veriler %s tarihinde güncel · kontrolde %s · o zamandan beri %s"/>
         <text name="ads_ws_report_button" text="Rapor"/>
         <text name="ads_ws_detail_source_initial" text="Başlangıç verileri"/>
+        <text name="ads_ws_overview_performance" text="Performans"/>
+        <text name="ads_ws_overview_last_update" text="Güncellendi: %s"/>
+        <text name="ads_ws_overview_data_now" text="ŞİMDİ"/>
+        <text name="ads_ws_overview_data_ago" text="%s önce"/>
+        <text name="ads_ws_inspection_button" text="Denetim"/>
     </texts>
 </l10n>
 

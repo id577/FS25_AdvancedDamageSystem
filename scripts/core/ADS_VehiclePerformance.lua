@@ -981,6 +981,11 @@ M.ConditionRegistry = {
                     -99,
                     160
                 )
+                -- -99 marks "not measured yet" and must not read as an
+                -- extremely cold engine (for example right after purchase).
+                if engTemp <= -90 then
+                    return 0.0
+                end
                 if engTemp <= coldEngineConfig.ACTIVATION_TEMPERATURE then
                     return math.clamp(
                         1 - (engTemp - coldEngineConfig.MINIMUM_TEMPERATURE) / coldEngineConfig.TEMPERATURE_SPAN,

@@ -774,11 +774,15 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Odstranění nebylo potvrzeno."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Při poslední prohlídce nebyly nalezeny žádné problémy."/>
-        <text name="ads_ws_inspection_repeat" text="Opakovat prohlídku"/>
         <text name="ads_ws_inspection_update" text="Aktualizovat data prohlídky"/>
         <text name="ads_ws_detail_data_as_of" text="Data aktuální k %s · %s při kontrole · %s od té doby"/>
         <text name="ads_ws_report_button" text="Zpráva"/>
         <text name="ads_ws_detail_source_initial" text="Počáteční data"/>
+        <text name="ads_ws_overview_performance" text="Výkon"/>
+        <text name="ads_ws_overview_last_update" text="Aktualizováno: %s"/>
+        <text name="ads_ws_overview_data_now" text="NYNÍ"/>
+        <text name="ads_ws_overview_data_ago" text="před %s"/>
+        <text name="ads_ws_inspection_button" text="Prohlídka"/>
     </texts>
 </l10n>
 

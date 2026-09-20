@@ -89,24 +89,6 @@ local CONSUMABLE_STATUS_TEXT_KEYS = {
     normal = "ads_ws_component_status_normal"
 }
 
-local SPEC_DESCRIPTION_KEYS = {
-    ads_report_system_condition_power = "ads_log_spec_desc_power",
-    ads_report_system_condition_brakes = "ads_log_spec_desc_brakes",
-    ads_report_system_condition_steering = "ads_log_spec_desc_steering",
-    ads_report_system_condition_transmission = "ads_log_spec_desc_transmission",
-    ads_report_system_condition_harvest = "ads_log_spec_desc_harvest",
-    ads_report_system_condition_cooling = "ads_log_spec_desc_cooling",
-    ads_report_system_condition_consumption = "ads_log_spec_desc_consumption",
-    ads_report_system_condition_hydraulic = "ads_log_spec_desc_hydraulic",
-    ads_report_vehicle_spec_max_alternator_current = "ads_log_spec_desc_alternator",
-    ads_report_vehicle_spec_battery_charge = "ads_log_spec_desc_battery_charge",
-    ads_report_vehicle_spec_battery_capacity = "ads_log_spec_desc_battery_health"
-}
-
-local SPEC_LABEL_KEYS = {
-    ads_report_system_condition_power = "ads_log_spec_title_power"
-}
-
 -- Tier chip of a work row sits between the work type and the price columns.
 local WORK_BADGE_LAYOUT = {
     NAME_X = 355,
@@ -115,20 +97,6 @@ local WORK_BADGE_LAYOUT = {
     PADDING = 4,
     GAP = 6,
     MIN_WIDTH = 18
-}
-
-local SPEC_ICON_FILENAMES = {
-    ads_report_system_condition_power = "workshop_performance_engine_power.dds",
-    ads_report_system_condition_consumption = "workshop_performance_fuel_consumption.dds",
-    ads_report_system_condition_transmission = "workshop_performance_transmission.dds",
-    ads_report_system_condition_brakes = "workshop_performance_brakes.dds",
-    ads_report_system_condition_steering = "workshop_performance_steering.dds",
-    ads_report_system_condition_hydraulic = "workshop_performance_hydraulics.dds",
-    ads_report_system_condition_harvest = "workshop_performance_harvest.dds",
-    ads_report_system_condition_cooling = "workshop_performance_cooling.dds",
-    ads_report_vehicle_spec_battery_charge = "workshop_performance_battery_charge.dds",
-    ads_report_vehicle_spec_max_alternator_current = "workshop_performance_alternator_current.dds",
-    ads_report_vehicle_spec_battery_capacity = "workshop_performance_battery_capacity.dds"
 }
 
 -- ====================================================================
@@ -430,6 +398,8 @@ end
 local function buildVehicleSpecRows(vehicle, entry)
     local rows = {}
     for _, spec in ipairs(ADS_ReportDialog.buildHistoricalVehicleSpecs(vehicle, entry, true)) do
+        local presentation = ADS_ReportDialog.getVehicleSpecPresentation ~= nil
+            and ADS_ReportDialog.getVehicleSpecPresentation(spec.key) or {}
         local ratio = spec.ratio
         if ratio == nil then ratio = spec.value end
         local value = getText("ads_report_state_not_available", "N/A")
@@ -449,9 +419,9 @@ local function buildVehicleSpecRows(vehicle, entry)
             barRatio = 1 - math.max(barRatio - ideal, 0) / math.max(high - ideal, 0.001)
         end
         rows[#rows + 1] = {
-            label = getText(SPEC_LABEL_KEYS[spec.key] or spec.key, spec.key),
-            description = getText(SPEC_DESCRIPTION_KEYS[spec.key], ""),
-            icon = SPEC_ICON_FILENAMES[spec.key],
+            label = getText(presentation.labelKey or spec.key, spec.key),
+            description = getText(presentation.descriptionKey, ""),
+            icon = presentation.icon,
             value = value,
             ratio = barRatio,
             badWhenHigh = false
@@ -541,6 +511,11 @@ end
 
 function M:rebuildHistoricalData()
     local sourceEntry = self:getSelectedLogEntry()
+    if sourceEntry == nil then
+        -- With an empty service history the panel still shows the vehicle's
+        -- initialization record, which is not part of that list.
+        sourceEntry = ADS_Maintenance.getBaselineLogEntry(self.vehicle)
+    end
     self.selectedEntry = sourceEntry ~= nil and ADS_ReportDialog.resolveHistoricalEntry(self.vehicle, sourceEntry) or nil
     local conditionData = self.selectedEntry ~= nil and self.selectedEntry.conditionData or {}
     local isLegacyEntry = self.selectedEntry ~= nil
@@ -699,28 +674,51 @@ local function getBarColor(value, badWhenHigh)
     local normalized = math.clamp(tonumber(value) or 0, 0, 1)
     local score = badWhenHigh and (1 - normalized) or normalized
     if score <= 0.20 then return 0.90, 0.16, 0.12, 1 end
-    if score <= 0.55 then return 0.95, 0.78, 0.02, 1 end
+    if score <= 0.40 then return 1.00, 0.42, 0.02, 1 end
+    if score <= 0.60 then return 0.95, 0.78, 0.02, 1 end
+    if score <= 0.80 then return 0.68, 0.72, 0.12, 1 end
     return 0.455, 0.565, 0.115, 1
 end
 
-local function populateBar(cell, prefix, value, badWhenHigh, noData, visible)
+-- Performance readings use their own scale: half is already critical. The
+-- stored ratio is already inverted for readings where a higher value is
+-- better or worse, so the fill maps directly to the color.
+local function getPerformanceBarColor(value)
+    local normalized = math.clamp(tonumber(value) or 0, 0, 1)
+    if normalized <= 0.50 then return 0.90, 0.16, 0.12, 1 end
+    if normalized <= 0.65 then return 1.00, 0.42, 0.02, 1 end
+    if normalized <= 0.80 then return 0.95, 0.78, 0.02, 1 end
+    if normalized <= 0.90 then return 0.68, 0.72, 0.12, 1 end
+    return 0.455, 0.565, 0.115, 1
+end
+
+local function populateBar(cell, prefix, value, badWhenHigh, noData, visible,
+    performancePalette)
     local track = cell:getAttribute(prefix .. "BarTrack")
     local fill = cell:getAttribute(prefix .. "BarFill")
     local pattern = cell:getAttribute(prefix .. "NoDataPattern")
-    if track == nil or fill == nil then return end
+    if track == nil or fill == nil then return nil end
     if visible == false then
         track:setVisible(false)
         fill:setVisible(false)
         if pattern ~= nil then pattern:setVisible(false) end
-        return
+        return nil
     end
     local available = value ~= nil and noData ~= true
     track:setVisible(true)
     fill:setVisible(available)
+    local color = nil
     if available then
         fill:setSize(track.size[1] * math.clamp(tonumber(value) or 0, 0, 1), nil)
         -- RoundCorner elements have no setImageColor; their color is a plain table.
-        fill.color = {getBarColor(value, badWhenHigh)}
+        local red, green, blue, alpha
+        if performancePalette == true then
+            red, green, blue, alpha = getPerformanceBarColor(value)
+        else
+            red, green, blue, alpha = getBarColor(value, badWhenHigh)
+        end
+        color = {red, green, blue, alpha}
+        fill.color = color
     end
     if pattern ~= nil then
         pattern:setVisible(not available)
@@ -728,6 +726,7 @@ local function populateBar(cell, prefix, value, badWhenHigh, noData, visible)
             pattern:setImageFilename(modDirectory .. "images/textures/workshop_metric_no_data.png")
         end
     end
+    return color
 end
 
 local function setAttributePixelPosition(cell, attributeName, x, y)
@@ -778,8 +777,15 @@ function M:populateCellForItemInSection(list, section, index, cell)
             spec.icon ~= nil and WORKSHOP_ICON_DIRECTORY .. spec.icon or "")
         cell:getAttribute("specLabel"):setText(spec.label)
         cell:getAttribute("specDescription"):setText(spec.description)
-        cell:getAttribute("specValue"):setText(spec.value)
-        populateBar(cell, "spec", spec.ratio, spec.badWhenHigh, spec.ratio == nil)
+        local specValue = cell:getAttribute("specValue")
+        specValue:setText(spec.value)
+        local color = populateBar(cell, "spec", spec.ratio, spec.badWhenHigh,
+            spec.ratio == nil, true, true)
+        if color ~= nil then
+            specValue:setTextColor(color[1], color[2], color[3], color[4])
+        else
+            specValue:setTextColor(1, 1, 1, 1)
+        end
     elseif self.selectedTab == TAB_WORKS then
         local data = self:getCurrentSections()[section]
         local row = data ~= nil and data.items[index] or nil

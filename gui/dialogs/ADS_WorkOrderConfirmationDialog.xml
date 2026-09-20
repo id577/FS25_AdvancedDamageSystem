@@ -24,6 +24,7 @@
                         <Text profile="adsWorkOrderProcedureName" name="procedureName" textLayoutMode="scrolling"/>
                         <Text profile="adsWorkOrderProcedureDuration" name="procedureDuration"/>
                         <Text profile="adsWorkOrderProcedurePrice" name="procedurePrice"/>
+                        <Bitmap profile="adsWorkOrderRowDivider"/>
                     </ListItem>
                 </SmoothList>
 
@@ -61,6 +62,7 @@
                         <RoundCorner profile="adsWorkOrderRowSurface"/>
                         <Bitmap profile="adsWorkOrderStatusIcon" name="statusIcon"/>
                         <Text profile="adsWorkOrderCompletedName" name="procedureName" textLayoutMode="scrolling"/>
+                        <Bitmap profile="adsWorkOrderRowDivider"/>
                     </ListItem>
                 </SmoothList>
 
@@ -71,6 +73,7 @@
                         <Bitmap profile="adsWorkOrderStatusIcon" name="statusIcon"/>
                         <Text profile="adsWorkOrderPendingName" name="procedureName" textLayoutMode="scrolling"/>
                         <Text profile="adsWorkOrderPendingRefund" name="procedureRefund"/>
+                        <Bitmap profile="adsWorkOrderRowDivider"/>
                     </ListItem>
                 </SmoothList>
 
@@ -104,6 +107,7 @@
         <Profile name="adsWorkOrderStartList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 185px"/><size value="540px 231px"/><listItemSpacing value="4px"/></Profile>
         <Profile name="adsWorkOrderStartListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="41px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsWorkOrderRowSurface" extends="adsWsRowSurface"><cornerSize value="0.15"/></Profile>
+        <Profile name="adsWorkOrderRowDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="533px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
         <Profile name="adsWorkOrderProcedureIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="7px 4px"/><size value="32px 32px"/><imageSize value="64 64"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWorkOrderProcedureName" extends="adsWsCell"><position value="45px 0px"/><size value="250px 41px"/><textSize value="12px"/><textUpperCase value="false"/></Profile>
         <Profile name="adsWorkOrderProcedureDuration" extends="adsWorkOrderProcedureName"><position value="300px 0px"/><size value="140px 41px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/></Profile>

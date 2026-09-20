@@ -766,10 +766,14 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Az elhárítás nem lett megerősítve."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Az utolsó átvizsgáláskor nem találtak problémát."/>
-        <text name="ads_ws_inspection_repeat" text="Átvizsgálás megismétlése"/>
         <text name="ads_ws_inspection_update" text="Átvizsgálási adatok frissítése"/>
         <text name="ads_ws_detail_data_as_of" text="Az adatok %s szerintiek · %s az ellenőrzéskor · %s azóta"/>
         <text name="ads_ws_report_button" text="Jelentés"/>
         <text name="ads_ws_detail_source_initial" text="Kezdeti adatok"/>
+        <text name="ads_ws_overview_performance" text="Teljesítmény"/>
+        <text name="ads_ws_overview_last_update" text="Frissítve: %s"/>
+        <text name="ads_ws_overview_data_now" text="MOST"/>
+        <text name="ads_ws_overview_data_ago" text="%s ezelőtt"/>
+        <text name="ads_ws_inspection_button" text="Vizsgálat"/>
     </texts>
 </l10n>

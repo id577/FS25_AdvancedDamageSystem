@@ -766,10 +766,14 @@
         <text name="ads_ws_detail_source_field" text="%s : %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="L'élimination n'a pas été confirmée."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Aucun problème n'a été détecté lors de la dernière inspection."/>
-        <text name="ads_ws_inspection_repeat" text="Répéter l'inspection"/>
         <text name="ads_ws_inspection_update" text="Mettre à jour les données d'inspection"/>
         <text name="ads_ws_detail_data_as_of" text="Données à jour au %s · %s lors du contrôle · %s depuis"/>
         <text name="ads_ws_report_button" text="Rapport"/>
         <text name="ads_ws_detail_source_initial" text="Données initiales"/>
+        <text name="ads_ws_overview_performance" text="Performances"/>
+        <text name="ads_ws_overview_last_update" text="Mis à jour : %s"/>
+        <text name="ads_ws_overview_data_now" text="MAINTENANT"/>
+        <text name="ads_ws_overview_data_ago" text="il y a %s"/>
+        <text name="ads_ws_inspection_button" text="Inspection"/>
     </texts>
 </l10n>

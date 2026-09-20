@@ -271,9 +271,36 @@ function M.normalizeState(vehicle)
     spec.debugData.transmissionTemp = spec.debugData.transmissionTemp or createTransmissionDebugData()
 end
 
+local function getEnvironmentTemperature()
+    local temperature = 20
+    if g_currentMission ~= nil
+        and g_currentMission.environment ~= nil
+        and g_currentMission.environment.weather ~= nil
+        and g_currentMission.environment.weather.forecast ~= nil then
+        local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
+        temperature = sanitizeNumber(
+            weather ~= nil and weather.temperature or nil,
+            20,
+            -80,
+            80
+        )
+    end
+    return temperature
+end
+
 function M.finalizeLoadedState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     M.normalizeState(vehicle)
+    -- -99 only means "not measured yet". A freshly created vehicle must start
+    -- from the ambient temperature so no model reads the sentinel as a real
+    -- (extremely cold) value before the first thermal update.
+    local environmentTemperature = getEnvironmentTemperature()
+    if sanitizeNumber(spec.engineTemperature, -99, -99, 160) <= -90 then
+        spec.engineTemperature = environmentTemperature
+    end
+    if sanitizeNumber(spec.transmissionTemperature, -99, -99, 180) <= -90 then
+        spec.transmissionTemperature = environmentTemperature
+    end
     spec.rawEngineTemperature = spec.engineTemperature
     spec.rawTransmissionTemperature = spec.transmissionTemperature
 end
@@ -727,11 +754,7 @@ function M.updateThermalSystems(vehicle, dt)
     local motorLoad = sanitizeNumber(spec.dynamicMotorLoad or vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
     local motorRpm = sanitizeNumber(vehicle:getMotorRpmPercentage(), 0, 0, 1.5)
     local dirt = sanitizeNumber(spec.radiatorClogging, 0, 0, 1)
-    local eviromentTemp = 20
-    if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil and g_currentMission.environment.weather.forecast ~= nil then
-        local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
-        eviromentTemp = sanitizeNumber(weather ~= nil and weather.temperature or nil, 20, -80, 80)
-    end
+    local eviromentTemp = getEnvironmentTemperature()
 
     spec.engineTemperature = sanitizeNumber(spec.engineTemperature, eviromentTemp, -80, 160)
     spec.rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)
@@ -765,11 +788,7 @@ function M.getSmoothedTemperature(vehicle, dt)
 
     local safeDt = sanitizeNumber(dt, 0, 0)
     local alpha = safeDt / (C.TAU + safeDt)
-    local eviromentTemp = 20
-    if g_currentMission ~= nil and g_currentMission.environment ~= nil and g_currentMission.environment.weather ~= nil and g_currentMission.environment.weather.forecast ~= nil then
-        local weather = g_currentMission.environment.weather.forecast:getCurrentWeather()
-        eviromentTemp = sanitizeNumber(weather ~= nil and weather.temperature or nil, 20, -80, 80)
-    end
+    local eviromentTemp = getEnvironmentTemperature()
     local snapThreshold = 5.0
 
     local rawEngineTemperature = sanitizeNumber(spec.rawEngineTemperature, eviromentTemp, -80, 160)

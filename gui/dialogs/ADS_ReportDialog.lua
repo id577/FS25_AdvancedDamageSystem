@@ -223,6 +223,61 @@ function ADS_ReportDialog.buildHistoricalFindings(vehicle, reportEntry, metrics)
     return findings
 end
 
+-- Shared presentation of the performance snapshot entries. The maintenance
+-- log and the workshop overview both read the same labels, descriptions and
+-- icons from here.
+ADS_ReportDialog.VEHICLE_SPEC_PRESENTATIONS = {
+    ads_report_system_condition_power = {
+        labelKey = "ads_log_spec_title_power",
+        descriptionKey = "ads_log_spec_desc_power",
+        icon = "workshop_performance_engine_power.dds"
+    },
+    ads_report_system_condition_brakes = {
+        descriptionKey = "ads_log_spec_desc_brakes",
+        icon = "workshop_performance_brakes.dds"
+    },
+    ads_report_system_condition_steering = {
+        descriptionKey = "ads_log_spec_desc_steering",
+        icon = "workshop_performance_steering.dds"
+    },
+    ads_report_system_condition_transmission = {
+        descriptionKey = "ads_log_spec_desc_transmission",
+        icon = "workshop_performance_transmission.dds"
+    },
+    ads_report_system_condition_harvest = {
+        descriptionKey = "ads_log_spec_desc_harvest",
+        icon = "workshop_performance_harvest.dds"
+    },
+    ads_report_system_condition_cooling = {
+        descriptionKey = "ads_log_spec_desc_cooling",
+        icon = "workshop_performance_cooling.dds"
+    },
+    ads_report_system_condition_consumption = {
+        descriptionKey = "ads_log_spec_desc_consumption",
+        icon = "workshop_performance_fuel_consumption.dds"
+    },
+    ads_report_system_condition_hydraulic = {
+        descriptionKey = "ads_log_spec_desc_hydraulic",
+        icon = "workshop_performance_hydraulics.dds"
+    },
+    ads_report_vehicle_spec_max_alternator_current = {
+        descriptionKey = "ads_log_spec_desc_alternator",
+        icon = "workshop_performance_alternator_current.dds"
+    },
+    ads_report_vehicle_spec_battery_charge = {
+        descriptionKey = "ads_log_spec_desc_battery_charge",
+        icon = "workshop_performance_battery_charge.dds"
+    },
+    ads_report_vehicle_spec_battery_capacity = {
+        descriptionKey = "ads_log_spec_desc_battery_health",
+        icon = "workshop_performance_battery_capacity.dds"
+    }
+}
+
+function ADS_ReportDialog.getVehicleSpecPresentation(specKey)
+    return ADS_ReportDialog.VEHICLE_SPEC_PRESENTATIONS[specKey] or {}
+end
+
 function ADS_ReportDialog.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     local data = {}
     local conditionData = reportEntry ~= nil and reportEntry.conditionData or {}

@@ -62,9 +62,11 @@ ADS_Config = {
         -- With the default 100-hour lifespan this is 5 hours.
         BREAKDOWN_PROGRESSION_DIVISOR = 20,
         RESOURCE_EFFECTIVE_FLOOR = 0.10,
-        -- Used components initialize from at least this resource; the base is
-        -- raised to the floor before the +/-20% roll, so the spread is 0.12-0.18.
-        MIN_INITIAL_RESOURCE = 0.15,
+        -- Initialized components start from at least this resource; the base
+        -- is raised to the floor before the +/-20% roll, so the spread is
+        -- 0.24-0.36. It must stay above COMPONENT_STATUS_REPLACEMENT_RESOURCE
+        -- so a vehicle cannot spawn already marked for replacement.
+        MIN_INITIAL_RESOURCE = 0.30,
         PART_TIERS = {
             USED = {
                 PRICE_MULTIPLIER = 0.50,
@@ -892,7 +894,7 @@ ADS_Config = {
         -- inspection data is marked as possibly outdated. Exceeding the
         -- threshold only adds a warning mark; it never hides or clears
         -- confirmed results and never blocks workshop operations.
-        INSPECTION_RECHECK_OPERATING_HOURS = 0.5,
+        INSPECTION_RECHECK_OPERATING_HOURS = 0.1,
 
         WORKSHOP = {
             DEALER_ALWAYS_AVAILABLE = false,

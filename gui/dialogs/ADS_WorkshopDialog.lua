@@ -531,10 +531,26 @@ end
 
 local function getMetricBarColor(metric)
     local value = math.clamp(tonumber(metric ~= nil and metric.barValue) or 0, 0, 1)
-    local filledSegments = math.max(math.ceil(value * 5), 1)
-    local colorIndex = filledSegments
-    if metric ~= nil and metric.badWhenHigh == true then
-        colorIndex = 6 - filledSegments
+    local colorIndex
+    if metric ~= nil and metric.performancePalette == true then
+        -- Performance readings: anything at or below half is already red.
+        if value <= 0.50 then
+            colorIndex = 1
+        elseif value <= 0.65 then
+            colorIndex = 2
+        elseif value <= 0.80 then
+            colorIndex = 3
+        elseif value <= 0.90 then
+            colorIndex = 4
+        else
+            colorIndex = 5
+        end
+    else
+        local filledSegments = math.max(math.ceil(value * 5), 1)
+        colorIndex = filledSegments
+        if metric ~= nil and metric.badWhenHigh == true then
+            colorIndex = 6 - filledSegments
+        end
     end
     return METRIC_BAR_COLORS[colorIndex]
 end
@@ -818,6 +834,123 @@ local function populateMetricBar(cell, prefix, metric)
         valueElement:setTextColor(color[1], color[2], color[3], color[4])
     end
     return true
+end
+
+local PERFORMANCE_COLUMNS = 2
+
+-- Performance rows of the last inspection. Each row holds two readings and
+-- mirrors the maintenance log entry layout: icon, label, description, value
+-- and a small bar. The values come from the same builder the log uses.
+local function buildPerformanceCells(vehicle, entry)
+    if vehicle == nil or entry == nil or ADS_ReportDialog == nil
+        or ADS_ReportDialog.buildHistoricalVehicleSpecs == nil then
+        return {}
+    end
+    local resolvedEntry = ADS_ReportDialog.resolveHistoricalEntry ~= nil
+        and ADS_ReportDialog.resolveHistoricalEntry(vehicle, entry) or entry
+    local cells = {}
+    for _, spec in ipairs(ADS_ReportDialog.buildHistoricalVehicleSpecs(
+        vehicle, resolvedEntry, true)) do
+        local presentation = ADS_ReportDialog.getVehicleSpecPresentation ~= nil
+            and ADS_ReportDialog.getVehicleSpecPresentation(spec.key) or {}
+        local rawValue = spec.ratio
+        if rawValue == nil then
+            rawValue = spec.value
+        end
+        local valueText
+        if rawValue == nil then
+            valueText = getLocalizedText("ads_report_state_not_available", "N/A")
+        elseif spec.kind == "text" then
+            valueText = getLocalizedText(spec.textKey, spec.textKey)
+        elseif spec.kind == "pair" and spec.currentValue ~= nil
+            and spec.nominalValue ~= nil then
+            local unitText = spec.unit ~= nil and spec.unit ~= "" and (" " .. spec.unit) or ""
+            valueText = string.format(
+                "%d%s / %d%s",
+                math.floor((tonumber(spec.currentValue) or 0) + 0.5),
+                unitText,
+                math.floor((tonumber(spec.nominalValue) or 0) + 0.5),
+                unitText
+            )
+        else
+            valueText = formatWorkshopPercent(rawValue)
+        end
+
+        local barRatio = tonumber(spec.ratio)
+        if barRatio == nil then
+            barRatio = tonumber(spec.value)
+        end
+        if barRatio ~= nil and spec.inverted == true then
+            local ideal = (tonumber(spec.ideal) or 100) / 100
+            local high = (tonumber(spec.high) or 130) / 100
+            barRatio = 1 - math.max(barRatio - ideal, 0)
+                / math.max(high - ideal, 0.001)
+        end
+        if barRatio ~= nil then
+            barRatio = math.clamp(barRatio, 0, 1)
+        end
+        cells[#cells + 1] = {
+            label = getLocalizedText(presentation.labelKey or spec.key, spec.key),
+            description = getLocalizedText(presentation.descriptionKey, ""),
+            icon = presentation.icon,
+            value = valueText,
+            barValue = barRatio,
+            barQuantized = false,
+            badWhenHigh = false,
+            performancePalette = true,
+            noData = barRatio == nil
+        }
+    end
+    return cells
+end
+
+local function buildPerformanceRows(vehicle, entry)
+    local cells = buildPerformanceCells(vehicle, entry)
+    if #cells == 0 then
+        return {}
+    end
+    local rowCount = math.max(1, math.ceil(#cells / PERFORMANCE_COLUMNS))
+    local rows = {}
+    for rowIndex = 1, rowCount do
+        local rowCells = {}
+        for offset = 1, PERFORMANCE_COLUMNS do
+            local cell = cells[(rowIndex - 1) * PERFORMANCE_COLUMNS + offset]
+            if cell ~= nil then
+                rowCells[#rowCells + 1] = cell
+            end
+        end
+        if #rowCells > 0 then
+            rows[#rows + 1] = {
+                isPerformanceRow = true,
+                performanceCells = rowCells
+            }
+        end
+    end
+    return rows
+end
+
+local function populatePerformanceRow(cell, row)
+    for index = 1, PERFORMANCE_COLUMNS do
+        local metric = row.performanceCells ~= nil
+            and row.performanceCells[index] or nil
+        local prefix = "spec" .. index
+        local icon = cell:getAttribute(prefix .. "Icon")
+        if icon ~= nil then
+            if metric ~= nil and metric.icon ~= nil then
+                icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. metric.icon)
+                icon:setVisible(true)
+            else
+                icon:setVisible(false)
+            end
+        end
+        setCellAttributeText(cell, prefix .. "Label",
+            metric ~= nil and metric.label or "")
+        setCellAttributeVisible(cell, prefix .. "Label", metric ~= nil)
+        setCellAttributeText(cell, prefix .. "Description",
+            metric ~= nil and metric.description or "")
+        setCellAttributeVisible(cell, prefix .. "Description", metric ~= nil)
+        populateMetricBar(cell, prefix, metric)
+    end
 end
 
 local function formatOrderItemHours(item)
@@ -1654,29 +1787,6 @@ function ADS_WorkshopDialog:buildServiceData()
             detailMetrics = detailMetrics,
             detailDescription = (function()
                 local desc = getLocalizedText(descriptionKey, descriptionFallback)
-                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "oilFilter" or definition.id == "transmissionHydraulicOilFilter" or definition.id == "airFilter" or definition.id == "fuelFilter" or definition.id == "battery" then
-                    local consumableObj = self.vehicle ~= nil
-                        and self.vehicle.spec_AdvancedDamageSystem ~= nil
-                        and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
-                        and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
-                    local tier = consumableState ~= nil and consumableState.tier or (consumableObj ~= nil and consumableObj.tier or nil)
-                    if tier ~= nil and hasInspectedConsumable and not isDismantled then
-                        local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
-                        local labelKey = "ads_ws_label_oil_tier"
-                        local labelFallback = "Oil grade"
-                        if definition.id == "coolant" then
-                            labelKey = "ads_ws_label_coolant_tier"
-                            labelFallback = "Coolant grade"
-                        elseif definition.id == "oilFilter" or definition.id == "transmissionHydraulicOilFilter" or definition.id == "airFilter" or definition.id == "fuelFilter" then
-                            labelKey = "ads_ws_label_filter_tier"
-                            labelFallback = "Filter grade"
-                        elseif definition.id == "battery" then
-                            labelKey = "ads_ws_label_battery_tier"
-                            labelFallback = "Battery grade"
-                        end
-                        desc = string.format("%s %s: %s.", desc, getLocalizedText(labelKey, labelFallback), tierText)
-                    end
-                end
                 local mixedNote = buildMixedSourceNote(
                     consumableRecord,
                     currentOperatingHours
@@ -1919,12 +2029,6 @@ function ADS_WorkshopDialog:buildServiceData()
                 if workText ~= nil then
                     desc = string.format("%s %s", desc, workText)
                 end
-                local installedPartType = state ~= nil and state.partType
-                    or (liveState ~= nil and liveState.partType or nil)
-                if installedPartType ~= nil and componentRecord ~= nil then
-                    local partTypeText = getLocalizedText(installedPartType, installedPartType)
-                    desc = string.format("%s %s: %s.", desc, getLocalizedText("ads_ws_label_part_tier", "Part grade"), partTypeText)
-                end
                 return desc
             end)(),
             detailStaleText = buildDataAsOfText(
@@ -2007,48 +2111,70 @@ function ADS_WorkshopDialog:buildServiceData()
         end
     end
 
-    local noIssuesText = getLocalizedText(
-        "ads_ws_overview_no_issues_at_last_inspection",
-        "No problems were found during the last inspection."
-    )
-    local useHistoricalNoIssuesText = inspectionReport.inspectionStale == true
-    if #criticalItems == 0 then
-        criticalItems[1] = {
-            isOverviewEmpty = true,
-            emptyText = useHistoricalNoIssuesText and noIssuesText
-                or getLocalizedText(
-                    "ads_ws_overview_no_critical",
-                    "No critical problems found."
-                )
-        }
-    end
-    if #recommendedItems == 0 then
-        recommendedItems[1] = {
-            isOverviewEmpty = true,
-            emptyText = useHistoricalNoIssuesText and noIssuesText
-                or getLocalizedText(
-                    "ads_ws_overview_no_recommended",
-                    "No recommended work found."
-                )
-        }
-    end
-
-    self.overviewSections = {
-        {
+    self.overviewSections = {}
+    if #criticalItems > 0 then
+        self.overviewSections[#self.overviewSections + 1] = {
             id = "critical",
             title = getLocalizedText("ads_ws_overview_critical", "Critical recommendations"),
             titleColor = {0.9, 0.16, 0.12, 1},
             statusColor = {0.9, 0.16, 0.12, 1},
             items = criticalItems
-        },
-        {
+        }
+    end
+    if #recommendedItems > 0 then
+        self.overviewSections[#self.overviewSections + 1] = {
             id = "recommended",
             title = getLocalizedText("ads_ws_overview_recommended", "Recommended work"),
             titleColor = {0.95, 0.78, 0.02, 1},
             statusColor = {0.95, 0.78, 0.02, 1},
             items = recommendedItems
         }
-    }
+    end
+    local performanceRows = buildPerformanceRows(
+        self.vehicle,
+        inspectionReport.latestInspection ~= nil
+            and inspectionReport.latestInspection.entry or nil
+    )
+    if #performanceRows > 0 then
+        local performanceMetaText = nil
+        if inspectionReport.latestInspection ~= nil then
+            local elapsedHours = math.max(
+                tonumber(inspectionReport.latestInspection.elapsedHours) or 0,
+                0
+            )
+            local updateText
+            if elapsedHours < ADS_Maintenance.getInspectionRecheckHours() then
+                updateText = getLocalizedText(
+                    "ads_ws_overview_data_now",
+                    "NOW"
+                )
+            else
+                updateText = string.format(
+                    getLocalizedText("ads_ws_overview_data_ago", "%s ago"),
+                    string.format(
+                        "%.1f %s",
+                        elapsedHours,
+                        string.upper(getLocalizedText("ads_ws_hours_unit", "h"))
+                    )
+                )
+            end
+            performanceMetaText = string.format(
+                getLocalizedText(
+                    "ads_ws_overview_last_update",
+                    "Updated: %s"
+                ),
+                updateText
+            )
+        end
+        self.overviewSections[#self.overviewSections + 1] = {
+            id = "performance",
+            title = getLocalizedText("ads_ws_overview_performance", "Performance"),
+            titleColor = {0.455, 0.565, 0.115, 1},
+            statusColor = {0.455, 0.565, 0.115, 1},
+            items = performanceRows,
+            metaText = performanceMetaText
+        }
+    end
 end
 
 function ADS_WorkshopDialog:setupServiceLists()
@@ -2101,6 +2227,12 @@ function ADS_WorkshopDialog:populateSectionHeader(list, section, cell)
     title:setText(sectionData.title or "")
     local color = sectionData.titleColor or {0.455, 0.565, 0.115, 1}
     title:setTextColor(color[1], color[2], color[3], color[4])
+    local meta = cell:getAttribute("sectionMeta")
+    if meta ~= nil then
+        local metaText = sectionData.metaText
+        meta:setText(metaText or "")
+        meta:setVisible(metaText ~= nil and metaText ~= "")
+    end
 end
 
 function ADS_WorkshopDialog:getNumberOfItemsInSection(list, section)
@@ -2119,8 +2251,8 @@ function ADS_WorkshopDialog:getCellTypeForItemInSection(list, section, index)
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local row = sectionData ~= nil and sectionData.items[index] or nil
-    if list == self.overviewList and row ~= nil and row.isOverviewEmpty == true then
-        return "overviewEmptySectionRowTemplate"
+    if list == self.overviewList and row ~= nil and row.isPerformanceRow == true then
+        return "overviewPerformanceRowTemplate"
     end
     local expanded = row ~= nil and self.expandedServiceRows[row] == true
 
@@ -2136,7 +2268,7 @@ function ADS_WorkshopDialog:onClickServiceRow(list, section, index)
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local row = sectionData ~= nil and sectionData.items[index] or nil
-    if row == nil or row.isOverviewEmpty == true then
+    if row == nil or row.isPerformanceRow == true then
         return
     end
 
@@ -2426,11 +2558,8 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         return
     end
 
-    if row.isOverviewEmpty == true then
-        local emptyText = cell:getAttribute("emptySectionText")
-        if emptyText ~= nil then
-            emptyText:setText(row.emptyText or "")
-        end
+    if row.isPerformanceRow == true then
+        populatePerformanceRow(cell, row)
         return
     end
 
@@ -2510,6 +2639,40 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     end
 end
 
+-- The header status dot and text are green while the workshop type the player
+-- is using accepts work and red while it is closed.
+local HEADER_STATUS_COLOR_OPEN = {0.455, 0.565, 0.115, 1}
+local HEADER_STATUS_COLOR_CLOSED = {0.8, 0.18, 0.12, 1}
+
+-- Labels and monochrome icons identifying the workshop type in the header
+-- time box.
+local WORKSHOP_TYPE_PRESENTATIONS = nil
+
+local function getWorkshopTypePresentation(workshopType)
+    if WORKSHOP_TYPE_PRESENTATIONS == nil then
+        local workshopTypes = AdvancedDamageSystem ~= nil
+            and AdvancedDamageSystem.WORKSHOP or nil
+        if workshopTypes == nil then
+            return nil
+        end
+        WORKSHOP_TYPE_PRESENTATIONS = {
+            [workshopTypes.DEALER] = {
+                fallback = "Dealer",
+                icon = "workshop_total_cost.dds"
+            },
+            [workshopTypes.MOBILE] = {
+                fallback = "Mobile",
+                icon = "workshop_repair.dds"
+            },
+            [workshopTypes.OWN] = {
+                fallback = "Owned",
+                icon = "workshop_full_service.dds"
+            }
+        }
+    end
+    return WORKSHOP_TYPE_PRESENTATIONS[workshopType]
+end
+
 function ADS_WorkshopDialog:updateHeaderTime()
     if g_currentMission == nil or g_currentMission.environment == nil then
         return
@@ -2517,17 +2680,40 @@ function ADS_WorkshopDialog:updateHeaderTime()
     local currentHour = (tonumber(g_currentMission.environment.dayTime) or 0) / 3600000 % 24
     local openHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR) or 8
     local closeHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR) or 18
+    local activeWorkshopType = getActiveWorkshopType(self)
     local isOpen = getIsWorkshopOpen(self)
+    local alwaysAvailable = ADS_Main ~= nil
+        and ADS_Main.isWorkshopTypeAlwaysAvailable ~= nil
+        and ADS_Main:isWorkshopTypeAlwaysAvailable(activeWorkshopType) == true
     local workshopStateChanged = self.lastWorkshopOpen ~= nil
         and self.lastWorkshopOpen ~= isOpen
     self.lastWorkshopOpen = isOpen
     self.headerClockText:setText(formatClock(currentHour))
-    self.headerStatusText:setText(isOpen
-        and ("OPEN UNTIL " .. formatClock(closeHour))
-        or ("CLOSED UNTIL " .. formatClock(openHour)))
-    self.headerStatusText:setTextColor(isOpen and 0.455 or 0.8, isOpen and 0.565 or 0.18, isOpen and 0.115 or 0.12, 1)
-    if self.headerStatusDot ~= nil and self.headerStatusDot.setImageColor ~= nil then
-        self.headerStatusDot:setImageColor(nil, isOpen and 0.455 or 0.8, isOpen and 0.565 or 0.18, isOpen and 0.115 or 0.12, 1)
+    if alwaysAvailable then
+        self.headerStatusText:setText(getLocalizedText(
+            "ads_ws_header_status_always",
+            "OPEN 24/7"
+        ))
+    elseif isOpen then
+        self.headerStatusText:setText(string.format(
+            getLocalizedText("ads_ws_header_status_open_until", "OPEN UNTIL %s"),
+            formatClock(closeHour)
+        ))
+    else
+        self.headerStatusText:setText(string.format(
+            getLocalizedText("ads_ws_header_status_opens_at", "OPENS AT %s"),
+            formatClock(openHour)
+        ))
+    end
+    local statusColor = isOpen
+        and HEADER_STATUS_COLOR_OPEN or HEADER_STATUS_COLOR_CLOSED
+    self.headerStatusText:setTextColor(
+        statusColor[1], statusColor[2], statusColor[3], statusColor[4])
+    if self.headerStatusDot ~= nil then
+        -- RoundCorner elements take their color as a plain table.
+        self.headerStatusDot.color = {
+            statusColor[1], statusColor[2], statusColor[3], statusColor[4]
+        }
     end
 
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
@@ -2542,16 +2728,36 @@ function ADS_WorkshopDialog:updateHeaderTime()
     )
     local finishText = durationMs > 0
         and ADS_Utils.formatFinishTime(finishTime, finishDays) or "--:--"
-    self.headerFinishText:setText(durationMs > 0
-        and ("WORK ENDS AT " .. finishText)
-        or "WORK ENDS AT --:--")
     self.orderFinishTimeText:setText(finishText)
+    self:setHeaderWorkshopType(activeWorkshopType)
     if workshopStateChanged then
         self:setupServiceLists()
         self:updateInspectionState()
         self:syncOrderControls()
     end
     self:updateServiceProgressText()
+end
+
+-- The finish row always identifies the workshop type with a matching
+-- monochrome icon; the work order countdown lives in the order summary.
+function ADS_WorkshopDialog:setHeaderWorkshopType(workshopType)
+    local presentation = getWorkshopTypePresentation(workshopType)
+    self.headerFinishText:setText(utf8ToUpper(getLocalizedText(
+        workshopType,
+        presentation ~= nil and presentation.fallback or "Workshop"
+    )))
+    self:setHeaderFinishIcon(presentation ~= nil
+        and presentation.icon or "workshop_finish_time.dds")
+end
+
+function ADS_WorkshopDialog:setHeaderFinishIcon(iconFilename)
+    if self.headerFinishIcon == nil
+        or self.headerFinishIcon.setImageFilename == nil
+        or self.headerFinishIconKey == iconFilename then
+        return
+    end
+    self.headerFinishIconKey = iconFilename
+    self.headerFinishIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. iconFilename)
 end
 
 function ADS_WorkshopDialog:onOpen()
@@ -2611,6 +2817,7 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.orderFinishTimeIcon, "workshop_finish_time.dds"},
         {self.clearOrderIcon, "workshop_cart.dds"},
         {self.serviceLogIcon, "workshop_service_log_entry.dds"},
+        {self.footerInspectionIcon, "workshop_diagnostics.dds"},
         {self.clearOrderIcon, "workshop_cart.dds"},
         {self.overviewNavIcon, "workshop_overview.dds"},
         {self.maintenanceNavIcon, "workshop_maintenance.dds"},
@@ -2696,7 +2903,8 @@ function ADS_WorkshopDialog:updateInspectionState()
     local inProgress = self.inspectionInProgress == true
     local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
     local workshopOpen = getIsWorkshopOpen(self)
-    local showOverview = hasData and not inProgress and not workInProgress
+    local showProgress = inProgress or workInProgress
+    local showOverview = hasData and not showProgress
     if self.overviewList ~= nil then
         self.overviewList:setVisible(showOverview)
         self.overviewList:reloadData()
@@ -2706,7 +2914,9 @@ function ADS_WorkshopDialog:updateInspectionState()
             "ads_ws_overview_no_issues_at_last_inspection",
             "No problems were found during the last inspection."
         ))
-        self.overviewEmptyText:setVisible(not showOverview)
+        -- The empty state must not overlap the spinner and percentage shown
+        -- while an inspection or a work order is running.
+        self.overviewEmptyText:setVisible(not hasData and not showProgress)
     end
     if self.inspectionButton ~= nil then
         local buttonText
@@ -2717,8 +2927,8 @@ function ADS_WorkshopDialog:updateInspectionState()
             )
         else
             buttonText = getLocalizedText(
-                "ads_ws_inspection_repeat",
-                "Repeat inspection"
+                "ads_ws_inspection_button",
+                "Inspection"
             )
         end
         self.inspectionButton:setText(utf8ToUpper(buttonText))
