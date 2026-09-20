@@ -758,9 +758,6 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_ws_summary_not_inspected" text="Il veicolo non è stato ispezionato"/>
-        <text name="ads_ws_summary_inspection" text="Ultima ispezione %s fa"/>
-        <text name="ads_ws_summary_outdated" text="I dati potrebbero essere cambiati · ultima ispezione %s fa"/>
         <text name="ads_ws_freshness_stale" text="Obsoleto"/>
         <text name="ads_ws_freshness_recheck" text="Ricontrolla"/>
         <text name="ads_ws_work_replaced" text="Sostituito"/>
@@ -775,10 +772,10 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="L'eliminazione non è stata confermata."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Nessun problema è stato rilevato durante l'ultima ispezione."/>
-        <text name="ads_ws_inspection_conduct" text="Esegui ispezione"/>
         <text name="ads_ws_inspection_repeat" text="Ripeti ispezione"/>
         <text name="ads_ws_inspection_update" text="Aggiorna dati ispezione"/>
         <text name="ads_ws_detail_data_as_of" text="Dati aggiornati al %s · %s al controllo · %s da allora"/>
         <text name="ads_ws_report_button" text="Rapporto"/>
+        <text name="ads_ws_detail_source_initial" text="Dati iniziali"/>
     </texts>
 </l10n>

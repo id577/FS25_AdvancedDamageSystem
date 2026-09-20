@@ -759,9 +759,6 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_ws_summary_not_inspected" text="Pojazd nie został poddany przeglądowi"/>
-        <text name="ads_ws_summary_inspection" text="Ostatni przegląd %s temu"/>
-        <text name="ads_ws_summary_outdated" text="Dane mogły się zmienić · ostatni przegląd %s temu"/>
         <text name="ads_ws_freshness_stale" text="Nieaktualne"/>
         <text name="ads_ws_freshness_recheck" text="Sprawdź ponownie"/>
         <text name="ads_ws_work_replaced" text="Wymieniono"/>
@@ -776,11 +773,11 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Usunięcie nie zostało potwierdzone."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Podczas ostatniego przeglądu nie wykryto żadnych problemów."/>
-        <text name="ads_ws_inspection_conduct" text="Przeprowadź przegląd"/>
         <text name="ads_ws_inspection_repeat" text="Powtórz przegląd"/>
         <text name="ads_ws_inspection_update" text="Zaktualizuj dane przeglądu"/>
         <text name="ads_ws_detail_data_as_of" text="Dane aktualne na %s · %s podczas przeglądu · %s od tego czasu"/>
         <text name="ads_ws_report_button" text="Raport"/>
+        <text name="ads_ws_detail_source_initial" text="Dane początkowe"/>
     </texts>
 </l10n>
 

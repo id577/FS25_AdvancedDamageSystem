@@ -576,6 +576,12 @@ function M.initializeState(vehicle)
     spec.workOrder = nil
     spec.lastInspectionSnapshot = nil
     M.resetServiceState(vehicle)
+    -- Every vehicle owns an initialization record from the first moment, so
+    -- the log and the workshop never face a "no data at all" state. It is
+    -- created on the server and delivered to clients with the log stream.
+    if vehicle.isServer then
+        M.addBaselineLogEntry(vehicle)
+    end
 end
 
 function M.resetServiceState(vehicle)
@@ -2352,14 +2358,34 @@ function M.getInspectionRecheckHours()
     ) or 0.5, 0)
 end
 
+-- The first record of every vehicle is the hidden baseline created at
+-- initialization. It anchors the log and the ownership cost calculations and
+-- acts as the initial confirmed state that can only age from there.
+local function isBaselineLogEntry(entry)
+    if entry == nil or entry.type ~= AdvancedDamageSystem.STATUS.INSPECTION then
+        return false
+    end
+    local procedureType = entry.procedureType
+    if procedureType ~= nil and procedureType ~= "" then
+        return false
+    end
+    if entry.inspectionSnapshot ~= nil and entry.inspectionSnapshot ~= "" then
+        return false
+    end
+    return ADS_Utils.normalizeBoolValue(entry.isVisible, true) == false
+end
+
 local function isConfirmedLogEntry(entry)
     if entry == nil or entry.isCompleted == false then
         return false
     end
-    if not ADS_Utils.normalizeBoolValue(entry.isVisible, true) then
+    if ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false) then
         return false
     end
-    return not ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false)
+    if not ADS_Utils.normalizeBoolValue(entry.isVisible, true) then
+        return isBaselineLogEntry(entry)
+    end
+    return true
 end
 
 local function getConfirmedEntryOperatingHours(entry)
@@ -2401,8 +2427,13 @@ local function isConfirmedInspectionEntry(entry)
     -- that predate the procedureType field, so they are treated as unset.
     local procedureType = entry.procedureType
     if procedureType == nil or procedureType == "" then
-        return entry.type == AdvancedDamageSystem.STATUS.INSPECTION
-            and entry.inspectionSnapshot ~= nil
+        if entry.type ~= AdvancedDamageSystem.STATUS.INSPECTION then
+            return false
+        end
+        if isBaselineLogEntry(entry) then
+            return true
+        end
+        return entry.inspectionSnapshot ~= nil
             and entry.inspectionSnapshot ~= ""
     end
     return procedureType == M.PROCEDURE_TYPES.INSPECTION
@@ -2534,6 +2565,30 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
     end
 end
 
+-- The baseline entry has no inspection snapshot. Its stored condition data
+-- becomes the initial confirmed state at reduced precision; hidden faults are
+-- never promoted from it.
+local function buildBaselineSnapshot(entry)
+    local conditionData = entry ~= nil and entry.conditionData or nil
+    if conditionData == nil then
+        return nil
+    end
+    local breakdowns = {}
+    for breakdownId, breakdown in pairs(conditionData.activeBreakdowns or {}) do
+        if type(breakdown) == "table" and breakdown.isVisible == true then
+            breakdowns[breakdownId] = ADS_Utils.deepCopy(breakdown)
+        end
+    end
+    return {
+        level = 0,
+        condition = conditionData.condition,
+        service = conditionData.service,
+        breakdowns = breakdowns,
+        consumables = conditionData.consumables,
+        components = conditionData.components
+    }
+end
+
 local function buildConfirmedData(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local report = {
@@ -2572,6 +2627,11 @@ local function buildConfirmedData(vehicle)
                 local snapshot = deserializeInspectionSnapshot(
                     entry.inspectionSnapshot
                 )
+                local isBaseline = false
+                if snapshot == nil and isBaselineLogEntry(entry) then
+                    snapshot = buildBaselineSnapshot(entry)
+                    isBaseline = snapshot ~= nil
+                end
                 if snapshot ~= nil then
                     local source = createConfirmedSource(
                         entry,
@@ -2600,8 +2660,11 @@ local function buildConfirmedData(vehicle)
                     -- A visual inspection only checks for visible defects. It
                     -- must not overwrite measurements from an earlier
                     -- detailed diagnostic with its internal live readings.
+                    -- The initialization baseline carries the initial state
+                    -- at zero precision and is exempt from that guard.
                     local measurementLevel = tonumber(snapshot.level) or 0
-                    if measurementLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
+                    if isBaseline
+                        or measurementLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
                         for consumableId, state in pairs(snapshot.consumables or {}) do
                             local record = consumables[consumableId]
                                 or createConfirmedRecord()
@@ -2770,6 +2833,16 @@ local function getLatestConfirmedMeasurement(vehicle, field)
                     entry,
                     M.CONFIRMED_SOURCE_KINDS.INSPECTION
                 )
+            end
+            if isBaselineLogEntry(entry) then
+                local value = entry.conditionData ~= nil
+                    and entry.conditionData[field] or nil
+                if value ~= nil then
+                    return value, createConfirmedSource(
+                        entry,
+                        M.CONFIRMED_SOURCE_KINDS.INSPECTION
+                    )
+                end
             end
         end
     end
@@ -3934,10 +4007,10 @@ function M.getLastInspectionDate(vehicle)
         local entry = maintenanceLog[i]
         if entry.type == AdvancedDamageSystem.STATUS.INSPECTION
             and entry.isCompleted ~= false
-            and ADS_Utils.normalizeBoolValue(entry.isVisible, true)
-            and entry.inspectionSnapshot ~= nil
-            and entry.inspectionSnapshot ~= ""
-            and not ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false) then
+            and isConfirmedLogEntry(entry)
+            and ((entry.inspectionSnapshot ~= nil
+                    and entry.inspectionSnapshot ~= "")
+                or isBaselineLogEntry(entry)) then
             return entry.date
         end
     end
@@ -3967,10 +4040,10 @@ function M.getLastInspectionOperatingHours(vehicle)
         local entry = maintenanceLog[i]
         if entry.type == AdvancedDamageSystem.STATUS.INSPECTION
             and entry.isCompleted ~= false
-            and ADS_Utils.normalizeBoolValue(entry.isVisible, true)
-            and entry.inspectionSnapshot ~= nil
-            and entry.inspectionSnapshot ~= ""
-            and not ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false) then
+            and isConfirmedLogEntry(entry)
+            and ((entry.inspectionSnapshot ~= nil
+                    and entry.inspectionSnapshot ~= "")
+                or isBaselineLogEntry(entry)) then
             return entry.conditionData ~= nil
                 and (tonumber(entry.conditionData.operatingHours) or 0) or 0
         end

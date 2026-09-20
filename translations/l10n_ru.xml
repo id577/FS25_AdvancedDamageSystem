@@ -583,7 +583,6 @@
         <text name="ads_ws_section_recommendations" text="Рекомендуемые работы"/>
         <text name="ads_ws_overview_critical" text="Критические рекомендации"/>
         <text name="ads_ws_overview_recommended" text="Желательные работы"/>
-        <text name="ads_ws_overview_empty_before_inspection" text="Проведите осмотр, чтобы оценить состояние техники."/>
         <text name="ads_ws_overview_empty_after_inspection" text="Рекомендации по обслуживанию отсутствуют."/>
         <text name="ads_ws_overview_no_critical" text="Критических проблем не найдено."/>
         <text name="ads_ws_overview_no_recommended" text="Рекомендуемых работ не найдено."/>
@@ -986,9 +985,6 @@
         <text name="ads_log_spec_desc_alternator" text="Доступный ток зарядки на момент записи"/>
         <text name="ads_log_spec_desc_battery_charge" text="Сохранённый уровень заряда аккумулятора"/>
         <text name="ads_log_spec_desc_battery_health" text="Эффективная ёмкость аккумулятора на момент записи"/>
-        <text name="ads_ws_summary_not_inspected" text="Техника не осмотрена"/>
-        <text name="ads_ws_summary_inspection" text="Последний осмотр %s назад"/>
-        <text name="ads_ws_summary_outdated" text="Данные могли измениться · последний осмотр %s назад"/>
         <text name="ads_ws_freshness_stale" text="Устарело"/>
         <text name="ads_ws_freshness_recheck" text="Проверить снова"/>
         <text name="ads_ws_work_replaced" text="Заменено"/>
@@ -1003,10 +999,10 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Устранение не подтверждено."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="При последнем осмотре проблем не обнаружено."/>
-        <text name="ads_ws_inspection_conduct" text="Провести осмотр"/>
         <text name="ads_ws_inspection_repeat" text="Повторить осмотр"/>
         <text name="ads_ws_inspection_update" text="Обновить данные осмотра"/>
         <text name="ads_ws_detail_data_as_of" text="Данные актуальны на %s · %s на момент проверки · %s с тех пор"/>
         <text name="ads_ws_report_button" text="Отчёт"/>
+        <text name="ads_ws_detail_source_initial" text="Исходные данные"/>
     </texts>
 </l10n>

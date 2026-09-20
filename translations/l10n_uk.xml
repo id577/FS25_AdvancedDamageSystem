@@ -758,9 +758,6 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_ws_summary_not_inspected" text="Техніка не оглянута"/>
-        <text name="ads_ws_summary_inspection" text="Останній огляд %s тому"/>
-        <text name="ads_ws_summary_outdated" text="Дані могли змінитися · останній огляд %s тому"/>
         <text name="ads_ws_freshness_stale" text="Застаріло"/>
         <text name="ads_ws_freshness_recheck" text="Перевірити знову"/>
         <text name="ads_ws_work_replaced" text="Замінено"/>
@@ -775,10 +772,10 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Усунення не підтверджено."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Під час останнього огляду проблем не виявлено."/>
-        <text name="ads_ws_inspection_conduct" text="Провести огляд"/>
         <text name="ads_ws_inspection_repeat" text="Повторити огляд"/>
         <text name="ads_ws_inspection_update" text="Оновити дані огляду"/>
         <text name="ads_ws_detail_data_as_of" text="Дані актуальні на %s · %s на момент перевірки · %s відтоді"/>
         <text name="ads_ws_report_button" text="Звіт"/>
+        <text name="ads_ws_detail_source_initial" text="Початкові дані"/>
     </texts>
 </l10n>

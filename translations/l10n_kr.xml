@@ -759,9 +759,6 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_ws_summary_not_inspected" text="차량이 점검되지 않았습니다"/>
-        <text name="ads_ws_summary_inspection" text="마지막 점검 %s 전"/>
-        <text name="ads_ws_summary_outdated" text="데이터가 변경되었을 수 있습니다 · 마지막 점검 %s 전"/>
         <text name="ads_ws_freshness_stale" text="오래됨"/>
         <text name="ads_ws_freshness_recheck" text="다시 확인"/>
         <text name="ads_ws_work_replaced" text="교체됨"/>
@@ -776,10 +773,10 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="제거가 확인되지 않았습니다."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="마지막 점검에서 문제가 발견되지 않았습니다."/>
-        <text name="ads_ws_inspection_conduct" text="점검 실시"/>
         <text name="ads_ws_inspection_repeat" text="점검 반복"/>
         <text name="ads_ws_inspection_update" text="점검 데이터 업데이트"/>
         <text name="ads_ws_detail_data_as_of" text="%s 기준 데이터 · 점검 시 %s · 이후 %s"/>
         <text name="ads_ws_report_button" text="보고서"/>
+        <text name="ads_ws_detail_source_initial" text="초기 데이터"/>
     </texts>
 </l10n>

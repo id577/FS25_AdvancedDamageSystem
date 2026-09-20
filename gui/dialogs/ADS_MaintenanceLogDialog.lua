@@ -264,7 +264,19 @@ local function getConsumableSectionId(id)
     return "filters"
 end
 
-local function buildConsumableSections(conditionData)
+-- Historical consumable snapshots older than the tier persistence have no
+-- tierIndex; fall back to the installed part so the badge column stays filled.
+local function getConsumableTier(vehicle, id, state)
+    local tier = ADS_Consumables ~= nil and ADS_Consumables.getStateTier ~= nil
+        and ADS_Consumables.getStateTier(state) or nil
+    if tier ~= nil or vehicle == nil then return tier end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local liveState = spec ~= nil and spec.consumables ~= nil and spec.consumables[id] or nil
+    if liveState == nil then return nil end
+    return ADS_Consumables.getStateTier(liveState)
+end
+
+local function buildConsumableSections(vehicle, conditionData)
     local sections, byId = makeSections(CONSUMABLE_SECTIONS)
     for id, state in pairs(conditionData.consumables or {}) do
         if CONSUMABLE_NAMES[id] ~= nil and type(state) == "table" then
@@ -288,12 +300,10 @@ local function buildConsumableSections(conditionData)
             end
             local recommendation, statusKind = ADS_Maintenance.getConsumableRecommendation(
                 state, kind, id)
-            local stateTier = ADS_Consumables ~= nil
-                and ADS_Consumables.getStateTier ~= nil
-                and ADS_Consumables.getStateTier(state) or nil
             local row = {
                 name = getText(CONSUMABLE_NAMES[id], id),
-                tierBadge = ADS_Utils.getTierBadge("consumable", stateTier),
+                tierBadge = ADS_Utils.getTierBadge("consumable",
+                    getConsumableTier(vehicle, id, state)),
                 icon = SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds",
                 metrics = metrics,
                 description = getText("ads_ws_detail_consumable_unknown_description",
@@ -549,7 +559,7 @@ function M:rebuildHistoricalData()
     if inspectionLevel <= 0 and next(conditionData.components or {}) ~= nil then
         inspectionLevel = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
     end
-    self.consumableSections = buildConsumableSections(conditionData)
+    self.consumableSections = buildConsumableSections(self.vehicle, conditionData)
     self.componentSections = buildComponentSections(conditionData, inspectionLevel)
     self.workSections = historicalEntry ~= nil and not isLegacyEntry
         and buildWorkSections(self.vehicle, historicalEntry) or {}
@@ -624,7 +634,17 @@ function M:updateScreen()
         totalCost = totalCost + (tonumber(entry.price) or 0)
     end
     self.totalCostValue:setText(g_i18n:formatMoney(totalCost, 0, true))
-    local operatingHours = ADS_Utils.getOperatingHours(self.vehicle)
+    -- The ownership cost per operating hour counts from the initialization
+    -- record, so pre-ownership hours do not dilute the figure.
+    local baselineEntry = allEntries[1]
+    local baselineOperatingHours = baselineEntry ~= nil
+        and baselineEntry.conditionData ~= nil
+        and (tonumber(baselineEntry.conditionData.operatingHours) or 0)
+        or 0
+    local operatingHours = math.max(
+        ADS_Utils.getOperatingHours(self.vehicle) - baselineOperatingHours,
+        0
+    )
     local costPerHour = operatingHours > 0 and totalCost / operatingHours or 0
     self.costPerHourValue:setText(g_i18n:formatMoney(costPerHour, 0, true) .. " / " .. getText("ads_ws_hours_unit", "h"))
     self.servicesCompletedValue:setText(tostring(getCompletedServicesCount(allEntries)))

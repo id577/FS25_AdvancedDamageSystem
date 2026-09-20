@@ -2916,14 +2916,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local breakdownLifecycleChanged = false
     local breakdownProgressRatePerHour = 0.0
     if hasFailure and not isUnderService then
-        local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
-        local defaultInterval = math.max(tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5, 0.0001)
-        local progressionScale = maintenanceInterval / defaultInterval
         local factorAcceleration = 1.0 + factorWearRate * factorStressGlobalMultiplier
+        local progressionDivisor = math.max(
+            tonumber(ADS_Config.COMPONENTS.BREAKDOWN_PROGRESSION_DIVISOR) or 20.0,
+            0.000001
+        )
         local crossedThreshold = false
         local resolvedEffectBucketChanged = false
-        breakdownProgressRatePerHour = breakdownActivityRate * rawWearPerHourScale
-            * progressionScale * factorAcceleration / reliabilityDivider
+        breakdownProgressRatePerHour = breakdownActivityRate
+            * (progressionDivisor / vehicleLifespan)
+            * factorAcceleration / reliabilityDivider
         for _, failure in ipairs(componentFailures) do
             local progressMultiplier = math.max(
                 tonumber(failure.definition.progressMultiplier) or 1.0,

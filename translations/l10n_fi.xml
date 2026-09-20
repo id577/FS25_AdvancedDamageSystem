@@ -760,9 +760,6 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_ws_summary_not_inspected" text="Ajoneuvoa ei ole tarkastettu"/>
-        <text name="ads_ws_summary_inspection" text="Viimeisin tarkastus %s sitten"/>
-        <text name="ads_ws_summary_outdated" text="Tiedot ovat voineet muuttua · viimeisin tarkastus %s sitten"/>
         <text name="ads_ws_freshness_stale" text="Vanhentunut"/>
         <text name="ads_ws_freshness_recheck" text="Tarkista uudelleen"/>
         <text name="ads_ws_work_replaced" text="Vaihdettu"/>
@@ -777,10 +774,10 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Poistoa ei ole vahvistettu."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="Viimeisimmässä tarkastuksessa ei havaittu ongelmia."/>
-        <text name="ads_ws_inspection_conduct" text="Suorita tarkastus"/>
         <text name="ads_ws_inspection_repeat" text="Toista tarkastus"/>
         <text name="ads_ws_inspection_update" text="Päivitä tarkastustiedot"/>
         <text name="ads_ws_detail_data_as_of" text="Tiedot ajalta %s · %s tarkistushetkellä · %s sen jälkeen"/>
         <text name="ads_ws_report_button" text="Raportti"/>
+        <text name="ads_ws_detail_source_initial" text="Alkutiedot"/>
     </texts>
 </l10n>

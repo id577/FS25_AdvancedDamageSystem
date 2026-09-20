@@ -127,8 +127,7 @@
                 <Bitmap profile="adsWsPanelTitleIcon" id="overviewTitleIcon" imageSize="64 64"/>
                 <Text profile="adsWsPanelTitle" text="Recommendations"/>
                 <Bitmap profile="adsWsListHeader"/>
-                <Text profile="adsWsEmptyText" id="overviewEmptyText" text="$l10n_ads_ws_overview_empty_before_inspection" position="20px 260px" size="770px 50px"/>
-                <Button profile="adsWsOverviewInspectionButton" id="overviewInspectionButton" text="INSPECT" onClick="onClickInspection"><ThreePartBitmap profile="adsWsInspectionButtonBg"/></Button>
+                <Text profile="adsWsEmptyText" id="overviewEmptyText" text="$l10n_ads_ws_overview_no_issues_at_last_inspection" position="20px 260px" size="770px 50px"/>
                 <GuiElement profile="adsWsInspectionProgressContainer" id="inspectionProgressContainer" visible="false">
                     <Animation profile="adsWsInspectionProgressSpinner"/>
                     <Text profile="adsWsInspectionProgressText" id="inspectionProgressText" text="0%"/>
@@ -503,7 +502,6 @@
         <Profile name="adsWsServiceSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 7px"/><size value="762px 18px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsServiceSectionDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 1px"/><size value="762px 1px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.32 0.32 0.32 0.9"/></Profile>
         <Profile name="adsWsOverviewRows" extends="adsWsRows"/>
-        <Profile name="adsWsOverviewInspectionButton" extends="adsWsActionButton"><position value="300px 222px"/><size value="210px 36px"/><textSize value="13px"/><textAlignment value="center"/><textOffset value="0px 0px"/><updateChildrenState value="true"/></Profile>
         <Profile name="adsWsInspectionButton" extends="adsWsActionButton"><position value="10px 56px"/><size value="340px 36px"/><textSize value="13px"/><textColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textOffset value="0px 0px"/><updateChildrenState value="true"/></Profile>
         <Profile name="adsWsInspectionButtonBg" extends="adsWsButtonBg"/>
         <Profile name="adsWsInspectionProgressContainer" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="320px 205px"/><size value="170px 170px"/></Profile>

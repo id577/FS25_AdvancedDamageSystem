@@ -215,14 +215,16 @@ end
 local function getInspectionLevelText(level)
     local levels = ADS_Maintenance ~= nil
         and ADS_Maintenance.INSPECTION_LEVELS or nil
-    if levels ~= nil and level == levels.BREAKDOWNS then
-        return getLocalizedText("ads_spec_inspection_visual", "Visual")
-    elseif levels ~= nil and level == levels.CONSUMABLES then
-        return getLocalizedText("ads_spec_inspection_standard", "Standard")
-    elseif levels ~= nil and level == levels.COMPONENTS then
-        return getLocalizedText("ads_spec_inspection_complete", "Complete")
+    if levels ~= nil and level >= levels.BREAKDOWNS then
+        if level == levels.BREAKDOWNS then
+            return getLocalizedText("ads_spec_inspection_visual", "Visual")
+        elseif level == levels.CONSUMABLES then
+            return getLocalizedText("ads_spec_inspection_standard", "Standard")
+        elseif level == levels.COMPONENTS then
+            return getLocalizedText("ads_spec_inspection_complete", "Complete")
+        end
     end
-    return getLocalizedText("ads_spec_state_unknown", "Unknown")
+    return getLocalizedText("ads_ws_detail_source_initial", "Initial data")
 end
 
 local function formatElapsedHours(hours)
@@ -2691,7 +2693,6 @@ end
 function ADS_WorkshopDialog:updateInspectionState()
     local inspectionReport = getInspectionReport(self.vehicle)
     local hasData = inspectionReport.hasData == true
-    local hasInspection = inspectionReport.hasInspection == true
     local inProgress = self.inspectionInProgress == true
     local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
     local workshopOpen = getIsWorkshopOpen(self)
@@ -2702,29 +2703,14 @@ function ADS_WorkshopDialog:updateInspectionState()
     end
     if self.overviewEmptyText ~= nil then
         self.overviewEmptyText:setText(getLocalizedText(
-            "ads_ws_summary_not_inspected",
-            "Vehicle has not been inspected"
+            "ads_ws_overview_no_issues_at_last_inspection",
+            "No problems were found during the last inspection."
         ))
         self.overviewEmptyText:setVisible(not showOverview)
     end
-    if self.overviewInspectionButton ~= nil then
-        self.overviewInspectionButton:setText(utf8ToUpper(getLocalizedText(
-            "ads_ws_inspection_conduct",
-            "Conduct inspection"
-        )))
-        self.overviewInspectionButton:setVisible(
-            not hasInspection and not inProgress and not workInProgress
-        )
-        self.overviewInspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
-    end
     if self.inspectionButton ~= nil then
         local buttonText
-        if not hasInspection then
-            buttonText = getLocalizedText(
-                "ads_ws_inspection_conduct",
-                "Conduct inspection"
-            )
-        elseif inspectionReport.inspectionStale == true then
+        if inspectionReport.inspectionStale == true then
             buttonText = getLocalizedText(
                 "ads_ws_inspection_update",
                 "Update inspection data"

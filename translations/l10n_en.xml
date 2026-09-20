@@ -622,7 +622,6 @@
         <text name="ads_ws_section_recommendations" text="Recommended Work"/>
         <text name="ads_ws_overview_critical" text="Critical Recommendations"/>
         <text name="ads_ws_overview_recommended" text="Recommended Work"/>
-        <text name="ads_ws_overview_empty_before_inspection" text="Perform an inspection to assess the vehicle."/>
         <text name="ads_ws_overview_empty_after_inspection" text="No maintenance recommendations."/>
         <text name="ads_ws_overview_no_critical" text="No critical problems found."/>
         <text name="ads_ws_overview_no_recommended" text="No recommended work found."/>
@@ -1027,9 +1026,6 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_ws_summary_not_inspected" text="Vehicle has not been inspected"/>
-        <text name="ads_ws_summary_inspection" text="Last inspection %s ago"/>
-        <text name="ads_ws_summary_outdated" text="Data may have changed · last inspection %s ago"/>
         <text name="ads_ws_freshness_stale" text="Outdated"/>
         <text name="ads_ws_freshness_recheck" text="Recheck"/>
         <text name="ads_ws_work_replaced" text="Replaced"/>
@@ -1044,10 +1040,10 @@
         <text name="ads_ws_detail_source_field" text="%s: %s"/>
         <text name="ads_ws_detail_elimination_unconfirmed" text="Elimination has not been confirmed."/>
         <text name="ads_ws_overview_no_issues_at_last_inspection" text="No problems were found during the last inspection."/>
-        <text name="ads_ws_inspection_conduct" text="Conduct inspection"/>
         <text name="ads_ws_inspection_repeat" text="Repeat inspection"/>
         <text name="ads_ws_inspection_update" text="Update inspection data"/>
         <text name="ads_ws_detail_data_as_of" text="Data current as of %s · %s at the check · %s since"/>
         <text name="ads_ws_report_button" text="Report"/>
+        <text name="ads_ws_detail_source_initial" text="Initial data"/>
     </texts>
 </l10n>
