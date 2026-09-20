@@ -774,10 +774,15 @@ local function setCellAttributePositionPx(cell, attributeName, x, y)
     end
 end
 
--- GUI element types expose different color APIs (e.g. Bitmap vs RoundCorner).
+-- GUI element types expose different color APIs: a RoundCorner keeps its RGBA
+-- in a plain table read by getColor(), while bitmaps use overlays.
 local function setElementColor(element, color)
     if element == nil or color == nil then
         return false
+    end
+    if element.color ~= nil then
+        element.color = {color[1], color[2], color[3], color[4]}
+        return true
     end
     if element.setImageColor ~= nil then
         element:setImageColor(nil, color[1], color[2], color[3], color[4])
