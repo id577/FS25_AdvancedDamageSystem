@@ -90,12 +90,13 @@
         <text name="ads_ws_label_operating_hours" text="Käyttötunnit"/>
         <text name="ads_ws_label_service" text="Huolto"/>
         <text name="ads_ws_label_condition" text="Kunto"/>
-        <text name="ads_ws_label_maintainability" text="Huollettavuus"/>
+        <text name="ads_ws_label_overall_condition" text="Yleiskunto"/>
+        <text name="ads_ws_label_maintainability" text="Merkin huollettavuus"/>
+        <text name="ads_ws_label_brand_quality" text="Merkin laatu"/>
         <text name="ads_ws_label_maintenance_log" text="Huoltoloki"/>
         <text name="ads_ws_label_last_report" text="Viimeisin raportti"/>
         <text name="ads_ws_label_service_interval" text="Huoltoväli"/>
-        <text name="ads_ws_label_last_maintenance" text="Viimeisin huolto"/>
-        <text name="ads_ws_label_last_inspection" text="Viimeisin tarkastus"/>
+        <text name="ads_ws_label_last_inspection" text="Viimeisimmän tarkastuksen päivämäärä"/>
         <text name="ads_ws_table_header_part" text="Osa"/>
         <text name="ads_ws_table_header_description" text="Kuvaus"/>
         <text name="ads_ws_table_header_stage" text="Vaihe"/>
@@ -127,10 +128,10 @@
 
         <text name="ads_log_header_title" text="Huoltoloki"/>
         <text name="ads_log_title" text="Tekninen huoltoloki"/>
-        <text name="ads_log_total_cost_title" text="Kokonaiskulut"/>
-        <text name="ads_log_cost_per_month_title" text="Kuukausikustannus"/>
-        <text name="ads_log_ownership_months_title" text="Omistusaika"/>
-        <text name="ads_log_total_breakdowns_count_title" text="Vikaantumiset yhteensä"/>
+        <text name="ads_log_total_cost_title" text="Kokonaiskustannukset"/>
+        <text name="ads_log_cost_per_hour_title" text="Moottorituntikustannus"/>
+        <text name="ads_log_services_completed_title" text="Tehdyt huollot"/>
+        <text name="ads_log_total_breakdowns_count_title" text="Korjatut viat"/>
         <text name="ads_log_average_breakdowns_interval_title" text="Keskim. vikaantumisväli"/>
         <text name="ads_log_average_maintenance_interval_title" text="Keskim. huoltoväli"/>
         <text name="ads_log_performed" text="%s suoritettu"/>
@@ -557,6 +558,7 @@
         <text name="ads_inspection_drain_confirm_title" text="Nesteen tyhjennys"/>
         <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
         <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
+        <text name="ads_inspection_self_service_unavailable" text="Tämä toiminto ei ole vielä käytettävissä. Ajoneuvojen omatoiminen huolto toteutetaan tulevassa päivityksessä."/>
         <text name="ads_inspection_engine_oil" text="Moottoriöljy"/>
         <text name="ads_inspection_coolant" text="Jäähdytysneste"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulineste"/>
@@ -723,5 +725,62 @@
         <text name="ads_reinitializeVehicles_result" text="Uudelleen alustettuja ADS-ajoneuvoja: %d. Varattuja ja ohitettuja: %d. Muita ohitettuja: %d."/>
         <text name="ads_uey_quality_age_related" text="Ikään perustuva (ADS)"/>
         <text name="ads_uey_year" text="Vuosimalli"/>
+        <text name="ads_log_history_title" text="Service History"/>
+        <text name="ads_log_tab_consumables" text="Consumables"/>
+        <text name="ads_log_tab_components" text="Components"/>
+        <text name="ads_log_tab_findings" text="Findings"/>
+        <text name="ads_log_no_completed_works" text="Ei tallennettuja tehtyjä töitä"/>
+        <text name="ads_log_tab_completed_works" text="Tehdyt työt"/>
+        <text name="ads_log_no_historical_data" text="No historical data"/>
+        <text name="ads_log_vehicle_state_title" text="Suorituskyvyn tilannekuva"/>
+        <text name="ads_log_condition_history_title" text="Kunnon historia"/>
+        <text name="ads_log_metric_resource" text="Remaining resource"/>
+        <text name="ads_log_metric_efficiency" text="Efficiency"/>
+        <text name="ads_log_metric_stress" text="Stress"/>
+        <text name="ads_log_part_type" text="Part type"/>
+        <text name="ads_log_finding_fault" text="Detected fault"/>
+        <text name="ads_log_finding_id" text="Finding"/>
+        <text name="ads_log_finding_recommendation" text="Recommendation"/>
+        <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_log_record_details_title" text="Kunnon tilannekuva"/>
+        <text name="ads_log_section_fluids" text="Fluids"/>
+        <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
+        <text name="ads_log_section_lubrication" text="Lubrication"/>
+        <text name="ads_log_section_recommendations" text="Recommendations"/>
+        <text name="ads_log_spec_title_power" text="Moottorin teho"/>
+        <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
+        <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
+        <text name="ads_log_spec_desc_steering" text="Tallennettu ohjauksen tarkkuus ja vaste"/>
+        <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
+        <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
+        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
+        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
+        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_ws_summary_not_inspected" text="Ajoneuvoa ei ole tarkastettu"/>
+        <text name="ads_ws_summary_inspection" text="Viimeisin tarkastus %s sitten"/>
+        <text name="ads_ws_summary_outdated" text="Tiedot ovat voineet muuttua · viimeisin tarkastus %s sitten"/>
+        <text name="ads_ws_freshness_stale" text="Vanhentunut"/>
+        <text name="ads_ws_freshness_recheck" text="Tarkista uudelleen"/>
+        <text name="ads_ws_work_replaced" text="Vaihdettu"/>
+        <text name="ads_ws_work_topped_up" text="Täytetty"/>
+        <text name="ads_ws_work_lubricated" text="Voideltu"/>
+        <text name="ads_ws_work_component_repaired" text="Korjattu"/>
+        <text name="ads_ws_work_component_replaced" text="Vaihdettu"/>
+        <text name="ads_ws_work_completed" text="Työ suoritettu"/>
+        <text name="ads_ws_detail_source_live" text="Havaittu ajoneuvossa"/>
+        <text name="ads_ws_detail_source_work" text="%s · %s työn jälkeen"/>
+        <text name="ads_ws_detail_source_inspection" text="Viimeisimmän tarkastuksen mukaan (%s) · %s tarkistuksen jälkeen"/>
+        <text name="ads_ws_detail_source_field" text="%s: %s"/>
+        <text name="ads_ws_detail_elimination_unconfirmed" text="Poistoa ei ole vahvistettu."/>
+        <text name="ads_ws_overview_no_issues_at_last_inspection" text="Viimeisimmässä tarkastuksessa ei havaittu ongelmia."/>
+        <text name="ads_ws_inspection_conduct" text="Suorita tarkastus"/>
+        <text name="ads_ws_inspection_repeat" text="Toista tarkastus"/>
+        <text name="ads_ws_inspection_update" text="Päivitä tarkastustiedot"/>
+        <text name="ads_ws_detail_data_as_of" text="Tiedot ajalta %s · %s tarkistushetkellä · %s sen jälkeen"/>
+        <text name="ads_ws_report_button" text="Raportti"/>
     </texts>
 </l10n>

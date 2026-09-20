@@ -205,6 +205,15 @@ function M.loadGuiProfiles()
         return
     end
 
+    if g_overlayManager ~= nil
+        and (g_overlayManager.textureConfigs == nil
+            or g_overlayManager.textureConfigs.ads_WorkshopVehicleAttributes == nil) then
+        g_overlayManager:addTextureConfigFile(
+            modDirectory .. "images/icons/workshop/workshop_vehicle_attributes.xml",
+            "ads_WorkshopVehicleAttributes"
+        )
+    end
+
     g_gui:loadProfiles(modDirectory .. "gui/profiles/guiProfiles.xml")
 
     if g_overlayManager ~= nil

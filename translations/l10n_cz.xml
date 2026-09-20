@@ -90,12 +90,13 @@
         <text name="ads_ws_label_operating_hours" text="Provozní hodiny"/>
         <text name="ads_ws_label_service" text="Servis"/>
         <text name="ads_ws_label_condition" text="Stav"/>
-        <text name="ads_ws_label_maintainability" text="Udržovatelnost"/>
+        <text name="ads_ws_label_overall_condition" text="Celkový stav"/>
+        <text name="ads_ws_label_maintainability" text="Udržovatelnost značky"/>
+        <text name="ads_ws_label_brand_quality" text="Kvalita značky"/>
         <text name="ads_ws_label_maintenance_log" text="Deník údržby"/>
         <text name="ads_ws_label_last_report" text="Poslední hlášení"/>
         <text name="ads_ws_label_service_interval" text="Servisní interval"/>
-        <text name="ads_ws_label_last_maintenance" text="Poslední údržba"/>
-        <text name="ads_ws_label_last_inspection" text="Poslední prohlídka"/>
+        <text name="ads_ws_label_last_inspection" text="Datum poslední prohlídky"/>
         <text name="ads_ws_table_header_part" text="Díl"/>
         <text name="ads_ws_table_header_description" text="Popis"/>
         <text name="ads_ws_table_header_stage" text="Stupeň"/>
@@ -127,10 +128,10 @@
 
         <text name="ads_log_header_title" text="Záznam údržby"/>
         <text name="ads_log_title" text="Technický záznam údržby"/>
-        <text name="ads_log_total_cost_title" text="Celkové výdaje"/>
-        <text name="ads_log_cost_per_month_title" text="Měsíční náklady"/>
-        <text name="ads_log_ownership_months_title" text="Doba vlastnictví"/>
-        <text name="ads_log_total_breakdowns_count_title" text="Celkem poruch"/>
+        <text name="ads_log_total_cost_title" text="Celkové náklady"/>
+        <text name="ads_log_cost_per_hour_title" text="Náklady na motohodinu"/>
+        <text name="ads_log_services_completed_title" text="Provedené údržby"/>
+        <text name="ads_log_total_breakdowns_count_title" text="Opravené poruchy"/>
         <text name="ads_log_average_breakdowns_interval_title" text="Prům. interval poruch"/>
         <text name="ads_log_average_maintenance_interval_title" text="Prům. interval údržby"/>
         <text name="ads_log_performed" text="Provedeno: %s"/>
@@ -557,6 +558,7 @@
         <text name="ads_inspection_drain_confirm_title" text="Vypuštění kapaliny"/>
         <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
         <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
+        <text name="ads_inspection_self_service_unavailable" text="Tato funkce zatím není dostupná. Samostatná údržba vozidel bude přidána v některé z budoucích aktualizací."/>
         <text name="ads_inspection_engine_oil" text="Motorový olej"/>
         <text name="ads_inspection_coolant" text="Chladicí kapalina"/>
         <text name="ads_inspection_hydraulic_fluid" text="Hydraulická kapalina"/>
@@ -723,6 +725,63 @@
         <text name="ads_reinitializeVehicles_result" text="Znovu inicializovaná vozidla ADS: %d. Zaneprázdněná a přeskočená: %d. Ostatní přeskočená: %d."/>
         <text name="ads_uey_quality_age_related" text="Podle stáří (ADS)"/>
         <text name="ads_uey_year" text="Rok výroby"/>
+        <text name="ads_log_history_title" text="Service History"/>
+        <text name="ads_log_tab_consumables" text="Consumables"/>
+        <text name="ads_log_tab_components" text="Components"/>
+        <text name="ads_log_tab_findings" text="Findings"/>
+        <text name="ads_log_no_completed_works" text="Nejsou zaznamenány žádné provedené práce"/>
+        <text name="ads_log_tab_completed_works" text="Provedené práce"/>
+        <text name="ads_log_no_historical_data" text="No historical data"/>
+        <text name="ads_log_vehicle_state_title" text="Snímek výkonu"/>
+        <text name="ads_log_condition_history_title" text="Historie stavu"/>
+        <text name="ads_log_metric_resource" text="Remaining resource"/>
+        <text name="ads_log_metric_efficiency" text="Efficiency"/>
+        <text name="ads_log_metric_stress" text="Stress"/>
+        <text name="ads_log_part_type" text="Part type"/>
+        <text name="ads_log_finding_fault" text="Detected fault"/>
+        <text name="ads_log_finding_id" text="Finding"/>
+        <text name="ads_log_finding_recommendation" text="Recommendation"/>
+        <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_log_record_details_title" text="Snímek stavu"/>
+        <text name="ads_log_section_fluids" text="Fluids"/>
+        <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
+        <text name="ads_log_section_lubrication" text="Lubrication"/>
+        <text name="ads_log_section_recommendations" text="Recommendations"/>
+        <text name="ads_log_spec_title_power" text="Výkon motoru"/>
+        <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
+        <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
+        <text name="ads_log_spec_desc_steering" text="Zaznamenaná přesnost a odezva řízení"/>
+        <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
+        <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
+        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
+        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
+        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_ws_summary_not_inspected" text="Vozidlo nebylo prohlédnuté"/>
+        <text name="ads_ws_summary_inspection" text="Poslední prohlídka před %s"/>
+        <text name="ads_ws_summary_outdated" text="Data se mohla změnit · poslední prohlídka před %s"/>
+        <text name="ads_ws_freshness_stale" text="Zastaralé"/>
+        <text name="ads_ws_freshness_recheck" text="Zkontrolovat znovu"/>
+        <text name="ads_ws_work_replaced" text="Vyměněno"/>
+        <text name="ads_ws_work_topped_up" text="Doplněno"/>
+        <text name="ads_ws_work_lubricated" text="Namazáno"/>
+        <text name="ads_ws_work_component_repaired" text="Opraveno"/>
+        <text name="ads_ws_work_component_replaced" text="Vyměněno"/>
+        <text name="ads_ws_work_completed" text="Práce dokončena"/>
+        <text name="ads_ws_detail_source_live" text="Pozorováno na vozidle"/>
+        <text name="ads_ws_detail_source_work" text="%s · %s po práci"/>
+        <text name="ads_ws_detail_source_inspection" text="Podle poslední prohlídky (%s) · %s po kontrole"/>
+        <text name="ads_ws_detail_source_field" text="%s: %s"/>
+        <text name="ads_ws_detail_elimination_unconfirmed" text="Odstranění nebylo potvrzeno."/>
+        <text name="ads_ws_overview_no_issues_at_last_inspection" text="Při poslední prohlídce nebyly nalezeny žádné problémy."/>
+        <text name="ads_ws_inspection_conduct" text="Provést prohlídku"/>
+        <text name="ads_ws_inspection_repeat" text="Opakovat prohlídku"/>
+        <text name="ads_ws_inspection_update" text="Aktualizovat data prohlídky"/>
+        <text name="ads_ws_detail_data_as_of" text="Data aktuální k %s · %s při kontrole · %s od té doby"/>
+        <text name="ads_ws_report_button" text="Zpráva"/>
     </texts>
 </l10n>
 

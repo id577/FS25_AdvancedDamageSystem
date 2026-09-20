@@ -90,12 +90,13 @@
         <text name="ads_ws_label_operating_hours" text="Godziny pracy"/>
         <text name="ads_ws_label_service" text="Serwis"/>
         <text name="ads_ws_label_condition" text="Kondycja"/>
-        <text name="ads_ws_label_maintainability" text="Łatwość serwisowania"/>
+        <text name="ads_ws_label_overall_condition" text="Ogólny stan"/>
+        <text name="ads_ws_label_maintainability" text="Łatwość serwisowania marki"/>
+        <text name="ads_ws_label_brand_quality" text="Jakość marki"/>
         <text name="ads_ws_label_maintenance_log" text="Rejestr konserwacji"/>
         <text name="ads_ws_label_last_report" text="Ostatni raport"/>
         <text name="ads_ws_label_service_interval" text="Interwał serwisowy"/>
-        <text name="ads_ws_label_last_maintenance" text="Ostatnia konserwacja"/>
-        <text name="ads_ws_label_last_inspection" text="Ostatni przegląd"/>
+        <text name="ads_ws_label_last_inspection" text="Data ostatniego przeglądu"/>
         <text name="ads_ws_table_header_part" text="Część"/>
         <text name="ads_ws_table_header_description" text="Opis"/>
         <text name="ads_ws_table_header_stage" text="Etap"/>
@@ -127,10 +128,10 @@
 
         <text name="ads_log_header_title" text="Log serwisowy"/>
         <text name="ads_log_title" text="Techniczny rejestr konserwacji"/>
-        <text name="ads_log_total_cost_title" text="Łączne wydatki"/>
-        <text name="ads_log_cost_per_month_title" text="Miesięczny koszt"/>
-        <text name="ads_log_ownership_months_title" text="Okres posiadania"/>
-        <text name="ads_log_total_breakdowns_count_title" text="Łączna liczba awarii"/>
+        <text name="ads_log_total_cost_title" text="Koszty całkowite"/>
+        <text name="ads_log_cost_per_hour_title" text="Koszt na motogodzinę"/>
+        <text name="ads_log_services_completed_title" text="Wykonane przeglądy"/>
+        <text name="ads_log_total_breakdowns_count_title" text="Naprawione awarie"/>
         <text name="ads_log_average_breakdowns_interval_title" text="Średni interwał między awariami."/>
         <text name="ads_log_average_maintenance_interval_title" text="Średni interwał konserwacji"/>
         <text name="ads_log_performed" text="%s przeprowadzono"/>
@@ -557,6 +558,7 @@
         <text name="ads_inspection_drain_confirm_title" text="Spuszczanie płynu"/>
         <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
         <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
+        <text name="ads_inspection_self_service_unavailable" text="Ta funkcja nie jest jeszcze dostępna. Samodzielna obsługa techniczna pojazdów zostanie dodana w przyszłej aktualizacji."/>
         <text name="ads_inspection_engine_oil" text="Olej silnikowy"/>
         <text name="ads_inspection_coolant" text="Płyn chłodniczy"/>
         <text name="ads_inspection_hydraulic_fluid" text="Olej hydrauliczny"/>
@@ -722,6 +724,63 @@
         <text name="ads_reinitializeVehicles_result" text="Ponownie zainicjalizowano pojazdy ADS: %d. Zajęte i pominięte: %d. Inne pominięte: %d."/>
         <text name="ads_uey_quality_age_related" text="Zależna od wieku (ADS)"/>
         <text name="ads_uey_year" text="Rok produkcji"/>
+        <text name="ads_log_history_title" text="Service History"/>
+        <text name="ads_log_tab_consumables" text="Consumables"/>
+        <text name="ads_log_tab_components" text="Components"/>
+        <text name="ads_log_tab_findings" text="Findings"/>
+        <text name="ads_log_no_completed_works" text="Brak zapisanych wykonanych prac"/>
+        <text name="ads_log_tab_completed_works" text="Wykonane prace"/>
+        <text name="ads_log_no_historical_data" text="No historical data"/>
+        <text name="ads_log_vehicle_state_title" text="Migawka osiągów"/>
+        <text name="ads_log_condition_history_title" text="Historia stanu"/>
+        <text name="ads_log_metric_resource" text="Remaining resource"/>
+        <text name="ads_log_metric_efficiency" text="Efficiency"/>
+        <text name="ads_log_metric_stress" text="Stress"/>
+        <text name="ads_log_part_type" text="Part type"/>
+        <text name="ads_log_finding_fault" text="Detected fault"/>
+        <text name="ads_log_finding_id" text="Finding"/>
+        <text name="ads_log_finding_recommendation" text="Recommendation"/>
+        <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_log_record_details_title" text="Migawka stanu"/>
+        <text name="ads_log_section_fluids" text="Fluids"/>
+        <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
+        <text name="ads_log_section_lubrication" text="Lubrication"/>
+        <text name="ads_log_section_recommendations" text="Recommendations"/>
+        <text name="ads_log_spec_title_power" text="Moc silnika"/>
+        <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
+        <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
+        <text name="ads_log_spec_desc_steering" text="Zarejestrowana precyzja i reakcja układu kierowniczego"/>
+        <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
+        <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
+        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
+        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
+        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_ws_summary_not_inspected" text="Pojazd nie został poddany przeglądowi"/>
+        <text name="ads_ws_summary_inspection" text="Ostatni przegląd %s temu"/>
+        <text name="ads_ws_summary_outdated" text="Dane mogły się zmienić · ostatni przegląd %s temu"/>
+        <text name="ads_ws_freshness_stale" text="Nieaktualne"/>
+        <text name="ads_ws_freshness_recheck" text="Sprawdź ponownie"/>
+        <text name="ads_ws_work_replaced" text="Wymieniono"/>
+        <text name="ads_ws_work_topped_up" text="Uzupełniono"/>
+        <text name="ads_ws_work_lubricated" text="Nasmarowano"/>
+        <text name="ads_ws_work_component_repaired" text="Naprawiono"/>
+        <text name="ads_ws_work_component_replaced" text="Wymieniono"/>
+        <text name="ads_ws_work_completed" text="Praca zakończona"/>
+        <text name="ads_ws_detail_source_live" text="Zaobserwowano na pojeździe"/>
+        <text name="ads_ws_detail_source_work" text="%s · %s po pracy"/>
+        <text name="ads_ws_detail_source_inspection" text="Według ostatniego przeglądu (%s) · %s po sprawdzeniu"/>
+        <text name="ads_ws_detail_source_field" text="%s: %s"/>
+        <text name="ads_ws_detail_elimination_unconfirmed" text="Usunięcie nie zostało potwierdzone."/>
+        <text name="ads_ws_overview_no_issues_at_last_inspection" text="Podczas ostatniego przeglądu nie wykryto żadnych problemów."/>
+        <text name="ads_ws_inspection_conduct" text="Przeprowadź przegląd"/>
+        <text name="ads_ws_inspection_repeat" text="Powtórz przegląd"/>
+        <text name="ads_ws_inspection_update" text="Zaktualizuj dane przeglądu"/>
+        <text name="ads_ws_detail_data_as_of" text="Dane aktualne na %s · %s podczas przeglądu · %s od tego czasu"/>
+        <text name="ads_ws_report_button" text="Raport"/>
     </texts>
 </l10n>
 

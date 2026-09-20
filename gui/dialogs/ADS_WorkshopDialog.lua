@@ -15,6 +15,10 @@ local MAX_SERVICE_PACKAGES = 3
 local QUALITY_TYPE_CONSUMABLE = "consumable"
 local QUALITY_TYPE_COMPONENT = "component"
 
+-- Text slots of the quality selectors that the tier badge replaces.
+local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 72}
+local ORDER_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 104}
+
 local CONSUMABLE_QUALITY_OPTIONS = {
     {value = "LIZARD", textKey = "ads_ws_quality_lizard", fallback = "Lizard"},
     {value = "ORIGINAL", textKey = "ads_ws_quality_original", fallback = "Original"},
@@ -174,6 +178,230 @@ local COMPONENT_STATUS_DESCRIPTIONS = {
     }
 }
 
+-- Freshness is presented as a muted note next to the technical condition.
+-- An up-to-date reading carries no mark at all.
+local FRESHNESS_PRESENTATIONS = {
+    stale = {
+        textKey = "ads_ws_freshness_stale",
+        fallback = "Outdated",
+        color = {0.65, 0.65, 0.65, 1}
+    },
+    recheck = {
+        textKey = "ads_ws_freshness_recheck",
+        fallback = "Recheck",
+        color = {0.95, 0.78, 0.02, 1}
+    }
+}
+
+local function getWorkSourceLabel(procedureType)
+    local procedureTypes = ADS_Maintenance ~= nil
+        and ADS_Maintenance.PROCEDURE_TYPES or {}
+    if procedureType == procedureTypes.REPLACE_CONSUMABLE then
+        return getLocalizedText("ads_ws_work_replaced", "Replaced")
+    elseif procedureType == procedureTypes.TOP_UP_FLUID then
+        return getLocalizedText("ads_ws_work_topped_up", "Topped up")
+    elseif procedureType == procedureTypes.REPLACE_FLUID then
+        return getLocalizedText("ads_ws_work_replaced", "Replaced")
+    elseif procedureType == procedureTypes.LUBRICATE then
+        return getLocalizedText("ads_ws_work_lubricated", "Lubricated")
+    elseif procedureType == procedureTypes.REPAIR_COMPONENT then
+        return getLocalizedText("ads_ws_work_component_repaired", "Repaired")
+    elseif procedureType == procedureTypes.REPLACE_COMPONENT then
+        return getLocalizedText("ads_ws_work_component_replaced", "Replaced")
+    end
+    return getLocalizedText("ads_ws_work_completed", "Work completed")
+end
+
+local function getInspectionLevelText(level)
+    local levels = ADS_Maintenance ~= nil
+        and ADS_Maintenance.INSPECTION_LEVELS or nil
+    if levels ~= nil and level == levels.BREAKDOWNS then
+        return getLocalizedText("ads_spec_inspection_visual", "Visual")
+    elseif levels ~= nil and level == levels.CONSUMABLES then
+        return getLocalizedText("ads_spec_inspection_standard", "Standard")
+    elseif levels ~= nil and level == levels.COMPONENTS then
+        return getLocalizedText("ads_spec_inspection_complete", "Complete")
+    end
+    return getLocalizedText("ads_spec_state_unknown", "Unknown")
+end
+
+local function formatElapsedHours(hours)
+    return string.format(
+        "%.1f %s",
+        math.max(tonumber(hours) or 0, 0),
+        getLocalizedText("ads_ws_hours_unit", "h")
+    )
+end
+
+local function formatConfirmedSourceText(source, currentOperatingHours)
+    if source == nil then
+        return nil
+    end
+    if source.kind == "live" then
+        return getLocalizedText("ads_ws_detail_source_live", "Observed on the vehicle")
+    end
+    local elapsedHours = math.max(
+        (tonumber(currentOperatingHours) or 0)
+            - (tonumber(source.operatingHours) or 0),
+        0
+    )
+    if source.kind == "work" then
+        return string.format(
+            getLocalizedText(
+                "ads_ws_detail_source_work",
+                "%s · %s after work"
+            ),
+            getWorkSourceLabel(source.procedureType),
+            formatElapsedHours(elapsedHours)
+        )
+    end
+    return string.format(
+        getLocalizedText(
+            "ads_ws_detail_source_inspection",
+            "According to the last inspection (%s) · %s after the check"
+        ),
+        getInspectionLevelText(source.level),
+        formatElapsedHours(elapsedHours)
+    )
+end
+
+local function isConfirmedFieldExact(record, field)
+    local source = record ~= nil and record.sources ~= nil
+        and record.sources[field] or nil
+    if source == nil then
+        return false
+    end
+    if source.kind == "work" then
+        -- A completed procedure sets or verifies its target values directly.
+        return true
+    elseif source.kind == "live" then
+        return false
+    end
+    return source.level >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+end
+
+local function resolveRecordFreshness(record)
+    if record == nil then
+        return nil, nil, false
+    end
+    if record.requiresRecheck == true then
+        local elapsed = record.freshness ~= nil
+            and record.freshness.elapsedHours or nil
+        return "recheck", elapsed, true
+    end
+    local freshness = record.freshness
+    if freshness == nil or freshness.state == nil then
+        return nil, nil, false
+    end
+    return freshness.state, freshness.elapsedHours, freshness.stale == true
+end
+
+-- Outdated values carry a muted mark next to their condition. A current
+-- reading is shown without any freshness mark.
+local function applyFreshnessPresentation(row, record)
+    local state, _elapsedHours, stale = resolveRecordFreshness(record)
+    row.freshnessState = state
+    row.freshnessStale = stale
+    if state == nil or state == "checked" then
+        row.freshness = ""
+        row.freshnessDetailed = ""
+        row.freshnessColor = nil
+        return
+    end
+    local presentation = FRESHNESS_PRESENTATIONS[state]
+    local text = getLocalizedText(presentation.textKey, presentation.fallback)
+    row.freshness = text
+    row.freshnessDetailed = text
+    row.freshnessColor = presentation.color
+end
+
+local function buildDataAsOfText(sources, currentOperatingHours, recheckHours)
+    local staleSource, staleElapsed = nil, -1
+    for _, source in pairs(sources or {}) do
+        if source ~= nil and source.kind ~= "live" and source.date ~= nil then
+            local freshness = ADS_Maintenance.getConfirmedSourceFreshness(
+                source,
+                currentOperatingHours,
+                recheckHours
+            )
+            local elapsed = freshness.elapsedHours or 0
+            if freshness.stale == true and elapsed > staleElapsed then
+                staleSource = source
+                staleElapsed = elapsed
+            end
+        end
+    end
+    if staleSource == nil then
+        return nil
+    end
+    return string.format(
+        getLocalizedText(
+            "ads_ws_detail_data_as_of",
+            "Data current as of %s · %s at the check · %s since"
+        ),
+        ADS_Utils.formatVehicleDate(staleSource.date),
+        formatElapsedHours(staleSource.operatingHours),
+        formatElapsedHours(staleElapsed)
+    )
+end
+
+-- Work results are listed in the card even when they are still current, so a
+-- completed service is never hidden.
+local function buildWorkConfirmationText(record, currentOperatingHours)
+    local source = record ~= nil and record.lastSource or nil
+    if source == nil or source.kind ~= "work" then
+        return nil
+    end
+    return formatConfirmedSourceText(source, currentOperatingHours)
+end
+
+local function getConfirmedFieldLabel(field)
+    if field == "level" then
+        return getLocalizedText("ads_ws_detail_level", "Level")
+    elseif field == "quality" then
+        return getLocalizedText("ads_ws_detail_quality", "Quality")
+    elseif field == "clogging" or field == "health" then
+        return getLocalizedText("ads_ws_label_condition", "Condition")
+    elseif field == "charge" then
+        return getLocalizedText("ads_ws_detail_battery_charge", "Charge")
+    elseif field == "resource" then
+        return getLocalizedText("ads_ws_detail_resource", "Resource")
+    elseif field == "efficiency" then
+        return getLocalizedText("ads_ws_detail_efficiency", "Efficiency")
+    elseif field == "stress" then
+        return getLocalizedText("ads_ws_detail_accumulated_load", "Accumulated load")
+    end
+    return nil
+end
+
+-- Lists the values that were not refreshed by the newest confirmation, so a
+-- work-updated meter is never mistaken for a freshly measured one.
+local function buildMixedSourceNote(record, currentOperatingHours)
+    if record == nil or record.lastSource == nil then
+        return nil
+    end
+    local parts = {}
+    for field, source in pairs(record.sources or {}) do
+        if source ~= nil and source ~= record.lastSource then
+            local label = getConfirmedFieldLabel(field)
+            local text = label ~= nil
+                and formatConfirmedSourceText(source, currentOperatingHours) or nil
+            if text ~= nil then
+                parts[#parts + 1] = string.format(
+                    getLocalizedText("ads_ws_detail_source_field", "%s: %s"),
+                    label,
+                    text
+                )
+            end
+        end
+    end
+    if #parts == 0 then
+        return nil
+    end
+    table.sort(parts)
+    return table.concat(parts, ". ")
+end
+
 local function formatWorkshopPercent(value)
     return string.format(
         "%d%%",
@@ -231,43 +459,15 @@ end
 
 local function getComponentStatusPresentation(inspectionLevel, inspectionCurrent,
     hasFault, resource, stressRatio)
-    local statusId = COMPONENT_STATUS.NOT_INSPECTED
-    if inspectionCurrent then
-        if hasFault then
-            statusId = COMPONENT_STATUS.FAULT
-        elseif inspectionLevel == ADS_Maintenance.INSPECTION_LEVELS.BREAKDOWNS then
-            statusId = COMPONENT_STATUS.NO_VISIBLE_DEFECTS
-        elseif resource ~= nil then
-            local maintenanceConfig = ADS_Config.MAINTENANCE
-            local replacementThreshold = tonumber(
-                maintenanceConfig.COMPONENT_STATUS_REPLACEMENT_RESOURCE
-            ) or 0.20
-            local resourceAttentionThreshold = tonumber(
-                maintenanceConfig.COMPONENT_STATUS_ATTENTION_RESOURCE
-            ) or 0.40
-            local preventiveStressThreshold = tonumber(
-                maintenanceConfig.COMPONENT_STATUS_PREVENTIVE_STRESS_RATIO
-            ) or 0.80
-            local stressAttentionThreshold = tonumber(
-                maintenanceConfig.COMPONENT_STATUS_ATTENTION_STRESS_RATIO
-            ) or 0.60
-
-            if resource <= replacementThreshold then
-                statusId = COMPONENT_STATUS.REPLACEMENT
-            elseif inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
-                and stressRatio ~= nil and stressRatio > preventiveStressThreshold then
-                statusId = COMPONENT_STATUS.PREVENTIVE_REPAIR
-            elseif resource < resourceAttentionThreshold
-                or (inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
-                    and stressRatio ~= nil and stressRatio > stressAttentionThreshold) then
-                statusId = COMPONENT_STATUS.ATTENTION
-            else
-                statusId = COMPONENT_STATUS.NORMAL
-            end
-        end
-    end
-
+    local statusId = ADS_Maintenance.getComponentStatusId(
+        inspectionLevel,
+        inspectionCurrent,
+        hasFault,
+        resource,
+        stressRatio
+    )
     local presentation = COMPONENT_STATUS_PRESENTATIONS[statusId]
+        or COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.NOT_INSPECTED]
     return statusId,
         presentation,
         getLocalizedText(presentation.textKey, presentation.fallback)
@@ -279,8 +479,8 @@ local function getComponentStatusDescription(statusId)
     return getLocalizedText(description.key, description.fallback)
 end
 
-local function getConsumableStatusPresentation(recommendation, hasData, isStale)
-    if not hasData or isStale then
+local function getConsumableStatusPresentation(recommendation, hasData)
+    if not hasData then
         return COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.NOT_INSPECTED]
     elseif recommendation == "critical" then
         return COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.FAULT]
@@ -290,38 +490,38 @@ local function getConsumableStatusPresentation(recommendation, hasData, isStale)
     return COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.NORMAL]
 end
 
-local function createComponentMetrics(inspectionLevel, inspectionCurrent, state)
-    local hasMeasuredState = inspectionCurrent and state ~= nil
-        and inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
-    local showExact = hasMeasuredState
-        and inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
-    local resource = state ~= nil and state.resource or nil
-    local efficiency = state ~= nil and state.efficiency or nil
-    local stressRatio = getComponentStressRatio(state)
+local function createComponentMetrics(record, state)
+    local fields = state
+    local resource = fields ~= nil and fields.resource or nil
+    local efficiency = fields ~= nil and fields.efficiency or nil
+    local stressRatio = getComponentStressRatio(fields)
+    local hasResource = resource ~= nil
+    local hasEfficiency = efficiency ~= nil
+    local hasStress = fields ~= nil and fields.stress ~= nil
 
     return {
         createWorkshopMetric(
             "ads_ws_detail_resource",
             "Resource",
             resource,
-            hasMeasuredState,
-            showExact,
+            hasResource,
+            hasResource and isConfirmedFieldExact(record, "resource"),
             false
         ),
         createWorkshopMetric(
             "ads_ws_detail_efficiency",
             "Efficiency",
             efficiency,
-            hasMeasuredState,
-            showExact,
+            hasEfficiency,
+            hasEfficiency and isConfirmedFieldExact(record, "efficiency"),
             false
         ),
         createWorkshopMetric(
             "ads_ws_detail_accumulated_load",
             "Accumulated load",
             stressRatio,
-            showExact,
-            showExact,
+            hasStress,
+            hasStress and isConfirmedFieldExact(record, "stress"),
             true
         )
     }
@@ -335,18 +535,6 @@ local function getMetricBarColor(metric)
         colorIndex = 6 - filledSegments
     end
     return METRIC_BAR_COLORS[colorIndex]
-end
-
-local function getOperatingHours(vehicle)
-    if vehicle ~= nil and vehicle.getOperatingTime ~= nil then
-        return math.max((tonumber(vehicle:getOperatingTime()) or 0) / (60 * 60 * 1000), 0)
-    end
-
-    if vehicle ~= nil and vehicle.getFormattedOperatingTime ~= nil then
-        return math.max(tonumber(vehicle:getFormattedOperatingTime()) or 0, 0)
-    end
-
-    return 0
 end
 
 local function formatOrderActionName(subject, actionKey, actionFallback)
@@ -952,33 +1140,6 @@ function ADS_WorkshopDialog:updateScreen()
 
     local inspectionReport = self.vehicle.getLastInspectionReport ~= nil
         and self.vehicle:getLastInspectionReport() or nil
-    local inspectedService, isCompleteServiceInspection, isServiceStale =
-        self.vehicle:getLastInspectedService()
-    local hasInspectedService = inspectedService ~= nil
-    local serviceIntervalRemaining = ADS_Utils.getServiceIntervalRemainingRatio(inspectedService or 0)
-    local serviceText = hasInspectedService
-        and ADS_Utils.formatService(inspectedService, isCompleteServiceInspection)
-        or getLocalizedText("ads_spec_state_unknown", "Unknown")
-    if hasInspectedService and isServiceStale then
-        serviceText = string.format(
-            "%s (%s)",
-            serviceText,
-            getLocalizedText("ads_ws_state_outdated", "outdated")
-        )
-    end
-    self.serviceValueElement:setText(serviceText)
-    if hasInspectedService then
-        self.serviceValueElement:setTextColor(ADS_Utils.getValueColor(
-            serviceIntervalRemaining,
-            0.9,
-            0.5,
-            0.2,
-            0.001,
-            isCompleteServiceInspection == true
-        ))
-    else
-        self.serviceValueElement:setTextColor(0.65, 0.65, 0.65, 1)
-    end
 
     local condition, isCompleteConditionInspection, isConditionStale =
         self.vehicle:getLastInspectedCondition()
@@ -1003,32 +1164,21 @@ function ADS_WorkshopDialog:updateScreen()
     else
         self.conditionValueElement:setTextColor(0.65, 0.65, 0.65, 1)
     end
+
+    local reliability = self.vehicle.spec_AdvancedDamageSystem.reliability or 1
+    self.reliabilityValueElement:setText(ADS_Utils.formatReliability(reliability))
+    self.reliabilityValueElement:setTextColor(ADS_Utils.getValueColor(
+        reliability,
+        1.2,
+        1.1,
+        1.0,
+        0.9,
+        false
+    ))
     if self.lastInspectionElement ~= nil then
         self.lastInspectionElement:setText(
-            ADS_Utils.formatTimeAgo(self.vehicle:getLastInspectionDate())
+            ADS_Utils.formatVehicleDate(self.vehicle:getLastInspectionDate())
         )
-    end
-    if self.inspectionStatusText ~= nil then
-        local inspectionDate = self.vehicle:getLastInspectionDate()
-        if type(inspectionDate) == "table"
-            and inspectionDate.year ~= nil and inspectionDate.month ~= nil then
-            local inspectionHours = self.vehicle:getLastInspectionOperatingHours()
-            local elapsedHours = math.max(
-                getOperatingHours(self.vehicle) - (tonumber(inspectionHours) or 0),
-                0
-            )
-            self.inspectionStatusText:setText(string.format(
-                "%s: %.1f %s",
-                getLocalizedText("ads_ws_label_last_inspection", "Last inspection"),
-                elapsedHours,
-                getLocalizedText("ads_ws_hours_unit", "h")
-            ))
-        else
-            self.inspectionStatusText:setText(string.format(
-                "%s: -",
-                getLocalizedText("ads_ws_label_last_inspection", "Last inspection")
-            ))
-        end
     end
     self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
         tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0,
@@ -1161,54 +1311,7 @@ local function getInspectionReport(vehicle)
     if vehicle ~= nil and vehicle.getLastInspectionReport ~= nil then
         return vehicle:getLastInspectionReport() or {}
     end
-    if vehicle ~= nil and vehicle.getLastInspectionSnapshot ~= nil then
-        return vehicle:getLastInspectionSnapshot() or {}
-    end
     return {}
-end
-
-local function getConsumableRecommendation(state, kind, consumableId)
-    if state == nil then
-        return nil, "unknown"
-    end
-    local level = tonumber(state.level)
-    local quality = tonumber(state.quality)
-    local clogging = tonumber(state.clogging)
-    local health = tonumber(state.health)
-    if kind == "fluid" then
-        if quality ~= nil and quality < 0.50 then
-            return "critical", "replace"
-        elseif level ~= nil and level < 0.80 then
-            return "critical", "topUp"
-        elseif (quality ~= nil and quality < 0.65)
-            or (level ~= nil and level < 0.85) then
-            return "recommended", "attention"
-        end
-    else
-        local criticalThreshold = tonumber(
-            ADS_Config.MAINTENANCE.CONSUMABLE_STATUS_CRITICAL_CONDITION
-        ) or 0.50
-        local normalThreshold = tonumber(
-            ADS_Config.MAINTENANCE.CONSUMABLE_STATUS_NORMAL_CONDITION
-        ) or 0.65
-        local condition = nil
-        if kind == "filter" and clogging ~= nil then
-            condition = 1 - clogging
-        elseif kind == "battery" then
-            condition = health
-        else
-            condition = level
-        end
-        if condition ~= nil then
-            condition = math.clamp(condition, 0, 1)
-        end
-        if condition ~= nil and condition < criticalThreshold then
-            return "critical", kind == "lubrication" and "lubricate" or "replace"
-        elseif condition ~= nil and condition < normalThreshold then
-            return "recommended", "attention"
-        end
-    end
-    return nil, "normal"
 end
 
 local function getConsumableStatusText(statusKind)
@@ -1268,12 +1371,28 @@ function ADS_WorkshopDialog:buildServiceData()
     end
 
     local inspectionReport = getInspectionReport(self.vehicle)
+    self.confirmedData = inspectionReport
     self.lastInspectionStale = inspectionReport.inspectionStale == true
-    local consumableStates = inspectionReport.consumables or {}
-    local showExactConsumables = inspectionReport.consumablesExact == true
-    local inspectionLevel = tonumber(inspectionReport.level) or 0
-    local inspectionCurrent = inspectionReport.hasInspection == true
-        and inspectionReport.inspectionStale ~= true
+    local confirmedItems = inspectionReport.items or {}
+    local consumableRecords = confirmedItems.consumables or {}
+    local componentRecords = confirmedItems.components or {}
+    local breakdownRecords = confirmedItems.breakdowns or {}
+    local currentOperatingHours = tonumber(inspectionReport.currentOperatingHours) or 0
+    local latestInspectionLevel = inspectionReport.latestInspection ~= nil
+        and (tonumber(inspectionReport.latestInspection.level) or 0) or 0
+    local componentsWithConfirmedFaults = {}
+    local confirmedFaultRecords = {}
+    for _, record in pairs(breakdownRecords) do
+        local breakdown = record.breakdown
+        local componentId = type(breakdown) == "table"
+            and breakdown.componentId or nil
+        if record.present == true and componentId ~= nil and componentId ~= "" then
+            componentsWithConfirmedFaults[componentId] = true
+            if confirmedFaultRecords[componentId] == nil then
+                confirmedFaultRecords[componentId] = record
+            end
+        end
+    end
     local maintainability = getWorkshopMaintainability(self.vehicle)
     local applicableConsumables = {}
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
@@ -1283,7 +1402,9 @@ function ADS_WorkshopDialog:buildServiceData()
     end
     for _, definition in ipairs(applicableConsumables) do
         local displayName = getLocalizedText(definition.nameKey, definition.name)
-        local consumableState = consumableStates[definition.id]
+        local consumableRecord = consumableRecords[definition.id]
+        local consumableState = consumableRecord ~= nil
+            and consumableRecord.fields or nil
         local condition = getConsumableCondition(consumableState)
         local isLubrication = definition.sectionId == "lubrication"
         local liveConsumable = self.vehicle ~= nil
@@ -1291,7 +1412,7 @@ function ADS_WorkshopDialog:buildServiceData()
             and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
             and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
         local isDismantled = liveConsumable ~= nil and liveConsumable.installed == false
-        local recommendation, consumableStatusKind = getConsumableRecommendation(
+        local recommendation, consumableStatusKind = ADS_Maintenance.getConsumableRecommendation(
             consumableState,
             isLubrication and "lubrication"
                 or (definition.fluid and "fluid"
@@ -1379,22 +1500,23 @@ function ADS_WorkshopDialog:buildServiceData()
                 or (definition.id == "battery" and "battery" or "filter"))
         local detailMetrics = {}
         local hasConsumableData = consumableState ~= nil and not isDismantled
+        local hasLevel = hasConsumableData and consumableState.level ~= nil
         if detailKind == "fluid" then
             detailMetrics = {
                 createWorkshopMetric(
                     "ads_ws_detail_level",
                     "Level",
                     consumableState ~= nil and consumableState.level,
-                    hasConsumableData,
-                    true,
+                    hasLevel,
+                    hasLevel,
                     false
                 ),
                 createWorkshopMetric(
                     "ads_ws_detail_quality",
                     "Quality",
                     consumableState ~= nil and consumableState.quality,
-                    hasConsumableData,
-                    showExactConsumables,
+                    hasConsumableData and consumableState.quality ~= nil,
+                    isConfirmedFieldExact(consumableRecord, "quality"),
                     false
                 )
             }
@@ -1408,8 +1530,8 @@ function ADS_WorkshopDialog:buildServiceData()
                     "ads_ws_label_condition",
                     "Condition",
                     filterCondition,
-                    hasConsumableData,
-                    showExactConsumables,
+                    hasConsumableData and filterCondition ~= nil,
+                    isConfirmedFieldExact(consumableRecord, "clogging"),
                     false
                 )
             }
@@ -1419,16 +1541,16 @@ function ADS_WorkshopDialog:buildServiceData()
                     "ads_ws_label_condition",
                     "Condition",
                     consumableState ~= nil and consumableState.health,
-                    hasConsumableData,
-                    showExactConsumables,
+                    hasConsumableData and consumableState.health ~= nil,
+                    isConfirmedFieldExact(consumableRecord, "health"),
                     false
                 ),
                 createWorkshopMetric(
                     "ads_ws_detail_battery_charge",
                     "Charge",
                     consumableState ~= nil and consumableState.charge,
-                    hasConsumableData,
-                    showExactConsumables,
+                    hasConsumableData and consumableState.charge ~= nil,
+                    isConfirmedFieldExact(consumableRecord, "charge"),
                     false
                 )
             }
@@ -1438,8 +1560,8 @@ function ADS_WorkshopDialog:buildServiceData()
                     "ads_ws_detail_lubrication",
                     "Lubrication",
                     consumableState ~= nil and consumableState.level,
-                    hasConsumableData,
-                    showExactConsumables,
+                    hasLevel,
+                    hasLevel,
                     false
                 )
             }
@@ -1492,21 +1614,28 @@ function ADS_WorkshopDialog:buildServiceData()
             primaryActionKind = "replaceConsumable"
         end
 
+        local installedTier = liveConsumable ~= nil and liveConsumable.tier or nil
+        if installedTier == nil and ADS_Consumables.getStateTier ~= nil then
+            installedTier = ADS_Consumables.getStateTier(consumableState)
+        end
+        if isDismantled then
+            installedTier = nil
+        end
+
         local rowStatus = getConsumableStatusText(consumableStatusKind)
 
-        local consumablesStale = inspectionReport.consumablesStale == true and not isDismantled
         local statusPresentation
         if isDismantled then
             statusPresentation = COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.DISMOUNTED]
         else
             statusPresentation = getConsumableStatusPresentation(
                 recommendation,
-                hasConsumableData,
-                consumablesStale
+                hasConsumableData
             )
         end
         local row = {
             name = displayName,
+            tierBadge = ADS_Utils.getTierBadge("consumable", installedTier),
             status = rowStatus,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
@@ -1546,44 +1675,49 @@ function ADS_WorkshopDialog:buildServiceData()
                         desc = string.format("%s %s: %s.", desc, getLocalizedText(labelKey, labelFallback), tierText)
                     end
                 end
+                local mixedNote = buildMixedSourceNote(
+                    consumableRecord,
+                    currentOperatingHours
+                )
+                if mixedNote ~= nil then
+                    desc = string.format("%s %s", desc, mixedNote)
+                end
+                local workText = buildWorkConfirmationText(
+                    consumableRecord,
+                    currentOperatingHours
+                )
+                if workText ~= nil then
+                    desc = string.format("%s %s", desc, workText)
+                end
                 return desc
             end)(),
-            detailFooterLabel = getLocalizedText("ads_ws_detail_service_type", "Service type"),
-            detailFooterValue = (function()
-                local val = isLubrication
-                    and getLocalizedText("ads_ws_detail_lubricate", "Lubricate")
-                    or (topUpItem ~= nil
-                        and getLocalizedText("ads_ws_detail_top_up_and_replace", "Top up / Replace")
-                        or getLocalizedText("ads_ws_detail_replace", "Replace"))
-                if definition.id == "motorOil" or definition.id == "transmissionHydraulicOil" or definition.id == "coolant" or definition.id == "oilFilter" or definition.id == "transmissionHydraulicOilFilter" or definition.id == "airFilter" or definition.id == "fuelFilter" or definition.id == "battery" then
-                    local consumableObj = self.vehicle ~= nil
-                        and self.vehicle.spec_AdvancedDamageSystem ~= nil
-                        and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
-                        and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
-                    local tier = consumableState ~= nil and consumableState.tier or (consumableObj ~= nil and consumableObj.tier or nil)
-                    if tier ~= nil and not isDismantled then
-                        local tierText = getLocalizedText("ads_ws_quality_" .. string.lower(tier), tier)
-                        val = string.format("%s (%s)", val, tierText)
-                    end
-                end
-                return val
-            end)(),
+            detailStaleText = buildDataAsOfText(
+                consumableRecord ~= nil and consumableRecord.sources or nil,
+                currentOperatingHours,
+                inspectionReport.recheckHours
+            ),
             conditionState = conditionState,
             condition = condition
         }
-        row.inspectionStale = consumablesStale
+        applyFreshnessPresentation(row, consumableRecord)
+        row.sourceEntry = consumableRecord ~= nil
+            and consumableRecord.lastSource ~= nil
+            and consumableRecord.lastSource.entry
+            or (inspectionReport.latestInspection ~= nil
+                and inspectionReport.latestInspection.entry or nil)
+        row.inspectionStale = row.freshnessStale == true
         row.inspectionRecommendation = recommendation
+        local hasLiveConsumable = liveConsumable ~= nil
+            and liveConsumable.installed ~= false
         if topUpItem ~= nil then
-            topUpItem.disabled = not hasInspectedConsumable
-                or (tonumber(consumableState.level) or 1) >= 0.90
+            topUpItem.disabled = not hasConsumableData
+                or not hasLiveConsumable
+                or not ADS_Consumables.canTopUpFluid(self.vehicle, definition.id)
         end
         if lubricationItem ~= nil then
-            lubricationItem.disabled = not hasInspectedConsumable
-                or (tonumber(consumableState.level) or 1) >= 1
-        end
-        if row.inspectionStale then
-            row.status = string.format("%s (%s)", row.status,
-                getLocalizedText("ads_ws_state_outdated", "outdated"))
+            lubricationItem.disabled = not hasConsumableData
+                or not hasLiveConsumable
+                or (tonumber(liveConsumable.level) or 1) >= 1
         end
         self.maintenanceData[#self.maintenanceData + 1] = row
         local section = maintenanceSectionById[definition.sectionId]
@@ -1611,21 +1745,14 @@ function ADS_WorkshopDialog:buildServiceData()
     end
     local vehiclePrice = getVehicleBasePrice(self.vehicle)
     local laborPriceRatio = getComponentLaborPriceRatio()
-    local componentsWithBreakdowns = {}
-    local inspectedBreakdowns = inspectionCurrent and inspectionReport.breakdowns or {}
-    for _, breakdown in pairs(inspectedBreakdowns) do
-        if type(breakdown) == "table" and breakdown.componentId ~= nil then
-            componentsWithBreakdowns[breakdown.componentId] = true
-        end
-    end
     local minimumLaborHours = math.max(tonumber(
         ADS_Config.MAINTENANCE.COMPONENT_MIN_LABOR_HOURS
     ) or 0, 0)
     for _, definition in ipairs(installedComponents) do
         local workshopDefinition = definition.workshop or {}
         local laborHours = workshopDefinition.laborHours or {}
-        local state = inspectionCurrent and inspectionReport.components ~= nil
-            and inspectionReport.components[definition.id] or nil
+        local componentRecord = componentRecords[definition.id]
+        local state = componentRecord ~= nil and componentRecord.fields or nil
         local liveState = ADS_Components.getComponentState(self.vehicle, definition.id)
         local resource = state ~= nil and math.clamp(tonumber(state.resource) or 1, 0, 1) or nil
         local repairId = "component_" .. definition.id .. "_repair"
@@ -1650,10 +1777,22 @@ function ADS_WorkshopDialog:buildServiceData()
         local minimumRepairResource = tonumber(
             ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
         ) or 0.30
+        -- A repair is only offered for a confirmed fault that still has an
+        -- active breakdown on the server. The active check never widens the
+        -- offer, so it cannot reveal a hidden fault.
+        local hasActiveComponentFault = false
+        for _, activeBreakdown in pairs(self.vehicle:getActiveBreakdowns() or {}) do
+            if type(activeBreakdown) == "table"
+                and activeBreakdown.componentId == definition.id then
+                hasActiveComponentFault = true
+                break
+            end
+        end
         local repairAllowed = workshopDefinition.repairAllowed == true
             and liveState ~= nil
             and (tonumber(liveState.resource) or 0) >= minimumRepairResource
-            and componentsWithBreakdowns[definition.id] == true
+            and componentsWithConfirmedFaults[definition.id] == true
+            and hasActiveComponentFault
             and (self.workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE
                 or workshopDefinition.mobileRepairAllowed == true)
         registerOrderItem({
@@ -1698,20 +1837,40 @@ function ADS_WorkshopDialog:buildServiceData()
             systemDefinition ~= nil and systemDefinition.name,
             definition.systemId
         )
-        local hasFault = componentsWithBreakdowns[definition.id] == true
+        local hasFault = componentsWithConfirmedFaults[definition.id] == true
+        local componentFaultRecord = confirmedFaultRecords[definition.id]
         local efficiency = state ~= nil
             and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil
         local stressRatio = getComponentStressRatio(state)
+        local componentLevel = componentRecord ~= nil
+            and componentRecord.lastSource ~= nil
+            and (tonumber(componentRecord.lastSource.level) or 0) or 0
+        if componentLevel <= 0 and componentFaultRecord ~= nil then
+            componentLevel = tonumber(componentFaultRecord.source.level) or 0
+        end
+        if componentLevel <= 0 then
+            componentLevel = latestInspectionLevel
+        end
+        local hasConfirmedComponent = componentRecord ~= nil or hasFault
         local statusId, statusPresentation, statusText =
             getComponentStatusPresentation(
-            inspectionLevel,
-            inspectionCurrent,
+            componentLevel,
+            hasConfirmedComponent,
             hasFault,
             resource,
             stressRatio
         )
+        local eliminationUnconfirmed = hasFault
+            and componentFaultRecord ~= nil
+            and componentFaultRecord.freshness ~= nil
+            and componentFaultRecord.freshness.stale == true
+        local badgePartType = liveState ~= nil and liveState.partType or nil
+        if badgePartType == nil and state ~= nil then
+            badgePartType = state.partType
+        end
         local row = {
             name = getLocalizedText(definition.name, definition.id),
+            tierBadge = ADS_Utils.getTierBadge("component", badgePartType),
             status = statusText,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
@@ -1731,31 +1890,68 @@ function ADS_WorkshopDialog:buildServiceData()
             conditionState = state ~= nil
                 and (state.resourceState or getConditionStateForValue(state.resource))
                 or AdvancedDamageSystem.STATES.UNKNOWN,
-            detailMetrics = createComponentMetrics(
-                inspectionLevel,
-                inspectionCurrent,
-                state
-            ),
+            detailMetrics = createComponentMetrics(componentRecord, state),
             detailDescription = (function()
                 local desc = getComponentStatusDescription(statusId)
-                local installedPartType = state ~= nil and state.partType or (liveState ~= nil and liveState.partType or nil)
-                if installedPartType ~= nil and inspectionCurrent and inspectionLevel >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
+                if eliminationUnconfirmed then
+                    desc = string.format(
+                        "%s %s",
+                        desc,
+                        getLocalizedText(
+                            "ads_ws_detail_elimination_unconfirmed",
+                            "Elimination has not been confirmed."
+                        )
+                    )
+                end
+                local mixedNote = buildMixedSourceNote(
+                    componentRecord,
+                    currentOperatingHours
+                )
+                if mixedNote ~= nil then
+                    desc = string.format("%s %s", desc, mixedNote)
+                end
+                local workText = buildWorkConfirmationText(
+                    componentRecord,
+                    currentOperatingHours
+                )
+                if workText ~= nil then
+                    desc = string.format("%s %s", desc, workText)
+                end
+                local installedPartType = state ~= nil and state.partType
+                    or (liveState ~= nil and liveState.partType or nil)
+                if installedPartType ~= nil and componentRecord ~= nil then
                     local partTypeText = getLocalizedText(installedPartType, installedPartType)
                     desc = string.format("%s %s: %s.", desc, getLocalizedText("ads_ws_label_part_tier", "Part grade"), partTypeText)
                 end
                 return desc
             end)(),
-            detailFooterLabel = getLocalizedText(
-                "ads_ws_detail_labor_hours",
-                "Repair / replacement time"
-            ),
-            detailFooterValue = string.format(
-                "%s / %s",
-                formatOrderItemHours({hours = repairLaborHours / maintainability}),
-                formatOrderItemHours({hours = replacementLaborHours / maintainability})
+            detailStaleText = buildDataAsOfText(
+                componentRecord ~= nil and componentRecord.sources
+                    or (componentFaultRecord ~= nil
+                        and {componentFaultRecord.source} or nil),
+                currentOperatingHours,
+                inspectionReport.recheckHours
             )
         }
-        row.inspectionStale = not inspectionCurrent
+        local freshnessRecord = componentRecord
+            or (componentFaultRecord ~= nil and {
+                freshness = componentFaultRecord.freshness
+            } or nil)
+        local systemRequiresRecheck = inspectionReport.recheckSystems ~= nil
+            and inspectionReport.recheckSystems[definition.systemId] == true
+        if systemRequiresRecheck and freshnessRecord == nil then
+            freshnessRecord = {requiresRecheck = true}
+        end
+        applyFreshnessPresentation(row, freshnessRecord)
+        row.sourceEntry = componentRecord ~= nil
+            and componentRecord.lastSource ~= nil
+            and componentRecord.lastSource.entry
+            or (componentFaultRecord ~= nil
+                and componentFaultRecord.source ~= nil
+                and componentFaultRecord.source.entry or nil)
+            or (inspectionReport.latestInspection ~= nil
+                and inspectionReport.latestInspection.entry or nil)
+        row.inspectionStale = row.freshnessStale == true
         row.inspectionRecommendation = (statusId == COMPONENT_STATUS.FAULT
             or statusId == COMPONENT_STATUS.REPLACEMENT) and "critical"
             or (statusId == COMPONENT_STATUS.PREVENTIVE_REPAIR
@@ -1769,7 +1965,15 @@ function ADS_WorkshopDialog:buildServiceData()
 
         local section = self.repairSections[#self.repairSections]
         if section == nil or section.id ~= definition.systemId then
-            section = {id = definition.systemId, title = systemTitle, items = {}}
+            local sectionTitle = systemTitle
+            if systemRequiresRecheck then
+                sectionTitle = string.format(
+                    "%s (%s)",
+                    systemTitle,
+                    getLocalizedText("ads_ws_freshness_recheck", "Recheck")
+                )
+            end
+            section = {id = definition.systemId, title = sectionTitle, items = {}}
             self.repairSections[#self.repairSections + 1] = section
         end
         section.items[#section.items + 1] = row
@@ -1778,7 +1982,7 @@ function ADS_WorkshopDialog:buildServiceData()
     local criticalItems = {}
     local recommendedItems = {}
     local function addOverviewItem(target, source, status)
-        if source == nil or source.inspectionStale == true then
+        if source == nil then
             return
         end
         local row = cloneServiceRow(source, status)
@@ -1801,22 +2005,29 @@ function ADS_WorkshopDialog:buildServiceData()
         end
     end
 
+    local noIssuesText = getLocalizedText(
+        "ads_ws_overview_no_issues_at_last_inspection",
+        "No problems were found during the last inspection."
+    )
+    local useHistoricalNoIssuesText = inspectionReport.inspectionStale == true
     if #criticalItems == 0 then
         criticalItems[1] = {
             isOverviewEmpty = true,
-            emptyText = getLocalizedText(
-                "ads_ws_overview_no_critical",
-                "No critical problems found."
-            )
+            emptyText = useHistoricalNoIssuesText and noIssuesText
+                or getLocalizedText(
+                    "ads_ws_overview_no_critical",
+                    "No critical problems found."
+                )
         }
     end
     if #recommendedItems == 0 then
         recommendedItems[1] = {
             isOverviewEmpty = true,
-            emptyText = getLocalizedText(
-                "ads_ws_overview_no_recommended",
-                "No recommended work found."
-            )
+            emptyText = useHistoricalNoIssuesText and noIssuesText
+                or getLocalizedText(
+                    "ads_ws_overview_no_recommended",
+                    "No recommended work found."
+                )
         }
     end
 
@@ -2087,8 +2298,8 @@ local function populateServiceDetails(self, cell, row)
     local metricCount = math.min(row.detailMetrics ~= nil and #row.detailMetrics or 0, #metricAttributes)
     setCellAttributePositionPx(cell, "conditionDescription", 18, 37 + (3 - metricCount) * 22)
     setCellAttributeText(cell, "conditionDescription", row.detailDescription or "")
-    setCellAttributeText(cell, "detailFooterLabel", row.detailFooterLabel or "")
-    setCellAttributeText(cell, "detailFooterValue", row.detailFooterValue or "")
+
+    setCellAttributeText(cell, "detailFooterValue", row.detailStaleText or "")
 
     local primaryItem = row.primaryId ~= nil and ORDER_ITEM_BY_ID[row.primaryId] or nil
     local secondaryItem = row.secondaryId ~= nil and ORDER_ITEM_BY_ID[row.secondaryId] or nil
@@ -2195,6 +2406,12 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
                 self.orderQualityById[item.id] = quality
                 qualityOption:setTexts(getLocalizedQualityTexts(item.qualityType))
                 qualityOption:setState(getQualityOptionIndex(item.qualityType, quality))
+                self:applyQualityBadge(
+                    qualityOption,
+                    item.qualityType,
+                    quality,
+                    ORDER_QUALITY_BADGE_SLOT
+                )
             end
         end
         return
@@ -2223,6 +2440,12 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     local expandIcon = cell:getAttribute("expandIcon")
     if icon ~= nil then icon:setImageFilename(SERVICE_ICON_DIRECTORY .. row.icon) end
     if name ~= nil then name:setText(row.name) end
+    ADS_Utils.applyTierBadge(
+        name,
+        cell:getAttribute("tierBadge"),
+        cell:getAttribute("tierBadgeText"),
+        row.tierBadge
+    )
     if status ~= nil then
         status:setText(row.status)
         local statusColor = sectionData.statusColor or row.statusColor or {0.95, 0.78, 0.02, 1}
@@ -2240,6 +2463,16 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         elseif statusIcon ~= nil then
             statusIcon:setVisible(false)
         end
+    end
+    local freshness = cell:getAttribute("partFreshness")
+    if freshness ~= nil then
+        local freshnessText = row.freshnessDetailed or row.freshness or ""
+        freshness:setText(freshnessText)
+        local color = row.freshnessColor
+        if color ~= nil then
+            freshness:setTextColor(color[1], color[2], color[3], color[4])
+        end
+        freshness:setVisible(freshnessText ~= "")
     end
     if expandButton ~= nil then
         expandButton.adsServiceRow = row
@@ -2359,6 +2592,14 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
     end
 
     local icons = {
+        {self.vehicleValueIcon, "workshop_total_cost.dds"},
+        {self.vehicleAgeIcon, "workshop_log_date.dds"},
+        {self.operatingHoursIcon, "workshop_log_hours.dds"},
+        {self.serviceIntervalIcon, "workshop_service_interval_monochrome.dds"},
+        {self.conditionIcon, "workshop_overview.dds"},
+        {self.reliabilityIcon, "workshop_vehicle_reliability.dds"},
+        {self.maintainabilityIcon, "workshop_vehicle_maintainability.dds"},
+        {self.lastInspectionIcon, "workshop_log_date.dds"},
         {self.overviewTitleIcon, "badge_recommendations.dds"},
         {self.maintenanceTitleIcon, "badge_maintenance.dds"},
         {self.repairTitleIcon, "badge_repair.dds"},
@@ -2366,8 +2607,8 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.orderTotalIcon, "workshop_total_cost.dds"},
         {self.orderTimeIcon, "workshop_work_time.dds"},
         {self.orderFinishTimeIcon, "workshop_finish_time.dds"},
-        {self.overviewInspectionIcon, "workshop_diagnostics.dds"},
-        {self.footerInspectionIcon, "workshop_diagnostics.dds"},
+        {self.clearOrderIcon, "workshop_cart.dds"},
+        {self.serviceLogIcon, "workshop_service_log_entry.dds"},
         {self.clearOrderIcon, "workshop_cart.dds"},
         {self.overviewNavIcon, "workshop_overview.dds"},
         {self.maintenanceNavIcon, "workshop_maintenance.dds"},
@@ -2449,31 +2690,52 @@ end
 
 function ADS_WorkshopDialog:updateInspectionState()
     local inspectionReport = getInspectionReport(self.vehicle)
-    local inspected = inspectionReport.hasInspection == true
-        and inspectionReport.inspectionStale ~= true
+    local hasData = inspectionReport.hasData == true
+    local hasInspection = inspectionReport.hasInspection == true
     local inProgress = self.inspectionInProgress == true
     local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
     local workshopOpen = getIsWorkshopOpen(self)
+    local showOverview = hasData and not inProgress and not workInProgress
     if self.overviewList ~= nil then
-        self.overviewList:setVisible(
-            inspected and not inProgress and not workInProgress
-        )
+        self.overviewList:setVisible(showOverview)
         self.overviewList:reloadData()
     end
     if self.overviewEmptyText ~= nil then
         self.overviewEmptyText:setText(getLocalizedText(
-            "ads_ws_overview_empty_before_inspection",
-            "Perform an inspection to assess the vehicle."
+            "ads_ws_summary_not_inspected",
+            "Vehicle has not been inspected"
         ))
-        self.overviewEmptyText:setVisible(
-            not inspected and not inProgress and not workInProgress
-        )
+        self.overviewEmptyText:setVisible(not showOverview)
     end
     if self.overviewInspectionButton ~= nil then
-        self.overviewInspectionButton:setVisible(not inspected and not inProgress and not workInProgress)
+        self.overviewInspectionButton:setText(utf8ToUpper(getLocalizedText(
+            "ads_ws_inspection_conduct",
+            "Conduct inspection"
+        )))
+        self.overviewInspectionButton:setVisible(
+            not hasInspection and not inProgress and not workInProgress
+        )
         self.overviewInspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
     end
     if self.inspectionButton ~= nil then
+        local buttonText
+        if not hasInspection then
+            buttonText = getLocalizedText(
+                "ads_ws_inspection_conduct",
+                "Conduct inspection"
+            )
+        elseif inspectionReport.inspectionStale == true then
+            buttonText = getLocalizedText(
+                "ads_ws_inspection_update",
+                "Update inspection data"
+            )
+        else
+            buttonText = getLocalizedText(
+                "ads_ws_inspection_repeat",
+                "Repeat inspection"
+            )
+        end
+        self.inspectionButton:setText(utf8ToUpper(buttonText))
         self.inspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
     end
     if self.inspectionProgressContainer ~= nil then
@@ -2627,6 +2889,24 @@ function ADS_WorkshopDialog:updateServicePackageControls()
     end
 end
 
+-- The quality selectors keep their arrows but show the selected tier as a
+-- badge instead of plain text.
+function ADS_WorkshopDialog:applyQualityBadge(option, qualityType, quality, slot)
+    if option == nil then
+        return
+    end
+    if option.textElement ~= nil then
+        option.textElement:setVisible(false)
+    end
+    ADS_Utils.centerTierBadge(
+        option:getDescendantByName("tierBadge"),
+        option:getDescendantByName("tierBadgeText"),
+        ADS_Utils.getTierBadge(qualityType, quality),
+        slot.X,
+        slot.WIDTH
+    )
+end
+
 function ADS_WorkshopDialog:setupQualityControls()
     if self.globalConsumableQuality ~= nil then
         self.globalConsumableQuality:setTexts(getLocalizedQualityTexts(QUALITY_TYPE_CONSUMABLE))
@@ -2634,6 +2914,12 @@ function ADS_WorkshopDialog:setupQualityControls()
             QUALITY_TYPE_CONSUMABLE,
             self.defaultConsumableQuality
         ))
+        self:applyQualityBadge(
+            self.globalConsumableQuality,
+            QUALITY_TYPE_CONSUMABLE,
+            self.defaultConsumableQuality,
+            GLOBAL_QUALITY_BADGE_SLOT
+        )
     end
     if self.globalComponentQuality ~= nil then
         self.globalComponentQuality:setTexts(getLocalizedQualityTexts(QUALITY_TYPE_COMPONENT))
@@ -2641,6 +2927,12 @@ function ADS_WorkshopDialog:setupQualityControls()
             QUALITY_TYPE_COMPONENT,
             self.defaultComponentQuality
         ))
+        self:applyQualityBadge(
+            self.globalComponentQuality,
+            QUALITY_TYPE_COMPONENT,
+            self.defaultComponentQuality,
+            GLOBAL_QUALITY_BADGE_SLOT
+        )
     end
 end
 
@@ -2824,6 +3116,12 @@ function ADS_WorkshopDialog:onClickGlobalConsumableQuality(state)
     local definition = getQualityOptions(QUALITY_TYPE_CONSUMABLE)[index]
     if definition ~= nil then
         self.defaultConsumableQuality = definition.value
+        self:applyQualityBadge(
+            option,
+            QUALITY_TYPE_CONSUMABLE,
+            definition.value,
+            GLOBAL_QUALITY_BADGE_SLOT
+        )
         self:updateServicePackageControls()
     end
 end
@@ -2837,6 +3135,12 @@ function ADS_WorkshopDialog:onClickGlobalComponentQuality(state)
     local definition = getQualityOptions(QUALITY_TYPE_COMPONENT)[index]
     if definition ~= nil then
         self.defaultComponentQuality = definition.value
+        self:applyQualityBadge(
+            option,
+            QUALITY_TYPE_COMPONENT,
+            definition.value,
+            GLOBAL_QUALITY_BADGE_SLOT
+        )
         self:updateServicePackageControls()
     end
 end
@@ -2867,6 +3171,12 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
         return
     end
     self.orderQualityById[actionId] = definition.value
+    self:applyQualityBadge(
+        option,
+        qualityType,
+        definition.value,
+        ORDER_QUALITY_BADGE_SLOT
+    )
     local item = ORDER_ITEM_BY_ID[actionId]
     local cell = option ~= nil and option.parent or nil
     local price = cell ~= nil and cell.getAttribute ~= nil and cell:getAttribute("orderPrice") or nil

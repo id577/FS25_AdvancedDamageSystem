@@ -89,12 +89,13 @@
         <text name="ads_ws_label_operating_hours" text="Heures de fonctionnement"/>
         <text name="ads_ws_label_service" text="Entretien"/>
         <text name="ads_ws_label_condition" text="État"/>
-        <text name="ads_ws_label_maintainability" text="Maintenabilité"/>
+        <text name="ads_ws_label_overall_condition" text="État général"/>
+        <text name="ads_ws_label_maintainability" text="Maintenabilité de la marque"/>
+        <text name="ads_ws_label_brand_quality" text="Qualité de la marque"/>
         <text name="ads_ws_label_maintenance_log" text="Journal d'entretien"/>
         <text name="ads_ws_label_last_report" text="Dernier rapport"/>
         <text name="ads_ws_label_service_interval" text="Intervalle d'entretien"/>
-        <text name="ads_ws_label_last_maintenance" text="Dernier entretien"/>
-        <text name="ads_ws_label_last_inspection" text="Dernière inspection"/>
+        <text name="ads_ws_label_last_inspection" text="Date de la dernière inspection"/>
         <text name="ads_ws_table_header_part" text="Pièce"/>
         <text name="ads_ws_table_header_description" text="Description"/>
         <text name="ads_ws_table_header_stage" text="Étape"/>
@@ -125,10 +126,10 @@
         <text name="ads_ws_cancel_confirm_text" text="La progression actuelle sera enregistrée telle quelle. Aucun argent ne sera remboursé."/>
         <text name="ads_log_header_title" text="Journal d'entretien"/>
         <text name="ads_log_title" text="Journal d'entretien technique"/>
-        <text name="ads_log_total_cost_title" text="Dépenses totales"/>
-        <text name="ads_log_cost_per_month_title" text="Coût mensuel"/>
-        <text name="ads_log_ownership_months_title" text="Durée de possession"/>
-        <text name="ads_log_total_breakdowns_count_title" text="Total des pannes"/>
+        <text name="ads_log_total_cost_title" text="Coûts totaux"/>
+        <text name="ads_log_cost_per_hour_title" text="Coût par heure moteur"/>
+        <text name="ads_log_services_completed_title" text="Entretiens effectués"/>
+        <text name="ads_log_total_breakdowns_count_title" text="Pannes réparées"/>
         <text name="ads_log_average_breakdowns_interval_title" text="Interv. moyen pannes"/>
         <text name="ads_log_average_maintenance_interval_title" text="Interv. moyen entretien"/>
         <text name="ads_log_performed" text="%s effectué"/>
@@ -551,6 +552,7 @@
         <text name="ads_inspection_drain_confirm_title" text="Vidange du liquide"/>
         <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
         <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
+        <text name="ads_inspection_self_service_unavailable" text="Cette fonction n'est pas encore disponible. L'entretien des véhicules en autonomie sera ajouté dans une prochaine mise à jour."/>
         <text name="ads_inspection_engine_oil" text="Huile moteur"/>
         <text name="ads_inspection_coolant" text="Liquide de refroidissement"/>
         <text name="ads_inspection_hydraulic_fluid" text="Liquide hydraulique"/>
@@ -715,5 +717,62 @@
         <text name="ads_reinitializeVehicles_result" text="Véhicules ADS réinitialisés: %d. Occupés et ignorés: %d. Autres ignorés: %d."/>
         <text name="ads_uey_quality_age_related" text="Selon l’âge (ADS)"/>
         <text name="ads_uey_year" text="Année de fabrication"/>
+        <text name="ads_log_history_title" text="Service History"/>
+        <text name="ads_log_tab_consumables" text="Consumables"/>
+        <text name="ads_log_tab_components" text="Components"/>
+        <text name="ads_log_tab_findings" text="Findings"/>
+        <text name="ads_log_no_completed_works" text="Aucun travail effectué enregistré"/>
+        <text name="ads_log_tab_completed_works" text="Travaux effectués"/>
+        <text name="ads_log_no_historical_data" text="No historical data"/>
+        <text name="ads_log_vehicle_state_title" text="Instantané des performances"/>
+        <text name="ads_log_condition_history_title" text="Historique de l'état"/>
+        <text name="ads_log_metric_resource" text="Remaining resource"/>
+        <text name="ads_log_metric_efficiency" text="Efficiency"/>
+        <text name="ads_log_metric_stress" text="Stress"/>
+        <text name="ads_log_part_type" text="Part type"/>
+        <text name="ads_log_finding_fault" text="Detected fault"/>
+        <text name="ads_log_finding_id" text="Finding"/>
+        <text name="ads_log_finding_recommendation" text="Recommendation"/>
+        <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_log_record_details_title" text="Instantané de l'état"/>
+        <text name="ads_log_section_fluids" text="Fluids"/>
+        <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
+        <text name="ads_log_section_lubrication" text="Lubrication"/>
+        <text name="ads_log_section_recommendations" text="Recommendations"/>
+        <text name="ads_log_spec_title_power" text="Puissance moteur"/>
+        <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
+        <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
+        <text name="ads_log_spec_desc_steering" text="Précision et réactivité de direction enregistrées"/>
+        <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
+        <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
+        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
+        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
+        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_ws_summary_not_inspected" text="Le véhicule n'a pas été inspecté"/>
+        <text name="ads_ws_summary_inspection" text="Dernière inspection il y a %s"/>
+        <text name="ads_ws_summary_outdated" text="Les données peuvent avoir changé · dernière inspection il y a %s"/>
+        <text name="ads_ws_freshness_stale" text="Obsolète"/>
+        <text name="ads_ws_freshness_recheck" text="Revérifier"/>
+        <text name="ads_ws_work_replaced" text="Remplacé"/>
+        <text name="ads_ws_work_topped_up" text="Complété"/>
+        <text name="ads_ws_work_lubricated" text="Lubrifié"/>
+        <text name="ads_ws_work_component_repaired" text="Réparé"/>
+        <text name="ads_ws_work_component_replaced" text="Remplacé"/>
+        <text name="ads_ws_work_completed" text="Travaux terminés"/>
+        <text name="ads_ws_detail_source_live" text="Observé sur le véhicule"/>
+        <text name="ads_ws_detail_source_work" text="%s · %s après travaux"/>
+        <text name="ads_ws_detail_source_inspection" text="D'après la dernière inspection (%s) · %s après le contrôle"/>
+        <text name="ads_ws_detail_source_field" text="%s : %s"/>
+        <text name="ads_ws_detail_elimination_unconfirmed" text="L'élimination n'a pas été confirmée."/>
+        <text name="ads_ws_overview_no_issues_at_last_inspection" text="Aucun problème n'a été détecté lors de la dernière inspection."/>
+        <text name="ads_ws_inspection_conduct" text="Effectuer l'inspection"/>
+        <text name="ads_ws_inspection_repeat" text="Répéter l'inspection"/>
+        <text name="ads_ws_inspection_update" text="Mettre à jour les données d'inspection"/>
+        <text name="ads_ws_detail_data_as_of" text="Données à jour au %s · %s lors du contrôle · %s depuis"/>
+        <text name="ads_ws_report_button" text="Rapport"/>
     </texts>
 </l10n>

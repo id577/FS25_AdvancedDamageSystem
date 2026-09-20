@@ -91,12 +91,13 @@
         <text name="ads_ws_label_operating_hours" text="Мотогодини"/>
         <text name="ads_ws_label_service" text="Сервіс"/>
         <text name="ads_ws_label_condition" text="Стан"/>
-        <text name="ads_ws_label_maintainability" text="Ремонтопридатність"/>
+        <text name="ads_ws_label_overall_condition" text="Загальний стан"/>
+        <text name="ads_ws_label_maintainability" text="Ремонтопридатність бренду"/>
+        <text name="ads_ws_label_brand_quality" text="Якість бренду"/>
         <text name="ads_ws_label_maintenance_log" text="Журнал обслуговування"/>
         <text name="ads_ws_label_last_report" text="Останній звіт"/>
         <text name="ads_ws_label_service_interval" text="Сервісний інтервал"/>
-        <text name="ads_ws_label_last_maintenance" text="Останнє обслуговування"/>
-        <text name="ads_ws_label_last_inspection" text="Останній огляд"/>
+        <text name="ads_ws_label_last_inspection" text="Дата останнього огляду"/>
         <text name="ads_ws_table_header_part" text="Деталь"/>
         <text name="ads_ws_table_header_description" text="Опис"/>
         <text name="ads_ws_table_header_stage" text="Стадія"/>
@@ -128,9 +129,9 @@
 		<text name="ads_log_header_title" text="Журнал обслуговування"/>
         <text name="ads_log_title" text="Журнал технічного обслуговування"/>
         <text name="ads_log_total_cost_title" text="Загальні витрати"/>
-        <text name="ads_log_cost_per_month_title" text="Вартість на місяць"/>
-        <text name="ads_log_ownership_months_title" text="Тривалість володіння"/>
-        <text name="ads_log_total_breakdowns_count_title" text="Всього поломок"/>
+        <text name="ads_log_cost_per_hour_title" text="Витрати на мото-годину"/>
+        <text name="ads_log_services_completed_title" text="Виконано ТО"/>
+        <text name="ads_log_total_breakdowns_count_title" text="Усунено поломок"/>
         <text name="ads_log_average_breakdowns_interval_title" text="Сер. інтервал поломок"/>
         <text name="ads_log_average_maintenance_interval_title" text="Сер. інтервал обслуговування"/>
         <text name="ads_log_performed" text="Виконано %s"/>
@@ -556,6 +557,7 @@
         <text name="ads_inspection_drain_confirm_title" text="Злив рідини"/>
         <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
         <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
+        <text name="ads_inspection_self_service_unavailable" text="Функція поки недоступна. Самостійне обслуговування техніки буде реалізовано в одному з наступних оновлень."/>
         <text name="ads_inspection_engine_oil" text="Моторне масло"/>
         <text name="ads_inspection_coolant" text="Антифриз"/>
         <text name="ads_inspection_hydraulic_fluid" text="Гідравлічне масло"/>
@@ -721,5 +723,62 @@
         <text name="ads_reinitializeVehicles_result" text="Повторно ініціалізовано техніки ADS: %d. Зайнято й пропущено: %d. Інших пропущено: %d."/>
         <text name="ads_uey_quality_age_related" text="За віком (ADS)"/>
         <text name="ads_uey_year" text="Рік випуску"/>
+        <text name="ads_log_history_title" text="Service History"/>
+        <text name="ads_log_tab_consumables" text="Consumables"/>
+        <text name="ads_log_tab_components" text="Components"/>
+        <text name="ads_log_tab_findings" text="Findings"/>
+        <text name="ads_log_no_completed_works" text="Виконані роботи відсутні"/>
+        <text name="ads_log_tab_completed_works" text="Виконані роботи"/>
+        <text name="ads_log_no_historical_data" text="No historical data"/>
+        <text name="ads_log_vehicle_state_title" text="Знімок показників"/>
+        <text name="ads_log_condition_history_title" text="Історія стану"/>
+        <text name="ads_log_metric_resource" text="Remaining resource"/>
+        <text name="ads_log_metric_efficiency" text="Efficiency"/>
+        <text name="ads_log_metric_stress" text="Stress"/>
+        <text name="ads_log_part_type" text="Part type"/>
+        <text name="ads_log_finding_fault" text="Detected fault"/>
+        <text name="ads_log_finding_id" text="Finding"/>
+        <text name="ads_log_finding_recommendation" text="Recommendation"/>
+        <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_log_record_details_title" text="Знімок стану"/>
+        <text name="ads_log_section_fluids" text="Fluids"/>
+        <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
+        <text name="ads_log_section_lubrication" text="Lubrication"/>
+        <text name="ads_log_section_recommendations" text="Recommendations"/>
+        <text name="ads_log_spec_title_power" text="Потужність двигуна"/>
+        <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
+        <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
+        <text name="ads_log_spec_desc_steering" text="Записана точність і чутливість кермового керування"/>
+        <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
+        <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
+        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
+        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
+        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_ws_summary_not_inspected" text="Техніка не оглянута"/>
+        <text name="ads_ws_summary_inspection" text="Останній огляд %s тому"/>
+        <text name="ads_ws_summary_outdated" text="Дані могли змінитися · останній огляд %s тому"/>
+        <text name="ads_ws_freshness_stale" text="Застаріло"/>
+        <text name="ads_ws_freshness_recheck" text="Перевірити знову"/>
+        <text name="ads_ws_work_replaced" text="Замінено"/>
+        <text name="ads_ws_work_topped_up" text="Долито"/>
+        <text name="ads_ws_work_lubricated" text="Змащено"/>
+        <text name="ads_ws_work_component_repaired" text="Відремонтовано"/>
+        <text name="ads_ws_work_component_replaced" text="Замінено"/>
+        <text name="ads_ws_work_completed" text="Роботу завершено"/>
+        <text name="ads_ws_detail_source_live" text="Спостережено на техніці"/>
+        <text name="ads_ws_detail_source_work" text="%s · %s після роботи"/>
+        <text name="ads_ws_detail_source_inspection" text="За останнім оглядом (%s) · %s після перевірки"/>
+        <text name="ads_ws_detail_source_field" text="%s: %s"/>
+        <text name="ads_ws_detail_elimination_unconfirmed" text="Усунення не підтверджено."/>
+        <text name="ads_ws_overview_no_issues_at_last_inspection" text="Під час останнього огляду проблем не виявлено."/>
+        <text name="ads_ws_inspection_conduct" text="Провести огляд"/>
+        <text name="ads_ws_inspection_repeat" text="Повторити огляд"/>
+        <text name="ads_ws_inspection_update" text="Оновити дані огляду"/>
+        <text name="ads_ws_detail_data_as_of" text="Дані актуальні на %s · %s на момент перевірки · %s відтоді"/>
+        <text name="ads_ws_report_button" text="Звіт"/>
     </texts>
 </l10n>

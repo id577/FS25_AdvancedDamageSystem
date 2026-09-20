@@ -1,24 +1,19 @@
-ADS_MaintenanceLogDialog = {}
+ADS_MaintenanceLogDialog = ADS_MaintenanceLogDialog or {}
 ADS_MaintenanceLogDialog.INSTANCE = nil
 
-local ADS_MaintenanceLogDialog_mt = Class(ADS_MaintenanceLogDialog, MessageDialog)
+local M = ADS_MaintenanceLogDialog
+local ADS_MaintenanceLogDialog_mt = Class(M, MessageDialog)
 local modDirectory = g_currentModDirectory
+local WORKSHOP_ICON_DIRECTORY = modDirectory .. "images/icons/workshop/"
+local SERVICE_ICON_DIRECTORY = modDirectory .. "images/icons/service/"
 
-local function log_dbg(...)
-    if ADS_Config and ADS_Config.DEBUG then
-        local args = {...}
-        for i = 1, #args do
-            args[i] = tostring(args[i])
-        end
-        print(" " .. table.concat(args, " "))
-    end
-end
+-- ====================================================================
+-- CONSTANTS
+-- ====================================================================
 
-local function isLoggableRepairBreakdownId(breakdownId)
-    return breakdownId ~= nil
-end
+local TAB_CONSUMABLES, TAB_COMPONENTS, TAB_WORKS = 1, 2, 3
 
-local CONSUMABLE_NAME_KEYS = {
+local CONSUMABLE_NAMES = {
     motorOil = "ads_ws_consumable_motor_oil",
     transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
     coolant = "ads_ws_consumable_coolant",
@@ -42,446 +37,823 @@ local PROCEDURE_NAME_KEYS = {
     lubricate = "ads_ws_detail_lubricate"
 }
 
-local function getWorkOrderProcedureDescription(entry)
-    local procedureType = entry ~= nil and entry.procedureType or nil
-    if procedureType == nil or procedureType == "" then
-        return nil
-    end
-    local actionKey = PROCEDURE_NAME_KEYS[procedureType]
-    local action = actionKey ~= nil and g_i18n:getText(actionKey) or procedureType
-    local component = ADS_Components.getComponentDefinition(entry.targetId)
-    local targetKey = component ~= nil and component.name
-        or CONSUMABLE_NAME_KEYS[entry.targetId]
-    local target = targetKey ~= nil and g_i18n:getText(targetKey) or entry.targetId
-    local description = string.format("%s: %s", action, target)
-    if entry.optionTwo ~= nil and entry.optionTwo ~= "" and entry.optionTwo ~= "NONE" then
-        description = description .. " (" .. g_i18n:getText(entry.optionTwo) .. ")"
-    end
-    return description
+local CONSUMABLE_SECTIONS = {
+    {id = "fluids", titleKey = "ads_log_section_fluids", ids = {
+        motorOil = true, transmissionHydraulicOil = true, coolant = true
+    }},
+    {id = "filters", titleKey = "ads_log_section_filters_battery", ids = {
+        oilFilter = true, transmissionHydraulicOilFilter = true,
+        airFilter = true, fuelFilter = true, battery = true
+    }},
+    {id = "lubrication", titleKey = "ads_log_section_lubrication", ids = {
+        workUnitLubrication = true, chassisLubrication = true,
+        loaderLubrication = true, hitchLubrication = true
+    }}
+}
+
+local CONSUMABLE_KINDS = {
+    motorOil = "fluid", transmissionHydraulicOil = "fluid", coolant = "fluid",
+    oilFilter = "filter", transmissionHydraulicOilFilter = "filter",
+    airFilter = "filter", fuelFilter = "filter", battery = "battery",
+    workUnitLubrication = "lubrication", chassisLubrication = "lubrication",
+    loaderLubrication = "lubrication", hitchLubrication = "lubrication"
+}
+
+-- Mirrors the workshop status palette so both dialogs describe a part identically.
+local STATUS_PRESENTATIONS = {
+    notInspected = {textKey = "ads_ws_component_status_not_inspected", icon = "workshop_status_unknown.dds", color = {0.65, 0.65, 0.65, 1}},
+    noVisibleDefects = {textKey = "ads_ws_component_status_no_visible_defects", icon = "workshop_status_no_visible_defects.dds", color = {0.455, 0.565, 0.115, 1}},
+    normal = {textKey = "ads_ws_component_status_normal", icon = "workshop_status_normal.dds", color = {0.455, 0.565, 0.115, 1}},
+    attention = {textKey = "ads_ws_component_status_attention", icon = "workshop_status_attention.dds", color = {0.95, 0.78, 0.02, 1}},
+    replacement = {textKey = "ads_ws_component_status_replacement", icon = "workshop_status_service.dds", color = {1, 0.52, 0.02, 1}},
+    preventiveRepair = {textKey = "ads_ws_component_status_preventive_repair", icon = "workshop_status_service.dds", color = {1, 0.52, 0.02, 1}},
+    fault = {textKey = "ads_ws_component_status_fault", icon = "workshop_status_fault.dds", color = {0.90, 0.16, 0.12, 1}}
+}
+
+local STATUS_DESCRIPTIONS = {
+    notInspected = "ads_ws_component_description_not_inspected",
+    noVisibleDefects = "ads_ws_component_description_no_visible_defects",
+    normal = "ads_ws_component_description_normal",
+    attention = "ads_ws_component_description_attention",
+    replacement = "ads_ws_component_description_replacement",
+    preventiveRepair = "ads_ws_component_description_preventive_repair",
+    fault = "ads_ws_component_description_fault"
+}
+
+local CONSUMABLE_STATUS_TEXT_KEYS = {
+    dismantled = "ads_ws_component_status_dismantled",
+    replace = "ads_ws_component_status_replacement",
+    topUp = "ads_state_fluid_overall_top_up_required",
+    lubricate = "ads_state_lubrication_level_required",
+    attention = "ads_ws_component_status_attention",
+    normal = "ads_ws_component_status_normal"
+}
+
+local SPEC_DESCRIPTION_KEYS = {
+    ads_report_system_condition_power = "ads_log_spec_desc_power",
+    ads_report_system_condition_brakes = "ads_log_spec_desc_brakes",
+    ads_report_system_condition_steering = "ads_log_spec_desc_steering",
+    ads_report_system_condition_transmission = "ads_log_spec_desc_transmission",
+    ads_report_system_condition_harvest = "ads_log_spec_desc_harvest",
+    ads_report_system_condition_cooling = "ads_log_spec_desc_cooling",
+    ads_report_system_condition_consumption = "ads_log_spec_desc_consumption",
+    ads_report_system_condition_hydraulic = "ads_log_spec_desc_hydraulic",
+    ads_report_vehicle_spec_max_alternator_current = "ads_log_spec_desc_alternator",
+    ads_report_vehicle_spec_battery_charge = "ads_log_spec_desc_battery_charge",
+    ads_report_vehicle_spec_battery_capacity = "ads_log_spec_desc_battery_health"
+}
+
+local SPEC_LABEL_KEYS = {
+    ads_report_system_condition_power = "ads_log_spec_title_power"
+}
+
+-- Tier chip of a work row sits between the work type and the price columns.
+local WORK_BADGE_LAYOUT = {
+    NAME_X = 355,
+    MAX_RIGHT = 690,
+    HEIGHT = 12,
+    PADDING = 4,
+    GAP = 6,
+    MIN_WIDTH = 18
+}
+
+local SPEC_ICON_FILENAMES = {
+    ads_report_system_condition_power = "workshop_performance_engine_power.dds",
+    ads_report_system_condition_consumption = "workshop_performance_fuel_consumption.dds",
+    ads_report_system_condition_transmission = "workshop_performance_transmission.dds",
+    ads_report_system_condition_brakes = "workshop_performance_brakes.dds",
+    ads_report_system_condition_steering = "workshop_performance_steering.dds",
+    ads_report_system_condition_hydraulic = "workshop_performance_hydraulics.dds",
+    ads_report_system_condition_harvest = "workshop_performance_harvest.dds",
+    ads_report_system_condition_cooling = "workshop_performance_cooling.dds",
+    ads_report_vehicle_spec_battery_charge = "workshop_performance_battery_charge.dds",
+    ads_report_vehicle_spec_max_alternator_current = "workshop_performance_alternator_current.dds",
+    ads_report_vehicle_spec_battery_capacity = "workshop_performance_battery_capacity.dds"
+}
+
+-- ====================================================================
+-- HISTORICAL DATA BUILDERS
+-- ====================================================================
+
+local function getText(key, fallback)
+    local value = key ~= nil and g_i18n:getText(key) or nil
+    if value == nil or value == "" or value == key then return fallback or tostring(key or "") end
+    return value
 end
 
 local function isLogEntryVisible(entry)
-    if entry == nil then
-        return false
+    if entry == nil then return false end
+    if entry.isVisible == nil then return true end
+    if type(entry.isVisible) == "string" then
+        local value = string.lower(entry.isVisible)
+        return value ~= "false" and value ~= "0" and value ~= "off" and value ~= "no"
     end
-
-    local value = entry.isVisible
-    if value == nil then
-        return true
-    end
-
-    if type(value) == "string" then
-        local v = string.lower(value)
-        if v == "false" or v == "0" or v == "off" or v == "no" then
-            return false
-        end
-        return true
-    end
-
-    return value ~= false
+    return entry.isVisible ~= false
 end
 
-local function getResolvedBreakdownsCount(logEntries)
-    if type(logEntries) ~= "table" then
-        return 0
-    end
+local function formatPercent(value)
+    local number = tonumber(value)
+    if number == nil then return getText("ads_report_state_not_available", "N/A") end
+    return string.format("%d%%", math.floor(math.clamp(number, 0, 1) * 100 + 0.5))
+end
 
-    local total = 0
+local function formatPairValue(currentValue, nominalValue, unit)
+    local unitText = unit ~= nil and unit ~= "" and (" " .. unit) or ""
+    return string.format("%d%s / %d%s",
+        math.floor((tonumber(currentValue) or 0) + 0.5),
+        unitText,
+        math.floor((tonumber(nominalValue) or 0) + 0.5),
+        unitText)
+end
+
+local function getEntryTypePresentation(entry)
     local S = AdvancedDamageSystem.STATUS
-
-    for _, entry in ipairs(logEntries) do
-        if entry ~= nil and entry.isCompleted ~= false then
-            local entryType = entry.type
-
-            if entryType == S.REPAIR then
-                local conditionData = entry.conditionData
-                local selectedBreakdowns = conditionData ~= nil and conditionData.selectedBreakdowns or nil
-
-                if type(selectedBreakdowns) == "table" then
-                    for _, breakdownId in ipairs(selectedBreakdowns) do
-                        if breakdownId ~= nil then
-                            total = total + 1
-                        end
-                    end
-                end
-            end
-        end
+    if entry.type == S.REPAIR then
+        return getText("ads_ws_action_repair", "Repair"), "workshop_log_service.dds"
+    elseif entry.type == S.MAINTENANCE then
+        return getText("ads_ws_action_maintenance", "Maintenance"), "workshop_log_service.dds"
+    elseif entry.type == S.INSPECTION then
+        return getText("ads_ws_action_inspection", "Inspection"), "workshop_log_inspection.dds"
     end
-
-    return total
+    return getText("ads_log_unknown_type", "Unknown"), "workshop_service_log_entry.dds"
 end
 
-local function createTestLogEntry()
+local function getEntryProcedureName(entry)
+    local actionKey = PROCEDURE_NAME_KEYS[entry.procedureType]
+    if actionKey == nil then
+        local typeName = getEntryTypePresentation(entry)
+        if entry.optionOne ~= nil and entry.optionOne ~= "" and entry.optionOne ~= "NONE" then
+            return string.format("%s: %s", typeName, getText(entry.optionOne, tostring(entry.optionOne)))
+        end
+        return typeName
+    end
+    local component = ADS_Components.getComponentDefinition(entry.targetId)
+    local targetKey = component ~= nil and component.name or CONSUMABLE_NAMES[entry.targetId]
+    return string.format("%s: %s", getText(actionKey, entry.procedureType), getText(targetKey, entry.targetId))
+end
+
+local function createMetric(labelKey, fallback, rawValue, badWhenHigh)
+    local value = tonumber(rawValue)
     return {
-        id = -1,
-        isTestEntry = true,
-        isVisible = true,
-        isCompleted = true,
-        date = {
-            day = 18,
-            month = 8,
-            year = 26
-        },
-        type = AdvancedDamageSystem.STATUS.MAINTENANCE,
-        conditionData = {
-            operatingHours = 81.4
-        },
-        price = 1240,
-        testDescriptionKey = "ads_log_test_entry_description"
+        label = getText(labelKey, fallback),
+        rawValue = value,
+        barValue = value ~= nil and math.clamp(value, 0, 1) or nil,
+        value = formatPercent(value),
+        badWhenHigh = badWhenHigh == true,
+        noData = value == nil
     }
 end
 
-function ADS_MaintenanceLogDialog.register()
-    local dialog = ADS_MaintenanceLogDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.xml", "ADS_MaintenanceLogDialog", dialog)
-    ADS_MaintenanceLogDialog.INSTANCE = dialog
-end
-
-function ADS_MaintenanceLogDialog.new(target, customMt)
-    local dialog = MessageDialog.new(target, customMt or ADS_MaintenanceLogDialog_mt)
-    dialog.vehicle = nil
-    dialog.logDataAll = nil
-    dialog.selectedLogIndex = nil
-    return dialog
-end
-
-function ADS_MaintenanceLogDialog:getSelectedLogEntry()
-    if self.logData == nil or self.selectedLogIndex == nil then
-        return nil
+local function getStatusTextKey(statusId, statusKind)
+    if statusKind ~= nil and CONSUMABLE_STATUS_TEXT_KEYS[statusKind] ~= nil then
+        return CONSUMABLE_STATUS_TEXT_KEYS[statusKind]
     end
-
-    local entryIndex = #self.logData - self.selectedLogIndex + 1
-    return self.logData[entryIndex]
+    local presentation = STATUS_PRESENTATIONS[statusId] or STATUS_PRESENTATIONS.notInspected
+    return presentation.textKey
 end
 
-function ADS_MaintenanceLogDialog:rebuildVisibleLogData()
-    self.logData = {}
-    if self.logDataAll ~= nil then
-        for _, entry in ipairs(self.logDataAll) do
-            if isLogEntryVisible(entry) then
-                table.insert(self.logData, entry)
+local function applyStatusPresentation(row, statusId, statusKind)
+    local presentation = STATUS_PRESENTATIONS[statusId] or STATUS_PRESENTATIONS.notInspected
+    row.status = getText(getStatusTextKey(statusId, statusKind), row.status)
+    row.statusIcon = WORKSHOP_ICON_DIRECTORY .. presentation.icon
+    row.statusColor = presentation.color
+    return row
+end
+
+local function applyStatusDescription(row, statusId, descriptionKey)
+    local key = descriptionKey or STATUS_DESCRIPTIONS[statusId]
+        or STATUS_DESCRIPTIONS.notInspected
+    row.description = getText(key, row.description)
+    return row
+end
+
+local function getStressRatio(state)
+    if state == nil then return nil end
+    local resource = math.clamp(tonumber(state.resource) or 0, 0, 1)
+    local floor = math.clamp(tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10, 0.001, 1)
+    return math.clamp((tonumber(state.stress) or 0) / math.max(resource, floor), 0, 1)
+end
+
+local function makeSections(definitions)
+    local sections = {}
+    local byId = {}
+    for _, definition in ipairs(definitions) do
+        local section = {
+            id = definition.id,
+            title = getText(definition.titleKey, definition.id),
+            items = {}
+        }
+        sections[#sections + 1] = section
+        byId[definition.id] = section
+    end
+    return sections, byId
+end
+
+local function removeEmptySections(sections)
+    local result = {}
+    for _, section in ipairs(sections) do
+        if #section.items > 0 then result[#result + 1] = section end
+    end
+    return result
+end
+
+local function getConsumableSectionId(id)
+    for _, definition in ipairs(CONSUMABLE_SECTIONS) do
+        if definition.ids[id] then return definition.id end
+    end
+    return "filters"
+end
+
+local function buildConsumableSections(conditionData)
+    local sections, byId = makeSections(CONSUMABLE_SECTIONS)
+    for id, state in pairs(conditionData.consumables or {}) do
+        if CONSUMABLE_NAMES[id] ~= nil and type(state) == "table" then
+            local kind = CONSUMABLE_KINDS[id] or "filter"
+            local metrics = {}
+            if kind == "battery" then
+                metrics = {
+                    createMetric("ads_ws_label_condition", "Condition", state.health),
+                    createMetric("ads_ws_detail_battery_charge", "Charge", state.charge)
+                }
+            elseif kind == "filter" then
+                metrics = {
+                    createMetric("ads_ws_label_condition", "Condition",
+                        state.clogging ~= nil and (1 - (tonumber(state.clogging) or 0)) or nil)
+                }
+            else
+                metrics = {
+                    createMetric("ads_ws_detail_level", "Level", state.level),
+                    createMetric("ads_ws_detail_quality", "Quality", state.quality)
+                }
+            end
+            local recommendation, statusKind = ADS_Maintenance.getConsumableRecommendation(
+                state, kind, id)
+            local stateTier = ADS_Consumables ~= nil
+                and ADS_Consumables.getStateTier ~= nil
+                and ADS_Consumables.getStateTier(state) or nil
+            local row = {
+                name = getText(CONSUMABLE_NAMES[id], id),
+                tierBadge = ADS_Utils.getTierBadge("consumable", stateTier),
+                icon = SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds",
+                metrics = metrics,
+                description = getText("ads_ws_detail_consumable_unknown_description",
+                    "The consumable state at this entry is unavailable.")
+            }
+            local statusId = recommendation == "critical" and "fault"
+                or (recommendation == "recommended" and "attention" or "normal")
+            applyStatusPresentation(row, statusId, statusKind)
+            if statusKind ~= nil and statusKind ~= "unknown" then
+                local descriptionKey = "ads_ws_detail_" .. kind
+                    .. (recommendation ~= nil and "_attention_description" or "_normal_description")
+                applyStatusDescription(row, statusId, descriptionKey)
+            end
+            byId[getConsumableSectionId(id)].items[#byId[getConsumableSectionId(id)].items + 1] = row
+        end
+    end
+    for _, section in ipairs(sections) do
+        table.sort(section.items, function(a, b) return a.name < b.name end)
+    end
+    return removeEmptySections(sections)
+end
+
+local function buildComponentSections(conditionData, inspectionLevel)
+    local sections, byId = {}, {}
+    local faultComponents = {}
+    for breakdownId, breakdown in pairs(conditionData.activeBreakdowns or {}) do
+        local definition = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
+        local componentId = type(breakdown) == "table" and breakdown.componentId
+            or (definition ~= nil and definition.componentId or nil)
+        if componentId ~= nil then faultComponents[componentId] = true end
+    end
+    for id, state in pairs(conditionData.components or {}) do
+        local definition = ADS_Components.getComponentDefinition(id)
+        if definition ~= nil and type(state) == "table" then
+            local systemId = definition.systemId or "other"
+            local section = byId[systemId]
+            if section == nil then
+                local system = ADS_Components.SYSTEMS_BY_ID[systemId]
+                section = {
+                    id = systemId,
+                    title = getText(system ~= nil and system.name or nil, systemId),
+                    order = tonumber(system ~= nil and system.order) or math.huge,
+                    items = {}
+                }
+                sections[#sections + 1] = section
+                byId[systemId] = section
+            end
+            local stress = getStressRatio(state)
+            local row = {
+                name = getText(definition.name, id),
+                tierBadge = ADS_Utils.getTierBadge("component", state.partType),
+                icon = SERVICE_ICON_DIRECTORY .. "components/" .. id .. ".dds",
+                metrics = {
+                    createMetric("ads_ws_detail_resource", "Resource", state.resource),
+                    createMetric("ads_ws_detail_efficiency", "Efficiency", state.efficiency),
+                    createMetric("ads_ws_detail_accumulated_load", "Accumulated load", stress, true)
+                }
+            }
+            local statusId = ADS_Maintenance.getComponentStatusId(
+                inspectionLevel, true, faultComponents[id] == true,
+                tonumber(state.resource), stress)
+            applyStatusPresentation(row, statusId)
+            applyStatusDescription(row, statusId)
+            section.items[#section.items + 1] = row
+        end
+    end
+    table.sort(sections, function(a, b)
+        if a.order ~= b.order then return a.order < b.order end
+        return a.title < b.title
+    end)
+    for _, section in ipairs(sections) do
+        table.sort(section.items, function(a, b) return a.name < b.name end)
+    end
+    return removeEmptySections(sections)
+end
+
+local function buildWorkRow(entry)
+    local workTypeKey = PROCEDURE_NAME_KEYS[entry.procedureType]
+    if workTypeKey == nil then return nil end
+    local component = ADS_Components.getComponentDefinition(entry.targetId)
+    local consumableKey = component == nil and CONSUMABLE_NAMES[entry.targetId] or nil
+    if component == nil and consumableKey == nil then return nil end
+
+    return {
+        name = component ~= nil
+            and getText(component.name, entry.targetId)
+            or getText(consumableKey, entry.targetId),
+        icon = component ~= nil
+            and (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds")
+            or (SERVICE_ICON_DIRECTORY .. "consumables/" .. entry.targetId .. ".dds"),
+        workType = getText(workTypeKey, entry.procedureType),
+        tierBadge = ADS_Utils.getTierBadge(
+            component ~= nil and "component" or "consumable",
+            entry.optionTwo),
+        price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
+        noExpand = true
+    }
+end
+
+-- Works are derived from the log entries of the same work order; the per-procedure
+-- fields (target, procedure type, part grade, price) are already persisted.
+local function buildWorkSections(vehicle, entry)
+    local entryId = tonumber(entry.id)
+    local workOrderId = tonumber(entry.workOrderId) or 0
+    local entries = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
+        and vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+    local items = {}
+    for _, candidate in ipairs(entries) do
+        local sameEntry = entryId ~= nil and tonumber(candidate.id) == entryId
+        local sameWorkOrder = workOrderId > 0
+            and tonumber(candidate.workOrderId) == workOrderId
+        if sameEntry or sameWorkOrder then
+            local row = buildWorkRow(candidate)
+            if row ~= nil then items[#items + 1] = row end
+        end
+    end
+    if #items == 0 then return {} end
+    return {{
+        id = "completedWorks",
+        title = getText("ads_log_tab_completed_works", "Completed works"),
+        items = items
+    }}
+end
+local function buildVehicleSpecRows(vehicle, entry)
+    local rows = {}
+    for _, spec in ipairs(ADS_ReportDialog.buildHistoricalVehicleSpecs(vehicle, entry, true)) do
+        local ratio = spec.ratio
+        if ratio == nil then ratio = spec.value end
+        local value = getText("ads_report_state_not_available", "N/A")
+        if ratio ~= nil then
+            if spec.kind == "text" then
+                value = getText(spec.textKey, value)
+            elseif spec.kind == "pair" and spec.currentValue ~= nil and spec.nominalValue ~= nil then
+                value = formatPairValue(spec.currentValue, spec.nominalValue, spec.unit)
+            else
+                value = formatPercent(ratio)
+            end
+        end
+        local barRatio = tonumber(ratio)
+        if barRatio ~= nil and spec.inverted == true then
+            local ideal = (tonumber(spec.ideal) or 100) / 100
+            local high = (tonumber(spec.high) or 130) / 100
+            barRatio = 1 - math.max(barRatio - ideal, 0) / math.max(high - ideal, 0.001)
+        end
+        rows[#rows + 1] = {
+            label = getText(SPEC_LABEL_KEYS[spec.key] or spec.key, spec.key),
+            description = getText(SPEC_DESCRIPTION_KEYS[spec.key], ""),
+            icon = SPEC_ICON_FILENAMES[spec.key],
+            value = value,
+            ratio = barRatio,
+            badWhenHigh = false
+        }
+    end
+    return rows
+end
+local function getResolvedBreakdownsCount(entries)
+    local total = 0
+    for _, entry in ipairs(entries or {}) do
+        if entry ~= nil and entry.isCompleted ~= false and entry.type == AdvancedDamageSystem.STATUS.REPAIR then
+            for _, breakdownId in ipairs(entry.conditionData ~= nil and entry.conditionData.selectedBreakdowns or {}) do
+                if breakdownId ~= nil then total = total + 1 end
             end
         end
     end
-
-    -- UI-only example until the first real log entry is created.
-    if #self.logData == 0 then
-        table.insert(self.logData, createTestLogEntry())
-    end
+    return total
 end
 
-function ADS_MaintenanceLogDialog.show(vehicle)
-    if ADS_MaintenanceLogDialog.INSTANCE == nil then ADS_MaintenanceLogDialog.register() end
+local function getCompletedServicesCount(entries)
+    local total = 0
+    for _, entry in ipairs(entries or {}) do
+        if entry ~= nil and entry.isCompleted ~= false
+            and entry.type == AdvancedDamageSystem.STATUS.MAINTENANCE
+            and isLogEntryVisible(entry) then
+            total = total + 1
+        end
+    end
+    return total
+end
+
+-- ====================================================================
+-- DIALOG LIFECYCLE
+-- ====================================================================
+
+function M.register()
+    local dialog = M.new()
+    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.xml", "ADS_MaintenanceLogDialog", dialog)
+    local vehicleSummaryIcons = {
+        {dialog.vehicleValueIcon, "workshop_total_cost.dds"},
+        {dialog.vehicleAgeIcon, "workshop_log_date.dds"},
+        {dialog.operatingHoursIcon, "workshop_log_hours.dds"},
+        {dialog.serviceIntervalIcon, "workshop_service_interval_monochrome.dds"},
+        {dialog.totalCostIcon, "workshop_total_cost.dds"},
+        {dialog.costPerHourIcon, "workshop_work_time.dds"},
+        {dialog.servicesCompletedIcon, "workshop_completed_work.dds"},
+        {dialog.totalBreakdownsIcon, "workshop_repair.dds"}
+    }
+    for _, entry in ipairs(vehicleSummaryIcons) do
+        if entry[1] ~= nil and entry[1].setImageFilename ~= nil then
+            entry[1]:setImageFilename(WORKSHOP_ICON_DIRECTORY .. entry[2])
+        end
+    end
+    M.INSTANCE = dialog
+end
+
+function M.new(target, customMt)
+    local dialog = MessageDialog.new(target, customMt or ADS_MaintenanceLogDialog_mt)
+    dialog.selectedTab, dialog.expandedRows = TAB_CONSUMABLES, {}
+    return dialog
+end
+
+function M.show(vehicle)
+    if M.INSTANCE == nil then M.register() end
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then return end
-    
-    local dialog = ADS_MaintenanceLogDialog.INSTANCE
-    dialog.vehicle = vehicle
-    
-    dialog.logDataAll = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
-    dialog:rebuildVisibleLogData()
-    dialog.selectedLogIndex = #dialog.logData > 0 and 1 or nil
-    
+    local dialog = M.INSTANCE
+    dialog.vehicle, dialog.selectedTab, dialog.selectedLogIndex = vehicle, TAB_CONSUMABLES, 1
+    dialog.expandedRows = {}
     dialog:updateScreen()
     g_gui:showDialog("ADS_MaintenanceLogDialog")
 end
 
-function ADS_MaintenanceLogDialog:updateScreen()
+function M:rebuildVisibleLogData()
+    self.logData = {}
+    for _, entry in ipairs(self.vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}) do
+        if isLogEntryVisible(entry) then self.logData[#self.logData + 1] = entry end
+    end
+end
+
+-- ====================================================================
+-- DATA SOURCE
+-- ====================================================================
+
+function M:getSelectedLogEntry()
+    return self.selectedLogIndex ~= nil and self.logData[#self.logData - self.selectedLogIndex + 1] or nil
+end
+
+function M:rebuildHistoricalData()
+    local sourceEntry = self:getSelectedLogEntry()
+    self.selectedEntry = sourceEntry ~= nil and ADS_ReportDialog.resolveHistoricalEntry(self.vehicle, sourceEntry) or nil
+    local conditionData = self.selectedEntry ~= nil and self.selectedEntry.conditionData or {}
+    local isLegacyEntry = self.selectedEntry ~= nil
+        and ADS_Utils.normalizeBoolValue(self.selectedEntry.isLegacyEntry, false)
+    local historicalEntry = self.selectedEntry
+    if isLegacyEntry then
+        conditionData = {}
+        historicalEntry = {
+            conditionData = {},
+            isLegacyEntry = true,
+            optionOne = self.selectedEntry.optionOne
+        }
+    end
+    local inspectionLevel = tonumber(self.selectedEntry ~= nil
+        and self.selectedEntry.inspectionLevel) or 0
+    if inspectionLevel <= 0 and next(conditionData.components or {}) ~= nil then
+        inspectionLevel = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+    end
+    self.consumableSections = buildConsumableSections(conditionData)
+    self.componentSections = buildComponentSections(conditionData, inspectionLevel)
+    self.workSections = historicalEntry ~= nil and not isLegacyEntry
+        and buildWorkSections(self.vehicle, historicalEntry) or {}
+    self.vehicleSpecRows = historicalEntry ~= nil and not isLegacyEntry
+        and buildVehicleSpecRows(self.vehicle, historicalEntry) or {}
+end
+
+local TAB_ICON_SIZE = 18
+local TAB_ICON_GAP = 6
+
+-- Keeps the icon and label of a tab button as one centered group.
+local function centerTabContent(icon, text, buttonWidth)
+    if icon == nil or text == nil then return end
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    local pixelWidth = pixel ~= nil and pixel[1] or nil
+    if pixelWidth == nil or pixelWidth <= 0 or pixelWidth >= 0.1 then return end
+
+    local textWidth = text:getTextWidth(false) / pixelWidth
+    local contentWidth = TAB_ICON_SIZE + TAB_ICON_GAP + textWidth
+    local contentX = math.max((buttonWidth - contentWidth) * 0.5, 0)
+    local iconPosition = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx 0px", math.floor(contentX + 0.5)))
+    icon:setPosition(iconPosition[1], icon.position[2])
+
+    local textPosition = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx 0px", math.floor(contentX + TAB_ICON_SIZE + TAB_ICON_GAP + 0.5)))
+    local textSize = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx 34px", math.ceil(textWidth) + 2))
+    text:setPosition(textPosition[1], textPosition[2])
+    text:setSize(textSize[1], textSize[2])
+end
+
+function M:updateScreen()
     if self.vehicle == nil then return end
-    log_dbg("Updating log Screen...")
-
-    local spec = self.vehicle.spec_AdvancedDamageSystem
-    self.logDataAll = spec.maintenanceLog or {}
     self:rebuildVisibleLogData()
-
+    if #self.logData == 0 then self.selectedLogIndex = nil
+    elseif self.selectedLogIndex == nil or self.selectedLogIndex > #self.logData then self.selectedLogIndex = 1 end
+    self:rebuildHistoricalData()
     local balanceText = g_i18n:formatMoney(g_currentMission:getMoney(), 0, true)
     self.balanceElement:setText(balanceText)
-    ADS_Utils.updateMoneyBoxLayout(
-        self.balanceTitleElement,
-        self.balanceElement,
-        self.moneyBox,
-        self.moneyBoxBg,
-        g_i18n:getText("ui_balance"),
-        balanceText
-    )
-    if self.vehicleImageBg ~= nil then
-        self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
-    end
-    if self.vehicleImage ~= nil then
-        self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
-    end
+    ADS_Utils.updateMoneyBoxLayout(self.balanceTitleElement, self.balanceElement, self.moneyBox, self.moneyBoxBg, g_i18n:getText("ui_balance"), balanceText)
+    self.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
+    self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
+    self.historyTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_service_history.dds")
+    self.detailsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_condition_snapshot.dds")
+    self.specsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_performance_snapshot.dds")
+    self.consumablesTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_consumables.dds")
+    self.componentsTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_components.dds")
+    self.worksTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_completed_work.dds")
+    centerTabContent(self.consumablesTabIcon, self.consumablesTabText, 251)
+    centerTabContent(self.componentsTabIcon, self.componentsTabText, 251)
+    centerTabContent(self.worksTabIcon, self.worksTabText, 251)
     self.vehicleNameValue:setText(self.vehicle:getFullName())
-    self.operatingHoursValue:setText(string.format(
-        "%s %s",
-        self.vehicle:getFormattedOperatingTime(),
-        g_i18n:getText("ads_ws_hours_unit")
-    ))
-    self.vehicleAgeElement:setText(string.format(
-        "%d %s",
-        math.floor(tonumber(self.vehicle.age) or 0),
-        g_i18n:getText("ads_ws_age_unit")
-    ))
-
+    self.operatingHoursValue:setText(self.vehicle:getFormattedOperatingTime() .. " " .. getText("ads_ws_hours_unit", "h"))
+    self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(self.vehicle.age) or 0), getText("ads_ws_age_unit", "months")))
     local sellPrice = self.vehicle.getSellPrice ~= nil and tonumber(self.vehicle:getSellPrice()) or 0
     local purchasePrice = self.vehicle.getPrice ~= nil and tonumber(self.vehicle:getPrice()) or sellPrice
-    local currentValue = math.min(
-        math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER),
-        purchasePrice
-    )
+    local currentValue = math.min(math.floor(sellPrice * EconomyManager.DIRECT_SELL_MULTIPLIER), purchasePrice)
     local currentValueText = g_i18n:formatMoney(currentValue, 0, true, false)
-    local storeItem = g_storeManager ~= nil
-        and g_storeManager:getItemByXMLFilename(self.vehicle.configFileName) or nil
+    local storeItem = g_storeManager ~= nil and g_storeManager:getItemByXMLFilename(self.vehicle.configFileName) or nil
     local newPrice = nil
     if storeItem ~= nil then
         newPrice = StoreItemUtil.getDefaultPrice(storeItem, self.vehicle.configurations)
-        if newPrice == nil or newPrice <= 0 then
-            newPrice = storeItem.price
-        end
+        if newPrice == nil or newPrice <= 0 then newPrice = storeItem.price end
     end
-    if newPrice ~= nil and newPrice > 0 then
-        self.vehicleValueElement:setText(string.format(
-            "%s / %s",
-            currentValueText,
-            g_i18n:formatMoney(newPrice, 0, true, false)
-        ))
-    else
-        self.vehicleValueElement:setText(currentValueText)
+    self.vehicleValueElement:setText(newPrice ~= nil and newPrice > 0
+        and string.format("%s / %s", currentValueText, g_i18n:formatMoney(newPrice, 0, true, false))
+        or currentValueText)
+    self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0, tonumber(self.vehicle:getServiceInterval()) or 0))
+    local allEntries, totalCost = self.vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}, 0
+    for _, entry in ipairs(allEntries) do
+        totalCost = totalCost + (tonumber(entry.price) or 0)
     end
-    self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
-        tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0,
-        tonumber(self.vehicle:getServiceInterval()) or 0
-    ))
-
-    local summaryEntries = #self.logDataAll > 0 and self.logDataAll or self.logData
-    local totalCost = 0
-    local totalBreakdowns = getResolvedBreakdownsCount(summaryEntries)
-    local purchaseDate = {}
-
-    for _, entry in pairs(summaryEntries) do
-        totalCost = totalCost + (entry.price or 0)
-        if entry.id == 1 then
-            purchaseDate = entry.date or {}
-        end
-    end
-
     self.totalCostValue:setText(g_i18n:formatMoney(totalCost, 0, true))
+    local operatingHours = ADS_Utils.getOperatingHours(self.vehicle)
+    local costPerHour = operatingHours > 0 and totalCost / operatingHours or 0
+    self.costPerHourValue:setText(g_i18n:formatMoney(costPerHour, 0, true) .. " / " .. getText("ads_ws_hours_unit", "h"))
+    self.servicesCompletedValue:setText(tostring(getCompletedServicesCount(allEntries)))
+    self.totalBreakdownsCountValue:setText(tostring(getResolvedBreakdownsCount(allEntries)))
+    for _, list in ipairs({self.logTable, self.detailsList, self.vehicleSpecsList}) do
+        list:setDataSource(self); list:setDelegate(self); list:reloadData(list == self.detailsList)
+    end
+    if self.selectedLogIndex ~= nil then self.logTable:setSelectedItem(1, self.selectedLogIndex, false, false) end
+    self.logTable:setVisible(#self.logData > 0); self.emptylogText:setVisible(#self.logData == 0)
+    self.vehicleSpecsList:setVisible(#self.vehicleSpecRows > 0)
+    self.emptySpecsText:setVisible(#self.vehicleSpecRows == 0)
+    self:updateTabState()
+end
 
-    local currentYear = g_currentMission.environment.currentYear
-    local currentMonth = g_currentMission.environment.currentPeriod
-    
-    local pMonth = (purchaseDate and purchaseDate.month) or currentMonth
-    local pYear = (purchaseDate and purchaseDate.year) or currentYear
-    local age = math.max(1, (currentMonth + (currentYear - 1) * 12) - (pMonth + (pYear - 1) * 12))
-    
-    local costPerMonth = totalCost / age
+function M:getCurrentSections()
+    if self.selectedTab == TAB_COMPONENTS then return self.componentSections end
+    if self.selectedTab == TAB_WORKS then return self.workSections end
+    return self.consumableSections
+end
 
-    self.costPerMonthValue:setText(g_i18n:formatMoney(costPerMonth, 0, true) .. " / " .. g_i18n:getText("ads_ws_age_unit"))
-    self.ownershipMonthsValue:setText(tostring(age) .. " " .. g_i18n:getText("ads_ws_age_unit"))
-    self.totalBreakdownsCountValue:setText(string.format("%d", totalBreakdowns))
+function M:getNumberOfSections(list)
+    if list == self.detailsList then return #self:getCurrentSections() end
+    return 1
+end
 
-    self.logTable:setDataSource(self)
-    self.logTable:setDelegate(self)
-    self.logTable:reloadData()
+function M:getTitleForSectionHeader(list, section)
+    local data = self:getCurrentSections()[section]
+    return data ~= nil and data.title or ""
+end
 
-    if #self.logData > 0 then
-        if self.selectedLogIndex == nil or self.selectedLogIndex > #self.logData then
-            self.selectedLogIndex = 1
+function M:populateSectionHeader(list, section, cell)
+    local data = self:getCurrentSections()[section]
+    cell:getAttribute("sectionTitle"):setText(data ~= nil and data.title or "")
+end
+
+function M:getNumberOfItemsInSection(list, section)
+    if list == self.logTable then return #self.logData end
+    if list == self.vehicleSpecsList then return #self.vehicleSpecRows end
+    local data = self:getCurrentSections()[section]
+    return data ~= nil and #data.items or 0
+end
+
+function M:getCellTypeForItemInSection(list, section, index)
+    if list ~= self.detailsList then return list == self.logTable and "logRowTemplate" or "specRowTemplate" end
+    if self.selectedTab == TAB_WORKS then return "workRowTemplate" end
+    local data = self:getCurrentSections()[section]
+    local row = data ~= nil and data.items[index] or nil
+    return row ~= nil and self.expandedRows[row] == true and "detailExpandedRowTemplate" or "detailRowTemplate"
+end
+
+local function getBarColor(value, badWhenHigh)
+    local normalized = math.clamp(tonumber(value) or 0, 0, 1)
+    local score = badWhenHigh and (1 - normalized) or normalized
+    if score <= 0.20 then return 0.90, 0.16, 0.12, 1 end
+    if score <= 0.55 then return 0.95, 0.78, 0.02, 1 end
+    return 0.455, 0.565, 0.115, 1
+end
+
+local function populateBar(cell, prefix, value, badWhenHigh, noData, visible)
+    local track = cell:getAttribute(prefix .. "BarTrack")
+    local fill = cell:getAttribute(prefix .. "BarFill")
+    local pattern = cell:getAttribute(prefix .. "NoDataPattern")
+    if track == nil or fill == nil then return end
+    if visible == false then
+        track:setVisible(false)
+        fill:setVisible(false)
+        if pattern ~= nil then pattern:setVisible(false) end
+        return
+    end
+    local available = value ~= nil and noData ~= true
+    track:setVisible(true)
+    fill:setVisible(available)
+    if available then
+        fill:setSize(track.size[1] * math.clamp(tonumber(value) or 0, 0, 1), nil)
+        -- RoundCorner elements have no setImageColor; their color is a plain table.
+        fill.color = {getBarColor(value, badWhenHigh)}
+    end
+    if pattern ~= nil then
+        pattern:setVisible(not available)
+        if not available then
+            pattern:setImageFilename(modDirectory .. "images/textures/workshop_metric_no_data.png")
         end
-        self.logTable:setSelectedItem(1, self.selectedLogIndex, false, false)
+    end
+end
+
+local function setAttributePixelPosition(cell, attributeName, x, y)
+    local element = cell:getAttribute(attributeName)
+    if element == nil then return nil end
+    local normalized = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", x, y), element.position)
+    element:setPosition(normalized[1], normalized[2])
+    return element
+end
+
+-- Mirrors the workshop detail card: metrics are stacked on the left and the
+-- condition text moves up when fewer metric rows are used.
+local function populateExpandedMetrics(cell, row)
+    local metrics = row.metrics or {}
+    local metricCount = math.min(#metrics, 3)
+    for metricIndex = 1, 3 do
+        local metric = metrics[metricIndex]
+        local prefix = ({"metricOne", "metricTwo", "metricThree"})[metricIndex]
+        cell:getAttribute(prefix .. "Label"):setText(metric ~= nil and metric.label or "")
+        cell:getAttribute(prefix .. "Value"):setText(metric ~= nil and metric.value or "")
+        populateBar(cell, prefix, metric ~= nil and metric.barValue or nil,
+            metric ~= nil and metric.badWhenHigh,
+            metric ~= nil and metric.noData,
+            metric ~= nil)
+    end
+    setAttributePixelPosition(cell, "conditionDescription", 18, 37 + (3 - metricCount) * 22)
+end
+
+function M:populateCellForItemInSection(list, section, index, cell)
+    if list == self.logTable then
+        local entry = self.logData[#self.logData - index + 1]
+        local _, icon = getEntryTypePresentation(entry)
+        cell:getAttribute("logEntryIcon"):setImageFilename(WORKSHOP_ICON_DIRECTORY .. icon)
+        cell:getAttribute("logDateIcon"):setImageFilename(
+            WORKSHOP_ICON_DIRECTORY .. "workshop_log_date.dds")
+        cell:getAttribute("logProcedureIcon"):setImageFilename(
+            WORKSHOP_ICON_DIRECTORY .. "workshop_log_procedure.dds")
+        cell:getAttribute("logHoursIcon"):setImageFilename(
+            WORKSHOP_ICON_DIRECTORY .. "workshop_log_hours.dds")
+        cell:getAttribute("logDate"):setText(ADS_Utils.formatVehicleDate(entry ~= nil and entry.date or nil))
+        cell:getAttribute("logType"):setText(getEntryProcedureName(entry))
+        local hours = entry.conditionData ~= nil and tonumber(entry.conditionData.operatingHours) or nil
+        cell:getAttribute("logHours"):setText(hours ~= nil and string.format("%.1f %s", hours, getText("ads_ws_hours_unit", "h")) or getText("ads_report_state_not_available", "N/A"))
+    elseif list == self.vehicleSpecsList then
+        local spec = self.vehicleSpecRows[index]
+        cell:getAttribute("specIcon"):setImageFilename(
+            spec.icon ~= nil and WORKSHOP_ICON_DIRECTORY .. spec.icon or "")
+        cell:getAttribute("specLabel"):setText(spec.label)
+        cell:getAttribute("specDescription"):setText(spec.description)
+        cell:getAttribute("specValue"):setText(spec.value)
+        populateBar(cell, "spec", spec.ratio, spec.badWhenHigh, spec.ratio == nil)
+    elseif self.selectedTab == TAB_WORKS then
+        local data = self:getCurrentSections()[section]
+        local row = data ~= nil and data.items[index] or nil
+        if row == nil then return end
+        cell:getAttribute("workIcon"):setImageFilename(row.icon)
+        cell:getAttribute("workName"):setText(row.name)
+        local workType = cell:getAttribute("workType")
+        workType:setText(row.workType)
+        cell:getAttribute("workPrice"):setText(row.price)
+        ADS_Utils.applyTierBadge(
+            workType,
+            cell:getAttribute("tierBadge"),
+            cell:getAttribute("tierBadgeText"),
+            row.tierBadge,
+            WORK_BADGE_LAYOUT
+        )
     else
-        self.selectedLogIndex = nil
+        local data = self:getCurrentSections()[section]
+        local row = data ~= nil and data.items[index] or nil
+        if row == nil then return end
+        cell:getAttribute("partIcon"):setImageFilename(row.icon)
+        local name = cell:getAttribute("partName")
+        name:setText(row.name)
+        ADS_Utils.applyTierBadge(
+            name,
+            cell:getAttribute("tierBadge"),
+            cell:getAttribute("tierBadgeText"),
+            row.tierBadge
+        )
+        local statusColor = row.statusColor or {1, 1, 1, 1}
+        local status = cell:getAttribute("partStatus")
+        status:setText(row.status)
+        status:setTextColor(unpack(statusColor))
+        local statusIcon = cell:getAttribute("statusIcon")
+        statusIcon:setImageFilename(row.statusIcon)
+        statusIcon:setImageColor(nil, unpack(statusColor))
+        local expandIcon = cell:getAttribute("expandIcon")
+        expandIcon:setVisible(row.noExpand ~= true)
+        expandIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY
+            .. (self.expandedRows[row] == true and "workshop_collapse.dds" or "workshop_expand.dds"))
+        if self.expandedRows[row] == true then
+            populateExpandedMetrics(cell, row)
+            cell:getAttribute("currentConditionTitle"):setText(
+                getText("ads_ws_detail_current_condition", "Current condition"))
+            cell:getAttribute("conditionHistoryTitle"):setText(
+                getText("ads_log_condition_history_title", "Condition history"))
+            cell:getAttribute("conditionDescription"):setText(row.description or "")
+        end
     end
-
-    local isEmpty = #self.logData == 0
-    self.logTable:setVisible(not isEmpty)
-    self.emptylogText:setVisible(isEmpty)
 end
 
--- ====================================================================
--- LIST DELEGATE METHODS
--- ====================================================================
-
-function ADS_MaintenanceLogDialog:getNumberOfItemsInSection(list, section)
-    return #self.logData
-end
-
-function ADS_MaintenanceLogDialog:populateCellForItemInSection(list, section, index, cell)
-    local entryIndex = #self.logData - index + 1
-    local entry = self.logData[entryIndex]
-    local spec = self.vehicle.spec_AdvancedDamageSystem
-
-    if entry == nil then return end
-
-    cell:getAttribute("logEntryIcon"):setImageFilename(
-        modDirectory .. "images/icons/workshop/workshop_service_log_entry.dds"
-    )
-    cell:getAttribute("logReportIcon"):setImageFilename(
-        modDirectory .. "images/icons/workshop/workshop_report.dds"
-    )
-    local reportButton = cell:getAttribute("logReport")
-    if reportButton ~= nil then
-        reportButton.adsLogIndex = index
-        reportButton:setDisabled(entry.isTestEntry == true
-            or not ADS_Maintenance.getIsLogEntryHasReport(entry))
-    end
-
-    -- date
-    local yearStr = "00"
-    if entry.date and entry.date.year then
-        if entry.date.year >= 10 then
-            yearStr = tostring(entry.date.year)
-        else
-            yearStr = "0" .. tostring(entry.date.year)
-        end
-    end
-    local dDay = (entry.date and entry.date.day) or 1
-    local dMonth = (entry.date and entry.date.month) or 1
-    local dateStr = string.format("%s %s. '%s", dDay, g_i18n:formatPeriod(dMonth, true), yearStr)
-    cell:getAttribute("logDate"):setText(dateStr)
-    
-    -- operating hours
-    local opHours = (entry.conditionData and entry.conditionData.operatingHours) or 0
-    cell:getAttribute("logHours"):setText(string.format("%.1f", opHours) .. " " .. g_i18n:getText("ads_spec_hour_s"))
-
-    -- maintenance type
-    local typeText = "UNKNOWN"
-    local color = {1, 1, 1, 1}
-    
-    local S = AdvancedDamageSystem.STATUS
-    if entry.type == S.REPAIR then
-        typeText = g_i18n:getText("ads_ws_action_repair")
-        color = {0.88, 0.12, 0.12, 1}
-    elseif entry.type == S.MAINTENANCE then
-        typeText = g_i18n:getText("ads_ws_action_maintenance")
-        color = {0.2, 0.6, 1.0, 1}
-    elseif entry.type == S.INSPECTION then
-        typeText = g_i18n:getText("ads_ws_action_inspection")
-        color = {1, 1, 1, 1}
-    end
-    
-    -- description
-    local descText = ""
-    local repairedParts = {}
-    local seenParts = {}
-
-    if entry.conditionData and entry.conditionData.selectedBreakdowns then
-        for _, breakdownId in ipairs(entry.conditionData.selectedBreakdowns) do
-            if isLoggableRepairBreakdownId(breakdownId) then
-                local breakdownDef = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
-                if breakdownDef ~= nil
-                    and breakdownDef.kind ~= ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT then
-                    breakdownDef = nil
-                end
-                local componentDef = breakdownDef ~= nil
-                    and ADS_Components ~= nil
-                    and ADS_Components.getComponentDefinition ~= nil
-                    and ADS_Components.getComponentDefinition(breakdownDef.componentId)
-                    or nil
-                local partKey = componentDef ~= nil and componentDef.name or nil
-                if partKey ~= nil then
-                    if not seenParts[partKey] then
-                        table.insert(repairedParts, partKey)
-                        seenParts[partKey] = true
-                    end
-                end
-            end
-        end
-    end
-
-    local partsNames = {}
-    if repairedParts and #repairedParts > 0 then
-        for _, partKey in ipairs(repairedParts) do
-            table.insert(partsNames, g_i18n:getText(partKey))
-        end
-    end
-   
-    local procedureDescription = getWorkOrderProcedureDescription(entry)
-    if entry.isTestEntry == true then
-        descText = g_i18n:getText(entry.testDescriptionKey or "ads_log_test_entry_description")
-    elseif entry.isCompleted == false then
-        descText = g_i18n:getText("ads_log_cancelled_desc")
-    elseif procedureDescription ~= nil then
-        descText = procedureDescription
-    else
-        -- repair
-        if entry.type == S.REPAIR then
-            local repairedPartsText = table.concat(partsNames, ", ")
-            if repairedPartsText == "" then
-                repairedPartsText = g_i18n:getText("ads_log_repair_desc_generic")
-            end
-            descText = repairedPartsText .. " (" .. g_i18n:getText(entry.optionTwo or "NONE") .. ")"
-
-        -- maintenance
-        elseif entry.type == S.MAINTENANCE then
-            descText = string.format(g_i18n:getText("ads_log_performed"), g_i18n:getText(entry.optionOne) .. " " .. g_i18n:getText("ads_ws_task_maintenance"))
-            descText = descText .. " (" .. g_i18n:getText(entry.optionTwo) .. ")"
-            if #repairedParts > 0 then
-                descText = descText .. ". " .. string.format(g_i18n:getText("ads_log_inspection_desc_with_breakdowns"), table.concat(partsNames, ", "))
-            end
-
-        -- inspection
-        elseif entry.type == S.INSPECTION then
-            descText = string.format(g_i18n:getText("ads_log_performed"), g_i18n:getText(entry.optionOne) .. " " .. g_i18n:getText("ads_ws_task_inspection"))
-            if #repairedParts > 0 then
-                descText = descText .. ". " .. string.format(g_i18n:getText("ads_log_inspection_desc_with_breakdowns"), table.concat(partsNames, ", "))
-            else
-                descText = descText .. ". " .. g_i18n:getText("ads_log_inspection_desc_no_breakdowns")
-            end
-        
-
-        end
-    end
-
-    if entry.isTestEntry ~= true then
-        if descText ~= "" then
-            descText = string.format("%s • %s", typeText, descText)
-        else
-            descText = typeText
-        end
-    end
-
-    cell:getAttribute("logDescription"):setText(descText)
-    
-    cell:getAttribute("logPrice"):setText(g_i18n:formatMoney(entry.price or 0, 0, true))
-    color = {0.72, 0.82, 0.08, 1}
-    cell:getAttribute("logPrice"):setTextColor(unpack(color))
-end
-
--- ====================================================================
--- CALLBACKS & EVENTS
--- ====================================================================
-
-function ADS_MaintenanceLogDialog:onClickBack()
-    self:close()
-end
-
-function ADS_MaintenanceLogDialog:onRowClick(row)
+function M:onRowClick(row)
     if row == nil or row.indexInSection == nil then return end
-
-    self.selectedLogIndex = row.indexInSection
-    if self.logTable ~= nil then
-        self.logTable:setSelectedItem(1, row.indexInSection, false, false)
-    end
+    self.selectedLogIndex, self.expandedRows = row.indexInSection, {}
+    self:rebuildHistoricalData(); self.detailsList:reloadData(true); self.vehicleSpecsList:reloadData(); self:updateTabState()
 end
 
-function ADS_MaintenanceLogDialog:onClickRowReport(button)
-    if button ~= nil and button.adsLogIndex ~= nil then
-        self.selectedLogIndex = button.adsLogIndex
-    end
-    local entry = self:getSelectedLogEntry()
-    if entry ~= nil and entry.isTestEntry ~= true
-        and ADS_Maintenance.getIsLogEntryHasReport(entry) then
-        ADS_ReportDialog.show(self.vehicle, entry)
-    end
+-- ====================================================================
+-- CALLBACKS
+-- ====================================================================
+
+function M:onClickDetailRow(list, section, index)
+    local data = self:getCurrentSections()[section]
+    local row = data ~= nil and data.items[index] or nil
+    if row == nil or row.noExpand == true then return end
+    self.expandedRows[row] = not (self.expandedRows[row] == true); self.detailsList:reloadData(true)
 end
 
-function ADS_MaintenanceLogDialog:onOpen(superFunc)
-    g_messageCenter:subscribe(MessageType.MONEY_CHANGED, self.updateScreen, self)
+function M:setSelectedTab(tab)
+    self.selectedTab, self.expandedRows = tab, {}
+    self.detailsList:reloadData(true); self:updateTabState()
 end
 
-function ADS_MaintenanceLogDialog:onClose(superFunc)
-    self.vehicle = nil
-    self.logData = nil
-    self.logDataAll = nil
-    self.selectedLogIndex = nil
+function M:onClickConsumables() self:setSelectedTab(TAB_CONSUMABLES) end
+function M:onClickComponents() self:setSelectedTab(TAB_COMPONENTS) end
+function M:onClickWorks() self:setSelectedTab(TAB_WORKS) end
+function M:updateTabState()
+    self.consumablesTab:setSelected(self.selectedTab == TAB_CONSUMABLES)
+    self.componentsTab:setSelected(self.selectedTab == TAB_COMPONENTS)
+    self.worksTab:setSelected(self.selectedTab == TAB_WORKS)
+    local empty = true
+    for _, section in ipairs(self:getCurrentSections()) do
+        if #section.items > 0 then empty = false break end
+    end
+    self.emptyDetailsText:setText(self.selectedTab == TAB_WORKS
+        and getText("ads_log_no_completed_works", "No completed works recorded")
+        or getText("ads_log_no_historical_data", "No historical data"))
+    self.detailsList:setVisible(not empty); self.emptyDetailsText:setVisible(empty)
+end
+
+function M:onClickBack() self:close() end
+function M:onOpen(superFunc) g_messageCenter:subscribe(MessageType.MONEY_CHANGED, self.updateScreen, self) end
+function M:onClose(superFunc)
+    self.vehicle, self.logData, self.selectedEntry = nil, nil, nil
+    self.expandedRows = {}
     g_messageCenter:unsubscribeAll(self)
 end

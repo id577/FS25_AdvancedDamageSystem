@@ -346,7 +346,33 @@ function ADS_Utils.formatTimeAgo(pastDate) -- expects a table with year and mont
     end
 end
 
+function ADS_Utils.formatVehicleDate(date) -- expects a table with day, month and year fields, returns a localized date like "15 Mar 2027"
+    if type(date) ~= "table" or not date.year or not date.month then
+        return g_i18n:getText('ads_spec_never')
+    end
+
+    local month = math.floor(tonumber(date.month) or 1)
+    local monthName = g_i18n ~= nil and g_i18n:formatPeriod(month, true) or tostring(month)
+    return string.format("%02d %s %d",
+        math.floor(tonumber(date.day) or 1),
+        monthName,
+        math.floor(tonumber(date.year) or 0))
+end
+
 -- operating hours ---------------------------------------------------
+
+function ADS_Utils.getOperatingHours(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local operatingTime = spec ~= nil and tonumber(spec.realOperatingTime) or nil
+    if (operatingTime == nil or operatingTime <= 0) and vehicle ~= nil and vehicle.getOperatingTime ~= nil then
+        operatingTime = tonumber(vehicle:getOperatingTime())
+    end
+    if (operatingTime == nil or operatingTime <= 0) and vehicle ~= nil then
+        operatingTime = tonumber(vehicle.operatingTime)
+    end
+
+    return math.max(operatingTime or 0, 0) / (60 * 60 * 1000)
+end
 
 function ADS_Utils.formatOperatingHours(currentHours, intervalHours)
     return string.format("%.1f / %.1f %s", currentHours, intervalHours, g_i18n:getText('ads_spec_op_hours_short'))
@@ -1122,6 +1148,14 @@ function ADS_Utils.createConsumablesSnapshot(consumables)
                     stateSnapshot[stateKey] = numericValue
                 end
             end
+            -- Snapshots are numeric only, so the tier string is persisted as
+            -- its index. Legacy entries without it simply show no badge.
+            local tierIndex = ADS_Consumables ~= nil
+                and ADS_Consumables.getTierIndex ~= nil
+                and ADS_Consumables.getTierIndex(state.tier) or nil
+            if tierIndex ~= nil then
+                stateSnapshot.tierIndex = tierIndex
+            end
             snapshot[consumableKey] = stateSnapshot
         end
     end
@@ -1390,4 +1424,229 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
         target[definition[2]] = codec.decode(parts[index], definition[4])
     end
     return result
+end
+
+-- ==========================================================
+--                     TIER BADGES
+-- ==========================================================
+
+-- Solid rounded chip shown after a part or consumable name. Component tiers
+-- reuse the consumable palette: aftermarket green, OEM blue, premium purple.
+-- Values are linear (the renderer converts them to sRGB), so they are picked
+-- to read as muted UI colors: forest green, steel blue, violet and slate grey.
+ADS_Utils.TIER_BADGES = {
+    consumable = {
+        LIZARD = {
+            textKey = "ads_ws_quality_lizard",
+            fallback = "Lizard",
+            color = {0.08, 0.20, 0.05, 1}
+        },
+        ORIGINAL = {
+            textKey = "ads_ws_quality_original",
+            fallback = "Original",
+            color = {0.07, 0.16, 0.34, 1}
+        },
+        PREMIUM = {
+            textKey = "ads_ws_quality_premium",
+            fallback = "Premium",
+            color = {0.20, 0.11, 0.37, 1}
+        }
+    },
+    component = {
+        USED = {
+            textKey = "ads_spec_part_types_used",
+            fallback = "Used",
+            color = {0.13, 0.13, 0.15, 1}
+        },
+        AFTERMARKET = {
+            textKey = "ads_spec_part_types_aftermarket",
+            fallback = "Aftermarket",
+            color = {0.08, 0.20, 0.05, 1}
+        },
+        OEM = {
+            textKey = "ads_spec_part_types_oem",
+            fallback = "OEM",
+            color = {0.07, 0.16, 0.34, 1}
+        },
+        PREMIUM = {
+            textKey = "ads_spec_part_types_premium",
+            fallback = "Premium",
+            color = {0.20, 0.11, 0.37, 1}
+        }
+    }
+}
+
+local function getTierBadgeKey(tierKind, tier)
+    local badges = ADS_Utils.TIER_BADGES[tierKind]
+    if badges == nil or tier == nil then
+        return nil
+    end
+    local requested = string.upper(tostring(tier))
+    if badges[requested] ~= nil then
+        return requested
+    end
+    -- Component states store the localization key of the part type.
+    if tierKind == "component"
+        and AdvancedDamageSystem ~= nil
+        and AdvancedDamageSystem.PART_TYPES ~= nil then
+        local partTypeKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, tier)
+        if partTypeKey ~= nil and badges[partTypeKey] ~= nil then
+            return partTypeKey
+        end
+    end
+    return nil
+end
+
+function ADS_Utils.getTierBadge(tierKind, tier)
+    local badgeKey = getTierBadgeKey(tierKind, tier)
+    local presentation = badgeKey ~= nil
+        and ADS_Utils.TIER_BADGES[tierKind][badgeKey] or nil
+    if presentation == nil then
+        return nil
+    end
+
+    local text = g_i18n:getText(presentation.textKey)
+    if text == nil or text == "" or text == presentation.textKey then
+        text = presentation.fallback
+    end
+    return {text = text, color = presentation.color}
+end
+
+-- Name columns differ per dialog: the workshop/log rows reserve 360px for the
+-- name, while the pre-shift inspection title column ends at the condition cell.
+ADS_Utils.TIER_BADGE_LAYOUTS = {
+    DEFAULT = {
+        NAME_X = 47,
+        MAX_RIGHT = 402,
+        HEIGHT = 12,
+        PADDING = 4,
+        GAP = 6,
+        MIN_WIDTH = 18
+    },
+    INSPECTION = {
+        NAME_X = 55,
+        MAX_RIGHT = 250,
+        HEIGHT = 12,
+        PADDING = 4,
+        GAP = 6,
+        MIN_WIDTH = 18
+    }
+}
+
+local function getTierBadgePixelWidth()
+    local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
+    local pixelWidth = pixel ~= nil and pixel[1] or nil
+    if pixelWidth == nil or pixelWidth <= 0 or pixelWidth >= 0.1 then
+        return nil
+    end
+    return pixelWidth
+end
+
+local function measureTierBadgeWidth(badgeTextElement, tierBadge, layout, pixelWidth)
+    badgeTextElement:setText(tierBadge.text)
+    local textWidth = badgeTextElement:getTextWidth(false) / pixelWidth
+    return math.max(math.ceil(textWidth + 2 * layout.PADDING), layout.MIN_WIDTH)
+end
+
+local function applyTierBadgeBox(badgeElement, badgeTextElement, tierBadge, badgeX, badgeWidth, layout)
+    local position = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx 0px", badgeX)
+    )
+    local size = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", badgeWidth, layout.HEIGHT)
+    )
+    if type(position) ~= "table" or type(size) ~= "table" then
+        return
+    end
+
+    local color = {
+        tierBadge.color[1],
+        tierBadge.color[2],
+        tierBadge.color[3],
+        tierBadge.color[4]
+    }
+    badgeElement.color = color
+    badgeElement.colorDisabled = color
+    badgeElement.colorFocused = color
+    badgeElement.colorHighlighted = color
+    badgeElement.colorSelected = color
+    badgeElement.colorPressed = color
+    badgeElement:setPosition(position[1], badgeElement.position[2])
+    badgeElement:setSize(size[1], size[2])
+    badgeElement:setVisible(true)
+
+    badgeTextElement:setPosition(position[1], badgeTextElement.position[2])
+    badgeTextElement:setSize(size[1], size[2])
+    badgeTextElement:setVisible(true)
+end
+
+-- Hide first: a row without a tier, or a missing profile, must never leave a
+-- default-sized badge on screen.
+local function beginTierBadge(badgeElement, badgeTextElement)
+    if badgeElement == nil or badgeTextElement == nil then
+        return false
+    end
+    badgeElement:setVisible(false)
+    badgeTextElement:setVisible(false)
+    return true
+end
+
+-- Positions the badge right after the name text and sizes it to its label.
+-- The row templates keep the vertical position, so collapsed and expanded
+-- rows share the same code.
+function ADS_Utils.applyTierBadge(nameElement, badgeElement, badgeTextElement, tierBadge, layout)
+    if not beginTierBadge(badgeElement, badgeTextElement) then
+        return
+    end
+    if nameElement == nil or tierBadge == nil then
+        return
+    end
+
+    layout = layout or ADS_Utils.TIER_BADGE_LAYOUTS.DEFAULT
+    local pixelWidth = getTierBadgePixelWidth()
+    if pixelWidth == nil then
+        return
+    end
+
+    local badgeWidth = measureTierBadgeWidth(badgeTextElement, tierBadge, layout, pixelWidth)
+    local nameWidth = nameElement:getTextWidth(false) / pixelWidth
+    local badgeX = layout.NAME_X + nameWidth + layout.GAP
+    badgeX = math.min(badgeX, layout.MAX_RIGHT - badgeWidth)
+    badgeX = math.max(badgeX, layout.NAME_X)
+    applyTierBadgeBox(
+        badgeElement,
+        badgeTextElement,
+        tierBadge,
+        math.floor(badgeX + 0.5),
+        badgeWidth,
+        layout
+    )
+end
+
+-- Centers the badge inside a fixed-width slot. Used by the quality selectors:
+-- the badge replaces the option text while the arrows keep switching the tier.
+function ADS_Utils.centerTierBadge(badgeElement, badgeTextElement, tierBadge, slotX, slotWidth, layout)
+    if not beginTierBadge(badgeElement, badgeTextElement) then
+        return
+    end
+    if tierBadge == nil then
+        return
+    end
+
+    layout = layout or ADS_Utils.TIER_BADGE_LAYOUTS.DEFAULT
+    local pixelWidth = getTierBadgePixelWidth()
+    if pixelWidth == nil then
+        return
+    end
+
+    local badgeWidth = measureTierBadgeWidth(badgeTextElement, tierBadge, layout, pixelWidth)
+    local badgeX = math.max(slotX + (slotWidth - badgeWidth) * 0.5, slotX)
+    applyTierBadgeBox(
+        badgeElement,
+        badgeTextElement,
+        tierBadge,
+        math.floor(badgeX + 0.5),
+        badgeWidth,
+        layout
+    )
 end

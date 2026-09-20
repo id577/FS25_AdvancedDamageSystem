@@ -623,6 +623,12 @@ ADS_Config = {
         -- Workshop top-up is available only below this fluid level.
         FLUID_TOP_UP_MAX_LEVEL = 0.90,
 
+        -- A completed workshop fluid service settles in this band instead of
+        -- exactly 1.0, so a serviced unit never reports a perfect level.
+        -- Top-ups are still billed up to the nominal full level.
+        FLUID_SERVICE_LEVEL_MIN = 0.96,
+        FLUID_SERVICE_LEVEL_MAX = 0.99,
+
         -- Consumable state of a used vehicle is derived from the vanilla
         -- damage amount before that damage is zeroed. WEAR_THRESHOLDS hold
         -- the value at which a field counts as worn out: a fully damaged
@@ -876,7 +882,12 @@ ADS_Config = {
         DEFAULT_INTERVAL = 5,
         INTERVAL = 5,
         SERVICE_EXPIRED_THRESHOLD = 0.5,
-        INSPECTION_DATA_MAX_OPERATING_HOURS = 0.1,
+
+        -- Operating hours after the last confirmed check before stored
+        -- inspection data is marked as possibly outdated. Exceeding the
+        -- threshold only adds a warning mark; it never hides or clears
+        -- confirmed results and never blocks workshop operations.
+        INSPECTION_RECHECK_OPERATING_HOURS = 0.5,
 
         WORKSHOP = {
             DEALER_ALWAYS_AVAILABLE = false,
@@ -1268,7 +1279,7 @@ ADS_Config = {
 
     ELECTRICAL = {
         BATTERY_NOMINAL_CAPACITY = 150,
-        BATTERY_USABLE_CAPACITY_FACTOR = 0.1,
+        BATTERY_USABLE_CAPACITY_FACTOR = 0.3,
         AMBIENT_DEFAULT_C = 15,
         BATTERY_THERMAL_TAU_S = 600,
         BATTERY_THERMAL_CAPACITY_J_PER_K = 2400,
@@ -1316,7 +1327,7 @@ ADS_Config = {
         ALT_SURPLUS_CHARGE_HEADROOM_V = 0.3,
         MAX_SYSTEM_VOLTAGE = 14.4,
         MIN_SYSTEM_VOLTAGE = 9.0,
-        IDLE_CURRENT_A = 0.5
+        IDLE_CURRENT_A = 0.3
     },
 
 -- ==========================================================

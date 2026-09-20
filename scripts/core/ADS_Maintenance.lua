@@ -98,6 +98,117 @@ M.PROCEDURE_PRIORITY = {
 }
 
 -- ==========================================================
+--                   CONDITION STATUS RULES
+-- ==========================================================
+
+M.COMPONENT_STATUS = {
+    NOT_INSPECTED = "notInspected",
+    NO_VISIBLE_DEFECTS = "noVisibleDefects",
+    NORMAL = "normal",
+    ATTENTION = "attention",
+    REPLACEMENT = "replacement",
+    PREVENTIVE_REPAIR = "preventiveRepair",
+    FAULT = "fault",
+    DISMOUNTED = "dismounted"
+}
+
+-- Freshness is tracked separately from the technical condition. A node may
+-- be confirmed as damaged or fault-free and still carry an outdated mark.
+M.FRESHNESS = {
+    CHECKED = "checked",
+    STALE = "stale",
+    RECHECK = "recheck"
+}
+
+--- Resolves the component status shared by the workshop and the service log.
+function M.getComponentStatusId(inspectionLevel, inspectionCurrent, hasFault,
+    resource, stressRatio)
+    if not inspectionCurrent then
+        return M.COMPONENT_STATUS.NOT_INSPECTED
+    end
+    if hasFault then
+        return M.COMPONENT_STATUS.FAULT
+    end
+    if inspectionLevel == M.INSPECTION_LEVELS.BREAKDOWNS then
+        return M.COMPONENT_STATUS.NO_VISIBLE_DEFECTS
+    end
+    if resource == nil then
+        return M.COMPONENT_STATUS.NOT_INSPECTED
+    end
+
+    local maintenanceConfig = ADS_Config.MAINTENANCE
+    local replacementThreshold = tonumber(
+        maintenanceConfig.COMPONENT_STATUS_REPLACEMENT_RESOURCE
+    ) or 0.20
+    local resourceAttentionThreshold = tonumber(
+        maintenanceConfig.COMPONENT_STATUS_ATTENTION_RESOURCE
+    ) or 0.40
+    local preventiveStressThreshold = tonumber(
+        maintenanceConfig.COMPONENT_STATUS_PREVENTIVE_STRESS_RATIO
+    ) or 0.80
+    local stressAttentionThreshold = tonumber(
+        maintenanceConfig.COMPONENT_STATUS_ATTENTION_STRESS_RATIO
+    ) or 0.60
+
+    if resource <= replacementThreshold then
+        return M.COMPONENT_STATUS.REPLACEMENT
+    elseif inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS
+        and stressRatio ~= nil and stressRatio > preventiveStressThreshold then
+        return M.COMPONENT_STATUS.PREVENTIVE_REPAIR
+    elseif resource < resourceAttentionThreshold
+        or (inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS
+            and stressRatio ~= nil and stressRatio > stressAttentionThreshold) then
+        return M.COMPONENT_STATUS.ATTENTION
+    end
+    return M.COMPONENT_STATUS.NORMAL
+end
+
+--- Resolves the consumable recommendation shared by the workshop and the service log.
+function M.getConsumableRecommendation(state, kind, consumableId)
+    if state == nil then
+        return nil, "unknown"
+    end
+    local level = tonumber(state.level)
+    local quality = tonumber(state.quality)
+    local clogging = tonumber(state.clogging)
+    local health = tonumber(state.health)
+    if kind == "fluid" then
+        if quality ~= nil and quality < 0.50 then
+            return "critical", "replace"
+        elseif level ~= nil and level < 0.80 then
+            return "critical", "topUp"
+        elseif (quality ~= nil and quality < 0.65)
+            or (level ~= nil and level < 0.85) then
+            return "recommended", "attention"
+        end
+    else
+        local criticalThreshold = tonumber(
+            ADS_Config.MAINTENANCE.CONSUMABLE_STATUS_CRITICAL_CONDITION
+        ) or 0.50
+        local normalThreshold = tonumber(
+            ADS_Config.MAINTENANCE.CONSUMABLE_STATUS_NORMAL_CONDITION
+        ) or 0.65
+        local condition = nil
+        if kind == "filter" and clogging ~= nil then
+            condition = 1 - clogging
+        elseif kind == "battery" then
+            condition = health
+        else
+            condition = level
+        end
+        if condition ~= nil then
+            condition = math.clamp(condition, 0, 1)
+        end
+        if condition ~= nil and condition < criticalThreshold then
+            return "critical", kind == "lubrication" and "lubricate" or "replace"
+        elseif condition ~= nil and condition < normalThreshold then
+            return "recommended", "attention"
+        end
+    end
+    return nil, "normal"
+end
+
+-- ==========================================================
 --                          HELPERS
 -- ==========================================================
 
@@ -1294,6 +1405,8 @@ local function getFluidAmount(vehicle, targetId, procedureType)
         0,
         1
     )
+    -- A top-up is billed up to the nominal full level even though the
+    -- physical service settles below it (ADS_Config FLUID_SERVICE_LEVEL_*).
     return capacity * (1 - level)
 end
 
@@ -2215,96 +2328,452 @@ local function createInspectionResult(vehicle, inspectionLevel)
     return snapshot
 end
 
-local function getInspectionLogEntries(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local result = {}
-    for i = #(spec ~= nil and spec.maintenanceLog or {}), 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if entry ~= nil
-            and entry.type == AdvancedDamageSystem.STATUS.INSPECTION
-            and entry.isCompleted ~= false
-            and ADS_Utils.normalizeBoolValue(entry.isVisible, true) then
-            local serialized = entry.inspectionSnapshot
-            local snapshot = deserializeInspectionSnapshot(serialized)
-            if snapshot ~= nil then
-                result[#result + 1] = {
-                    entry = entry,
-                    snapshot = snapshot
-                }
-            end
-        end
-    end
-    return result
+-- ==========================================================
+--                   CONFIRMED DATA MODEL
+-- ==========================================================
+
+-- The workshop never presents live internal values. It shows the last
+-- results the player actually obtained: measurements from completed
+-- inspections and confirmations from successfully finished work. Each
+-- confirmed value keeps its source, so precision, inspection level and age
+-- stay available per node and per meter.
+
+M.CONFIRMED_SOURCE_KINDS = {
+    INSPECTION = "inspection",
+    WORK = "work",
+    LIVE = "live"
+}
+
+function M.getInspectionRecheckHours()
+    local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
+    return math.max(tonumber(
+        maintenanceConfig ~= nil
+            and maintenanceConfig.INSPECTION_RECHECK_OPERATING_HOURS
+    ) or 0.5, 0)
 end
 
-local function buildLatestInspectionReport(vehicle)
-    local inspections = getInspectionLogEntries(vehicle)
-    local latest = inspections[1]
-    local report = {
-        level = 0,
-        breakdowns = nil,
-        consumables = nil,
-        components = nil,
-        condition = nil,
-        service = nil,
-        breakdownsStale = true,
-        consumablesStale = true,
-        componentsStale = true,
-        conditionStale = true,
-        serviceStale = true,
-        breakdownsExact = false,
-        consumablesExact = false,
-        componentsExact = false,
-        conditionExact = false,
-        serviceExact = false,
-        exact = false,
-        inspectionStale = true,
-        entry = latest ~= nil and latest.entry or nil
-    }
+local function isConfirmedLogEntry(entry)
+    if entry == nil or entry.isCompleted == false then
+        return false
+    end
+    if not ADS_Utils.normalizeBoolValue(entry.isVisible, true) then
+        return false
+    end
+    return not ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false)
+end
 
-    if latest == nil then
-        report.hasInspection = false
+local function getConfirmedEntryOperatingHours(entry)
+    local conditionData = entry ~= nil and entry.conditionData or nil
+    return conditionData ~= nil
+        and (tonumber(conditionData.operatingHours) or 0) or 0
+end
+
+local function createConfirmedSource(entry, kind)
+    return {
+        kind = kind,
+        entry = entry,
+        entryId = entry ~= nil and entry.id or nil,
+        level = entry ~= nil
+            and math.floor(tonumber(entry.inspectionLevel) or 0) or 0,
+        operatingHours = getConfirmedEntryOperatingHours(entry),
+        date = entry ~= nil and entry.date or nil,
+        procedureType = entry ~= nil and entry.procedureType or nil,
+        targetId = entry ~= nil and entry.targetId or nil
+    }
+end
+
+local function createLiveSource()
+    return {
+        kind = M.CONFIRMED_SOURCE_KINDS.LIVE,
+        entry = nil,
+        entryId = nil,
+        level = 0,
+        operatingHours = nil,
+        date = nil
+    }
+end
+
+local function isConfirmedInspectionEntry(entry)
+    if entry == nil then
+        return false
+    end
+    -- Empty strings appear after a save/load or network round trip of entries
+    -- that predate the procedureType field, so they are treated as unset.
+    local procedureType = entry.procedureType
+    if procedureType == nil or procedureType == "" then
+        return entry.type == AdvancedDamageSystem.STATUS.INSPECTION
+            and entry.inspectionSnapshot ~= nil
+            and entry.inspectionSnapshot ~= ""
+    end
+    return procedureType == M.PROCEDURE_TYPES.INSPECTION
+end
+
+local function createConfirmedRecord()
+    return {
+        fields = {},
+        sources = {},
+        lastSource = nil
+    }
+end
+
+local function updateConfirmedRecord(record, source, fields)
+    local updated = false
+    for field, value in pairs(fields or {}) do
+        record.fields[field] = value
+        record.sources[field] = source
+        updated = true
+    end
+    if updated then
+        record.lastSource = source
+    end
+end
+
+--- Freshness of one confirmation source relative to the vehicle counter.
+function M.getConfirmedSourceFreshness(source, currentOperatingHours, recheckHours)
+    if source == nil then
+        return { state = nil, elapsedHours = nil, stale = false }
+    end
+    if source.kind == M.CONFIRMED_SOURCE_KINDS.LIVE then
+        return { state = M.FRESHNESS.CHECKED, elapsedHours = 0, stale = false }
+    end
+    local elapsedHours = math.max(
+        (tonumber(currentOperatingHours) or 0)
+            - (tonumber(source.operatingHours) or 0),
+        0
+    )
+    local stale = elapsedHours > (
+        tonumber(recheckHours) or M.getInspectionRecheckHours()
+    )
+    return {
+        state = stale and M.FRESHNESS.STALE or M.FRESHNESS.CHECKED,
+        elapsedHours = elapsedHours,
+        stale = stale
+    }
+end
+
+-- A player-visible symptom, such as an active overheat warning, marks the
+-- affected system as needing a fresh check. Only runtime signals the game
+-- already shows in the HUD or in a side notification are used, so the mark
+-- never exposes a hidden diagnosis.
+local function collectSymptomRecheckSystems(vehicle, report)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local factors = ADS_Config ~= nil and ADS_Config.FACTORS or nil
+    if spec == nil or factors == nil then
+        return
+    end
+    local engineOverheat = factors.ENGINE_OVERHEAT
+    local engineTemperature = tonumber(spec.engineTemperature)
+    if engineTemperature ~= nil and engineOverheat ~= nil then
+        local threshold = (tonumber(engineOverheat.TEMPERATURE_THRESHOLD) or 95)
+            + (tonumber(engineOverheat.WARNING_TEMPERATURE_OFFSET) or 5)
+        if engineTemperature >= threshold then
+            report.recheckSystems.cooling = true
+        end
+    end
+    local transmissionOverheat = factors.TRANSMISSION_OVERHEAT
+    local transmissionTemperature = tonumber(spec.transmissionTemperature)
+    if transmissionTemperature ~= nil and transmissionOverheat ~= nil then
+        local threshold = (tonumber(transmissionOverheat.TEMPERATURE_THRESHOLD)
+            or 95) + 5
+        if transmissionTemperature >= threshold then
+            report.recheckSystems.transmission = true
+        end
+    end
+end
+
+local function applyConfirmedWork(entry, procedureType, breakdowns,
+    consumables, components)
+    local conditionData = entry ~= nil and entry.conditionData or nil
+    local targetId = entry ~= nil and entry.targetId or nil
+    if conditionData == nil or targetId == nil or targetId == "" then
+        return
+    end
+    local source = createConfirmedSource(entry, M.CONFIRMED_SOURCE_KINDS.WORK)
+    if procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT
+        or procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        for _, breakdownId in ipairs(conditionData.selectedBreakdowns or {}) do
+            breakdowns[breakdownId] = nil
+        end
+    end
+
+    if procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        local state = conditionData.components ~= nil
+            and conditionData.components[targetId] or nil
+        if state ~= nil then
+            local record = components[targetId] or createConfirmedRecord()
+            components[targetId] = record
+            updateConfirmedRecord(record, source, state)
+        end
+    elseif procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
+        -- A repair removes the resolved faults and resets accumulated stress.
+        -- It does not create a new resource measurement, so the previous
+        -- confirmed resource keeps its own source and age.
+        local record = components[targetId] or createConfirmedRecord()
+        components[targetId] = record
+        updateConfirmedRecord(record, source, { stress = 0.0 })
+    elseif procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
+        or procedureType == M.PROCEDURE_TYPES.LUBRICATE then
+        -- The achieved level is confirmed; the quality assessment stays with
+        -- the last inspection that actually measured it.
+        local state = conditionData.consumables ~= nil
+            and conditionData.consumables[targetId] or nil
+        if state ~= nil and state.level ~= nil then
+            local record = consumables[targetId] or createConfirmedRecord()
+            consumables[targetId] = record
+            updateConfirmedRecord(record, source, { level = state.level })
+        end
+    elseif procedureType == M.PROCEDURE_TYPES.REPLACE_FLUID
+        or procedureType == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
+        local state = conditionData.consumables ~= nil
+            and conditionData.consumables[targetId] or nil
+        if state ~= nil then
+            local record = consumables[targetId] or createConfirmedRecord()
+            consumables[targetId] = record
+            updateConfirmedRecord(record, source, state)
+        end
+    end
+end
+
+local function buildConfirmedData(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local report = {
+        hasInspection = false,
+        hasData = false,
+        inspectionStale = false,
+        recheckHours = M.getInspectionRecheckHours(),
+        currentOperatingHours = getServiceCounterOperatingHours(vehicle),
+        latestInspection = nil,
+        recheckSystems = {},
+        items = {
+            breakdowns = {},
+            consumables = {},
+            components = {}
+        },
+        legacyBreakdowns = {},
+        legacyConsumables = {},
+        legacyComponents = {}
+    }
+    if spec == nil then
         return report
     end
 
-    local snapshot = latest.snapshot
-    local sourceOperatingHours = latest.entry.conditionData ~= nil
-        and (tonumber(latest.entry.conditionData.operatingHours) or 0) or 0
-    local currentOperatingHours = getServiceCounterOperatingHours(vehicle)
-    local maximumElapsedHours = math.max(
-        tonumber(ADS_Config.MAINTENANCE.INSPECTION_DATA_MAX_OPERATING_HOURS) or 0.1,
-        0
-    )
-    local inspectionStale = currentOperatingHours
-        > sourceOperatingHours + maximumElapsedHours
-    local isCompleteInspection = (snapshot.level or 0) >= M.INSPECTION_LEVELS.COMPONENTS
+    local breakdowns = {}
+    local consumables = {}
+    local components = {}
+    local condition = nil
+    local conditionSource = nil
+    local service = nil
+    local serviceSource = nil
 
-    report.level = snapshot.level or 0
-    report.breakdowns = snapshot.breakdowns ~= nil
-        and ADS_Utils.deepCopy(snapshot.breakdowns) or nil
-    report.consumables = snapshot.consumables ~= nil
-        and ADS_Utils.deepCopy(snapshot.consumables) or nil
-    report.components = snapshot.components ~= nil
-        and ADS_Utils.deepCopy(snapshot.components) or nil
-    report.condition = snapshot.condition
-    report.service = snapshot.service
-    report.breakdownsStale = inspectionStale
-    report.consumablesStale = inspectionStale
-    report.componentsStale = inspectionStale
-    report.conditionStale = inspectionStale
-    report.serviceStale = inspectionStale
-    report.breakdownsExact = isCompleteInspection
-    report.consumablesExact = isCompleteInspection
-    report.componentsExact = isCompleteInspection
-    report.conditionExact = isCompleteInspection
-    report.serviceExact = isCompleteInspection
-    report.exact = isCompleteInspection
-    report.inspectionStale = inspectionStale
-    report.inspectionType = latest.entry.optionOne
-    report.date = latest.entry.date
-    report.operatingHours = sourceOperatingHours
-    report.hasInspection = true
+    for _, entry in ipairs(spec.maintenanceLog or {}) do
+        if isConfirmedLogEntry(entry) then
+            local procedureType = entry.procedureType
+            if isConfirmedInspectionEntry(entry) then
+                local snapshot = deserializeInspectionSnapshot(
+                    entry.inspectionSnapshot
+                )
+                if snapshot ~= nil then
+                    local source = createConfirmedSource(
+                        entry,
+                        M.CONFIRMED_SOURCE_KINDS.INSPECTION
+                    )
+                    report.hasInspection = true
+                    report.latestInspection = {
+                        entry = entry,
+                        snapshot = snapshot,
+                        source = source,
+                        level = snapshot.level or source.level,
+                        date = entry.date,
+                        operatingHours = source.operatingHours,
+                        inspectionType = entry.optionOne
+                    }
+                    -- A completed inspection is a full fault sweep: it
+                    -- confirms which known faults still exist.
+                    breakdowns = {}
+                    for breakdownId, breakdown in pairs(snapshot.breakdowns or {}) do
+                        breakdowns[breakdownId] = {
+                            breakdown = ADS_Utils.deepCopy(breakdown),
+                            source = source,
+                            present = true
+                        }
+                    end
+                    -- A visual inspection only checks for visible defects. It
+                    -- must not overwrite measurements from an earlier
+                    -- detailed diagnostic with its internal live readings.
+                    local measurementLevel = tonumber(snapshot.level) or 0
+                    if measurementLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
+                        for consumableId, state in pairs(snapshot.consumables or {}) do
+                            local record = consumables[consumableId]
+                                or createConfirmedRecord()
+                            consumables[consumableId] = record
+                            updateConfirmedRecord(record, source, state)
+                        end
+                        for componentId, state in pairs(snapshot.components or {}) do
+                            local record = components[componentId]
+                                or createConfirmedRecord()
+                            components[componentId] = record
+                            updateConfirmedRecord(record, source, state)
+                        end
+                        if snapshot.condition ~= nil then
+                            condition = snapshot.condition
+                            conditionSource = source
+                        end
+                        if snapshot.service ~= nil then
+                            service = snapshot.service
+                            serviceSource = source
+                        end
+                    end
+                end
+            elseif procedureType ~= nil and procedureType ~= "" then
+                applyConfirmedWork(entry, procedureType, breakdowns,
+                    consumables, components)
+            end
+        end
+    end
+
+    -- Faults visible on the vehicle right now are player knowledge even when
+    -- they appeared after the last inspection. Hidden faults are intentionally
+    -- not promoted into the report.
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if type(breakdown) == "table" and breakdown.isVisible == true then
+            breakdowns[breakdownId] = {
+                breakdown = ADS_Utils.deepCopy(breakdown),
+                source = createLiveSource(),
+                present = true
+            }
+        end
+    end
+
+    collectSymptomRecheckSystems(vehicle, report)
+
+    local currentOperatingHours = report.currentOperatingHours
+    local recheckHours = report.recheckHours
+    local function resolveFreshness(source)
+        return M.getConfirmedSourceFreshness(
+            source,
+            currentOperatingHours,
+            recheckHours
+        )
+    end
+
+    for breakdownId, record in pairs(breakdowns) do
+        record.freshness = resolveFreshness(record.source)
+        report.items.breakdowns[breakdownId] = record
+        report.legacyBreakdowns[breakdownId] = record.breakdown
+    end
+    for consumableId, record in pairs(consumables) do
+        record.freshness = resolveFreshness(record.lastSource)
+        record.stale = false
+        for _, source in pairs(record.sources) do
+            if resolveFreshness(source).stale then
+                record.stale = true
+                break
+            end
+        end
+        report.items.consumables[consumableId] = record
+        report.legacyConsumables[consumableId] = record.fields
+    end
+    for componentId, record in pairs(components) do
+        record.freshness = resolveFreshness(record.lastSource)
+        record.stale = false
+        for _, source in pairs(record.sources) do
+            if resolveFreshness(source).stale then
+                record.stale = true
+                break
+            end
+        end
+        local definition = ADS_Components ~= nil
+            and ADS_Components.getComponentDefinition ~= nil
+            and ADS_Components.getComponentDefinition(componentId) or nil
+        if definition ~= nil
+            and report.recheckSystems[definition.systemId] == true then
+            record.requiresRecheck = true
+        end
+        report.items.components[componentId] = record
+        report.legacyComponents[componentId] = record.fields
+    end
+
+    if report.hasInspection
+        or next(report.legacyBreakdowns) ~= nil
+        or next(report.legacyConsumables) ~= nil
+        or next(report.legacyComponents) ~= nil
+        or condition ~= nil
+        or service ~= nil then
+        report.hasData = true
+    end
+
+    if report.latestInspection ~= nil then
+        local freshness = resolveFreshness(report.latestInspection.source)
+        report.latestInspection.elapsedHours = freshness.elapsedHours
+        report.latestInspection.stale = freshness.stale == true
+        report.inspectionStale = freshness.stale == true
+    end
+
+    -- Compatibility view for existing consumers.
+    report.level = report.latestInspection ~= nil
+        and report.latestInspection.level or 0
+    report.entry = report.latestInspection ~= nil
+        and report.latestInspection.entry or nil
+    report.date = report.latestInspection ~= nil
+        and report.latestInspection.date or nil
+    report.operatingHours = report.latestInspection ~= nil
+        and report.latestInspection.operatingHours or 0
+    report.inspectionType = report.latestInspection ~= nil
+        and report.latestInspection.inspectionType or nil
+    report.breakdowns = next(report.legacyBreakdowns) ~= nil
+        and report.legacyBreakdowns or nil
+    report.consumables = next(report.legacyConsumables) ~= nil
+        and report.legacyConsumables or nil
+    report.components = next(report.legacyComponents) ~= nil
+        and report.legacyComponents or nil
+    report.condition = condition
+    report.service = service
+    report.conditionSource = conditionSource
+    report.serviceSource = serviceSource
+    local conditionFreshness = resolveFreshness(conditionSource)
+    local serviceFreshness = resolveFreshness(serviceSource)
+    report.conditionStale = conditionFreshness.stale == true
+    report.serviceStale = serviceFreshness.stale == true
+    report.conditionExact = conditionSource ~= nil
+        and conditionSource.level >= M.INSPECTION_LEVELS.COMPONENTS
+    report.serviceExact = serviceSource ~= nil
+        and serviceSource.level >= M.INSPECTION_LEVELS.COMPONENTS
+    report.breakdownsStale = false
+    report.consumablesStale = false
+    report.componentsStale = false
+    for _, record in pairs(report.items.breakdowns) do
+        report.breakdownsStale = report.breakdownsStale
+            or record.freshness.stale == true
+    end
+    for _, record in pairs(report.items.consumables) do
+        report.consumablesStale = report.consumablesStale or record.stale == true
+    end
+    for _, record in pairs(report.items.components) do
+        report.componentsStale = report.componentsStale or record.stale == true
+    end
     return report
+end
+
+local function getLatestConfirmedMeasurement(vehicle, field)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local maintenanceLog = spec ~= nil and spec.maintenanceLog or nil
+    if maintenanceLog == nil then
+        return nil, nil
+    end
+    for index = #maintenanceLog, 1, -1 do
+        local entry = maintenanceLog[index]
+        if isConfirmedLogEntry(entry)
+            and isConfirmedInspectionEntry(entry) then
+            local snapshot = deserializeInspectionSnapshot(entry.inspectionSnapshot)
+            if snapshot ~= nil and snapshot[field] ~= nil then
+                return snapshot[field], createConfirmedSource(
+                    entry,
+                    M.CONFIRMED_SOURCE_KINDS.INSPECTION
+                )
+            end
+        end
+    end
+    return nil, nil
 end
 
 local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot)
@@ -2454,15 +2923,19 @@ end
 
 function M.getLastInspectionSnapshot(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local snapshot = buildLatestInspectionReport(vehicle)
-    if snapshot.hasInspection then
-        return snapshot
+    local report = buildConfirmedData(vehicle)
+    if report.latestInspection ~= nil then
+        return report.latestInspection.snapshot
     end
     return deserializeInspectionSnapshot(spec ~= nil and spec.lastInspectionSnapshot or nil)
 end
 
+function M.getConfirmedData(vehicle)
+    return buildConfirmedData(vehicle)
+end
+
 function M.getLastInspectionReport(vehicle)
-    return buildLatestInspectionReport(vehicle)
+    return buildConfirmedData(vehicle)
 end
 
 function M.getInspectionSnapshotFromLogEntry(vehicle, entry)
@@ -3421,20 +3894,34 @@ end
 -- ----------------------------------------------------------
 
 function M.getLastInspectedCondition(vehicle)
-    local report = buildLatestInspectionReport(vehicle)
-    if report.hasInspection and report.condition ~= nil then
-        return report.condition, report.conditionExact, report.conditionStale
+    local value, source = getLatestConfirmedMeasurement(vehicle, "condition")
+    if value == nil then
+        return nil, false, true
     end
-    return nil, false, true
+    local freshness = M.getConfirmedSourceFreshness(
+        source,
+        getServiceCounterOperatingHours(vehicle),
+        M.getInspectionRecheckHours()
+    )
+    return value,
+        source.level >= M.INSPECTION_LEVELS.COMPONENTS,
+        freshness.stale == true
 end
 
 function M.getLastInspectedService(vehicle)
-    local report = buildLatestInspectionReport(vehicle)
     -- A visual inspection does not establish aggregate condition/service data.
-    if report.hasInspection and report.service ~= nil then
-        return report.service, report.serviceExact, report.serviceStale
+    local value, source = getLatestConfirmedMeasurement(vehicle, "service")
+    if value == nil then
+        return nil, false, true
     end
-    return nil, false, true
+    local freshness = M.getConfirmedSourceFreshness(
+        source,
+        getServiceCounterOperatingHours(vehicle),
+        M.getInspectionRecheckHours()
+    )
+    return value,
+        source.level >= M.INSPECTION_LEVELS.COMPONENTS,
+        freshness.stale == true
 end
 
 function M.getLastInspectionDate(vehicle)

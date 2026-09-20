@@ -195,6 +195,36 @@ local function getOilTierRank(tier)
     return M.OIL_TIERS[normalized] or 2
 end
 
+-- Tier index is the persisted representation: snapshots store only numeric
+-- fields, so the string tier is written as its OIL_TIERS index and resolved
+-- back through getTierByIndex when history is displayed.
+function M.getTierIndex(tier)
+    if tier == nil then
+        return nil
+    end
+    return M.OIL_TIERS[string.upper(tostring(tier))]
+end
+
+function M.getTierByIndex(tierIndex)
+    local numericIndex = tonumber(tierIndex)
+    if numericIndex == nil then
+        return nil
+    end
+    return M.OIL_TIERS[math.floor(numericIndex)]
+end
+
+-- Resolves the tier of a live, confirmed, or snapshot consumable state.
+function M.getStateTier(state)
+    if type(state) ~= "table" then
+        return nil
+    end
+    local tierIndex = M.getTierIndex(state.tier)
+    if tierIndex ~= nil then
+        return M.OIL_TIERS[tierIndex]
+    end
+    return M.getTierByIndex(state.tierIndex)
+end
+
 local function createOilState()
     return {
         level = M.DEFAULTS.LEVEL,
@@ -874,6 +904,31 @@ function M.isConsumableApplicable(vehicle, consumableKey)
     return false
 end
 
+-- A workshop fluid service settles just below the nominal maximum instead of
+-- exactly 1.0. Lubrication points keep a definite full level because their
+-- service procedure treats level 1.0 as complete.
+local function resolveServicedFluidLevel(consumableKey)
+    if M.FLUID_KEYS[consumableKey] ~= true
+        or M.LUBRICATION_KEYS[consumableKey] == true then
+        return 1.0
+    end
+
+    local configuration = ADS_Config.CONSUMABLES or {}
+    local minimum = sanitizeNumber(
+        configuration.FLUID_SERVICE_LEVEL_MIN,
+        0.96,
+        0.0,
+        1.0
+    )
+    local maximum = sanitizeNumber(
+        configuration.FLUID_SERVICE_LEVEL_MAX,
+        0.99,
+        minimum,
+        1.0
+    )
+    return minimum + math.random() * (maximum - minimum)
+end
+
 function M.canTopUpFluid(vehicle, consumableKey)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.level == nil
@@ -897,7 +952,8 @@ function M.topUpFluid(vehicle, consumableKey, tier)
     end
 
     local oldLevel = sanitizeNumber(state.level, 1.0, 0.0, 1.0)
-    local addedVolume = 1.0 - oldLevel
+    local servicedLevel = resolveServicedFluidLevel(consumableKey)
+    local addedVolume = servicedLevel - oldLevel
     if addedVolume <= 0 then
         return true
     end
@@ -910,7 +966,7 @@ function M.topUpFluid(vehicle, consumableKey, tier)
             1.0
         )
     end
-    state.level = 1.0
+    state.level = servicedLevel
 
     if (consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant") and tier ~= nil then
         local currentTier = state.tier or "ORIGINAL"
@@ -932,7 +988,9 @@ function M.replaceConsumable(vehicle, consumableKey, tier)
         return false
     end
 
-    if state.level ~= nil then state.level = 1.0 end
+    if state.level ~= nil then
+        state.level = resolveServicedFluidLevel(consumableKey)
+    end
     if state.quality ~= nil then state.quality = 1.0 end
     if state.clogging ~= nil then state.clogging = 0.0 end
     if state.health ~= nil then state.health = 1.0 end

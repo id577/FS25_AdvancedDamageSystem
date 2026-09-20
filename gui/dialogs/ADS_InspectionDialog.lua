@@ -13,12 +13,10 @@ local TEXT_COLOR = {0.8513, 0.8513, 0.8513, 1.0}
 local MUTED_TEXT_COLOR = {0.40, 0.40, 0.40, 1.0}
 local DIPSTICK_MIN_LEVEL = 0.8
 local DIPSTICK_NEAR_MIN_LEVEL = 0.85
-local DIPSTICK_MAX_LEVEL = 1.2
-local DIPSTICK_GOOD_MIN_LEVEL = 0.9
-local DIPSTICK_GOOD_MAX_LEVEL = 1.1
+local DIPSTICK_MAX_LEVEL = 1.0
 local DIPSTICK_MIN_POSITION = 0.65
 local DIPSTICK_MAX_POSITION = 0.85
-local DIPSTICK_DISPLAY_MAX_LEVEL = 1.5
+local DIPSTICK_DISPLAY_MAX_LEVEL = 1.15
 local LUBRICATION_ROW_HEIGHT = 46
 local LUBRICATION_ROW_SPACING = 5
 local LUBRICATION_LIST_TOP = 305
@@ -114,19 +112,6 @@ local function clamp01(value, fallback)
     return math.clamp(tonumber(value) or fallback or 0, 0, 1)
 end
 
-local function getOperatingHours(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local operatingTime = spec ~= nil and tonumber(spec.realOperatingTime) or nil
-    if (operatingTime == nil or operatingTime <= 0) and vehicle ~= nil and vehicle.getOperatingTime ~= nil then
-        operatingTime = tonumber(vehicle:getOperatingTime())
-    end
-    if (operatingTime == nil or operatingTime <= 0) and vehicle ~= nil then
-        operatingTime = tonumber(vehicle.operatingTime)
-    end
-
-    return math.max(operatingTime or 0, 0) / (60 * 60 * 1000)
-end
-
 local function appendAdditionalLine(lines, textKey)
     if lines == nil or textKey == nil or textKey == "" then
         return
@@ -171,7 +156,7 @@ local function getRowBarColor(row, value)
     if row.barMode == "dipstick" then
         if value < DIPSTICK_MIN_LEVEL or value > DIPSTICK_MAX_LEVEL then
             return BAR_COLOR_CRITICAL
-        elseif value < DIPSTICK_GOOD_MIN_LEVEL or value > DIPSTICK_GOOD_MAX_LEVEL then
+        elseif value < DIPSTICK_NEAR_MIN_LEVEL then
             return BAR_COLOR_WARN
         end
         return BAR_COLOR_OK
@@ -231,8 +216,19 @@ local function getReplacementHoursText(vehicle, consumable)
         return "-"
     end
 
-    local elapsedHours = math.max(getOperatingHours(vehicle) - replacementHours, 0)
+    local elapsedHours = math.max(ADS_Utils.getOperatingHours(vehicle) - replacementHours, 0)
     return string.format("%.1f %s", elapsedHours, g_i18n:getText("ads_ws_hours_unit"))
+end
+
+local function getConsumableTierBadge(consumables, consumableKey)
+    if consumables == nil or consumableKey == nil then
+        return nil
+    end
+    local state = consumables[consumableKey]
+    local tier = ADS_Consumables ~= nil
+        and ADS_Consumables.getStateTier ~= nil
+        and ADS_Consumables.getStateTier(state) or nil
+    return ADS_Utils.getTierBadge("consumable", tier)
 end
 
 local function getConditionKey(value, goodKey, warningKey, overdueKey)
@@ -394,6 +390,22 @@ end
 function ADS_InspectionDialog.register()
     local dialog = ADS_InspectionDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_InspectionDialog.xml", "ADS_InspectionDialog", dialog)
+    local workshopIconDirectory = modDirectory .. "images/icons/workshop/"
+    local vehicleSummaryIcons = {
+        {dialog.vehicleValueIcon, "workshop_total_cost.dds"},
+        {dialog.vehicleAgeIcon, "workshop_log_date.dds"},
+        {dialog.operatingHoursIcon, "workshop_log_hours.dds"},
+        {dialog.serviceIntervalIcon, "workshop_service_interval_monochrome.dds"},
+        {dialog.conditionIcon, "workshop_overview.dds"},
+        {dialog.reliabilityIcon, "workshop_vehicle_reliability.dds"},
+        {dialog.maintainabilityIcon, "workshop_vehicle_maintainability.dds"},
+        {dialog.lastInspectionIcon, "workshop_log_date.dds"}
+    }
+    for _, entry in ipairs(vehicleSummaryIcons) do
+        if entry[1] ~= nil and entry[1].setImageFilename ~= nil then
+            entry[1]:setImageFilename(workshopIconDirectory .. entry[2])
+        end
+    end
     if dialog.vehicleImageBg ~= nil and dialog.vehicleImageBg.setImageFilename ~= nil then
         dialog.vehicleImageBg:setImageFilename(modDirectory .. "images/pictures/backgrounds/workshopVehicleBackground.dds")
     end
@@ -481,26 +493,9 @@ function ADS_InspectionDialog:updateVehicleSummary()
 
     local formattedOperatingHours = vehicle.getFormattedOperatingTime ~= nil
         and vehicle:getFormattedOperatingTime()
-        or string.format("%.1f", getOperatingHours(vehicle))
+        or string.format("%.1f", ADS_Utils.getOperatingHours(vehicle))
     self.operatingHoursElement:setText(string.format("%s %s", formattedOperatingHours, g_i18n:getText("ads_ws_hours_unit")))
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
-
-    local inspectedService, isCompleteServiceInspection = vehicle:getLastInspectedService()
-    local hasInspectedService = inspectedService ~= nil
-    local serviceIntervalRemaining = ADS_Utils.getServiceIntervalRemainingRatio(inspectedService or 0)
-    self.serviceValueElement:setText(ADS_Utils.formatService(inspectedService, isCompleteServiceInspection))
-    if hasInspectedService then
-        self.serviceValueElement:setTextColor(ADS_Utils.getValueColor(
-            serviceIntervalRemaining,
-            0.9,
-            0.5,
-            0.2,
-            0.001,
-            isCompleteServiceInspection == true
-        ))
-    else
-        self.serviceValueElement:setTextColor(0.65, 0.65, 0.65, 1)
-    end
 
     local condition, isCompleteConditionInspection = vehicle:getLastInspectedCondition()
     self.conditionValueElement:setText(ADS_Utils.formatCondition(condition, isCompleteConditionInspection))
@@ -509,7 +504,19 @@ function ADS_InspectionDialog:updateVehicleSummary()
     else
         self.conditionValueElement:setTextColor(0.65, 0.65, 0.65, 1)
     end
-    self.lastMaintenanceElement:setText(ADS_Utils.formatTimeAgo(vehicle:getLastMaintenanceDate()))
+
+    local reliability = vehicle.spec_AdvancedDamageSystem.reliability or 1
+    self.reliabilityValueElement:setText(ADS_Utils.formatReliability(reliability))
+    self.reliabilityValueElement:setTextColor(ADS_Utils.getValueColor(
+        reliability,
+        1.2,
+        1.1,
+        1.0,
+        0.9,
+        false
+    ))
+
+    self.lastInspectionElement:setText(ADS_Utils.formatVehicleDate(vehicle:getLastInspectionDate()))
     self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
         tonumber(vehicle:getServiceIntervalElapsedHours()) or 0,
         tonumber(vehicle:getServiceInterval()) or 0
@@ -603,6 +610,7 @@ function ADS_InspectionDialog:updateScreen()
             target = "engineOil",
             consumableKey = "motorOil",
             iconKey = "engineOil",
+            tierBadge = getConsumableTierBadge(consumables, "motorOil"),
             title = g_i18n:getText("ads_inspection_engine_oil"),
             value = tonumber(motorOil.level) or 1,
             conditionStatusKey = getFluidCondition(
@@ -622,6 +630,7 @@ function ADS_InspectionDialog:updateScreen()
             target = "hydraulicFluid",
             consumableKey = "transmissionHydraulicOil",
             iconKey = "hydraulicFluid",
+            tierBadge = getConsumableTierBadge(consumables, "transmissionHydraulicOil"),
             title = g_i18n:getText("ads_inspection_hydraulic_fluid"),
             value = tonumber(hydraulicOil.level) or 1,
             conditionStatusKey = getFluidCondition(
@@ -641,6 +650,7 @@ function ADS_InspectionDialog:updateScreen()
             target = "coolant",
             consumableKey = "coolant",
             iconKey = "coolant",
+            tierBadge = getConsumableTierBadge(consumables, "coolant"),
             title = g_i18n:getText("ads_inspection_coolant"),
             value = tonumber(coolant.level) or 1,
             conditionStatusKey = getFluidCondition(
@@ -663,6 +673,7 @@ function ADS_InspectionDialog:updateScreen()
             target = "airFilter",
             consumableKey = "airFilter",
             iconKey = "airFilter",
+            tierBadge = getConsumableTierBadge(consumables, "airFilter"),
             title = g_i18n:getText("ads_inspection_air_filter"),
             conditionStatusKey = getFilterCondition(airFilter.clogging, airFilter.installed),
             replacement = airFilter.installed == false
@@ -723,6 +734,14 @@ function ADS_InspectionDialog:updateScreen()
         self.batteryRemoveButton.adsConsumableTitle =
             g_i18n:getText("ads_inspection_section_battery")
     end
+    ADS_Utils.applyTierBadge(
+        self.batteryTitleElement,
+        self.batteryTierBadge,
+        self.batteryTierBadgeText,
+        batterySupported and battery.installed ~= false
+            and getConsumableTierBadge(consumables, "battery") or nil,
+        ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION
+    )
 
     local additionalLines = {}
     applyBreakdownInspectionFindings(self, additionalLines)
@@ -782,6 +801,13 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         titleElement:setText(row.title or "")
         titleElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
     end
+    ADS_Utils.applyTierBadge(
+        titleElement,
+        cell:getAttribute("tierBadge"),
+        cell:getAttribute("tierBadgeText"),
+        row.supported ~= false and row.installed ~= false and row.tierBadge or nil,
+        ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION
+    )
 
     local conditionElement = cell:getAttribute("inspectionCondition")
     if conditionElement ~= nil then
@@ -857,46 +883,20 @@ function ADS_InspectionDialog:onClickServiceInterval()
     end
 end
 
-function ADS_InspectionDialog:onClickDrain(button)
-    local consumableKey = button ~= nil and button.adsConsumableKey or nil
-    if consumableKey == nil or self.vehicle == nil then
-        return
+-- TODO: Remove this stub and restore the drain/remove flow once self-service maintenance is implemented.
+local function showSelfServiceUnavailable()
+    local key = "ads_inspection_self_service_unavailable"
+    local message = g_i18n:getText(key)
+    if message == nil or message == "" or message == key then
+        message = "This feature is not available yet."
     end
+    InfoDialog.show(message)
+end
 
-    local vehicle = self.vehicle
-    local title = button.adsConsumableTitle or consumableKey
-    local confirmKey = "ads_inspection_drain_confirm"
-    local confirmText = g_i18n:getText(confirmKey)
-    if confirmText == nil or confirmText == "" or confirmText == confirmKey then
-        confirmText = "Drain %s?"
-    end
-    local confirmTitle = g_i18n:getText("ads_inspection_drain_confirm_title") or ""
-    local message = string.format(confirmText, title)
-    YesNoDialog.show(function(_, confirmed)
-        if confirmed == true then
-            ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, "drain")
-        end
-    end, self, message, confirmTitle)
+function ADS_InspectionDialog:onClickDrain(button)
+    showSelfServiceUnavailable()
 end
 
 function ADS_InspectionDialog:onClickRemove(button)
-    local consumableKey = button ~= nil and button.adsConsumableKey or nil
-    if consumableKey == nil or self.vehicle == nil then
-        return
-    end
-
-    local vehicle = self.vehicle
-    local title = button.adsConsumableTitle or consumableKey
-    local confirmKey = "ads_inspection_remove_confirm"
-    local confirmText = g_i18n:getText(confirmKey)
-    if confirmText == nil or confirmText == "" or confirmText == confirmKey then
-        confirmText = "Remove the %s?"
-    end
-    local confirmTitle = g_i18n:getText("ads_inspection_remove_confirm_title") or ""
-    local message = string.format(confirmText, title)
-    YesNoDialog.show(function(_, confirmed)
-        if confirmed == true then
-            ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, "remove")
-        end
-    end, self, message, confirmTitle)
+    showSelfServiceUnavailable()
 end

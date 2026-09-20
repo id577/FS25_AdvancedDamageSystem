@@ -89,12 +89,13 @@
         <text name="ads_ws_label_operating_hours" text="Üzemóra" />
         <text name="ads_ws_label_service" text="Szerviz" />
         <text name="ads_ws_label_condition" text="Állapot" />
-        <text name="ads_ws_label_maintainability" text="Javíthatóság" />
+        <text name="ads_ws_label_overall_condition" text="Általános állapot" />
+        <text name="ads_ws_label_maintainability" text="Márka javíthatósága" />
+        <text name="ads_ws_label_brand_quality" text="Márka minősége" />
         <text name="ads_ws_label_maintenance_log" text="Karbantartási napló" />
         <text name="ads_ws_label_last_report" text="Utolsó jelentés" />
         <text name="ads_ws_label_service_interval" text="Szervizintervallum" />
-        <text name="ads_ws_label_last_maintenance" text="Utolsó karbantartás" />
-        <text name="ads_ws_label_last_inspection" text="Utolsó átvizsgálás" />
+        <text name="ads_ws_label_last_inspection" text="Utolsó átvizsgálás dátuma" />
         <text name="ads_ws_table_header_part" text="Alkatrész" />
         <text name="ads_ws_table_header_description" text="Leírás" />
         <text name="ads_ws_table_header_stage" text="Fokozat" />
@@ -125,10 +126,10 @@
         <text name="ads_ws_cancel_confirm_text" text="Az aktuális előrehaladás így kerül mentésre. Pénzvisszatérítés nem jár." />
         <text name="ads_log_header_title" text="Karbantartási napló" />
         <text name="ads_log_title" text="Műszaki karbantartási napló" />
-        <text name="ads_log_total_cost_title" text="Összes kiadás" />
-        <text name="ads_log_cost_per_month_title" text="Havi költség" />
-        <text name="ads_log_ownership_months_title" text="Tulajdonlás időtartama" />
-        <text name="ads_log_total_breakdowns_count_title" text="Összes meghibásodás" />
+        <text name="ads_log_total_cost_title" text="Összes költség" />
+        <text name="ads_log_cost_per_hour_title" text="Üzemóra-költség" />
+        <text name="ads_log_services_completed_title" text="Elvégzett karbantartások" />
+        <text name="ads_log_total_breakdowns_count_title" text="Kijavított hibák" />
         <text name="ads_log_average_breakdowns_interval_title" text="Átl. meghibásodási intervallum" />
         <text name="ads_log_average_maintenance_interval_title" text="Átl. karbantartási intervallum" />
         <text name="ads_log_performed" text="%s elvégezve" />
@@ -551,6 +552,7 @@
         <text name="ads_inspection_drain_confirm_title" text="Folyadék leengedése" />
         <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
         <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
+        <text name="ads_inspection_self_service_unavailable" text="Ez a funkció még nem érhető el. A járművek önálló karbantartása egy későbbi frissítésben lesz elérhető." />
         <text name="ads_inspection_engine_oil" text="Motorolaj" />
         <text name="ads_inspection_coolant" text="Hűtőfolyadék" />
         <text name="ads_inspection_hydraulic_fluid" text="Hidraulikaolaj" />
@@ -715,5 +717,62 @@
         <text name="ads_reinitializeVehicles_result" text="Újrainicializált ADS járművek: %d. Foglalt és kihagyott: %d. Egyéb kihagyott: %d." />
         <text name="ads_uey_quality_age_related" text="Életkor alapján (ADS)"/>
         <text name="ads_uey_year" text="Gyártási év"/>
+        <text name="ads_log_history_title" text="Service History"/>
+        <text name="ads_log_tab_consumables" text="Consumables"/>
+        <text name="ads_log_tab_components" text="Components"/>
+        <text name="ads_log_tab_findings" text="Findings"/>
+        <text name="ads_log_no_completed_works" text="Nincsenek rögzített elvégzett munkák"/>
+        <text name="ads_log_tab_completed_works" text="Elvégzett munkák"/>
+        <text name="ads_log_no_historical_data" text="No historical data"/>
+        <text name="ads_log_vehicle_state_title" text="Teljesítménypillanatkép"/>
+        <text name="ads_log_condition_history_title" text="Állapotelőzmények"/>
+        <text name="ads_log_metric_resource" text="Remaining resource"/>
+        <text name="ads_log_metric_efficiency" text="Efficiency"/>
+        <text name="ads_log_metric_stress" text="Stress"/>
+        <text name="ads_log_part_type" text="Part type"/>
+        <text name="ads_log_finding_fault" text="Detected fault"/>
+        <text name="ads_log_finding_id" text="Finding"/>
+        <text name="ads_log_finding_recommendation" text="Recommendation"/>
+        <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_log_record_details_title" text="Állapotpillanatkép"/>
+        <text name="ads_log_section_fluids" text="Fluids"/>
+        <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
+        <text name="ads_log_section_lubrication" text="Lubrication"/>
+        <text name="ads_log_section_recommendations" text="Recommendations"/>
+        <text name="ads_log_spec_title_power" text="Motorteljesítmény"/>
+        <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
+        <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
+        <text name="ads_log_spec_desc_steering" text="Rögzített kormányzási pontosság és reakció"/>
+        <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
+        <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
+        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
+        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
+        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_ws_summary_not_inspected" text="A járművet még nem vizsgálták át"/>
+        <text name="ads_ws_summary_inspection" text="Utolsó átvizsgálás %s óta"/>
+        <text name="ads_ws_summary_outdated" text="Az adatok megváltozhattak · utolsó átvizsgálás %s óta"/>
+        <text name="ads_ws_freshness_stale" text="Elavult"/>
+        <text name="ads_ws_freshness_recheck" text="Újraellenőrzés"/>
+        <text name="ads_ws_work_replaced" text="Kicserélve"/>
+        <text name="ads_ws_work_topped_up" text="Feltöltve"/>
+        <text name="ads_ws_work_lubricated" text="Megkenve"/>
+        <text name="ads_ws_work_component_repaired" text="Megjavítva"/>
+        <text name="ads_ws_work_component_replaced" text="Kicserélve"/>
+        <text name="ads_ws_work_completed" text="Munka befejezve"/>
+        <text name="ads_ws_detail_source_live" text="A járművön megfigyelve"/>
+        <text name="ads_ws_detail_source_work" text="%s · %s munka után"/>
+        <text name="ads_ws_detail_source_inspection" text="Az utolsó átvizsgálás szerint (%s) · %s ellenőrzés után"/>
+        <text name="ads_ws_detail_source_field" text="%s: %s"/>
+        <text name="ads_ws_detail_elimination_unconfirmed" text="Az elhárítás nem lett megerősítve."/>
+        <text name="ads_ws_overview_no_issues_at_last_inspection" text="Az utolsó átvizsgáláskor nem találtak problémát."/>
+        <text name="ads_ws_inspection_conduct" text="Átvizsgálás végrehajtása"/>
+        <text name="ads_ws_inspection_repeat" text="Átvizsgálás megismétlése"/>
+        <text name="ads_ws_inspection_update" text="Átvizsgálási adatok frissítése"/>
+        <text name="ads_ws_detail_data_as_of" text="Az adatok %s szerintiek · %s az ellenőrzéskor · %s azóta"/>
+        <text name="ads_ws_report_button" text="Jelentés"/>
     </texts>
 </l10n>

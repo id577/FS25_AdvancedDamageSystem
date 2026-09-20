@@ -35,10 +35,12 @@
                     <Text profile="ads_textBold" id="reportDateTitle" text="$l10n_ads_report_date_title" position="500px 100px"/>
                     <Text profile="fs25_textDefault" id="reportDateValue" text="01 Aug '01" position="750px 100px"/>
 
-                    <Text profile="ads_textBold" id="vehicleAgeTitle" text="$l10n_ads_report_vehicle_age_title" position="970px 100px"/>
+                    <Bitmap profile="adsVehicleSummaryIcon" id="reportVehicleAgeIcon" position="970px 104px" size="18px 18px"/>
+                    <Text profile="ads_textBold" id="vehicleAgeTitle" text="$l10n_ads_report_vehicle_age_title" position="994px 100px"/>
                     <Text profile="fs25_textDefault" id="vehicleAgeValue" text="12 months" position="1220px 100px"/>
 
-                    <Text profile="ads_textBold" id="vehicleOperatingHoursTitle" text="$l10n_ads_report_vehicle_operating_hours_title" position="30px 60px"/>
+                    <Bitmap profile="adsVehicleSummaryIcon" id="reportOperatingHoursIcon" position="30px 64px" size="18px 18px"/>
+                    <Text profile="ads_textBold" id="vehicleOperatingHoursTitle" text="$l10n_ads_report_vehicle_operating_hours_title" position="54px 60px"/>
                     <Text profile="fs25_textDefault" id="vehicleOperatingHoursValue" text="23.3 h." position="250px 60px"/>
 
                     <Text profile="ads_textBold" id="inspectionTypeTitle" text="$l10n_ads_report_inspection_type_title" position="500px 60px"/>

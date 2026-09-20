@@ -2846,6 +2846,16 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     end
 
+    -- Active failures progress at full speed while the component is engaged and
+    -- at the component's idle wear fraction while the vehicle idles. Passive or
+    -- serviced components must not progress an active failure at all.
+    local breakdownActivityRate = 0.0
+    if isActive then
+        breakdownActivityRate = 1.0
+    elseif isIdle then
+        breakdownActivityRate = math.max(tonumber(definition.idleWear) or 0.0, 0.0)
+    end
+
     local componentFailures = getComponentFailures(vehicle, definition)
     local previousStress = math.clamp(tonumber(state.stress) or 0, 0, 1)
     local rawWearPerHourScale = baseWearPerHour / nominalLife
@@ -2904,6 +2914,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
 
     local breakdownEffectsChanged = false
     local breakdownLifecycleChanged = false
+    local breakdownProgressRatePerHour = 0.0
     if hasFailure and not isUnderService then
         local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
         local defaultInterval = math.max(tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5, 0.0001)
@@ -2911,13 +2922,14 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         local factorAcceleration = 1.0 + factorWearRate * factorStressGlobalMultiplier
         local crossedThreshold = false
         local resolvedEffectBucketChanged = false
+        breakdownProgressRatePerHour = breakdownActivityRate * rawWearPerHourScale
+            * progressionScale * factorAcceleration / reliabilityDivider
         for _, failure in ipairs(componentFailures) do
-            local progressRate = isActive and math.max(
+            local progressMultiplier = math.max(
                 tonumber(failure.definition.progressMultiplier) or 1.0,
                 0
-            ) or 0.0
-            local progressGain = progressRate * rawWearPerHourScale * dtHours
-                * progressionScale * factorAcceleration / reliabilityDivider
+            )
+            local progressGain = breakdownProgressRatePerHour * progressMultiplier * dtHours
             local previousProgress = math.clamp(
                 tonumber(failure.state.breakdownProgress) or 0.0,
                 0.0,
@@ -3016,6 +3028,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         breakdownStressToAdd = breakdownStressToAdd,
         effectiveResource = effectiveResource,
         baseActivityRate = baseActivityRate,
+        breakdownActivityRate = breakdownActivityRate,
+        breakdownProgressRatePerHour = breakdownProgressRatePerHour,
         isActive = isActive,
         isIdle = isIdle,
         isPassive = isPassive,

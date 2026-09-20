@@ -929,7 +929,7 @@ local function drawComponentGrid(context, view, layout)
     if selectedEntry ~= nil then
         local debugData = selectedEntry.debug or {}
         detailText = string.format(
-            "%s > %s [%s] | %s | R %.1f%% (-%.2f%%/h) E %.1f%% S %.1f%% (%+.2f%%/h) C %.1f%% | wear %.2fx normal; base -%.2f%%/h | factor load %.2f | reliability /%.2f",
+            "%s > %s [%s] | %s | R %.1f%% (-%.2f%%/h) E %.1f%% S %.1f%% (%+.2f%%/h) C %.1f%% (P %.3f%%/h) | wear %.2fx normal; base -%.2f%%/h | factor load %.2f | reliability /%.2f",
             selectedEntry.systemName,
             selectedEntry.name,
             selectedEntry.id,
@@ -940,6 +940,7 @@ local function drawComponentGrid(context, view, layout)
             selectedEntry.stress * 100,
             (tonumber(debugData.stressDeltaPerHour) or 0) * 100,
             selectedEntry.condition * 100,
+            math.max(tonumber(debugData.breakdownProgressRatePerHour) or 0, 0) * 100,
             selectedEntry.resourceLossRateRatio,
             selectedEntry.baseResourceLossPerHour * 100,
             math.max(tonumber(debugData.factorWearRate) or 0, 0),
