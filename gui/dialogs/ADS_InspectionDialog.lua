@@ -520,23 +520,49 @@ function ADS_InspectionDialog:updateVehicleSummary()
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(vehicle.age) or 0), g_i18n:getText("ads_ws_age_unit")))
 
     local condition, isCompleteConditionInspection = vehicle:getLastInspectedCondition()
-    self.conditionValueElement:setText(ADS_Utils.formatCondition(condition, isCompleteConditionInspection))
-    if condition ~= nil then
-        self.conditionValueElement:setTextColor(ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false))
-    else
-        self.conditionValueElement:setTextColor(0.65, 0.65, 0.65, 1)
-    end
+    local conditionText = ADS_Utils.formatCondition(condition, isCompleteConditionInspection)
+    local conditionColor = condition ~= nil
+        and {ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false)}
+        or {0.65, 0.65, 0.65, 1}
+    self.conditionValueElement:setText(conditionText)
+    self.conditionValueElement:setTextColor(
+        conditionColor[1], conditionColor[2], conditionColor[3], conditionColor[4]
+    )
+    local conditionBadgeColor = condition ~= nil
+        and ADS_Utils.getValueBadgeColor(condition, 0.8, 0.6, 0.4, 0.2)
+        or {0.45, 0.45, 0.45, 1}
+    local conditionBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.conditionBadge,
+            self.conditionBadgeText,
+            conditionText,
+            conditionBadgeColor,
+            210,
+            10,
+            14
+        ) or false
+    self.conditionValueElement:setVisible(not conditionBadgeApplied)
 
     local reliability = vehicle.spec_AdvancedDamageSystem.reliability or 1
-    self.reliabilityValueElement:setText(ADS_Utils.formatReliability(reliability))
-    self.reliabilityValueElement:setTextColor(ADS_Utils.getValueColor(
-        reliability,
-        1.2,
-        1.1,
-        1.0,
-        0.9,
-        false
-    ))
+    local reliabilityText = ADS_Utils.formatReliability(reliability)
+    local reliabilityColor = {
+        ADS_Utils.getValueColor(reliability, 1.2, 1.1, 1.0, 0.9, false)
+    }
+    self.reliabilityValueElement:setText(reliabilityText)
+    self.reliabilityValueElement:setTextColor(
+        reliabilityColor[1], reliabilityColor[2], reliabilityColor[3], reliabilityColor[4]
+    )
+    local reliabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.reliabilityBadge,
+            self.reliabilityBadgeText,
+            reliabilityText,
+            ADS_Utils.getValueBadgeColor(reliability, 1.2, 1.1, 1.0, 0.9),
+            210,
+            10,
+            14
+        ) or false
+    self.reliabilityValueElement:setVisible(not reliabilityBadgeApplied)
 
     self.lastInspectionElement:setText(ADS_Utils.formatVehicleDate(vehicle:getLastInspectionDate()))
     self.serviceIntervalValueElement:setText(ADS_Utils.formatOperatingHours(
@@ -545,15 +571,28 @@ function ADS_InspectionDialog:updateVehicleSummary()
     ))
 
     local maintainability = vehicle.spec_AdvancedDamageSystem.maintainability or 1
-    self.maintainabilityValueElement:setText(ADS_Utils.formatMaintainability(maintainability))
-    self.maintainabilityValueElement:setTextColor(ADS_Utils.getValueColor(
-        maintainability,
-        1.2,
-        1.1,
-        1.0,
-        0.9,
-        false
-    ))
+    local maintainabilityText = ADS_Utils.formatMaintainability(maintainability)
+    local maintainabilityColor = {
+        ADS_Utils.getValueColor(maintainability, 1.2, 1.1, 1.0, 0.9, false)
+    }
+    self.maintainabilityValueElement:setText(maintainabilityText)
+    self.maintainabilityValueElement:setTextColor(
+        maintainabilityColor[1],
+        maintainabilityColor[2],
+        maintainabilityColor[3],
+        maintainabilityColor[4]
+    )
+    local maintainabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.maintainabilityBadge,
+            self.maintainabilityBadgeText,
+            maintainabilityText,
+            ADS_Utils.getValueBadgeColor(maintainability, 1.2, 1.1, 1.0, 0.9),
+            210,
+            10,
+            14
+        ) or false
+    self.maintainabilityValueElement:setVisible(not maintainabilityBadgeApplied)
 
     if g_currentMission ~= nil then
         local balanceText = g_i18n:formatMoney(math.floor(g_currentMission:getMoney()), 0, true, false)

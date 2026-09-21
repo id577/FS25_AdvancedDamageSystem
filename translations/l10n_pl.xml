@@ -120,7 +120,6 @@
         <text name="ads_ws_task_inspection" text="Przegląd"/>
         <text name="ads_ws_task_maintenance" text="Konserwacja"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
-        <text name="ads_ws_no_last_report_message" text="Nie ma jeszcze żadnych raportów"/>
         <text name="ads_ws_no_report_message" text="Raport nie jest dostępny"/>
         <text name="ads_ws_no_log_empty_message" text="Dziennik jest jeszcze pusty"/>
         <text name="ads_ws_cancel_confirm_title" text="Anuluj %s?"/>
@@ -421,31 +420,8 @@
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Automatyczne uruchomienie standardowej konserwacji z użyciem materiałów eksploatacyjnych OEM po naprawie."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Przeznaczono do naprawy:"/>
 
-        <text name="ads_report_header_title" text="Raport inspekcji"/>
-        <text name="ads_report_vehicle_name_title" text="Nazwa modelu pojazdu"/>
-        <text name="ads_report_date_title" text="Data"/>
-        <text name="ads_report_vehicle_age_title" text="Wiek"/>
-        <text name="ads_report_vehicle_operating_hours_title" text="Przepracowane godziny"/>
-        <text name="ads_report_inspection_type_title" text="Rodzaj przeglądu"/>
-        <text name="ads_report_inspection_location_title" text="Lokalizacja"/>
-        <text name="ads_report_overall_assessment_title" text="Ogólna ocena techniczna"/>
-        <text name="ads_report_vehicle_specs_title" text="Dane techniczne pojazdu"/>
-        <text name="ads_report_detected_breakdowns_title" text="Zidentyfikowane awarie"/>
-        <text name="ads_report_recommendations_title" text="Podsumowanie i rekomendacje"/>
         <text name="ads_report_state_optimal" text="Optymalny"/>
-        <text name="ads_report_state_normal" text="Normalny"/>
-        <text name="ads_report_state_degraded" text="W obniżonym stanie"/>
-        <text name="ads_report_state_impaired" text="Osłabiony"/>
-        <text name="ads_report_state_critical" text="Krytyczny"/>
         <text name="ads_report_state_not_available" text="N/A"/>
-        <text name="ads_report_overall_assessment_condition" text="Stopień stanu technicznego"/>
-        <text name="ads_report_overall_assessment_service" text="Zakres serwisu"/>
-        <text name="ads_report_overall_assessment_mtbf" text="Średni okres między uszkodzeniami (godz)"/>
-        <text name="ads_report_overall_assessment_crit_fail_risk" text="Wysokie ryzyko uszkodzenia"/>
-        <text name="ads_report_overall_assessment_rul" text="Szacowany pozostały czas pracy (godz)"/>
-        <text name="ads_report_overall_assessment_wear_rate" text="Szybkość zużywania się (%/hr)"/>
-        <text name="ads_report_overall_assessment_nominal_wear_rate" text="Standardowy wskaźnik zużycia (%/h)"/>
-        <text name="ads_report_system_condition_title" text="Stan techniczny | Ryzyko usterki"/>
         <text name="ads_report_system_condition_power" text="Aktualna moc"/>
         <text name="ads_report_system_condition_brakes" text="Sprawność hamulców"/>
         <text name="ads_report_system_condition_transmission" text="Skrzynia biegów"/>
@@ -464,19 +440,10 @@
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Maksymalny prąd ładowania alternatora"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Poziom naładowania akumulatora"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Pojemność akumulatora"/>
-        <text name="ads_report_stress_absent" text="Brak"/>
-        <text name="ads_report_stress_low" text="Niski"/>
-        <text name="ads_report_stress_moderate" text="Umiarkowany"/>
-        <text name="ads_report_stress_elevated" text="Zwiększony"/>
-        <text name="ads_report_stress_high" text="Wysoki"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Wykryto aktywne usterki. Zalecana jest standardowa naprawa wszystkich aktywnych usterek."/>
         <text name="ads_report_recommendation_defective_parts" text="Zidentyfikowano wadliwe części zamienne: %s. Zaleca się profilaktyczną wymianę, aby zapobiec awarii."/>
         <text name="ads_report_recommendation_quick_fix" text="Stwierdzono tymczasową naprawę: %s. Zalecana wymiana w najbliższym możliwym terminie."/>
-        <text name="ads_report_recommendation_service_due" text="Przekroczono interwał serwisowy. Wymagana obsługa techniczna."/>
-        <text name="ads_report_recommendation_service_urgent" text="Przekroczony interwał serwisowy. Pilnie wykonaj serwis!"/>
-        <text name="ads_report_recommendation_operating_conditions" text="Wykryto objawy intensywnego zużycia eksploatacyjnego. Należy zoptymalizować warunki pracy."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Zidentyfikowano niesprawne materiały eksploatacyjne. Wymagana ponowna obsługa serwisowa."/>
-        <text name="ads_report_recommendation_all_ok" text="Brak istotnych zaleceń. Pojazd w stanie zdatnym do eksploatacji."/>
 
         <text name="ads_grease_gun_name" text="Ręczna smarownica"/>
         <text name="ads_grease_gun_function" text="Służy do wykonywania czynności smarowania"/>
@@ -783,10 +750,18 @@
         <text name="ads_ws_overview_data_ago" text="%s temu"/>
         <text name="ads_ws_inspection_button" text="Przegląd"/>
         <text name="ads_ws_data_warning" text="Uwaga! Dane zostały potwierdzone %s temu. Powtórz przegląd, aby je zaktualizować."/>
-        <text name="ads_ws_status_all_good" text="Maszyna jest w pełni sprawna. Brak zaleceń."/>
-        <text name="ads_ws_status_data_outdated" text="Stan nieznany: dane są nieaktualne od %s."/>
-        <text name="ads_ws_status_critical" text="Wykryto krytyczne usterki. Wymagane działanie."/>
-        <text name="ads_ws_status_recommended" text="Dostępne zalecane prace. Zaplanuj konserwację."/>
+        <text name="ads_ws_status_overline" text="Stan danych"/>
+        <text name="ads_ws_status_outdated_title" text="Dane nieaktualne"/>
+        <text name="ads_ws_status_outdated_description" text="Powtórz przegląd pojazdu"/>
+        <text name="ads_ws_status_success_title" text="Maszyna sprawna"/>
+        <text name="ads_ws_status_success_description" text="Brak zaleceń konserwacyjnych"/>
+        <text name="ads_ws_status_warning_title" text="Wymagana uwaga"/>
+        <text name="ads_ws_status_warning_description" text="Istnieją bieżące zalecenia konserwacyjne"/>
+        <text name="ads_ws_status_critical_title" text="Stan krytyczny"/>
+        <text name="ads_ws_status_critical_description" text="Wykryto usterki, wymagana pilna naprawa"/>
+        <text name="ads_ws_status_progress_title" text="Praca w toku"/>
+        <text name="ads_ws_status_progress_inspection" text="Przegląd pojazdu"/>
+        <text name="ads_ws_inspecting" text="Trwa przegląd..."/>
         <text name="ads_ws_nav_additional" text="DODATKI"/>
         <text name="ads_ws_additional_title" text="Prace dodatkowe"/>
         <text name="ads_ws_additional_add" text="Dodaj do zlecenia"/>

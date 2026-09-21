@@ -47,15 +47,18 @@
     </Profile>
 
     <!-- Shared text and separators -->
-    <Profile name="ads_textSeporator" extends="baseReference" with="anchorBottomCenter">
+    <!-- Single divider look for the whole UI: a solid thin line, no texture
+         states, so every panel uses the same divider. -->
+    <Profile name="ads_divider" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="100px 1px"/>
+        <imageSliceId value="gui.colorPreset"/>
+        <imageColor value="0.086 0.086 0.094 1"/>
+    </Profile>
+    <Profile name="ads_textSeporator" extends="ads_divider" with="anchorBottomCenter">
         <size value="950px 1dp"/>
         <absoluteSizeOffset value="0px 0px"/>
-        <imageColor value="$preset_fs25_colorGreyLight_50"/>
-        <startImageSize value="30px 0px"/>
-        <startImageSliceId value="gui.list_divider"/>
-        <endImageSize value="0px 0px"/>
-        <endImageInvertX value="true"/>
-        <endImageSliceId value="gui.list_divider"/>
     </Profile>
     <Profile name="ads_headerBoldText" extends="fs25_textDefault" with="anchorStretchingYLeft">
         <textSize value="24px"/>
@@ -247,20 +250,6 @@
         <textAlignment value="left"/>
         <textVerticalAlignment value="middle"/>
         <textColor value="$preset_adsInspectionText"/>
-    </Profile>
-    <Profile name="ads_inspectionVehicleInfoSeparator" extends="baseReference">
-        <anchors value="0 0 0 0"/>
-        <pivot value="0 0"/>
-        <position value="0px 0px"/>
-        <size value="721px 1px"/>
-        <imageColor value="$preset_fs25_colorGreyLight_20"/>
-        <startImageSize value="30px 0px"/>
-        <startImageSliceId value="gui.list_divider"/>
-        <startImageColor value="$preset_fs25_colorGreyLight_20"/>
-        <endImageSize value="30px 0px"/>
-        <endImageInvertX value="true"/>
-        <endImageSliceId value="gui.list_divider"/>
-        <endImageColor value="$preset_fs25_colorGreyLight_20"/>
     </Profile>
     <Profile name="ads_inspectionRowBg" extends="baseReference">
         <color value="0 0 0 0"/>
@@ -502,15 +491,50 @@
     </Profile>
 
     <!-- Shared compact info tables -->
-    <Profile name="ads_dialogSeparator" extends="baseReference" with="anchorTopCenter">
+    <Profile name="ads_dialogSeparator" extends="ads_divider" with="anchorTopCenter">
         <size value="500px 1dp"/>
         <absoluteSizeOffset value="0px 0px"/>
-        <imageColor value="$preset_fs25_colorGreyLight_50"/>
-        <startImageSize value="30px 0px"/>
-        <startImageSliceId value="gui.list_divider"/>
-        <endImageSize value="0px 0px"/>
-        <endImageInvertX value="true"/>
-        <endImageSliceId value="gui.list_divider"/>
+    </Profile>
+
+    <!-- Value chips of the vehicle info block. The tint and the text color are
+         assigned at runtime from the green-to-red value palette. -->
+    <Profile name="adsWsInfoBadge" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 14px"/>
+        <color value="0.10 0.45 0.16 1"/>
+        <cornerSize value="0.30"/>
+    </Profile>
+    <Profile name="adsWsInfoBadgeText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 14px"/>
+        <textSize value="10px"/>
+        <textBold value="true"/>
+        <textColor value="1 1 1 1"/>
+        <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+
+    <!-- Plain black chips for money totals in the maintenance log. -->
+    <Profile name="adsWsLogValueBadge" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="40px 14px"/>
+        <color value="0.03 0.03 0.03 1"/>
+        <cornerSize value="0.30"/>
+    </Profile>
+    <Profile name="adsWsLogValueBadgeText" extends="adsWsInfoBadgeText"/>
+
+    <!-- Stale data note shown after the condition badge. -->
+    <Profile name="adsWsStaleNoteText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="140px 14px"/>
+        <textSize value="10px"/>
+        <textColor value="0.65 0.65 0.65 1"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
     </Profile>
     <Profile name="ads_dialogInfoTable" extends="emptyPanel" with="anchorTopCenter"/>
     <Profile name="ads_dialogInfoRow" extends="baseReference" with="anchorTopStretchingX alternating">
@@ -586,20 +610,6 @@
     <Profile name="ads_logTableContainer" extends="emptyPanel" with="anchorTopStretchingX">
         <size value="1410px 700px"/>
         <position value="0px -160px"/>
-    </Profile>
-
-    <!-- Report specific -->
-    <Profile name="ads_reportStatsContainer" extends="emptyPanel" with="anchorTopStretchingX">
-        <size value="1410px 470px"/>
-        <position value="0px -170px"/>
-    </Profile>
-    <Profile name="ads_reportBreakdownsContainer" extends="emptyPanel" with="anchorTopStretchingX">
-        <size value="710px 230px"/>
-        <position value="-350px -590px"/>
-    </Profile>
-    <Profile name="ads_reportRecContainer" extends="emptyPanel" with="anchorTopStretchingX">
-        <size value="710px 230px"/>
-        <position value="350px -590px"/>
     </Profile>
 
     <!-- Sell dialog specific -->

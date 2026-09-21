@@ -121,7 +121,6 @@
         <text name="ads_ws_task_inspection" text="Огляд"/>
         <text name="ads_ws_task_maintenance" text="Обслуговування"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
-        <text name="ads_ws_no_last_report_message" text="Звітів ще немає"/>
         <text name="ads_ws_no_report_message" text="Звіт відсутній"/>
         <text name="ads_ws_no_log_empty_message" text="Журнал поки порожній"/>
         <text name="ads_ws_cancel_confirm_title" text="Скасувати %s?"/>
@@ -420,31 +419,8 @@
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Автоматично почати стандартне ТО з витратними матеріалами OEM після ремонту."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Обрано для ремонту:"/>
 
-        <text name="ads_report_header_title" text="Звіт про огляд"/>
-        <text name="ads_report_vehicle_name_title" text="Назва техніки"/>
-        <text name="ads_report_date_title" text="Дата"/>
-        <text name="ads_report_vehicle_age_title" text="Вік"/>
-        <text name="ads_report_vehicle_operating_hours_title" text="Мотогодини"/>
-        <text name="ads_report_inspection_type_title" text="Тип огляду"/>
-        <text name="ads_report_inspection_location_title" text="Місце проведення"/>
-        <text name="ads_report_overall_assessment_title" text="Загальна оцінка стану"/>
-        <text name="ads_report_vehicle_specs_title" text="Характеристики техніки"/>
-        <text name="ads_report_detected_breakdowns_title" text="Виявлені поломки"/>
-        <text name="ads_report_recommendations_title" text="Висновки та рекомендації"/>
         <text name="ads_report_state_optimal" text="Оптимально"/>
-        <text name="ads_report_state_normal" text="Нормально"/>
-        <text name="ads_report_state_degraded" text="Погіршено"/>
-        <text name="ads_report_state_impaired" text="Порушено"/>
-        <text name="ads_report_state_critical" text="Критично"/>
         <text name="ads_report_state_not_available" text="Н/Д"/>
-        <text name="ads_report_overall_assessment_condition" text="Рівень стану"/>
-        <text name="ads_report_overall_assessment_service" text="Рівень сервісу"/>
-        <text name="ads_report_overall_assessment_mtbf" text="MTBF (год)"/>
-        <text name="ads_report_overall_assessment_crit_fail_risk" text="Ризик крит. відмови"/>
-        <text name="ads_report_overall_assessment_rul" text="Залишковий ресурс (год)"/>
-        <text name="ads_report_overall_assessment_wear_rate" text="Швидкість зносу (%/год)"/>
-        <text name="ads_report_overall_assessment_nominal_wear_rate" text="Номінальний знос (%/год)"/>
-        <text name="ads_report_system_condition_title" text="Стан системи | Ризик відмови"/>
         <text name="ads_report_system_condition_power" text="Поточна потужність"/>
         <text name="ads_report_system_condition_brakes" text="Ефективність гальм"/>
         <text name="ads_report_system_condition_transmission" text="Трансмісія"/>
@@ -463,19 +439,10 @@
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Макс. струм генератора"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Заряд акумулятора"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Ємність акумулятора"/>
-        <text name="ads_report_stress_absent" text="Відсутній"/>
-        <text name="ads_report_stress_low" text="Низький"/>
-        <text name="ads_report_stress_moderate" text="Середній"/>
-        <text name="ads_report_stress_elevated" text="Підвищений"/>
-        <text name="ads_report_stress_high" text="Високий"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Виявлено активні несправності. Рекомендується стандартний ремонт усіх виявлених дефектів."/>
         <text name="ads_report_recommendation_defective_parts" text="Виявлено дефектні запчастини: %s. Рекомендується профілактична заміна для уникнення раптової відмови."/>
         <text name="ads_report_recommendation_quick_fix" text="Виявлено тимчасовий ремонт (латку): %s. Рекомендується провести стандартну заміну за першої можливості."/>
-        <text name="ads_report_recommendation_service_due" text="Досягнуто порогу сервісного інтервалу. Проведіть технічне обслуговування."/>
-        <text name="ads_report_recommendation_service_urgent" text="Сервісний інтервал порушено. Терміново проведіть технічне обслуговування!"/>
-        <text name="ads_report_recommendation_operating_conditions" text="Виявлено ознаки інтенсивного перевантаження. Покращте умови експлуатації."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Виявлено дефектні витратні матеріали. Повторіть ТО для заміни несправних компонентів."/>
-        <text name="ads_report_recommendation_all_ok" text="Критичних рекомендацій немає. Техніка перебуває у придатному для роботи стані."/>
 
         <text name="ads_grease_gun_name" text="Шприц для змащування"/>
         <text name="ads_grease_gun_function" text="Використовується для проведення процедур змащування"/>
@@ -782,10 +749,18 @@
         <text name="ads_ws_overview_data_ago" text="%s тому"/>
         <text name="ads_ws_inspection_button" text="Огляд"/>
         <text name="ads_ws_data_warning" text="Увага! Дані були підтверджені %s тому. Проведіть повторний огляд, щоб їх актуалізувати."/>
-        <text name="ads_ws_status_all_good" text="Техніка повністю справна. Рекомендацій немає."/>
-        <text name="ads_ws_status_data_outdated" text="Стан невідомий: дані застаріли на %s."/>
-        <text name="ads_ws_status_critical" text="Виявлено критичні несправності. Потрібне втручання."/>
-        <text name="ads_ws_status_recommended" text="Є рекомендовані роботи. Заплануйте обслуговування."/>
+        <text name="ads_ws_status_overline" text="Статус даних"/>
+        <text name="ads_ws_status_outdated_title" text="Дані застаріли"/>
+        <text name="ads_ws_status_outdated_description" text="Повторіть огляд техніки"/>
+        <text name="ads_ws_status_success_title" text="Техніка справна"/>
+        <text name="ads_ws_status_success_description" text="Рекомендацій з обслуговування немає"/>
+        <text name="ads_ws_status_warning_title" text="Потрібна увага"/>
+        <text name="ads_ws_status_warning_description" text="Є актуальні рекомендації з обслуговування"/>
+        <text name="ads_ws_status_critical_title" text="Критичний стан"/>
+        <text name="ads_ws_status_critical_description" text="Виявлено несправності, потрібен терміновий ремонт"/>
+        <text name="ads_ws_status_progress_title" text="Робота в процесі"/>
+        <text name="ads_ws_status_progress_inspection" text="Огляд техніки"/>
+        <text name="ads_ws_inspecting" text="Огляд..."/>
         <text name="ads_ws_nav_additional" text="ДОД. РОБОТИ"/>
         <text name="ads_ws_additional_title" text="Додаткові роботи"/>
         <text name="ads_ws_additional_add" text="Додати до замовлення"/>

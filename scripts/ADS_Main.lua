@@ -28,9 +28,8 @@ source(modDirectory .. "scripts/ADS_Tutorial.lua")
 -- ----------------------------------------------------------
 
 source(modDirectory .. "gui/elements/ADS_SegmentedOptionElement.lua")
-source(modDirectory .. "gui/dialogs/ADS_WorkshopDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_MaintenanceLogDialog.lua")
-source(modDirectory .. "gui/dialogs/ADS_ReportDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_WorkshopDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_InspectionDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
@@ -306,7 +305,6 @@ function M:onStartMission()
 
     ADS_WorkshopDialog.register()
     ADS_MaintenanceLogDialog.register()
-    ADS_ReportDialog.register()
     ADS_InspectionDialog.register()
     ADS_SellItemDialog.register()
     ADS_WorkOrderConfirmationDialog.register()

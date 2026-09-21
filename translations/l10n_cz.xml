@@ -120,7 +120,6 @@
         <text name="ads_ws_task_inspection" text="Prohlídka"/>
         <text name="ads_ws_task_maintenance" text="Údržba"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
-        <text name="ads_ws_no_last_report_message" text="Zatím žádná hlášení"/>
         <text name="ads_ws_no_report_message" text="Žádné hlášení"/>
         <text name="ads_ws_no_log_empty_message" text="Záznam je zatím prázdný"/>
         <text name="ads_ws_cancel_confirm_title" text="Zrušit %s?"/>
@@ -421,31 +420,8 @@
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Automaticky spustit standardní údržbu s OEM kapalinami po dokončení opravy."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Zvoleno pro opravu:"/>
 
-        <text name="ads_report_header_title" text="Zpráva o technické prohlídce"/>
-        <text name="ads_report_vehicle_name_title" text="Název vozidla"/>
-        <text name="ads_report_date_title" text="Datum"/>
-        <text name="ads_report_vehicle_age_title" text="Stáří"/>
-        <text name="ads_report_vehicle_operating_hours_title" text="Provozní hodiny"/>
-        <text name="ads_report_inspection_type_title" text="Typ prohlídky"/>
-        <text name="ads_report_inspection_location_title" text="Místo"/>
-        <text name="ads_report_overall_assessment_title" text="Celkové posouzení stavu"/>
-        <text name="ads_report_vehicle_specs_title" text="Specifikace vozidla"/>
-        <text name="ads_report_detected_breakdowns_title" text="Zjištěné závady"/>
-        <text name="ads_report_recommendations_title" text="Závěr a doporučení"/>
         <text name="ads_report_state_optimal" text="Optimální"/>
-        <text name="ads_report_state_normal" text="Normální"/>
-        <text name="ads_report_state_degraded" text="Zhoršený"/>
-        <text name="ads_report_state_impaired" text="Poškozený"/>
-        <text name="ads_report_state_critical" text="Kritický"/>
         <text name="ads_report_state_not_available" text="N/A"/>
-        <text name="ads_report_overall_assessment_condition" text="Úroveň stavu (Condition)"/>
-        <text name="ads_report_overall_assessment_service" text="Úroveň servisu (Service)"/>
-        <text name="ads_report_overall_assessment_mtbf" text="MTBF (hod. do poruchy)"/>
-        <text name="ads_report_overall_assessment_crit_fail_risk" text="Riziko krit. selhání"/>
-        <text name="ads_report_overall_assessment_rul" text="Zbytková životnost (hod.)"/>
-        <text name="ads_report_overall_assessment_wear_rate" text="Míra opotřebení (%/hod)"/>
-        <text name="ads_report_overall_assessment_nominal_wear_rate" text="Nominální opotřebení (%/h)"/>
-        <text name="ads_report_system_condition_title" text="Stav systému | Riziko selhání"/>
         <text name="ads_report_system_condition_power" text="Aktuální výkon"/>
         <text name="ads_report_system_condition_brakes" text="Účinnost brzd"/>
         <text name="ads_report_system_condition_transmission" text="Převodovka"/>
@@ -464,19 +440,10 @@
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Max. proud alternátoru"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Nabití baterie"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Kapacita baterie"/>
-        <text name="ads_report_stress_absent" text="Žádné"/>
-        <text name="ads_report_stress_low" text="Nízké"/>
-        <text name="ads_report_stress_moderate" text="Střední"/>
-        <text name="ads_report_stress_elevated" text="Zvýšené"/>
-        <text name="ads_report_stress_high" text="Vysoké"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Zjištěny aktivní závady. Doporučuje se standardní oprava všech závad."/>
         <text name="ads_report_recommendation_defective_parts" text="Zjištěny vadné náhradní díly: %s. Doporučuje se preventivní výměna k zamezení náhlého selhání."/>
         <text name="ads_report_recommendation_quick_fix" text="Zjištěn stav po dočasné opravě: %s. Doporučuje se standardní výměna při nejbližší příležitosti."/>
-        <text name="ads_report_recommendation_service_due" text="Dosažen práh servisního intervalu. Proveďte údržbu."/>
-        <text name="ads_report_recommendation_service_urgent" text="Servisní interval byl překročen. Naléhavě proveďte údržbu!"/>
-        <text name="ads_report_recommendation_operating_conditions" text="Zjištěny známky intenzivního přetěžování. Zlepšete provozní podmínky."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Zjištěny vadné provozní kapaliny/spotřební materiál. Opakujte údržbu pro výměnu vadných částí."/>
-        <text name="ads_report_recommendation_all_ok" text="Žádná kritická doporučení. Vozidlo je v provozuschopném stavu."/>
 		
         <text name="ads_grease_gun_name" text="Mazací pistole"/>
         <text name="ads_grease_gun_function" text="Používá se pro servisní postupy mazání"/>
@@ -784,10 +751,18 @@
         <text name="ads_ws_overview_data_ago" text="před %s"/>
         <text name="ads_ws_inspection_button" text="Prohlídka"/>
         <text name="ads_ws_data_warning" text="Pozor! Data byla naposledy potvrzena před %s. Opakujte prohlídku pro jejich aktualizaci."/>
-        <text name="ads_ws_status_all_good" text="Stroj je plně funkční. Žádná doporučení."/>
-        <text name="ads_ws_status_data_outdated" text="Stav neznámý: data jsou zastaralá o %s."/>
-        <text name="ads_ws_status_critical" text="Zjištěny kritické závady. Nutný zásah."/>
-        <text name="ads_ws_status_recommended" text="Doporučené práce k dispozici. Naplánujte údržbu."/>
+        <text name="ads_ws_status_overline" text="Stav dat"/>
+        <text name="ads_ws_status_outdated_title" text="Data jsou zastaralá"/>
+        <text name="ads_ws_status_outdated_description" text="Opakujte prohlídku vozidla"/>
+        <text name="ads_ws_status_success_title" text="Stroj je provozuschopný"/>
+        <text name="ads_ws_status_success_description" text="Žádná doporučení k údržbě"/>
+        <text name="ads_ws_status_warning_title" text="Vyžaduje pozornost"/>
+        <text name="ads_ws_status_warning_description" text="Existují aktuální doporučení k údržbě"/>
+        <text name="ads_ws_status_critical_title" text="Kritický stav"/>
+        <text name="ads_ws_status_critical_description" text="Zjištěny závady, nutná urgentní oprava"/>
+        <text name="ads_ws_status_progress_title" text="Probíhající práce"/>
+        <text name="ads_ws_status_progress_inspection" text="Prohlídka vozidla"/>
+        <text name="ads_ws_inspecting" text="Prohlídka..."/>
         <text name="ads_ws_nav_additional" text="DOPLŇKY"/>
         <text name="ads_ws_additional_title" text="Doplňkové práce"/>
         <text name="ads_ws_additional_add" text="Přidat do objednávky"/>

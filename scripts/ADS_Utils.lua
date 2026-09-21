@@ -1650,3 +1650,83 @@ function ADS_Utils.centerTierBadge(badgeElement, badgeTextElement, tierBadge, sl
         layout
     )
 end
+
+-- Crisp chip colors for the vehicle info badges. The tonality mirrors the
+-- component and consumable tier chips: deep, muted fills with a white label.
+ADS_Utils.VALUE_BADGE_COLORS = {
+    ideal = {0.06, 0.20, 0.06, 1},
+    green = {0.12, 0.20, 0.04, 1},
+    yellow = {0.24, 0.18, 0.03, 1},
+    orange = {0.26, 0.12, 0.02, 1},
+    red = {0.24, 0.05, 0.04, 1}
+}
+
+-- Same threshold bands as getValueColor, but returns a flat badge color.
+function ADS_Utils.getValueBadgeColor(value, ideal, high, mid, low)
+    local colors = ADS_Utils.VALUE_BADGE_COLORS
+    if value == nil then
+        return colors.red
+    elseif value >= ideal then
+        return colors.ideal
+    elseif value >= high then
+        return colors.green
+    elseif value >= mid then
+        return colors.yellow
+    elseif value >= low then
+        return colors.orange
+    end
+    return colors.red
+end
+
+-- Value chip for the vehicle info block. The chip is sized to its label, the
+-- fill is a solid status color and the label is always white.
+function ADS_Utils.applyValueBadge(badgeElement, badgeTextElement, text, color, x, y, height)
+    if not beginTierBadge(badgeElement, badgeTextElement) then
+        return false
+    end
+    if text == nil or text == "" or color == nil then
+        return false
+    end
+    local pixelWidth = getTierBadgePixelWidth()
+    if pixelWidth == nil then
+        return false
+    end
+
+    -- Measure on a wide element: a previously narrow badge would wrap the
+    -- label and report a too-small width.
+    local wideSize = GuiUtils.getNormalizedScreenValues("1000px 100px")
+    if type(wideSize) == "table" then
+        badgeTextElement:setSize(wideSize[1], wideSize[2])
+    end
+    badgeTextElement:setText(text)
+    local textWidth = badgeTextElement:getTextWidth(false) / pixelWidth
+    -- Generous side padding: the measured width can be a little tighter than
+    -- the rendered bold label, which used to clip the last glyphs.
+    local badgeWidth = math.max(math.ceil(textWidth + 24), 44)
+    local position = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", x, y)
+    )
+    local size = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", badgeWidth, height)
+    )
+    if type(position) ~= "table" or type(size) ~= "table" then
+        return false
+    end
+
+    local fill = {color[1], color[2], color[3], 1}
+    badgeElement.color = fill
+    badgeElement.colorDisabled = fill
+    badgeElement.colorFocused = fill
+    badgeElement.colorHighlighted = fill
+    badgeElement.colorSelected = fill
+    badgeElement.colorPressed = fill
+    badgeElement:setPosition(position[1], position[2])
+    badgeElement:setSize(size[1], size[2])
+    badgeElement:setVisible(true)
+
+    badgeTextElement:setPosition(position[1], position[2])
+    badgeTextElement:setSize(size[1], size[2])
+    badgeTextElement:setTextColor(1, 1, 1, 1)
+    badgeTextElement:setVisible(true)
+    return true, badgeWidth
+end

@@ -863,7 +863,8 @@ local function populateMetricBar(cell, prefix, metric)
     local noDataPattern = cell:getAttribute(prefix .. "NoDataPattern")
     local valueElement = cell:getAttribute(prefix .. "Value")
     local visible = metric ~= nil
-    local showNoData = visible and metric.noData == true
+    local masked = visible and metric.masked == true
+    local showNoData = visible and (metric.noData == true or masked)
     track:setVisible(visible)
     setElementColor(
         track,
@@ -876,15 +877,20 @@ local function populateMetricBar(cell, prefix, metric)
         end
     end
     if valueElement ~= nil then
-        local showValue = visible and metric.noData ~= true and metric.value ~= ""
+        local showValue = visible
+            and (masked or (metric.noData ~= true and metric.value ~= ""))
         valueElement:setVisible(showValue)
         valueElement:setText(showValue and metric.value or "")
+        if masked then
+            valueElement:setTextColor(0.6, 0.6, 0.6, 1)
+        end
     end
     if fill == nil then
         return true
     end
 
-    local hasBarValue = visible and metric.noData ~= true and metric.barValue ~= nil
+    local hasBarValue = visible and metric.noData ~= true
+        and metric.barValue ~= nil and not masked
     fill:setVisible(hasBarValue)
     if not hasBarValue then
         return true
@@ -909,17 +915,17 @@ local PERFORMANCE_COLUMNS = 2
 -- mirrors the maintenance log entry layout: icon, label, description, value
 -- and a small bar. The values come from the same builder the log uses.
 local function buildPerformanceCells(vehicle, entry)
-    if vehicle == nil or entry == nil or ADS_ReportDialog == nil
-        or ADS_ReportDialog.buildHistoricalVehicleSpecs == nil then
+    if vehicle == nil or entry == nil or ADS_MaintenanceLogDialog == nil
+        or ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs == nil then
         return {}
     end
-    local resolvedEntry = ADS_ReportDialog.resolveHistoricalEntry ~= nil
-        and ADS_ReportDialog.resolveHistoricalEntry(vehicle, entry) or entry
+    local resolvedEntry = ADS_MaintenanceLogDialog.resolveHistoricalEntry ~= nil
+        and ADS_MaintenanceLogDialog.resolveHistoricalEntry(vehicle, entry) or entry
     local cells = {}
-    for _, spec in ipairs(ADS_ReportDialog.buildHistoricalVehicleSpecs(
+    for _, spec in ipairs(ADS_MaintenanceLogDialog.buildHistoricalVehicleSpecs(
         vehicle, resolvedEntry, true)) do
-        local presentation = ADS_ReportDialog.getVehicleSpecPresentation ~= nil
-            and ADS_ReportDialog.getVehicleSpecPresentation(spec.key) or {}
+        local presentation = ADS_MaintenanceLogDialog.getVehicleSpecPresentation ~= nil
+            and ADS_MaintenanceLogDialog.getVehicleSpecPresentation(spec.key) or {}
         local rawValue = spec.ratio
         if rawValue == nil then
             rawValue = spec.value
@@ -996,10 +1002,23 @@ local function buildPerformanceRows(vehicle, entry)
     return rows
 end
 
-local function populatePerformanceRow(cell, row)
+local function populatePerformanceRow(cell, row, masked)
     for index = 1, PERFORMANCE_COLUMNS do
         local metric = row.performanceCells ~= nil
             and row.performanceCells[index] or nil
+        local displayMetric = metric
+        if masked and metric ~= nil then
+            -- While work is running the readings are being established, so the
+            -- values are hidden behind an inspection placeholder.
+            displayMetric = {
+                label = metric.label,
+                description = metric.description,
+                icon = metric.icon,
+                value = getLocalizedText("ads_ws_inspecting", "Inspecting..."),
+                masked = true,
+                noData = false
+            }
+        end
         local prefix = "spec" .. index
         local icon = cell:getAttribute(prefix .. "Icon")
         if icon ~= nil then
@@ -1016,7 +1035,7 @@ local function populatePerformanceRow(cell, row)
         setCellAttributeText(cell, prefix .. "Description",
             metric ~= nil and metric.description or "")
         setCellAttributeVisible(cell, prefix .. "Description", metric ~= nil)
-        populateMetricBar(cell, prefix, metric)
+        populateMetricBar(cell, prefix, displayMetric)
     end
 end
 
@@ -1249,13 +1268,11 @@ local function getWorkshopPausedStatusTexts()
     )
 end
 
+-- The progress status and operation are cached for the overview status card,
+-- which shows them while an inspection or a work order is running.
 local function setWorkProgressStatus(self, statusText, operationText)
-    if self.workProgressStatusText ~= nil then
-        self.workProgressStatusText:setText(statusText or "")
-    end
-    if self.workProgressOperationText ~= nil then
-        self.workProgressOperationText:setText(operationText or "")
-    end
+    self.workProgressStatusValue = statusText or ""
+    self.workProgressOperationValue = operationText or ""
 end
 
 local function getServicePackageDefinitions()
@@ -1402,35 +1419,76 @@ function ADS_WorkshopDialog:updateScreen()
     local hasInspectedCondition = inspectionReport ~= nil
         and inspectionReport.hasInspection == true
         and inspectionReport.condition ~= nil
-    local conditionText = hasInspectedCondition
+    local conditionStateText = hasInspectedCondition
         and ADS_Utils.formatCondition(condition, isCompleteConditionInspection)
         or getLocalizedText("ads_spec_state_unknown", "Unknown")
-    if hasInspectedCondition and isConditionStale then
-        conditionText = string.format(
-            "%s (%s)",
-            conditionText,
+    -- The stale mark is a separate gray note next to the chip, not part of it.
+    local conditionStaleNote = hasInspectedCondition and isConditionStale
+        and string.format(
+            "(%s)",
             getLocalizedText("ads_ws_state_outdated", "outdated")
+        ) or nil
+    self.conditionValueElement:setText(conditionStaleNote ~= nil
+        and string.format("%s %s", conditionStateText, conditionStaleNote)
+        or conditionStateText)
+    local conditionColor = hasInspectedCondition
+        and {ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false)}
+        or {0.65, 0.65, 0.65, 1}
+    self.conditionValueElement:setTextColor(
+        conditionColor[1], conditionColor[2], conditionColor[3], conditionColor[4]
+    )
+    local conditionBadgeColor = hasInspectedCondition
+        and ADS_Utils.getValueBadgeColor(condition, 0.8, 0.6, 0.4, 0.2)
+        or {0.45, 0.45, 0.45, 1}
+    local conditionBadgeApplied, conditionBadgeWidth = false, nil
+    if ADS_Utils.applyValueBadge ~= nil then
+        conditionBadgeApplied, conditionBadgeWidth = ADS_Utils.applyValueBadge(
+            self.conditionBadge,
+            self.conditionBadgeText,
+            conditionStateText,
+            conditionBadgeColor,
+            210,
+            10,
+            14
         )
     end
-    self.conditionValueElement:setText(conditionText)
-    if hasInspectedCondition then
-        self.conditionValueElement:setTextColor(
-            ADS_Utils.getValueColor(condition, 0.8, 0.6, 0.4, 0.2, false)
-        )
-    else
-        self.conditionValueElement:setTextColor(0.65, 0.65, 0.65, 1)
+    self.conditionValueElement:setVisible(not conditionBadgeApplied)
+    if self.conditionStaleText ~= nil then
+        if conditionBadgeApplied and conditionStaleNote ~= nil then
+            setElementBoundsPx(
+                self.conditionStaleText,
+                210 + (conditionBadgeWidth or 0) + 6,
+                10,
+                140,
+                14
+            )
+            self.conditionStaleText:setText(conditionStaleNote)
+            self.conditionStaleText:setVisible(true)
+        else
+            self.conditionStaleText:setVisible(false)
+        end
     end
 
     local reliability = self.vehicle.spec_AdvancedDamageSystem.reliability or 1
-    self.reliabilityValueElement:setText(ADS_Utils.formatReliability(reliability))
-    self.reliabilityValueElement:setTextColor(ADS_Utils.getValueColor(
-        reliability,
-        1.2,
-        1.1,
-        1.0,
-        0.9,
-        false
-    ))
+    local reliabilityText = ADS_Utils.formatReliability(reliability)
+    local reliabilityColor = {
+        ADS_Utils.getValueColor(reliability, 1.2, 1.1, 1.0, 0.9, false)
+    }
+    self.reliabilityValueElement:setText(reliabilityText)
+    self.reliabilityValueElement:setTextColor(
+        reliabilityColor[1], reliabilityColor[2], reliabilityColor[3], reliabilityColor[4]
+    )
+    local reliabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.reliabilityBadge,
+            self.reliabilityBadgeText,
+            reliabilityText,
+            ADS_Utils.getValueBadgeColor(reliability, 1.2, 1.1, 1.0, 0.9),
+            210,
+            10,
+            14
+        ) or false
+    self.reliabilityValueElement:setVisible(not reliabilityBadgeApplied)
     if self.lastInspectionElement ~= nil then
         self.lastInspectionElement:setText(
             ADS_Utils.formatVehicleDate(self.vehicle:getLastInspectionDate())
@@ -1442,15 +1500,28 @@ function ADS_WorkshopDialog:updateScreen()
     ))
 
     local maintainability = self.vehicle.spec_AdvancedDamageSystem.maintainability or 1
-    self.maintainabilityValueElement:setText(ADS_Utils.formatMaintainability(maintainability))
-    self.maintainabilityValueElement:setTextColor(ADS_Utils.getValueColor(
-        maintainability,
-        1.2,
-        1.1,
-        1.0,
-        0.9,
-        false
-    ))
+    local maintainabilityText = ADS_Utils.formatMaintainability(maintainability)
+    local maintainabilityColor = {
+        ADS_Utils.getValueColor(maintainability, 1.2, 1.1, 1.0, 0.9, false)
+    }
+    self.maintainabilityValueElement:setText(maintainabilityText)
+    self.maintainabilityValueElement:setTextColor(
+        maintainabilityColor[1],
+        maintainabilityColor[2],
+        maintainabilityColor[3],
+        maintainabilityColor[4]
+    )
+    local maintainabilityBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.maintainabilityBadge,
+            self.maintainabilityBadgeText,
+            maintainabilityText,
+            ADS_Utils.getValueBadgeColor(maintainability, 1.2, 1.1, 1.0, 0.9),
+            210,
+            10,
+            14
+        ) or false
+    self.maintainabilityValueElement:setVisible(not maintainabilityBadgeApplied)
 
     if g_currentMission ~= nil then
         local balanceText = g_i18n:formatMoney(math.floor(g_currentMission:getMoney()), 0, true, false)
@@ -1477,8 +1548,8 @@ function ADS_WorkshopDialog:updateServiceProgressText()
     if workOrder ~= nil then
         local total = math.max(tonumber(spec.pendingProgressTotalTime) or 0, 1)
         local elapsed = math.clamp(tonumber(spec.pendingProgressElapsedTime) or 0, 0, total)
-        if self.inspectionProgressText ~= nil then
-            self.inspectionProgressText:setText(string.format(
+        if self.overviewStatusBlockPercent ~= nil then
+            self.overviewStatusBlockPercent:setText(string.format(
                 "%d%%",
                 math.floor(elapsed / total * 100 + 0.5)
             ))
@@ -1508,7 +1579,10 @@ function ADS_WorkshopDialog:updateServiceProgressText()
                     "ads_ws_work_status_inspection",
                     "The vehicle inspection is in progress."
                 ),
-                ""
+                getLocalizedText(
+                    "ads_ws_status_progress_inspection",
+                    "Vehicle inspection"
+                )
             )
         else
             setWorkProgressStatus(self, getWorkshopPausedStatusTexts())
@@ -2525,7 +2599,7 @@ local function setActionCardVisible(cell, prefix, visible)
     end
 end
 
-local function populateServiceDetails(self, cell, row)
+local function populateServiceDetails(self, cell, row, masked)
     if cell:getAttribute("currentConditionTitle") == nil then
         return
     end
@@ -2546,6 +2620,14 @@ local function populateServiceDetails(self, cell, row)
     }
     for index, attributes in ipairs(metricAttributes) do
         local metric = row.detailMetrics ~= nil and row.detailMetrics[index] or nil
+        if masked and metric ~= nil then
+            metric = {
+                label = metric.label,
+                value = getLocalizedText("ads_ws_inspecting", "Inspecting..."),
+                masked = true,
+                noData = false
+            }
+        end
         setCellAttributeText(cell, attributes.label, metric ~= nil and metric.label or "")
         setCellAttributeVisible(cell, attributes.label, metric ~= nil)
         if not populateMetricBar(cell, attributes.prefix, metric) then
@@ -2689,8 +2771,9 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         return
     end
 
+    local masked = self.workInProgress == true
     if row.isPerformanceRow == true then
-        populatePerformanceRow(cell, row)
+        populatePerformanceRow(cell, row, masked)
         return
     end
 
@@ -2709,32 +2792,44 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         row.tierBadge
     )
     if status ~= nil then
-        status:setText(row.status)
-        local statusColor = sectionData.statusColor or row.statusColor or {0.95, 0.78, 0.02, 1}
-        status:setTextColor(statusColor[1], statusColor[2], statusColor[3], statusColor[4])
-        if statusIcon ~= nil and row.statusIcon ~= nil then
-            statusIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. row.statusIcon)
-            statusIcon:setImageColor(
-                nil,
-                statusColor[1],
-                statusColor[2],
-                statusColor[3],
-                statusColor[4]
-            )
-            statusIcon:setVisible(true)
-        elseif statusIcon ~= nil then
-            statusIcon:setVisible(false)
+        if masked then
+            status:setText(getLocalizedText("ads_ws_inspecting", "Inspecting..."))
+            status:setTextColor(0.6, 0.6, 0.6, 1)
+            if statusIcon ~= nil then
+                statusIcon:setImageFilename(
+                    WORKSHOP_ICON_DIRECTORY .. "workshop_diagnostics.dds"
+                )
+                statusIcon:setImageColor(nil, 0.6, 0.6, 0.6, 1)
+                statusIcon:setVisible(true)
+            end
+        else
+            status:setText(row.status)
+            local statusColor = sectionData.statusColor or row.statusColor or {0.95, 0.78, 0.02, 1}
+            status:setTextColor(statusColor[1], statusColor[2], statusColor[3], statusColor[4])
+            if statusIcon ~= nil and row.statusIcon ~= nil then
+                statusIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. row.statusIcon)
+                statusIcon:setImageColor(
+                    nil,
+                    statusColor[1],
+                    statusColor[2],
+                    statusColor[3],
+                    statusColor[4]
+                )
+                statusIcon:setVisible(true)
+            elseif statusIcon ~= nil then
+                statusIcon:setVisible(false)
+            end
         end
     end
     local freshness = cell:getAttribute("partFreshness")
     if freshness ~= nil then
         local freshnessText = row.freshnessDetailed or row.freshness or ""
-        freshness:setText(freshnessText)
+        freshness:setText(masked and "" or freshnessText)
         local color = row.freshnessColor
         if color ~= nil then
             freshness:setTextColor(color[1], color[2], color[3], color[4])
         end
-        freshness:setVisible(freshnessText ~= "")
+        freshness:setVisible(not masked and freshnessText ~= "")
     end
     if expandButton ~= nil then
         expandButton.adsServiceRow = row
@@ -2766,7 +2861,7 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     )
 
     if self.expandedServiceRows[row] == true then
-        populateServiceDetails(self, cell, row)
+        populateServiceDetails(self, cell, row, masked)
     end
 end
 
@@ -2952,11 +3047,12 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.orderTimeIcon, "workshop_work_time.dds"},
         {self.orderFinishTimeIcon, "workshop_finish_time.dds"},
         {self.clearOrderIcon, "workshop_cart.dds"},
+        {self.orderEmptyIcon, "workshop_cart_empty.dds"},
         {self.footerInspectionIcon, "workshop_diagnostics.dds"},
         {self.overviewDataWarningIcon, "workshop_status_attention.dds"},
         {self.maintenanceDataWarningIcon, "workshop_status_attention.dds"},
         {self.repairDataWarningIcon, "workshop_status_attention.dds"},
-        {self.overviewStatusBlockIcon, "workshop_status_all_good.dds"},
+        {self.overviewStatusBlockIcon, "workshop_status_normal.dds"},
         {self.overviewNavIcon, "workshop_overview.dds"},
         {self.maintenanceNavIcon, "workshop_maintenance.dds"},
         {self.repairNavIcon, "workshop_repair.dds"},
@@ -3056,6 +3152,52 @@ function ADS_WorkshopDialog:setActivePage(pageName)
     end
 end
 
+-- Overview status card states. The accent drives the badge, the title and a
+-- darkened border shade, so every state keeps the same card layout.
+local STATUS_BLOCK_PRESENTATIONS = {
+    progress = {
+        accent = {0.35, 0.62, 0.85, 1},
+        icon = nil,
+        spinner = true,
+        titleKey = "ads_ws_status_progress_title",
+        titleFallback = "Work in progress",
+        descriptionKey = nil,
+        descriptionFallback = nil
+    },
+    critical = {
+        accent = {1.0, 0.158, 0.137, 1},
+        icon = "workshop_status_fault.dds",
+        titleKey = "ads_ws_status_critical_title",
+        titleFallback = "Critical status",
+        descriptionKey = "ads_ws_status_critical_description",
+        descriptionFallback = "Faults detected, urgent repair required"
+    },
+    warning = {
+        accent = {1.0, 0.727, 0.028, 1},
+        icon = "workshop_status_attention.dds",
+        titleKey = "ads_ws_status_warning_title",
+        titleFallback = "Attention required",
+        descriptionKey = "ads_ws_status_warning_description",
+        descriptionFallback = "There are current maintenance recommendations"
+    },
+    outdated = {
+        accent = {0.548, 0.583, 0.630, 1},
+        icon = "workshop_status_unknown.dds",
+        titleKey = "ads_ws_status_outdated_title",
+        titleFallback = "Data outdated",
+        descriptionKey = "ads_ws_status_outdated_description",
+        descriptionFallback = "Repeat the vehicle inspection"
+    },
+    success = {
+        accent = {0.482, 0.726, 0.098, 1},
+        icon = "workshop_status_normal.dds",
+        titleKey = "ads_ws_status_success_title",
+        titleFallback = "Machine operational",
+        descriptionKey = "ads_ws_status_success_description",
+        descriptionFallback = "No maintenance recommendations"
+    }
+}
+
 function ADS_WorkshopDialog:updateInspectionState()
     local inspectionReport = getInspectionReport(self.vehicle)
     local hasData = inspectionReport.hasData == true
@@ -3063,10 +3205,18 @@ function ADS_WorkshopDialog:updateInspectionState()
     local workInProgress = getRunningWorkOrder(self.vehicle) ~= nil
     local workshopOpen = getIsWorkshopOpen(self)
     local showProgress = inProgress or workInProgress
-    local showOverview = hasData and not showProgress
+    local showOverview = hasData
 
     local inspectionStale = inspectionReport.inspectionStale == true
     local hasRecommendations = self.hasOverviewRecommendations == true
+
+    -- While work is running the list values are masked, so the rows are
+    -- re-rendered whenever that state changes.
+    if self.workInProgress ~= showProgress then
+        self.workInProgress = showProgress
+        self:setupServiceLists()
+    end
+    self:updateServiceProgressText()
 
     local staleHoursText = nil
     if not showProgress and inspectionStale
@@ -3090,42 +3240,19 @@ function ADS_WorkshopDialog:updateInspectionState()
         )
         or nil
 
-    local statusText = nil
-    local statusColor = nil
-    local statusIcon = nil
+    local statusPresentation = nil
     local criticalCount = tonumber(self.criticalRecommendationCount) or 0
     local recommendedCount = tonumber(self.recommendedRecommendationCount) or 0
-    if not showProgress and criticalCount > 0 then
-        statusText = getLocalizedText(
-            "ads_ws_status_critical",
-            "Critical faults detected. Action required."
-        )
-        statusColor = {0.9, 0.16, 0.12, 1}
-        statusIcon = "workshop_status_fault.dds"
-    elseif not showProgress and recommendedCount > 0 then
-        statusText = getLocalizedText(
-            "ads_ws_status_recommended",
-            "Recommended work available. Plan the maintenance."
-        )
-        statusColor = {0.95, 0.78, 0.02, 1}
-        statusIcon = "workshop_status_attention.dds"
-    elseif not showProgress and staleHoursText ~= nil then
-        statusText = string.format(
-            getLocalizedText(
-                "ads_ws_status_data_outdated",
-                "State unknown: the data is outdated by %s."
-            ),
-            staleHoursText
-        )
-        statusColor = {0.65, 0.65, 0.65, 1}
-        statusIcon = "workshop_status_unknown.dds"
-    elseif not showProgress and not inspectionStale and not hasRecommendations then
-        statusText = getLocalizedText(
-            "ads_ws_status_all_good",
-            "The machine is in full working order. No recommendations."
-        )
-        statusColor = {0.455, 0.565, 0.115, 1}
-        statusIcon = "workshop_status_all_good.dds"
+    if showProgress then
+        statusPresentation = STATUS_BLOCK_PRESENTATIONS.progress
+    elseif criticalCount > 0 then
+        statusPresentation = STATUS_BLOCK_PRESENTATIONS.critical
+    elseif recommendedCount > 0 then
+        statusPresentation = STATUS_BLOCK_PRESENTATIONS.warning
+    elseif staleHoursText ~= nil then
+        statusPresentation = STATUS_BLOCK_PRESENTATIONS.outdated
+    elseif not inspectionStale and not hasRecommendations then
+        statusPresentation = STATUS_BLOCK_PRESENTATIONS.success
     end
 
     for _, entry in ipairs({
@@ -3156,39 +3283,128 @@ function ADS_WorkshopDialog:updateInspectionState()
         self.overviewDataWarning:setVisible(false)
     end
     if self.overviewStatusBlock ~= nil then
-        self.overviewStatusBlock:setVisible(statusText ~= nil)
+        self.overviewStatusBlock:setVisible(statusPresentation ~= nil)
     end
-    if self.overviewStatusBlockText ~= nil then
-        self.overviewStatusBlockText:setText(statusText or "")
-        if statusColor ~= nil then
-            self.overviewStatusBlockText:setTextColor(
-                statusColor[1], statusColor[2], statusColor[3], statusColor[4]
+    if statusPresentation ~= nil then
+        local accent = statusPresentation.accent
+        -- The plate is a muted shade of the accent, while its border keeps the
+        -- accent closer to full strength.
+        local fillRed = accent[1] * 0.13
+        local fillGreen = accent[2] * 0.13
+        local fillBlue = accent[3] * 0.13
+        local fillNeutral = (fillRed + fillGreen + fillBlue) / 3
+        setElementColor(self.overviewStatusBlockSurface, {
+            fillNeutral + (fillRed - fillNeutral) * 0.175,
+            fillNeutral + (fillGreen - fillNeutral) * 0.175,
+            fillNeutral + (fillBlue - fillNeutral) * 0.175,
+            1
+        })
+        setElementColor(self.overviewStatusBlockBorder, {
+            accent[1] * 0.45,
+            accent[2] * 0.45,
+            accent[3] * 0.45,
+            1
+        })
+        local progressMasked = statusPresentation.spinner == true
+        if self.overviewStatusBlockIcon ~= nil then
+            self.overviewStatusBlockIcon:setVisible(not progressMasked)
+            if not progressMasked then
+                self.overviewStatusBlockIcon:setImageFilename(
+                    WORKSHOP_ICON_DIRECTORY .. statusPresentation.icon
+                )
+                self.overviewStatusBlockIcon:setImageColor(
+                    nil, accent[1], accent[2], accent[3], 1
+                )
+            end
+        end
+        if self.overviewStatusBlockSpinner ~= nil then
+            self.overviewStatusBlockSpinner:setVisible(progressMasked)
+            if progressMasked then
+                setElementColor(self.overviewStatusBlockSpinner, accent)
+            end
+        end
+        if self.overviewStatusBlockPercent ~= nil then
+            self.overviewStatusBlockPercent:setVisible(progressMasked)
+            if progressMasked then
+                self.overviewStatusBlockPercent:setTextColor(
+                    accent[1], accent[2], accent[3], 1
+                )
+            end
+        end
+        local overlineText = getLocalizedText("ads_ws_status_overline", "Data status")
+        local titleText = getLocalizedText(
+            statusPresentation.titleKey,
+            statusPresentation.titleFallback
+        )
+        local descriptionText
+        if progressMasked then
+            descriptionText = self.workProgressOperationValue
+            if descriptionText == nil or descriptionText == "" then
+                descriptionText = getLocalizedText("ads_ws_inspecting", "Inspecting...")
+            end
+        else
+            descriptionText = getLocalizedText(
+                statusPresentation.descriptionKey,
+                statusPresentation.descriptionFallback
+            )
+        end
+        if self.overviewStatusBlockOverline ~= nil then
+            self.overviewStatusBlockOverline:setText(overlineText)
+        end
+        if self.overviewStatusBlockTitle ~= nil then
+            self.overviewStatusBlockTitle:setText(titleText)
+            self.overviewStatusBlockTitle:setTextColor(
+                accent[1], accent[2], accent[3], 1
+            )
+        end
+        if self.overviewStatusBlockDescription ~= nil then
+            self.overviewStatusBlockDescription:setText(descriptionText)
+        end
+
+        -- The icon and the text column form one group that is centered in the
+        -- plate. A safety pad keeps the longest line intact.
+        local textWidth = math.max(
+            measureTextWidthPx(self.overviewStatusBlockOverline, overlineText, 10) or 0,
+            measureTextWidthPx(self.overviewStatusBlockTitle, titleText, 18) or 0,
+            measureTextWidthPx(self.overviewStatusBlockDescription, descriptionText, 11) or 0,
+            120
+        ) + 16
+        local iconSize = 64
+        local gap = 10
+        local groupWidth = math.min(iconSize + gap + textWidth, 770 - 36)
+        local groupX = math.max((770 - groupWidth) * 0.5, 18)
+        local textX = groupX + iconSize + gap
+        local textColumnWidth = math.max(groupWidth - iconSize - gap, 120)
+        setElementBoundsPx(
+            self.overviewStatusBlockIcon, groupX, 18, iconSize, iconSize
+        )
+        if progressMasked then
+            setElementBoundsPx(
+                self.overviewStatusBlockSpinner, groupX + 4, 22, 56, 56
+            )
+            setElementBoundsPx(
+                self.overviewStatusBlockPercent, groupX, 18, 64, 64
+            )
+        end
+        if self.overviewStatusBlockOverline ~= nil then
+            setElementBoundsPx(
+                self.overviewStatusBlockOverline, textX, 66, textColumnWidth, 12
+            )
+        end
+        if self.overviewStatusBlockTitle ~= nil then
+            setElementBoundsPx(
+                self.overviewStatusBlockTitle, textX, 40, textColumnWidth, 22
+            )
+        end
+        if self.overviewStatusBlockDescription ~= nil then
+            setElementBoundsPx(
+                self.overviewStatusBlockDescription, textX, 11, textColumnWidth, 25
             )
         end
     end
-    if self.overviewStatusBlockIcon ~= nil and statusIcon ~= nil then
-        self.overviewStatusBlockIcon:setImageFilename(
-            WORKSHOP_ICON_DIRECTORY .. statusIcon
-        )
-        self.overviewStatusBlockIcon:setImageColor(
-            nil, statusColor[1], statusColor[2], statusColor[3], statusColor[4]
-        )
-    end
-    if self.overviewStatusBlockDivider ~= nil and statusColor ~= nil then
-        self.overviewStatusBlockDivider:setImageColor(
-            nil, statusColor[1], statusColor[2], statusColor[3], statusColor[4]
-        )
-    end
-    if statusText ~= nil then
-        alignIconToCenteredText(
-            self.overviewStatusBlockIcon,
-            self.overviewStatusBlockText,
-            770, 64, 14, 10, statusText, 20
-        )
-    end
 
     -- Hidden banners must not reserve their space.
-    local overviewListHeight = statusText ~= nil and 408 or 498
+    local overviewListHeight = statusPresentation ~= nil and 383 or 498
     setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
     local sideListHeight = warningText ~= nil and 460 or 498
     setElementBoundsPx(self.repairList, 20, 20, 770, sideListHeight)
@@ -3206,9 +3422,8 @@ function ADS_WorkshopDialog:updateInspectionState()
             "ads_ws_overview_no_issues_at_last_inspection",
             "No problems were found during the last inspection."
         ))
-        -- The empty state must not overlap the spinner and percentage shown
-        -- while an inspection or a work order is running.
-        self.overviewEmptyText:setVisible(not hasData and not showProgress)
+        -- The empty state is only about the missing inspection data.
+        self.overviewEmptyText:setVisible(not hasData)
     end
     if self.inspectionButton ~= nil then
         local buttonText
@@ -3231,10 +3446,6 @@ function ADS_WorkshopDialog:updateInspectionState()
             340, 18, 6, 9, utf8ToUpper(buttonText), 13
         )
     end
-    if self.inspectionProgressContainer ~= nil then
-        self.inspectionProgressContainer:setVisible(inProgress or workInProgress)
-    end
-    self:updateServiceProgressText()
 end
 
 function ADS_WorkshopDialog:onClickInspection()
@@ -3252,8 +3463,8 @@ function ADS_WorkshopDialog:startInspectionProgress()
     self.inspectionInProgress = true
     self.inspectionElapsed = 0
     self:setActivePage("overview")
-    if self.inspectionProgressText ~= nil then
-        self.inspectionProgressText:setText("0%")
+    if self.overviewStatusBlockPercent ~= nil then
+        self.overviewStatusBlockPercent:setText("0%")
     end
     self:updateInspectionState()
     self:syncOrderControls()
@@ -3551,6 +3762,9 @@ function ADS_WorkshopDialog:syncOrderControls()
 
     if self.orderEmptyText ~= nil then
         self.orderEmptyText:setVisible(#self.orderListItems == 0)
+    end
+    if self.orderEmptyIcon ~= nil then
+        self.orderEmptyIcon:setVisible(#self.orderListItems == 0)
     end
     local running = getRunningWorkOrder(self.vehicle) ~= nil
     local workshopOpen = getIsWorkshopOpen(self)

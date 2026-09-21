@@ -1322,21 +1322,3 @@ function M:onShowMaintenanceLog()
         InfoDialog.show(g_i18n:getText("ads_ws_no_log_empty_message"))
     end
 end
-
-function M:onShowLastReport()
-    local vehicle = self:getSelectedVehicle()
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
-        return
-    end
-
-    for i = #spec.maintenanceLog, 1, -1 do
-        local entry = spec.maintenanceLog[i]
-        if ADS_Maintenance.getIsLogEntryHasReport(entry) then
-            ADS_ReportDialog.show(vehicle, entry)
-            return
-        end
-    end
-
-    InfoDialog.show(g_i18n:getText("ads_ws_no_last_report_message"))
-end

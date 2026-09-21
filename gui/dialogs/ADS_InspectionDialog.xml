@@ -59,16 +59,22 @@
                         <Bitmap profile="adsVehicleSummaryIcon" id="conditionIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_ws_label_overall_condition"/>
                         <Text profile="adsWsVehicleValueRight" id="conditionValueElement" text="-"/>
+                        <RoundCorner profile="adsWsInfoBadge" id="conditionBadge" visible="false"/>
+                        <Text profile="adsWsInfoBadgeText" id="conditionBadgeText" text="-" visible="false"/>
                     </GuiElement>
                     <GuiElement profile="adsWsVehicleRowRight">
                         <Bitmap profile="adsVehicleSummaryIcon" id="reliabilityIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_ws_label_brand_quality"/>
                         <Text profile="adsWsVehicleValueRight" id="reliabilityValueElement" text="-"/>
+                        <RoundCorner profile="adsWsInfoBadge" id="reliabilityBadge" visible="false"/>
+                        <Text profile="adsWsInfoBadgeText" id="reliabilityBadgeText" text="-" visible="false"/>
                     </GuiElement>
                     <GuiElement profile="adsWsVehicleRowRight">
                         <Bitmap profile="adsVehicleSummaryIcon" id="maintainabilityIcon"/>
                         <Text profile="adsWsVehicleLabelRight" position="28px 6px" size="182px 24px" text="$l10n_ads_ws_label_maintainability"/>
                         <Text profile="adsWsVehicleValueRight" id="maintainabilityValueElement" text="-"/>
+                        <RoundCorner profile="adsWsInfoBadge" id="maintainabilityBadge" visible="false"/>
+                        <Text profile="adsWsInfoBadgeText" id="maintainabilityBadgeText" text="-" visible="false"/>
                     </GuiElement>
                     <GuiElement profile="adsWsVehicleRowRight">
                         <Bitmap profile="adsVehicleSummaryIcon" id="lastInspectionIcon"/>
@@ -233,8 +239,8 @@
         <Profile name="adsInspectionWsListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="46px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionWsStaticRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="650px 46px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsInspectionWsRowSurface" extends="adsWsRowSurface" with="anchorStretchingYStretchingX"><position value="0px 0px"/><size value="100% 100%"/></Profile>
-        <Profile name="adsInspectionWsRowDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="643px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
-        <Profile name="adsInspectionWsWideRowDivider" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="1343px 0.5px"/><imageSliceId value="gui.colorPreset"/><imageColor value="0.05 0.05 0.048 0.85"/></Profile>
+        <Profile name="adsInspectionWsRowDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="643px 0.5px"/></Profile>
+        <Profile name="adsInspectionWsWideRowDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="1343px 0.5px"/></Profile>
         <Profile name="adsInspectionWsPartIcon" extends="adsWsPartIcon"><position value="11px 7px"/><size value="32px 32px"/><imageSize value="64 64"/></Profile>
         <Profile name="adsInspectionWsCell" extends="adsWsCell"><textSize value="14px"/></Profile>
         <Profile name="adsInspectionWsStatusValue" extends="adsInspectionWsCell"><textColor value="$preset_adsInspectionAccent"/></Profile>

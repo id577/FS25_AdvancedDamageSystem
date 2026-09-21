@@ -120,7 +120,6 @@
         <text name="ads_ws_task_inspection" text="Tarkastus"/>
         <text name="ads_ws_task_maintenance" text="Huolto"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
-        <text name="ads_ws_no_last_report_message" text="Raportteja ei ole vielä"/>
         <text name="ads_ws_no_report_message" text="Raporttia ei ole"/>
         <text name="ads_ws_no_log_empty_message" text="Loki on vielä tyhjä"/>
         <text name="ads_ws_cancel_confirm_title" text="Peruuta %s?"/>
@@ -421,31 +420,8 @@
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Aloita automaattisesti standardihuolto OEM-kulutustarvikkeilla korjauksen jälkeen."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Valittu korjaukseen:"/>
 
-        <text name="ads_report_header_title" text="Tarkastusraportti"/>
-        <text name="ads_report_vehicle_name_title" text="Ajoneuvon nimi"/>
-        <text name="ads_report_date_title" text="Päivämäärä"/>
-        <text name="ads_report_vehicle_age_title" text="Ikä"/>
-        <text name="ads_report_vehicle_operating_hours_title" text="Käyttötunnit"/>
-        <text name="ads_report_inspection_type_title" text="Tarkastustyyppi"/>
-        <text name="ads_report_inspection_location_title" text="Sijainti"/>
-        <text name="ads_report_overall_assessment_title" text="Kokonaiskunnon arviointi"/>
-        <text name="ads_report_vehicle_specs_title" text="Ajoneuvon tekniset tiedot"/>
-        <text name="ads_report_detected_breakdowns_title" text="Havaitut viat"/>
-        <text name="ads_report_recommendations_title" text="Johtopäätökset ja suositukset"/>
         <text name="ads_report_state_optimal" text="Optimaalinen"/>
-        <text name="ads_report_state_normal" text="Normaali"/>
-        <text name="ads_report_state_degraded" text="Heikentynyt"/>
-        <text name="ads_report_state_impaired" text="Vahingoittunut"/>
-        <text name="ads_report_state_critical" text="Kriittinen"/>
         <text name="ads_report_state_not_available" text="Ei saatavilla"/>
-        <text name="ads_report_overall_assessment_condition" text="Kuntotaso"/>
-        <text name="ads_report_overall_assessment_service" text="Huoltotaso"/>
-        <text name="ads_report_overall_assessment_mtbf" text="MTBF (t)"/>
-        <text name="ads_report_overall_assessment_crit_fail_risk" text="Kriittisen vian riski"/>
-        <text name="ads_report_overall_assessment_rul" text="Jäljellä oleva käyttöikä (t)"/>
-        <text name="ads_report_overall_assessment_wear_rate" text="Kulumisnopeus (%/t)"/>
-        <text name="ads_report_overall_assessment_nominal_wear_rate" text="Nimellinen kulumisnopeus (%/t)"/>
-        <text name="ads_report_system_condition_title" text="Järjestelmän kunto | Vikaantumisriski"/>
         <text name="ads_report_system_condition_power" text="Nykyinen teho"/>
         <text name="ads_report_system_condition_brakes" text="Jarrujen tehokkuus"/>
         <text name="ads_report_system_condition_transmission" text="Vaihteisto"/>
@@ -464,19 +440,10 @@
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Laturin maksimaalinen virta"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Akun varaus"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Akun kapasiteetti"/>
-        <text name="ads_report_stress_absent" text="Poissa"/>
-        <text name="ads_report_stress_low" text="Alhainen"/>
-        <text name="ads_report_stress_moderate" text="Kohtalainen"/>
-        <text name="ads_report_stress_elevated" text="Kohonnut"/>
-        <text name="ads_report_stress_high" text="Korkea"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Aktiiviset viat havaittu. Kaikkien aktiivisten vikojen standardikorjaus on suositeltavaa."/>
         <text name="ads_report_recommendation_defective_parts" text="Viallisia vaihto-osia havaittu: %s. Ennaltaehkäisevä vaihto on suositeltavaa äkillisen vian välttämiseksi."/>
         <text name="ads_report_recommendation_quick_fix" text="Väliaikainen korjaustila havaittu: %s. Standardivaihto on suositeltavaa ensitilassa."/>
-        <text name="ads_report_recommendation_service_due" text="Huoltovälin raja saavutettu. Suorita huolto."/>
-        <text name="ads_report_recommendation_service_urgent" text="Huoltoväli on ylitetty. Suorita huolto kiireellisesti!"/>
-        <text name="ads_report_recommendation_operating_conditions" text="Intensiivisen ylikäytön merkkejä havaittu. Paranna käyttöolosuhteita."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Viallisia kulutustarvikkeita havaittu. Toista huolto viallisten komponenttien vaihtamiseksi."/>
-        <text name="ads_report_recommendation_all_ok" text="Ei kriittisiä suosituksia. Ajoneuvo on käyttökunnossa."/>
 
         <text name="ads_grease_gun_name" text="Rasvaruisku"/>
         <text name="ads_grease_gun_function" text="Käytetään voitelutoimenpiteisiin"/>
@@ -784,10 +751,18 @@
         <text name="ads_ws_overview_data_ago" text="%s sitten"/>
         <text name="ads_ws_inspection_button" text="Tarkastus"/>
         <text name="ads_ws_data_warning" text="Huomio! Tiedot vahvistettiin %s sitten. Toista tarkastus päivittääksesi ne."/>
-        <text name="ads_ws_status_all_good" text="Kone on täysin kunnossa. Ei suosituksia."/>
-        <text name="ads_ws_status_data_outdated" text="Tila tuntematon: tiedot ovat vanhentuneet %s sitten."/>
-        <text name="ads_ws_status_critical" text="Havaittu kriittisiä vikoja. Toimenpiteitä tarvitaan."/>
-        <text name="ads_ws_status_recommended" text="Suositeltuja töitä saatavilla. Suunnittele huolto."/>
+        <text name="ads_ws_status_overline" text="Tietojen tila"/>
+        <text name="ads_ws_status_outdated_title" text="Tiedot vanhentuneet"/>
+        <text name="ads_ws_status_outdated_description" text="Toista ajoneuvon tarkastus"/>
+        <text name="ads_ws_status_success_title" text="Kone on toimintakunnossa"/>
+        <text name="ads_ws_status_success_description" text="Ei huoltosuosituksia"/>
+        <text name="ads_ws_status_warning_title" text="Vaatii huomiota"/>
+        <text name="ads_ws_status_warning_description" text="On ajankohtaisia huoltosuosituksia"/>
+        <text name="ads_ws_status_critical_title" text="Kriittinen tila"/>
+        <text name="ads_ws_status_critical_description" text="Vikoja havaittu, kiireellinen korjaus tarpeen"/>
+        <text name="ads_ws_status_progress_title" text="Työ käynnissä"/>
+        <text name="ads_ws_status_progress_inspection" text="Ajoneuvon tarkastus"/>
+        <text name="ads_ws_inspecting" text="Tarkastetaan..."/>
         <text name="ads_ws_nav_additional" text="LISÄTYÖT"/>
         <text name="ads_ws_additional_title" text="Lisätyöt"/>
         <text name="ads_ws_additional_add" text="Lisää tilaukseen"/>

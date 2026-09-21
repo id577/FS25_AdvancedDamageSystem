@@ -417,11 +417,229 @@ local function buildWorkSections(vehicle, entry)
         items = items
     }}
 end
+-- ====================================================================
+-- HISTORICAL VEHICLE CHARACTERISTICS
+-- ====================================================================
+
+local function getEffectValue(activeEffects, effectId)
+    local effect = activeEffects[effectId]
+    if type(effect) == "table" and type(effect.value) == "number" then
+        return effect.value
+    end
+    return nil
+end
+
+local function clampUnitRatio(value)
+    return math.max(math.min(tonumber(value) or 0, 1), 0)
+end
+
+local function getTransmissionEffectValue(activeEffects, effectId)
+    local effect = activeEffects ~= nil and activeEffects[effectId] or nil
+    if type(effect) == "table" and type(effect.value) == "number" then
+        return effect.value
+    end
+    return nil
+end
+
+function M.resolveHistoricalEntry(vehicle, logEntry)
+    if logEntry == nil then
+        return nil
+    end
+
+    local reportEntry = ADS_Utils.deepCopy(logEntry)
+    if reportEntry.inspectionSnapshot ~= nil and reportEntry.inspectionSnapshot ~= "" then
+        local snapshot = vehicle ~= nil and vehicle.getInspectionSnapshotFromLogEntry ~= nil
+            and vehicle:getInspectionSnapshotFromLogEntry(reportEntry) or nil
+        if snapshot ~= nil then
+            reportEntry.conditionData = reportEntry.conditionData or {}
+            reportEntry.conditionData.condition = snapshot.condition
+            reportEntry.conditionData.service = snapshot.service
+                or reportEntry.conditionData.service
+            reportEntry.conditionData.activeBreakdowns = snapshot.breakdowns or {}
+            reportEntry.conditionData.consumables = snapshot.consumables
+            reportEntry.conditionData.components = snapshot.components
+            local inspectedBattery = snapshot.consumables ~= nil
+                and snapshot.consumables.battery or nil
+            reportEntry.conditionData.batterySoc = inspectedBattery ~= nil
+                and (tonumber(inspectedBattery.charge)
+                    or reportEntry.conditionData.batterySoc) or nil
+            reportEntry.conditionData.batteryHealth = inspectedBattery ~= nil
+                and (tonumber(inspectedBattery.health)
+                    or reportEntry.conditionData.batteryHealth) or nil
+        end
+    end
+    reportEntry.conditionData = reportEntry.conditionData or {}
+    return reportEntry
+end
+
+-- Shared presentation of the performance snapshot entries. The maintenance
+-- log and the workshop overview both read the same labels, descriptions and
+-- icons from here.
+local VEHICLE_SPEC_PRESENTATIONS = {
+    ads_report_system_condition_power = {
+        labelKey = "ads_log_spec_title_power",
+        descriptionKey = "ads_log_spec_desc_power",
+        icon = "workshop_performance_engine_power.dds"
+    },
+    ads_report_system_condition_brakes = {
+        descriptionKey = "ads_log_spec_desc_brakes",
+        icon = "workshop_performance_brakes.dds"
+    },
+    ads_report_system_condition_steering = {
+        descriptionKey = "ads_log_spec_desc_steering",
+        icon = "workshop_performance_steering.dds"
+    },
+    ads_report_system_condition_transmission = {
+        descriptionKey = "ads_log_spec_desc_transmission",
+        icon = "workshop_performance_transmission.dds"
+    },
+    ads_report_system_condition_harvest = {
+        descriptionKey = "ads_log_spec_desc_harvest",
+        icon = "workshop_performance_harvest.dds"
+    },
+    ads_report_system_condition_cooling = {
+        descriptionKey = "ads_log_spec_desc_cooling",
+        icon = "workshop_performance_cooling.dds"
+    },
+    ads_report_system_condition_consumption = {
+        descriptionKey = "ads_log_spec_desc_consumption",
+        icon = "workshop_performance_fuel_consumption.dds"
+    },
+    ads_report_system_condition_hydraulic = {
+        descriptionKey = "ads_log_spec_desc_hydraulic",
+        icon = "workshop_performance_hydraulics.dds"
+    },
+    ads_report_vehicle_spec_max_alternator_current = {
+        descriptionKey = "ads_log_spec_desc_alternator",
+        icon = "workshop_performance_alternator_current.dds"
+    },
+    ads_report_vehicle_spec_battery_charge = {
+        descriptionKey = "ads_log_spec_desc_battery_charge",
+        icon = "workshop_performance_battery_charge.dds"
+    },
+    ads_report_vehicle_spec_battery_capacity = {
+        descriptionKey = "ads_log_spec_desc_battery_health",
+        icon = "workshop_performance_battery_capacity.dds"
+    }
+}
+
+function M.getVehicleSpecPresentation(specKey)
+    return VEHICLE_SPEC_PRESENTATIONS[specKey] or {}
+end
+
+function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
+    local data = {}
+    local conditionData = reportEntry ~= nil and reportEntry.conditionData or {}
+    local activeEffects = conditionData.activeEffects or {}
+    local hasEffectSnapshot = conditionData.activeEffects ~= nil
+    local reportComponents = conditionData.components or {}
+    local function getComponentEfficiency(componentId)
+        local state = reportComponents[componentId]
+        if state == nil and strictHistorical then return nil end
+        return math.clamp(tonumber(state ~= nil and state.efficiency) or 1, 0, 1)
+    end
+    local function add(spec) data[#data + 1] = spec end
+    local function effectRatio(effectId)
+        local value = getEffectValue(activeEffects, effectId)
+        if value == nil and strictHistorical and not hasEffectSnapshot then return nil end
+        return 1 + (value or 0)
+    end
+    local function addTransmission(textKey, ratio)
+        add({key = "ads_report_system_condition_transmission", kind = "text",
+            textKey = textKey, ratio = ratio ~= nil and clampUnitRatio(ratio) or nil,
+            stdVisible = false})
+    end
+
+    if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
+        add({key = "ads_report_system_condition_harvest", kind = "ratio",
+            value = effectRatio("YIELD_REDUCTION_MODIFIER"), stdVisible = true})
+    end
+    local motor = vehicle:getMotor()
+    local peakPowerHp = ((motor ~= nil and motor.peakMotorPower) or 0) * 1.36
+    local powerRatio = effectRatio("ENGINE_TORQUE_MODIFIER")
+    add({key = "ads_report_system_condition_power", kind = "pair",
+        currentValue = powerRatio ~= nil and math.max(peakPowerHp * powerRatio, 0) or nil,
+        nominalValue = peakPowerHp, ratio = powerRatio, unit = "hp", stdVisible = true})
+    add({key = "ads_report_system_condition_brakes", kind = "ratio",
+        value = effectRatio("BRAKE_FORCE_MODIFIER"), stdVisible = true})
+    local steeringSensitivity = getEffectValue(activeEffects, "STEERING_SENSITIVITY_MODIFIER")
+    local steeringBias = getEffectValue(activeEffects, "STEERING_STATIC_BIAS_EFFECT")
+    local steeringPrecision = nil
+    if steeringSensitivity ~= nil or steeringBias ~= nil then
+        steeringPrecision = 1 - math.max(
+            math.abs(tonumber(steeringSensitivity) or 0),
+            math.abs(tonumber(steeringBias) or 0)
+        )
+    elseif not strictHistorical or hasEffectSnapshot then
+        steeringPrecision = 1
+    end
+    add({key = "ads_report_system_condition_steering", kind = "ratio",
+        value = steeringPrecision, stdVisible = true})
+
+    local batterySoc = conditionData.batterySoc
+    add({key = "ads_report_vehicle_spec_battery_charge", kind = "ratio",
+        value = batterySoc ~= nil and clampUnitRatio(batterySoc)
+            or (strictHistorical and nil or 1), stdVisible = true})
+
+    local transmissionEffects = {
+        {"CLUTCH_SLIP_EFFECT", "ads_report_transmission_slipping", function(value) return 1 - value end, 1.0},
+        {"GEAR_SHIFT_FAILURE_CHANCE", "ads_report_transmission_shifting_impaired", function(value) return 1 - value end, 1.0},
+        {"GEAR_REJECTION_CHANCE", "ads_report_transmission_gear_rejection", function(value) return value / 20 end, 3.0},
+        {"TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT", "ads_report_transmission_shift_delay", function(value) return 1 - value end, 1.0},
+        {"CVT_SLIP_EFFECT", "ads_report_transmission_cvt_slipping", function(value) return 1 - value end, 1.0},
+        {"CVT_MAX_RATIO_MODIFIER", "ads_report_transmission_cvt_ratio_limited", function(value) return 1 - value end, 0.8},
+        {"CVT_PRESSURE_DROP_CHANCE", "ads_report_transmission_cvt_pressure_instability", function(value) return value / 2 end, 0.1}
+    }
+    local hasTransmissionIssue = false
+    for _, effect in ipairs(transmissionEffects) do
+        local value = getTransmissionEffectValue(activeEffects, effect[1])
+        if value ~= nil then
+            local usesMinimumThreshold = effect[1] == "GEAR_REJECTION_CHANCE"
+                or effect[1] == "CVT_PRESSURE_DROP_CHANCE"
+            local failed = usesMinimumThreshold and value <= effect[4]
+                or not usesMinimumThreshold and value >= effect[4]
+            addTransmission(failed and "ads_report_transmission_failed" or effect[2], effect[3](value))
+            hasTransmissionIssue = true
+            break
+        end
+    end
+    if not hasTransmissionIssue then
+        addTransmission("ads_report_state_optimal", strictHistorical and not hasEffectSnapshot and nil or 1)
+    end
+
+    local cooling = nil
+    for _, componentId in ipairs({"thermostat", "radiator", "coolingFanDrive", "coolantPump"}) do
+        local value = getComponentEfficiency(componentId)
+        if value ~= nil then cooling = cooling == nil and value or math.min(cooling, value) end
+    end
+    add({key = "ads_report_system_condition_cooling", kind = "ratio", value = cooling, stdVisible = false})
+    add({key = "ads_report_system_condition_consumption", kind = "ratio",
+        value = effectRatio("FUEL_CONSUMPTION_MODIFIER"), stdVisible = false,
+        inverted = true, ideal = 100, low = 105, mid = 110, high = 130})
+    if ADS_Components.hasComponent(vehicle, "mainHydraulicPump") then
+        add({key = "ads_report_system_condition_hydraulic", kind = "ratio",
+            value = effectRatio("HYDRAULIC_SPEED_MODIFIER"), stdVisible = false})
+    end
+
+    local nominalAlternatorCurrent = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT or 0
+    local alternatorEfficiency = getComponentEfficiency("alternator")
+    add({key = "ads_report_vehicle_spec_max_alternator_current", kind = "pair",
+        currentValue = alternatorEfficiency ~= nil and nominalAlternatorCurrent * alternatorEfficiency or nil,
+        nominalValue = nominalAlternatorCurrent, ratio = alternatorEfficiency, unit = "A", stdVisible = false})
+    local nominalBatteryCapacityAh = ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 0
+    local batteryHealth = conditionData.batteryHealth ~= nil and clampUnitRatio(conditionData.batteryHealth)
+        or (strictHistorical and nil or 1)
+    add({key = "ads_report_vehicle_spec_battery_capacity", kind = "pair",
+        currentValue = batteryHealth ~= nil and nominalBatteryCapacityAh * batteryHealth or nil,
+        nominalValue = nominalBatteryCapacityAh, ratio = batteryHealth, unit = "Ah", stdVisible = false})
+    return data
+end
+
 local function buildVehicleSpecRows(vehicle, entry)
     local rows = {}
-    for _, spec in ipairs(ADS_ReportDialog.buildHistoricalVehicleSpecs(vehicle, entry, true)) do
-        local presentation = ADS_ReportDialog.getVehicleSpecPresentation ~= nil
-            and ADS_ReportDialog.getVehicleSpecPresentation(spec.key) or {}
+    for _, spec in ipairs(M.buildHistoricalVehicleSpecs(vehicle, entry, true)) do
+        local presentation = M.getVehicleSpecPresentation ~= nil
+            and M.getVehicleSpecPresentation(spec.key) or {}
         local ratio = spec.ratio
         if ratio == nil then ratio = spec.value end
         local value = getText("ads_report_state_not_available", "N/A")
@@ -538,7 +756,7 @@ function M:rebuildHistoricalData()
         -- initialization record, which is not part of that list.
         sourceEntry = ADS_Maintenance.getBaselineLogEntry(self.vehicle)
     end
-    self.selectedEntry = sourceEntry ~= nil and ADS_ReportDialog.resolveHistoricalEntry(self.vehicle, sourceEntry) or nil
+    self.selectedEntry = sourceEntry ~= nil and M.resolveHistoricalEntry(self.vehicle, sourceEntry) or nil
     local conditionData = self.selectedEntry ~= nil and self.selectedEntry.conditionData or {}
     local isLegacyEntry = self.selectedEntry ~= nil
         and ADS_Utils.normalizeBoolValue(self.selectedEntry.isLegacyEntry, false)
@@ -630,7 +848,19 @@ function M:updateScreen()
     for _, entry in ipairs(allEntries) do
         totalCost = totalCost + (tonumber(entry.price) or 0)
     end
-    self.totalCostValue:setText(g_i18n:formatMoney(totalCost, 0, true))
+    local totalCostText = g_i18n:formatMoney(totalCost, 0, true)
+    self.totalCostValue:setText(totalCostText)
+    local totalCostBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.totalCostBadge,
+            self.totalCostBadgeText,
+            totalCostText,
+            {0.01, 0.01, 0.01, 1},
+            210,
+            10,
+            14
+        ) or false
+    self.totalCostValue:setVisible(not totalCostBadgeApplied)
     -- The ownership cost per operating hour counts from the initialization
     -- record, so pre-ownership hours do not dilute the figure.
     local baselineEntry = allEntries[1]
@@ -643,9 +873,47 @@ function M:updateScreen()
         0
     )
     local costPerHour = operatingHours > 0 and totalCost / operatingHours or 0
-    self.costPerHourValue:setText(g_i18n:formatMoney(costPerHour, 0, true) .. " / " .. getText("ads_ws_hours_unit", "h"))
-    self.servicesCompletedValue:setText(tostring(getCompletedServicesCount(allEntries)))
-    self.totalBreakdownsCountValue:setText(tostring(getResolvedBreakdownsCount(allEntries)))
+    local costPerHourText = g_i18n:formatMoney(costPerHour, 0, true)
+        .. " / " .. getText("ads_ws_hours_unit", "h")
+    self.costPerHourValue:setText(costPerHourText)
+    local costPerHourBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.costPerHourBadge,
+            self.costPerHourBadgeText,
+            costPerHourText,
+            {0.01, 0.01, 0.01, 1},
+            210,
+            10,
+            14
+        ) or false
+    self.costPerHourValue:setVisible(not costPerHourBadgeApplied)
+    local servicesText = tostring(getCompletedServicesCount(allEntries))
+    self.servicesCompletedValue:setText(servicesText)
+    local servicesBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.servicesCompletedBadge,
+            self.servicesCompletedBadgeText,
+            servicesText,
+            {0.01, 0.01, 0.01, 1},
+            210,
+            10,
+            14
+        ) or false
+    self.servicesCompletedValue:setVisible(not servicesBadgeApplied)
+
+    local breakdownsText = tostring(getResolvedBreakdownsCount(allEntries))
+    self.totalBreakdownsCountValue:setText(breakdownsText)
+    local breakdownsBadgeApplied = ADS_Utils.applyValueBadge ~= nil
+        and ADS_Utils.applyValueBadge(
+            self.totalBreakdownsBadge,
+            self.totalBreakdownsBadgeText,
+            breakdownsText,
+            {0.01, 0.01, 0.01, 1},
+            210,
+            10,
+            14
+        ) or false
+    self.totalBreakdownsCountValue:setVisible(not breakdownsBadgeApplied)
     for _, list in ipairs({self.logTable, self.detailsList, self.vehicleSpecsList}) do
         list:setDataSource(self); list:setDelegate(self); list:reloadData(list == self.detailsList)
     end

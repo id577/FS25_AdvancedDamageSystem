@@ -130,7 +130,6 @@
         <text name="ads_ws_task_inspection" text="Осмотр"/>
         <text name="ads_ws_task_maintenance" text="Техобслуживание"/>
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
-        <text name="ads_ws_no_last_report_message" text="Отчетов пока нет"/>
         <text name="ads_ws_no_report_message" text="Отчет отсутствует"/>
         <text name="ads_ws_no_log_empty_message" text="Журнал пока пуст"/>
         <text name="ads_ws_start_work" text="Начать работу"/>
@@ -455,31 +454,8 @@
         <text name="ads_option_menu_option_three_disclaimer_repair_after_detection" text="* Автоматически запустить стандартный ремонт с использованием оригинальных запчастей, если будут обнаружены неисправности."/>
         <text name="ads_option_menu_option_three_disclaimer_maintenance_after_repair" text="* Автоматически запустить стандартное техническое обслуживание с использованием оригинальных расходников после завершения ремонта."/>
         <text name="ads_option_menu_choosen_parts_text" text="* Выбрано для ремонта:"/>
-        <text name="ads_report_header_title" text="Отчет об осмотре"/>
-        <text name="ads_report_vehicle_name_title" text="Название техники"/>
-        <text name="ads_report_date_title" text="Дата"/>
-        <text name="ads_report_vehicle_age_title" text="Возраст"/>
-        <text name="ads_report_vehicle_operating_hours_title" text="Наработка"/>
-        <text name="ads_report_inspection_type_title" text="Тип осмотра"/>
-        <text name="ads_report_inspection_location_title" text="Место осмотра"/>
-        <text name="ads_report_overall_assessment_title" text="Общая оценка состояния"/>
-        <text name="ads_report_vehicle_specs_title" text="Характеристики техники"/>
-        <text name="ads_report_detected_breakdowns_title" text="Выявленные неисправности"/>
-        <text name="ads_report_recommendations_title" text="Выводы и рекомендации"/>
         <text name="ads_report_state_optimal" text="Оптимальный"/>
-        <text name="ads_report_state_normal" text="Нормальный"/>
-        <text name="ads_report_state_degraded" text="Ухудшенное"/>
-        <text name="ads_report_state_impaired" text="Сниженное"/>
-        <text name="ads_report_state_critical" text="Критический"/>
         <text name="ads_report_state_not_available" text="Н/Д"/>
-        <text name="ads_report_overall_assessment_condition" text="Уровень состояния"/>
-        <text name="ads_report_overall_assessment_service" text="Уровень обслуживания"/>
-        <text name="ads_report_overall_assessment_mtbf" text="Наработка на отказ (ч)"/>
-        <text name="ads_report_overall_assessment_crit_fail_risk" text="Риск критического отказа"/>
-        <text name="ads_report_overall_assessment_rul" text="Остаточный срок службы (часы)"/>
-        <text name="ads_report_overall_assessment_wear_rate" text="Скорость износа (%/час)"/>
-        <text name="ads_report_overall_assessment_nominal_wear_rate" text="Номинальная скорость износа (%/ч)"/>
-        <text name="ads_report_system_condition_title" text="Состояние системы | Риск отказа"/>
         <text name="ads_report_system_condition_power" text="Текущая мощность"/>
         <text name="ads_report_system_condition_brakes" text="Эффективность тормозов"/>
         <text name="ads_report_system_condition_transmission" text="Трансмиссия"/>
@@ -498,19 +474,10 @@
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Макс. ток генератора"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Заряд аккумулятора"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Емкость аккумулятора"/>
-        <text name="ads_report_stress_absent" text="Отсутствует"/>
-        <text name="ads_report_stress_low" text="Низкий"/>
-        <text name="ads_report_stress_moderate" text="Умеренный"/>
-        <text name="ads_report_stress_elevated" text="Повышенный"/>
-        <text name="ads_report_stress_high" text="Высокий"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Обнаружены активные неисправности. Рекомендуется выполнить стандартный ремонт всех активных неисправностей."/>
         <text name="ads_report_recommendation_defective_parts" text="Обнаружены дефектные запчасти: %s. Рекомендуется профилактическая замена, чтобы избежать внезапной поломки."/>
         <text name="ads_report_recommendation_quick_fix" text="Обнаружено состояние временного ремонта: %s. Рекомендуется выполнить стандартную замену при первой возможности."/>
-        <text name="ads_report_recommendation_service_due" text="Достигнут порог сервисного интервала. Выполните техническое обслуживание."/>
-        <text name="ads_report_recommendation_service_urgent" text="Нарушен сервисный интервал. Срочно проведите техническое обслуживание!"/>
-        <text name="ads_report_recommendation_operating_conditions" text="Обнаружены признаки тяжелых условий эксплуатации. Рекомендуется скорректировать режим работы техники."/>
         <text name="ads_report_recommendation_repeat_maintenance" text="Обнаружены дефектные расходные материалы. Повторите техническое обслуживание для замены неисправных компонентов."/>
-        <text name="ads_report_recommendation_all_ok" text="Критических рекомендаций нет. Техника находится в работоспособном состоянии."/>
         <text name="ads_grease_gun_name" text="Смазочный шприц"/>
         <text name="ads_grease_gun_function" text="Используется для смазки узлов при обслуживании"/>
         <text name="ads_grease_gun_action" text="Нанести смазку"/>
@@ -1007,10 +974,18 @@
         <text name="ads_ws_overview_data_ago" text="%s назад"/>
         <text name="ads_ws_inspection_button" text="Осмотр"/>
         <text name="ads_ws_data_warning" text="Внимание! Данные были подтверждены %s назад. Проведите повторный осмотр, чтобы актуализировать их."/>
-        <text name="ads_ws_status_all_good" text="Техника полностью исправна. Рекомендаций нет."/>
-        <text name="ads_ws_status_data_outdated" text="Состояние неизвестно: данные устарели на %s."/>
-        <text name="ads_ws_status_critical" text="Обнаружены критические неисправности. Требуется вмешательство."/>
-        <text name="ads_ws_status_recommended" text="Есть рекомендованные работы. Запланируйте обслуживание."/>
+        <text name="ads_ws_status_overline" text="Статус данных"/>
+        <text name="ads_ws_status_outdated_title" text="Данные устарели"/>
+        <text name="ads_ws_status_outdated_description" text="Требуется повторный осмотр техники"/>
+        <text name="ads_ws_status_success_title" text="Техника исправна"/>
+        <text name="ads_ws_status_success_description" text="Рекомендаций по обслуживанию нет"/>
+        <text name="ads_ws_status_warning_title" text="Требуется внимание"/>
+        <text name="ads_ws_status_warning_description" text="Есть рекомендации по текущему обслуживанию"/>
+        <text name="ads_ws_status_critical_title" text="Критический статус"/>
+        <text name="ads_ws_status_critical_description" text="Обнаружены неисправности, нужен срочный ремонт"/>
+        <text name="ads_ws_status_progress_title" text="Работа в процессе"/>
+        <text name="ads_ws_status_progress_inspection" text="Осмотр техники"/>
+        <text name="ads_ws_inspecting" text="Осмотр..."/>
         <text name="ads_ws_nav_additional" text="ДОП. РАБОТЫ"/>
         <text name="ads_ws_additional_title" text="Дополнительные работы"/>
         <text name="ads_ws_additional_add" text="Добавить в заказ"/>
