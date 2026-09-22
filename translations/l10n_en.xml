@@ -1002,24 +1002,34 @@
         <text name="ads_ws_inspecting" text="Inspecting..."/>
         <text name="ads_ws_nav_additional" text="ADDITIONAL"/>
         <text name="ads_ws_additional_title" text="Additional works"/>
+        <text name="ads_ws_additional_section_engine" text="Engine tuning"/>
+        <text name="ads_ws_additional_section_transmission" text="Transmission tuning"/>
+        <text name="ads_ws_additional_section_body" text="Body works"/>
         <text name="ads_ws_additional_add" text="Add to order"/>
         <text name="ads_ws_additional_remove" text="Remove from order"/>
+        <text name="ads_ws_additional_installed" text="Installed"/>
+        <text name="ads_ws_additional_in_order" text="In order"/>
+        <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>
+        <text name="ads_ws_error_additionalWorkNotApplicable" text="This work is not available for this vehicle."/>
+        <text name="ads_ws_error_additionalWorkGroupConflict" text="Only one work from this section can be added to the order."/>
         <text name="ads_ws_additional_work" text="Additional work"/>
         <text name="ads_ws_progress_action_additional" text="additional work"/>
         <text name="ads_ws_work_additional" text="Additional work"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Protective body treatment"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Wax and polymer protection for paint and metal"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Wax and polymer protection for paint and metal. Significantly slows paint wear."/>
         <text name="ads_ws_additional_full_repaint_name" text="Full repaint"/>
         <text name="ads_ws_additional_full_repaint_description" text="Complete body repaint with surface preparation"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Engine chip tuning"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Calibration for maximum power and torque"/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Economy engine firmware"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Fuel-saving calibration with a smooth response"/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Factory firmware restore"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Restore the original manufacturer calibration"/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Transmission field tuning"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Shift strategy tuned for fieldwork and low speeds"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transmission transport tuning"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Shift strategy tuned for road transport and hauling"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Engine: Power firmware"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximum engine output at the cost of fuel and wear. Torque +10%, fuel consumption +10%, engine wear +15%, runs hotter."/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Engine: Economy firmware"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Smooth calibration for lower running costs. Torque -5%, fuel consumption -15%, engine wear -10%."/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Engine: Factory firmware"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Stock manufacturer calibration. Original torque, fuel consumption and engine wear."/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Transmission: Field settings"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Setup for fieldwork and heavy pulling at low speed. Low-speed pulling power +12%, top speed -4%."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transmission: Transport settings"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Setup for road transport and hauling. Effective gearing -8% above 20 km/h, top speed +8% (capped at +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Transmission: Factory settings"/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Stock manufacturer shift strategy. Original low-speed traction and top speed."/>
     </texts>
 </l10n>

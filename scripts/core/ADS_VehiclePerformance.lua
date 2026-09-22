@@ -687,7 +687,13 @@ M.EffectRegistry = {
     -- Mean engine-running time between seizure incidents, in minutes.
     ENGINE_SEIZURE_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0.1, 120, { timer = 0, status = "IDLE" }),
     ENGINE_STALLS_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000),
-    ENGINE_TORQUE_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    ENGINE_TORQUE_MODIFIER = defineEffect(
+        "sum",
+        handledValueDelivery,
+        valueModes.ADDITIVE_SCALE,
+        -1,
+        ADS_Config.VEHICLE_PERFORMANCE.ENGINE_TORQUE_MODIFIER_MAX
+    ),
     FAN_CLUTCH_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
     FAN_CLUTCH_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     FUEL_CONSUMPTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 10),
@@ -814,7 +820,21 @@ M.EffectRegistry = {
     WHEEL_HUB_BEARING_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
     WHEEL_SEIZURE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     WHEEL_SEIZURE_GRIND_NOISE_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 10),
-    YIELD_REDUCTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0)
+    YIELD_REDUCTION_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    -- Generic effective-ratio tuning. The signed value raises or lowers wheel
+    -- torque through the drivetrain ratio without touching engine torque, PTO
+    -- transfer or the stored gear tables.
+    TRANSMISSION_RATIO_MODIFIER = defineEffect("sum", handledValueDelivery, valueModes.NUMBER, -1, 1),
+    -- Per-component wear rate: 1.0 keeps the factory rate, 0.5 halves it and
+    -- 2.0 doubles it. Contributions carry a componentId in their source, so a
+    -- single effect ID can drive several components independently.
+    COMPONENT_WEAR_RATE_MODIFIER = defineEffect(
+        "multiply",
+        valueDelivery,
+        valueModes.NUMBER,
+        ADS_Config.COMPONENTS.COMPONENT_WEAR_RATE_FACTOR_MIN,
+        ADS_Config.COMPONENTS.COMPONENT_WEAR_RATE_FACTOR_MAX
+    )
 }
 
 -- Stable append-only order. Entries must never be reordered or removed because
@@ -847,7 +867,8 @@ local EFFECT_REGISTRY_NAMES = {
     "HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ENGINE_DEPOSIT_RATE_MODIFIER",
     "OIL_CONTAMINATION_RATE_MODIFIER", "ENGINE_HEAT_MODIFIER",
     "ENGINE_SEIZURE_CHANCE", "TRANSMISSION_HEAT_MODIFIER",
-    "HYDRAULIC_HEAT_MODIFIER", "PAINT_WEAR_RATE_MODIFIER"
+    "HYDRAULIC_HEAT_MODIFIER", "PAINT_WEAR_RATE_MODIFIER",
+    "TRANSMISSION_RATIO_MODIFIER", "COMPONENT_WEAR_RATE_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -864,7 +885,11 @@ local EFFECT_NAME_ALIASES = {
     TRANASMISSION_HEAT_MODIFIER = "TRANSMISSION_MAX_HEAT_MODIFIER",
     TRANSMISSION_SLIP_EFFECT = "CLUTCH_SLIP_EFFECT",
     FINAL_DRIVE_DRAG_EFFECT = "DRIVE_AXLE_DRAG_EFFECT",
-    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT"
+    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = "DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT",
+    -- Both ratio presets were merged into the parameterized
+    -- TRANSMISSION_RATIO_MODIFIER; the former names stay resolvable.
+    FIELD_TRANSMISSION_RATIO_MODIFIER = "TRANSMISSION_RATIO_MODIFIER",
+    TRANSPORT_TRANSMISSION_RATIO_MODIFIER = "TRANSMISSION_RATIO_MODIFIER"
 }
 
 local function normalizeEffectName(effectName)
@@ -946,6 +971,77 @@ local function getHydraulicLubricationDeficitProgress(vehicle)
     end
 
     return 0.0
+end
+
+-- Combustion engine components from the ADS_Components engine system
+-- (engineCore, engineAirAndLubrication, fuelInjection) that follow a firmware
+-- change. Cooling, electrical, transmission, hydraulic and body components are
+-- intentionally not affected. validateRegistries checks these IDs against the
+-- real component registry, so a rename cannot silently drop a target.
+local ENGINE_FIRMWARE_WEAR_COMPONENTS = {
+    "cylinderPistonCranktrain",
+    "cylinderHeadValveTrain",
+    "turbocharger",
+    "engineOilPump",
+    "highPressureFuelPump",
+    "injectorSet"
+}
+
+local function createEngineFirmwareEffects(firmware)
+    local effects = {
+        {
+            id = "ENGINE_TORQUE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = firmware.TORQUE_MODIFIER,
+                    max = firmware.TORQUE_MODIFIER
+                },
+            },
+        },
+        {
+            id = "FUEL_CONSUMPTION_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = firmware.FUEL_CONSUMPTION_MODIFIER,
+                    max = firmware.FUEL_CONSUMPTION_MODIFIER
+                },
+            },
+        },
+    }
+    if firmware.MAX_HEAT_MODIFIER ~= nil then
+        table.insert(effects, {
+            id = "ENGINE_MAX_HEAT_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = {
+                    min = firmware.MAX_HEAT_MODIFIER,
+                    max = firmware.MAX_HEAT_MODIFIER
+                },
+            },
+        })
+    end
+    -- One contribution per engine component keeps every part on its own
+    -- independent multiplier through the existing component wear resolver.
+    for _, componentId in ipairs(ENGINE_FIRMWARE_WEAR_COMPONENTS) do
+        table.insert(effects, {
+            id = "COMPONENT_WEAR_RATE_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            targetComponent = componentId,
+            parameters = {
+                value = {
+                    min = firmware.WEAR_RATE_MODIFIER,
+                    max = firmware.WEAR_RATE_MODIFIER
+                },
+            },
+        })
+    end
+    return effects
 end
 
 M.ConditionRegistry = {
@@ -1638,6 +1734,168 @@ M.ConditionRegistry = {
                     return false
                 end
                 return true, math.clamp(tonumber(breakdown.breakdownProgress) or 1.0, 0.0, 1.0)
+            end
+        }
+    },
+
+    -- Transmission tuning profiles are installed by the workshop. The stored
+    -- breakdown entry is the installation mark and the tuning is binary, so
+    -- progress stays at the full profile value. The speed curve lives inside
+    -- the TRANSMISSION_RATIO_MODIFIER parameters.
+    FIELD_TRANSMISSION_TUNING = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "TRANSMISSION_RATIO_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- +12% effective ratio below 20 km/h, fading out over 5 km/h.
+                value = { min = 0.12, max = 0.12 },
+                speed = { min = 20.0, max = 20.0 },
+                above = { min = 0.0, max = 0.0 },
+                span = { min = 5.0, max = 5.0 },
+                maxSpeed = { min = 0.0, max = 0.0 },
+                maxSpeedLimit = { min = 5.0, max = 5.0 },
+            },
+        },
+        {
+            -- A field setup trades 4% of the electronic top speed for the
+            -- low-speed traction, so the working limit drops with the profile.
+            id = "MAX_SPEED_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                value = { min = 0.04, max = 0.04 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle ~= nil
+                    and vehicle.getMotor ~= nil
+                    and vehicle:getMotor() ~= nil
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.FIELD_TRANSMISSION_TUNING
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
+            end
+        }
+    },
+
+    TRANSPORT_TRANSMISSION_TUNING = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = {
+        {
+            id = "TRANSMISSION_RATIO_MODIFIER",
+            startProgress = 0.00,
+            curve = "quadratic",
+            parameters = {
+                -- -8% effective ratio above 20 km/h, reaching full at 30 km/h,
+                -- with the electronic forward limit lifted by 8% (max +5 km/h).
+                value = { min = -0.08, max = -0.08 },
+                speed = { min = 20.0, max = 20.0 },
+                above = { min = 1.0, max = 1.0 },
+                span = { min = 10.0, max = 10.0 },
+                maxSpeed = { min = 0.08, max = 0.08 },
+                maxSpeedLimit = { min = 5.0, max = 5.0 },
+            },
+        },
+        },
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle ~= nil
+                    and vehicle.getMotor ~= nil
+                    and vehicle:getMotor() ~= nil
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.TRANSPORT_TRANSMISSION_TUNING
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
+            end
+        }
+    },
+
+    -- Installed engine firmware presets. The stored breakdown entry is the
+    -- installation mark, the firmware is binary and the values never stack on
+    -- themselves. The two presets are mutually exclusive in normal gameplay;
+    -- if both are debug-activated they simply combine through the regular
+    -- effect aggregation while the motor scale stays inside its bounds.
+    ENGINE_POWER_FIRMWARE = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = createEngineFirmwareEffects(ADS_Config.VEHICLE_PERFORMANCE.ENGINE_FIRMWARE.POWER),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle ~= nil
+                    and vehicle.getMotor ~= nil
+                    and vehicle:getMotor() ~= nil
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.ENGINE_POWER_FIRMWARE
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
+            end
+        }
+    },
+
+    ENGINE_ECONOMY_FIRMWARE = {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        effects = createEngineFirmwareEffects(ADS_Config.VEHICLE_PERFORMANCE.ENGINE_FIRMWARE.ECONOMY),
+        indicators = {
+
+        },
+        inspection = {},
+        state = {
+            isApplicable = function(vehicle)
+                return vehicle ~= nil
+                    and vehicle.getMotor ~= nil
+                    and vehicle:getMotor() ~= nil
+            end,
+            checkActivate = function(vehicle)
+                local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+                local breakdown = spec ~= nil
+                    and spec.activeBreakdowns ~= nil
+                    and spec.activeBreakdowns.ENGINE_ECONOMY_FIRMWARE
+                    or nil
+                if breakdown == nil then
+                    return false
+                end
+                return true
             end
         }
     },
@@ -3809,7 +4067,9 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "COLD_ENGINE", "DEAD_BATTERY", "VOLTAGE_SAG", "INSUFFICIENT_AIR_SUPPLY",
     "INSUFFICIENT_FUEL_SUPPLY", "OVERHEAT_PROTECTION", "MISSING_AIR_FILTER",
     "LOW_ENGINE_LUBRICATION", "LOW_HYDRAULIC_LUBRICATION",
-    "BODY_PROTECTIVE_TREATMENT"
+    "BODY_PROTECTIVE_TREATMENT", "FIELD_TRANSMISSION_TUNING",
+    "TRANSPORT_TRANSMISSION_TUNING", "ENGINE_POWER_FIRMWARE",
+    "ENGINE_ECONOMY_FIRMWARE"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -3870,7 +4130,10 @@ end
 local EFFECT_POSITIONAL_PARAMETERS = {
     ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" },
     DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
-    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" }
+    FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
+    -- value=ratio change, speed=km/h threshold, above=1 above / 0 below,
+    -- span=km/h transition, maxSpeed=optional fraction, maxSpeedLimit=km/h cap.
+    TRANSMISSION_RATIO_MODIFIER = { "value", "speed", "above", "span", "maxSpeed", "maxSpeedLimit" }
 }
 
 function M.getEffectParameterSchema(effectName)
@@ -4581,7 +4844,10 @@ local function calculateResolvedEffect(vehicle, effectId)
                             {
                                 kind = "breakdown",
                                 breakdownId = breakdownId,
-                                componentId = breakdown.componentId
+                                -- targetComponent redirects a vehicle-level
+                                -- contribution to a named component.
+                                componentId = effectDefinition.targetComponent
+                                    or breakdown.componentId
                             }
                         )
                         if candidate ~= nil then
@@ -4612,7 +4878,10 @@ local function calculateResolvedEffect(vehicle, effectId)
                         wearProgress,
                         {
                             kind = "wear",
-                            componentId = componentId
+                            -- targetComponent redirects a wear contribution to
+                            -- another component, for example a failing part that
+                            -- accelerates the wear of its assembly.
+                            componentId = effectDefinition.targetComponent or componentId
                         }
                     )
                     if candidate ~= nil then
@@ -4686,6 +4955,62 @@ function M.resolveEffect(vehicle, effectId)
         effect = effect or false
     }
     return effect
+end
+
+-- Resolves an effect for one component. Contributions without a componentId
+-- apply globally, contributions whose componentId matches apply only to that
+-- component. The contribution values are folded with the effect's own
+-- aggregation strategy and clamped to its bounds, so a single effect ID can
+-- drive several components independently through one cached resolution.
+function M.resolveEffectForComponent(vehicle, effectId, componentId)
+    local effectName, effectRule = M.getEffectDefinition(effectId)
+    if effectRule == nil then
+        return 1.0
+    end
+
+    local effect = M.resolveEffect(vehicle, effectName)
+    if effect == nil then
+        return 1.0
+    end
+
+    local strategy = effectRule.aggregation
+    local value = nil
+    for _, contribution in ipairs(effect.contributions or {}) do
+        local source = type(contribution.source) == "table" and contribution.source or nil
+        local contributionComponentId = source ~= nil and source.componentId or nil
+        if contributionComponentId == nil or contributionComponentId == componentId then
+            local contributionValue = tonumber(contribution.value)
+            if contributionValue ~= nil then
+                if value == nil then
+                    value = contributionValue
+                elseif strategy == M.EFFECT_AGGREGATIONS.MULTIPLY then
+                    value = value * contributionValue
+                elseif strategy == M.EFFECT_AGGREGATIONS.SUM then
+                    value = value + contributionValue
+                elseif strategy == M.EFFECT_AGGREGATIONS.MINIMUM then
+                    value = math.min(value, contributionValue)
+                elseif strategy == M.EFFECT_AGGREGATIONS.MAXIMUM then
+                    value = math.max(value, contributionValue)
+                end
+            end
+        end
+    end
+
+    if value == nil then
+        return strategy == M.EFFECT_AGGREGATIONS.SUM and 0.0 or 1.0
+    end
+
+    local bounds = effectRule.valueBounds or {}
+    local minimumValue = tonumber(bounds.min)
+    local maximumValue = tonumber(bounds.max)
+    if minimumValue ~= nil and maximumValue ~= nil then
+        return math.clamp(value, minimumValue, maximumValue)
+    elseif minimumValue ~= nil then
+        return math.max(value, minimumValue)
+    elseif maximumValue ~= nil then
+        return math.min(value, maximumValue)
+    end
+    return value
 end
 
 function M.getEffectRuntime(vehicle, effectId)
@@ -4768,8 +5093,13 @@ local function createEffectRuntime(effectId)
 end
 
 local function getMotorPerformanceScale(vehicle)
+    local performanceConfig = ADS_Config.VEHICLE_PERFORMANCE or {}
     local effect = M.resolveEffect(vehicle, "ENGINE_TORQUE_MODIFIER")
-    return math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.2, 1.0)
+    return math.clamp(
+        1.0 + (tonumber(effect ~= nil and effect.value) or 0.0),
+        tonumber(performanceConfig.MOTOR_SCALE_MIN) or 0.2,
+        tonumber(performanceConfig.MOTOR_SCALE_MAX) or 1.25
+    )
 end
 
 function M.refreshMotorPerformance(vehicle, force)
@@ -5060,6 +5390,7 @@ function M.reconcileEffectLifecycle(self)
 
         M.refreshMotorPerformance(self, false)
         self:recalculateAndApplyIndicators()
+        M.applyElectronicMaxSpeedLimit(self)
         return
     end
 
@@ -5123,6 +5454,7 @@ function M.reconcileEffectLifecycle(self)
 
     M.refreshMotorPerformance(self, false)
     self:recalculateAndApplyIndicators()
+    M.applyElectronicMaxSpeedLimit(self)
 end
 
 function M.recalculateAndApplyIndicators(self)
@@ -6901,6 +7233,20 @@ function M.controlVehicleOverwrite(vehicle, superFunc, acceleratorPedal, maxSpee
         end
     end
 
+    -- Transmission tuning is applied at the physics funnel so the effective
+    -- ratio reaches exactly the same place as the clutch, CVT and final-drive
+    -- failure ratios. Only positive (forward) ratios are scaled, neutral and
+    -- reverse calls stay untouched.
+    local ratioFactor = M.getTransmissionRatioFactor(vehicle)
+    if ratioFactor ~= 1.0 then
+        if minGearRatio ~= nil and minGearRatio > 0 then
+            minGearRatio = minGearRatio * ratioFactor
+        end
+        if maxGearRatio ~= nil and maxGearRatio > 0 then
+            maxGearRatio = maxGearRatio * ratioFactor
+        end
+    end
+
     return superFunc(vehicle, acceleratorPedal, maxSpeed, maxAcceleration,
         minMotorRotSpeed, maxMotorRotSpeed, maxMotorRotAcceleration, minGearRatio, maxGearRatio,
         maxClutchTorque, neededPtoTorque)
@@ -7529,6 +7875,312 @@ if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
 end
 
 -- ----------------------------------------------------------
+--              TRANSMISSION_RATIO_MODIFIER
+-- ----------------------------------------------------------
+
+-- A single, signed effective-ratio tuning effect. value is the ratio change at
+-- full effect (0.12 = +12 %, -0.08 = -8 %), speed is the km/h threshold where
+-- the effect starts to act, above selects whether it acts above (1) or below
+-- (0) that threshold and span is the km/h transition to the full value. The
+-- optional maxSpeed/maxSpeedLimit pair lifts the electronic forward speed
+-- limit along the same curve. The factor is recalculated from the resolved
+-- parameters and the current speed on every call, so repeated updates cannot
+-- accumulate and removing the effect always restores the factory ratio.
+
+local TRANSMISSION_RATIO_EFFECT_NAME = "TRANSMISSION_RATIO_MODIFIER"
+local TRANSMISSION_RATIO_SELECTION_FIELD = "adsTransmissionRatioSelectionFactor"
+
+local function getTransmissionRatioConfiguration()
+    return ADS_Config.VEHICLE_PERFORMANCE or {}
+end
+
+local function getTransmissionEffectFade(speedKph, thresholdSpeed, span, actsAbove)
+    if actsAbove then
+        return math.clamp((speedKph - thresholdSpeed) / span, 0.0, 1.0)
+    end
+    return math.clamp((thresholdSpeed - speedKph) / span, 0.0, 1.0)
+end
+
+local function getTransmissionRatioParameters(effect)
+    local configuration = getTransmissionRatioConfiguration()
+    local metadata = type(effect) == "table" and type(effect.metadata) == "table"
+        and effect.metadata
+        or {}
+    local thresholdSpeed = tonumber(metadata.speed)
+        or tonumber(configuration.TRANSMISSION_RATIO_DEFAULT_SPEED)
+        or 20.0
+    local span = math.max(
+        tonumber(metadata.span)
+            or tonumber(configuration.TRANSMISSION_RATIO_DEFAULT_SPAN)
+            or 10.0,
+        0.001
+    )
+    local aboveValue = tonumber(metadata.above)
+    local actsAbove = aboveValue == nil or aboveValue >= 0.5
+    return thresholdSpeed, span, actsAbove
+end
+
+local function getTransmissionRatioFade(vehicle, effect)
+    if effect == nil then
+        return 0.0
+    end
+    local speedKph = math.max(tonumber(vehicle ~= nil and vehicle:getLastSpeed()) or 0.0, 0.0)
+    local thresholdSpeed, span, actsAbove = getTransmissionRatioParameters(effect)
+    return getTransmissionEffectFade(speedKph, thresholdSpeed, span, actsAbove)
+end
+
+function M.getTransmissionRatioFactor(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return 1.0
+    end
+
+    local runtime = spec.effectRuntime
+    if type(runtime) ~= "table" or runtime[TRANSMISSION_RATIO_EFFECT_NAME] == nil then
+        return 1.0
+    end
+
+    local effect = M.resolveEffect(vehicle, TRANSMISSION_RATIO_EFFECT_NAME)
+    if effect == nil then
+        return 1.0
+    end
+
+    local value = math.clamp(tonumber(effect.value) or 0.0, -1.0, 1.0)
+    local fade = getTransmissionRatioFade(vehicle, effect)
+    if value == 0.0 or fade <= 0.0 then
+        return 1.0
+    end
+
+    local configuration = getTransmissionRatioConfiguration()
+    return math.clamp(
+        1.0 + value * fade,
+        tonumber(configuration.TRANSMISSION_RATIO_FACTOR_MIN) or 0.50,
+        tonumber(configuration.TRANSMISSION_RATIO_FACTOR_MAX) or 2.00
+    )
+end
+
+local function getTransmissionRatioSelectionFactor(motor, vehicle)
+    if motor == nil or vehicle == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return 1.0
+    end
+    return M.getTransmissionRatioFactor(vehicle)
+end
+
+local function pushTransmissionRatioSelectionFactor(motor, vehicle)
+    local previous = motor[TRANSMISSION_RATIO_SELECTION_FIELD]
+    motor[TRANSMISSION_RATIO_SELECTION_FIELD] = getTransmissionRatioSelectionFactor(motor, vehicle)
+    return previous
+end
+
+local function popTransmissionRatioSelectionFactor(motor, previous)
+    motor[TRANSMISSION_RATIO_SELECTION_FIELD] = previous
+end
+
+-- Gear selection has to predict engine speed with the same effective ratio the
+-- physics receives. The factor is scoped to the selection calls, so it never
+-- reaches applyTargetGear and the stored ratios stay factory-based.
+if VehicleMotor ~= nil and VehicleMotor.getGearRatioMultiplier ~= nil then
+    VehicleMotor.getGearRatioMultiplier = Utils.overwrittenFunction(
+        VehicleMotor.getGearRatioMultiplier,
+        function(self, superFunc)
+            local multiplier = superFunc(self)
+            local factor = self[TRANSMISSION_RATIO_SELECTION_FIELD]
+            -- Negative multipliers drive the reverse gears and stay untouched.
+            if factor ~= nil and factor ~= 1.0 and multiplier > 0 then
+                return multiplier * factor
+            end
+            return multiplier
+        end
+    )
+end
+
+if VehicleMotor ~= nil and VehicleMotor.findGearChangeTargetGearPrediction ~= nil then
+    VehicleMotor.findGearChangeTargetGearPrediction = Utils.overwrittenFunction(
+        VehicleMotor.findGearChangeTargetGearPrediction,
+        function(self, superFunc, curGear, gears, gearSign, gearChangeTimer, acceleratorPedal, dt)
+            local previous = pushTransmissionRatioSelectionFactor(self, self.vehicle)
+            local selectedGear = superFunc(self, curGear, gears, gearSign, gearChangeTimer, acceleratorPedal, dt)
+            popTransmissionRatioSelectionFactor(self, previous)
+            return selectedGear
+        end
+    )
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getBestStartGear ~= nil then
+    VehicleMotor.getBestStartGear = Utils.overwrittenFunction(
+        VehicleMotor.getBestStartGear,
+        function(self, superFunc, gears)
+            local previous = pushTransmissionRatioSelectionFactor(self, self.vehicle)
+            local selectedGear, selectedGroup = superFunc(self, gears)
+            popTransmissionRatioSelectionFactor(self, previous)
+            return selectedGear, selectedGroup
+        end
+    )
+end
+
+-- MoreRealistic bypasses VehicleMotor:updateGear through mrUpdateGear and uses
+-- its own prediction functions. These hooks are installed after all mods were
+-- loaded (see registerFunctions), so MR is wrapped regardless of load order.
+local function installMrTransmissionRatioHooks()
+    if VehicleMotor == nil then
+        return false
+    end
+
+    if M._mrGearPredictionRatioHookInstalled ~= true
+        and type(VehicleMotor.mrFindGearChangeTargetGearPrediction) == "function" then
+        local originalPrediction = VehicleMotor.mrFindGearChangeTargetGearPrediction
+        VehicleMotor.mrFindGearChangeTargetGearPrediction = function(self, curGear, gears, curGroupRatio, acceleratorPedal, dt)
+            local vehicle = self.vehicle
+            -- MR passes the absolute group ratio, so the direction has to be
+            -- checked separately to keep reverse selection factory-based.
+            if vehicle ~= nil and curGroupRatio ~= nil and curGroupRatio > 0
+                and self.currentDirection > 0 then
+                local factor = M.getTransmissionRatioFactor(vehicle)
+                if factor ~= 1.0 then
+                    curGroupRatio = curGroupRatio * factor
+                end
+            end
+            return originalPrediction(self, curGear, gears, curGroupRatio, acceleratorPedal, dt)
+        end
+        M._mrGearPredictionRatioHookInstalled = true
+    end
+
+    if M._mrStartGearRatioHookInstalled ~= true
+        and type(VehicleMotor.mrGetBestStartGear) == "function" then
+        local originalStartGear = VehicleMotor.mrGetBestStartGear
+        VehicleMotor.mrGetBestStartGear = function(self, gears)
+            local previous = pushTransmissionRatioSelectionFactor(self, self.vehicle)
+            local selectedGear, selectedGroup = originalStartGear(self, gears)
+            popTransmissionRatioSelectionFactor(self, previous)
+            return selectedGear, selectedGroup
+        end
+        M._mrStartGearRatioHookInstalled = true
+    end
+
+    local mrPredictionHooked = M._mrGearPredictionRatioHookInstalled == true
+        or type(VehicleMotor.mrFindGearChangeTargetGearPrediction) ~= "function"
+    local mrStartGearHooked = M._mrStartGearRatioHookInstalled == true
+        or type(VehicleMotor.mrGetBestStartGear) ~= "function"
+    return mrPredictionHooked and mrStartGearHooked
+end
+
+function M.installTransmissionRatioCompatibilityHooks()
+    local complete = installMrTransmissionRatioHooks()
+    if complete and M._transmissionRatioCompatibilityHooksComplete ~= true then
+        M._transmissionRatioCompatibilityHooksComplete = true
+        log_dbg("Transmission ratio compatibility hooks installed")
+    end
+    return complete
+end
+
+-- The electronic speed limits are always derived from the saved factory values
+-- in one place: the transmission tuning may lift the forward limit and
+-- MAX_SPEED_MODIFIER (failures and the field profile) may cut both limits.
+-- getSpeedLimit() is never touched, so working-tool, cruise-control and AI
+-- limits keep their own authority.
+local function getMaxSpeedReduction(vehicle)
+    local effect = M.resolveEffect(vehicle, "MAX_SPEED_MODIFIER")
+    if effect == nil then
+        return 0.0
+    end
+    return math.clamp(tonumber(effect.value) or 0.0, 0.0, 0.99)
+end
+
+local function getTransmissionSpeedLift(vehicle, motor, forwardOrigin)
+    local effect = M.resolveEffect(vehicle, TRANSMISSION_RATIO_EFFECT_NAME)
+    if effect == nil then
+        return 0.0
+    end
+    local metadata = type(effect.metadata) == "table" and effect.metadata or {}
+    local increaseRatio = math.max(tonumber(metadata.maxSpeed) or 0.0, 0.0)
+    if increaseRatio <= 0.0 then
+        return 0.0
+    end
+    local configuration = getTransmissionRatioConfiguration()
+    local increaseLimitKph = math.max(
+        tonumber(metadata.maxSpeedLimit)
+            or tonumber(configuration.TRANSMISSION_RATIO_MAX_SPEED_INCREASE_LIMIT)
+            or 5.0,
+        0.0
+    )
+    local increaseMps = math.min(forwardOrigin * increaseRatio, increaseLimitKph / 3.6)
+    return increaseMps * getTransmissionRatioFade(vehicle, effect)
+end
+
+function M.applyElectronicMaxSpeedLimit(vehicle)
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if motor == nil then
+        return
+    end
+
+    local forwardOrigin = tonumber(motor.maxForwardSpeedOrigin)
+    local backwardOrigin = tonumber(motor.maxBackwardSpeedOrigin)
+    if forwardOrigin == nil or backwardOrigin == nil then
+        return
+    end
+
+    -- Reversed orientations swap the fields, so the machine-forward limit is
+    -- loaded from the factory backward value there.
+    local isReversed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
+    local machineForwardOrigin = isReversed and backwardOrigin or forwardOrigin
+    local machineBackwardOrigin = isReversed and forwardOrigin or backwardOrigin
+
+    local reduction = getMaxSpeedReduction(vehicle)
+    local liftMps = isReversed and 0.0 or getTransmissionSpeedLift(vehicle, motor, forwardOrigin)
+
+    -- Everything derives from the factory values, so repeated updates cannot
+    -- accumulate and removing one source restores the remaining profile.
+    local forwardTarget = (machineForwardOrigin + liftMps) * (1.0 - reduction)
+    local backwardTarget = machineBackwardOrigin * (1.0 - reduction)
+    if tonumber(motor.maxForwardSpeed) ~= forwardTarget then
+        motor.maxForwardSpeed = forwardTarget
+    end
+    if tonumber(motor.maxBackwardSpeed) ~= backwardTarget then
+        motor.maxBackwardSpeed = backwardTarget
+    end
+end
+
+M.EffectRegistry.TRANSMISSION_RATIO_MODIFIER.handler = {
+    getEffectName = function()
+        return TRANSMISSION_RATIO_EFFECT_NAME
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying TRANSMISSION_RATIO_MODIFIER:", effectData.value)
+        M.applyElectronicMaxSpeedLimit(vehicle)
+        addFuncToActive(vehicle, handler.getEffectName(), function(v)
+            M.applyElectronicMaxSpeedLimit(v)
+        end)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing TRANSMISSION_RATIO_MODIFIER effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+        -- The lifecycle recomputes the combined limit once the removal has
+        -- settled, so the remaining sources are preserved.
+        M.applyElectronicMaxSpeedLimit(vehicle)
+    end
+}
+
+if VehicleMotor ~= nil and VehicleMotor.setTransmissionDirection ~= nil then
+    VehicleMotor.setTransmissionDirection = Utils.overwrittenFunction(
+        VehicleMotor.setTransmissionDirection,
+        function(self, superFunc, direction)
+            superFunc(self, direction)
+            local vehicle = self.vehicle
+            -- Only re-apply while one of the limit sources is active, so other
+            -- scripts keep whatever limits they configured themselves.
+            if vehicle ~= nil
+                and (M.getEffectRuntime(vehicle, TRANSMISSION_RATIO_EFFECT_NAME) ~= nil
+                    or M.getEffectRuntime(vehicle, "MAX_SPEED_MODIFIER") ~= nil) then
+                M.applyElectronicMaxSpeedLimit(vehicle)
+            end
+        end
+    )
+end
+
+-- ----------------------------------------------------------
 --       TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT
 -- ----------------------------------------------------------
 
@@ -8030,54 +8682,31 @@ end
 --                   MAX_SPEED_MODIFIER
 -- ----------------------------------------------------------
 
+-- The modifier cuts the electronic maximum speed (forward and reverse) from
+-- the saved factory values. It never touches Vehicle:getSpeedLimit(), so
+-- working-tool, cruise-control and AI limits are not reduced by a failure.
 M.EffectRegistry.MAX_SPEED_MODIFIER.handler = {
+    getEffectName = function()
+        return "MAX_SPEED_MODIFIER"
+    end,
+
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying MAX_SPEED_MODIFIER effect")
+        M.applyElectronicMaxSpeedLimit(vehicle)
+        addFuncToActive(vehicle, handler.getEffectName(), function(v)
+            M.applyElectronicMaxSpeedLimit(v)
+        end)
     end,
 
     remove = function(vehicle, handler)
         log_dbg("Removing MAX_SPEED_MODIFIER effect.")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+        -- The lifecycle recomputes the combined limit once the removal has
+        -- settled, so remaining sources (for example the transport tuning)
+        -- are preserved.
+        M.applyElectronicMaxSpeedLimit(vehicle)
     end
 }
-
-function ADS_VehiclePerformance.getSpeedLimitOverwrite(vehicle, superFunc, onlyIfWorking)
-    local speedLimit, doCheckSpeedLimit = superFunc(vehicle, onlyIfWorking)
-
-    local spec_ads = vehicle.spec_AdvancedDamageSystem
-    if spec_ads == nil then
-        return speedLimit, doCheckSpeedLimit
-    end
-
-    local effect = M.resolveEffect(vehicle, "MAX_SPEED_MODIFIER")
-    if effect == nil or effect.value == nil then
-        return speedLimit, doCheckSpeedLimit
-    end
-
-    local reduction = math.clamp(tonumber(effect.value) or 0, 0, 0.99)
-    if reduction <= 0 then
-        return speedLimit, doCheckSpeedLimit
-    end
-
-    local motor = vehicle:getMotor()
-
-    if speedLimit == nil or speedLimit >= math.huge then
-        local baseMaxMps = nil
-        if motor ~= nil then
-            baseMaxMps = tonumber(motor.maxForwardSpeedOrigin)
-                or tonumber(motor.maxForwardSpeed)
-                or (motor.getMaximumForwardSpeed ~= nil and tonumber(motor:getMaximumForwardSpeed()) or nil)
-        end
-        if baseMaxMps ~= nil then
-            speedLimit = baseMaxMps * 3.6
-        end
-    end
-
-    if speedLimit ~= nil and speedLimit < math.huge then
-        speedLimit = speedLimit - speedLimit * reduction
-    end
-
-    return speedLimit or math.huge, doCheckSpeedLimit
-end
 
 -- ----------------------------------------------------------
 --                YIELD_REDUCTION_MODIFIER
@@ -9677,6 +10306,15 @@ function M.validateRegistries()
             if effectRule == nil then
                 errorMessage("condition '%s' points to unknown effect '%s'", conditionId, tostring(effectDefinition.id))
             end
+            if effectDefinition.targetComponent ~= nil
+                and componentsById[tostring(effectDefinition.targetComponent)] == nil then
+                errorMessage(
+                    "condition '%s' effect '%s' targets unknown component '%s'",
+                    conditionId,
+                    tostring(effectDefinition.id),
+                    tostring(effectDefinition.targetComponent)
+                )
+            end
             for _, fieldName in ipairs({ "startProgress", "activationProgress", "metadataProgress" }) do
                 if not validateProgressField(conditionId, ownerName, fieldName, effectDefinition[fieldName]) then
                     errorCount = errorCount + 1
@@ -9750,6 +10388,15 @@ function M.validateRegistries()
                     tostring(effectDefinition.id)
                 )
             end
+            if effectDefinition.targetComponent ~= nil
+                and componentsById[tostring(effectDefinition.targetComponent)] == nil then
+                errorMessage(
+                    "component '%s' wear effect '%s' targets unknown component '%s'",
+                    componentId,
+                    tostring(effectDefinition.id),
+                    tostring(effectDefinition.targetComponent)
+                )
+            end
             for _, fieldName in ipairs({ "startProgress", "activationProgress", "metadataProgress" }) do
                 if not validateProgressField(componentId, ownerName, fieldName, effectDefinition[fieldName]) then
                     errorCount = errorCount + 1
@@ -9804,6 +10451,7 @@ end
 
 function M.registerFunctions(vehicleType)
     M.validateRegistries()
+    M.installTransmissionRatioCompatibilityHooks()
     SpecializationUtil.registerFunction(vehicleType, "updateBreakdownSystems", M.updateBreakdownSystems)
     SpecializationUtil.registerFunction(vehicleType, "reconcileEffectLifecycle", M.reconcileEffectLifecycle)
     SpecializationUtil.registerFunction(vehicleType, "recalculateAndApplyIndicators", M.recalculateAndApplyIndicators)
@@ -9825,7 +10473,6 @@ function M.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanMotorRun", M.getCanMotorRun)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "startMotor", M.startMotor)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setLightsTypesMask", M.setLightsTypesMask)
-    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSpeedLimit", M.getSpeedLimitOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateVehiclePhysics", M.updateVehiclePhysics)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getIsDischargeNodeActive", M.getIsDischargeNodeActiveOverwrite)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "updateConsumers", M.updateConsumersOverwrite)

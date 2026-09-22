@@ -764,24 +764,34 @@
         <text name="ads_ws_inspecting" text="Inspeccionando..."/>
         <text name="ads_ws_nav_additional" text="EXTRA"/>
         <text name="ads_ws_additional_title" text="Trabajos adicionales"/>
+        <text name="ads_ws_additional_section_engine" text="Ajuste del motor"/>
+        <text name="ads_ws_additional_section_transmission" text="Ajuste de la transmisión"/>
+        <text name="ads_ws_additional_section_body" text="Trabajos de carrocería"/>
         <text name="ads_ws_additional_add" text="Añadir al pedido"/>
         <text name="ads_ws_additional_remove" text="Quitar del pedido"/>
+        <text name="ads_ws_additional_installed" text="Instalado"/>
+        <text name="ads_ws_additional_in_order" text="En el pedido"/>
+        <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software o ajuste ya está instalado."/>
+        <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabajo no está disponible para este vehículo."/>
+        <text name="ads_ws_error_additionalWorkGroupConflict" text="Solo se puede añadir un trabajo de esta sección al pedido."/>
         <text name="ads_ws_additional_work" text="Trabajo adicional"/>
         <text name="ads_ws_progress_action_additional" text="trabajo adicional"/>
         <text name="ads_ws_work_additional" text="Trabajo adicional"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Tratamiento protector de carrocería"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Protección de cera y polímero para pintura y metal"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Protección de cera y polímero para pintura y metal. Ralentiza significativamente el desgaste de la pintura."/>
         <text name="ads_ws_additional_full_repaint_name" text="Repintado completo"/>
         <text name="ads_ws_additional_full_repaint_description" text="Repintado completo de la carrocería con preparación"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Reprogramación del motor"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Calibración para máxima potencia y par"/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Software de motor económico"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Calibración económica con respuesta suave"/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Restaurar software de fábrica"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Restaurar la calibración original del fabricante"/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Ajuste de campo de la transmisión"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Estrategia de cambio para campo y bajas velocidades"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Ajuste de transporte de la transmisión"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Estrategia de cambio para transporte y remolque"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: software de potencia"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Máxima potencia del motor a costa de combustible y desgaste. Par +10%, consumo de combustible +10%, desgaste del motor +15%, se calienta más."/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: software económico"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Calibración suave para menores costes de uso. Par -5%, consumo de combustible -15%, desgaste del motor -10%."/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: software de fábrica"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Calibración de fábrica del fabricante. Par, consumo de combustible y desgaste del motor originales."/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Transmisión: ajuste de campo"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Ajuste para trabajo de campo y tracción pesada a baja velocidad. Fuerza de tracción a baja velocidad +12%, velocidad máxima -4%."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Transmisión: ajuste de transporte"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ajuste para transporte por carretera y remolque. Relación de transmisión efectiva -8% por encima de 20 km/h, velocidad máxima +8% (limitada a +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Transmisión: ajuste de fábrica"/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Estrategia de cambio de fábrica del fabricante. Tracción original a baja velocidad y velocidad máxima."/>
     </texts>
 </l10n>

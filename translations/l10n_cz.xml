@@ -765,25 +765,35 @@
         <text name="ads_ws_inspecting" text="Prohlídka..."/>
         <text name="ads_ws_nav_additional" text="DOPLŇKY"/>
         <text name="ads_ws_additional_title" text="Doplňkové práce"/>
+        <text name="ads_ws_additional_section_engine" text="Ladění motoru"/>
+        <text name="ads_ws_additional_section_transmission" text="Ladění převodovky"/>
+        <text name="ads_ws_additional_section_body" text="Karosářské práce"/>
         <text name="ads_ws_additional_add" text="Přidat do objednávky"/>
         <text name="ads_ws_additional_remove" text="Odebrat z objednávky"/>
+        <text name="ads_ws_additional_installed" text="Nainstalováno"/>
+        <text name="ads_ws_additional_in_order" text="V objednávce"/>
+        <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>
+        <text name="ads_ws_error_additionalWorkNotApplicable" text="Tato práce není pro toto vozidlo dostupná."/>
+        <text name="ads_ws_error_additionalWorkGroupConflict" text="Z této sekce lze do objednávky přidat pouze jednu práci."/>
         <text name="ads_ws_additional_work" text="Doplňková práce"/>
         <text name="ads_ws_progress_action_additional" text="doplňková práce"/>
         <text name="ads_ws_work_additional" text="Doplňková práce"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Ochranná úprava karoserie"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Vosková a polymerová ochrana laku a kovu"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Vosková a polymerová ochrana laku a kovu. Výrazně zpomaluje opotřebení laku."/>
         <text name="ads_ws_additional_full_repaint_name" text="Kompletní přelakování"/>
         <text name="ads_ws_additional_full_repaint_description" text="Kompletní přelakování karoserie s přípravou povrchu"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Chip tuning motoru"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Kalibrace pro maximální výkon a točivý moment"/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Úsporný software motoru"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Úsporná kalibrace s plynulou odezvou"/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Obnovení továrního softwaru"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Obnovení původní kalibrace výrobce"/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Polní ladění převodovky"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Řadicí strategie pro práci na poli a nízké rychlosti"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Silniční ladění převodovky"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Řadicí strategie pro silniční dopravu a tahání"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: výkonový software"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximální výkon motoru na úkor paliva a opotřebení. Točivý moment +10%, spotřeba paliva +10%, opotřebení motoru +15%, více hřeje."/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: úsporný software"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Plynulá kalibrace pro nižší provozní náklady. Točivý moment -5%, spotřeba paliva -15%, opotřebení motoru -10%."/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: tovární software"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Tovární kalibrace výrobce. Původní točivý moment, spotřeba paliva a opotřebení motoru."/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Převodovka: polní nastavení"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Nastavení pro práci na poli a těžkou trakci v nízké rychlosti. Tažná síla v nízké rychlosti +12%, maximální rychlost -4%."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Převodovka: silniční nastavení"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Nastavení pro silniční dopravu a tahání. Efektivní převod -8% nad 20 km/h, maximální rychlost +8% (max. +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Převodovka: tovární nastavení"/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Tovární řadicí strategie výrobce. Původní trakce v nízké rychlosti a maximální rychlost."/>
     </texts>
 </l10n>
 

@@ -2790,6 +2790,20 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local tierConfig = getPartTierConfig(state.partType)
     local wearRateMultiplier = math.max(tonumber(tierConfig.WEAR_RATE_MULTIPLIER) or 1.0, 0.0)
     local stressRateMultiplier = math.max(tonumber(tierConfig.STRESS_MULTIPLIER) or 1.0, 0.0)
+    -- One per-component multiplier scales every wear source of this component.
+    -- Active-failure progression is a separate mechanism and stays untouched.
+    local wearRateScale = 1.0
+    if ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffectForComponent ~= nil then
+        wearRateScale = tonumber(ADS_VehiclePerformance.resolveEffectForComponent(
+            vehicle,
+            "COMPONENT_WEAR_RATE_MODIFIER",
+            definition.id
+        )) or 1.0
+        if wearRateScale ~= wearRateScale then
+            wearRateScale = 1.0
+        end
+    end
     local baseWearPerHour = referenceWearPerHour * lifespanStressScale * wearRateMultiplier
     local isEventBased = definition.wearBehavior == M.WEAR_BEHAVIORS.EVENT
     local eventCount = isEventBased and not isUnderService
@@ -2866,13 +2880,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         + baseEventResourceLoss / math.max(dtHours, 0.0000001)
     local rawResourceLossPerHour = (baseActivityRate + factorWearRate) * rawWearPerHourScale
         + rawBaseEventResourceLoss / math.max(dtHours, 0.0000001)
-    local resourceLossPerHour = rawResourceLossPerHour / reliabilityDivider
+    local resourceLossPerHour = rawResourceLossPerHour / reliabilityDivider * wearRateScale
     local resourceLossRateRatio = baseResourceLossPerHour > 0.000000001
         and resourceLossPerHour / baseResourceLossPerHour
         or (resourceLossPerHour > 0.000000001 and math.huge or 0.0)
     local resourceLoss = resourceLossPerHour * dtHours
     local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
-    local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider
+    local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider * wearRateScale
     local previousResource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
     state.resource = math.clamp(previousResource - resourceLoss, 0, 1)
 
@@ -2891,6 +2905,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         * factorStressGlobalMultiplier
         * stressRateMultiplier
         / reliabilityDivider
+        * wearRateScale
     local hasFailure = #componentFailures > 0
     local stressToAdd = hasFailure and 0.0 or factorStressToAdd
     if hasFailure then

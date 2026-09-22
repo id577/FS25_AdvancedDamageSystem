@@ -764,25 +764,35 @@
         <text name="ads_ws_inspecting" text="Trwa przegląd..."/>
         <text name="ads_ws_nav_additional" text="DODATKI"/>
         <text name="ads_ws_additional_title" text="Prace dodatkowe"/>
+        <text name="ads_ws_additional_section_engine" text="Strojenie silnika"/>
+        <text name="ads_ws_additional_section_transmission" text="Strojenie skrzyni"/>
+        <text name="ads_ws_additional_section_body" text="Prace nadwoziowe"/>
         <text name="ads_ws_additional_add" text="Dodaj do zlecenia"/>
         <text name="ads_ws_additional_remove" text="Usuń ze zlecenia"/>
+        <text name="ads_ws_additional_installed" text="Zainstalowano"/>
+        <text name="ads_ws_additional_in_order" text="W zleceniu"/>
+        <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ten software lub ustawienie jest już zainstalowane."/>
+        <text name="ads_ws_error_additionalWorkNotApplicable" text="Ta praca nie jest dostępna dla tego pojazdu."/>
+        <text name="ads_ws_error_additionalWorkGroupConflict" text="Do zlecenia można dodać tylko jedną pracę z tej sekcji."/>
         <text name="ads_ws_additional_work" text="Praca dodatkowa"/>
         <text name="ads_ws_progress_action_additional" text="praca dodatkowa"/>
         <text name="ads_ws_work_additional" text="Praca dodatkowa"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Ochronna obróbka nadwozia"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Ochrona woskowo-polimerowa lakieru i metalu"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Ochrona woskowo-polimerowa lakieru i metalu. Znacząco spowalnia zużycie lakieru."/>
         <text name="ads_ws_additional_full_repaint_name" text="Pełne lakierowanie"/>
         <text name="ads_ws_additional_full_repaint_description" text="Pełne lakierowanie nadwozia z przygotowaniem"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Chip tuning silnika"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Kalibracja pod maksymalną moc i moment"/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Ekonomiczny software silnika"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Oszczędna kalibracja z płynną reakcją"/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Przywróć fabryczny software"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Przywróć oryginalną kalibrację producenta"/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Strojenie skrzyni do pola"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Strategia zmiany biegów do pola i małych prędkości"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Strojenie skrzyni do transportu"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Strategia zmiany biegów do transportu i ciągnięcia"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Silnik: software mocy"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maksymalna moc silnika kosztem paliwa i zużycia. Moment obrotowy +10%, zużycie paliwa +10%, zużycie silnika +15%, mocniej się grzeje."/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Silnik: software ekonomiczny"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Płynna kalibracja dla niższych kosztów eksploatacji. Moment obrotowy -5%, zużycie paliwa -15%, zużycie silnika -10%."/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Silnik: software fabryczny"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Fabryczna kalibracja producenta. Oryginalny moment obrotowy, zużycie paliwa i zużycie silnika."/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Skrzynia: ustawienia polowe"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Ustawienie do pracy w polu i ciężkiego ciągnięcia przy niskiej prędkości. Siła uciągu przy niskiej prędkości +12%, prędkość maksymalna -4%."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Skrzynia: ustawienia transportowe"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Ustawienie do transportu drogowego i ciągnięcia. Efektywne przełożenie -8% powyżej 20 km/h, prędkość maksymalna +8% (maks. +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Skrzynia: ustawienia fabryczne"/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Fabryczna strategia zmiany biegów producenta. Oryginalna trakcja przy niskiej prędkości i prędkość maksymalna."/>
     </texts>
 </l10n>
 

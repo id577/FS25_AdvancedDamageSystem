@@ -757,24 +757,34 @@
         <text name="ads_ws_inspecting" text="Átvizsgálás..."/>
         <text name="ads_ws_nav_additional" text="KIEGÉSZÍTŐK"/>
         <text name="ads_ws_additional_title" text="Kiegészítő munkák"/>
+        <text name="ads_ws_additional_section_engine" text="Motor hangolása"/>
+        <text name="ads_ws_additional_section_transmission" text="Váltó hangolása"/>
+        <text name="ads_ws_additional_section_body" text="Karosszériamunkák"/>
         <text name="ads_ws_additional_add" text="Hozzáadás a rendeléshez"/>
         <text name="ads_ws_additional_remove" text="Eltávolítás a rendelésből"/>
+        <text name="ads_ws_additional_installed" text="Telepítve"/>
+        <text name="ads_ws_additional_in_order" text="A rendelésben"/>
+        <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ez a szoftver vagy beállítás már telepítve van."/>
+        <text name="ads_ws_error_additionalWorkNotApplicable" text="Ez a munka nem érhető el ehhez a járműhöz."/>
+        <text name="ads_ws_error_additionalWorkGroupConflict" text="Ebből a szakaszból csak egy munka adható a rendeléshez."/>
         <text name="ads_ws_additional_work" text="Kiegészítő munka"/>
         <text name="ads_ws_progress_action_additional" text="kiegészítő munka"/>
         <text name="ads_ws_work_additional" text="Kiegészítő munka"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Karosszéria védőkezelés"/>
-        <text name="ads_ws_additional_body_protective_treatment_description" text="Viasz és polimer védelem fényezéshez és fémhez"/>
+        <text name="ads_ws_additional_body_protective_treatment_description" text="Viasz és polimer védelem fényezéshez és fémhez. Jelentősen lassítja a fényezés kopását."/>
         <text name="ads_ws_additional_full_repaint_name" text="Teljes újrafényezés"/>
         <text name="ads_ws_additional_full_repaint_description" text="Teljes karosszéria-fényezés felület-előkészítéssel"/>
-        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor chip tuning"/>
-        <text name="ads_ws_additional_engine_chip_tuning_description" text="Kalibrálás maximális teljesítményhez és nyomatékhoz"/>
-        <text name="ads_ws_additional_engine_economy_firmware_name" text="Takarékos motor szoftver"/>
-        <text name="ads_ws_additional_engine_economy_firmware_description" text="Takarékos kalibrálás sima reakcióval"/>
-        <text name="ads_ws_additional_engine_factory_firmware_name" text="Gyári szoftver visszaállítása"/>
-        <text name="ads_ws_additional_engine_factory_firmware_description" text="Az eredeti gyári kalibráció visszaállítása"/>
-        <text name="ads_ws_additional_transmission_field_tuning_name" text="Váltó hangolása táblai munkához"/>
-        <text name="ads_ws_additional_transmission_field_tuning_description" text="Váltási stratégia táblai munkához, lassú haladáshoz"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Váltó hangolása szállításhoz"/>
-        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Váltási stratégia szállításhoz és vontatáshoz"/>
+        <text name="ads_ws_additional_engine_chip_tuning_name" text="Motor: teljesítményszoftver"/>
+        <text name="ads_ws_additional_engine_chip_tuning_description" text="Maximális motorteljesítmény üzemanyag és kopás árán. Nyomaték +10%, üzemanyag-fogyasztás +10%, motor kopása +15%, jobban melegszik."/>
+        <text name="ads_ws_additional_engine_economy_firmware_name" text="Motor: takarékos szoftver"/>
+        <text name="ads_ws_additional_engine_economy_firmware_description" text="Sima kalibrálás alacsonyabb üzemeltetési költségekért. Nyomaték -5%, üzemanyag-fogyasztás -15%, motor kopása -10%."/>
+        <text name="ads_ws_additional_engine_factory_firmware_name" text="Motor: gyári szoftver"/>
+        <text name="ads_ws_additional_engine_factory_firmware_description" text="Gyári kalibráció. Eredeti nyomaték, üzemanyag-fogyasztás és motor kopása."/>
+        <text name="ads_ws_additional_transmission_field_tuning_name" text="Váltó: táblai beállítás"/>
+        <text name="ads_ws_additional_transmission_field_tuning_description" text="Beállítás táblai munkához és nehéz vontatáshoz alacsony sebességen. Vonóerő alacsony sebességen +12%, végsebesség -4%."/>
+        <text name="ads_ws_additional_transmission_transport_tuning_name" text="Váltó: szállítási beállítás"/>
+        <text name="ads_ws_additional_transmission_transport_tuning_description" text="Beállítás közúti szállításhoz és vontatáshoz. Effektív áttétel -8% 20 km/h felett, végsebesség +8% (legfeljebb +5 km/h)."/>
+        <text name="ads_ws_additional_transmission_factory_reset_name" text="Váltó: gyári beállítás"/>
+        <text name="ads_ws_additional_transmission_factory_reset_description" text="Gyári váltási stratégia. Eredeti vonóerő alacsony sebességen és végsebesség."/>
     </texts>
 </l10n>

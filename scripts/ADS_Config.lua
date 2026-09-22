@@ -51,6 +51,11 @@ ADS_Config = {
         DEFAULT_VEHICLE_LIFESPAN = 100,
         VEHICLE_LIFESPAN = 100,
         PASSIVE_WEAR_ENABLED = true,
+        -- Safety clamp for COMPONENT_WEAR_RATE_MODIFIER: 1.0 keeps the factory
+        -- wear rate, lower values slow a component down and higher values speed
+        -- it up. Several sources multiply before the clamp is applied.
+        COMPONENT_WEAR_RATE_FACTOR_MIN = 0.05,
+        COMPONENT_WEAR_RATE_FACTOR_MAX = 10.0,
         -- Idle requires a running engine, near-zero speed and load strictly below the threshold.
         ENGINE_IDLE_LOAD_THRESHOLD = 0.30,
         ENGINE_IDLE_SPEED_THRESHOLD = 0.01,
@@ -540,7 +545,46 @@ ADS_Config = {
         -- Protective body treatment: the resolved effect value reduces the
         -- paint wear rate by this fraction, so value 1.0 means paint degrades
         -- ten times slower (multiplier 0.1).
-        PAINT_WEAR_REDUCTION = 0.9
+        PAINT_WEAR_REDUCTION = 0.9,
+
+        -- Engine performance scale bounds. Failures pull the multiplier down,
+        -- performance firmware raises it, and the final scale is always taken
+        -- from the factory torque curve, never written into it.
+        ENGINE_TORQUE_MODIFIER_MAX = 0.25,
+        MOTOR_SCALE_MIN = 0.2,
+        MOTOR_SCALE_MAX = 1.25,
+
+        -- Engine firmware presets used by the ENGINE_POWER_FIRMWARE and
+        -- ENGINE_ECONOMY_FIRMWARE states. Torque and fuel values are relative
+        -- scale changes, MAX_HEAT_MODIFIER is added to the engine heat ceiling
+        -- and WEAR_RATE_MODIFIER multiplies the wear rate of the combustion
+        -- engine components only.
+        ENGINE_FIRMWARE = {
+            POWER = {
+                TORQUE_MODIFIER = 0.10,
+                FUEL_CONSUMPTION_MODIFIER = 0.10,
+                MAX_HEAT_MODIFIER = 0.05,
+                WEAR_RATE_MODIFIER = 1.15
+            },
+            ECONOMY = {
+                TORQUE_MODIFIER = -0.05,
+                FUEL_CONSUMPTION_MODIFIER = -0.15,
+                WEAR_RATE_MODIFIER = 0.90
+            }
+        },
+
+        -- Generic effective-ratio tuning. The effect value is the signed ratio
+        -- change at full effect (0.12 = +12 %, -0.08 = -8 %), speed is the
+        -- km/h threshold where it starts to act, above selects whether it acts
+        -- above (1) or below (0) the threshold, span is the km/h transition to
+        -- the full value and maxSpeed/maxSpeedLimit optionally lift the
+        -- electronic forward limit. These keys are the defaults for missing
+        -- optional parameters and the safety clamp of the final multiplier.
+        TRANSMISSION_RATIO_DEFAULT_SPEED = 20,
+        TRANSMISSION_RATIO_DEFAULT_SPAN = 10,
+        TRANSMISSION_RATIO_MAX_SPEED_INCREASE_LIMIT = 5,
+        TRANSMISSION_RATIO_FACTOR_MIN = 0.50,
+        TRANSMISSION_RATIO_FACTOR_MAX = 2.00
     },
 
 -- ==========================================================
@@ -1160,65 +1204,49 @@ ADS_Config = {
         -- vehicle price and clamped to an absolute range, so a repaint or a
         -- firmware change stays sensible on both cheap and expensive machines.
         -- baseHours is the workshop time before the global time multiplier.
-        -- Works sharing an exclusiveGroup replace each other in the order.
+        -- Works sharing an exclusiveGroup are mutually exclusive: only one of
+        -- them can be installed on a vehicle and only one can enter an order.
+        -- A work with a stateId installs that condition state when completed;
+        -- the factory choice has no state of its own and removes the states
+        -- of its alternatives. A work with repaintsVehicle resets the paint
+        -- wear and is priced from the vanilla repaint formula for the current
+        -- wear, divided by priceDivisor.
         ADDITIONAL_WORKS = {
             {
                 id = "bodyProtectiveTreatment",
+                section = "body",
                 icon = "workshop_body_protective_treatment.dds",
                 nameKey = "ads_ws_additional_body_protective_treatment_name",
                 name = "Protective body treatment",
                 descriptionKey = "ads_ws_additional_body_protective_treatment_description",
-                description = "Wax and polymer protection for paint and metal",
+                description = "Wax and polymer protection for paint and metal. Significantly slows paint wear.",
                 priceRatio = 0.006,
                 minPrice = 300,
                 maxPrice = 4000,
-                baseHours = 2.0
+                baseHours = 2.0,
+                stateId = "BODY_PROTECTIVE_TREATMENT"
             },
             {
                 id = "fullRepaint",
+                section = "body",
                 icon = "workshop_full_repaint.dds",
                 nameKey = "ads_ws_additional_full_repaint_name",
                 name = "Full repaint",
                 descriptionKey = "ads_ws_additional_full_repaint_description",
                 description = "Complete body repaint with surface preparation",
-                priceRatio = 0.025,
-                minPrice = 1500,
-                maxPrice = 12000,
+                vanillaRepaintPrice = true,
+                priceDivisor = 5,
+                repaintsVehicle = true,
                 baseHours = 8.0
             },
             {
-                id = "engineChipTuning",
-                icon = "workshop_engine_chip_tuning.dds",
-                nameKey = "ads_ws_additional_engine_chip_tuning_name",
-                name = "Engine chip tuning",
-                descriptionKey = "ads_ws_additional_engine_chip_tuning_description",
-                description = "Calibration for maximum power and torque",
-                priceRatio = 0.018,
-                minPrice = 1000,
-                maxPrice = 9000,
-                baseHours = 3.5,
-                exclusiveGroup = "engineFirmware"
-            },
-            {
-                id = "engineEconomyFirmware",
-                icon = "workshop_engine_economy_firmware.dds",
-                nameKey = "ads_ws_additional_engine_economy_firmware_name",
-                name = "Economy engine firmware",
-                descriptionKey = "ads_ws_additional_engine_economy_firmware_description",
-                description = "Fuel-saving calibration with a smooth response",
-                priceRatio = 0.010,
-                minPrice = 600,
-                maxPrice = 5000,
-                baseHours = 2.0,
-                exclusiveGroup = "engineFirmware"
-            },
-            {
                 id = "engineFactoryFirmware",
+                section = "engine",
                 icon = "workshop_engine_factory_firmware.dds",
                 nameKey = "ads_ws_additional_engine_factory_firmware_name",
-                name = "Factory firmware restore",
+                name = "Engine: Factory firmware",
                 descriptionKey = "ads_ws_additional_engine_factory_firmware_description",
-                description = "Restore the original manufacturer calibration",
+                description = "Stock manufacturer calibration. Original torque, fuel consumption and engine wear.",
                 priceRatio = 0.005,
                 minPrice = 300,
                 maxPrice = 2500,
@@ -1226,30 +1254,78 @@ ADS_Config = {
                 exclusiveGroup = "engineFirmware"
             },
             {
+                id = "engineChipTuning",
+                section = "engine",
+                icon = "workshop_engine_chip_tuning.dds",
+                nameKey = "ads_ws_additional_engine_chip_tuning_name",
+                name = "Engine: Power firmware",
+                descriptionKey = "ads_ws_additional_engine_chip_tuning_description",
+                description = "Maximum engine output at the cost of fuel and wear. Torque +10%, fuel consumption +10%, engine wear +15%, runs hotter.",
+                priceRatio = 0.018,
+                minPrice = 1000,
+                maxPrice = 9000,
+                baseHours = 3.5,
+                exclusiveGroup = "engineFirmware",
+                stateId = "ENGINE_POWER_FIRMWARE"
+            },
+            {
+                id = "engineEconomyFirmware",
+                section = "engine",
+                icon = "workshop_engine_economy_firmware.dds",
+                nameKey = "ads_ws_additional_engine_economy_firmware_name",
+                name = "Engine: Economy firmware",
+                descriptionKey = "ads_ws_additional_engine_economy_firmware_description",
+                description = "Smooth calibration for lower running costs. Torque -5%, fuel consumption -15%, engine wear -10%.",
+                priceRatio = 0.010,
+                minPrice = 600,
+                maxPrice = 5000,
+                baseHours = 2.0,
+                exclusiveGroup = "engineFirmware",
+                stateId = "ENGINE_ECONOMY_FIRMWARE"
+            },
+            {
+                id = "transmissionFactoryReset",
+                section = "transmission",
+                icon = "workshop_transmission_factory_tuning.dds",
+                nameKey = "ads_ws_additional_transmission_factory_reset_name",
+                name = "Transmission: Factory settings",
+                descriptionKey = "ads_ws_additional_transmission_factory_reset_description",
+                description = "Stock manufacturer shift strategy. Original low-speed traction and top speed.",
+                priceRatio = 0.005,
+                minPrice = 300,
+                maxPrice = 2500,
+                baseHours = 1.5,
+                exclusiveGroup = "transmissionTuning"
+            },
+            {
                 id = "transmissionFieldTuning",
+                section = "transmission",
                 icon = "workshop_transmission_field_tuning.dds",
                 nameKey = "ads_ws_additional_transmission_field_tuning_name",
-                name = "Transmission field tuning",
+                name = "Transmission: Field settings",
                 descriptionKey = "ads_ws_additional_transmission_field_tuning_description",
-                description = "Shift strategy tuned for fieldwork and low speeds",
+                description = "Setup for fieldwork and heavy pulling at low speed. Low-speed pulling power +12%, top speed -4%.",
                 priceRatio = 0.008,
                 minPrice = 500,
                 maxPrice = 4000,
                 baseHours = 2.5,
-                exclusiveGroup = "transmissionTuning"
+                exclusiveGroup = "transmissionTuning",
+                stateId = "FIELD_TRANSMISSION_TUNING"
             },
             {
                 id = "transmissionTransportTuning",
+                section = "transmission",
                 icon = "workshop_transmission_transport_tuning.dds",
                 nameKey = "ads_ws_additional_transmission_transport_tuning_name",
-                name = "Transmission transport tuning",
+                name = "Transmission: Transport settings",
                 descriptionKey = "ads_ws_additional_transmission_transport_tuning_description",
-                description = "Shift strategy tuned for road transport and hauling",
+                description = "Setup for road transport and hauling. Effective gearing -8% above 20 km/h, top speed +8% (capped at +5 km/h).",
                 priceRatio = 0.008,
                 minPrice = 500,
                 maxPrice = 4000,
                 baseHours = 2.0,
-                exclusiveGroup = "transmissionTuning"
+                exclusiveGroup = "transmissionTuning",
+                stateId = "TRANSPORT_TRANSMISSION_TUNING"
             }
         },
     },

@@ -1667,6 +1667,157 @@ function M.getAdditionalWorkDefinition(targetId)
     return nil
 end
 
+-- The condition state ids the work touches: its own state first, then the
+-- states of its exclusive-group alternatives. A factory choice has no own
+-- state, so applying it only clears the alternatives.
+local function getAdditionalWorkStateIds(definition)
+    local stateIds = {}
+    if definition == nil then
+        return stateIds
+    end
+    if definition.stateId ~= nil then
+        stateIds[#stateIds + 1] = definition.stateId
+    end
+    if definition.exclusiveGroup ~= nil then
+        for _, other in ipairs(M.getAdditionalWorkDefinitions()) do
+            if other.id ~= definition.id
+                and other.exclusiveGroup == definition.exclusiveGroup
+                and other.stateId ~= nil then
+                stateIds[#stateIds + 1] = other.stateId
+            end
+        end
+    end
+    return stateIds
+end
+
+-- Firmware and tuning alternatives are single-choice: the installed variant
+-- is marked as active, and the factory variant is active while no alternative
+-- state is installed. Works without alternatives stay repeatable.
+function M.isAdditionalWorkActive(vehicle, targetId)
+    local definition = M.getAdditionalWorkDefinition(targetId)
+    if definition == nil or definition.exclusiveGroup == nil
+        or vehicle == nil or vehicle.hasBreakdown == nil then
+        return false
+    end
+    if definition.stateId ~= nil then
+        return vehicle:hasBreakdown(definition.stateId) == true
+    end
+    for _, other in ipairs(M.getAdditionalWorkDefinitions()) do
+        if other.exclusiveGroup == definition.exclusiveGroup
+            and other.stateId ~= nil
+            and vehicle:hasBreakdown(other.stateId) == true then
+            return false
+        end
+    end
+    return true
+end
+
+-- A work is applicable when its states exist on the vehicle. The check runs
+-- through the condition registry so engine and transmission works stay
+-- unavailable on vehicles without a motor.
+function M.isAdditionalWorkApplicable(vehicle, targetId)
+    local definition = M.getAdditionalWorkDefinition(targetId)
+    if definition == nil or vehicle == nil then
+        return false
+    end
+    if definition.repaintsVehicle == true then
+        return vehicle.spec_wearable ~= nil
+    end
+    local stateIds = getAdditionalWorkStateIds(definition)
+    if #stateIds == 0 then
+        return true
+    end
+    local conditionRegistry = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.getConditionDefinition or nil
+    if conditionRegistry == nil then
+        return true
+    end
+    for _, stateId in ipairs(stateIds) do
+        local conditionDefinition = conditionRegistry(stateId)
+        local state = conditionDefinition ~= nil and conditionDefinition.state or nil
+        if state == nil or state.isApplicable == nil
+            or state.isApplicable(vehicle) then
+            return true
+        end
+    end
+    return false
+end
+
+-- The vanilla repaintVehicle() also charges the vanilla price and writes farm
+-- stats, so the work order repeats only the paint reset and its update stream:
+-- setNodeWearAmount raises the wearable dirty flag with the forced write, and
+-- the repainted message lets the vanilla UI react to the fresh paint.
+local function resetVehiclePaintWear(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_wearable or nil
+    if spec == nil or spec.wearableNodes == nil
+        or vehicle.setNodeWearAmount == nil then
+        return false
+    end
+    for _, nodeData in ipairs(spec.wearableNodes) do
+        vehicle:setNodeWearAmount(nodeData, 0, true)
+    end
+    if g_messageCenter ~= nil and MessageType ~= nil
+        and MessageType.VEHICLE_REPAINTED ~= nil then
+        g_messageCenter:publish(MessageType.VEHICLE_REPAINTED, vehicle)
+    end
+    return true
+end
+
+-- Installing a work removes the states of its alternatives first, then adds
+-- its own state. The factory choice only removes, which restores the stock
+-- behaviour without any extra state. The repaint work resets the paint wear.
+function M.applyAdditionalWork(vehicle, targetId)
+    local definition = M.getAdditionalWorkDefinition(targetId)
+    if definition == nil then
+        return false, "additionalWorkNotFound"
+    elseif vehicle == nil or vehicle.addBreakdown == nil
+        or vehicle.removeBreakdown == nil then
+        return false, "invalidVehicle"
+    end
+
+    local removalIds = {}
+    for _, stateId in ipairs(getAdditionalWorkStateIds(definition)) do
+        if stateId ~= definition.stateId then
+            removalIds[#removalIds + 1] = stateId
+        end
+    end
+    if #removalIds > 0 then
+        vehicle:removeBreakdown(table.unpack(removalIds))
+    end
+
+    if definition.stateId ~= nil
+        and (vehicle.hasBreakdown == nil or not vehicle:hasBreakdown(definition.stateId)) then
+        if vehicle:addBreakdown(definition.stateId, { breakdownProgress = 1.0 }) ~= true then
+            return false, "additionalWorkInstallFailed"
+        end
+    end
+    if definition.repaintsVehicle == true
+        and not resetVehiclePaintWear(vehicle) then
+        return false, "additionalWorkNotApplicable"
+    end
+    return true
+end
+
+-- The repaint is priced from the vanilla repaint formula at the current paint
+-- wear, scaled down by the work's price divisor. Vehicles without wearable
+-- paint data cannot be repainted and yield no quote.
+local function getVanillaRepaintPrice(vehicle, definition)
+    local wear = vehicle ~= nil and vehicle.getWearTotalAmount ~= nil
+        and tonumber(vehicle:getWearTotalAmount()) or nil
+    if wear == nil or Wearable == nil or Wearable.calculateRepaintPrice == nil then
+        return nil
+    end
+    local configuredPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
+        and ADS_Components.getConfiguredVehiclePrice(vehicle)
+        or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
+    configuredPrice = math.max(tonumber(configuredPrice) or 0, 0)
+    local divisor = math.max(tonumber(definition.priceDivisor) or 1, 0.001)
+    return Wearable.calculateRepaintPrice(
+        configuredPrice,
+        math.clamp(wear, 0, 1)
+    ) / divisor
+end
+
 function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return nil, "invalidVehicle"
@@ -1687,14 +1838,26 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
         workshopType or vehicle.spec_AdvancedDamageSystem.workshopType
     )
     local workshopMultiplier = config.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
-    local price = newPrice
-        * math.max(tonumber(definition.priceRatio) or 0, 0)
-        * workshopMultiplier
-        * math.max(tonumber(config.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
-    price = math.ceil(price / 10) * 10
-    local minPrice = math.max(tonumber(definition.minPrice) or 0, 0)
-    local maxPrice = math.max(tonumber(definition.maxPrice) or price, minPrice)
-    price = math.clamp(price, minPrice, maxPrice)
+    local price
+    if definition.vanillaRepaintPrice == true then
+        price = getVanillaRepaintPrice(vehicle, definition)
+        if price == nil then
+            return nil, "additionalWorkNotApplicable"
+        end
+        price = price
+            * workshopMultiplier
+            * math.max(tonumber(config.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
+        price = math.ceil(price / 10) * 10
+    else
+        price = newPrice
+            * math.max(tonumber(definition.priceRatio) or 0, 0)
+            * workshopMultiplier
+            * math.max(tonumber(config.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
+        price = math.ceil(price / 10) * 10
+        local minPrice = math.max(tonumber(definition.minPrice) or 0, 0)
+        local maxPrice = math.max(tonumber(definition.maxPrice) or price, minPrice)
+        price = math.clamp(price, minPrice, maxPrice)
+    end
 
     local hours = math.max(tonumber(definition.baseHours) or 0, 0)
         * math.max(tonumber(config.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
@@ -1862,6 +2025,29 @@ local function hasFluidProcedureConflict(workOrder, procedure)
                 or existing.type == M.PROCEDURE_TYPES.REPLACE_FLUID
                 or existing.type == M.PROCEDURE_TYPES.LUBRICATE) then
             return true
+        end
+    end
+    return false
+end
+
+-- Firmware and tuning alternatives are single-choice, so an order keeps at
+-- most one work of an exclusive group.
+local function hasAdditionalWorkGroupConflict(workOrder, procedure)
+    if procedure.type ~= M.PROCEDURE_TYPES.ADDITIONAL_WORK then
+        return false
+    end
+    local definition = M.getAdditionalWorkDefinition(procedure.targetId)
+    local exclusiveGroup = definition ~= nil and definition.exclusiveGroup or nil
+    if exclusiveGroup == nil then
+        return false
+    end
+    for _, existing in ipairs(workOrder.procedures or {}) do
+        if existing.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
+            local existingDefinition = M.getAdditionalWorkDefinition(existing.targetId)
+            if existingDefinition ~= nil
+                and existingDefinition.exclusiveGroup == exclusiveGroup then
+                return true
+            end
         end
     end
     return false
@@ -2082,6 +2268,10 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
     elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
         if M.getAdditionalWorkDefinition(procedure.targetId) == nil then
             return false, "additionalWorkNotFound"
+        elseif not M.isAdditionalWorkApplicable(vehicle, procedure.targetId) then
+            return false, "additionalWorkNotApplicable"
+        elseif M.isAdditionalWorkActive(vehicle, procedure.targetId) then
+            return false, "additionalWorkAlreadyActive"
         end
     else
         return false, "invalidProcedureType"
@@ -2651,6 +2841,30 @@ local function collectSymptomRecheckSystems(vehicle, report)
     end
 end
 
+-- Installing a new part changes the aggregate condition, and the work entry
+-- stores the post-procedure reading. That reading is the workshop's own
+-- confirmation of the resulting vehicle condition, so it supersedes the
+-- older inspection value. Repairs and consumable work do not change the
+-- aggregate, so they never replace it.
+local function getWorkConfirmedCondition(entry)
+    if entry == nil
+        or entry.procedureType ~= M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        return nil
+    end
+    return tonumber(entry.conditionData ~= nil
+        and entry.conditionData.condition or nil)
+end
+
+-- A complete inspection measures the aggregate condition directly, and so
+-- does a finished replacement, so both carry full precision.
+local function isConfirmedConditionExact(source)
+    if source == nil then
+        return false
+    end
+    return source.kind == M.CONFIRMED_SOURCE_KINDS.WORK
+        or source.level >= M.INSPECTION_LEVELS.COMPONENTS
+end
+
 local function applyConfirmedWork(entry, procedureType, breakdowns,
     consumables, components)
     local conditionData = entry ~= nil and entry.conditionData or nil
@@ -2702,6 +2916,8 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
             updateConfirmedRecord(record, source, state)
         end
     end
+
+    return getWorkConfirmedCondition(entry), source
 end
 
 -- The baseline entry has no inspection snapshot. Its stored condition data
@@ -2827,8 +3043,17 @@ local function buildConfirmedData(vehicle)
                     end
                 end
             elseif procedureType ~= nil and procedureType ~= "" then
-                applyConfirmedWork(entry, procedureType, breakdowns,
-                    consumables, components)
+                local workCondition, workSource = applyConfirmedWork(
+                    entry,
+                    procedureType,
+                    breakdowns,
+                    consumables,
+                    components
+                )
+                if workCondition ~= nil then
+                    condition = workCondition
+                    conditionSource = workSource
+                end
             end
         end
     end
@@ -2936,8 +3161,7 @@ local function buildConfirmedData(vehicle)
     local serviceFreshness = resolveFreshness(serviceSource)
     report.conditionStale = conditionFreshness.stale == true
     report.serviceStale = serviceFreshness.stale == true
-    report.conditionExact = conditionSource ~= nil
-        and conditionSource.level >= M.INSPECTION_LEVELS.COMPONENTS
+    report.conditionExact = isConfirmedConditionExact(conditionSource)
     report.serviceExact = serviceSource ~= nil
         and serviceSource.level >= M.INSPECTION_LEVELS.COMPONENTS
     report.breakdownsStale = false
@@ -2964,22 +3188,31 @@ local function getLatestConfirmedMeasurement(vehicle, field)
     end
     for index = #maintenanceLog, 1, -1 do
         local entry = maintenanceLog[index]
-        if isConfirmedLogEntry(entry)
-            and isConfirmedInspectionEntry(entry) then
-            local snapshot = deserializeInspectionSnapshot(entry.inspectionSnapshot)
-            if snapshot ~= nil and snapshot[field] ~= nil then
-                return snapshot[field], createConfirmedSource(
-                    entry,
-                    M.CONFIRMED_SOURCE_KINDS.INSPECTION
-                )
-            end
-            if isBaselineLogEntry(entry) then
-                local value = entry.conditionData ~= nil
-                    and entry.conditionData[field] or nil
+        if isConfirmedLogEntry(entry) then
+            if isConfirmedInspectionEntry(entry) then
+                local snapshot = deserializeInspectionSnapshot(entry.inspectionSnapshot)
+                if snapshot ~= nil and snapshot[field] ~= nil then
+                    return snapshot[field], createConfirmedSource(
+                        entry,
+                        M.CONFIRMED_SOURCE_KINDS.INSPECTION
+                    )
+                end
+                if isBaselineLogEntry(entry) then
+                    local value = entry.conditionData ~= nil
+                        and entry.conditionData[field] or nil
+                    if value ~= nil then
+                        return value, createConfirmedSource(
+                            entry,
+                            M.CONFIRMED_SOURCE_KINDS.INSPECTION
+                        )
+                    end
+                end
+            elseif field == "condition" then
+                local value = getWorkConfirmedCondition(entry)
                 if value ~= nil then
                     return value, createConfirmedSource(
                         entry,
-                        M.CONFIRMED_SOURCE_KINDS.INSPECTION
+                        M.CONFIRMED_SOURCE_KINDS.WORK
                     )
                 end
             end
@@ -3079,10 +3312,7 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
         success = vehicle:lubricateADSPoint(procedure.targetId)
     elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
-        -- TODO: apply the additional work effect (protective treatment,
-        -- repaint, engine firmware, transmission tuning) in the gameplay
-        -- stage. Until then the order is charged, timed and logged.
-        success = true
+        success = M.applyAdditionalWork(vehicle, procedure.targetId)
     end
 
     if not success then
@@ -3183,6 +3413,8 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
         return nil, "componentProcedureConflict"
     elseif hasFluidProcedureConflict(workOrder, procedure) then
         return nil, "fluidProcedureConflict"
+    elseif hasAdditionalWorkGroupConflict(workOrder, procedure) then
+        return nil, "additionalWorkGroupConflict"
     end
 
     procedure.id = workOrder.nextProcedureId
@@ -4121,7 +4353,7 @@ function M.getLastInspectedCondition(vehicle)
         M.getInspectionRecheckHours()
     )
     return value,
-        source.level >= M.INSPECTION_LEVELS.COMPONENTS,
+        isConfirmedConditionExact(source),
         freshness.stale == true
 end
 

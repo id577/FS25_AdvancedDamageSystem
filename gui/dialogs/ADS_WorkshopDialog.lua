@@ -12,7 +12,6 @@ local WORKSHOP_ICON_DIRECTORY = modDirectory .. "images/icons/workshop/"
 local EXCLUSIVE_ACTIONS = {}
 
 local MAX_SERVICE_PACKAGES = 3
-local MAX_ADDITIONAL_WORKS = 7
 local QUALITY_TYPE_CONSUMABLE = "consumable"
 local QUALITY_TYPE_COMPONENT = "component"
 
@@ -1135,6 +1134,23 @@ local function getAdditionalWorkDefinition(workId)
     return nil
 end
 
+-- Firmware and transmission tuning are single-choice: while one work of an
+-- exclusive group sits in the order, its alternatives stay locked.
+local function isAdditionalWorkSiblingSelected(self, workId)
+    local definition = getAdditionalWorkDefinition(workId)
+    local exclusiveGroup = definition ~= nil and definition.exclusiveGroup or nil
+    if exclusiveGroup == nil then
+        return false
+    end
+    for _, other in ipairs(getAdditionalWorkDefinitions()) do
+        if other.id ~= workId and other.exclusiveGroup == exclusiveGroup
+            and self.orderSelection["additional_" .. other.id] == true then
+            return true
+        end
+    end
+    return false
+end
+
 -- Additional works are ordinary cart positions: they are registered together
 -- with the rest of the order items so the same selection, totals and start-work
 -- flow applies to them.
@@ -1165,6 +1181,40 @@ local function registerAdditionalWorkOrderItems(self)
             disabled = quote == nil
         })
     end
+end
+
+-- Additional works are grouped into themed sections; each list row holds up
+-- to three cards, so the whole page scrolls instead of squeezing the content.
+local ADDITIONAL_WORK_SECTIONS = {
+    {id = "engine", titleKey = "ads_ws_additional_section_engine", fallback = "Engine tuning"},
+    {id = "transmission", titleKey = "ads_ws_additional_section_transmission", fallback = "Transmission tuning"},
+    {id = "body", titleKey = "ads_ws_additional_section_body", fallback = "Body works"}
+}
+
+local function buildAdditionalWorkSections()
+    local definitions = getAdditionalWorkDefinitions()
+    local sections = {}
+    for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
+        local rows = {}
+        local currentRow = nil
+        for _, definition in ipairs(definitions) do
+            if definition.section == section.id then
+                if currentRow == nil or #currentRow.definitions >= 3 then
+                    currentRow = {definitions = {}}
+                    rows[#rows + 1] = currentRow
+                end
+                currentRow.definitions[#currentRow.definitions + 1] = definition
+            end
+        end
+        if #rows > 0 then
+            sections[#sections + 1] = {
+                id = section.id,
+                title = getLocalizedText(section.titleKey, section.fallback),
+                items = rows
+            }
+        end
+    end
+    return sections
 end
 
 local PROCEDURE_STATUS_PRESENTATIONS = nil
@@ -1331,6 +1381,7 @@ function ADS_WorkshopDialog.new(target, customMt)
     dialog.maintenanceSections = {}
     dialog.repairSections = {}
     dialog.overviewSections = {}
+    dialog.additionalWorkSections = {}
     dialog.expandedServiceRows = {}
     dialog.headerTimeElapsed = 0
     dialog.workOrderRequestPending = false
@@ -1424,10 +1475,7 @@ function ADS_WorkshopDialog:updateScreen()
         or getLocalizedText("ads_spec_state_unknown", "Unknown")
     -- The stale mark is a separate gray note next to the chip, not part of it.
     local conditionStaleNote = hasInspectedCondition and isConditionStale
-        and string.format(
-            "(%s)",
-            getLocalizedText("ads_ws_state_outdated", "outdated")
-        ) or nil
+        and getLocalizedText("ads_ws_state_outdated", "outdated") or nil
     self.conditionValueElement:setText(conditionStaleNote ~= nil
         and string.format("%s %s", conditionStateText, conditionStaleNote)
         or conditionStateText)
@@ -2281,6 +2329,7 @@ function ADS_WorkshopDialog:buildServiceData()
     end
 
     registerAdditionalWorkOrderItems(self)
+    self.additionalWorkSections = buildAdditionalWorkSections()
 
     local criticalItems = {}
     local recommendedItems = {}
@@ -2379,7 +2428,12 @@ function ADS_WorkshopDialog:buildServiceData()
 end
 
 function ADS_WorkshopDialog:setupServiceLists()
-    for _, list in ipairs({self.overviewList, self.maintenanceList, self.repairList}) do
+    for _, list in ipairs({
+        self.overviewList,
+        self.maintenanceList,
+        self.repairList,
+        self.additionalWorksList
+    }) do
         if list ~= nil then
             list:setDataSource(self)
             list:setDelegate(self)
@@ -2401,6 +2455,8 @@ local function getServiceListSections(self, list)
         return self.maintenanceSections
     elseif list == self.repairList then
         return self.repairSections
+    elseif list == self.additionalWorksList then
+        return self.additionalWorkSections
     end
     return nil
 end
@@ -2450,6 +2506,9 @@ end
 function ADS_WorkshopDialog:getCellTypeForItemInSection(list, section, index)
     if list == self.orderList then
         return "orderRowTemplate"
+    end
+    if list == self.additionalWorksList then
+        return "additionalRowTemplate"
     end
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
@@ -2706,6 +2765,105 @@ local function populateServiceDetails(self, cell, row, masked)
     end
 end
 
+-- One card of the additional works list row. The row always carries three
+-- slots; unused slots are hidden so the two-card rows stay left aligned.
+local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
+    local prefix = "card" .. slotIndex
+    local button = cell:getAttribute(prefix)
+    if button == nil then
+        return
+    end
+    local definition = row.definitions ~= nil and row.definitions[slotIndex] or nil
+    if definition == nil then
+        button:setVisible(false)
+        return
+    end
+    button:setVisible(true)
+    button.adsAdditionalWorkId = definition.id
+
+    local itemId = "additional_" .. definition.id
+    local item = ORDER_ITEM_BY_ID[itemId]
+    local selected = self.orderSelection[itemId] == true
+    local active = ADS_Maintenance ~= nil
+        and ADS_Maintenance.isAdditionalWorkActive ~= nil
+        and ADS_Maintenance.isAdditionalWorkActive(self.vehicle, definition.id) == true
+    local applicable = ADS_Maintenance == nil
+        or ADS_Maintenance.isAdditionalWorkApplicable == nil
+        or ADS_Maintenance.isAdditionalWorkApplicable(self.vehicle, definition.id) == true
+    local siblingSelected = isAdditionalWorkSiblingSelected(self, definition.id)
+    local disabled = item == nil or item.disabled == true
+        or not applicable
+        or siblingSelected
+        or not getIsWorkshopOpen(self)
+        or getRunningWorkOrder(self.vehicle) ~= nil
+        or self.inspectionInProgress == true
+    if not selected then
+        disabled = disabled or active
+    end
+    button:setSelected(selected)
+    button:setDisabled(disabled)
+
+    local activeBadge = cell:getAttribute(prefix .. "ActiveBadge")
+    if activeBadge ~= nil then
+        activeBadge:setVisible(active)
+    end
+    local activeIcon = cell:getAttribute(prefix .. "ActiveIcon")
+    if activeIcon ~= nil then
+        activeIcon:setImageFilename(
+            WORKSHOP_ICON_DIRECTORY .. "workshop_status_all_good.dds"
+        )
+        activeIcon:setVisible(active)
+    end
+
+    local icon = cell:getAttribute(prefix .. "Icon")
+    if icon ~= nil and definition.icon ~= nil then
+        icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. definition.icon)
+    end
+    local title = cell:getAttribute(prefix .. "Title")
+    if title ~= nil then
+        title:setText(getLocalizedText(definition.nameKey, definition.name))
+    end
+    local description = cell:getAttribute(prefix .. "Description")
+    if description ~= nil then
+        description:setText(getLocalizedText(
+            definition.descriptionKey,
+            definition.description
+        ))
+    end
+    local priceIcon = cell:getAttribute(prefix .. "PriceIcon")
+    if priceIcon ~= nil then
+        priceIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
+    end
+    local durationIcon = cell:getAttribute(prefix .. "DurationIcon")
+    if durationIcon ~= nil then
+        durationIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_work_time.dds")
+    end
+    local price = cell:getAttribute(prefix .. "Price")
+    if price ~= nil then
+        price:setText(item ~= nil
+            and g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
+            or "-")
+    end
+    local duration = cell:getAttribute(prefix .. "Duration")
+    if duration ~= nil then
+        duration:setText(item ~= nil and formatOrderItemHours(item) or "-")
+    end
+    local action = cell:getAttribute(prefix .. "Action")
+    if action ~= nil then
+        local textKey, textFallback
+        if selected then
+            textKey, textFallback = "ads_ws_additional_remove", "Remove from order"
+        elseif active then
+            textKey, textFallback = "ads_ws_additional_installed", "Installed"
+        elseif siblingSelected then
+            textKey, textFallback = "ads_ws_additional_in_order", "In order"
+        else
+            textKey, textFallback = "ads_ws_additional_add", "Add to order"
+        end
+        action:setText(getLocalizedText(textKey, textFallback))
+    end
+end
+
 function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, cell)
     if list == self.orderList then
         local item = self.orderListItems ~= nil and self.orderListItems[index] or nil
@@ -2772,6 +2930,12 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     end
 
     local masked = self.workInProgress == true
+    if list == self.additionalWorksList then
+        for slotIndex = 1, 3 do
+            populateAdditionalWorkSlot(self, cell, slotIndex, row)
+        end
+        return
+    end
     if row.isPerformanceRow == true then
         populatePerformanceRow(cell, row, masked)
         return
@@ -3069,22 +3233,6 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         if definition ~= nil and definition.icon ~= nil then
             table.insert(icons, {self["servicePackageIcon" .. index], definition.icon})
         end
-    end
-
-    local additionalWorks = getAdditionalWorkDefinitions()
-    for index = 1, MAX_ADDITIONAL_WORKS do
-        local definition = additionalWorks[index]
-        if definition ~= nil and definition.icon ~= nil then
-            table.insert(icons, {self["additionalCardIcon" .. index], definition.icon})
-        end
-        table.insert(icons, {
-            self["additionalCardPriceIcon" .. index],
-            "workshop_total_cost.dds"
-        })
-        table.insert(icons, {
-            self["additionalCardDurationIcon" .. index],
-            "workshop_work_time.dds"
-        })
     end
 
     for _, entry in ipairs(icons) do
@@ -3426,18 +3574,10 @@ function ADS_WorkshopDialog:updateInspectionState()
         self.overviewEmptyText:setVisible(not hasData)
     end
     if self.inspectionButton ~= nil then
-        local buttonText
-        if inspectionReport.inspectionStale == true then
-            buttonText = getLocalizedText(
-                "ads_ws_inspection_update",
-                "Update inspection data"
-            )
-        else
-            buttonText = getLocalizedText(
-                "ads_ws_inspection_button",
-                "Inspection"
-            )
-        end
+        local buttonText = getLocalizedText(
+            "ads_ws_inspection_button",
+            "Inspection"
+        )
         self.inspectionButton:setText(utf8ToUpper(buttonText))
         self.inspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
         alignIconToCenteredText(
@@ -3601,57 +3741,11 @@ function ADS_WorkshopDialog:updateServicePackageControls()
     end
 end
 
+-- The additional works page is a list: re-rendering it refreshes every card
+-- with the current selection and workshop state.
 function ADS_WorkshopDialog:updateAdditionalWorkControls()
-    local definitions = getAdditionalWorkDefinitions()
-    local running = getRunningWorkOrder(self.vehicle) ~= nil
-    local canOrder = getIsWorkshopOpen(self) and not running
-        and not self.inspectionInProgress
-
-    for index = 1, MAX_ADDITIONAL_WORKS do
-        local definition = definitions[index]
-        local button = self["additionalCard" .. index]
-        if button ~= nil then
-            button:setVisible(definition ~= nil)
-            if definition ~= nil then
-                local itemId = "additional_" .. definition.id
-                local item = ORDER_ITEM_BY_ID[itemId]
-                local selected = self.orderSelection[itemId] == true
-                local disabled = not canOrder or item == nil or item.disabled == true
-                button.adsAdditionalWorkId = definition.id
-
-                button:setSelected(selected)
-                button:setDisabled(disabled)
-
-                local titleText = self["additionalCardTitle" .. index]
-                if titleText ~= nil then
-                    titleText:setText(getLocalizedText(definition.nameKey, definition.name))
-                end
-                local descriptionText = self["additionalCardDescription" .. index]
-                if descriptionText ~= nil then
-                    descriptionText:setText(getLocalizedText(
-                        definition.descriptionKey,
-                        definition.description
-                    ))
-                end
-                local priceText = self["additionalCardPrice" .. index]
-                if priceText ~= nil then
-                    priceText:setText(item ~= nil
-                        and g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
-                        or "-")
-                end
-                local durationText = self["additionalCardDuration" .. index]
-                if durationText ~= nil then
-                    durationText:setText(item ~= nil and formatOrderItemHours(item) or "-")
-                end
-                local actionText = self["additionalCardAction" .. index]
-                if actionText ~= nil then
-                    actionText:setText(getLocalizedText(
-                        selected and "ads_ws_additional_remove" or "ads_ws_additional_add",
-                        selected and "Remove" or "Add to order"
-                    ))
-                end
-            end
-        end
+    if self.additionalWorksList ~= nil then
+        self.additionalWorksList:reloadData(true)
     end
 end
 
@@ -3667,18 +3761,8 @@ function ADS_WorkshopDialog:onClickAdditionalWork(button)
     end
 
     local selected = not self.orderSelection[itemId]
-    if selected then
-        -- Firmware and transmission variants replace each other, so only one
-        -- work of a group can stay in the order.
-        local definition = getAdditionalWorkDefinition(workId)
-        local exclusiveGroup = definition ~= nil and definition.exclusiveGroup or nil
-        if exclusiveGroup ~= nil then
-            for _, other in ipairs(getAdditionalWorkDefinitions()) do
-                if other.id ~= workId and other.exclusiveGroup == exclusiveGroup then
-                    self.orderSelection["additional_" .. other.id] = false
-                end
-            end
-        end
+    if selected and isAdditionalWorkSiblingSelected(self, workId) then
+        return
     end
     self.orderSelection[itemId] = selected
 
