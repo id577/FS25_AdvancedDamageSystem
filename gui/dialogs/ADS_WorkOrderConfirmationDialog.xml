@@ -28,22 +28,23 @@
                     </ListItem>
                 </SmoothList>
 
-                <RoundCorner profile="adsWorkOrderStartSummarySurface"/>
-                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 136px">
-                    <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
-                    <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_total"/>
-                    <Text profile="adsWorkOrderSummaryValue" id="startTotalValue" text="-"/>
-                </GuiElement>
-                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 100px">
-                    <Bitmap profile="adsWorkOrderSummaryIcon" id="startDurationIcon"/>
-                    <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_duration"/>
-                    <Text profile="adsWorkOrderSummaryValue" id="startDurationValue" text="-"/>
-                </GuiElement>
-                <GuiElement profile="adsWorkOrderSummaryRow" position="20px 64px">
-                    <Bitmap profile="adsWorkOrderSummaryIcon" id="startFinishIcon"/>
-                    <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_finish"/>
-                    <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
-                </GuiElement>
+                <RoundCorner profile="adsWorkOrderStartSummarySurface" position="20px 55px">
+                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 81px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_total"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startTotalValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 45px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startDurationIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_duration"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startDurationValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 9px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startFinishIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_finish"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
+                    </GuiElement>
+                </RoundCorner>
                 <Text profile="adsWorkOrderResetIntervalLabel" text="$l10n_ads_ws_reset_service_interval_question"/>
                 <BinaryOption profile="adsWorkOrderResetIntervalOption" id="resetServiceIntervalOption" useYesNoTexts="true" onClick="onClickResetServiceIntervalOption"/>
             </GuiElement>
@@ -77,11 +78,18 @@
                     </ListItem>
                 </SmoothList>
 
-                <RoundCorner profile="adsWorkOrderFinanceSurface"/>
-                <Text profile="adsWorkOrderFinanceLabel" position="30px 76px" text="$l10n_ads_ws_confirm_charged_completed"/>
-                <Text profile="adsWorkOrderFinanceValue" id="chargedValue" position="420px 76px" text="-"/>
-                <Text profile="adsWorkOrderFinanceLabel" position="30px 36px" text="$l10n_ads_ws_confirm_refund"/>
-                <Text profile="adsWorkOrderRefundValue" id="refundValue" position="420px 36px" text="-"/>
+                <RoundCorner profile="adsWorkOrderFinanceSurface" position="20px 20px">
+                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 52px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="chargedIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_confirm_charged_completed"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="chargedValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 16px">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="refundIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_confirm_refund"/>
+                        <Text profile="adsWorkOrderSummaryValueRefund" id="refundValue" text="-"/>
+                    </GuiElement>
+                </RoundCorner>
             </GuiElement>
         </GuiElement>
 
@@ -113,7 +121,7 @@
         <Profile name="adsWorkOrderProcedureDuration" extends="adsWorkOrderProcedureName"><position value="300px 0px"/><size value="140px 41px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/></Profile>
         <Profile name="adsWorkOrderProcedurePrice" extends="adsWorkOrderProcedureDuration"><position value="450px 0px"/><size value="80px 41px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/></Profile>
 
-        <Profile name="adsWorkOrderStartSummarySurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 55px"/><size value="540px 120px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsWorkOrderStartSummarySurface" extends="adsWsMainPanelSurface"><position value="0px 0px"/><size value="540px 120px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
         <Profile name="adsWorkOrderSummaryRow" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 31px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWorkOrderSummaryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 3px"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWorkOrderSummaryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="250px 31px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
@@ -123,7 +131,7 @@
 
         <Profile name="adsWorkOrderCancelCompletedTitle" extends="adsWorkOrderSectionTitle"><position value="20px 410px"/><textColor value="0.46 0.62 0.12 1"/></Profile>
         <Profile name="adsWorkOrderCompletedList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 312px"/><size value="540px 88px"/><listItemSpacing value="4px"/></Profile>
-        <Profile name="adsWorkOrderCompletedEmptyText" extends="adsWsOrderEmptyText"><position value="20px 312px"/><size value="540px 88px"/></Profile>
+        <Profile name="adsWorkOrderCompletedEmptyText" extends="adsWsOrderEmptyText"><position value="20px 366px"/><size value="540px 34px"/><textSize value="12px"/><textAlignment value="left"/></Profile>
         <Profile name="adsWorkOrderCancelPendingTitle" extends="adsWorkOrderSectionTitle"><position value="20px 278px"/><textColor value="0.90 0.49 0.10 1"/></Profile>
         <Profile name="adsWorkOrderPendingList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 127px"/><size value="540px 141px"/><listItemSpacing value="4px"/></Profile>
         <Profile name="adsWorkOrderCancelListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="39px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
@@ -132,9 +140,7 @@
         <Profile name="adsWorkOrderPendingName" extends="adsWorkOrderCompletedName"><size value="350px 39px"/></Profile>
         <Profile name="adsWorkOrderPendingRefund" extends="adsWorkOrderCompletedName"><position value="405px 0px"/><size value="125px 39px"/><textBold value="true"/><textColor value="0.46 0.62 0.12 1"/><textAlignment value="right"/></Profile>
 
-        <Profile name="adsWorkOrderFinanceSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 20px"/><size value="540px 97px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
-        <Profile name="adsWorkOrderFinanceLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 22px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWorkOrderFinanceValue" extends="adsWorkOrderFinanceLabel"><size value="130px 22px"/><textSize value="13px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="right"/></Profile>
-        <Profile name="adsWorkOrderRefundValue" extends="adsWorkOrderFinanceValue"><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsWorkOrderFinanceSurface" extends="adsWsMainPanelSurface"><position value="0px 0px"/><size value="540px 97px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsWorkOrderSummaryValueRefund" extends="adsWorkOrderSummaryValue"><textColor value="$preset_fs25_colorMainHighlight"/></Profile>
     </GuiProfiles>
 </GUI>

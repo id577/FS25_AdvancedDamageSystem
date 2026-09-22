@@ -701,6 +701,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Javítás"/>
+        <text name="ads_log_type_inspection" text="Átvizsgálás"/>
+        <text name="ads_log_type_maintenance" text="Karbantartás"/>
+        <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Állapotpillanatkép"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -755,8 +759,8 @@
         <text name="ads_ws_status_progress_title" text="Folyamatban lévő munka"/>
         <text name="ads_ws_status_progress_inspection" text="A jármű átvizsgálása"/>
         <text name="ads_ws_inspecting" text="Átvizsgálás..."/>
-        <text name="ads_ws_nav_additional" text="KIEGÉSZÍTŐK"/>
-        <text name="ads_ws_additional_title" text="Kiegészítő munkák"/>
+        <text name="ads_ws_nav_additional" text="TUNING"/>
+        <text name="ads_ws_additional_title" text="Tuning"/>
         <text name="ads_ws_additional_section_engine" text="Motor hangolása"/>
         <text name="ads_ws_additional_section_transmission" text="Váltó hangolása"/>
         <text name="ads_ws_additional_section_body" text="Karosszériamunkák"/>
@@ -768,6 +772,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ez a munka nem érhető el ehhez a járműhöz."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Ebből a szakaszból csak egy munka adható a rendeléshez."/>
         <text name="ads_ws_additional_work" text="Kiegészítő munka"/>
+        <text name="ads_ws_order_total" text="ÖSSZESEN"/>
         <text name="ads_ws_progress_action_additional" text="kiegészítő munka"/>
         <text name="ads_ws_work_additional" text="Kiegészítő munka"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Karosszéria védőkezelés"/>

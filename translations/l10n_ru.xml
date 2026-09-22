@@ -521,13 +521,10 @@
         <text name="ads_inspection_setup_type_title" text="ТИП ОСМОТРА"/>
         <text name="ads_inspection_setup_quick_title" text="БЫСТРЫЙ / ВИЗУАЛЬНЫЙ"/>
         <text name="ads_inspection_setup_quick_description" text="Видимые повреждения, уровни жидкостей и базовые проверки"/>
-        <text name="ads_inspection_setup_quick_duration" text="15 МИН"/>
         <text name="ads_inspection_setup_standard_title" text="СТАНДАРТНЫЙ"/>
         <text name="ads_inspection_setup_standard_description" text="Жидкости, фильтры, износ и рабочие системы"/>
-        <text name="ads_inspection_setup_standard_duration" text="45 МИН"/>
         <text name="ads_inspection_setup_full_title" text="ПОЛНАЯ ДИАГНОСТИКА"/>
         <text name="ads_inspection_setup_full_description" text="Полное сканирование систем и поиск скрытых неисправностей"/>
-        <text name="ads_inspection_setup_full_duration" text="1 Ч 30 МИН"/>
         <text name="ads_inspection_setup_followup_title" text="АВТОМАТИЧЕСКИЕ ДЕЙСТВИЯ"/>
         <text name="ads_inspection_setup_auto_repair" text="Автоматически устранять обнаруженные неисправности"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Выполнить обслуживание после осмотра"/>
@@ -937,6 +934,10 @@
         <text name="ads_log_finding_id" text="Заключение"/>
         <text name="ads_log_finding_recommendation" text="Рекомендация"/>
         <text name="ads_log_unknown_type" text="Неизвестно"/>
+        <text name="ads_log_type_repair" text="Ремонт"/>
+        <text name="ads_log_type_inspection" text="Осмотр"/>
+        <text name="ads_log_type_maintenance" text="Обслуживание"/>
+        <text name="ads_log_type_tuning" text="Тюнинг"/>
         <text name="ads_report_system_condition_steering" text="Точность рулевого управления"/>
         <text name="ads_log_record_details_title" text="Снимок состояния"/>
         <text name="ads_log_section_fluids" text="Жидкости"/>
@@ -991,8 +992,8 @@
         <text name="ads_ws_status_progress_title" text="Работа в процессе"/>
         <text name="ads_ws_status_progress_inspection" text="Осмотр техники"/>
         <text name="ads_ws_inspecting" text="Осмотр..."/>
-        <text name="ads_ws_nav_additional" text="ДОП. РАБОТЫ"/>
-        <text name="ads_ws_additional_title" text="Дополнительные работы"/>
+        <text name="ads_ws_nav_additional" text="ТЮНИНГ"/>
+        <text name="ads_ws_additional_title" text="Тюнинг"/>
         <text name="ads_ws_additional_section_engine" text="Тюнинг двигателя"/>
         <text name="ads_ws_additional_section_transmission" text="Настройка трансмиссии"/>
         <text name="ads_ws_additional_section_body" text="Кузовные работы"/>

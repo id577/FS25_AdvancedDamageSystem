@@ -560,13 +560,10 @@
         <text name="ads_inspection_setup_type_title" text="INSPECTION TYPE"/>
         <text name="ads_inspection_setup_quick_title" text="QUICK / VISUAL"/>
         <text name="ads_inspection_setup_quick_description" text="Visible damage, fluid levels and basic checks"/>
-        <text name="ads_inspection_setup_quick_duration" text="15 MIN"/>
         <text name="ads_inspection_setup_standard_title" text="STANDARD"/>
         <text name="ads_inspection_setup_standard_description" text="Fluids, filters, wear and operating systems"/>
-        <text name="ads_inspection_setup_standard_duration" text="45 MIN"/>
         <text name="ads_inspection_setup_full_title" text="FULL DIAGNOSTICS"/>
         <text name="ads_inspection_setup_full_description" text="Complete system scan and hidden fault detection"/>
-        <text name="ads_inspection_setup_full_duration" text="1 H 30 MIN"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATIC FOLLOW-UP"/>
         <text name="ads_inspection_setup_auto_repair" text="Repair detected faults automatically"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Perform maintenance after inspection"/>
@@ -951,6 +948,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Repair"/>
+        <text name="ads_log_type_inspection" text="Inspection"/>
+        <text name="ads_log_type_maintenance" text="Service"/>
+        <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Condition Snapshot"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -1005,8 +1006,8 @@
         <text name="ads_ws_status_progress_title" text="Work in progress"/>
         <text name="ads_ws_status_progress_inspection" text="Vehicle inspection"/>
         <text name="ads_ws_inspecting" text="Inspecting..."/>
-        <text name="ads_ws_nav_additional" text="ADDITIONAL"/>
-        <text name="ads_ws_additional_title" text="Additional works"/>
+        <text name="ads_ws_nav_additional" text="TUNING"/>
+        <text name="ads_ws_additional_title" text="Tuning"/>
         <text name="ads_ws_additional_section_engine" text="Engine tuning"/>
         <text name="ads_ws_additional_section_transmission" text="Transmission tuning"/>
         <text name="ads_ws_additional_section_body" text="Body works"/>

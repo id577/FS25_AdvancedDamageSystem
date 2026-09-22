@@ -709,6 +709,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Korjaus"/>
+        <text name="ads_log_type_inspection" text="Tarkastus"/>
+        <text name="ads_log_type_maintenance" text="Huolto"/>
+        <text name="ads_log_type_tuning" text="Viritys"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Kunnon tilannekuva"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -763,8 +767,8 @@
         <text name="ads_ws_status_progress_title" text="Työ käynnissä"/>
         <text name="ads_ws_status_progress_inspection" text="Ajoneuvon tarkastus"/>
         <text name="ads_ws_inspecting" text="Tarkastetaan..."/>
-        <text name="ads_ws_nav_additional" text="LISÄTYÖT"/>
-        <text name="ads_ws_additional_title" text="Lisätyöt"/>
+        <text name="ads_ws_nav_additional" text="TUUNING"/>
+        <text name="ads_ws_additional_title" text="Tuunaus"/>
         <text name="ads_ws_additional_section_engine" text="Moottorin viritys"/>
         <text name="ads_ws_additional_section_transmission" text="Vaihteiston säätö"/>
         <text name="ads_ws_additional_section_body" text="Korityöt"/>
@@ -776,6 +780,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tämä työ ei ole saatavilla tälle ajoneuvolle."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Tilaukseen voi lisätä vain yhden työn tästä osiosta."/>
         <text name="ads_ws_additional_work" text="Lisätyö"/>
+        <text name="ads_ws_order_total" text="YHTEENSÄ"/>
         <text name="ads_ws_progress_action_additional" text="lisätyö"/>
         <text name="ads_ws_work_additional" text="Lisätyö"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Korinosan suojakäsittely"/>

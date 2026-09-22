@@ -264,6 +264,22 @@ function ADS_Utils.formatDuration(duration)
     return string.format("%s%s", daysText, durationText)
 end
 
+-- Compact duration for layouts with a fixed narrow slot, such as the inspection
+-- cards: hours and minutes as H:MM, which stays understandable next to the
+-- duration icon without the long localized wording.
+function ADS_Utils.formatDurationShort(duration)
+    if duration == nil then
+        return ""
+    end
+    local durationHours, durationMinutes = ADS_Utils.convertHoursToHoursAndMinutes(duration)
+    if durationMinutes >= 60 then
+        durationHours = durationHours + 1
+        durationMinutes = 0
+    end
+
+    return string.format("%d:%02d", durationHours, durationMinutes)
+end
+
 -- condition and service levels -----------------------------
 
 function ADS_Utils.formatCondition(condition, isCompleteInspection)

@@ -701,6 +701,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Reparação"/>
+        <text name="ads_log_type_inspection" text="Inspeção"/>
+        <text name="ads_log_type_maintenance" text="Manutenção"/>
+        <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Instantâneo do estado"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -755,8 +759,8 @@
         <text name="ads_ws_status_progress_title" text="Trabalho em andamento"/>
         <text name="ads_ws_status_progress_inspection" text="Inspeção do veículo"/>
         <text name="ads_ws_inspecting" text="Inspeção em andamento..."/>
-        <text name="ads_ws_nav_additional" text="ADICIONAL"/>
-        <text name="ads_ws_additional_title" text="Trabalhos adicionais"/>
+        <text name="ads_ws_nav_additional" text="TUNING"/>
+        <text name="ads_ws_additional_title" text="Tuning"/>
         <text name="ads_ws_additional_section_engine" text="Afinação do motor"/>
         <text name="ads_ws_additional_section_transmission" text="Afinação da caixa"/>
         <text name="ads_ws_additional_section_body" text="Trabalhos de carroçaria"/>
@@ -768,6 +772,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabalho não está disponível para este veículo."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Só é possível adicionar um trabalho desta secção ao pedido."/>
         <text name="ads_ws_additional_work" text="Trabalho adicional"/>
+        <text name="ads_ws_order_total" text="TOTAL"/>
         <text name="ads_ws_progress_action_additional" text="trabalho adicional"/>
         <text name="ads_ws_work_additional" text="Trabalho adicional"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Tratamento protetor da carroçaria"/>

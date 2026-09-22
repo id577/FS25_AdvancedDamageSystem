@@ -101,7 +101,7 @@ function ADS_InspectionSetupDialog:updateContent()
         durationHours = math.max(tonumber(durationHours) or 0, 0)
         local timeText = self[key .. "TimeText"]
         if timeText ~= nil then
-            timeText:setText(ADS_Utils.formatDuration(durationHours))
+            timeText:setText(ADS_Utils.formatDurationShort(durationHours))
         end
     end
 
@@ -157,7 +157,7 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
         self.workshopType
     )
     self.summaryTotalValue:setText(g_i18n:formatMoney(price, 0, true, false))
-    self.summaryDurationValue:setText(ADS_Utils.formatDuration(durationHours))
+    self.summaryDurationValue:setText(ADS_Utils.formatDurationShort(durationHours))
     self.summaryFinishValue:setText(ADS_Utils.formatFinishTime(finishTime, finishDays))
 end
 

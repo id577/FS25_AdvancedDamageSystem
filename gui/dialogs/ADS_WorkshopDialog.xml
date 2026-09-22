@@ -531,7 +531,7 @@
                     </ListItem>
                 </SmoothList>
                 <GuiElement profile="adsWsOrderFooter">
-                    <RoundCorner profile="adsWsFooterSurface" id="footerSurface"/>
+                    <RoundCorner profile="adsWsFooterSurface"/>
                     <Bitmap profile="adsWsFooterDivider"/>
                     <GuiElement profile="adsWsOrderSummary">
                         <GuiElement profile="adsWsSummaryBox" position="0px 48px">
@@ -792,7 +792,7 @@
         <Profile name="adsWsRemoveButtonSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.18 0.045 0.035 1"/><colorFocused value="0.58 0.07 0.05 1"/><colorHighlighted value="0.58 0.07 0.05 1"/><colorPressed value="0.42 0.035 0.025 1"/><cornerSize value="0.18"/></Profile>
         <Profile name="adsWsRemoveButtonIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="13px 11px"/><size value="18px 18px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.78 0.78 0.78 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/></Profile>
         <Profile name="adsWsOrderFooter" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="360px 216px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsWsFooterSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 102px"/><size value="340px 80px"/><color value="0.0035 0.0035 0.0032 1"/><cornerSize value="0"/></Profile>
+        <Profile name="adsWsFooterSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 102px"/><size value="340px 80px"/><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
         <Profile name="adsWsFooterDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 192px"/><size value="340px 1px"/></Profile>
         <Profile name="adsWsOrderSummary" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 106px"/><size value="320px 72px"/></Profile>
         <Profile name="adsWsSummaryBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="320px 21px"/><imageColor value="0 0 0 0"/></Profile>

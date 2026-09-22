@@ -707,6 +707,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Ремонт"/>
+        <text name="ads_log_type_inspection" text="Огляд"/>
+        <text name="ads_log_type_maintenance" text="Обслуговування"/>
+        <text name="ads_log_type_tuning" text="Тюнінг"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Знімок стану"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -761,8 +765,8 @@
         <text name="ads_ws_status_progress_title" text="Робота в процесі"/>
         <text name="ads_ws_status_progress_inspection" text="Огляд техніки"/>
         <text name="ads_ws_inspecting" text="Огляд..."/>
-        <text name="ads_ws_nav_additional" text="ДОД. РОБОТИ"/>
-        <text name="ads_ws_additional_title" text="Додаткові роботи"/>
+        <text name="ads_ws_nav_additional" text="ТЮНІНГ"/>
+        <text name="ads_ws_additional_title" text="Тюнінг"/>
         <text name="ads_ws_additional_section_engine" text="Тюнінг двигуна"/>
         <text name="ads_ws_additional_section_transmission" text="Налаштування трансмісії"/>
         <text name="ads_ws_additional_section_body" text="Кузовні роботи"/>
@@ -774,6 +778,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ця робота недоступна для цієї техніки."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="До замовлення можна додати лише одну роботу з цього розділу."/>
         <text name="ads_ws_additional_work" text="Додаткова робота"/>
+        <text name="ads_ws_order_total" text="РАЗОМ"/>
         <text name="ads_ws_progress_action_additional" text="додаткова робота"/>
         <text name="ads_ws_work_additional" text="Додаткова робота"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Захисна обробка кузова"/>

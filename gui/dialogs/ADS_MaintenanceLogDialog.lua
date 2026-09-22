@@ -93,7 +93,7 @@ local CONSUMABLE_STATUS_TEXT_KEYS = {
 -- Tier chip of a work row sits between the work type and the price columns.
 local WORK_BADGE_LAYOUT = {
     NAME_X = 355,
-    MAX_RIGHT = 690,
+    MAX_RIGHT = 668,
     HEIGHT = 12,
     PADDING = 4,
     GAP = 6,
@@ -135,35 +135,133 @@ local function formatPairValue(currentValue, nominalValue, unit)
         unitText)
 end
 
-local function getEntryTypePresentation(entry)
-    local S = AdvancedDamageSystem.STATUS
-    if entry.type == S.REPAIR then
-        return getText("ads_ws_action_repair", "Repair"), "workshop_log_service.dds"
-    elseif entry.type == S.MAINTENANCE then
-        return getText("ads_ws_action_maintenance", "Maintenance"), "workshop_log_service.dds"
-    elseif entry.type == S.INSPECTION then
-        return getText("ads_ws_action_inspection", "Inspection"), "workshop_log_inspection.dds"
+-- A history row is one started procedure: the player pays for a set of works and
+-- every completed item is logged with its own entry, so all entries of one work
+-- order describe a single record. A record is shown as the categories of its
+-- works, ordered by the execution priority of the work order, and the leading
+-- category supplies the icon and the colour of the row.
+local LOG_TEXT_SEPARATOR = " · "
+
+local LOG_CATEGORIES, LOG_CATEGORY_BY_PROCEDURE, LOG_UNKNOWN_CATEGORY = nil, nil, nil
+
+local function ensureLogCategories()
+    if LOG_CATEGORIES ~= nil then return end
+
+    local procedureTypes = ADS_Maintenance.PROCEDURE_TYPES
+    local procedurePriority = ADS_Maintenance.PROCEDURE_PRIORITY
+    local statusTypes = AdvancedDamageSystem.STATUS
+    local categories = {
+        {
+            labelKey = "ads_log_type_repair",
+            fallback = "Repair",
+            icon = "workshop_repair.dds",
+            color = {1.00, 0.52, 0.02, 1},
+            statusType = statusTypes.REPAIR,
+            procedureTypes = {
+                procedureTypes.REPLACE_COMPONENT,
+                procedureTypes.REPAIR_COMPONENT
+            }
+        },
+        {
+            labelKey = "ads_log_type_inspection",
+            fallback = "Inspection",
+            icon = "workshop_overview.dds",
+            color = {1.00, 0.727, 0.028, 1},
+            statusType = statusTypes.INSPECTION,
+            procedureTypes = {procedureTypes.INSPECTION}
+        },
+        {
+            labelKey = "ads_log_type_maintenance",
+            fallback = "Service",
+            icon = "workshop_maintenance.dds",
+            color = {0.482, 0.726, 0.098, 1},
+            statusType = statusTypes.MAINTENANCE,
+            procedureTypes = {
+                procedureTypes.REPLACE_CONSUMABLE,
+                procedureTypes.REPLACE_FLUID,
+                procedureTypes.TOP_UP_FLUID,
+                procedureTypes.LUBRICATE
+            }
+        },
+        {
+            labelKey = "ads_log_type_tuning",
+            fallback = "Tuning",
+            icon = "workshop_additional_works.dds",
+            color = {0.350, 0.620, 0.850, 1},
+            procedureTypes = {procedureTypes.REPAINT, procedureTypes.ADDITIONAL_WORK}
+        }
+    }
+
+    local byProcedureType = {}
+    for _, category in ipairs(categories) do
+        local priority = nil
+        for _, procedureType in ipairs(category.procedureTypes) do
+            byProcedureType[procedureType] = category
+            local value = procedurePriority[procedureType]
+            if value ~= nil and (priority == nil or value < priority) then
+                priority = value
+            end
+        end
+        category.priority = priority or 999
     end
-    return getText("ads_log_unknown_type", "Unknown"), "workshop_service_log_entry.dds"
+    table.sort(categories, function(first, second)
+        return first.priority < second.priority
+    end)
+
+    -- Records without a procedure type (planned services and migrated saves)
+    -- are still identified by the kind of service that produced them.
+    local unknown = {
+        labelKey = "ads_log_unknown_type",
+        fallback = "Unknown",
+        icon = "workshop_service_log_entry.dds",
+        color = {0.65, 0.65, 0.65, 1},
+        priority = 999
+    }
+    categories[#categories + 1] = unknown
+
+    LOG_CATEGORIES = categories
+    LOG_CATEGORY_BY_PROCEDURE = byProcedureType
+    LOG_UNKNOWN_CATEGORY = unknown
 end
 
-local function getEntryProcedureName(entry)
-    local actionKey = PROCEDURE_NAME_KEYS[entry.procedureType]
-    if actionKey == nil then
-        local typeName = getEntryTypePresentation(entry)
-        if entry.optionOne ~= nil and entry.optionOne ~= "" and entry.optionOne ~= "NONE" then
-            return string.format("%s: %s", typeName, getText(entry.optionOne, tostring(entry.optionOne)))
+local function getEntryLogCategory(entry)
+    ensureLogCategories()
+    local procedureType = entry ~= nil and entry.procedureType or nil
+    local category = procedureType ~= nil and procedureType ~= ""
+        and LOG_CATEGORY_BY_PROCEDURE[procedureType] or nil
+    if category ~= nil then return category end
+    for _, candidate in ipairs(LOG_CATEGORIES) do
+        if candidate.statusType ~= nil and entry ~= nil
+            and entry.type == candidate.statusType then
+            return candidate
         end
-        return typeName
     end
-    local component = ADS_Components.getComponentDefinition(entry.targetId)
-    local targetKey = component ~= nil and component.name or CONSUMABLE_NAMES[entry.targetId]
-    if targetKey == nil and ADS_Maintenance ~= nil
-        and ADS_Maintenance.getAdditionalWorkDefinition ~= nil then
-        local additionalWork = ADS_Maintenance.getAdditionalWorkDefinition(entry.targetId)
-        targetKey = additionalWork ~= nil and additionalWork.nameKey or nil
+    return LOG_UNKNOWN_CATEGORY
+end
+
+local function getRecordCategories(record)
+    ensureLogCategories()
+    local present = {}
+    for _, entry in ipairs(record.entries or {}) do
+        present[getEntryLogCategory(entry)] = true
     end
-    return string.format("%s: %s", getText(actionKey, entry.procedureType), getText(targetKey, entry.targetId))
+    local categories = {}
+    for _, category in ipairs(LOG_CATEGORIES) do
+        if present[category] == true then categories[#categories + 1] = category end
+    end
+    return categories
+end
+
+local function getRecordTypeText(record)
+    local categories = record ~= nil and record.categories or nil
+    if categories == nil or #categories == 0 then
+        return getText("ads_log_unknown_type", "Unknown")
+    end
+    local labels = {}
+    for _, category in ipairs(categories) do
+        labels[#labels + 1] = getText(category.labelKey, category.fallback)
+    end
+    return table.concat(labels, LOG_TEXT_SEPARATOR)
 end
 
 local function createMetric(labelKey, fallback, rawValue, badWhenHigh)
@@ -400,21 +498,25 @@ local function buildWorkSections(vehicle, entry)
     local workOrderId = tonumber(entry.workOrderId) or 0
     local entries = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
         and vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
-    local items = {}
+    local items, totalCost = {}, 0
     for _, candidate in ipairs(entries) do
         local sameEntry = entryId ~= nil and tonumber(candidate.id) == entryId
         local sameWorkOrder = workOrderId > 0
             and tonumber(candidate.workOrderId) == workOrderId
         if sameEntry or sameWorkOrder then
             local row = buildWorkRow(candidate)
-            if row ~= nil then items[#items + 1] = row end
+            if row ~= nil then
+                items[#items + 1] = row
+                totalCost = totalCost + (tonumber(candidate.price) or 0)
+            end
         end
     end
     if #items == 0 then return {} end
     return {{
         id = "completedWorks",
         title = getText("ads_log_tab_completed_works", "Completed works"),
-        items = items
+        items = items,
+        totalCost = totalCost
     }}
 end
 -- ====================================================================
@@ -736,8 +838,26 @@ end
 
 function M:rebuildVisibleLogData()
     self.logData = {}
+    -- One record per started procedure: the entries of a work order are merged,
+    -- while the entries without a work order (planned services, migrated saves)
+    -- stand alone. The last entry of a record carries the final state of it.
+    local recordsByWorkOrder = {}
     for _, entry in ipairs(self.vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}) do
-        if isLogEntryVisible(entry) then self.logData[#self.logData + 1] = entry end
+        if isLogEntryVisible(entry) then
+            local workOrderId = tonumber(entry.workOrderId) or 0
+            local record = workOrderId > 0 and recordsByWorkOrder[workOrderId] or nil
+            if record == nil then
+                record = {entry = entry, entries = {}, totalCost = 0}
+                self.logData[#self.logData + 1] = record
+                if workOrderId > 0 then recordsByWorkOrder[workOrderId] = record end
+            end
+            record.entries[#record.entries + 1] = entry
+            record.entry = entry
+            record.totalCost = record.totalCost + (tonumber(entry.price) or 0)
+        end
+    end
+    for _, record in ipairs(self.logData) do
+        record.categories = getRecordCategories(record)
     end
 end
 
@@ -746,7 +866,9 @@ end
 -- ====================================================================
 
 function M:getSelectedLogEntry()
-    return self.selectedLogIndex ~= nil and self.logData[#self.logData - self.selectedLogIndex + 1] or nil
+    local record = self.selectedLogIndex ~= nil
+        and self.logData[#self.logData - self.selectedLogIndex + 1] or nil
+    return record ~= nil and record.entry or nil
 end
 
 function M:rebuildHistoricalData()
@@ -785,6 +907,29 @@ end
 local TAB_ICON_SIZE = 18
 local TAB_ICON_GAP = 6
 
+-- The works total sits in the bottom strip of the details panel, so the list
+-- keeps its top edge and gives the block the space it needs.
+local DETAILS_LIST_Y = 18
+local DETAILS_LIST_HEIGHT = 469
+local WORKS_FOOTER_HEIGHT = 34
+local WORKS_FOOTER_GAP = 6
+
+local function setDetailsListFooterSpace(list, reserved)
+    if list == nil or list.setPosition == nil or list.position == nil then return end
+    local bottom, height = DETAILS_LIST_Y, DETAILS_LIST_HEIGHT
+    if reserved then
+        bottom = bottom + WORKS_FOOTER_HEIGHT + WORKS_FOOTER_GAP
+        height = height - WORKS_FOOTER_HEIGHT - WORKS_FOOTER_GAP
+    end
+    local position = GuiUtils.getNormalizedScreenValues(
+        string.format("12px %dpx", bottom))
+    local size = GuiUtils.getNormalizedScreenValues(
+        string.format("764px %dpx", height))
+    if type(position) ~= "table" or type(size) ~= "table" then return end
+    list:setPosition(list.position[1], position[2])
+    list:setSize(size[1], size[2])
+end
+
 -- Keeps the icon and label of a tab button as one centered group.
 local function centerTabContent(icon, text, buttonWidth)
     if icon == nil or text == nil then return end
@@ -821,12 +966,13 @@ function M:updateScreen()
     self.historyTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_service_history.dds")
     self.detailsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_condition_snapshot.dds")
     self.specsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_performance_snapshot.dds")
+    self.worksTotalIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
     self.consumablesTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_consumables.dds")
     self.componentsTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_components.dds")
     self.worksTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_completed_work.dds")
-    centerTabContent(self.consumablesTabIcon, self.consumablesTabText, 251)
-    centerTabContent(self.componentsTabIcon, self.componentsTabText, 251)
-    centerTabContent(self.worksTabIcon, self.worksTabText, 251)
+    centerTabContent(self.consumablesTabIcon, self.consumablesTabText, 244)
+    centerTabContent(self.componentsTabIcon, self.componentsTabText, 244)
+    centerTabContent(self.worksTabIcon, self.worksTabText, 244)
     self.vehicleNameValue:setText(self.vehicle:getFullName())
     self.operatingHoursValue:setText(self.vehicle:getFormattedOperatingTime() .. " " .. getText("ads_ws_hours_unit", "h"))
     self.vehicleAgeElement:setText(string.format("%d %s", math.floor(tonumber(self.vehicle.age) or 0), getText("ads_ws_age_unit", "months")))
@@ -1048,19 +1194,30 @@ end
 
 function M:populateCellForItemInSection(list, section, index, cell)
     if list == self.logTable then
-        local entry = self.logData[#self.logData - index + 1]
-        local _, icon = getEntryTypePresentation(entry)
-        cell:getAttribute("logEntryIcon"):setImageFilename(WORKSHOP_ICON_DIRECTORY .. icon)
-        cell:getAttribute("logDateIcon"):setImageFilename(
-            WORKSHOP_ICON_DIRECTORY .. "workshop_log_date.dds")
-        cell:getAttribute("logProcedureIcon"):setImageFilename(
-            WORKSHOP_ICON_DIRECTORY .. "workshop_log_procedure.dds")
-        cell:getAttribute("logHoursIcon"):setImageFilename(
-            WORKSHOP_ICON_DIRECTORY .. "workshop_log_hours.dds")
-        cell:getAttribute("logDate"):setText(ADS_Utils.formatVehicleDate(entry ~= nil and entry.date or nil))
-        cell:getAttribute("logType"):setText(getEntryProcedureName(entry))
-        local hours = entry.conditionData ~= nil and tonumber(entry.conditionData.operatingHours) or nil
-        cell:getAttribute("logHours"):setText(hours ~= nil and string.format("%.1f %s", hours, getText("ads_ws_hours_unit", "h")) or getText("ads_report_state_not_available", "N/A"))
+        local record = self.logData[#self.logData - index + 1]
+        if record == nil then return end
+        -- The leading category of the record colours the row and supplies the
+        -- icon, while its last procedure supplies the date and the hours.
+        local leading = record.categories[1]
+        local entry = record.entry
+        local icon = cell:getAttribute("logEntryIcon")
+        icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. leading.icon)
+        icon:setImageColor(
+            nil, leading.color[1], leading.color[2], leading.color[3], leading.color[4])
+        cell:getAttribute("logDate"):setText(ADS_Utils.formatVehicleDate(entry.date))
+        local typeText = cell:getAttribute("logType")
+        typeText:setText(getRecordTypeText(record))
+        typeText:setTextColor(
+            leading.color[1], leading.color[2], leading.color[3], leading.color[4])
+        local hours = entry.conditionData ~= nil
+            and tonumber(entry.conditionData.operatingHours) or nil
+        local hoursText = hours ~= nil
+            and string.format("%.1f %s", hours, getText("ads_ws_hours_unit", "h"))
+            or getText("ads_report_state_not_available", "N/A")
+        cell:getAttribute("logHours"):setText(string.format("%s%s%s",
+            hoursText,
+            LOG_TEXT_SEPARATOR,
+            g_i18n:formatMoney(tonumber(record.totalCost) or 0, 0, true)))
     elseif list == self.vehicleSpecsList then
         local spec = self.vehicleSpecRows[index]
         cell:getAttribute("specIcon"):setImageFilename(
@@ -1160,6 +1317,14 @@ function M:updateTabState()
     for _, section in ipairs(self:getCurrentSections()) do
         if #section.items > 0 then empty = false break end
     end
+    local worksSection = self.selectedTab == TAB_WORKS and self.workSections[1] or nil
+    local showWorksTotal = worksSection ~= nil and #worksSection.items > 0
+    self.worksTotalBox:setVisible(showWorksTotal)
+    if showWorksTotal then
+        self.worksTotalValue:setText(
+            g_i18n:formatMoney(tonumber(worksSection.totalCost) or 0, 0, true))
+    end
+    setDetailsListFooterSpace(self.detailsList, showWorksTotal)
     self.emptyDetailsText:setText(self.selectedTab == TAB_WORKS
         and getText("ads_log_no_completed_works", "No completed works recorded")
         or getText("ads_log_no_historical_data", "No historical data"))

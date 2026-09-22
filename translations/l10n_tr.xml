@@ -709,6 +709,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Onarım"/>
+        <text name="ads_log_type_inspection" text="Denetim"/>
+        <text name="ads_log_type_maintenance" text="Bakım"/>
+        <text name="ads_log_type_tuning" text="Modifiye"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Durum anlık görüntüsü"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -763,8 +767,8 @@
         <text name="ads_ws_status_progress_title" text="Devam eden iş"/>
         <text name="ads_ws_status_progress_inspection" text="Araç denetimi"/>
         <text name="ads_ws_inspecting" text="Denetleniyor..."/>
-        <text name="ads_ws_nav_additional" text="EK İŞLER"/>
-        <text name="ads_ws_additional_title" text="Ek işler"/>
+        <text name="ads_ws_nav_additional" text="TUNING"/>
+        <text name="ads_ws_additional_title" text="Tuning"/>
         <text name="ads_ws_additional_section_engine" text="Motor ayarı"/>
         <text name="ads_ws_additional_section_transmission" text="Şanzıman ayarı"/>
         <text name="ads_ws_additional_section_body" text="Kaporta işleri"/>
@@ -776,6 +780,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Bu iş bu araç için uygun değil."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Bu bölümden siparişe yalnızca bir iş eklenebilir."/>
         <text name="ads_ws_additional_work" text="Ek iş"/>
+        <text name="ads_ws_order_total" text="TOPLAM"/>
         <text name="ads_ws_progress_action_additional" text="ek iş"/>
         <text name="ads_ws_work_additional" text="Ek iş"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Kaporta koruyucu işlem"/>

@@ -708,6 +708,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="수리"/>
+        <text name="ads_log_type_inspection" text="점검"/>
+        <text name="ads_log_type_maintenance" text="정비"/>
+        <text name="ads_log_type_tuning" text="튜닝"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="상태 스냅샛"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -762,8 +766,8 @@
         <text name="ads_ws_status_progress_title" text="작업 진행 중"/>
         <text name="ads_ws_status_progress_inspection" text="차량 점검"/>
         <text name="ads_ws_inspecting" text="점검 중..."/>
-        <text name="ads_ws_nav_additional" text="추가 작업"/>
-        <text name="ads_ws_additional_title" text="추가 작업"/>
+        <text name="ads_ws_nav_additional" text="튜닝"/>
+        <text name="ads_ws_additional_title" text="튜닝"/>
         <text name="ads_ws_additional_section_engine" text="엔진 튜닝"/>
         <text name="ads_ws_additional_section_transmission" text="변속기 튜닝"/>
         <text name="ads_ws_additional_section_body" text="차체 작업"/>
@@ -775,6 +779,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="이 작업은 이 차량에 사용할 수 없습니다."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="이 섹션에서는 하나의 작업만 주문에 추가할 수 있습니다."/>
         <text name="ads_ws_additional_work" text="추가 작업"/>
+        <text name="ads_ws_order_total" text="합계"/>
         <text name="ads_ws_progress_action_additional" text="추가 작업"/>
         <text name="ads_ws_work_additional" text="추가 작업"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="차체 보호 처리"/>

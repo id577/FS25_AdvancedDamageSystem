@@ -701,6 +701,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Reparatur"/>
+        <text name="ads_log_type_inspection" text="Inspektion"/>
+        <text name="ads_log_type_maintenance" text="Wartung"/>
+        <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Zustandsaufnahme"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -755,8 +759,8 @@
         <text name="ads_ws_status_progress_title" text="Laufende Arbeit"/>
         <text name="ads_ws_status_progress_inspection" text="Fahrzeuginspektion"/>
         <text name="ads_ws_inspecting" text="Inspektion..."/>
-        <text name="ads_ws_nav_additional" text="ZUSATZ"/>
-        <text name="ads_ws_additional_title" text="Zusätzliche Arbeiten"/>
+        <text name="ads_ws_nav_additional" text="TUNING"/>
+        <text name="ads_ws_additional_title" text="Tuning"/>
         <text name="ads_ws_additional_section_engine" text="Motor-Tuning"/>
         <text name="ads_ws_additional_section_transmission" text="Getriebe-Abstimmung"/>
         <text name="ads_ws_additional_section_body" text="Karosseriearbeiten"/>
@@ -768,6 +772,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Diese Arbeit ist für dieses Fahrzeug nicht verfügbar."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Nur eine Arbeit aus diesem Bereich kann zur Bestellung hinzugefügt werden."/>
         <text name="ads_ws_additional_work" text="Zusätzliche Arbeit"/>
+        <text name="ads_ws_order_total" text="GESAMT"/>
         <text name="ads_ws_progress_action_additional" text="zusätzliche Arbeit"/>
         <text name="ads_ws_work_additional" text="Zusätzliche Arbeit"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Schutzbehandlung der Karosserie"/>

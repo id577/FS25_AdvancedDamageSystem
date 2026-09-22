@@ -61,6 +61,8 @@ function ADS_WorkOrderConfirmationDialog:loadIcons()
     setImageFilename(self.startTotalIcon, workshopIconDirectory .. "workshop_total_cost.dds")
     setImageFilename(self.startDurationIcon, workshopIconDirectory .. "workshop_work_time.dds")
     setImageFilename(self.startFinishIcon, workshopIconDirectory .. "workshop_finish_time.dds")
+    setImageFilename(self.chargedIcon, workshopIconDirectory .. "workshop_total_cost.dds")
+    setImageFilename(self.refundIcon, workshopIconDirectory .. "workshop_cart.dds")
 end
 
 function ADS_WorkOrderConfirmationDialog.show(data)

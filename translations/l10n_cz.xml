@@ -709,6 +709,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Oprava"/>
+        <text name="ads_log_type_inspection" text="Prohlídka"/>
+        <text name="ads_log_type_maintenance" text="Údržba"/>
+        <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Snímek stavu"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -763,8 +767,8 @@
         <text name="ads_ws_status_progress_title" text="Probíhající práce"/>
         <text name="ads_ws_status_progress_inspection" text="Prohlídka vozidla"/>
         <text name="ads_ws_inspecting" text="Prohlídka..."/>
-        <text name="ads_ws_nav_additional" text="DOPLŇKY"/>
-        <text name="ads_ws_additional_title" text="Doplňkové práce"/>
+        <text name="ads_ws_nav_additional" text="TUNING"/>
+        <text name="ads_ws_additional_title" text="Tuning"/>
         <text name="ads_ws_additional_section_engine" text="Ladění motoru"/>
         <text name="ads_ws_additional_section_transmission" text="Ladění převodovky"/>
         <text name="ads_ws_additional_section_body" text="Karosářské práce"/>
@@ -776,6 +780,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tato práce není pro toto vozidlo dostupná."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Z této sekce lze do objednávky přidat pouze jednu práci."/>
         <text name="ads_ws_additional_work" text="Doplňková práce"/>
+        <text name="ads_ws_order_total" text="CELKEM"/>
         <text name="ads_ws_progress_action_additional" text="doplňková práce"/>
         <text name="ads_ws_work_additional" text="Doplňková práce"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Ochranná úprava karoserie"/>

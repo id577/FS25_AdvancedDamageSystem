@@ -708,6 +708,10 @@
         <text name="ads_log_finding_id" text="Finding"/>
         <text name="ads_log_finding_recommendation" text="Recommendation"/>
         <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_type_repair" text="Naprawa"/>
+        <text name="ads_log_type_inspection" text="Inspekcja"/>
+        <text name="ads_log_type_maintenance" text="Konserwacja"/>
+        <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
         <text name="ads_log_record_details_title" text="Migawka stanu"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
@@ -762,8 +766,8 @@
         <text name="ads_ws_status_progress_title" text="Praca w toku"/>
         <text name="ads_ws_status_progress_inspection" text="Przegląd pojazdu"/>
         <text name="ads_ws_inspecting" text="Trwa przegląd..."/>
-        <text name="ads_ws_nav_additional" text="DODATKI"/>
-        <text name="ads_ws_additional_title" text="Prace dodatkowe"/>
+        <text name="ads_ws_nav_additional" text="TUNING"/>
+        <text name="ads_ws_additional_title" text="Tuning"/>
         <text name="ads_ws_additional_section_engine" text="Strojenie silnika"/>
         <text name="ads_ws_additional_section_transmission" text="Strojenie skrzyni"/>
         <text name="ads_ws_additional_section_body" text="Prace nadwoziowe"/>
@@ -775,6 +779,7 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ta praca nie jest dostępna dla tego pojazdu."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Do zlecenia można dodać tylko jedną pracę z tej sekcji."/>
         <text name="ads_ws_additional_work" text="Praca dodatkowa"/>
+        <text name="ads_ws_order_total" text="SUMA"/>
         <text name="ads_ws_progress_action_additional" text="praca dodatkowa"/>
         <text name="ads_ws_work_additional" text="Praca dodatkowa"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Ochronna obróbka nadwozia"/>
