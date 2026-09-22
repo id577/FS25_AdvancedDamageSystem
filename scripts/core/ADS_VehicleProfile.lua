@@ -3,6 +3,7 @@ ADS_VehicleProfile = ADS_VehicleProfile or {}
 local M = ADS_VehicleProfile
 
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
+M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
 
 -- Calibrated against manufacturer service/refill data across compact and row-crop
 -- tractors, articulated/track tractors, combines, trucks, telehandlers and wheel
@@ -500,6 +501,11 @@ function M.registerXMLPaths(schema)
         "Combined transmission and hydraulic service-fill capacity in litres"
     )
     schema:register(XMLValueType.FLOAT, key .. "#coolant", "Cooling-system capacity in litres")
+    schema:register(
+        XMLValueType.BOOL,
+        M.TURBOCHARGER_XML_KEY,
+        "Force turbocharger applicability: true installs the component, false removes it"
+    )
 end
 
 function M.resolveFluidCapacities(vehicle)
@@ -583,6 +589,81 @@ function M.getFluidCapacity(vehicle, fluidKey)
 end
 
 -- ==========================================================
+--                  TURBOCHARGER PROFILE
+-- ==========================================================
+
+-- FS25 stores no engine aspiration data: the game simulates a turbocharger for
+-- every combustion engine and only plays a blow-off valve sample when an author
+-- provided one. The component is therefore installed from vehicle type, peak
+-- engine power and explicit declarations instead of from engine internals.
+
+local function getDeclaredTurbocharger(vehicle)
+    local xmlFile = vehicle ~= nil and vehicle.xmlFile or nil
+    if xmlFile == nil or xmlFile.hasProperty == nil or xmlFile.getValue == nil then
+        return nil
+    end
+    if not xmlFile:hasProperty(M.TURBOCHARGER_XML_KEY) then
+        return nil
+    end
+
+    local value = xmlFile:getValue(M.TURBOCHARGER_XML_KEY)
+    if type(value) == "boolean" then
+        return value
+    end
+    if type(value) == "string" then
+        return string.lower(value) == "true"
+    end
+
+    return nil
+end
+
+---Resolves whether the vehicle carries a turbocharger.
+-- @param table vehicle vehicle instance
+-- @param table capabilities capabilities table currently being initialized
+-- @return boolean isTurbocharged
+-- @return string detection source, reported by diagnostics
+function M.detectHasTurbocharger(vehicle, capabilities)
+    local config = ADS_Config.COMPONENTS.TURBOCHARGER
+    if config == nil or config.ENABLED ~= true then
+        return false, "disabled"
+    end
+
+    local declared = getDeclaredTurbocharger(vehicle)
+    if declared ~= nil then
+        return declared, "declared"
+    end
+
+    if vehicle == nil or vehicle.getMotor == nil or vehicle:getMotor() == nil then
+        return false, "noCombustionEngine"
+    end
+    if capabilities ~= nil and capabilities.isElectricVehicle == true then
+        return false, "electric"
+    end
+
+    -- An authored blow-off valve sample is positive evidence; the game never
+    -- defines one for a naturally aspirated engine.
+    local motorizedSpec = vehicle.spec_motorized
+    if motorizedSpec ~= nil and motorizedSpec.samples ~= nil
+            and motorizedSpec.samples.blowOffValve ~= nil then
+        return true, "blowOffValveSample"
+    end
+
+    local vehicleType = capabilities ~= nil
+        and (capabilities.resolvedVehicleType or capabilities.baseVehicleType) or ""
+    local allowedTypes = config.VEHICLE_TYPES or {}
+    if allowedTypes[vehicleType] ~= true then
+        return false, "vehicleType"
+    end
+
+    local horsepower = resolveHorsepower(vehicle)
+    if horsepower == nil or horsepower < (tonumber(config.MIN_ENGINE_POWER_HP) or 0) then
+        return false, "power"
+    end
+
+    return true, "typeAndPower"
+end
+
+-- ==========================================================
 --                     STATE INITIALIZATION
 -- ==========================================================
 
@@ -632,6 +713,9 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getTransmissionType", M.getTransmissionType)
     SpecializationUtil.registerFunction(vehicleType, "getADSFluidCapacity", M.getFluidCapacity)
 end
+
+-- Peak engine power in hp. Shared by the turbocharger detector and diagnostics.
+M.resolveHorsepower = resolveHorsepower
 
 function M.installCompatibilityAliases()
     AdvancedDamageSystem.getBrandReliability = M.getBrandReliability

@@ -118,13 +118,18 @@
         <text name="ads_service_interval_reset" text="Сбросить до 0,0 ч"/>
         <text name="ads_service_interval_set_title" text="НАСТРОЙКА СЕРВИСНОГО ИНТЕРВАЛА"/>
         <text name="ads_service_interval_apply" text="Применить изменения"/>
+        <text name="ads_service_interval_hint" text="Сервисный интервал — это ваш личный таймер напоминания о ТО: когда наработка с момента сброса счётчика превысит заданное значение, мод напомнит, что технику пора обслужить."/>
         <text name="ads_ws_option_yes" text="Да"/>
         <text name="ads_ws_option_no" text="Нет"/>
         <text name="ads_ws_status_open" text="Мастерская открыта"/>
         <text name="ads_ws_status_closed" text="Мастерская закрыта"/>
-        <text name="ads_ws_header_status_always" text="Работает круглосуточно"/>
-        <text name="ads_ws_header_status_open_until" text="Работает до %s"/>
-        <text name="ads_ws_header_status_opens_at" text="Откроется в %s"/>
+        <text name="ads_ws_header_status_overline" text="Статус"/>
+        <text name="ads_ws_header_status_open" text="Открыто"/>
+        <text name="ads_ws_header_status_closed" text="Закрыто"/>
+        <text name="ads_ws_header_status_always" text="круглосуточно"/>
+        <text name="ads_ws_header_status_until" text="до %s"/>
+        <text name="ads_ws_header_status_opens_at" text="откроется в %s"/>
+        <text name="ads_ws_workshop_type_overline" text="Тип мастерской"/>
         <text name="ads_ws_inspecting_status" text="Идет осмотр..."/>
         <text name="ads_ws_status_in_progress_format" text="%s в процессе до %s..."/>
         <text name="ads_ws_task_inspection" text="Осмотр"/>

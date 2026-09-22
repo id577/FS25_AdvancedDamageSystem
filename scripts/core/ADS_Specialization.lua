@@ -569,6 +569,12 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
 
     local capabilities = AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
     AdvancedDamageSystem.fillResolvedVehicleType(capabilities)
+
+    -- Horsepower and vehicle type are the only aspiration evidence FS25 provides.
+    local hasTurbocharger, turbochargerSource = ADS_VehicleProfile.detectHasTurbocharger(vehicle, capabilities)
+    capabilities.hasTurbocharger = hasTurbocharger == true
+    capabilities.hasTurbochargerSource = turbochargerSource
+
     AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
     AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
     AdvancedDamageSystem.fillConstructionCapabilities(capabilities)

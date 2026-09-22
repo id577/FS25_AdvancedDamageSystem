@@ -960,8 +960,12 @@ function M.topUpFluid(vehicle, consumableKey, tier)
 
     if state.quality ~= nil then
         local oldQuality = sanitizeNumber(state.quality, 1.0, 0.0, 1.0)
+        -- Added fluid is fresh (quality 1.0), so the mixture is the volume
+        -- weighted average over the level actually reached, not over a full
+        -- tank. servicedLevel is a fraction of the capacity, exactly like
+        -- oldLevel and addedVolume.
         state.quality = math.clamp(
-            oldQuality * oldLevel + addedVolume,
+            (oldQuality * oldLevel + addedVolume) / servicedLevel,
             0.0,
             1.0
         )

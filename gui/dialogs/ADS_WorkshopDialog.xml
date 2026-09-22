@@ -20,10 +20,10 @@
                     <Bitmap profile="adsWsHeaderClockIcon" id="headerClockIcon"/>
                     <Text profile="adsWsHeaderClockText" id="headerClockText" text="12:25"/>
                     <Bitmap profile="adsWsHeaderTimeDivider"/>
-                    <RoundCorner profile="adsWsHeaderStatusDot" id="headerStatusDot"/>
-                    <Text profile="adsWsHeaderStatusText" id="headerStatusText" text="OPEN UNTIL 18:00"/>
-                    <Bitmap profile="adsWsHeaderFinishIcon" id="headerFinishIcon"/>
-                    <Text profile="adsWsHeaderFinishText" id="headerFinishText" text="WORK ENDS AT --:--"/>
+                    <Bitmap profile="adsWsHeaderStatusIcon" id="headerStatusIcon"/>
+                    <Text profile="adsWsHeaderStatusOverline" id="headerStatusOverline" text="Status"/>
+                    <Text profile="adsWsHeaderStatusState" id="headerStatusState" text="OPEN"/>
+                    <Text profile="adsWsHeaderStatusDetail" id="headerStatusDetail" text="until 18:00"/>
                 </RoundCorner>
                 <RoundCorner profile="fs25_shopMoneyBoxBg" id="moneyBoxBg"/>
                 <BoxLayout profile="fs25_shopMoneyBox" id="moneyBox">
@@ -134,6 +134,14 @@
                 </Button>
             </GuiElement>
 
+            <!-- Workshop type plate in the lower left corner. The type glyph and
+                 the type word take the color of the active workshop type. -->
+            <RoundCorner profile="adsWsTypeBox">
+                <Bitmap profile="adsWsTypeIcon" id="workshopTypeIcon"/>
+                <Text profile="adsWsTypeOverline" id="workshopTypeOverline" text="$l10n_ads_ws_workshop_type_overline"/>
+                <Text profile="adsWsTypeText" id="workshopTypeText" text="DEALER"/>
+            </RoundCorner>
+
             <!-- Overview table -->
             <GuiElement profile="adsWsTableContainer" id="overviewPage">
                 <RoundCorner profile="adsWsMainPanelBorder" id="overviewFrame">
@@ -179,7 +187,7 @@
                         <Bitmap profile="adsWsServiceRowDivider"/>
                     </ListItem>
                     <ListItem profile="adsWsServiceListItem" name="overviewRowTemplate">
-                        <RoundCorner profile="adsWsRowSurface"/>
+                        <RoundCorner profile="adsWsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsWsServicePartIcon" name="partIcon"/>
                         <Text profile="adsWsCell" position="47px 0px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 12px" visible="false"/>
@@ -193,7 +201,7 @@
                         <Bitmap profile="adsWsServiceRowDivider"/>
                     </ListItem>
                     <ListItem profile="adsWsRepairServiceListItemExpanded" name="overviewExpandedRowTemplate">
-                        <RoundCorner profile="adsWsRowSurface"/>
+                        <RoundCorner profile="adsWsRowSurface" name="rowSurface"/>
                         <Bitmap profile="adsWsRepairExpandedPartIcon" name="partIcon"/>
                         <Text profile="adsWsRepairExpandedHeaderCell" position="47px 188px" size="360px 37px" name="partName" textLayoutMode="scrolling"/>
                         <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 200px" visible="false"/>
@@ -562,10 +570,12 @@
         <Profile name="adsWsHeaderClockIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 20px"/><size value="24px 24px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/></Profile>
         <Profile name="adsWsHeaderClockText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="84px 64px"/><textSize value="22px"/><textBold value="true"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsHeaderTimeDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="140px 10px"/><size value="1px 44px"/></Profile>
-        <Profile name="adsWsHeaderStatusDot" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="155px 39px"/><size value="18px 18px"/><color value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.5"/></Profile>
-        <Profile name="adsWsHeaderStatusText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="190px 36px"/><size value="128px 24px"/><textSize value="10px"/><textColor value="$preset_fs25_colorMainLight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsHeaderFinishIcon" extends="adsWsHeaderClockIcon"><position value="155px 4px"/><size value="24px 24px"/></Profile>
-        <Profile name="adsWsHeaderFinishText" extends="adsWsHeaderStatusText"><position value="190px 4px"/><size value="128px 24px"/></Profile>
+        <!-- Header status area: a state icon next to an overline, the state
+             word and the timing detail, mirroring the overview status card. -->
+        <Profile name="adsWsHeaderStatusIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="155px 19px"/><size value="26px 26px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsWsHeaderStatusOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="189px 40px"/><size value="129px 10px"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsHeaderStatusState" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="189px 24px"/><size value="129px 16px"/><textSize value="14px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsHeaderStatusDetail" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="189px 13px"/><size value="129px 11px"/><textSize value="9px"/><textLayoutMode value="resize"/><textColor value="0.8 0.8 0.8 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 180px"/><size value="940px 30px"/><textSize value="22px"/><textBold value="true"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textColor value="$preset_adsInspectionText"/></Profile>
         <Profile name="adsWsVehicleColumnLeft" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 40px"/><size value="400px 136px"/><flowDirection value="vertical"/><fillDirectionY value="topToBottom"/></Profile>
         <Profile name="adsWsVehicleColumnRight" extends="adsWsVehicleColumnLeft"><position value="840px 40px"/><size value="480px 136px"/></Profile>
@@ -578,6 +588,13 @@
         <Profile name="adsWsVehicleSeparator" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="390px 0px"/><size value="930px 1px"/></Profile>
 
         <Profile name="adsWsLowerLayout" extends="baseReference" with="anchorTopCenter"><position value="0px -228px"/><size value="1410px 580px"/><imageColor value="0 0 0 0"/></Profile>
+
+        <!-- Workshop type plate in the lower left corner, matching the header
+             time box: a type glyph next to the label and the type word. -->
+        <Profile name="adsWsTypeBox" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 0px"/><size value="200px 64px"/><color value="0.001 0.001 0.001 0.97"/><cornerSize value="0.5"/></Profile>
+        <Profile name="adsWsTypeIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 19px"/><size value="26px 26px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsWsTypeOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 35px"/><size value="142px 10px"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 19px"/><size value="142px 16px"/><textSize value="14px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsNavigationContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="220px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsTableContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="220px 0px"/><size value="810px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsOrderContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1040px 0px"/><size value="360px 580px"/><imageColor value="0 0 0 0"/></Profile>
@@ -611,7 +628,7 @@
         <Profile name="adsWsStatusBlockSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="766px 97px"/><color value="0.098 0.094 0.086 1"/><cornerSize value="0.7"/></Profile>
         <Profile name="adsWsStatusBlockIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 18px"/><size value="64px 64px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWsStatusBlockOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="92px 66px"/><size value="660px 12px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsStatusBlockTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="92px 40px"/><size value="660px 22px"/><textSize value="18px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsStatusBlockTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="92px 38px"/><size value="660px 22px"/><textSize value="18px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsStatusBlockDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="92px 11px"/><size value="660px 25px"/><textSize value="11px"/><textColor value="0.8 0.8 0.8 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsServicePackagesHeading" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 122px"/><size value="770px 18px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsServicePackagesDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 118px"/><size value="770px 1px"/></Profile>
@@ -646,7 +663,7 @@
         <Profile name="adsWsServiceSectionMeta" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 7px"/><size value="762px 18px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsServiceSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 1px"/><size value="762px 1px"/></Profile>
         <Profile name="adsWsOverviewRows" extends="adsWsRows"/>
-        <Profile name="adsWsInspectionButton" extends="adsWsActionButton"><position value="10px 56px"/><size value="340px 36px"/><textSize value="13px"/><textColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textOffset value="0px 0px"/><updateChildrenState value="true"/></Profile>
+        <Profile name="adsWsInspectionButton" extends="adsWsActionButton"><position value="10px 56px"/><size value="340px 36px"/><textSize value="13px"/><textColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textOffset value="12px 0px"/><updateChildrenState value="true"/></Profile>
         <Profile name="adsWsInspectionButtonBg" extends="adsWsButtonBg"/>
         <Profile name="adsWsFooterInspectionIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 9px"/><size value="18px 18px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/><imageFocusedColor value="$preset_fs25_colorMainDark"/><imageHighlightedColor value="$preset_fs25_colorMainDark"/></Profile>
         <Profile name="adsWsServicePackageDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="241px 0.5px"/></Profile>
@@ -753,8 +770,8 @@
         <Profile name="adsWsOrderHeader" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 528px"/><size value="320px 2px"/></Profile>
         <Profile name="adsWsQualityControls" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 472px"/><size value="320px 48px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsQualityControlLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 37px"/><size value="116px 11px"/><textSize value="7px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsQualityControlLabelLeft" extends="adsWsQualityControlLabel"/>
-        <Profile name="adsWsQualityControlLabelCenter" extends="adsWsQualityControlLabel"><position value="126px 37px"/></Profile>
+        <Profile name="adsWsQualityControlLabelLeft" extends="adsWsQualityControlLabel"><position value="8px 37px"/></Profile>
+        <Profile name="adsWsQualityControlLabelCenter" extends="adsWsQualityControlLabel"><position value="130px 37px"/></Profile>
         <Profile name="adsWsGlobalQualityOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="4px 11px"/><size value="116px 22px"/><defaultProfileText value="adsWsGlobalQualityOptionText"/></Profile>
         <Profile name="adsWsGlobalQualityOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 0px"/><size value="80px 22px"/><textSize value="9px"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsGlobalConsumableQuality" extends="adsWsGlobalQualityOption"/>
@@ -762,7 +779,7 @@
         <Profile name="adsWsApplyQualityButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="252px 11px"/><size value="64px 22px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imagePressedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textDisabledColor value="0.38 0.38 0.36 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsApplyQualitySurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.66 0.82 0.16 1"/><colorHighlighted value="0.66 0.82 0.16 1"/><colorPressed value="0.30 0.38 0.07 1"/><colorDisabled value="0.12 0.12 0.11 1"/><cornerSize value="0.14"/></Profile>
         <Profile name="adsWsOrderEmptyIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="148px 344px"/><size value="64px 64px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.086 0.086 0.094 1"/></Profile>
-        <Profile name="adsWsOrderEmptyText" extends="adsWsEmptyText"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 298px"/><size value="320px 64px"/><textColor value="0.086 0.086 0.094 1"/></Profile>
+        <Profile name="adsWsOrderEmptyText" extends="adsWsEmptyText"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 305px"/><size value="320px 64px"/><textColor value="0.086 0.086 0.094 1"/></Profile>
         <Profile name="adsWsOrderList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 208px"/><size value="320px 260px"/><listItemSpacing value="4px"/></Profile>
         <Profile name="adsWsOrderListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="40px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsOrderRowSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="270px 40px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.14"/></Profile>

@@ -732,57 +732,15 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     print(string.format("ADS transmission type: %s", tostring(ADS_VehicleProfile.getTransmissionType(vehicle))))
     print(string.format("XML/shop transmission name: %s", tostring(ADS_VehicleProfile.getTransmissionNameFromXML(vehicle))))
 
-    local hasTurboBaseSound = false
-    local hasTurboCurrentConfigSound = false
-    local hasTurboAnyConfigSound = false
-    local hasTurboLoadedSample = false
-    local turboMotorConfigKey = "-"
-    local turboConfigIndices = {}
-    local motorConfigCount = 0
-
-    if vehicle.xmlFile ~= nil and vehicle.xmlFile.hasProperty ~= nil then
-        hasTurboBaseSound = vehicle.xmlFile:hasProperty("vehicle.motorized.sounds.blowOffValve")
-
-        local motorConfigIndex = 1
-        if vehicle.configurations ~= nil and vehicle.configurations.motor ~= nil then
-            motorConfigIndex = math.max(tonumber(vehicle.configurations.motor) or 1, 1)
-        end
-
-        turboMotorConfigKey = string.format("vehicle.motorized.motorConfigurations.motorConfiguration(%d)", motorConfigIndex - 1)
-        hasTurboCurrentConfigSound = vehicle.xmlFile:hasProperty(turboMotorConfigKey .. ".sounds.blowOffValve")
-
-        local maxScanCount = 64
-        for idx = 0, maxScanCount - 1 do
-            local cfgKey = string.format("vehicle.motorized.motorConfigurations.motorConfiguration(%d)", idx)
-            if not vehicle.xmlFile:hasProperty(cfgKey) then
-                break
-            end
-
-            motorConfigCount = motorConfigCount + 1
-            if vehicle.xmlFile:hasProperty(cfgKey .. ".sounds.blowOffValve") then
-                hasTurboAnyConfigSound = true
-                table.insert(turboConfigIndices, tostring(idx + 1))
-            end
-        end
-    end
-
-    local spec_motorized = vehicle.spec_motorized
-    if spec_motorized ~= nil and spec_motorized.samples ~= nil then
-        hasTurboLoadedSample = spec_motorized.samples.blowOffValve ~= nil
-    end
-
-    local turboConfigList = (#turboConfigIndices > 0) and table.concat(turboConfigIndices, ",") or "-"
-    local hasTurbo = hasTurboBaseSound or hasTurboCurrentConfigSound or hasTurboAnyConfigSound or hasTurboLoadedSample
+    local horsepower, horsepowerSource = ADS_VehicleProfile.resolveHorsepower(vehicle)
     print(string.format(
-        "Turbo detect: %s | base=%s | cfgCurrent=%s | cfgAny=%s (%s/%d) | sample=%s | motorCfgKey=%s",
-        tostring(hasTurbo),
-        tostring(hasTurboBaseSound),
-        tostring(hasTurboCurrentConfigSound),
-        tostring(hasTurboAnyConfigSound),
-        turboConfigList,
-        motorConfigCount,
-        tostring(hasTurboLoadedSample),
-        tostring(turboMotorConfigKey)
+        "Turbo: %s (%s) | hp=%s (%s) | type=%s | motorCfg=%s",
+        tostring(capabilities.hasTurbocharger == true),
+        tostring(capabilities.hasTurbochargerSource or "-"),
+        tostring(horsepower or "-"),
+        tostring(horsepowerSource or "-"),
+        tostring(capabilities.resolvedVehicleType or capabilities.baseVehicleType or "-"),
+        tostring(vehicle.configurations ~= nil and vehicle.configurations.motor or "-")
     ))
 
     for _, entry in ipairs(spec.maintenanceLog) do

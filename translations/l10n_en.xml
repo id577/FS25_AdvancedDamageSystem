@@ -119,13 +119,18 @@
         <text name="ads_service_interval_reset" text="Reset to 0.0 h"/>
         <text name="ads_service_interval_set_title" text="SET SERVICE INTERVAL"/>
         <text name="ads_service_interval_apply" text="Apply changes"/>
+        <text name="ads_service_interval_hint" text="The service interval is your own maintenance reminder timer: once the operating time since the last counter reset exceeds it, the mod reminds you that the vehicle is due for service."/>
         <text name="ads_ws_option_yes" text="Yes"/>
         <text name="ads_ws_option_no" text="No"/>
         <text name="ads_ws_status_open" text="Workshop is open"/>
         <text name="ads_ws_status_closed" text="Workshop is closed"/>
-        <text name="ads_ws_header_status_always" text="OPEN 24/7"/>
-        <text name="ads_ws_header_status_open_until" text="OPEN UNTIL %s"/>
-        <text name="ads_ws_header_status_opens_at" text="OPENS AT %s"/>
+        <text name="ads_ws_header_status_overline" text="Status"/>
+        <text name="ads_ws_header_status_open" text="Open"/>
+        <text name="ads_ws_header_status_closed" text="Closed"/>
+        <text name="ads_ws_header_status_always" text="24/7"/>
+        <text name="ads_ws_header_status_until" text="until %s"/>
+        <text name="ads_ws_header_status_opens_at" text="opens at %s"/>
+        <text name="ads_ws_workshop_type_overline" text="Workshop Type"/>
         <text name="ads_ws_inspecting_status" text="Inspecting..."/>
         <text name="ads_ws_status_in_progress_format" text="%s in progress until %s..."/>
         <text name="ads_ws_task_inspection" text="Inspection"/>

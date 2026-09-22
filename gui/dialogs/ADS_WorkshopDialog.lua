@@ -15,6 +15,11 @@ local MAX_SERVICE_PACKAGES = 3
 local QUALITY_TYPE_CONSUMABLE = "consumable"
 local QUALITY_TYPE_COMPONENT = "component"
 
+-- Mirrors the textOffset of the INSPECT button profile. The centered label is
+-- shifted by half of the icon and gap width so the icon and the label read as
+-- one group centered in the button, and the icon has to follow that shift.
+local INSPECTION_BUTTON_TEXT_SHIFT_PX = 12
+
 -- Text slots of the quality selectors that the tier badge replaces.
 local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 80}
 local ORDER_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 104}
@@ -820,9 +825,10 @@ local function measureTextWidthPx(element, text, fontSizePx)
     return #tostring(text or "") * (tonumber(fontSizePx) or 10) * 0.66
 end
 
--- Keeps an icon immediately to the left of centered text.
+-- Keeps an icon immediately to the left of centered text. textShiftPx matches
+-- the text offset the button profile applies, so the icon follows the text.
 local function alignIconToCenteredText(icon, textElement, containerWidthPx,
-    iconSizePx, gapPx, iconYpx, text, fontSizePx)
+    iconSizePx, gapPx, iconYpx, text, fontSizePx, textShiftPx)
     if icon == nil then
         return
     end
@@ -831,6 +837,7 @@ local function alignIconToCenteredText(icon, textElement, containerWidthPx,
         return
     end
     local textLeft = math.max((containerWidthPx - textWidth) * 0.5, 4)
+        + (tonumber(textShiftPx) or 0)
     local iconX = math.max(textLeft - gapPx - iconSizePx, 4)
     local position = GuiUtils.getNormalizedScreenValues(
         string.format("%dpx %dpx", math.floor(iconX + 0.5), iconYpx)
@@ -2475,6 +2482,23 @@ function ADS_WorkshopDialog:getTitleForSectionHeader(list, section)
     return sectionData ~= nil and sectionData.title or nil
 end
 
+-- Row backgrounds keep the neutral surface brightness and take a small share of
+-- the section color, so a critical block reads reddish and a recommended block
+-- yellowish: enough to draw the eye, never enough to dominate the panel.
+local ROW_TINT_BASE = {0.025, 0.025, 0.025}
+local ROW_TINT_MIX = 0.12
+
+local function getRowTintColor(sectionData)
+    local accent = sectionData ~= nil and sectionData.statusColor or nil
+    local color = {ROW_TINT_BASE[1], ROW_TINT_BASE[2], ROW_TINT_BASE[3], 0.98}
+    if accent ~= nil then
+        for index = 1, 3 do
+            color[index] = color[index] + (accent[index] - color[index]) * ROW_TINT_MIX
+        end
+    end
+    return color
+end
+
 function ADS_WorkshopDialog:populateSectionHeader(list, section, cell)
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
@@ -2941,6 +2965,11 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         return
     end
 
+    -- Recommendation rows repeat their section color as a subdued background,
+    -- so a critical block reads red and a recommended block reads yellow, the
+    -- same way the section headings do.
+    setElementColor(cell:getAttribute("rowSurface"), getRowTintColor(sectionData))
+
     local icon = cell:getAttribute("partIcon")
     local name = cell:getAttribute("partName")
     local status = cell:getAttribute("partStatus")
@@ -3034,8 +3063,12 @@ end
 local HEADER_STATUS_COLOR_OPEN = {0.455, 0.565, 0.115, 1}
 local HEADER_STATUS_COLOR_CLOSED = {0.8, 0.18, 0.12, 1}
 
--- Labels and monochrome icons identifying the workshop type in the header
--- time box.
+-- Colors and glyphs of the workshop type plate in the lower left corner. The
+-- type names come from the shared workshop type l10n keys, so only the
+-- presentation lives here.
+local WORKSHOP_TYPE_COLOR_UNKNOWN = {0.86, 0.86, 0.86, 1}
+local WORKSHOP_TYPE_ICON_UNKNOWN = "workshop_status_unknown.dds"
+
 local WORKSHOP_TYPE_PRESENTATIONS = nil
 
 local function getWorkshopTypePresentation(workshopType)
@@ -3047,16 +3080,16 @@ local function getWorkshopTypePresentation(workshopType)
         end
         WORKSHOP_TYPE_PRESENTATIONS = {
             [workshopTypes.DEALER] = {
-                fallback = "Dealer",
-                icon = "workshop_total_cost.dds"
+                icon = "workshop_type_dealer.dds",
+                color = {0.482, 0.726, 0.098, 1}
             },
             [workshopTypes.MOBILE] = {
-                fallback = "Mobile",
-                icon = "workshop_repair.dds"
+                icon = "workshop_type_mobile.dds",
+                color = {0.350, 0.620, 0.850, 1}
             },
             [workshopTypes.OWN] = {
-                fallback = "Owned",
-                icon = "workshop_full_service.dds"
+                icon = "workshop_type_owned.dds",
+                color = {1.000, 0.727, 0.028, 1}
             }
         }
     end
@@ -3079,32 +3112,39 @@ function ADS_WorkshopDialog:updateHeaderTime()
         and self.lastWorkshopOpen ~= isOpen
     self.lastWorkshopOpen = isOpen
     self.headerClockText:setText(formatClock(currentHour))
-    if alwaysAvailable then
-        self.headerStatusText:setText(getLocalizedText(
-            "ads_ws_header_status_always",
-            "OPEN 24/7"
-        ))
-    elseif isOpen then
-        self.headerStatusText:setText(string.format(
-            getLocalizedText("ads_ws_header_status_open_until", "OPEN UNTIL %s"),
-            formatClock(closeHour)
-        ))
-    else
-        self.headerStatusText:setText(string.format(
-            getLocalizedText("ads_ws_header_status_opens_at", "OPENS AT %s"),
-            formatClock(openHour)
-        ))
-    end
     local statusColor = isOpen
         and HEADER_STATUS_COLOR_OPEN or HEADER_STATUS_COLOR_CLOSED
-    self.headerStatusText:setTextColor(
+    -- The header status repeats the overview card layout: a state icon next to
+    -- an overline, the state word and the timing detail.
+    self.headerStatusOverline:setText(getLocalizedText(
+        "ads_ws_header_status_overline",
+        "Status"
+    ))
+    self.headerStatusState:setText(getLocalizedText(
+        isOpen and "ads_ws_header_status_open" or "ads_ws_header_status_closed",
+        isOpen and "Open" or "Closed"
+    ))
+    self.headerStatusState:setTextColor(
         statusColor[1], statusColor[2], statusColor[3], statusColor[4])
-    if self.headerStatusDot ~= nil then
-        -- RoundCorner elements take their color as a plain table.
-        self.headerStatusDot.color = {
-            statusColor[1], statusColor[2], statusColor[3], statusColor[4]
-        }
+    local statusDetail
+    if alwaysAvailable then
+        statusDetail = getLocalizedText("ads_ws_header_status_always", "24/7")
+    elseif isOpen then
+        statusDetail = string.format(
+            getLocalizedText("ads_ws_header_status_until", "until %s"),
+            formatClock(closeHour)
+        )
+    else
+        statusDetail = string.format(
+            getLocalizedText("ads_ws_header_status_opens_at", "opens at %s"),
+            formatClock(openHour)
+        )
     end
+    self.headerStatusDetail:setText(statusDetail)
+    self:setHeaderStatusIcon(
+        isOpen and "workshop_status_normal.dds" or "workshop_status_attention.dds",
+        statusColor
+    )
 
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
     local _, selectedHours = getSelectedOrderTotals(self)
@@ -3119,7 +3159,7 @@ function ADS_WorkshopDialog:updateHeaderTime()
     local finishText = durationMs > 0
         and ADS_Utils.formatFinishTime(finishTime, finishDays) or "--:--"
     self.orderFinishTimeText:setText(finishText)
-    self:setHeaderWorkshopType(activeWorkshopType)
+    self:setWorkshopTypePlate(activeWorkshopType)
     if workshopStateChanged then
         self:setupServiceLists()
         self:updateInspectionState()
@@ -3128,26 +3168,47 @@ function ADS_WorkshopDialog:updateHeaderTime()
     self:updateServiceProgressText()
 end
 
--- The finish row always identifies the workshop type with a matching
--- monochrome icon; the work order countdown lives in the order summary.
-function ADS_WorkshopDialog:setHeaderWorkshopType(workshopType)
-    local presentation = getWorkshopTypePresentation(workshopType)
-    self.headerFinishText:setText(utf8ToUpper(getLocalizedText(
-        workshopType,
-        presentation ~= nil and presentation.fallback or "Workshop"
-    )))
-    self:setHeaderFinishIcon(presentation ~= nil
-        and presentation.icon or "workshop_finish_time.dds")
-end
-
-function ADS_WorkshopDialog:setHeaderFinishIcon(iconFilename)
-    if self.headerFinishIcon == nil
-        or self.headerFinishIcon.setImageFilename == nil
-        or self.headerFinishIconKey == iconFilename then
+-- The header status icon carries the state color the way the overview card
+-- tints its own status glyph, so the state is readable without the dot.
+function ADS_WorkshopDialog:setHeaderStatusIcon(iconFilename, color)
+    if self.headerStatusIcon == nil
+        or self.headerStatusIcon.setImageFilename == nil then
         return
     end
-    self.headerFinishIconKey = iconFilename
-    self.headerFinishIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. iconFilename)
+    if self.headerStatusIconKey ~= iconFilename then
+        self.headerStatusIconKey = iconFilename
+        self.headerStatusIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. iconFilename)
+    end
+    self.headerStatusIcon:setImageColor(
+        nil, color[1], color[2], color[3], color[4])
+end
+
+-- The type plate keeps the header styling: a monochrome glyph, the gray label
+-- and the type word in the color of the active workshop type.
+function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
+    if self.workshopTypeText == nil then
+        return
+    end
+    local presentation = getWorkshopTypePresentation(workshopType)
+    local color = presentation ~= nil and presentation.color or WORKSHOP_TYPE_COLOR_UNKNOWN
+    self.workshopTypeOverline:setText(getLocalizedText(
+        "ads_ws_workshop_type_overline",
+        "Workshop Type"
+    ))
+    self.workshopTypeText:setText(utf8ToUpper(getLocalizedText(
+        workshopType,
+        "Workshop"
+    )))
+    self.workshopTypeText:setTextColor(color[1], color[2], color[3], color[4])
+    if self.workshopTypeIcon == nil or self.workshopTypeIcon.setImageFilename == nil then
+        return
+    end
+    local icon = presentation ~= nil and presentation.icon or WORKSHOP_TYPE_ICON_UNKNOWN
+    if self.workshopTypeIconKey ~= icon then
+        self.workshopTypeIconKey = icon
+        self.workshopTypeIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. icon)
+    end
+    self.workshopTypeIcon:setImageColor(nil, color[1], color[2], color[3], color[4])
 end
 
 function ADS_WorkshopDialog:onOpen()
@@ -3222,7 +3283,8 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.repairNavIcon, "workshop_repair.dds"},
         {self.startWorkIcon, "workshop_start_work.dds"},
         {self.headerClockIcon, "workshop_work_time.dds"},
-        {self.headerFinishIcon, "workshop_finish_time.dds"},
+        {self.headerStatusIcon, "workshop_status_normal.dds"},
+        {self.workshopTypeIcon, "workshop_type_dealer.dds"},
         {self.additionalWorksNavIcon, "workshop_additional_works.dds"},
         {self.additionalWorksTitleIcon, "badge_additional_works.dds"}
     }
@@ -3541,7 +3603,7 @@ function ADS_WorkshopDialog:updateInspectionState()
         end
         if self.overviewStatusBlockTitle ~= nil then
             setElementBoundsPx(
-                self.overviewStatusBlockTitle, textX, 40, textColumnWidth, 22
+                self.overviewStatusBlockTitle, textX, 38, textColumnWidth, 22
             )
         end
         if self.overviewStatusBlockDescription ~= nil then
@@ -3583,7 +3645,8 @@ function ADS_WorkshopDialog:updateInspectionState()
         alignIconToCenteredText(
             self.footerInspectionIcon,
             self.inspectionButton,
-            340, 18, 6, 9, utf8ToUpper(buttonText), 13
+            340, 18, 6, 9, utf8ToUpper(buttonText), 13,
+            INSPECTION_BUTTON_TEXT_SHIFT_PX
         )
     end
 end

@@ -13,25 +13,32 @@
             <Text profile="adsServiceIntervalTitle" text="$l10n_ads_service_interval_title"/>
             <Text profile="adsServiceIntervalVehicleName" id="vehicleNameText" text="-" textLayoutMode="scrolling"/>
 
-            <RoundCorner profile="adsServiceIntervalSectionBorder" position="15px 182px">
+            <RoundCorner profile="adsServiceIntervalSectionBorder" position="15px 236px">
                 <RoundCorner profile="adsServiceIntervalSectionSurface"/>
                 <Text profile="adsServiceIntervalSectionTitle" text="$l10n_ads_service_interval_counter_title"/>
+                <Bitmap profile="adsServiceIntervalSectionDivider"/>
                 <Bitmap profile="adsServiceIntervalCounterIcon" id="counterIcon"/>
                 <Text profile="adsServiceIntervalCounterValue" id="counterValueText" text="-"/>
                 <Text profile="adsServiceIntervalDescription" text="$l10n_ads_service_interval_counter_description"/>
-                <Button profile="adsServiceIntervalActionButton" position="360px 32px" text="$l10n_ads_service_interval_reset" onClick="onClickReset">
+                <Button profile="adsServiceIntervalActionButton" position="360px 13px" text="$l10n_ads_service_interval_reset" onClick="onClickReset">
                     <ThreePartBitmap profile="adsWsPrimaryButtonBg"/>
                 </Button>
             </RoundCorner>
 
-            <RoundCorner profile="adsServiceIntervalSectionBorder" position="15px 20px">
+            <RoundCorner profile="adsServiceIntervalSectionBorder" position="15px 106px">
                 <RoundCorner profile="adsServiceIntervalSectionSurface"/>
                 <Text profile="adsServiceIntervalSectionTitle" text="$l10n_ads_service_interval_set_title"/>
+                <Bitmap profile="adsServiceIntervalSectionDivider"/>
                 <MultiTextOption profile="adsServiceIntervalOption" id="intervalOption" onClick="onClickIntervalOption"/>
-                <Button profile="adsServiceIntervalActionButton" position="360px 34px" text="$l10n_ads_service_interval_apply" onClick="onClickApply">
+                <Button profile="adsServiceIntervalActionButton" position="360px 13px" text="$l10n_ads_service_interval_apply" onClick="onClickApply">
                     <ThreePartBitmap profile="adsWsPrimaryButtonBg"/>
                 </Button>
             </RoundCorner>
+
+            <GuiElement profile="adsServiceIntervalHint">
+                <RoundCorner profile="adsServiceIntervalHintSurface"/>
+                <Text profile="adsServiceIntervalHintText" text="$l10n_ads_service_interval_hint"/>
+            </GuiElement>
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox">
@@ -45,15 +52,20 @@
         <Profile name="adsServiceIntervalTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 377px"/><size value="534px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsServiceIntervalVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 353px"/><size value="534px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
 
-        <Profile name="adsServiceIntervalSectionBorder" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="600px 142px"/><cornerSize value="0.34"/></Profile>
-        <Profile name="adsServiceIntervalSectionSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="596px 138px"/><cornerSize value="0.26"/></Profile>
-        <Profile name="adsServiceIntervalSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 105px"/><size value="560px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsServiceIntervalCounterIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="22px 33px"/><size value="50px 50px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsServiceIntervalCounterValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 54px"/><size value="250px 34px"/><textSize value="25px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsServiceIntervalDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="88px 27px"/><size value="250px 24px"/><textSize value="12px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalSectionBorder" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="600px 106px"/><cornerSize value="0.34"/></Profile>
+        <Profile name="adsServiceIntervalSectionSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="596px 102px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsServiceIntervalSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 69px"/><size value="560px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 65px"/><size value="560px 1px"/></Profile>
+        <Profile name="adsServiceIntervalCounterIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="22px 9px"/><size value="46px 46px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsServiceIntervalCounterValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="84px 28px"/><size value="260px 30px"/><textSize value="25px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="84px 6px"/><size value="272px 22px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
 
-        <Profile name="adsServiceIntervalOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="60px 34px"/><size value="240px 36px"/><defaultProfileText value="adsServiceIntervalOptionText"/></Profile>
-        <Profile name="adsServiceIntervalOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="168px 36px"/><textSize value="17px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsServiceIntervalOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 11px"/><size value="320px 36px"/><defaultProfileText value="adsServiceIntervalOptionText"/></Profile>
+        <Profile name="adsServiceIntervalOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="248px 36px"/><textSize value="17px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsServiceIntervalActionButton" extends="adsWsStartWorkButton"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="220px 36px"/><textOffset value="0px 0px"/><textUpperCase value="true"/></Profile>
+
+        <Profile name="adsServiceIntervalHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 20px"/><size value="600px 62px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsServiceIntervalHintSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="600px 62px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsServiceIntervalHintText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="560px 46px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="3"/></Profile>
     </GuiProfiles>
 </GUI>

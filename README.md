@@ -311,7 +311,7 @@ In ADS, your vehicles can suffer real breakdowns. Some failures are minor and on
 > ### ⚙️ Engine Systems
 >
 > #### Turbocharger Wear
-> * *Applicable to:* Currently only enabled for the `Fiat 160-90 DT`.
+> * *Applicable to:* Tractors with a peak engine power of `90 hp` or more. A vehicle author can override the result with `<advancedDamageSystem><turbocharger value="true|false"/></advancedDamageSystem>`, and a vehicle whose engine defines a blow-off valve sample always gets the component.
 > * *Symptoms:* Turbo whistle, noticeable power loss at high RPM, rising fuel consumption, and possible engine stalls under heavy load.
 > * *Critical Effect:* **Catastrophic turbo failure.** The engine loses most of its power and is at serious risk of further damage.
 >

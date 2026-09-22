@@ -459,8 +459,16 @@ end
 local function getApplicabilityOverride(vehicle, ruleId)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     local overrides = spec ~= nil and spec.componentApplicabilityOverrides or nil
-    local value = type(overrides) == "table" and overrides[ruleId] or nil
-    return type(value) == "boolean" and value or nil
+    if type(overrides) ~= "table" then
+        return nil
+    end
+
+    -- Explicit false must survive: the previous and/or chain collapsed it to nil.
+    local value = overrides[ruleId]
+    if type(value) == "boolean" then
+        return value
+    end
+    return nil
 end
 
 local function getCapabilities(vehicle)
@@ -500,8 +508,6 @@ M.APPLICABILITY_RULES = {
         if override ~= nil then
             return override
         end
-        -- TODO: hasTurbocharger is not populated yet; add a reliable detector using engine configurations,
-        -- sound data, or explicit overrides before enabling automatic turbocharger applicability.
         return getCapabilities(vehicle).hasTurbocharger == true
     end,
     [M.APPLICABILITY.ELECTRONIC_ENGINE_CONTROL] = function(vehicle)
