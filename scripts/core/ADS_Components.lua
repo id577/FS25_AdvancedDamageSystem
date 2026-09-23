@@ -2668,30 +2668,18 @@ local function getApplicableFailureModes(vehicle, definition)
     return result
 end
 
-local function getInitialBreakdownProgressForResource(resource)
-    resource = sanitizeNumber(resource, 1.0, 0.0, 1.0)
-    if resource > 0.75 then
-        return 0.0
-    elseif resource > 0.50 then
-        return 0.25
-    elseif resource > 0.25 then
-        return 0.50
-    end
-    return 0.75
-end
-
-local function triggerComponentFailure(vehicle, definition, initialProgress)
+-- A new failure always starts at zero progress; only its progression rate
+-- depends on the component condition (see breakdownConditionRateMultiplier).
+local function triggerComponentFailure(vehicle, definition)
     local failureModes = getApplicableFailureModes(vehicle, definition)
     if #failureModes == 0 or vehicle.addBreakdown == nil then
         return false, nil
     end
 
     local failureMode = failureModes[math.random(1, #failureModes)]
-    local isMaximumVisible = true
-    initialProgress = sanitizeNumber(initialProgress, 0.0, 0.0, 1.0)
     local wasAdded = vehicle:addBreakdown(failureMode, {
-        breakdownProgress = initialProgress,
-        isVisible = isMaximumVisible,
+        breakdownProgress = 0.0,
+        isVisible = true,
         componentId = definition.id
     }) == true
     return wasAdded, wasAdded and failureMode or nil
@@ -2781,7 +2769,7 @@ local function forceMaximumComponentFailure(vehicle, definition, componentFailur
     if #failureModes == 0 then
         return false, nil, false, false
     end
-    local wasTriggered, failureId = triggerComponentFailure(vehicle, definition, 0.0)
+    local wasTriggered, failureId = triggerComponentFailure(vehicle, definition)
     return wasTriggered, failureId, wasTriggered, wasTriggered
 end
 
@@ -2936,6 +2924,15 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local breakdownEffectsChanged = false
     local breakdownLifecycleChanged = false
     local breakdownProgressRatePerHour = 0.0
+    -- Failures degrade faster in worn components: progression scales with
+    -- 100% / condition, capped by BREAKDOWN_CONDITION_RATE_MULTIPLIER_MAX.
+    local breakdownConditionRateMultiplier = math.min(
+        math.max(
+            tonumber(ADS_Config.BREAKDOWNS.BREAKDOWN_CONDITION_RATE_MULTIPLIER_MAX) or 5.0,
+            1.0
+        ),
+        1.0 / math.max(sanitizeNumber(state.resource, 1.0, 0.0, 1.0), 0.0001)
+    )
     if hasFailure and not isUnderService then
         local factorAcceleration = 1.0 + factorWearRate * factorStressGlobalMultiplier
         local progressionDivisor = math.max(
@@ -2947,6 +2944,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         breakdownProgressRatePerHour = breakdownActivityRate
             * (progressionDivisor / vehicleLifespan)
             * factorAcceleration / reliabilityDivider
+            * breakdownConditionRateMultiplier
         for _, failure in ipairs(componentFailures) do
             local progressMultiplier = math.max(
                 tonumber(failure.definition.progressMultiplier) or 1.0,
@@ -2987,7 +2985,6 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local failureTriggered = false
     local failureProgressed = false
     local affectedFailureId = nil
-    local failureInitialProgress = nil
     if state.resource <= 0 then
         local resolvedEffectsChanged
         local lifecycleChanged
@@ -3006,12 +3003,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         end
     elseif state.stress >= 1.0 and not hasFailure then
         state.stress = 1.0
-        failureInitialProgress = getInitialBreakdownProgressForResource(state.resource)
-        failureTriggered, affectedFailureId = triggerComponentFailure(
-            vehicle,
-            definition,
-            failureInitialProgress
-        )
+        failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
         breakdownEffectsChanged = breakdownEffectsChanged or failureTriggered
         breakdownLifecycleChanged = breakdownLifecycleChanged or failureTriggered
     end
@@ -3063,7 +3055,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         dominantFactorRate = dominantFactorRate,
         failureTriggered = failureTriggered,
         failureProgressed = failureProgressed,
-        failureInitialProgress = failureInitialProgress,
+        breakdownConditionRateMultiplier = breakdownConditionRateMultiplier,
         affectedFailureId = affectedFailureId,
         resolvedEffectsChanged = breakdownEffectsChanged or wearEffectsChanged,
         lifecycleChanged = breakdownLifecycleChanged or wearLifecycleChanged,

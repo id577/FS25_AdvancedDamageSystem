@@ -156,6 +156,12 @@
                             <Text profile="adsLogWorkPrice" name="workPrice"/>
                             <Bitmap profile="adsLogDetailsRowDivider"/>
                         </ListItem>
+                        <ListItem profile="adsLogWorksTotalRow" name="worksTotalTemplate">
+                            <RoundCorner profile="adsLogWorksTotalSurface"/>
+                            <Bitmap profile="adsLogWorksTotalIcon" name="worksTotalIcon" imageSize="512 512"/>
+                            <Text profile="adsLogWorksTotalLabel" text="$l10n_ads_ws_order_total"/>
+                            <Text profile="adsLogWorksTotalValue" name="worksTotalValue"/>
+                        </ListItem>
                         <ListItem profile="adsLogDetailExpandedRow" name="detailExpandedRowTemplate">
                             <RoundCorner profile="adsLogDetailRowSurface"/>
                             <RoundCorner profile="adsLogDetailSurface"/>
@@ -182,11 +188,6 @@
                             <Bitmap profile="adsLogDetailsRowDivider"/>
                         </ListItem>
                     </SmoothList>
-                    <GuiElement profile="adsLogWorksTotal" id="worksTotalBox" visible="false">
-                        <Bitmap profile="adsLogWorksTotalIcon" id="worksTotalIcon" imageSize="512 512"/>
-                        <Text profile="adsLogWorksTotalLabel" text="$l10n_ads_ws_order_total"/>
-                        <Text profile="adsLogWorksTotalValue" id="worksTotalValue" text="-"/>
-                    </GuiElement>
                     <Text profile="adsLogEmptyCenter" id="emptyDetailsText" text="$l10n_ads_log_no_historical_data"/>
                 </GuiElement>
 
@@ -304,13 +305,15 @@
         <Profile name="adsLogConditionDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 37px"/><size value="306px 39px"/><textSize value="10px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textMaxNumLines value="3"/><textVerticalAlignment value="top"/></Profile>
         <Profile name="adsLogEmptyCenter" extends="ads_textHeaderGrey"><position value="12px 250px"/><size value="764px 50px"/></Profile>
 
-        <!-- Bottom strip of the details panel: the total of the completed works.
-             The block has no backing plate, so the icon, the label and the value
-             line up with the columns of the rows above it. -->
-        <Profile name="adsLogWorksTotal" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 18px"/><size value="764px 34px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsLogWorksTotalIcon" extends="adsWsSummaryIcon"><position value="8px 7px"/></Profile>
-        <Profile name="adsLogWorksTotalLabel" extends="adsWsSummaryLabel"><position value="38px 6px"/><size value="300px 22px"/></Profile>
-        <Profile name="adsLogWorksTotalValue" extends="adsWsSummaryValue"><position value="546px 6px"/><size value="210px 22px"/></Profile>
+        <!-- Total of the completed works: the last row of the works list, so it
+             always follows the list content. The plate covers the row except for
+             its top pixel: the list inserts 4px between rows, so this inset makes
+             the gap between the works and the plate exactly 5px. -->
+        <Profile name="adsLogWorksTotalRow" extends="fs25_calendarListItem" with="anchorTopStretchingX"><height value="29px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsLogWorksTotalSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.002 0.002 0.002 1"/><cornerSize value="0.30"/></Profile>
+        <Profile name="adsLogWorksTotalIcon" extends="adsWsSummaryIcon"><position value="8px 4px"/></Profile>
+        <Profile name="adsLogWorksTotalLabel" extends="adsWsSummaryLabel"><position value="38px 3px"/><size value="300px 22px"/><textSize value="13px"/></Profile>
+        <Profile name="adsLogWorksTotalValue" extends="adsWsSummaryValue"><position value="546px 3px"/><size value="210px 22px"/></Profile>
 
         <!-- Recorded vehicle state list: label, description, value, bar. -->
         <Profile name="adsLogSpecsList" extends="ads_tableList"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 18px"/><size value="316px 505px"/><listItemSpacing value="1px"/></Profile>

@@ -4209,6 +4209,26 @@ function M.checkLegacyThermalDamage(vehicle, dt)
     end
 end
 
+-- Debug telemetry for runtime states: observed progress rate per hour and the
+-- current target. Read by the debug panel; never serialized or synced.
+local function recordStateProgressDebug(spec, stateId, previousProgress, appliedProgress, targetProgress, dtSeconds)
+    local debugTable = spec.stateProgressDebug
+    if debugTable == nil then
+        debugTable = {}
+        spec.stateProgressDebug = debugTable
+    end
+    debugTable[stateId] = {
+        ratePerHour = (appliedProgress - previousProgress) / math.max(tonumber(dtSeconds) or 0, 0.001) * 3600,
+        targetProgress = targetProgress
+    }
+end
+
+local function clearStateProgressDebug(spec, stateId)
+    if spec.stateProgressDebug ~= nil then
+        spec.stateProgressDebug[stateId] = nil
+    end
+end
+
 function M.syncRuntimeStates(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isServer then return end
@@ -4261,6 +4281,7 @@ function M.syncRuntimeStates(vehicle, dt)
                         stateCfg.onDeactivate(vehicle)
                     end
                 end
+                clearStateProgressDebug(spec, stateId)
             else
                 local targetProgress = 0.0
                 local hasExplicitProgress = false
@@ -4319,10 +4340,12 @@ function M.syncRuntimeStates(vehicle, dt)
                         if stateCfg.onDeactivate ~= nil then
                             stateCfg.onDeactivate(vehicle)
                         end
+                        clearStateProgressDebug(spec, stateId)
                     else
                         if nextProgress <= deactivationThreshold and not canDeactivate then
                             nextProgress = activationThreshold
                         end
+                        recordStateProgressDebug(spec, stateId, currentProgress, nextProgress, targetProgress, dtSeconds)
                         vehicle:setBreakdownProgress(stateId, nextProgress)
                         if stateCfg.onUpdate ~= nil then
                             stateCfg.onUpdate(vehicle, dt, nextProgress)
@@ -4355,6 +4378,7 @@ function M.syncRuntimeStates(vehicle, dt)
                             -- activation threshold (e.g. overheat just above its limit).
                             local initProgress = nextProgress > 0.0 and nextProgress or 1.0
                             vehicle:addBreakdown(stateId, { breakdownProgress = initProgress })
+                            recordStateProgressDebug(spec, stateId, initProgress, initProgress, targetProgress, dtSeconds)
                             if spec.runtimeStateTimers ~= nil then
                                 spec.runtimeStateTimers[stateId] = nil
                             end

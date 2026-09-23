@@ -512,6 +512,8 @@ local function buildWorkSections(vehicle, entry)
         end
     end
     if #items == 0 then return {} end
+    -- The total closes the list as its last row, so it always follows the works.
+    items[#items + 1] = {isTotal = true, noExpand = true, totalCost = totalCost}
     return {{
         id = "completedWorks",
         title = getText("ads_log_tab_completed_works", "Completed works"),
@@ -907,29 +909,6 @@ end
 local TAB_ICON_SIZE = 18
 local TAB_ICON_GAP = 6
 
--- The works total sits in the bottom strip of the details panel, so the list
--- keeps its top edge and gives the block the space it needs.
-local DETAILS_LIST_Y = 18
-local DETAILS_LIST_HEIGHT = 469
-local WORKS_FOOTER_HEIGHT = 34
-local WORKS_FOOTER_GAP = 6
-
-local function setDetailsListFooterSpace(list, reserved)
-    if list == nil or list.setPosition == nil or list.position == nil then return end
-    local bottom, height = DETAILS_LIST_Y, DETAILS_LIST_HEIGHT
-    if reserved then
-        bottom = bottom + WORKS_FOOTER_HEIGHT + WORKS_FOOTER_GAP
-        height = height - WORKS_FOOTER_HEIGHT - WORKS_FOOTER_GAP
-    end
-    local position = GuiUtils.getNormalizedScreenValues(
-        string.format("12px %dpx", bottom))
-    local size = GuiUtils.getNormalizedScreenValues(
-        string.format("764px %dpx", height))
-    if type(position) ~= "table" or type(size) ~= "table" then return end
-    list:setPosition(list.position[1], position[2])
-    list:setSize(size[1], size[2])
-end
-
 -- Keeps the icon and label of a tab button as one centered group.
 local function centerTabContent(icon, text, buttonWidth)
     if icon == nil or text == nil then return end
@@ -966,7 +945,6 @@ function M:updateScreen()
     self.historyTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_service_history.dds")
     self.detailsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_condition_snapshot.dds")
     self.specsTitleIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_performance_snapshot.dds")
-    self.worksTotalIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
     self.consumablesTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_consumables.dds")
     self.componentsTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_components.dds")
     self.worksTabIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_completed_work.dds")
@@ -1100,7 +1078,11 @@ end
 
 function M:getCellTypeForItemInSection(list, section, index)
     if list ~= self.detailsList then return list == self.logTable and "logRowTemplate" or "specRowTemplate" end
-    if self.selectedTab == TAB_WORKS then return "workRowTemplate" end
+    if self.selectedTab == TAB_WORKS then
+        local data = self:getCurrentSections()[section]
+        local row = data ~= nil and data.items[index] or nil
+        return row ~= nil and row.isTotal == true and "worksTotalTemplate" or "workRowTemplate"
+    end
     local data = self:getCurrentSections()[section]
     local row = data ~= nil and data.items[index] or nil
     return row ~= nil and self.expandedRows[row] == true and "detailExpandedRowTemplate" or "detailRowTemplate"
@@ -1237,6 +1219,13 @@ function M:populateCellForItemInSection(list, section, index, cell)
         local data = self:getCurrentSections()[section]
         local row = data ~= nil and data.items[index] or nil
         if row == nil then return end
+        if row.isTotal == true then
+            cell:getAttribute("worksTotalIcon"):setImageFilename(
+                WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
+            cell:getAttribute("worksTotalValue"):setText(
+                g_i18n:formatMoney(tonumber(row.totalCost) or 0, 0, true))
+            return
+        end
         cell:getAttribute("workIcon"):setImageFilename(row.icon)
         cell:getAttribute("workName"):setText(row.name)
         local workType = cell:getAttribute("workType")
@@ -1317,14 +1306,6 @@ function M:updateTabState()
     for _, section in ipairs(self:getCurrentSections()) do
         if #section.items > 0 then empty = false break end
     end
-    local worksSection = self.selectedTab == TAB_WORKS and self.workSections[1] or nil
-    local showWorksTotal = worksSection ~= nil and #worksSection.items > 0
-    self.worksTotalBox:setVisible(showWorksTotal)
-    if showWorksTotal then
-        self.worksTotalValue:setText(
-            g_i18n:formatMoney(tonumber(worksSection.totalCost) or 0, 0, true))
-    end
-    setDetailsListFooterSpace(self.detailsList, showWorksTotal)
     self.emptyDetailsText:setText(self.selectedTab == TAB_WORKS
         and getText("ads_log_no_completed_works", "No completed works recorded")
         or getText("ads_log_no_historical_data", "No historical data"))

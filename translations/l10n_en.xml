@@ -709,7 +709,6 @@
         <text name="ads_ws_detail_repair" text="Repair"/>
         <text name="ads_ws_detail_replace" text="Replace"/>
         <text name="ads_ws_detail_add" text="Add"/>
-        <text name="ads_ws_detail_added" text="Added"/>
         <text name="ads_ws_detail_repair_description" text="Restore serviceable condition"/>
         <text name="ads_ws_detail_replace_description" text="Install a new component - 100% condition"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Used part: 40–80% condition, 0–80% stress, reduces vehicle appraisal (-20%)"/>

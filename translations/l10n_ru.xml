@@ -670,7 +670,6 @@
         <text name="ads_ws_detail_repair" text="Ремонт"/>
         <text name="ads_ws_detail_replace" text="Замена"/>
         <text name="ads_ws_detail_add" text="Добавить"/>
-        <text name="ads_ws_detail_added" text="Добавлено"/>
         <text name="ads_ws_detail_repair_description" text="Восстановить рабочее состояние"/>
         <text name="ads_ws_detail_replace_description" text="Установить новый компонент — состояние 100%"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Б/У деталь: ресурс 40–80%, накопленный стресс 0–80%, снижение оценки техники (-20%)"/>

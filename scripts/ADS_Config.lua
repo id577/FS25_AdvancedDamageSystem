@@ -534,6 +534,8 @@ ADS_Config = {
         -- Quantizes post-curve severity only; activation thresholds still use raw progress.
         EFFECT_SEVERITY_STEP = 0.05,
         BREAKDOWN_PROGRESS_SYNC_STEP = 0.0025,
+        -- Breakdown progression scales with 100% / component condition, capped here.
+        BREAKDOWN_CONDITION_RATE_MULTIPLIER_MAX = 5.0,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MUL = 0.33,
         USED_VEHICLE_BREAKDOWN_PRESENCE_CHANGE_MAX = 0.66,
         CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE = 15,

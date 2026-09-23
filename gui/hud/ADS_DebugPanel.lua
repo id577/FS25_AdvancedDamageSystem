@@ -235,7 +235,7 @@ function M.getSectionStates(hud)
             electrical = false,
             implements = false,
             service = false,
-            breakdowns = false,
+            states = false,
             effects = false,
             aiCruise = false
         }
@@ -2657,33 +2657,169 @@ function M.drawActiveVehicleHUD(self)
         return string.format("%." .. tostring(precision or 2) .. "f", number)
     end
 
-    local breakdownEntries = {}
-    if spec.activeBreakdowns and next(spec.activeBreakdowns) ~= nil then
-        for id, breakdown in pairs(spec.activeBreakdowns) do
-            breakdown = type(breakdown) == "table" and breakdown or {}
-            local definition = ADS_VehiclePerformance.getConditionDefinition ~= nil
-                and ADS_VehiclePerformance.getConditionDefinition(id) or nil
-            local labelKey = definition ~= nil and (definition.name or definition.description) or nil
-            local label = labelKey ~= nil
-                and localizeDebugValue(labelKey)
-                or tostring(id or "?")
-            local visible = breakdown.isVisible and "V" or "-"
-            local selected = breakdown.isSelectedForRepair and "S" or "-"
-            local breakdownProgress = math.clamp(
-                tonumber(breakdown.breakdownProgress) or 0,
-                0,
-                1
-            )
+    local stateRowSize = activeNormalSize * 0.95
+    local stateRowGap = getTextWidth(stateRowSize, "  ")
+    local stateBarWidth = 0.05
 
-            table.insert(breakdownEntries, string.format(
-                "%s (%s) raw:%s prog:%s%% comp:%s flags:%s%s",
-                tostring(id), label, formatNumeric(breakdown.breakdownProgress or breakdown.progress, 3),
-                formatNumeric(breakdownProgress * 100, 1), tostring(breakdown.componentId or (definition ~= nil and definition.componentId) or "-"),
-                visible, selected))
+    local function getStateEntryLabel(id, definition)
+        if definition ~= nil and definition.name ~= nil then
+            local label = localizeDebugValue(definition.name)
+            if label ~= nil and label ~= "" and label ~= "-" then
+                return label
+            end
         end
+        return (string.gsub(tostring(id or "?"), "_", " "))
     end
-    table.sort(breakdownEntries)
-    local breakdownLines = packEntries(breakdownEntries, 2, {1, 0.8, 0.8, 1}, 0.9)
+
+    local function getNextEffectThreshold(definition, progress)
+        local nextThreshold = nil
+        for _, effectDefinition in ipairs(definition ~= nil and definition.effects or {}) do
+            local startProgress = tonumber(effectDefinition.startProgress)
+            if startProgress ~= nil
+                and startProgress > progress
+                and (nextThreshold == nil or startProgress < nextThreshold) then
+                nextThreshold = startProgress
+            end
+        end
+        return nextThreshold
+    end
+
+    local function formatRatePerHour(rate)
+        if rate == nil then
+            return "n/a", {0.55, 0.58, 0.63, 1}
+        elseif rate > 0.000001 then
+            return string.format("%+.1f%%/h", rate * 100), {1.0, 0.72, 0.55, 1}
+        elseif rate < -0.000001 then
+            return string.format("%+.1f%%/h", rate * 100), {0.6, 0.9, 0.6, 1}
+        end
+        return "+0.0%/h", {0.62, 0.66, 0.72, 1}
+    end
+
+    local runtimeStateIds = {}
+    for _, stateEntry in ipairs(ADS_VehiclePerformance.RUNTIME_STATE_DEFINITIONS or {}) do
+        runtimeStateIds[stateEntry.id] = true
+    end
+
+    local breakdownRows = {}
+    local stateRows = {}
+    for id, breakdown in pairs(spec.activeBreakdowns or {}) do
+        breakdown = type(breakdown) == "table" and breakdown or {}
+        local definition = ADS_VehiclePerformance.getConditionDefinition ~= nil
+            and ADS_VehiclePerformance.getConditionDefinition(id) or nil
+        local progress = math.clamp(tonumber(breakdown.breakdownProgress) or 0, 0, 1)
+        local isBreakdown = definition == nil
+            or definition.kind == ADS_VehiclePerformance.CONDITION_KINDS.COMPONENT
+        local params = {}
+        local rate = nil
+
+        if isBreakdown then
+            local componentId = breakdown.componentId
+                or (definition ~= nil and definition.componentId)
+                or nil
+            local componentDefinition = componentId ~= nil
+                and ADS_Components.getComponentDefinition ~= nil
+                and ADS_Components.getComponentDefinition(componentId)
+                or nil
+            if componentDefinition ~= nil then
+                table.insert(params, "component: " .. getComponentDebugName(componentDefinition))
+            end
+            local componentDebug = componentId ~= nil and spec.componentDebug ~= nil
+                and spec.componentDebug[componentId]
+                or nil
+            if componentDebug ~= nil then
+                local progressMultiplier = math.max(
+                    tonumber(definition ~= nil and definition.progressMultiplier or nil) or 1.0,
+                    0
+                )
+                rate = math.max(tonumber(componentDebug.breakdownProgressRatePerHour) or 0, 0)
+                    * progressMultiplier
+            end
+        else
+            table.insert(params, runtimeStateIds[id] == true and "runtime" or "installed")
+            local stateDebug = spec.stateProgressDebug ~= nil and spec.stateProgressDebug[id] or nil
+            if stateDebug ~= nil then
+                rate = tonumber(stateDebug.ratePerHour)
+                local targetProgress = tonumber(stateDebug.targetProgress)
+                if targetProgress ~= nil and math.abs(targetProgress - progress) > 0.005 then
+                    table.insert(params, string.format(
+                        "target @ %d%%",
+                        math.floor(targetProgress * 100 + 0.5)
+                    ))
+                end
+            end
+        end
+
+        if breakdown.isVisible ~= true then
+            table.insert(params, "hidden")
+        end
+        if breakdown.isSelectedForRepair == true then
+            table.insert(params, "marked for repair")
+        end
+        local nextThreshold = getNextEffectThreshold(definition, progress)
+        if nextThreshold ~= nil then
+            table.insert(params, string.format(
+                "next effect @ %d%%",
+                math.floor(nextThreshold * 100 + 0.5)
+            ))
+        end
+
+        local rateText, rateColor = formatRatePerHour(rate)
+        local row = {
+            id = tostring(id or "?"),
+            label = getStateEntryLabel(id, definition),
+            color = isBreakdown and {1, 0.8, 0.8, 1} or {0.8, 0.9, 1, 1},
+            progress = progress,
+            barColor = getRemainingValueColor(1 - progress),
+            valueText = string.format("%.1f%%", progress * 100),
+            rateText = rateText,
+            rateColor = rateColor,
+            paramsText = table.concat(params, " | ")
+        }
+        table.insert(isBreakdown and breakdownRows or stateRows, row)
+    end
+    table.sort(breakdownRows, function(a, b) return a.id < b.id end)
+    table.sort(stateRows, function(a, b) return a.id < b.id end)
+
+    local stateLabelWidth = 0
+    for _, row in ipairs(breakdownRows) do
+        stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
+    end
+    for _, row in ipairs(stateRows) do
+        stateLabelWidth = math.max(stateLabelWidth, getTextWidth(stateRowSize, row.label))
+    end
+
+    local stateRowLayout = {
+        barX = stateLabelWidth + stateRowGap,
+        barWidth = stateBarWidth
+    }
+    stateRowLayout.valueX = stateRowLayout.barX + stateBarWidth + stateRowGap
+    stateRowLayout.rateX = stateRowLayout.valueX + getTextWidth(stateRowSize, "100.0%") + stateRowGap
+    stateRowLayout.paramsX = stateRowLayout.rateX + getTextWidth(stateRowSize, "+999.9%/h") + stateRowGap
+
+    local function buildStateLines(header, rows)
+        local lines = {
+            {text = header, color = {0.82, 0.90, 1.0, 1}, sizeScale = 1.0, bold = true}
+        }
+        for _, row in ipairs(rows) do
+            table.insert(lines, {
+                text = row.label,
+                color = row.color,
+                sizeScale = 0.95,
+                stateRow = {
+                    progress = row.progress,
+                    barColor = row.barColor,
+                    valueText = row.valueText,
+                    rateText = row.rateText,
+                    rateColor = row.rateColor,
+                    paramsText = row.paramsText
+                }
+            })
+        end
+        return lines
+    end
+
+    local breakdownLines = buildStateLines("Breakdowns", breakdownRows)
+    local stateLines = buildStateLines("Other States", stateRows)
 
     local effectEntries = {}
     for id, _ in pairs(ADS_VehiclePerformance.EffectRegistry or {}) do
@@ -3266,8 +3402,8 @@ function M.drawActiveVehicleHUD(self)
         addLine(serviceDataLines, "rep: " .. listToString(pendingRepairQueue), {1, 0.95, 0.75, 1}, 0.95)
     end
 
-    local overviewSection = {title = "Overall", lines = overviewLines, showTitle = false}
-    local cloggingSection = {title = "Clogging", lines = cloggingLines, showTitle = false}
+    local overviewSection = {title = "Overall", lines = overviewLines}
+    local cloggingSection = {title = "Clogging", lines = cloggingLines}
     local sections = {}
     local implementLines = {}
     addLine(implementLines, string.format(
@@ -3299,22 +3435,25 @@ function M.drawActiveVehicleHUD(self)
         ), {0.92, 0.96, 1.0, 1}, 0.90)
     end
 
-    table.insert(sections, {title = "Drivetrain", lines = drivetrainLines, showTitle = false, group = "drivetrain", groupTitle = "Drivetrain"})
+    table.insert(sections, {title = "Drivetrain", lines = drivetrainLines, group = "drivetrain", groupTitle = "Drivetrain"})
     if isUnderService then
-        table.insert(sections, {title = "Service Data", lines = serviceDataLines, showTitle = false, group = "service", groupTitle = "Service Data"})
+        table.insert(sections, {title = "Service Data", lines = serviceDataLines, group = "service", groupTitle = "Service Data"})
     end
-    if #breakdownEntries > 0 then
-        table.insert(sections, {title = "Active Breakdowns", lines = breakdownLines, showTitle = false, group = "breakdowns", groupTitle = "Active Breakdowns"})
+    if #breakdownRows > 0 then
+        table.insert(sections, {title = "Breakdowns", lines = breakdownLines, group = "states", groupTitle = "Active States"})
+    end
+    if #stateRows > 0 then
+        table.insert(sections, {title = "Other States", lines = stateLines, group = "states", groupTitle = "Active States"})
     end
     if #effectEntries > 0 then
-        table.insert(sections, {title = "Active Effects", lines = effectLines, showTitle = false, group = "effects", groupTitle = "Active Effects"})
+        table.insert(sections, {title = "Active Effects", lines = effectLines, group = "effects", groupTitle = "Active Effects"})
     end
 
     if #aiCruiseLines > 0 then
-        table.insert(sections, {title = "AI Cruise Control", lines = aiCruiseLines, showTitle = false, group = "aiCruise", groupTitle = "AI Cruise Control"})
+        table.insert(sections, {title = "AI Cruise Control", lines = aiCruiseLines, group = "aiCruise", groupTitle = "AI Cruise Control"})
     end
 
-    table.insert(sections, {title = "Implements", lines = implementLines, showTitle = false, group = "implements", groupTitle = "Implements"})
+    table.insert(sections, {title = "Implements", lines = implementLines, group = "implements", groupTitle = "Implements"})
 
     local factorContentTopGap = activeLineHeight * 0.35
     local totalFactorHeight = factorContentLineCount * activeLineHeight + factorContentTopGap
@@ -3421,31 +3560,52 @@ function M.drawActiveVehicleHUD(self)
 
     local function drawSection(section)
         local sectionLines = section.lines or {}
-        local showTitle = section.showTitle ~= false
         if #sectionLines == 0 then
-            if showTitle then
-                queueText(textStartX, currentY, sectionHeaderSize, string.upper(section.title), {1, 1, 1, 1}, false)
-            end
             currentY = currentY - activeLineHeight
             return
         end
 
-        local firstLine = sectionLines[1]
-        local firstColor = firstLine.color or {1, 1, 1, 1}
-        local firstSize = activeNormalSize * (firstLine.sizeScale or 1.0)
-        local firstText = firstLine.text or ""
-        if showTitle then
-            firstText = string.upper(section.title) .. ": " .. firstText
-        end
-        queueText(textStartX, currentY, firstSize, firstText, firstColor, false)
-        currentY = currentY - activeLineHeight
-
-        for index = 2, #sectionLines do
-            local line = sectionLines[index]
-            local lineText = line.text or ""
+        for _, line in ipairs(sectionLines) do
             local lineColor = line.color or {1, 1, 1, 1}
             local lineSize = activeNormalSize * (line.sizeScale or 1.0)
-            queueText(textStartX, currentY, lineSize, lineText, lineColor, false)
+            local stateRow = line.stateRow
+            if stateRow ~= nil then
+                queueText(textStartX, currentY, lineSize, line.text or "", lineColor, false)
+
+                local barX = textStartX + stateRowLayout.barX
+                local barY = currentY - activeLineHeight * 0.55
+                local barHeight = activeLineHeight * 0.22
+                queueRectangle(barX, barY, stateRowLayout.barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+                if stateRow.progress > 0 then
+                    queueRectangle(
+                        barX,
+                        barY,
+                        stateRowLayout.barWidth * stateRow.progress,
+                        barHeight,
+                        stateRow.barColor
+                    )
+                end
+
+                queueText(textStartX + stateRowLayout.valueX, currentY, lineSize, stateRow.valueText, lineColor, false)
+                queueText(textStartX + stateRowLayout.rateX, currentY, lineSize, stateRow.rateText, stateRow.rateColor, false)
+
+                local paramsSize = lineSize
+                local paramsWidth = getTextWidth(paramsSize, stateRow.paramsText)
+                local paramsMaxWidth = panel.width - panel.padding * 2 - stateRowLayout.paramsX
+                if paramsWidth > paramsMaxWidth and paramsWidth > 0 then
+                    paramsSize = paramsSize * paramsMaxWidth / paramsWidth
+                end
+                queueText(
+                    textStartX + stateRowLayout.paramsX,
+                    currentY,
+                    paramsSize,
+                    stateRow.paramsText,
+                    {0.62, 0.66, 0.72, 1},
+                    false
+                )
+            else
+                queueText(textStartX, currentY, lineSize, line.text or "", lineColor, line.bold == true)
+            end
             currentY = currentY - activeLineHeight
         end
     end

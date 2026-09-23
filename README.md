@@ -459,7 +459,7 @@ In ADS, your vehicles can suffer real breakdowns. Some failures are minor and on
 #### Chance and Severity of Breakdowns
 The probability of a breakdown depends entirely on the `Stress` level in a specific system. The closer the current `Stress` is to that system's current `Condition`, the higher the chance of a failure occurring.
 
-In addition, the `Condition` level determines the probability of a critical breakdown. A critical breakdown is a failure that appears immediately at `Stage 4`, skipping the earlier stages. The lower a system's `Condition`, the higher the chance that a breakdown will be critical from the start.
+In addition, a breakdown never appears at a late stage: every new failure starts at the earliest stage and develops from there.
 
 The type of breakdown is not entirely random. First, it will always belong to the damaged system. Second, ADS keeps track of which wear factors have been active most often and uses that history to determine which failure is most likely to occur.
 
@@ -474,7 +474,7 @@ Most breakdowns go through several stages, gradually getting worse:
 
 - **Critical:** Complete failure of a component. The engine stalls, brakes fail, etc.
 
-The stage at which a breakdown first appears depends on the system's `Condition`. The lower the `Condition`, the higher the starting stage is likely to be.
+A breakdown always first appears at the earliest stage. How fast it develops depends on the condition of the affected component: the lower its remaining resource, the faster the breakdown progresses — the rate scales with `100% / resource`, up to `x5` on a component worn below `20%`.
 
 If not addressed, a breakdown will progress over time and can advance to a more severe stage. Progression is context-dependent: each breakdown has its own progression conditions. For example, unloading-system faults on combines progress only while the machine is unloading crop, which is intentionally modeled this way for realism.
 

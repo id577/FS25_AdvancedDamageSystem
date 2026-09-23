@@ -850,11 +850,11 @@ local function setElementBoundsPx(element, x, y, width, height)
         return
     end
     local position = GuiUtils.getNormalizedScreenValues(
-        string.format("%dpx %dpx", x, y)
+        string.format("%.2fpx %.2fpx", x, y)
     )
     element:setPosition(position[1], position[2])
     local size = GuiUtils.getNormalizedScreenValues(
-        string.format("%dpx %dpx", width, height)
+        string.format("%.2fpx %.2fpx", width, height)
     )
     element:setSize(size[1], size[2])
 end
@@ -2499,6 +2499,101 @@ local function getRowTintColor(sectionData)
     return color
 end
 
+-- Work already in the order shifts its row towards the selection green, the
+-- same accent the action buttons and the tuning cards use, so the list shows
+-- what the cart contains without hiding the section tint underneath.
+local SELECTION_ROW_ACCENT = {0.455, 0.565, 0.115}
+local SELECTION_ROW_MIX = 0.30
+
+local function getSelectionRowColor(baseColor)
+    local color = {baseColor[1], baseColor[2], baseColor[3], baseColor[4]}
+    for index = 1, 3 do
+        color[index] = color[index]
+            + (SELECTION_ROW_ACCENT[index] - color[index]) * SELECTION_ROW_MIX
+    end
+    return color
+end
+
+-- Action slots of the compact service rows: the primary button sits left of the
+-- secondary one. A single-action row and an ordered row both use the right
+-- slot, so the action, and later the cart button, stay in the same place.
+local ROW_ACTION_SLOT = {LEFT_X = 687, RIGHT_X = 726, Y = 1.5, SIZE = 34}
+local CART_ICON_FILENAME = "workshop_cart.dds"
+
+local function applyRowActionSlot(cell, row, orderedActionId)
+    local primaryButton = cell:getAttribute("primaryAction")
+    local secondaryButton = cell:getAttribute("secondaryAction")
+    local hasSecondary = row.secondaryId ~= nil and secondaryButton ~= nil
+    if primaryButton ~= nil then
+        local slotX = hasSecondary and not orderedActionId and ROW_ACTION_SLOT.LEFT_X
+            or ROW_ACTION_SLOT.RIGHT_X
+        setElementBoundsPx(
+            primaryButton, slotX, ROW_ACTION_SLOT.Y, ROW_ACTION_SLOT.SIZE, ROW_ACTION_SLOT.SIZE
+        )
+    end
+
+    -- The cart look comes from its own plate and glyph elements, the same way
+    -- the order list renders its remove button, so hovering keeps the remove
+    -- palette instead of the action palette of the underlying elements.
+    local cartPrefix = nil
+    if orderedActionId ~= nil then
+        cartPrefix = hasSecondary and "secondary" or "primary"
+    end
+    for _, prefix in ipairs({"primary", "secondary"}) do
+        local isCart = prefix == cartPrefix
+        local cartSurface = cell:getAttribute(prefix .. "ActionCartSurface")
+        if cartSurface ~= nil then
+            cartSurface:setVisible(isCart)
+        end
+        local cartIcon = cell:getAttribute(prefix .. "ActionCartIcon")
+        if cartIcon ~= nil then
+            if isCart and cartIcon.setImageFilename ~= nil then
+                cartIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. CART_ICON_FILENAME)
+            end
+            cartIcon:setVisible(isCart)
+        end
+        local actionIcon = cell:getAttribute(prefix .. "ActionIcon")
+        if actionIcon ~= nil then
+            actionIcon:setVisible(not isCart)
+        end
+        if isCart then
+            -- The selection overlay would stay green above the cart plate.
+            local selectedSurface = cell:getAttribute(prefix .. "ActionSelectedSurface")
+            if selectedSurface ~= nil then
+                selectedSurface:setVisible(false)
+            end
+        end
+    end
+    if cartPrefix == nil then
+        return
+    end
+
+    -- The cart button replaces the add buttons: the secondary slot where the
+    -- row has one, the right slot of the primary otherwise.
+    local cartButton = cartPrefix == "secondary" and secondaryButton or primaryButton
+    if cartButton == nil then
+        return
+    end
+    local otherButton = cartPrefix == "secondary" and primaryButton or secondaryButton
+    if otherButton ~= nil then
+        otherButton:setVisible(false)
+    end
+    cartButton:setVisible(true)
+    cartButton.adsOrderId = orderedActionId
+end
+local function getSelectedRowActionId(self, row)
+    if row == nil or self.orderSelection == nil then
+        return nil
+    end
+    if row.primaryId ~= nil and self.orderSelection[row.primaryId] == true then
+        return row.primaryId
+    end
+    if row.secondaryId ~= nil and self.orderSelection[row.secondaryId] == true then
+        return row.secondaryId
+    end
+    return nil
+end
+
 function ADS_WorkshopDialog:populateSectionHeader(list, section, cell)
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
@@ -2783,7 +2878,7 @@ local function populateServiceDetails(self, cell, row, masked)
             )
             setCellAttributeText(cell, action.prefix .. "ActionDuration", formatOrderItemHours(action.item))
             setCellAttributeText(cell, action.prefix .. "Action", self.orderSelection[action.actionId]
-                and getLocalizedText("ads_ws_detail_added", "Added")
+                and getLocalizedText("ads_ws_additional_remove", "Remove from order")
                 or getLocalizedText("ads_ws_detail_add", "Add"))
         end
     end
@@ -2965,10 +3060,18 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         return
     end
 
-    -- Recommendation rows repeat their section color as a subdued background,
-    -- so a critical block reads red and a recommended block reads yellow, the
-    -- same way the section headings do.
-    setElementColor(cell:getAttribute("rowSurface"), getRowTintColor(sectionData))
+    -- Rows repeat their section color as a subdued background, so a critical
+    -- block reads red and a recommended block reads yellow, and rows whose work
+    -- is already in the order turn towards the selection green.
+    local orderedActionId = getSelectedRowActionId(self, row)
+    local rowSurface = cell:getAttribute("rowSurface")
+    if rowSurface ~= nil then
+        local rowColor = getRowTintColor(sectionData)
+        if orderedActionId ~= nil then
+            rowColor = getSelectionRowColor(rowColor)
+        end
+        setElementColor(rowSurface, rowColor)
+    end
 
     local icon = cell:getAttribute("partIcon")
     local name = cell:getAttribute("partName")
@@ -3052,6 +3155,13 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         row.secondaryId,
         getActionIconFilename(row, "secondary")
     )
+
+    -- Compact rows offer their actions in two slots. A row that offers only one
+    -- action keeps it in the right slot, and a row whose work is already in the
+    -- order shows a single cart button in that slot instead of any add choice.
+    if list ~= self.additionalWorksList and self.expandedServiceRows[row] ~= true then
+        applyRowActionSlot(cell, row, orderedActionId)
+    end
 
     if self.expandedServiceRows[row] == true then
         populateServiceDetails(self, cell, row, masked)
