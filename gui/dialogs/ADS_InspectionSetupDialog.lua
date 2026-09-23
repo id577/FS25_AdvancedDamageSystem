@@ -44,7 +44,8 @@ function ADS_InspectionSetupDialog.new(target, customMt)
     local dialog = MessageDialog.new(target, customMt or ADS_InspectionSetupDialog_mt)
     dialog.vehicle = nil
     dialog.inspectionType = "standard"
-    dialog.repairFollowupState = 2
+    -- One-based MultiTextOption states: both follow-up options start disabled.
+    dialog.repairFollowupState = 1
     dialog.maintenanceFollowupState = 1
 
     return dialog
@@ -122,6 +123,43 @@ function ADS_InspectionSetupDialog:updateContent()
     self:setInspectionType(self.inspectionType)
 end
 
+-- MultiTextOption states are one-based; the work order follow-up levels start
+-- at "none" = 0.
+local function toFollowUpLevel(state)
+    return math.max((tonumber(state) or 1) - 1, 0)
+end
+
+-- The follow-up work is decided by the inspection result, so the summary can
+-- only quote the work that is already known before the inspection runs.
+local function getFollowUpEstimate(self, inspectionLevel)
+    local quotes = ADS_Maintenance.getInspectionFollowUpQuotes(
+        self.vehicle,
+        toFollowUpLevel(self.repairFollowupState),
+        toFollowUpLevel(self.maintenanceFollowupState),
+        self.workshopType,
+        inspectionLevel
+    )
+    local price = 0
+    local durationMs = 0
+    local materialPrice = 0
+    for _, quote in ipairs(quotes) do
+        price = price + math.max(tonumber(quote.price) or 0, 0)
+        durationMs = durationMs + math.max(tonumber(quote.duration) or 0, 0)
+        if quote.descriptor.type ~= ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE then
+            materialPrice = materialPrice
+                + math.max(tonumber(quote.materialPrice) or 0, 0)
+        end
+    end
+    return price + ADS_Maintenance.calculateShopSupplies(materialPrice), durationMs
+end
+
+local function formatFollowUpEstimate(hasFollowUp, text)
+    if not hasFollowUp then
+        return text
+    end
+    return string.format(g_i18n:getText("ads_inspection_setup_estimate_prefix"), text)
+end
+
 function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     local types = getInspectionTypes()
     if types[inspectionType] == nil then
@@ -149,16 +187,27 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
         self.workshopType
     )
     durationHours = math.max(tonumber(durationHours) or 0, 0)
-    local finishTime, finishDays = self.vehicle:getServiceFinishTime(
-        AdvancedDamageSystem.STATUS.INSPECTION,
-        definition.type,
-        nil,
-        false,
+    local followUpPrice, followUpDurationMs = getFollowUpEstimate(self, definition.level)
+    local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
+        or toFollowUpLevel(self.maintenanceFollowupState) > 0
+    local totalDurationMs = durationHours * 3600000 + followUpDurationMs
+    local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
+        self.vehicle,
+        totalDurationMs,
         self.workshopType
     )
-    self.summaryTotalValue:setText(g_i18n:formatMoney(price, 0, true, false))
-    self.summaryDurationValue:setText(ADS_Utils.formatDurationShort(durationHours))
-    self.summaryFinishValue:setText(ADS_Utils.formatFinishTime(finishTime, finishDays))
+    self.summaryTotalValue:setText(formatFollowUpEstimate(
+        hasFollowUp,
+        g_i18n:formatMoney(price + followUpPrice, 0, true, false)
+    ))
+    self.summaryDurationValue:setText(formatFollowUpEstimate(
+        hasFollowUp,
+        ADS_Utils.formatDuration(totalDurationMs / 3600000)
+    ))
+    self.summaryFinishValue:setText(formatFollowUpEstimate(
+        hasFollowUp,
+        ADS_Utils.formatFinishTime(finishTime, finishDays)
+    ))
 end
 
 function ADS_InspectionSetupDialog:onClickInspectionType(button)
@@ -176,14 +225,27 @@ function ADS_InspectionSetupDialog:onClickStart()
         type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
         inspectionLevel = definition.level
     }}
-    -- TODO: Convert selected repair and maintenance follow-up options into
-    -- work-order procedures once automatic follow-up execution is implemented.
     local success = true
     local errorCode = nil
+    local repairLevel = toFollowUpLevel(self.repairFollowupState)
+    local maintenanceLevel = toFollowUpLevel(self.maintenanceFollowupState)
     if g_server ~= nil then
-        success, errorCode = self.vehicle:submitWorkOrder(self.workshopType, descriptors)
+        success, errorCode = self.vehicle:submitWorkOrder(
+            self.workshopType,
+            descriptors,
+            false,
+            repairLevel,
+            maintenanceLevel
+        )
     else
-        ADS_WorkOrderRequestEvent.send(self.vehicle, self.workshopType, descriptors)
+        ADS_WorkOrderRequestEvent.send(
+            self.vehicle,
+            self.workshopType,
+            descriptors,
+            false,
+            repairLevel,
+            maintenanceLevel
+        )
     end
     if not success then
         local key = "ads_ws_error_" .. tostring(errorCode)
@@ -206,10 +268,12 @@ end
 
 function ADS_InspectionSetupDialog:onClickRepairOption(state)
     self.repairFollowupState = state
+    self:setInspectionType(self.inspectionType)
 end
 
 function ADS_InspectionSetupDialog:onClickMaintenanceOption(state)
     self.maintenanceFollowupState = state
+    self:setInspectionType(self.inspectionType)
 end
 
 function ADS_InspectionSetupDialog:onClickBack()

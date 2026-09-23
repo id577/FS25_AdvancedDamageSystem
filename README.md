@@ -504,6 +504,8 @@ These options directly affect service **duration**, **cost**, and **quality**. A
 
 - **When to use:** Use it when you suspect a problem, when warning indicators appear, before expensive repairs, or when you want a clear picture of the vehicle's condition.
 
+- **Automatic follow-up:** An inspection can schedule the follow-up work automatically. You choose whether detected faults are repaired (**Critical only** covers the critical recommendations, **All** also covers the recommended work) and whether a service package (**Basic**, **Seasonal** or **Full**) is performed after the inspection. The follow-up list is built from the inspection result, so faults the inspection reveals are included and the additional work is charged when the inspection finishes. The summary shows the minimum known price up front, and if the farm cannot pay for the follow-up work, the whole batch is cancelled and only the inspection is done.
+
 #### Maintenance
 
 - **What it does:** Replaces all oils, filters, and fluids, restores your vehicle's `Service` level, and also performs a standard inspection. The result depends on the selected maintenance scope:

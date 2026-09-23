@@ -2546,6 +2546,29 @@ function M.getConfiguredVehiclePrice(vehicle)
     return getConfiguredVehiclePrice(vehicle)
 end
 
+--- Stress is rated against the remaining resource: the same absolute stress
+--- matters more in a worn component. The effective floor keeps the ratio
+--- finite for components near the end of their life.
+function M.getComponentStressRatio(state)
+    if state == nil then
+        return nil
+    end
+
+    local resource = math.clamp(tonumber(state.resource) or 0, 0, 1)
+    local effectiveResource = math.max(
+        resource,
+        math.clamp(
+            tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10,
+            0,
+            1
+        )
+    )
+    if effectiveResource <= 0 then
+        return 0
+    end
+    return math.clamp((tonumber(state.stress) or 0) / effectiveResource, 0, 1)
+end
+
 function M.finalizeLoadedState(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then

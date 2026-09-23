@@ -53,7 +53,7 @@ M.SYNC_EPSILON = {
     OPERATING_HOURS = 0.001
 }
 
-M.WORK_ORDER_VERSION = 2
+M.WORK_ORDER_VERSION = 3
 
 M.WORK_ORDER_STATUS = {
     DRAFT = "draft",
@@ -85,6 +85,27 @@ M.INSPECTION_LEVELS = {
     BREAKDOWNS = 1,
     CONSUMABLES = 2,
     COMPONENTS = 3
+}
+
+-- Automatic follow-up work selected in the inspection setup dialog. The
+-- dialog converts its one-based option states to these levels: the repair
+-- scope picks the workshop recommendation tables (critical work only, or
+-- every recommendation), and the maintenance scope indexes ADS_Config
+-- SERVICE_PACKAGES by position.
+M.FOLLOW_UP = {
+    REPAIR = {
+        NONE = 0,
+        CRITICAL = 1,
+        ALL = 2,
+        MAX = 2
+    },
+    MAINTENANCE = {
+        NONE = 0,
+        BASIC = 1,
+        SEASONAL = 2,
+        FULL = 3,
+        MAX = 3
+    }
 }
 
 M.PROCEDURE_PRIORITY = {
@@ -163,6 +184,19 @@ function M.getComponentStatusId(inspectionLevel, inspectionCurrent, hasFault,
         return M.COMPONENT_STATUS.ATTENTION
     end
     return M.COMPONENT_STATUS.NORMAL
+end
+
+--- Maps a component status to the workshop recommendation class used by the
+--- overview tables: "critical" work and "recommended" work.
+function M.getComponentRecommendation(statusId)
+    if statusId == M.COMPONENT_STATUS.FAULT
+        or statusId == M.COMPONENT_STATUS.REPLACEMENT then
+        return "critical"
+    elseif statusId == M.COMPONENT_STATUS.PREVENTIVE_REPAIR
+        or statusId == M.COMPONENT_STATUS.ATTENTION then
+        return "recommended"
+    end
+    return nil
 end
 
 --- Resolves the consumable recommendation shared by the workshop and the service log.
@@ -497,9 +531,18 @@ local function serializeWorkOrder(workOrder)
         ADS_Utils.encodeDelimitedString(serializeProcedureList(workOrder.procedures)),
         ADS_Utils.encodeDelimitedString(serializeProcedureList(workOrder.completedProcedures)),
         string.format("%.6f", tonumber(workOrder.suppliesPrice) or 0),
-        workOrder.resetServiceInterval == true and "1" or "0"
+        workOrder.resetServiceInterval == true and "1" or "0",
+        tostring(workOrder.followUpRepair or 0),
+        tostring(workOrder.followUpMaintenance or 0)
     }, "|")
 end
+
+-- Version 2 orders predate the automatic follow-up plan and therefore carry
+-- 10 to 12 fields; version 3 always writes all 14 fields.
+local WORK_ORDER_SERIALIZATION_LAYOUTS = {
+    [2] = {[10] = true, [11] = true, [12] = true},
+    [3] = {[14] = true}
+}
 
 local function deserializeWorkOrder(serialized)
     if serialized == nil or serialized == "" then
@@ -509,8 +552,9 @@ local function deserializeWorkOrder(serialized)
     for field in string.gmatch(serialized .. "|", "(.-)|") do
         fields[#fields + 1] = field
     end
-    if (#fields ~= 10 and #fields ~= 11 and #fields ~= 12)
-        or tonumber(fields[1]) ~= M.WORK_ORDER_VERSION then
+    local version = tonumber(fields[1])
+    local validLayout = WORK_ORDER_SERIALIZATION_LAYOUTS[version]
+    if validLayout == nil or validLayout[#fields] ~= true then
         return nil
     end
     return {
@@ -525,9 +569,17 @@ local function deserializeWorkOrder(serialized)
         procedures = deserializeProcedureList(ADS_Utils.decodeDelimitedString(fields[9])),
         completedProcedures = deserializeProcedureList(ADS_Utils.decodeDelimitedString(fields[10])),
         suppliesPrice = #fields >= 11 and math.max(tonumber(fields[11]) or 0, 0) or 0,
-        resetServiceInterval = #fields >= 12 and fields[12] == "1"
+        resetServiceInterval = #fields >= 12 and fields[12] == "1",
+        followUpRepair = #fields >= 14
+            and math.floor(tonumber(fields[13]) or 0) or 0,
+        followUpMaintenance = #fields >= 14
+            and math.floor(tonumber(fields[14]) or 0) or 0
     }
 end
+
+-- Exposed so the savegame compatibility of the layout can be pinned by tests.
+M.serializeWorkOrder = serializeWorkOrder
+M.deserializeWorkOrder = deserializeWorkOrder
 
 local function getWorkOrderDirtySignature(workOrder)
     if workOrder == nil then
@@ -2053,6 +2105,27 @@ local function hasAdditionalWorkGroupConflict(workOrder, procedure)
     return false
 end
 
+-- The worst active breakdown of a component drives both the repair quote
+-- and the terminal repair gate, so both resolve it through one scan.
+local function getMaxComponentBreakdownProgress(vehicle, componentId)
+    local progress = 0.0
+    for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if type(breakdown) == "table" and breakdown.componentId == componentId then
+            progress = math.max(
+                progress,
+                AdvancedDamageSystem.sanitizeNumber(breakdown.breakdownProgress, 0.0, 0.0, 1.0)
+            )
+        end
+    end
+    return progress
+end
+
+-- A breakdown that reached 100% progress is terminal: its component can no
+-- longer be repaired and needs a full replacement instead.
+function M.hasTerminalComponentBreakdown(vehicle, componentId)
+    return getMaxComponentBreakdownProgress(vehicle, componentId) >= 1.0
+end
+
 -- Early-response pricing: a component repair is cheaper the earlier the
 -- player reacts to a breakdown and more expensive once it is terminal. The
 -- multiplier follows the maximum breakdown progress of the component's
@@ -2068,15 +2141,7 @@ function M.getComponentDamageScopeMultiplier(vehicle, componentId)
     local surcharge = AdvancedDamageSystem.sanitizeNumber(config.SURCHARGE_AT_FULL, 0.2, 0, 1)
     local neutral = AdvancedDamageSystem.sanitizeNumber(config.NEUTRAL_PROGRESS, 0.5, 0, 1)
 
-    local progress = 0.0
-    for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-        if type(breakdown) == "table" and breakdown.componentId == componentId then
-            progress = math.max(
-                progress,
-                AdvancedDamageSystem.sanitizeNumber(breakdown.breakdownProgress, 0.0, 0.0, 1.0)
-            )
-        end
-    end
+    local progress = getMaxComponentBreakdownProgress(vehicle, componentId)
 
     local multiplier = 1.0
     if progress <= neutral then
@@ -2252,6 +2317,8 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
         elseif definition.workshop == nil or definition.workshop.repairAllowed ~= true
             or (tonumber(state.resource) or 0) < minimumRepairResource then
             return false, "repairNotAllowed"
+        elseif M.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
+            return false, "repairNotAllowed"
         elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
             and definition.workshop.mobileRepairAllowed ~= true then
             return false, "mobileRepairNotAllowed"
@@ -2327,6 +2394,322 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
         return false, errorCode or "calculationFailed"
     end
     return true, procedure, price, duration, materialPrice, laborPrice
+end
+
+-- ==========================================================
+--                   INSPECTION FOLLOW-UP
+-- ==========================================================
+
+-- The automatic follow-up work selected in the inspection setup dialog is
+-- materialized from the results of the finished inspection: component and
+-- consumable findings use the same classification rules as the workshop
+-- recommendation tables, and the maintenance scope expands a configured
+-- service package. Every candidate is quoted through
+-- validateWorkOrderProcedure, so the planner is safe to run on clients for
+-- the dialog estimate and on the server for the actual work order.
+
+-- Consumable work implied by a finding or by a service package action id.
+-- Lubrication points only ever lubricate; fluids replace or top up; the
+-- remaining replaceable keys (filters, battery) replace.
+local function getConsumableProcedureType(consumableId, operation)
+    if ADS_Consumables == nil or consumableId == nil then
+        return nil
+    end
+    if operation == "topUp" then
+        if ADS_Consumables.FLUID_KEYS[consumableId] == true
+            and ADS_Consumables.LUBRICATION_KEYS[consumableId] ~= true then
+            return M.PROCEDURE_TYPES.TOP_UP_FLUID
+        end
+        return nil
+    elseif ADS_Consumables.LUBRICATION_KEYS[consumableId] == true then
+        return M.PROCEDURE_TYPES.LUBRICATE
+    elseif ADS_Consumables.FLUID_KEYS[consumableId] == true then
+        return M.PROCEDURE_TYPES.REPLACE_FLUID
+    elseif ADS_Consumables.REPLACEABLE_KEYS[consumableId] == true then
+        return M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
+    end
+    return nil
+end
+
+local PACKAGE_ACTION_OPERATIONS = {
+    replace = "replace",
+    top_up = "topUp",
+    lubricate = "lubricate"
+}
+
+local function getServicePackageList()
+    return ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+        and ADS_Config.MAINTENANCE.WORKSHOP ~= nil
+        and ADS_Config.MAINTENANCE.WORKSHOP.SERVICE_PACKAGES or {}
+end
+
+--- Expands a configured workshop service package into work order descriptors.
+function M.getServicePackageDescriptors(packageId, consumableQuality)
+    local definition = nil
+    for _, candidate in ipairs(getServicePackageList()) do
+        if candidate.id == packageId then
+            definition = candidate
+            break
+        end
+    end
+
+    local descriptors = {}
+    for _, actionId in ipairs(definition ~= nil and definition.actionIds or {}) do
+        local consumableId, operation = string.match(
+            tostring(actionId),
+            "^consumable_(%w+)_(%w+)$"
+        )
+        local procedureType = getConsumableProcedureType(
+            consumableId,
+            PACKAGE_ACTION_OPERATIONS[operation or ""]
+        )
+        if procedureType ~= nil then
+            descriptors[#descriptors + 1] = {
+                type = procedureType,
+                targetId = consumableId,
+                consumableQuality = consumableQuality
+            }
+        end
+    end
+    return descriptors
+end
+
+-- The follow-up work for a component follows its workshop status: an active
+-- fault is repaired, a depleted or high-stress component is replaced, and a
+-- component that only needs monitoring gets no work at all.
+local FOLLOW_UP_COMPONENT_PROCEDURES = {
+    [M.COMPONENT_STATUS.FAULT] = M.PROCEDURE_TYPES.REPAIR_COMPONENT,
+    [M.COMPONENT_STATUS.REPLACEMENT] = M.PROCEDURE_TYPES.REPLACE_COMPONENT,
+    [M.COMPONENT_STATUS.PREVENTIVE_REPAIR] = M.PROCEDURE_TYPES.REPLACE_COMPONENT
+}
+
+local function hasVisibleComponentFault(vehicle, componentId)
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if type(breakdown) == "table"
+            and breakdown.isVisible == true
+            and breakdown.componentId == componentId
+            and ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.isComponentBreakdown ~= nil
+            and ADS_VehiclePerformance.isComponentBreakdown(breakdownId) then
+            return true
+        end
+    end
+    return false
+end
+
+local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
+    recommendation, statusKind)
+    if recommendation == "critical" then
+        local operation = statusKind == "topUp" and "topUp"
+            or statusKind == "lubricate" and "lubricate"
+            or "replace"
+        local procedureType = getConsumableProcedureType(consumableId, operation)
+        if procedureType == nil then
+            return nil
+        end
+        return {type = procedureType, targetId = consumableId}
+    elseif recommendation == "recommended" then
+        local kind = ADS_Consumables.getConsumableKind(consumableId)
+        if kind == "fluid" then
+            -- Degraded quality needs a replacement; a healthy but low fluid
+            -- is only topped up.
+            if (tonumber(state.quality) or 1) < 0.65 then
+                return {type = M.PROCEDURE_TYPES.REPLACE_FLUID, targetId = consumableId}
+            elseif ADS_Consumables.canTopUpFluid(vehicle, consumableId) then
+                return {type = M.PROCEDURE_TYPES.TOP_UP_FLUID, targetId = consumableId}
+            end
+        elseif kind == "lubrication" then
+            if (tonumber(state.level) or 1) < 1 then
+                return {type = M.PROCEDURE_TYPES.LUBRICATE, targetId = consumableId}
+            end
+        else
+            return {type = M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, targetId = consumableId}
+        end
+    end
+    return nil
+end
+
+local function appendFollowUpQuote(quotes, vehicle, workshopType, descriptor)
+    if descriptor == nil or descriptor.type == nil then
+        return
+    end
+
+    local pending = {}
+    for _, quote in ipairs(quotes) do
+        pending[#pending + 1] = quote.descriptor
+    end
+    local valid, procedure, price, duration, materialPrice, laborPrice =
+        M.validateWorkOrderProcedure(vehicle, descriptor, workshopType)
+    if not valid then
+        return
+    end
+
+    local workOrder = {procedures = pending}
+    if hasDuplicateProcedure(workOrder, procedure)
+        or hasComponentReplacementConflict(workOrder, procedure)
+        or hasAdditionalWorkGroupConflict(workOrder, procedure) then
+        return
+    end
+    if hasFluidProcedureConflict(workOrder, procedure) then
+        -- A replacement supersedes a top-up of the same fluid, which happens
+        -- when a finding asks for a top-up and the service package replaces
+        -- the fluid anyway.
+        if procedure.type ~= M.PROCEDURE_TYPES.REPLACE_FLUID then
+            return
+        end
+        for index, quote in ipairs(quotes) do
+            if quote.descriptor.targetId == procedure.targetId
+                and quote.descriptor.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
+                quotes[index] = {
+                    descriptor = procedure,
+                    price = price,
+                    duration = duration,
+                    materialPrice = materialPrice or 0,
+                    laborPrice = laborPrice or 0
+                }
+                return
+            end
+        end
+        return
+    end
+
+    quotes[#quotes + 1] = {
+        descriptor = procedure,
+        price = price,
+        duration = duration,
+        materialPrice = materialPrice or 0,
+        laborPrice = laborPrice or 0
+    }
+end
+
+local function hasQuoteForTarget(quotes, targetId)
+    for _, quote in ipairs(quotes) do
+        if quote.descriptor.targetId == targetId then
+            return true
+        end
+    end
+    return false
+end
+
+-- An active fault is repaired while the component can still be repaired. A
+-- component below the repair floor falls back to replacement, because that is
+-- the only work that removes the fault.
+local function appendComponentFollowUpQuote(quotes, vehicle, workshopType,
+    componentId, statusId)
+    local procedureType = FOLLOW_UP_COMPONENT_PROCEDURES[statusId]
+    if procedureType == nil then
+        return
+    end
+    appendFollowUpQuote(quotes, vehicle, workshopType, {
+        type = procedureType,
+        targetId = componentId
+    })
+    if procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT
+        and not hasQuoteForTarget(quotes, componentId) then
+        appendFollowUpQuote(quotes, vehicle, workshopType, {
+            type = M.PROCEDURE_TYPES.REPLACE_COMPONENT,
+            targetId = componentId
+        })
+    end
+end
+
+local function normalizeFollowUpOption(value, maximum)
+    return math.floor(AdvancedDamageSystem.sanitizeNumber(value, 0, 0, maximum))
+end
+
+--- Builds the quoted follow-up work for the results of a finished inspection.
+--- repairOption selects the workshop recommendation scope (critical work only
+--- or every recommendation), maintenanceOption expands the service package at
+--- that index of ADS_Config WORKSHOP.SERVICE_PACKAGES. Invalid candidates are
+--- silently dropped, because the inspection result is only known at runtime.
+function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
+    workshopType, inspectionLevel)
+    local quotes = {}
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return quotes
+    end
+
+    repairOption = normalizeFollowUpOption(repairOption, M.FOLLOW_UP.REPAIR.MAX)
+    maintenanceOption = normalizeFollowUpOption(maintenanceOption, M.FOLLOW_UP.MAINTENANCE.MAX)
+    inspectionLevel = math.floor(tonumber(inspectionLevel) or 0)
+    if repairOption <= M.FOLLOW_UP.REPAIR.NONE
+        and maintenanceOption <= M.FOLLOW_UP.MAINTENANCE.NONE then
+        return quotes
+    end
+    local includeRecommended = repairOption == M.FOLLOW_UP.REPAIR.ALL
+
+    if repairOption > M.FOLLOW_UP.REPAIR.NONE
+        and ADS_Components ~= nil and ADS_Consumables ~= nil then
+        for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+            local state = ADS_Components.getComponentState(vehicle, definition.id)
+            if state ~= nil then
+                local resource = math.clamp(tonumber(state.resource) or 1, 0, 1)
+                local statusId = M.getComponentStatusId(
+                    inspectionLevel,
+                    true,
+                    hasVisibleComponentFault(vehicle, definition.id),
+                    resource,
+                    ADS_Components.getComponentStressRatio(state)
+                )
+                local recommendation = M.getComponentRecommendation(statusId)
+                if recommendation ~= nil
+                    and (recommendation == "critical" or includeRecommended) then
+                    appendComponentFollowUpQuote(
+                        quotes,
+                        vehicle,
+                        workshopType,
+                        definition.id,
+                        statusId
+                    )
+                end
+            end
+        end
+
+        local consumableIds = {}
+        for consumableId in pairs(vehicle.spec_AdvancedDamageSystem.consumables or {}) do
+            consumableIds[#consumableIds + 1] = consumableId
+        end
+        table.sort(consumableIds)
+        for _, consumableId in ipairs(consumableIds) do
+            local state = ADS_Consumables.getConsumableState(vehicle, consumableId)
+            if state ~= nil
+                and ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+                local recommendation, statusKind
+                if state.installed == false then
+                    recommendation, statusKind = "critical", "dismantled"
+                else
+                    recommendation, statusKind = M.getConsumableRecommendation(
+                        state,
+                        ADS_Consumables.getConsumableKind(consumableId),
+                        consumableId
+                    )
+                end
+                if recommendation ~= nil
+                    and (recommendation == "critical" or includeRecommended) then
+                    appendFollowUpQuote(quotes, vehicle, workshopType,
+                        getConsumableFollowUpDescriptor(
+                            vehicle,
+                            consumableId,
+                            state,
+                            recommendation,
+                            statusKind
+                        ))
+                end
+            end
+        end
+    end
+
+    if maintenanceOption > M.FOLLOW_UP.MAINTENANCE.NONE then
+        local packageDefinition = getServicePackageList()[maintenanceOption]
+        if packageDefinition ~= nil then
+            for _, descriptor in ipairs(M.getServicePackageDescriptors(
+                packageDefinition.id)) do
+                appendFollowUpQuote(quotes, vehicle, workshopType, descriptor)
+            end
+        end
+    end
+
+    return quotes
 end
 
 -- ----------------------------------------------------------
@@ -3365,7 +3748,7 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     return true
 end
 
-function M.createWorkOrder(vehicle, workshopType)
+function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return nil, "serverOnly"
     end
@@ -3395,6 +3778,14 @@ function M.createWorkOrder(vehicle, workshopType)
         totalDuration = 0,
         suppliesPrice = 0,
         resetServiceInterval = false,
+        followUpRepair = normalizeFollowUpOption(
+            followUpRepair,
+            M.FOLLOW_UP.REPAIR.MAX
+        ),
+        followUpMaintenance = normalizeFollowUpOption(
+            followUpMaintenance,
+            M.FOLLOW_UP.MAINTENANCE.MAX
+        ),
         procedures = {},
         completedProcedures = {}
     }
@@ -3433,6 +3824,21 @@ function M.getInspectionSnapshotFromLogEntry(vehicle, entry)
     return deserializeInspectionSnapshot(entry.inspectionSnapshot)
 end
 
+local function appendProcedure(workOrder, procedure, price, duration,
+    materialPrice, laborPrice, isPaid)
+    procedure.id = workOrder.nextProcedureId
+    procedure.price = price
+    procedure.materialPrice = materialPrice or 0
+    procedure.laborPrice = laborPrice or 0
+    procedure.duration = duration
+    procedure.remainingTime = duration
+    procedure.status = M.PROCEDURE_STATUS.PENDING
+    procedure.paid = isPaid == true
+    workOrder.nextProcedureId = workOrder.nextProcedureId + 1
+    workOrder.procedures[#workOrder.procedures + 1] = procedure
+    return procedure
+end
+
 function M.addWorkOrderProcedure(vehicle, descriptor)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return nil, "serverOnly"
@@ -3458,16 +3864,7 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
         return nil, "additionalWorkGroupConflict"
     end
 
-    procedure.id = workOrder.nextProcedureId
-    procedure.price = price
-    procedure.materialPrice = materialPrice or 0
-    procedure.laborPrice = laborPrice or 0
-    procedure.duration = duration
-    procedure.remainingTime = duration
-    procedure.status = M.PROCEDURE_STATUS.PENDING
-    procedure.paid = false
-    workOrder.nextProcedureId = workOrder.nextProcedureId + 1
-    workOrder.procedures[#workOrder.procedures + 1] = procedure
+    appendProcedure(workOrder, procedure, price, duration, materialPrice, laborPrice, false)
     updateWorkOrderTotals(workOrder)
     M.raiseDirty(vehicle)
     return procedure
@@ -3491,6 +3888,116 @@ function M.removeWorkOrderProcedure(vehicle, procedureId)
         end
     end
     return false, "procedureNotFound"
+end
+
+-- ----------------------------------------------------------
+--                  AUTOMATIC FOLLOW-UP WORK
+-- ----------------------------------------------------------
+
+local function notifyFollowUpStarted(charge)
+    if ADS_Hud == nil or ADS_Hud.showNotification == nil or g_i18n == nil then
+        return
+    end
+    ADS_Hud.showNotification(string.format(
+        g_i18n:getText("ads_ws_followup_added_notification"),
+        g_i18n:formatMoney(math.floor(charge), 0, true, false)
+    ), 6000)
+end
+
+local function notifyFollowUpCancelled(charge)
+    if ADS_Hud == nil or ADS_Hud.showNotification == nil or g_i18n == nil then
+        return
+    end
+    ADS_Hud.showNotification(string.format(
+        g_i18n:getText("ads_ws_followup_cancelled_notification"),
+        g_i18n:formatMoney(math.floor(charge), 0, true, false)
+    ), 6000)
+end
+
+-- Materializes the follow-up work of the work order once its inspection has
+-- finished: the inspection results decide which procedures are added. The
+-- whole batch is charged together and either runs completely or not at all,
+-- so an insufficient balance cancels every follow-up procedure.
+local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if (tonumber(workOrder.followUpRepair) or 0) <= M.FOLLOW_UP.REPAIR.NONE
+        and (tonumber(workOrder.followUpMaintenance) or 0)
+            <= M.FOLLOW_UP.MAINTENANCE.NONE then
+        return
+    end
+
+    local quotes = M.getInspectionFollowUpQuotes(
+        vehicle,
+        workOrder.followUpRepair,
+        workOrder.followUpMaintenance,
+        workOrder.workshopType,
+        inspectionLevel
+    )
+    if #quotes == 0 then
+        return
+    end
+
+    local appended = {}
+    for _, quote in ipairs(quotes) do
+        local procedure = quote.descriptor
+        if not hasDuplicateProcedure(workOrder, procedure)
+            and not hasComponentReplacementConflict(workOrder, procedure)
+            and not hasFluidProcedureConflict(workOrder, procedure)
+            and not hasAdditionalWorkGroupConflict(workOrder, procedure) then
+            appended[#appended + 1] = appendProcedure(
+                workOrder,
+                procedure,
+                quote.price,
+                quote.duration,
+                quote.materialPrice,
+                quote.laborPrice,
+                true
+            )
+        end
+    end
+    if #appended == 0 then
+        return
+    end
+
+    updateWorkOrderTotals(workOrder)
+    local charge = math.max(
+        (tonumber(workOrder.totalPrice) or 0) - (tonumber(workOrder.paidAmount) or 0),
+        0
+    )
+    local farm = getOwnerFarm(vehicle)
+    if charge > 0
+        and (getFarmBalance(farm) < charge
+            or not changeWorkOrderBalance(vehicle, -charge)) then
+        for index = #workOrder.procedures, #workOrder.procedures - #appended + 1, -1 do
+            table.remove(workOrder.procedures, index)
+        end
+        updateWorkOrderTotals(workOrder)
+        notifyFollowUpCancelled(charge)
+        return
+    end
+    workOrder.paidAmount = (tonumber(workOrder.paidAmount) or 0) + charge
+
+    local appendedDuration = 0
+    for _, procedure in ipairs(appended) do
+        appendedDuration = appendedDuration
+            + math.max(tonumber(procedure.duration) or 0, 0)
+        -- A motor oil replacement is the standard trigger for the service
+        -- interval reset, the same as a manual workshop order.
+        if workOrder.resetServiceInterval ~= true
+            and procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
+            and procedure.targetId == "motorOil" then
+            workOrder.resetServiceInterval = true
+        end
+    end
+
+    spec.maintenanceTimer = math.max(tonumber(spec.maintenanceTimer) or 0, 0)
+        + appendedDuration
+    spec.pendingProgressTotalTime = math.max(
+        tonumber(spec.pendingProgressTotalTime) or 0,
+        0
+    ) + appendedDuration
+    notifyFollowUpStarted(charge)
+    M.raiseDirty(vehicle)
 end
 
 function M.startWorkOrder(vehicle)
@@ -3562,14 +4069,19 @@ function M.startWorkOrder(vehicle)
     return true, workOrder
 end
 
-function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval)
+function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     elseif type(descriptors) ~= "table" or #descriptors == 0 then
         return false, "emptyWorkOrder"
     end
 
-    local workOrder, errorCode = M.createWorkOrder(vehicle, workshopType)
+    local workOrder, errorCode = M.createWorkOrder(
+        vehicle,
+        workshopType,
+        followUpRepair,
+        followUpMaintenance
+    )
     if workOrder == nil then
         return false, errorCode
     end
@@ -3663,6 +4175,11 @@ function M.processWorkOrder(vehicle, dt)
             table.remove(workOrder.procedures, 1)
             workOrder.completedProcedures[#workOrder.completedProcedures + 1] = procedure
             spec.pendingProgressStepIndex = #workOrder.completedProcedures
+            -- The inspection results decide the automatic follow-up work, so
+            -- the planned work is materialized only now.
+            if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
+                appendFollowUpProcedures(vehicle, workOrder, procedure.inspectionLevel)
+            end
             if workOrder.procedures[1] ~= nil then
                 workOrder.procedures[1].status = M.PROCEDURE_STATUS.RUNNING
                 stateChanged = setRunningWorkOrderState(vehicle) or stateChanged

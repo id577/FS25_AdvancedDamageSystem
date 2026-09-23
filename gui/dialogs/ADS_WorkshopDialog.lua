@@ -447,26 +447,6 @@ local function createWorkshopMetric(labelKey, labelFallback, value, available,
     }
 end
 
-local function getComponentStressRatio(state)
-    if state == nil then
-        return nil
-    end
-
-    local resource = math.clamp(tonumber(state.resource) or 0, 0, 1)
-    local effectiveResource = math.max(
-        resource,
-        math.clamp(
-            tonumber(ADS_Config.COMPONENTS.RESOURCE_EFFECTIVE_FLOOR) or 0.10,
-            0,
-            1
-        )
-    )
-    if effectiveResource <= 0 then
-        return 0
-    end
-    return math.clamp((tonumber(state.stress) or 0) / effectiveResource, 0, 1)
-end
-
 local function getComponentStatusPresentation(inspectionLevel, inspectionCurrent,
     hasFault, resource, stressRatio)
     local statusId = ADS_Maintenance.getComponentStatusId(
@@ -504,7 +484,7 @@ local function createComponentMetrics(record, state)
     local fields = state
     local resource = fields ~= nil and fields.resource or nil
     local efficiency = fields ~= nil and fields.efficiency or nil
-    local stressRatio = getComponentStressRatio(fields)
+    local stressRatio = ADS_Components.getComponentStressRatio(fields)
     local hasResource = resource ~= nil
     local hasEfficiency = efficiency ~= nil
     local hasStress = fields ~= nil and fields.stress ~= nil
@@ -1394,6 +1374,7 @@ function ADS_WorkshopDialog.new(target, customMt)
     dialog.workOrderRequestPending = false
     dialog.lastObservedWorkOrderStatus = nil
     dialog.lastObservedCompletedCount = 0
+    dialog.lastObservedPendingCount = 0
     dialog.lastWorkshopOpen = nil
     dialog.lastInspectionStale = nil
     return dialog
@@ -1797,11 +1778,10 @@ function ADS_WorkshopDialog:buildServiceData()
             and self.vehicle.spec_AdvancedDamageSystem.consumables ~= nil
             and self.vehicle.spec_AdvancedDamageSystem.consumables[definition.id] or nil
         local isDismantled = liveConsumable ~= nil and liveConsumable.installed == false
+        local consumableKind = ADS_Consumables.getConsumableKind(definition.id)
         local recommendation, consumableStatusKind = ADS_Maintenance.getConsumableRecommendation(
             consumableState,
-            isLubrication and "lubrication"
-                or (definition.fluid and "fluid"
-                    or (definition.id == "battery" and "battery" or "filter")),
+            consumableKind,
             definition.id
         )
         if isDismantled then
@@ -1880,9 +1860,7 @@ function ADS_WorkshopDialog:buildServiceData()
                     or (tonumber(consumableState.level) or 1) >= 1
             })
         end
-        local detailKind = isLubrication and "lubrication"
-            or (definition.fluid and "fluid"
-                or (definition.id == "battery" and "battery" or "filter"))
+        local detailKind = ADS_Consumables.getConsumableKind(definition.id)
         local detailMetrics = {}
         local hasConsumableData = consumableState ~= nil and not isDismantled
         local hasLevel = hasConsumableData and consumableState.level ~= nil
@@ -2156,6 +2134,7 @@ function ADS_WorkshopDialog:buildServiceData()
             and (tonumber(liveState.resource) or 0) >= minimumRepairResource
             and componentsWithConfirmedFaults[definition.id] == true
             and hasActiveComponentFault
+            and not ADS_Maintenance.hasTerminalComponentBreakdown(self.vehicle, definition.id)
             and (self.workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE
                 or workshopDefinition.mobileRepairAllowed == true)
         registerOrderItem({
@@ -2204,7 +2183,7 @@ function ADS_WorkshopDialog:buildServiceData()
         local componentFaultRecord = confirmedFaultRecords[definition.id]
         local efficiency = state ~= nil
             and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil
-        local stressRatio = getComponentStressRatio(state)
+        local stressRatio = ADS_Components.getComponentStressRatio(state)
         local componentLevel = componentRecord ~= nil
             and componentRecord.lastSource ~= nil
             and (tonumber(componentRecord.lastSource.level) or 0) or 0
@@ -2309,11 +2288,7 @@ function ADS_WorkshopDialog:buildServiceData()
             or (inspectionReport.latestInspection ~= nil
                 and inspectionReport.latestInspection.entry or nil)
         row.inspectionStale = row.freshnessStale == true
-        row.inspectionRecommendation = (statusId == COMPONENT_STATUS.FAULT
-            or statusId == COMPONENT_STATUS.REPLACEMENT) and "critical"
-            or (statusId == COMPONENT_STATUS.PREVENTIVE_REPAIR
-                or statusId == COMPONENT_STATUS.ATTENTION) and "recommended"
-            or nil
+        row.inspectionRecommendation = ADS_Maintenance.getComponentRecommendation(statusId)
         local repairItem = ORDER_ITEM_BY_ID[repairId]
         if repairItem ~= nil then
             repairItem.disabled = not repairAllowed
@@ -2885,9 +2860,8 @@ local function populateServiceDetails(self, cell, row, masked)
     end
 end
 
--- Works already installed on the vehicle read green on the tuning cards; the
--- action plate keeps the muted look the profile gives an unavailable action.
-local INSTALLED_WORK_COLOR = {0.482, 0.726, 0.098, 1}
+-- The action plate keeps the muted look the profile gives an unavailable
+-- action while the work is installed on the vehicle.
 local INSTALLED_ACTION_TEXT_COLOR = {0.32, 0.32, 0.31, 1}
 -- Action plate of the tuning cards, mirrored from its profile: the installed
 -- work keeps the muted plate, an available action keeps the green one.
@@ -2963,10 +2937,6 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     button:setSelected(selected)
     button:setDisabled(disabled)
 
-    local activeBadge = cell:getAttribute(prefix .. "ActiveBadge")
-    if activeBadge ~= nil then
-        activeBadge:setVisible(active)
-    end
     local activeIcon = cell:getAttribute(prefix .. "ActiveIcon")
     if activeIcon ~= nil then
         activeIcon:setImageFilename(
@@ -2980,25 +2950,12 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     -- readable and says what the machine already carries.
     local installedOnly = active and not selected
     local icon = cell:getAttribute(prefix .. "Icon")
-    local installedIcon = cell:getAttribute(prefix .. "InstalledIcon")
-    if definition.icon ~= nil then
-        local filename = WORKSHOP_ICON_DIRECTORY .. definition.icon
-        if icon ~= nil then
-            icon:setImageFilename(filename)
-        end
-        if installedIcon ~= nil and installedIcon.setImageFilename ~= nil then
-            installedIcon:setImageFilename(filename)
-        end
-    end
-    if icon ~= nil then
-        icon:setVisible(not installedOnly)
-    end
-    if installedIcon ~= nil then
-        installedIcon:setVisible(installedOnly)
+    if icon ~= nil and definition.icon ~= nil then
+        icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. definition.icon)
     end
 
     -- The installed frame and tint make the card look the way a selected card
-    -- looks, without following the cursor; the texts stay readable.
+    -- looks, without following the cursor; the texts and glyphs stay neutral.
     for _, name in ipairs({prefix .. "InstalledFrame", prefix .. "InstalledSurface"}) do
         local overlay = cell:getAttribute(name)
         if overlay ~= nil then
@@ -3008,10 +2965,6 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     local title = cell:getAttribute(prefix .. "Title")
     if title ~= nil then
         title:setText(getLocalizedText(definition.nameKey, definition.name))
-        title.adsBaseTextColor = title.adsBaseTextColor
-            or {title.textColor[1], title.textColor[2], title.textColor[3], title.textColor[4]}
-        local titleColor = installedOnly and INSTALLED_WORK_COLOR or title.adsBaseTextColor
-        title:setTextColor(titleColor[1], titleColor[2], titleColor[3], titleColor[4])
         setHoverlessTextColors(title, installedOnly)
     end
     local description = cell:getAttribute(prefix .. "Description")
@@ -3441,6 +3394,8 @@ function ADS_WorkshopDialog:onOpen()
     self.lastObservedWorkOrderStatus = workOrder ~= nil and workOrder.status or nil
     self.lastObservedCompletedCount = workOrder ~= nil
         and #(workOrder.completedProcedures or {}) or 0
+    self.lastObservedPendingCount = workOrder ~= nil
+        and #(workOrder.procedures or {}) or 0
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
     self.lastObservedStatus = self.vehicle ~= nil
         and self.vehicle:getCurrentStatus() or nil
@@ -3907,12 +3862,17 @@ function ADS_WorkshopDialog:update(dt)
     local currentStatus = self.vehicle ~= nil
         and self.vehicle:getCurrentStatus() or nil
     local logCount = spec ~= nil and #(spec.maintenanceLog or {}) or 0
+    -- Follow-up work is appended to a running order, so the pending count has
+    -- to refresh the summary even when no procedure has completed yet.
+    local pendingCount = workOrder ~= nil and #(workOrder.procedures or {}) or 0
     if workOrderStatus ~= self.lastObservedWorkOrderStatus
         or completedCount ~= self.lastObservedCompletedCount
+        or pendingCount ~= self.lastObservedPendingCount
         or currentStatus ~= self.lastObservedStatus
         or logCount ~= self.lastObservedLogCount then
         self.lastObservedWorkOrderStatus = workOrderStatus
         self.lastObservedCompletedCount = completedCount
+        self.lastObservedPendingCount = pendingCount
         self.lastObservedStatus = currentStatus
         self.lastObservedLogCount = logCount
         self.workOrderRequestPending = false

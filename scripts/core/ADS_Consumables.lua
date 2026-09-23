@@ -884,6 +884,20 @@ function M.getConsumableState(vehicle, consumableKey)
         or nil
 end
 
+--- Consumable category shared by the workshop presentation and the service
+--- rules: lubrication points first, then fluids, then the battery, and the
+--- remaining replaceable keys are filters.
+function M.getConsumableKind(consumableKey)
+    if M.LUBRICATION_KEYS[consumableKey] == true then
+        return "lubrication"
+    elseif M.FLUID_KEYS[consumableKey] == true then
+        return "fluid"
+    elseif consumableKey == "battery" then
+        return "battery"
+    end
+    return "filter"
+end
+
 function M.isConsumableApplicable(vehicle, consumableKey)
     if M.getConsumableState(vehicle, consumableKey) == nil then
         return false

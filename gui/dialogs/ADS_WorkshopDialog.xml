@@ -444,8 +444,6 @@
                             <RoundCorner profile="adsWsAdditionalCardInstalledFrame" name="card1InstalledFrame" visible="false"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledSurface" name="card1InstalledSurface" visible="false"/>
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card1Icon"/>
-                            <Bitmap profile="adsWsAdditionalCardInstalledIcon" name="card1InstalledIcon" visible="false"/>
-                            <RoundCorner profile="adsWsAdditionalCardActiveBadge" name="card1ActiveBadge" visible="false"/>
                             <Bitmap profile="adsWsAdditionalCardActiveIcon" name="card1ActiveIcon" visible="false"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card1Title"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card1Description"/>
@@ -463,8 +461,6 @@
                             <RoundCorner profile="adsWsAdditionalCardInstalledFrame" name="card2InstalledFrame" visible="false"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledSurface" name="card2InstalledSurface" visible="false"/>
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card2Icon"/>
-                            <Bitmap profile="adsWsAdditionalCardInstalledIcon" name="card2InstalledIcon" visible="false"/>
-                            <RoundCorner profile="adsWsAdditionalCardActiveBadge" name="card2ActiveBadge" visible="false"/>
                             <Bitmap profile="adsWsAdditionalCardActiveIcon" name="card2ActiveIcon" visible="false"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card2Title"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card2Description"/>
@@ -482,8 +478,6 @@
                             <RoundCorner profile="adsWsAdditionalCardInstalledFrame" name="card3InstalledFrame" visible="false"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledSurface" name="card3InstalledSurface" visible="false"/>
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card3Icon"/>
-                            <Bitmap profile="adsWsAdditionalCardInstalledIcon" name="card3InstalledIcon" visible="false"/>
-                            <RoundCorner profile="adsWsAdditionalCardActiveBadge" name="card3ActiveBadge" visible="false"/>
                             <Bitmap profile="adsWsAdditionalCardActiveIcon" name="card3ActiveIcon" visible="false"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card3Title"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card3Description"/>
@@ -689,7 +683,6 @@
         <Profile name="adsWsAdditionalCardTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 120px"/><size value="220px 26px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionText"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="center"/><textVerticalAlignment value="top"/><textMaxNumLines value="2"/></Profile>
         <Profile name="adsWsAdditionalCardDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 58px"/><size value="220px 56px"/><textSize value="9px"/><textColor value="$preset_adsInspectionMutedText"/><textFocusedColor value="$preset_adsInspectionText"/><textHighlightedColor value="$preset_adsInspectionText"/><textSelectedColor value="$preset_adsInspectionText"/><textDisabledColor value="0.30 0.30 0.29 1"/><textAlignment value="center"/><textVerticalAlignment value="top"/><textMaxNumLines value="4"/></Profile>
         <Profile name="adsWsAdditionalCardDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 55px"/><size value="220px 1px"/></Profile>
-        <Profile name="adsWsAdditionalCardActiveBadge" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="131px 171px"/><size value="19px 19px"/><color value="0.02 0.02 0.02 0.95"/><cornerSize value="0.5"/></Profile>
         <Profile name="adsWsAdditionalCardActiveIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="132px 172px"/><size value="17px 17px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.482 0.726 0.098 1"/><imageFocusedColor value="0.482 0.726 0.098 1"/><imageHighlightedColor value="0.482 0.726 0.098 1"/><imageSelectedColor value="0.482 0.726 0.098 1"/><imageDisabledColor value="0.482 0.726 0.098 1"/></Profile>
         <Profile name="adsWsAdditionalCardMetaIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="14px 14px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.88 0.88 0.88 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/><imageDisabledColor value="0.32 0.32 0.31 1"/></Profile>
         <Profile name="adsWsAdditionalCardPriceIcon" extends="adsWsAdditionalCardMetaIcon"><position value="20px 39px"/></Profile>
@@ -700,7 +693,6 @@
              frame and tint the selected card uses, with no reaction to the cursor. -->
         <Profile name="adsWsAdditionalCardInstalledFrame" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="248px 204px"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.14"/></Profile>
         <Profile name="adsWsAdditionalCardInstalledSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="244px 200px"/><color value="0.045 0.055 0.025 1"/><colorFocused value="0.045 0.055 0.025 1"/><colorHighlighted value="0.045 0.055 0.025 1"/><colorSelected value="0.045 0.055 0.025 1"/><colorDisabled value="0.045 0.055 0.025 1"/><cornerSize value="0.13"/></Profile>
-        <Profile name="adsWsAdditionalCardInstalledIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="103px 148px"/><size value="42px 42px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainHighlight"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="$preset_fs25_colorMainHighlight"/></Profile>
         <Profile name="adsWsAdditionalCardActionSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 14px"/><size value="220px 23px"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><colorSelected value="0.58 0.07 0.05 1"/><colorDisabled value="0.10 0.10 0.095 1"/><cornerSize value="0.14"/></Profile>
         <Profile name="adsWsAdditionalCardAction" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 14px"/><size value="220px 23px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textSelectedColor value="$preset_adsInspectionText"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
 

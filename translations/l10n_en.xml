@@ -166,6 +166,8 @@
         <text name="ads_ws_error_componentAlreadyRepaired" text="One of the selected components does not require repair."/>
         <text name="ads_ws_error_mobileRepairNotAllowed" text="One of the selected components cannot be serviced by a mobile workshop."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
+        <text name="ads_ws_followup_added_notification" text="Follow-up work added to the work order: %s"/>
+        <text name="ads_ws_followup_cancelled_notification" text="Follow-up work cancelled: insufficient funds (%s required)"/>
 
         <text name="ads_log_header_title" text="Maintenance Log"/>
         <text name="ads_log_title" text="Technical Maintenance Log"/>
@@ -573,6 +575,7 @@
         <text name="ads_inspection_setup_option_basic" text="BASIC"/>
         <text name="ads_inspection_setup_option_seasonal" text="SEASONAL"/>
         <text name="ads_inspection_setup_option_full" text="FULL"/>
+        <text name="ads_inspection_setup_estimate_prefix" text="from %s"/>
         <text name="ads_inspection_setup_start" text="START INSPECTION"/>
         <text name="ads_inspection_section_fluids" text="Technical Fluids"/>
         <text name="ads_inspection_section_cooling_air" text="Cooling and Air Intake"/>
