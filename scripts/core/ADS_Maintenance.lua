@@ -2053,6 +2053,46 @@ local function hasAdditionalWorkGroupConflict(workOrder, procedure)
     return false
 end
 
+-- Early-response pricing: a component repair is cheaper the earlier the
+-- player reacts to a breakdown and more expensive once it is terminal. The
+-- multiplier follows the maximum breakdown progress of the component's
+-- active breakdowns (a failure without a progress counts as fresh) and is
+-- piecewise linear through (0, 1-DISCOUNT_AT_ZERO), (NEUTRAL_PROGRESS, 1)
+-- and (1, 1+SURCHARGE_AT_FULL), clamped to the configured multiplier range.
+-- It prices REPAIR_COMPONENT only: a replacement always costs the base
+-- price. Both the workshop dialog quote and the billed procedure price must
+-- resolve the multiplier through this single helper.
+function M.getComponentDamageScopeMultiplier(vehicle, componentId)
+    local config = ADS_Config.MAINTENANCE.EARLY_RESPONSE or {}
+    local discount = AdvancedDamageSystem.sanitizeNumber(config.DISCOUNT_AT_ZERO, 0.2, 0, 1)
+    local surcharge = AdvancedDamageSystem.sanitizeNumber(config.SURCHARGE_AT_FULL, 0.2, 0, 1)
+    local neutral = AdvancedDamageSystem.sanitizeNumber(config.NEUTRAL_PROGRESS, 0.5, 0, 1)
+
+    local progress = 0.0
+    for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if type(breakdown) == "table" and breakdown.componentId == componentId then
+            progress = math.max(
+                progress,
+                AdvancedDamageSystem.sanitizeNumber(breakdown.breakdownProgress, 0.0, 0.0, 1.0)
+            )
+        end
+    end
+
+    local multiplier = 1.0
+    if progress <= neutral then
+        if neutral > 0 then
+            multiplier = 1.0 - discount * (neutral - progress) / neutral
+        end
+    elseif neutral < 1 then
+        multiplier = 1.0 + surcharge * (progress - neutral) / (1 - neutral)
+    end
+    return math.clamp(
+        multiplier,
+        AdvancedDamageSystem.sanitizeNumber(config.MIN_MULTIPLIER, 1.0 - discount),
+        AdvancedDamageSystem.sanitizeNumber(config.MAX_MULTIPLIER, 1.0 + surcharge)
+    )
+end
+
 local function calculateProcedurePriceAndDuration(vehicle, procedure, workshopType)
     local config = ADS_Config.MAINTENANCE
     local definition = ADS_Components.getComponentDefinition(procedure.targetId)
@@ -2113,6 +2153,7 @@ local function calculateProcedurePriceAndDuration(vehicle, procedure, workshopTy
         price = componentBasePrice
             * laborPriceRatio
             * repairLaborHours
+            * M.getComponentDamageScopeMultiplier(vehicle, procedure.targetId)
             / maintainability
         duration = repairLaborHours
             * 3600000

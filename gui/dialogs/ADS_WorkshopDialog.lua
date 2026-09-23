@@ -2132,6 +2132,7 @@ function ADS_WorkshopDialog:buildServiceData()
         local repairPrice = basePartPrice
             * laborPriceRatio
             * repairLaborHours
+            * ADS_Maintenance.getComponentDamageScopeMultiplier(self.vehicle, definition.id)
             / maintainability
         local replacementLaborPrice = basePartPrice
             * laborPriceRatio
@@ -2884,6 +2885,49 @@ local function populateServiceDetails(self, cell, row, masked)
     end
 end
 
+-- Works already installed on the vehicle read green on the tuning cards; the
+-- action plate keeps the muted look the profile gives an unavailable action.
+local INSTALLED_WORK_COLOR = {0.482, 0.726, 0.098, 1}
+local INSTALLED_ACTION_TEXT_COLOR = {0.32, 0.32, 0.31, 1}
+-- Action plate of the tuning cards, mirrored from its profile: the installed
+-- work keeps the muted plate, an available action keeps the green one.
+local ACTION_BUTTON_COLORS = {
+    color = {0.482, 0.726, 0.098, 1},
+    focused = {0.60, 0.73, 0.12, 1},
+    highlighted = {0.60, 0.73, 0.12, 1},
+    selected = {0.58, 0.07, 0.05, 1}
+}
+local INSTALLED_ACTION_COLORS = {
+    color = {0.10, 0.10, 0.095, 1},
+    focused = {0.10, 0.10, 0.095, 1},
+    highlighted = {0.10, 0.10, 0.095, 1},
+    selected = {0.10, 0.10, 0.095, 1}
+}
+
+-- Clears the hover and selection variants of a text so a marked card does not
+-- react to the cursor. The profile colours are remembered for the next reuse.
+local function setHoverlessTextColors(element, hoverless)
+    if element == nil then
+        return
+    end
+    if element.adsStateColors == nil then
+        element.adsStateColors = {
+            focused = element.textFocusedColor,
+            highlighted = element.textHighlightedColor,
+            selected = element.textSelectedColor
+        }
+    end
+    if hoverless then
+        element.textFocusedColor = nil
+        element.textHighlightedColor = nil
+        element.textSelectedColor = nil
+    else
+        element.textFocusedColor = element.adsStateColors.focused
+        element.textHighlightedColor = element.adsStateColors.highlighted
+        element.textSelectedColor = element.adsStateColors.selected
+    end
+end
+
 -- One card of the additional works list row. The row always carries three
 -- slots; unused slots are hidden so the two-card rows stay left aligned.
 local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
@@ -2916,9 +2960,6 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         or not getIsWorkshopOpen(self)
         or getRunningWorkOrder(self.vehicle) ~= nil
         or self.inspectionInProgress == true
-    if not selected then
-        disabled = disabled or active
-    end
     button:setSelected(selected)
     button:setDisabled(disabled)
 
@@ -2934,13 +2975,44 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         activeIcon:setVisible(active)
     end
 
+    -- A work that is already installed on the vehicle is marked green instead
+    -- of being greyed out: the card cannot be ordered again, but it stays
+    -- readable and says what the machine already carries.
+    local installedOnly = active and not selected
     local icon = cell:getAttribute(prefix .. "Icon")
-    if icon ~= nil and definition.icon ~= nil then
-        icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. definition.icon)
+    local installedIcon = cell:getAttribute(prefix .. "InstalledIcon")
+    if definition.icon ~= nil then
+        local filename = WORKSHOP_ICON_DIRECTORY .. definition.icon
+        if icon ~= nil then
+            icon:setImageFilename(filename)
+        end
+        if installedIcon ~= nil and installedIcon.setImageFilename ~= nil then
+            installedIcon:setImageFilename(filename)
+        end
+    end
+    if icon ~= nil then
+        icon:setVisible(not installedOnly)
+    end
+    if installedIcon ~= nil then
+        installedIcon:setVisible(installedOnly)
+    end
+
+    -- The installed frame and tint make the card look the way a selected card
+    -- looks, without following the cursor; the texts stay readable.
+    for _, name in ipairs({prefix .. "InstalledFrame", prefix .. "InstalledSurface"}) do
+        local overlay = cell:getAttribute(name)
+        if overlay ~= nil then
+            overlay:setVisible(installedOnly)
+        end
     end
     local title = cell:getAttribute(prefix .. "Title")
     if title ~= nil then
         title:setText(getLocalizedText(definition.nameKey, definition.name))
+        title.adsBaseTextColor = title.adsBaseTextColor
+            or {title.textColor[1], title.textColor[2], title.textColor[3], title.textColor[4]}
+        local titleColor = installedOnly and INSTALLED_WORK_COLOR or title.adsBaseTextColor
+        title:setTextColor(titleColor[1], titleColor[2], titleColor[3], titleColor[4])
+        setHoverlessTextColors(title, installedOnly)
     end
     local description = cell:getAttribute(prefix .. "Description")
     if description ~= nil then
@@ -2957,15 +3029,19 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     if durationIcon ~= nil then
         durationIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_work_time.dds")
     end
+    -- A work that is already installed is not quoted again: its price and
+    -- duration read as dashes.
     local price = cell:getAttribute(prefix .. "Price")
     if price ~= nil then
-        price:setText(item ~= nil
+        price:setText(not installedOnly and item ~= nil
             and g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
             or "-")
+        setHoverlessTextColors(price, installedOnly)
     end
     local duration = cell:getAttribute(prefix .. "Duration")
     if duration ~= nil then
-        duration:setText(item ~= nil and formatOrderItemHours(item) or "-")
+        duration:setText(not installedOnly and item ~= nil and formatOrderItemHours(item) or "-")
+        setHoverlessTextColors(duration, installedOnly)
     end
     local action = cell:getAttribute(prefix .. "Action")
     if action ~= nil then
@@ -2980,6 +3056,25 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
             textKey, textFallback = "ads_ws_additional_add", "Add to order"
         end
         action:setText(getLocalizedText(textKey, textFallback))
+        -- An installed work keeps the muted "unavailable action" look: grey
+        -- plate, grey label, no reaction to the cursor.
+        action.adsBaseTextColor = action.adsBaseTextColor
+            or {action.textColor[1], action.textColor[2], action.textColor[3], action.textColor[4]}
+        local actionColor = installedOnly and INSTALLED_ACTION_TEXT_COLOR or action.adsBaseTextColor
+        action:setTextColor(actionColor[1], actionColor[2], actionColor[3], actionColor[4])
+        setHoverlessTextColors(action, installedOnly)
+
+        local surface = cell:getAttribute(prefix .. "ActionSurface")
+        if surface ~= nil then
+            local ownColors = installedOnly and INSTALLED_ACTION_COLORS or ACTION_BUTTON_COLORS
+            surface.color = {ownColors.color[1], ownColors.color[2], ownColors.color[3], ownColors.color[4]}
+            surface.colorFocused = {ownColors.focused[1], ownColors.focused[2],
+                ownColors.focused[3], ownColors.focused[4]}
+            surface.colorHighlighted = {ownColors.highlighted[1], ownColors.highlighted[2],
+                ownColors.highlighted[3], ownColors.highlighted[4]}
+            surface.colorSelected = {ownColors.selected[1], ownColors.selected[2],
+                ownColors.selected[3], ownColors.selected[4]}
+        end
     end
 end
 
@@ -3935,6 +4030,10 @@ function ADS_WorkshopDialog:onClickAdditionalWork(button)
 
     local selected = not self.orderSelection[itemId]
     if selected and isAdditionalWorkSiblingSelected(self, workId) then
+        return
+    end
+    if selected and ADS_Maintenance ~= nil and ADS_Maintenance.isAdditionalWorkActive ~= nil
+        and ADS_Maintenance.isAdditionalWorkActive(self.vehicle, workId) == true then
         return
     end
     self.orderSelection[itemId] = selected

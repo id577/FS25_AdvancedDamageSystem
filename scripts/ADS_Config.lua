@@ -1076,6 +1076,20 @@ ADS_Config = {
         COMPONENT_STATUS_PREVENTIVE_STRESS_RATIO = 0.80,
         COMPONENT_STATUS_ATTENTION_STRESS_RATIO = 0.60,
 
+        -- Early-response multiplier for component repairs (REPAIR_COMPONENT
+        -- only, never replacements). A repair is cheaper the earlier the
+        -- player reacts to a breakdown and more expensive once it is
+        -- terminal: piecewise linear through (0, 1-DISCOUNT_AT_ZERO),
+        -- (NEUTRAL_PROGRESS, 1), (1, 1+SURCHARGE_AT_FULL), clamped to
+        -- [MIN_MULTIPLIER, MAX_MULTIPLIER]. Zero discount disables the bonus.
+        EARLY_RESPONSE = {
+            DISCOUNT_AT_ZERO = 0.20,
+            SURCHARGE_AT_FULL = 0.20,
+            NEUTRAL_PROGRESS = 0.50,
+            MIN_MULTIPLIER = 0.80,
+            MAX_MULTIPLIER = 1.20
+        },
+
         -- Shared workshop condition bands for filters, batteries and
         -- lubrication points.
         CONSUMABLE_STATUS_CRITICAL_CONDITION = 0.50,
