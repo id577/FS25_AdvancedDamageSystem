@@ -135,6 +135,15 @@ M.COMPONENT_STATUS = {
     DISMOUNTED = "dismounted"
 }
 
+-- One status can be caused by different findings: a monitored component is
+-- either worn or carries an accumulated load, and the workshop describes and
+-- offers work for those findings differently.
+M.STATUS_TRIGGERS = {
+    FAULT = "fault",
+    RESOURCE = "resource",
+    STRESS = "stress"
+}
+
 -- Freshness is tracked separately from the technical condition. A node may
 -- be confirmed as damaged or fault-free and still carry an outdated mark.
 M.FRESHNESS = {
@@ -144,13 +153,16 @@ M.FRESHNESS = {
 }
 
 --- Resolves the component status shared by the workshop and the service log.
+--- The second return names the finding behind the status, because the same
+--- status may describe wear or an accumulated load and both the text and the
+--- available work differ between those findings.
 function M.getComponentStatusId(inspectionLevel, inspectionCurrent, hasFault,
     resource, stressRatio)
     if not inspectionCurrent then
         return M.COMPONENT_STATUS.NOT_INSPECTED
     end
     if hasFault then
-        return M.COMPONENT_STATUS.FAULT
+        return M.COMPONENT_STATUS.FAULT, M.STATUS_TRIGGERS.FAULT
     end
     if inspectionLevel == M.INSPECTION_LEVELS.BREAKDOWNS then
         return M.COMPONENT_STATUS.NO_VISIBLE_DEFECTS
@@ -173,15 +185,19 @@ function M.getComponentStatusId(inspectionLevel, inspectionCurrent, hasFault,
         maintenanceConfig.COMPONENT_STATUS_ATTENTION_STRESS_RATIO
     ) or 0.60
 
+    -- Component load is only measured by the full diagnostics; the lower
+    -- inspection levels never report it as a finding.
+    local hasStressReading = inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS
+        and stressRatio ~= nil
+
     if resource <= replacementThreshold then
-        return M.COMPONENT_STATUS.REPLACEMENT
-    elseif inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS
-        and stressRatio ~= nil and stressRatio > preventiveStressThreshold then
-        return M.COMPONENT_STATUS.PREVENTIVE_REPAIR
-    elseif resource < resourceAttentionThreshold
-        or (inspectionLevel >= M.INSPECTION_LEVELS.COMPONENTS
-            and stressRatio ~= nil and stressRatio > stressAttentionThreshold) then
-        return M.COMPONENT_STATUS.ATTENTION
+        return M.COMPONENT_STATUS.REPLACEMENT, M.STATUS_TRIGGERS.RESOURCE
+    elseif hasStressReading and stressRatio > preventiveStressThreshold then
+        return M.COMPONENT_STATUS.PREVENTIVE_REPAIR, M.STATUS_TRIGGERS.STRESS
+    elseif hasStressReading and stressRatio > stressAttentionThreshold then
+        return M.COMPONENT_STATUS.ATTENTION, M.STATUS_TRIGGERS.STRESS
+    elseif resource < resourceAttentionThreshold then
+        return M.COMPONENT_STATUS.ATTENTION, M.STATUS_TRIGGERS.RESOURCE
     end
     return M.COMPONENT_STATUS.NORMAL
 end
@@ -197,6 +213,48 @@ function M.getComponentRecommendation(statusId)
         return "recommended"
     end
     return nil
+end
+
+--- Resolves the workshop view of one component from the confirmed report: the
+--- knowledge level that revealed its data, the confirmed condition and the
+--- confirmed accumulated load. The workshop dialog and the repair gate share
+--- this rule, so the recommendation the player reads and the repair the
+--- workshop offers can never disagree. Returns the status id, the finding
+--- behind it, the confirmed resource and the confirmed load ratio.
+function M.getConfirmedComponentStatus(report, componentId)
+    local items = report ~= nil and report.items or nil
+    local record = items ~= nil and items.components ~= nil
+        and items.components[componentId] or nil
+    local fields = record ~= nil and record.fields or nil
+    local hasFault = false
+    for _, candidate in pairs(items ~= nil and items.breakdowns or {}) do
+        if type(candidate) == "table" and candidate.present == true
+            and type(candidate.breakdown) == "table"
+            and candidate.breakdown.componentId == componentId then
+            hasFault = true
+            break
+        end
+    end
+    local resource = fields ~= nil
+        and math.clamp(tonumber(fields.resource) or 1, 0, 1) or nil
+    local stressRatio = ADS_Components.getComponentStressRatio(fields)
+    -- A confirmed fault resolves to the fault status on its own, so only the
+    -- measurement knowledge decides the level. A workshop measurement carries
+    -- no inspection level and falls back to the latest inspection.
+    local knowledgeLevel = record ~= nil and record.lastSource ~= nil
+        and (tonumber(record.lastSource.level) or 0) or 0
+    if knowledgeLevel <= 0 then
+        knowledgeLevel = tonumber(report.latestInspection ~= nil
+            and report.latestInspection.level or 0) or 0
+    end
+    local statusId, trigger = M.getComponentStatusId(
+        knowledgeLevel,
+        record ~= nil or hasFault,
+        hasFault,
+        resource,
+        stressRatio
+    )
+    return statusId, trigger, resource, stressRatio
 end
 
 --- Resolves the consumable recommendation shared by the workshop and the service log.
@@ -1996,6 +2054,19 @@ local function getInspectionType(inspectionLevel)
     end
 end
 
+-- The mobile workshop carries no defectoscopy equipment, so the complete
+-- inspection is offered at the dealer and in the own workshop only. The
+-- workshop dialog reads this rule for the inspection cards and
+-- validateWorkOrderProcedure enforces it on the server.
+function M.isInspectionAllowed(workshopType, inspectionLevel)
+    local inspectionType = getInspectionType(inspectionLevel)
+    if inspectionType == nil then
+        return false
+    end
+    return workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE
+        or inspectionType ~= AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE
+end
+
 local function getProcedureTotals(procedures)
     local price = 0
     local duration = 0
@@ -2124,6 +2195,26 @@ end
 -- longer be repaired and needs a full replacement instead.
 function M.hasTerminalComponentBreakdown(vehicle, componentId)
     return getMaxComponentBreakdownProgress(vehicle, componentId) >= 1.0
+end
+
+-- The second reason to repair a component (besides an active fault) is an
+-- accumulated load the workshop has already revealed to the player: the full
+-- diagnostics must have measured the stress and the workshop must show the
+-- finding as a recommendation. A basic inspection never measures component
+-- load, so it neither shows such a recommendation nor unlocks the repair.
+function M.hasRevealedStressFinding(vehicle, componentId, report)
+    report = report or M.getConfirmedData(vehicle)
+    local items = report ~= nil and report.items or nil
+    local record = items ~= nil and items.components ~= nil
+        and items.components[componentId] or nil
+    if record == nil or not M.isConfirmedFieldExact(record, "stress") then
+        return false
+    end
+    local statusId, trigger = M.getConfirmedComponentStatus(report, componentId)
+    if trigger ~= M.STATUS_TRIGGERS.STRESS then
+        return false
+    end
+    return M.getComponentRecommendation(statusId) ~= nil
 end
 
 -- Early-response pricing: a component repair is cheaper the earlier the
@@ -2298,6 +2389,8 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
     elseif procedure.type == M.PROCEDURE_TYPES.INSPECTION then
         if getInspectionType(procedure.inspectionLevel) == nil then
             return false, "invalidInspectionLevel"
+        elseif not M.isInspectionAllowed(workshopType, procedure.inspectionLevel) then
+            return false, "mobileInspectionNotAllowed"
         end
     elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
         local definition = ADS_Components.getComponentDefinition(procedure.targetId)
@@ -2322,7 +2415,8 @@ function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
         elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
             and definition.workshop.mobileRepairAllowed ~= true then
             return false, "mobileRepairNotAllowed"
-        elseif not hasBreakdown then
+        elseif not hasBreakdown
+            and not M.hasRevealedStressFinding(vehicle, procedure.targetId) then
             return false, "componentAlreadyRepaired"
         end
     elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
@@ -3279,14 +3373,21 @@ local function getWorkConfirmedCondition(entry)
         and entry.conditionData.condition or nil)
 end
 
--- A complete inspection measures the aggregate condition directly, and so
--- does a finished replacement, so both carry full precision.
-local function isConfirmedConditionExact(source)
+--- A confirmation is exact when the source measured the value directly: a
+--- completed procedure or the full diagnostics. The lower inspection levels
+--- carry rounded readings and never count as exact.
+function M.isConfirmedSourceExact(source)
     if source == nil then
         return false
     end
     return source.kind == M.CONFIRMED_SOURCE_KINDS.WORK
         or source.level >= M.INSPECTION_LEVELS.COMPONENTS
+end
+
+function M.isConfirmedFieldExact(record, field)
+    local source = record ~= nil and record.sources ~= nil
+        and record.sources[field] or nil
+    return M.isConfirmedSourceExact(source)
 end
 
 local function applyConfirmedWork(entry, procedureType, breakdowns,
@@ -3585,7 +3686,7 @@ local function buildConfirmedData(vehicle)
     local serviceFreshness = resolveFreshness(serviceSource)
     report.conditionStale = conditionFreshness.stale == true
     report.serviceStale = serviceFreshness.stale == true
-    report.conditionExact = isConfirmedConditionExact(conditionSource)
+    report.conditionExact = M.isConfirmedSourceExact(conditionSource)
     report.serviceExact = serviceSource ~= nil
         and serviceSource.level >= M.INSPECTION_LEVELS.COMPONENTS
     report.breakdownsStale = false
@@ -4911,7 +5012,7 @@ function M.getLastInspectedCondition(vehicle)
         M.getInspectionRecheckHours()
     )
     return value,
-        isConfirmedConditionExact(source),
+        M.isConfirmedSourceExact(source),
         freshness.stale == true
 end
 

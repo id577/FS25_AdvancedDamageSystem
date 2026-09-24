@@ -660,13 +660,15 @@
     <Profile name="ads_menuDockedSlider" extends="fs25_helpLineSlider">
         <sliderImageColor value="$preset_fs25_colorMainHighlight"/>
     </Profile>
+    <!-- Action rows carry the same box as the option controls: 26px tall and
+         right aligned with them, so no row stands out of the column. -->
     <Profile name="ads_settingsButton" extends="emptyPanel" with="anchorMiddleRight">
-        <size value="280px 32px"/>
-        <position value="-10px 0px"/>
+        <size value="207px 26px"/>
+        <position value="-9px 0px"/>
         <focusOnHighlight value="true"/>
         <textResizeWidth value="200px"/>
-        <textSize value="16px"/>
-        <textOffset value="-5px 0px"/>
+        <textSize value="12px"/>
+        <textOffset value="0px 0px"/>
         <iconColor value="$preset_colorTransparent"/>
         <iconFocusedColor value="$preset_colorTransparent"/>
         <iconTextOffset value="0px -1px"/>
@@ -742,51 +744,194 @@
         <textColor value="$preset_colorWhite"/>
     </Profile>
     <Profile name="ads_menuVehicleList" extends="emptyPanel" with="anchorStretchingYLeft pivotTopLeft">
-        <position value="0px -34px"/>
+        <!-- The rows start 4px below the header separator, the same gap the rows
+             keep between each other: 40px header band + 3px separator offset +
+             4px gap. -->
+        <position value="0px -47px"/>
         <absoluteSizeOffset value="0px 20px"/>
-        <listItemSpacing value="-1px"/>
+        <listItemSpacing value="4px"/>
     </Profile>
-    <Profile name="ads_menuTableListItemAlt" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating">
-        <height value="40.77px"/>
-        <textSelectedColor value="$preset_fs25_colorMainLight"/>
-        <imageColor value="$preset_fs25_colorGrey"/>
-        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
-        <alternateBackgroundColor value="$preset_fs25_colorGreyDark_50"/>
+    <!-- Column header band of the fleet tables. The height is pinned to the 40px
+         the sort buttons fill, so the separator below and the first row stay at
+         fixed offsets from the table top. -->
+    <Profile name="ads_menuTableHeaderBox" extends="fs25_statisticsHeaderBox">
+        <height value="40px"/>
     </Profile>
-    <Profile name="ads_menuTableListItemGradient" extends="fs25_calendarListItemBg">
-        <imageSelectedColor value="$preset_fs25_colorMainHighlight"/>
-        <startImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
-        <endImageSelectedColor value="$preset_fs25_colorMainHighlight"/>
+    <Profile name="ads_menuTableHeaderSeparator" extends="fs25_lineSeparatorBottom">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="0px -3px"/>
     </Profile>
-    <Profile name="ads_menuTableRowCellLeftAlt" extends="baseReference" with="anchorStretchingYLeft">
-        <textBold value="false"/>
-        <textSize value="15px"/>
-        <textAlignment value="left"/>
-        <textColor value="$preset_fs25_colorMainLight"/>
-        <textDisabledColor value="$preset_colorDisabled"/>
-        <textSelectedColor value="$preset_fs25_colorMainDark"/>
+    <!-- Condition chip of the fleet rows: the shape and label style of the
+         workshop summary chip. The fill is picked per level at runtime
+         (ADS_Utils.getValueBadgeColor) and the width follows the label
+         (ADS_Utils.applyValueBadgeCentered). -->
+    <Profile name="ads_menuTableRowChip" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="44px 14px"/>
+        <color value="0.10 0.45 0.16 1"/>
+        <cornerSize value="0.30"/>
     </Profile>
-    <Profile name="ads_menuTableRowCellFirstAlt" extends="ads_menuTableRowCellLeftAlt">
-        <textOffset value="10px 0px"/>
-    </Profile>
-    <Profile name="ads_menuTableRowCellRightAlt" extends="baseReference" with="anchorStretchingYLeft">
-        <textBold value="false"/>
-        <textSize value="15px"/>
-        <textAlignment value="right"/>
-        <textColor value="$preset_fs25_colorMainLight"/>
-        <textDisabledColor value="$preset_colorDisabled"/>
-        <textSelectedColor value="$preset_fs25_colorMainDark"/>
-    </Profile>
-    <Profile name="ads_menuTableRowCellCenterAlt" extends="baseReference" with="anchorStretchingYLeft">
-        <textBold value="false"/>
-        <textSize value="15px"/>
+    <Profile name="ads_menuTableRowChipText" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <size value="44px 14px"/>
+        <textSize value="10px"/>
+        <textBold value="true"/>
+        <textColor value="1 1 1 1"/>
+        <textSelectedColor value="1 1 1 1"/>
+        <textFocusedColor value="1 1 1 1"/>
+        <textHighlightedColor value="1 1 1 1"/>
+        <textDisabledColor value="1 1 1 1"/>
         <textAlignment value="center"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <!-- Fleet table rows repeat the workshop row: a 37px card holding a 31px
+         vehicle icon, 13px cells and a hairline divider on its bottom edge. The
+         workshop tints a row by its section and marks ordered work with the
+         selection green; the fleet table instead marks the row under the
+         keyboard cursor, so the card keeps the workshop surface with the state
+         colors of the other card rows (maintenance log history). -->
+    <Profile name="ads_menuTableListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating">
+        <height value="37px"/>
+        <hideSelection value="false"/>
+        <imageColor value="0 0 0 0"/>
+        <imageSelectedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/>
+        <alternateBackgroundColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuTableRowSurface" extends="baseReference" with="anchorStretchingYStretchingX">
+        <color value="0.025 0.025 0.025 0.98"/>
+        <colorFocused value="0.060 0.066 0.048 1"/>
+        <colorHighlighted value="0.060 0.066 0.048 1"/>
+        <colorSelected value="0.105 0.125 0.045 1"/>
+        <cornerSize value="0.20"/>
+    </Profile>
+    <Profile name="ads_menuTableRowIcon" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="8px 3px"/>
+        <size value="31px 31px"/>
+        <imageSliceId value="noSlice"/>
+        <imageUVs value="0 0 1 1"/>
+        <imageColor value="1 1 1 1"/>
+    </Profile>
+    <Profile name="ads_menuTableRowDivider" extends="ads_divider">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="3.5px 0px"/>
+        <size value="1543px 0.5px"/>
+    </Profile>
+    <Profile name="ads_menuTableRowCellLeft" extends="baseReference" with="anchorStretchingYLeft">
+        <textBold value="false"/>
+        <textSize value="13px"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
         <textColor value="$preset_fs25_colorMainLight"/>
         <textDisabledColor value="$preset_colorDisabled"/>
-        <textSelectedColor value="$preset_fs25_colorMainDark"/>
+    </Profile>
+    <Profile name="ads_menuTableRowCellCenter" extends="ads_menuTableRowCellLeft">
+        <textAlignment value="center"/>
     </Profile>
     <Profile name="ads_menuFooterBox" extends="baseReference" with="anchorBottomStretchingX">
         <size value="100% 30px"/>
+    </Profile>
+    <!-- Settings page of the fleet menu. The rows repeat the fleet table card
+         (same surface, 37px, 13px label), the sections repeat the workshop list
+         header: a green uppercase title with a divider under it. -->
+    <Profile name="ads_menuSettingsLayout" extends="fs25_settingsLayout">
+        <elementSpacing value="4px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsRow" extends="fs25_multiTextOptionContainer">
+        <height value="37px"/>
+        <imageColor value="0 0 0 0"/>
+        <imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/>
+        <imageSelectedColor value="0 0 0 0"/>
+        <imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <!-- Label box of a settings row, the vanilla label pattern: it stretches
+         with the row and stops 456px before the row width, which leaves the
+         control and the lock their place on the right. -->
+    <Profile name="ads_menuSettingsRowTitle" extends="baseReference" with="anchorStretchingYLeft">
+        <position value="14px 0px"/>
+        <width value="456px"/>
+        <textSize value="13px"/>
+        <textLayoutMode value="scrolling"/>
+        <textColor value="$preset_fs25_colorMainLight"/>
+        <textDisabledColor value="$preset_colorDisabled"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <!-- Settings controls. The vanilla boxes (280x36 spinner, 276x32 toggle) are
+         as tall as the 37px row, so the page brings its own 26px boxes with the
+         arrows, halves and labels scaled to match: the engine builds those from
+         the defaultProfile* entries below. -->
+    <Profile name="ads_menuSettingsOptionText" extends="fs25_multiTextOptionText">
+        <absoluteSizeOffset value="38px 0px"/>
+        <textSize value="12px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionArrowLeft" extends="fs25_multiTextOptionLeft">
+        <size value="30px 100%"/>
+        <iconSize value="5px 6px"/>
+        <iconTextOffset value="-5px 0px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionArrowRight" extends="fs25_multiTextOptionRight">
+        <size value="30px 100%"/>
+        <iconSize value="5px 6px"/>
+        <iconTextOffset value="5px 0px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionHalfLeft" extends="fs25_binaryOptionLeft">
+        <absoluteSizeOffset value="15px 0px"/>
+        <position value="7px 0px"/>
+        <textSize value="12px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsOptionHalfRight" extends="fs25_binaryOptionRight">
+        <absoluteSizeOffset value="15px 0px"/>
+        <position value="-7px 0px"/>
+        <textSize value="12px"/>
+    </Profile>
+    <Profile name="ads_menuSettingsMultiTextOption" extends="fs25_settingsMultiTextOption">
+        <size value="210px 26px"/>
+        <position value="-7px 0px"/>
+        <defaultProfileText value="ads_menuSettingsOptionText"/>
+        <defaultProfileButtonLeft value="ads_menuSettingsOptionArrowLeft"/>
+        <defaultProfileButtonRight value="ads_menuSettingsOptionArrowRight"/>
+    </Profile>
+    <Profile name="ads_menuSettingsBinaryOption" extends="fs25_settingsBinaryOption">
+        <size value="207px 26px"/>
+        <position value="-9px 0px"/>
+        <defaultProfileButtonLeft value="ads_menuSettingsOptionHalfLeft"/>
+        <defaultProfileButtonRight value="ads_menuSettingsOptionHalfRight"/>
+    </Profile>
+    <!-- Section header. It takes its width from the row container profile, so
+         the divider ends where the setting rows end. -->
+    <!-- Section header. 34px so the green title keeps a 12px gap to the row
+         above: the layout spacing of 4px plus the 8px headroom inside the row. -->
+    <Profile name="ads_menuSettingsSection" extends="fs25_multiTextOptionContainer">
+        <height value="34px"/>
+        <imageColor value="0 0 0 0"/>
+        <imageFocusedColor value="0 0 0 0"/>
+        <imageHighlightedColor value="0 0 0 0"/>
+        <imageSelectedColor value="0 0 0 0"/>
+        <imageDisabledColor value="0 0 0 0"/>
+    </Profile>
+    <Profile name="ads_menuSettingsSectionTitle" extends="baseReference">
+        <anchors value="0 0 0 0"/>
+        <pivot value="0 0"/>
+        <position value="14px 6px"/>
+        <size value="745px 20px"/>
+        <textSize value="18px"/>
+        <textBold value="true"/>
+        <textUpperCase value="true"/>
+        <textColor value="$preset_fs25_colorMainHighlight"/>
+        <textAlignment value="left"/>
+        <textVerticalAlignment value="middle"/>
+    </Profile>
+    <Profile name="ads_menuSettingsSectionDivider" extends="ads_divider" with="anchorBottomStretchingX">
+        <position value="0px 1px"/>
+        <size value="100% 1px"/>
     </Profile>
     <Profile name="ads_menuDetailBox" extends="fs25_shopItemsDetailsContainer" with="anchorTopStretchingX">
         <size value="1550px 180px"/>

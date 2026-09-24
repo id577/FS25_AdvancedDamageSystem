@@ -26,7 +26,7 @@
                     <RoundCorner profile="adsInspectionSetupCardSurface"/>
                     <Bitmap profile="adsInspectionSetupCardIcon" id="quickIcon"/>
                     <Text profile="adsInspectionSetupCardTitle" text="$l10n_ads_inspection_setup_quick_title"/>
-                    <Text profile="adsInspectionSetupCardDescription" text="$l10n_ads_inspection_setup_quick_description"/>
+                    <Text profile="adsInspectionSetupCardDescription" id="quickDescription" text="$l10n_ads_inspection_setup_quick_description"/>
                     <Bitmap profile="adsInspectionSetupCardDivider"/>
                     <Bitmap profile="adsInspectionSetupCardPriceIcon" id="quickPriceIcon"/>
                     <Text profile="adsInspectionSetupCardPrice" id="quickPriceText" text="-"/>
@@ -39,7 +39,7 @@
                     <RoundCorner profile="adsInspectionSetupCardSurface"/>
                     <Bitmap profile="adsInspectionSetupCardIcon" id="standardIcon"/>
                     <Text profile="adsInspectionSetupCardTitle" text="$l10n_ads_inspection_setup_standard_title"/>
-                    <Text profile="adsInspectionSetupCardDescription" text="$l10n_ads_inspection_setup_standard_description"/>
+                    <Text profile="adsInspectionSetupCardDescription" id="standardDescription" text="$l10n_ads_inspection_setup_standard_description"/>
                     <Bitmap profile="adsInspectionSetupCardDivider"/>
                     <Bitmap profile="adsInspectionSetupCardPriceIcon" id="standardPriceIcon"/>
                     <Text profile="adsInspectionSetupCardPrice" id="standardPriceText" text="-"/>
@@ -52,7 +52,7 @@
                     <RoundCorner profile="adsInspectionSetupCardSurface"/>
                     <Bitmap profile="adsInspectionSetupCardIcon" id="fullIcon"/>
                     <Text profile="adsInspectionSetupCardTitle" text="$l10n_ads_inspection_setup_full_title"/>
-                    <Text profile="adsInspectionSetupCardDescription" text="$l10n_ads_inspection_setup_full_description"/>
+                    <Text profile="adsInspectionSetupCardDescription" id="fullDescription" text="$l10n_ads_inspection_setup_full_description"/>
                     <Bitmap profile="adsInspectionSetupCardDivider"/>
                     <Bitmap profile="adsInspectionSetupCardPriceIcon" id="fullPriceIcon"/>
                     <Text profile="adsInspectionSetupCardPrice" id="fullPriceText" text="-"/>

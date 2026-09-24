@@ -168,7 +168,7 @@ local COMPONENT_STATUS_DESCRIPTIONS = {
     },
     [COMPONENT_STATUS.ATTENTION] = {
         key = "ads_ws_component_description_attention",
-        fallback = "The component should be monitored because its resource or accumulated load is approaching a service threshold."
+        fallback = "The component should be monitored because its resource is approaching a service threshold."
     },
     [COMPONENT_STATUS.REPLACEMENT] = {
         key = "ads_ws_component_description_replacement",
@@ -176,11 +176,21 @@ local COMPONENT_STATUS_DESCRIPTIONS = {
     },
     [COMPONENT_STATUS.PREVENTIVE_REPAIR] = {
         key = "ads_ws_component_description_preventive_repair",
-        fallback = "Accumulated load is close to the failure threshold. Preventive repair is recommended."
+        fallback = "The part is close to failure. Repair is required."
     },
     [COMPONENT_STATUS.FAULT] = {
         key = "ads_ws_component_description_fault",
         fallback = "The inspection detected an active fault in this component."
+    }
+}
+
+-- The same status speaks differently about its finding: an accumulated load
+-- hints at a failure and names the preventive repair the workshop can offer,
+-- while wear only asks for monitoring.
+local COMPONENT_STATUS_STRESS_DESCRIPTIONS = {
+    [COMPONENT_STATUS.ATTENTION] = {
+        key = "ads_ws_component_description_attention_stress",
+        fallback = "There are early signs of failure. Preventive repair is recommended."
     }
 }
 
@@ -273,21 +283,6 @@ local function formatConfirmedSourceText(source, currentOperatingHours)
         getInspectionLevelText(source.level),
         formatElapsedHours(elapsedHours)
     )
-end
-
-local function isConfirmedFieldExact(record, field)
-    local source = record ~= nil and record.sources ~= nil
-        and record.sources[field] or nil
-    if source == nil then
-        return false
-    end
-    if source.kind == "work" then
-        -- A completed procedure sets or verifies its target values directly.
-        return true
-    elseif source.kind == "live" then
-        return false
-    end
-    return source.level >= ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
 end
 
 local function resolveRecordFreshness(record)
@@ -447,24 +442,19 @@ local function createWorkshopMetric(labelKey, labelFallback, value, available,
     }
 end
 
-local function getComponentStatusPresentation(inspectionLevel, inspectionCurrent,
-    hasFault, resource, stressRatio)
-    local statusId = ADS_Maintenance.getComponentStatusId(
-        inspectionLevel,
-        inspectionCurrent,
-        hasFault,
-        resource,
-        stressRatio
-    )
+local function getComponentStatusPresentation(statusId)
     local presentation = COMPONENT_STATUS_PRESENTATIONS[statusId]
         or COMPONENT_STATUS_PRESENTATIONS[COMPONENT_STATUS.NOT_INSPECTED]
-    return statusId,
-        presentation,
+    return presentation,
         getLocalizedText(presentation.textKey, presentation.fallback)
 end
 
-local function getComponentStatusDescription(statusId)
-    local description = COMPONENT_STATUS_DESCRIPTIONS[statusId]
+local function getComponentStatusDescription(statusId, trigger)
+    local description = nil
+    if trigger == ADS_Maintenance.STATUS_TRIGGERS.STRESS then
+        description = COMPONENT_STATUS_STRESS_DESCRIPTIONS[statusId]
+    end
+    description = description or COMPONENT_STATUS_DESCRIPTIONS[statusId]
         or COMPONENT_STATUS_DESCRIPTIONS[COMPONENT_STATUS.NOT_INSPECTED]
     return getLocalizedText(description.key, description.fallback)
 end
@@ -495,7 +485,7 @@ local function createComponentMetrics(record, state)
             "Resource",
             resource,
             hasResource,
-            hasResource and isConfirmedFieldExact(record, "resource"),
+            hasResource and ADS_Maintenance.isConfirmedFieldExact(record, "resource"),
             false
         ),
         createWorkshopMetric(
@@ -503,7 +493,7 @@ local function createComponentMetrics(record, state)
             "Efficiency",
             efficiency,
             hasEfficiency,
-            hasEfficiency and isConfirmedFieldExact(record, "efficiency"),
+            hasEfficiency and ADS_Maintenance.isConfirmedFieldExact(record, "efficiency"),
             false
         ),
         createWorkshopMetric(
@@ -511,7 +501,7 @@ local function createComponentMetrics(record, state)
             "Accumulated load",
             stressRatio,
             hasStress,
-            hasStress and isConfirmedFieldExact(record, "stress"),
+            hasStress and ADS_Maintenance.isConfirmedFieldExact(record, "stress"),
             true
         )
     }
@@ -1744,8 +1734,6 @@ function ADS_WorkshopDialog:buildServiceData()
     local componentRecords = confirmedItems.components or {}
     local breakdownRecords = confirmedItems.breakdowns or {}
     local currentOperatingHours = tonumber(inspectionReport.currentOperatingHours) or 0
-    local latestInspectionLevel = inspectionReport.latestInspection ~= nil
-        and (tonumber(inspectionReport.latestInspection.level) or 0) or 0
     local componentsWithConfirmedFaults = {}
     local confirmedFaultRecords = {}
     for _, record in pairs(breakdownRecords) do
@@ -1879,7 +1867,7 @@ function ADS_WorkshopDialog:buildServiceData()
                     "Quality",
                     consumableState ~= nil and consumableState.quality,
                     hasConsumableData and consumableState.quality ~= nil,
-                    isConfirmedFieldExact(consumableRecord, "quality"),
+                    ADS_Maintenance.isConfirmedFieldExact(consumableRecord, "quality"),
                     false
                 )
             }
@@ -1894,7 +1882,7 @@ function ADS_WorkshopDialog:buildServiceData()
                     "Condition",
                     filterCondition,
                     hasConsumableData and filterCondition ~= nil,
-                    isConfirmedFieldExact(consumableRecord, "clogging"),
+                    ADS_Maintenance.isConfirmedFieldExact(consumableRecord, "clogging"),
                     false
                 )
             }
@@ -1905,7 +1893,7 @@ function ADS_WorkshopDialog:buildServiceData()
                     "Condition",
                     consumableState ~= nil and consumableState.health,
                     hasConsumableData and consumableState.health ~= nil,
-                    isConfirmedFieldExact(consumableRecord, "health"),
+                    ADS_Maintenance.isConfirmedFieldExact(consumableRecord, "health"),
                     false
                 ),
                 createWorkshopMetric(
@@ -1913,7 +1901,7 @@ function ADS_WorkshopDialog:buildServiceData()
                     "Charge",
                     consumableState ~= nil and consumableState.charge,
                     hasConsumableData and consumableState.charge ~= nil,
-                    isConfirmedFieldExact(consumableRecord, "charge"),
+                    ADS_Maintenance.isConfirmedFieldExact(consumableRecord, "charge"),
                     false
                 )
             }
@@ -2094,7 +2082,6 @@ function ADS_WorkshopDialog:buildServiceData()
         local componentRecord = componentRecords[definition.id]
         local state = componentRecord ~= nil and componentRecord.fields or nil
         local liveState = ADS_Components.getComponentState(self.vehicle, definition.id)
-        local resource = state ~= nil and math.clamp(tonumber(state.resource) or 1, 0, 1) or nil
         local repairId = "component_" .. definition.id .. "_repair"
         local replaceId = "component_" .. definition.id .. "_replace"
         local basePartPrice = vehiclePrice
@@ -2119,8 +2106,9 @@ function ADS_WorkshopDialog:buildServiceData()
             ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
         ) or 0.30
         -- A repair is only offered for a confirmed fault that still has an
-        -- active breakdown on the server. The active check never widens the
-        -- offer, so it cannot reveal a hidden fault.
+        -- active breakdown on the server, or for an accumulated load the
+        -- workshop has already revealed to the player. The active check never
+        -- widens the offer, so it cannot reveal a hidden fault.
         local hasActiveComponentFault = false
         for _, activeBreakdown in pairs(self.vehicle:getActiveBreakdowns() or {}) do
             if type(activeBreakdown) == "table"
@@ -2129,14 +2117,20 @@ function ADS_WorkshopDialog:buildServiceData()
                 break
             end
         end
-        local repairAllowed = workshopDefinition.repairAllowed == true
+        local repairWithinLimits = workshopDefinition.repairAllowed == true
             and liveState ~= nil
             and (tonumber(liveState.resource) or 0) >= minimumRepairResource
-            and componentsWithConfirmedFaults[definition.id] == true
-            and hasActiveComponentFault
             and not ADS_Maintenance.hasTerminalComponentBreakdown(self.vehicle, definition.id)
             and (self.workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE
                 or workshopDefinition.mobileRepairAllowed == true)
+        local repairAllowed = repairWithinLimits
+            and ((componentsWithConfirmedFaults[definition.id] == true
+                and hasActiveComponentFault)
+                or ADS_Maintenance.hasRevealedStressFinding(
+                    self.vehicle,
+                    definition.id,
+                    inspectionReport
+                ))
         registerOrderItem({
             id = repairId,
             name = formatOrderActionName(
@@ -2183,25 +2177,13 @@ function ADS_WorkshopDialog:buildServiceData()
         local componentFaultRecord = confirmedFaultRecords[definition.id]
         local efficiency = state ~= nil
             and math.clamp(tonumber(state.efficiency) or 1, 0, 1) or nil
-        local stressRatio = ADS_Components.getComponentStressRatio(state)
-        local componentLevel = componentRecord ~= nil
-            and componentRecord.lastSource ~= nil
-            and (tonumber(componentRecord.lastSource.level) or 0) or 0
-        if componentLevel <= 0 and componentFaultRecord ~= nil then
-            componentLevel = tonumber(componentFaultRecord.source.level) or 0
-        end
-        if componentLevel <= 0 then
-            componentLevel = latestInspectionLevel
-        end
-        local hasConfirmedComponent = componentRecord ~= nil or hasFault
-        local statusId, statusPresentation, statusText =
-            getComponentStatusPresentation(
-            componentLevel,
-            hasConfirmedComponent,
-            hasFault,
-            resource,
-            stressRatio
+        local statusId, statusTrigger, resource, stressRatio =
+            ADS_Maintenance.getConfirmedComponentStatus(
+            inspectionReport,
+            definition.id
         )
+        local statusPresentation, statusText =
+            getComponentStatusPresentation(statusId)
         local eliminationUnconfirmed = hasFault
             and componentFaultRecord ~= nil
             and componentFaultRecord.freshness ~= nil
@@ -2234,7 +2216,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 or AdvancedDamageSystem.STATES.UNKNOWN,
             detailMetrics = createComponentMetrics(componentRecord, state),
             detailDescription = (function()
-                local desc = getComponentStatusDescription(statusId)
+                local desc = getComponentStatusDescription(statusId, statusTrigger)
                 if eliminationUnconfirmed then
                     desc = string.format(
                         "%s %s",
@@ -2345,8 +2327,8 @@ function ADS_WorkshopDialog:buildServiceData()
         self.overviewSections[#self.overviewSections + 1] = {
             id = "critical",
             title = getLocalizedText("ads_ws_overview_critical", "Critical recommendations"),
-            titleColor = {0.9, 0.16, 0.12, 1},
-            statusColor = {0.9, 0.16, 0.12, 1},
+            titleColor = {0.758, 0.225, 0.197, 1},
+            statusColor = {0.758, 0.225, 0.197, 1},
             items = criticalItems
         }
     end
@@ -2354,8 +2336,8 @@ function ADS_WorkshopDialog:buildServiceData()
         self.overviewSections[#self.overviewSections + 1] = {
             id = "recommended",
             title = getLocalizedText("ads_ws_overview_recommended", "Recommended work"),
-            titleColor = {0.95, 0.78, 0.02, 1},
-            statusColor = {0.95, 0.78, 0.02, 1},
+            titleColor = {0.847, 0.725, 0.178, 1},
+            statusColor = {0.847, 0.725, 0.178, 1},
             items = recommendedItems
         }
     end
@@ -3551,7 +3533,7 @@ local STATUS_BLOCK_PRESENTATIONS = {
         descriptionFallback = "There are current maintenance recommendations"
     },
     outdated = {
-        accent = {0.548, 0.583, 0.630, 1},
+        accent = {0.655, 0.545, 0.980, 1},
         icon = "workshop_status_unknown.dds",
         titleKey = "ads_ws_status_outdated_title",
         titleFallback = "Data outdated",

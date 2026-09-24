@@ -61,19 +61,6 @@ local function getSettingsProfile(defaultProfileName)
     return g_gui:getProfile(defaultProfileName)
 end
 
-local function applyButtonBackgroundProfile(button)
-    if button == nil or button.elements == nil then
-        return
-    end
-
-    for _, child in pairs(button.elements) do
-        if child ~= nil and child.applyProfile ~= nil and child.profile == "fs25_settingsButtonBg" then
-            child:applyProfile("ads_settingsButtonBg")
-            return
-        end
-    end
-end
-
 local function applyMultiTextOptionBackgroundProfile(option)
     if option == nil or option.elements == nil then
         return
@@ -87,6 +74,52 @@ local function applyMultiTextOptionBackgroundProfile(option)
     end
 end
 
+-- The GUI resolves sizes when a profile is applied, so an element must be part
+-- of its parent first: a percentage size applied to a parentless element is
+-- resolved against the screen and smears the layout.
+local function addProfiledElement(parent, element, profileName)
+    if parent == nil or element == nil then
+        return element
+    end
+
+    parent:addElement(element)
+    element:loadProfile(getSettingsProfile(profileName), true)
+
+    return element
+end
+
+-- Fleet card behind a settings row. It goes in first so it stays behind the
+-- control and the label, and it stretches with the row.
+local function addSettingsRowSurface(rowElement)
+    if rowElement == nil then
+        return nil
+    end
+
+    local surface = addProfiledElement(rowElement, RoundCornerElement.new(), "ads_menuTableRowSurface")
+    if surface ~= nil then
+        surface:onGuiSetupFinished()
+    end
+
+    return surface
+end
+
+local function addSettingsRowTitle(rowElement, title)
+    local titleElement = addProfiledElement(rowElement, TextElement.new(), "ads_menuSettingsRowTitle")
+    if titleElement ~= nil then
+        titleElement:setText(title)
+    end
+    return titleElement
+end
+
+local function addSettingsTooltip(parentElement, tooltip)
+    local tooltipElement = addProfiledElement(parentElement, TextElement.new(), "fs25_multiTextOptionTooltip")
+    if tooltipElement ~= nil then
+        tooltipElement.name = "ignore"
+        tooltipElement:setText(tooltip)
+    end
+    return tooltipElement
+end
+
 local function addDisabledLockToSettingsRow(rowElement, optionElement, tooltip)
     if rowElement == nil or optionElement == nil then
         return nil
@@ -94,20 +127,21 @@ local function addDisabledLockToSettingsRow(rowElement, optionElement, tooltip)
 
     local lockButton = ButtonElement.new()
     lockButton.name = "iconDisabled"
+    rowElement:addElement(lockButton)
     lockButton:loadProfile(getSettingsProfile("fs25_settingsMultiTextOptionLocked"), true)
     lockButton.target = M
     lockButton:setCallback("onClickCallback", "onClickSettingsLockedIcon")
     lockButton:setCallback("onFocusCallback", "onFocusSettingsLockedIcon")
 
-    local lockTooltip = TextElement.new()
-    lockTooltip:loadProfile(getSettingsProfile("fs25_multiTextOptionTooltip"), true)
-    lockTooltip:setText(tooltip)
-    lockTooltip:setPosition(unpack(GuiUtils.getNormalizedScreenValues("940px 0px", lockTooltip.position)))
-    lockButton:addElement(lockTooltip)
+    local lockTooltip = addSettingsTooltip(lockButton, tooltip)
+    if lockTooltip ~= nil then
+        lockTooltip:setPosition(unpack(GuiUtils.getNormalizedScreenValues("940px 0px", lockTooltip.position)))
+    end
 
-    rowElement:addElement(lockButton)
     lockButton:onGuiSetupFinished()
-    lockTooltip:onGuiSetupFinished()
+    if lockTooltip ~= nil then
+        lockTooltip:onGuiSetupFinished()
+    end
     lockButton:setDisabled(true)
 
     local oldSetDisabled = optionElement.setDisabled
@@ -119,38 +153,6 @@ local function addDisabledLockToSettingsRow(rowElement, optionElement, tooltip)
     optionElement.ads_disabledLockIcon = lockButton
 
     return lockButton
-end
-
-local function applySettingsRowColor(page, rowElement)
-    if page == nil or not page.ads_useFleetMenuStyle or rowElement == nil or rowElement.setImageColor == nil then
-        return
-    end
-
-    if InGameMenuSettingsFrame ~= nil and InGameMenuSettingsFrame.COLOR_ALTERNATING ~= nil then
-        rowElement:setImageColor(nil, table.unpack(InGameMenuSettingsFrame.COLOR_ALTERNATING[page.ads_settingsRowIsEven]))
-    end
-
-    page.ads_settingsRowIsEven = not page.ads_settingsRowIsEven
-end
-
-local function getVanillaSettingsButtonTemplate()
-    local settingsPage = g_inGameMenu ~= nil and g_inGameMenu.pageSettings or nil
-    local scrollPanel = settingsPage ~= nil and settingsPage.gameSettingsLayout or nil
-
-    if scrollPanel == nil or scrollPanel.elements == nil then
-        return nil
-    end
-
-    for _, element in pairs(scrollPanel.elements) do
-        if element.typeName == "Bitmap"
-            and element.elements ~= nil
-            and element.elements[1] ~= nil
-            and element.elements[1].typeName == "Button" then
-            return element
-        end
-    end
-
-    return nil
 end
 
 local function deleteElementById(page, elementId)
@@ -393,7 +395,6 @@ function M:initializeSettingsPageControls(targetPage)
     end
 
     M:generateAllSteps()
-    page.ads_settingsRowIsEven = false
 
     -- ----------------------------------------------------------
     --                         GENERAL
@@ -684,7 +685,6 @@ function M:activateEmbeddedSettingsPage(page)
     end
 
     self.embeddedPage = page
-    page.ads_useFleetMenuStyle = true
 
     if self.pendingConfig == nil then
         M.beginSettingsSession()
@@ -1119,169 +1119,119 @@ end
 -- ==========================================================
 
 function M:addSectionHeader(inGameMenuSettingsFrame, titleText)
-    local textElement = TextElement.new()
-    local textElementProfile = getSettingsProfile("fs25_settingsSectionHeader")
-    textElement.name = "sectionHeader"
-    textElement:loadProfile(textElementProfile, true)
-    textElement:setText(titleText)
-    inGameMenuSettingsFrame.settingsLayout:addElement(textElement)
-    textElement:onGuiSetupFinished()
+    local layout = inGameMenuSettingsFrame.settingsLayout
+    local sectionRow = addProfiledElement(layout, BitmapElement.new(), "ads_menuSettingsSection")
+    if sectionRow == nil then
+        return
+    end
+    sectionRow.name = "sectionHeader"
+
+    local titleElement = addProfiledElement(sectionRow, TextElement.new(), "ads_menuSettingsSectionTitle")
+    if titleElement ~= nil then
+        titleElement:setText(titleText)
+        titleElement:onGuiSetupFinished()
+    end
+
+    local divider = addProfiledElement(sectionRow, BitmapElement.new(), "ads_menuSettingsSectionDivider")
+    if divider ~= nil then
+        divider:onGuiSetupFinished()
+    end
+
+    sectionRow:onGuiSetupFinished()
 end
 
 function M:addMultiTextOption(inGameMenuSettingsFrame, onClickCallback, texts, title, tooltip)
-    local bitMap = BitmapElement.new()
-    local bitMapProfile = getSettingsProfile("fs25_multiTextOptionContainer")
-    bitMap:loadProfile(bitMapProfile, true)
-    applySettingsRowColor(inGameMenuSettingsFrame, bitMap)
+    local row = addProfiledElement(inGameMenuSettingsFrame.settingsLayout, BitmapElement.new(), "ads_menuSettingsRow")
+    if row == nil then
+        return nil
+    end
+    addSettingsRowSurface(row)
 
-    local multiTextOption = MultiTextOptionElement.new()
-    local multiTextOptionProfile = getSettingsProfile("fs25_settingsMultiTextOption")
-    multiTextOption:loadProfile(multiTextOptionProfile, true)
+    local multiTextOption = addProfiledElement(row, MultiTextOptionElement.new(), "ads_menuSettingsMultiTextOption")
     multiTextOption.updateChildrenState = true
     multiTextOption.target = M
     multiTextOption:setCallback("onClickCallback", onClickCallback)
     multiTextOption:setTexts(texts)
 
-    local multiTextOptionTitle = TextElement.new()
-    local multiTextOptionTitleProfile = getSettingsProfile("fs25_settingsMultiTextOptionTitle")
-    multiTextOptionTitle:loadProfile(multiTextOptionTitleProfile, true)
-    multiTextOptionTitle:setText(title)
-
-    local multiTextOptionTooltip = TextElement.new()
-    local multiTextOptionTooltipProfile = getSettingsProfile("fs25_multiTextOptionTooltip")
-    multiTextOptionTooltip.name = "ignore"
-    multiTextOptionTooltip:loadProfile(multiTextOptionTooltipProfile, true)
-    multiTextOptionTooltip:setText(tooltip)
-
-    multiTextOption:addElement(multiTextOptionTooltip)
-    bitMap:addElement(multiTextOption)
-    addDisabledLockToSettingsRow(bitMap, multiTextOption, tooltip)
-    bitMap:addElement(multiTextOptionTitle)
+    local multiTextOptionTooltip = addSettingsTooltip(multiTextOption, tooltip)
+    addDisabledLockToSettingsRow(row, multiTextOption, tooltip)
 
     multiTextOption:onGuiSetupFinished()
     applyMultiTextOptionBackgroundProfile(multiTextOption)
-    multiTextOptionTitle:onGuiSetupFinished()
-    multiTextOptionTooltip:onGuiSetupFinished()
+    if multiTextOptionTooltip ~= nil then
+        multiTextOptionTooltip:onGuiSetupFinished()
+    end
 
-    inGameMenuSettingsFrame.settingsLayout:addElement(bitMap)
-    bitMap:onGuiSetupFinished()
-    
+    local multiTextOptionTitle = addSettingsRowTitle(row, title)
+    if multiTextOptionTitle ~= nil then
+        multiTextOptionTitle:onGuiSetupFinished()
+    end
+    row:onGuiSetupFinished()
+
     return multiTextOption
 end
 
 function M:addBinaryOption(inGameMenuSettingsFrame, onClickCallback, title, tooltip)
-    local bitMap = BitmapElement.new()
-    local bitMapProfile = getSettingsProfile("fs25_multiTextOptionContainer")
-    bitMap:loadProfile(bitMapProfile, true)
-    applySettingsRowColor(inGameMenuSettingsFrame, bitMap)
+    local row = addProfiledElement(inGameMenuSettingsFrame.settingsLayout, BitmapElement.new(), "ads_menuSettingsRow")
+    if row == nil then
+        return nil
+    end
+    addSettingsRowSurface(row)
 
-    local binaryOption = BinaryOptionElement.new()
+    local binaryOption = addProfiledElement(row, BinaryOptionElement.new(), "ads_menuSettingsBinaryOption")
     binaryOption.useYesNoTexts = true
-    local binaryOptionProfile = getSettingsProfile("fs25_settingsBinaryOption")
-    binaryOption:loadProfile(binaryOptionProfile, true)
     binaryOption.target = M
     binaryOption:setCallback("onClickCallback", onClickCallback)
 
-    local binaryOptionTitle = TextElement.new()
-    local binaryOptionTitleProfile = getSettingsProfile("fs25_settingsMultiTextOptionTitle")
-    binaryOptionTitle:loadProfile(binaryOptionTitleProfile, true)
-    binaryOptionTitle:setText(title)
-
-    local binaryOptionTooltip = TextElement.new()
-    local binaryOptionTooltipProfile = getSettingsProfile("fs25_multiTextOptionTooltip")
-    binaryOptionTooltip.name = "ignore"
-    binaryOptionTooltip:loadProfile(binaryOptionTooltipProfile, true)
-    binaryOptionTooltip:setText(tooltip)
-
-    binaryOption:addElement(binaryOptionTooltip)
-    bitMap:addElement(binaryOption)
-    addDisabledLockToSettingsRow(bitMap, binaryOption, tooltip)
-    bitMap:addElement(binaryOptionTitle)
+    local binaryOptionTooltip = addSettingsTooltip(binaryOption, tooltip)
+    addDisabledLockToSettingsRow(row, binaryOption, tooltip)
 
     binaryOption:onGuiSetupFinished()
-    binaryOptionTitle:onGuiSetupFinished()
-    binaryOptionTooltip:onGuiSetupFinished()
+    if binaryOptionTooltip ~= nil then
+        binaryOptionTooltip:onGuiSetupFinished()
+    end
 
-    inGameMenuSettingsFrame.settingsLayout:addElement(bitMap)
-    bitMap:onGuiSetupFinished()
-    
+    local binaryOptionTitle = addSettingsRowTitle(row, title)
+    if binaryOptionTitle ~= nil then
+        binaryOptionTitle:onGuiSetupFinished()
+    end
+    row:onGuiSetupFinished()
+
     return binaryOption
 end
 
 function M:addButtonOption(inGameMenuSettingsFrame, onClickCallback, title, text, tooltip)
-    local template = getVanillaSettingsButtonTemplate()
-    local bitMap
-    local clonedTemplate = template ~= nil and template.clone ~= nil
-
-    if clonedTemplate then
-        bitMap = template:clone(inGameMenuSettingsFrame.settingsLayout)
-        bitMap.id = nil
-    else
-        bitMap = BitmapElement.new()
-        local bitMapProfile = getSettingsProfile("fs25_multiTextOptionContainer")
-        bitMap:loadProfile(bitMapProfile, true)
-        inGameMenuSettingsFrame.settingsLayout:addElement(bitMap)
+    local row = addProfiledElement(inGameMenuSettingsFrame.settingsLayout, BitmapElement.new(), "ads_menuSettingsRow")
+    if row == nil then
+        return nil
     end
+    addSettingsRowSurface(row)
 
-    applySettingsRowColor(inGameMenuSettingsFrame, bitMap)
-
-    local button
-    local buttonTitle
-
-    for _, element in pairs(bitMap.elements) do
-        if element.typeName == "Button" then
-            button = element
-        elseif element.typeName == "Text" and element.name ~= "ignore" then
-            buttonTitle = element
-        end
-    end
-
-    if button == nil then
-        button = ButtonElement.new()
-        bitMap:addElement(button)
-    end
-
-    button:applyProfile("ads_settingsButton")
-    applyButtonBackgroundProfile(button)
+    local button = addProfiledElement(row, ButtonElement.new(), "ads_settingsButton")
     button.target = M
     button:setCallback("onClickCallback", onClickCallback)
     button:setText(text)
-    button.id = nil
     button.isAlwaysFocusedOnOpen = false
     button.focused = false
 
-    if buttonTitle == nil then
-        buttonTitle = TextElement.new()
-        local buttonTitleProfile = getSettingsProfile("fs25_settingsMultiTextOptionTitle")
-        buttonTitle:loadProfile(buttonTitleProfile, true)
-        bitMap:addElement(buttonTitle)
-    elseif buttonTitle.applyProfile ~= nil then
-        buttonTitle:applyProfile("fs25_settingsMultiTextOptionTitle")
-    end
-
-    buttonTitle:setText(title)
-    buttonTitle.id = nil
-    if buttonTitle.setDisabled ~= nil then
-        buttonTitle:setDisabled(false)
-    end
-
-    local buttonTooltip = button:getDescendantByName("ignore")
-    if buttonTooltip == nil then
-        buttonTooltip = TextElement.new()
-        local buttonTooltipProfile = getSettingsProfile("fs25_multiTextOptionTooltip")
-        buttonTooltip.name = "ignore"
-        buttonTooltip:loadProfile(buttonTooltipProfile, true)
-        button:addElement(buttonTooltip)
-    end
-
-    buttonTooltip:setText(tooltip)
-    buttonTooltip.id = nil
+    -- The plate profile is a three part slice, so it needs the element that
+    -- renders the rounded end caps the option plates use.
+    local buttonBackground = addProfiledElement(button, ThreePartBitmapElement.new(), "ads_settingsButtonBg")
+    local buttonTooltip = addSettingsTooltip(button, tooltip)
 
     button:onGuiSetupFinished()
-    buttonTitle:onGuiSetupFinished()
-    buttonTooltip:onGuiSetupFinished()
+    if buttonBackground ~= nil then
+        buttonBackground:onGuiSetupFinished()
+    end
+    if buttonTooltip ~= nil then
+        buttonTooltip:onGuiSetupFinished()
+    end
 
-    bitMap:onGuiSetupFinished()
+    local buttonTitle = addSettingsRowTitle(row, title)
+    if buttonTitle ~= nil then
+        buttonTitle:onGuiSetupFinished()
+    end
+    row:onGuiSetupFinished()
 
     return button
 end

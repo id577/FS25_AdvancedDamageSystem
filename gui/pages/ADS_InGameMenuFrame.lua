@@ -24,13 +24,18 @@ M.SORT_COLUMN = {
     AGE = "age",
     WORKING_HOURS = "workingHours",
     CONDITION = "condition",
-    INTERVAL = "interval",
     LAST_INSPECTION = "lastInspection",
     LAST_MAINTENANCE = "lastMaintenance",
     COST = "cost",
     LEASING_PRICE = "leasingPrice",
     PRICE = "price"
 }
+
+-- Condition chip inside a row: centered on the condition column (829px..959px),
+-- 14px tall like the workshop chip and vertically centered in the 37px row.
+local CONDITION_CHIP_CENTER_X = 894
+local CONDITION_CHIP_Y = 11
+local CONDITION_CHIP_HEIGHT = 14
 
 local M_mt = Class(M, TabbedMenuFrameElement)
 
@@ -100,6 +105,144 @@ local function getLocalizedStoreCategoryTitle(vehicle)
     return tostring(storeItem.categoryName or "")
 end
 
+local VEHICLE_TYPE_ICON_MAP = {
+    TRACTORSS = "tractor_small.dds",
+    TRACTORSM = "tractor_medium.dds",
+    TRACTORSL = "tractor_large.dds",
+    HARVESTERS = "harvester.dds",
+    FORAGEHARVESTERS = "forage_harvester.dds",
+    BEETVEHICLES = "root_harvester.dds",
+    BEETHARVESTING = "root_harvester.dds",
+    POTATOVEHICLES = "root_harvester.dds",
+    POTATOHARVESTING = "root_harvester.dds",
+    COTTONVEHICLES = "cotton_harvester.dds",
+    COTTONHARVESTING = "cotton_harvester.dds",
+    SUGARCANEVEHICLES = "root_harvester.dds",
+    SUGARCANEHARVESTING = "root_harvester.dds",
+    GRAPESVEHICLES = "grape_harvester.dds",
+    GRAPEHARVESTING = "grape_harvester.dds",
+    OLIVESVEHICLES = "grape_harvester.dds",
+    OLIVEHARVESTING = "grape_harvester.dds",
+    SPRAYERVEHICLES = "sprayer.dds",
+    SPRAYERS = "sprayer.dds",
+    MOWERVEHICLES = "mower.dds",
+    MOWERS = "mower.dds",
+    WHEELLOADERVEHICLES = "wheel_loader.dds",
+    WHEELLOADERS = "wheel_loader.dds",
+    TELELOADERVEHICLES = "telehandler.dds",
+    TELELOADERS = "telehandler.dds",
+    SKIDSTEERVEHICLES = "skid_steer.dds",
+    SKIDSTEERS = "skid_steer.dds",
+    FRONTLOADERVEHICLES = "wheel_loader.dds",
+    FRONTLOADERS = "wheel_loader.dds",
+    TRUCKS = "truck.dds",
+    CARS = "car.dds",
+    FORESTRYVEHICLES = "forestry.dds",
+    TRAILERS = "trailer.dds",
+    AUGERWAGONS = "trailer.dds",
+    LOADERWAGONS = "trailer.dds",
+    MANURESPREADERS = "trailer.dds",
+    SLURRYTANKS = "trailer.dds",
+    SLURRYVEHICLES = "sprayer.dds",
+}
+
+local DEFAULT_VEHICLE_ICON = "generic.dds"
+
+local function resolveVehicleIconName(categoryName)
+    if categoryName == nil or categoryName == "" then
+        return DEFAULT_VEHICLE_ICON
+    end
+
+    local upper = string.upper(tostring(categoryName))
+    if VEHICLE_TYPE_ICON_MAP[upper] ~= nil then
+        return VEHICLE_TYPE_ICON_MAP[upper]
+    end
+
+    if string.find(upper, "TRACTOR") ~= nil then
+        if string.find(upper, "SMALL") ~= nil or string.find(upper, "MINI") ~= nil then
+            return "tractor_small.dds"
+        elseif string.find(upper, "LARGE") ~= nil or string.find(upper, "HEAVY") ~= nil then
+            return "tractor_large.dds"
+        end
+        return "tractor_medium.dds"
+    elseif string.find(upper, "HARVESTER") ~= nil or string.find(upper, "COMBINE") ~= nil then
+        return "harvester.dds"
+    elseif string.find(upper, "TRUCK") ~= nil or string.find(upper, "LORRY") ~= nil then
+        return "truck.dds"
+    elseif string.find(upper, "CAR") ~= nil or string.find(upper, "PICKUP") ~= nil then
+        return "car.dds"
+    elseif string.find(upper, "LOADER") ~= nil then
+        return "wheel_loader.dds"
+    elseif string.find(upper, "TRAILER") ~= nil or string.find(upper, "WAGON") ~= nil then
+        return "trailer.dds"
+    end
+
+    return DEFAULT_VEHICLE_ICON
+end
+
+-- Type tint of the row icons. Machines of one family share a light color so the
+-- table reads by kind at a glance; the tints stay light because the icons sit on
+-- the near black row cards. Seven families plus the neutral fallback of the
+-- generic icon:
+--   tractors, harvesters, field care (sprayers and mowers), loaders,
+--   road transport, trailers and forestry.
+local VEHICLE_ICON_TINT_DEFAULT = {0.78, 0.78, 0.78, 1}
+local VEHICLE_ICON_TINTS = {
+    -- tractors
+    ["tractor_small.dds"] = {0.66, 0.88, 0.44, 1},
+    ["tractor_medium.dds"] = {0.66, 0.88, 0.44, 1},
+    ["tractor_large.dds"] = {0.66, 0.88, 0.44, 1},
+    -- harvesters: combine, forage, root crop, cotton and grape harvesters
+    ["harvester.dds"] = {0.99, 0.84, 0.40, 1},
+    ["forage_harvester.dds"] = {0.99, 0.84, 0.40, 1},
+    ["root_harvester.dds"] = {0.99, 0.84, 0.40, 1},
+    ["cotton_harvester.dds"] = {0.99, 0.84, 0.40, 1},
+    ["grape_harvester.dds"] = {0.99, 0.84, 0.40, 1},
+    -- field care: self propelled sprayers and mowers
+    ["sprayer.dds"] = {0.46, 0.86, 0.90, 1},
+    ["mower.dds"] = {0.46, 0.86, 0.90, 1},
+    -- material handling: wheel, tele and skid steer loaders
+    ["wheel_loader.dds"] = {0.98, 0.62, 0.34, 1},
+    ["telehandler.dds"] = {0.98, 0.62, 0.34, 1},
+    ["skid_steer.dds"] = {0.98, 0.62, 0.34, 1},
+    -- road transport
+    ["truck.dds"] = {0.58, 0.74, 0.98, 1},
+    ["car.dds"] = {0.58, 0.74, 0.98, 1},
+    -- trailers
+    ["trailer.dds"] = {0.80, 0.70, 0.98, 1},
+    -- forestry
+    ["forestry.dds"] = {0.86, 0.76, 0.58, 1}
+}
+
+local function getVehicleIconTint(iconFilename)
+    local iconName = string.match(tostring(iconFilename or ""), "([^/\\]+)$")
+    return (iconName ~= nil and VEHICLE_ICON_TINTS[iconName]) or VEHICLE_ICON_TINT_DEFAULT
+end
+
+local function getVehicleIconFilename(vehicle)
+    if vehicle == nil then
+        return ""
+    end
+
+    local categoryName = nil
+    if g_storeManager ~= nil
+        and g_storeManager.getItemByXMLFilename ~= nil
+        and vehicle.configFileName ~= nil then
+        local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+        if storeItem ~= nil then
+            categoryName = storeItem.categoryName
+        end
+    end
+
+    if categoryName == nil and vehicle.categoryName ~= nil then
+        categoryName = vehicle.categoryName
+    end
+
+    local iconName = resolveVehicleIconName(categoryName)
+    local modDir = M.MOD_DIR or g_currentModDirectory or ""
+    return Utils.getFilename("images/icons/vehicles/" .. iconName, modDir)
+end
+
 local function getVehicleOperatingHoursValue(vehicle)
     if vehicle == nil then
         return 0
@@ -163,11 +306,8 @@ local function buildVehicleRow(vehicle)
     local priceValue = currentValue
     local lastInspectionDate = vehicle:getLastInspectionDate()
     local lastMaintenanceDate = vehicle:getLastMaintenanceDate()
-    local intervalCurrent = vehicle:getServiceIntervalElapsedHours()
-    local intervalTotal = vehicle:getServiceInterval()
     local operatingHours = getVehicleOperatingHoursValue(vehicle)
-    local intervalColor = {1, 1, 1, 1}
-    local intervalRatio = intervalTotal ~= nil and intervalTotal > 0 and ((intervalCurrent or 0) / intervalTotal) or 0
+    local iconFilename = getVehicleIconFilename(vehicle)
 
     if isLeased then
         leasingPriceValue = (vehicle.price or vehicle:getPrice()) * (
@@ -177,16 +317,12 @@ local function buildVehicleRow(vehicle)
         priceValue = 0
     end
 
-    if intervalRatio > 1.0 then
-        intervalColor = {0.88, 0.18, 0.18, 1}
-    elseif intervalRatio > 0.8 then
-        intervalColor = {1.0, 0.55, 0.0, 1}
-    end
-
     return {
         vehicle = vehicle,
         vehicleName = vehicle:getFullName() or "",
         vehicleType = getLocalizedStoreCategoryTitle(vehicle),
+        vehicleIconFilename = iconFilename,
+        vehicleIconTint = getVehicleIconTint(iconFilename),
         age = string.format("%d %s", vehicle.age or 0, g_i18n:getText("ads_ws_age_unit")),
         ageValue = vehicle.age or 0,
         workingHours = formatVehicleOperatingHours(vehicle),
@@ -196,9 +332,9 @@ local function buildVehicleRow(vehicle)
         conditionColor = conditionValue ~= nil
             and {ADS_Utils.getValueColor(conditionValue, 0.8, 0.6, 0.4, 0.2, false)}
             or {0.65, 0.65, 0.65, 1},
-        interval = ADS_Utils.formatOperatingHours(intervalCurrent, intervalTotal),
-        intervalValue = intervalCurrent or 0,
-        intervalColor = intervalColor,
+        conditionChipColor = conditionValue ~= nil
+            and ADS_Utils.getValueBadgeColor(conditionValue, 0.8, 0.6, 0.4, 0.2)
+            or {0.45, 0.45, 0.45, 1},
         lastInspection = ADS_Utils.formatTimeAgo(lastInspectionDate),
         lastInspectionValue = getDateSortValue(lastInspectionDate),
         lastMaintenance = ADS_Utils.formatTimeAgo(lastMaintenanceDate),
@@ -248,6 +384,7 @@ local function buildOtherVehicleRow(vehicle)
     local priceText = g_i18n:formatMoney(currentValue, 0, true)
     local priceValue = currentValue
     local operatingHours = getVehicleOperatingHoursValue(vehicle)
+    local iconFilename = getVehicleIconFilename(vehicle)
     local damageAmount = tonumber(vehicle.getDamageAmount ~= nil and vehicle:getDamageAmount() or vehicle.damageAmount or 0) or 0
     local conditionValue = math.clamp(1 - damageAmount, 0, 1)
 
@@ -263,6 +400,8 @@ local function buildOtherVehicleRow(vehicle)
         vehicle = vehicle,
         vehicleName = vehicle:getFullName() or "",
         vehicleType = getLocalizedStoreCategoryTitle(vehicle),
+        vehicleIconFilename = iconFilename,
+        vehicleIconTint = getVehicleIconTint(iconFilename),
         age = string.format("%d %s", vehicle.age or 0, g_i18n:getText("ads_ws_age_unit")),
         ageValue = vehicle.age or 0,
         workingHours = formatVehicleOperatingHours(vehicle),
@@ -270,9 +409,7 @@ local function buildOtherVehicleRow(vehicle)
         condition = string.format("%s%%", g_i18n:formatNumber(conditionValue * 100, 0)),
         conditionValue = conditionValue,
         conditionColor = {ADS_Utils.getValueColor(conditionValue, 0.8, 0.6, 0.4, 0.2, false)},
-        interval = "-",
-        intervalValue = -1,
-        intervalColor = {1, 1, 1, 1},
+        conditionChipColor = ADS_Utils.getValueBadgeColor(conditionValue, 0.8, 0.6, 0.4, 0.2),
         lastInspection = "-",
         lastInspectionValue = -1,
         lastMaintenance = "-",
@@ -505,7 +642,6 @@ function M:initialize()
         [M.SORT_COLUMN.AGE] = {asc = self.iconAgeAscending, desc = self.iconAgeDescending},
         [M.SORT_COLUMN.WORKING_HOURS] = {asc = self.iconHoursAscending, desc = self.iconHoursDescending},
         [M.SORT_COLUMN.CONDITION] = {asc = self.iconConditionAscending, desc = self.iconConditionDescending},
-        [M.SORT_COLUMN.INTERVAL] = {asc = self.iconIntervalAscending, desc = self.iconIntervalDescending},
         [M.SORT_COLUMN.LAST_INSPECTION] = {asc = self.iconInspectionAscending, desc = self.iconInspectionDescending},
         [M.SORT_COLUMN.LAST_MAINTENANCE] = {asc = self.iconMaintenanceAscending, desc = self.iconMaintenanceDescending},
         [M.SORT_COLUMN.COST] = {asc = self.iconCostAscending, desc = self.iconCostDescending},
@@ -899,8 +1035,6 @@ function M:getSortValue(row)
         return row.workingHoursValue or 0
     elseif col == M.SORT_COLUMN.CONDITION then
         return row.conditionValue or 0
-    elseif col == M.SORT_COLUMN.INTERVAL then
-        return row.intervalValue or 0
     elseif col == M.SORT_COLUMN.LAST_INSPECTION then
         return row.lastInspectionValue or -1
     elseif col == M.SORT_COLUMN.LAST_MAINTENANCE then
@@ -1074,12 +1208,14 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
         return
     end
 
+    local vehicleIcon = cell:getAttribute("vehicleIcon")
     local vehicleNameText = cell:getAttribute("vehicleNameText")
     local vehicleTypeText = cell:getAttribute("vehicleTypeText")
     local ageText = cell:getAttribute("ageText")
     local workingHoursText = cell:getAttribute("workingHoursText")
     local conditionText = cell:getAttribute("conditionText")
-    local intervalText = cell:getAttribute("intervalText")
+    local conditionChip = cell:getAttribute("conditionChip")
+    local conditionChipText = cell:getAttribute("conditionChipText")
     local lastInspectionText = cell:getAttribute("lastInspectionText")
     local lastMaintenanceText = cell:getAttribute("lastMaintenanceText")
     local costText = cell:getAttribute("costText")
@@ -1090,7 +1226,20 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
     local finishTimeText = cell:getAttribute("finishTimeText")
     local serviceCostText = cell:getAttribute("serviceCostText")
     local conditionColor = row.conditionColor or {1, 1, 1, 1}
-    local intervalColor = row.intervalColor or {1, 1, 1, 1}
+    if vehicleIcon ~= nil then
+        local iconFilename = row.vehicleIconFilename or ""
+        vehicleIcon:setVisible(iconFilename ~= "")
+        if iconFilename ~= "" then
+            vehicleIcon:setImageFilename(iconFilename)
+        end
+
+        -- The tint is the icon's base color, so it also holds on the selected
+        -- and highlighted rows.
+        local tint = row.vehicleIconTint
+        if tint ~= nil then
+            vehicleIcon:setImageColor(nil, tint[1], tint[2], tint[3], tint[4])
+        end
+    end
     if vehicleNameText ~= nil then
         vehicleNameText:setText(row.vehicleName or "")
         vehicleNameText:setTextColor(1, 1, 1, 1)
@@ -1124,12 +1273,21 @@ function M:populateCellForItemInSection(_list, _section, index, cell)
         serviceCostText:setTextColor(1, 1, 1, 1)
     end
     if conditionText ~= nil then
+        -- The chip carries the level, the plain cell stays as the fallback for
+        -- a missing badge helper or an unreadable UI scale.
+        local chipApplied = ADS_Utils.applyValueBadgeCentered ~= nil
+            and ADS_Utils.applyValueBadgeCentered(
+                conditionChip,
+                conditionChipText,
+                row.condition,
+                row.conditionChipColor,
+                CONDITION_CHIP_CENTER_X,
+                CONDITION_CHIP_Y,
+                CONDITION_CHIP_HEIGHT
+            )
+        conditionText:setVisible(not chipApplied)
         conditionText:setText(row.condition or "")
         conditionText:setTextColor(conditionColor[1], conditionColor[2], conditionColor[3], conditionColor[4])
-    end
-    if intervalText ~= nil then
-        intervalText:setText(row.interval or "")
-        intervalText:setTextColor(intervalColor[1], intervalColor[2], intervalColor[3], intervalColor[4])
     end
     if lastInspectionText ~= nil then
         lastInspectionText:setText(row.lastInspection or "")
@@ -1226,10 +1384,6 @@ function M:onClickConditionHeader(_element)
     selectSortColumnWithSound(self, M.SORT_COLUMN.CONDITION)
 end
 
-function M:onClickIntervalHeader(_element)
-    selectSortColumnWithSound(self, M.SORT_COLUMN.INTERVAL)
-end
-
 function M:onClickLastInspectionHeader(_element)
     selectSortColumnWithSound(self, M.SORT_COLUMN.LAST_INSPECTION)
 end
@@ -1311,14 +1465,12 @@ end
 
 function M:onShowMaintenanceLog()
     local vehicle = self:getSelectedVehicle()
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil then
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return
     end
 
-    if #spec.maintenanceLog > 1 then
-        ADS_MaintenanceLogDialog.show(vehicle)
-    else
-        InfoDialog.show(g_i18n:getText("ads_ws_no_log_empty_message"))
-    end
+    -- The same dialog the workshop opens with its LOG button. It carries its own
+    -- empty state, so the fleet menu needs no separate placeholder for a vehicle
+    -- without service history.
+    ADS_MaintenanceLogDialog.show(vehicle)
 end

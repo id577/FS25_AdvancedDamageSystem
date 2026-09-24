@@ -164,6 +164,7 @@
         <text name="ads_ws_error_repairNotAllowed" text="Один из выбранных компонентов нельзя ремонтировать."/>
         <text name="ads_ws_error_componentAlreadyRepaired" text="Один из выбранных компонентов не нуждается в ремонте."/>
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Один из выбранных компонентов нельзя обслужить в мобильной мастерской."/>
+        <text name="ads_ws_error_mobileInspectionNotAllowed" text="Полную дефектоскопию нельзя выполнить в мобильной мастерской."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_ws_followup_added_notification" text="В заказ добавлены автоматические работы: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Автоматические работы отменены: недостаточно средств (требуется %s)"/>
@@ -527,6 +528,7 @@
         <text name="ads_inspection_setup_standard_description" text="Жидкости, фильтры, износ и рабочие системы"/>
         <text name="ads_inspection_setup_full_title" text="ПОЛНАЯ ДИАГНОСТИКА"/>
         <text name="ads_inspection_setup_full_description" text="Полное сканирование систем и поиск скрытых неисправностей"/>
+        <text name="ads_inspection_setup_unavailable_mobile" text="Недоступно в мобильной мастерской"/>
         <text name="ads_inspection_setup_followup_title" text="АВТОМАТИЧЕСКИЕ ДЕЙСТВИЯ"/>
         <text name="ads_inspection_setup_auto_repair" text="Автоматически устранять обнаруженные неисправности"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Выполнить обслуживание после осмотра"/>
@@ -609,9 +611,10 @@
         <text name="ads_ws_component_description_not_inspected" text="Компонент не осмотрен или данные последнего осмотра устарели."/>
         <text name="ads_ws_component_description_no_visible_defects" text="Видимых признаков неисправности не обнаружено. Подробные данные о состоянии недоступны."/>
         <text name="ads_ws_component_description_normal" text="Полученные при осмотре значения находятся в нормальном рабочем диапазоне."/>
-        <text name="ads_ws_component_description_attention" text="Компонент следует наблюдать: его ресурс или накопленная нагрузка приближаются к порогу обслуживания."/>
+        <text name="ads_ws_component_description_attention" text="Компонент следует наблюдать: его ресурс приближается к порогу обслуживания."/>
+        <text name="ads_ws_component_description_attention_stress" text="Есть намёки на поломку. Рекомендуется профилактический ремонт."/>
         <text name="ads_ws_component_description_replacement" text="Остаточный ресурс критически мал. Рекомендуется заменить компонент."/>
-        <text name="ads_ws_component_description_preventive_repair" text="Накопленная нагрузка близка к порогу поломки. Рекомендуется профилактический ремонт."/>
+        <text name="ads_ws_component_description_preventive_repair" text="Деталь близка к отказу. Необходим ремонт."/>
         <text name="ads_ws_component_description_fault" text="При осмотре обнаружена активная неисправность этого компонента."/>
         <text name="ads_state_component_wear_none" text="Отсутствует"/>
         <text name="ads_state_component_wear_insignificant" text="Незначительный"/>

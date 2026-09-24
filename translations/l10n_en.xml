@@ -165,6 +165,7 @@
         <text name="ads_ws_error_repairNotAllowed" text="One of the selected components cannot be repaired."/>
         <text name="ads_ws_error_componentAlreadyRepaired" text="One of the selected components does not require repair."/>
         <text name="ads_ws_error_mobileRepairNotAllowed" text="One of the selected components cannot be serviced by a mobile workshop."/>
+        <text name="ads_ws_error_mobileInspectionNotAllowed" text="A complete inspection cannot be performed by a mobile workshop."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
         <text name="ads_ws_followup_added_notification" text="Follow-up work added to the work order: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Follow-up work cancelled: insufficient funds (%s required)"/>
@@ -566,6 +567,7 @@
         <text name="ads_inspection_setup_standard_description" text="Fluids, filters, wear and operating systems"/>
         <text name="ads_inspection_setup_full_title" text="FULL DIAGNOSTICS"/>
         <text name="ads_inspection_setup_full_description" text="Complete system scan and hidden fault detection"/>
+        <text name="ads_inspection_setup_unavailable_mobile" text="Not available in the mobile workshop"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATIC FOLLOW-UP"/>
         <text name="ads_inspection_setup_auto_repair" text="Repair detected faults automatically"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Perform maintenance after inspection"/>
@@ -648,9 +650,10 @@
         <text name="ads_ws_component_description_not_inspected" text="The component has not been inspected or the latest inspection data is outdated."/>
         <text name="ads_ws_component_description_no_visible_defects" text="No visible signs of a fault were found. Detailed condition data is unavailable."/>
         <text name="ads_ws_component_description_normal" text="The inspected values are within the normal operating range."/>
-        <text name="ads_ws_component_description_attention" text="The component should be monitored because its resource or accumulated load is approaching a service threshold."/>
+        <text name="ads_ws_component_description_attention" text="The component should be monitored because its resource is approaching a service threshold."/>
+        <text name="ads_ws_component_description_attention_stress" text="There are early signs of failure. Preventive repair is recommended."/>
         <text name="ads_ws_component_description_replacement" text="The remaining resource is critically low. Component replacement is recommended."/>
-        <text name="ads_ws_component_description_preventive_repair" text="Accumulated load is close to the failure threshold. Preventive repair is recommended."/>
+        <text name="ads_ws_component_description_preventive_repair" text="The part is close to failure. Repair is required."/>
         <text name="ads_ws_component_description_fault" text="The inspection detected an active fault in this component."/>
         <text name="ads_state_component_wear_none" text="None"/>
         <text name="ads_state_component_wear_insignificant" text="Insignificant"/>

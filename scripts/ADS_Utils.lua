@@ -1746,3 +1746,35 @@ function ADS_Utils.applyValueBadge(badgeElement, badgeTextElement, text, color, 
     badgeTextElement:setVisible(true)
     return true, badgeWidth
 end
+
+-- Centered variant for table cells: the caller names the column and the chip
+-- grows from its middle, so a table keeps its alignment whatever the label
+-- width turns out to be.
+function ADS_Utils.applyValueBadgeCentered(badgeElement, badgeTextElement, text, color, centerX, y, height)
+    local applied, badgeWidth = ADS_Utils.applyValueBadge(
+        badgeElement,
+        badgeTextElement,
+        text,
+        color,
+        centerX,
+        y,
+        height
+    )
+    if not applied then
+        return false
+    end
+
+    local pixelWidth = getTierBadgePixelWidth()
+    if pixelWidth ~= nil then
+        local x = math.floor(centerX - badgeWidth * 0.5 + 0.5)
+        local position = GuiUtils.getNormalizedScreenValues(
+            string.format("%dpx %dpx", x, y)
+        )
+        if type(position) == "table" then
+            badgeElement:setPosition(position[1], position[2])
+            badgeTextElement:setPosition(position[1], position[2])
+        end
+    end
+
+    return true, badgeWidth
+end

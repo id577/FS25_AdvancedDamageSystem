@@ -32,46 +32,47 @@
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[1]">
             <GuiElement profile="ads_menuTableContainer">
-                <GuiElement profile="fs25_statisticsHeaderBox" id="activeTableHeader">
-                    <Button profile="ads_menuHeaderButtonFirst" position="22px 0px" size="280px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
+                <GuiElement profile="ads_menuTableHeaderBox" id="activeTableHeader">
+                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="282px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="308px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="333px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="494px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="519px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="581px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="674px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="668px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="829px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="804px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_interval" onClick="onClickIntervalHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="940px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1098px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1073px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1231px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1206px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1337px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1312px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1443px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1418px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
-                    </Button>
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -3dp"/>
+                    <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
                 </GuiElement>
 
                 <SmoothList profile="ads_menuVehicleList" id="vehicleList">
-                    <ListItem profile="ads_menuTableListItemAlt" id="vehicleTemplate" size="1550px 40.77px">
-                        <ThreePartBitmap profile="ads_menuTableListItemGradient" name="alternating"/>
-                        <Text profile="ads_menuTableRowCellFirstAlt" position="22px 0px" size="280px 40.77px" name="vehicleNameText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="308px 0px" size="180px 40.77px" name="vehicleTypeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="494px 0px" size="81px 40.77px" name="ageText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="581px 0px" size="81px 40.77px" name="workingHoursText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="668px 0px" size="130px 40.77px" name="conditionText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="804px 0px" size="130px 40.77px" name="intervalText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="940px 0px" size="127px 40.77px" name="lastInspectionText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1073px 0px" size="127px 40.77px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1206px 0px" size="100px 40.77px" name="costText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1312px 0px" size="100px 40.77px" name="leasingPriceText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1418px 0px" size="100px 40.77px" name="priceText"/>
+                    <ListItem profile="ads_menuTableListItem" id="vehicleTemplate" size="1550px 37px">
+                        <RoundCorner profile="ads_menuTableRowSurface"/>
+                        <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
+                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="333px 0px" size="180px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="519px 0px" size="149px 37px" name="ageText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="674px 0px" size="149px 37px" name="workingHoursText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="829px 0px" size="130px 37px" name="conditionText"/>
+                        <RoundCorner profile="ads_menuTableRowChip" name="conditionChip" visible="false"/>
+                        <Text profile="ads_menuTableRowChipText" name="conditionChipText" visible="false"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="127px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1098px 0px" size="127px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1231px 0px" size="100px 37px" name="costText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1337px 0px" size="100px 37px" name="leasingPriceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1443px 0px" size="100px 37px" name="priceText"/>
+                        <Bitmap profile="ads_menuTableRowDivider"/>
                     </ListItem>
                 </SmoothList>
 
@@ -89,37 +90,39 @@
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[2]">
             <GuiElement profile="ads_menuTableContainer">
-                <GuiElement profile="fs25_statisticsHeaderBox" id="serviceTableHeader">
-                    <Button profile="ads_menuHeaderButtonFirst" position="22px 0px" size="280px 40px" text="$l10n_ads_ingame_menu_header_vehicle">
+                <GuiElement profile="ads_menuTableHeaderBox" id="serviceTableHeader">
+                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="282px 40px" text="$l10n_ads_ingame_menu_header_vehicle">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="308px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type">
+                    <Button profile="ads_menuHeaderButtonCenter" position="333px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="494px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_age">
+                    <Button profile="ads_menuHeaderButtonCenter" position="519px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_age">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="581px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_working_hours">
+                    <Button profile="ads_menuHeaderButtonCenter" position="606px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_working_hours">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="668px 0px" size="260px 40px" text="$l10n_ads_ingame_menu_header_procedure">
+                    <Button profile="ads_menuHeaderButtonCenter" position="693px 0px" size="260px 40px" text="$l10n_ads_ingame_menu_header_procedure">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="934px 0px" size="172px 40px" text="$l10n_ads_ingame_menu_header_time_left">
+                    <Button profile="ads_menuHeaderButtonCenter" position="959px 0px" size="172px 40px" text="$l10n_ads_ingame_menu_header_time_left">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1112px 0px" size="172px 40px" text="$l10n_ads_ingame_menu_header_finish_time">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1137px 0px" size="172px 40px" text="$l10n_ads_ingame_menu_header_finish_time">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1290px 0px" size="228px 40px" text="$l10n_ads_ingame_menu_header_service_cost">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1315px 0px" size="228px 40px" text="$l10n_ads_ingame_menu_header_service_cost">
                     </Button>
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -3dp"/>
+                    <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
                 </GuiElement>
 
                 <SmoothList profile="ads_menuVehicleList" id="serviceVehicleList">
-                    <ListItem profile="ads_menuTableListItemAlt" id="serviceVehicleTemplate" size="1550px 40.77px">
-                        <ThreePartBitmap profile="ads_menuTableListItemGradient" name="alternating"/>
-                        <Text profile="ads_menuTableRowCellFirstAlt" position="22px 0px" size="280px 40.77px" name="vehicleNameText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="308px 0px" size="180px 40.77px" name="vehicleTypeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="494px 0px" size="81px 40.77px" name="ageText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="581px 0px" size="81px 40.77px" name="workingHoursText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="668px 0px" size="260px 40.77px" name="procedureText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="934px 0px" size="172px 40.77px" name="remainingTimeText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1112px 0px" size="172px 40.77px" name="finishTimeText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1290px 0px" size="228px 40.77px" name="serviceCostText"/>
+                    <ListItem profile="ads_menuTableListItem" id="serviceVehicleTemplate" size="1550px 37px">
+                        <RoundCorner profile="ads_menuTableRowSurface"/>
+                        <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
+                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="333px 0px" size="180px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="519px 0px" size="81px 37px" name="ageText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="606px 0px" size="81px 37px" name="workingHoursText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="693px 0px" size="260px 37px" name="procedureText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="959px 0px" size="172px 37px" name="remainingTimeText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1137px 0px" size="172px 37px" name="finishTimeText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1315px 0px" size="228px 37px" name="serviceCostText"/>
+                        <Bitmap profile="ads_menuTableRowDivider"/>
                     </ListItem>
                 </SmoothList>
 
@@ -137,46 +140,47 @@
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[3]">
             <GuiElement profile="ads_menuTableContainer">
-                <GuiElement profile="fs25_statisticsHeaderBox" id="otherTableHeader">
-                    <Button profile="ads_menuHeaderButtonFirst" position="22px 0px" size="280px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
+                <GuiElement profile="ads_menuTableHeaderBox" id="otherTableHeader">
+                    <Button profile="ads_menuHeaderButtonFirst" position="41px 0px" size="282px 40px" text="$l10n_ads_ingame_menu_header_vehicle" onClick="onClickVehicleHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="308px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="333px 0px" size="180px 40px" text="$l10n_ads_ingame_menu_header_type" onClick="onClickTypeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="494px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="519px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_age" onClick="onClickAgeHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="581px 0px" size="81px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="674px 0px" size="149px 40px" text="$l10n_ads_ingame_menu_header_working_hours" onClick="onClickWorkingHoursHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="668px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="829px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_condition" onClick="onClickConditionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="804px 0px" size="130px 40px" text="$l10n_ads_ingame_menu_header_interval" onClick="onClickIntervalHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="965px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="940px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_inspection" onClick="onClickLastInspectionHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1098px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1073px 0px" size="127px 40px" text="$l10n_ads_ingame_menu_header_last_maintenance" onClick="onClickLastMaintenanceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1231px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1206px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_cost" onClick="onClickCostHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1337px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1312px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_leasing_price" onClick="onClickLeasingPriceHeader">
+                    <Button profile="ads_menuHeaderButtonCenter" position="1443px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
                     </Button>
-                    <Button profile="ads_menuHeaderButtonCenter" position="1418px 0px" size="100px 40px" text="$l10n_ads_ingame_menu_header_price" onClick="onClickPriceHeader">
-                    </Button>
-                    <ThreePartBitmap profile="fs25_lineSeparatorBottom" position="0px -3dp"/>
+                    <ThreePartBitmap profile="ads_menuTableHeaderSeparator"/>
                 </GuiElement>
 
                 <SmoothList profile="ads_menuVehicleList" id="otherVehicleList">
-                    <ListItem profile="ads_menuTableListItemAlt" id="otherVehicleTemplate" size="1550px 40.77px">
-                        <ThreePartBitmap profile="ads_menuTableListItemGradient" name="alternating"/>
-                        <Text profile="ads_menuTableRowCellFirstAlt" position="22px 0px" size="280px 40.77px" name="vehicleNameText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="308px 0px" size="180px 40.77px" name="vehicleTypeText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="494px 0px" size="81px 40.77px" name="ageText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="581px 0px" size="81px 40.77px" name="workingHoursText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="668px 0px" size="130px 40.77px" name="conditionText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="804px 0px" size="130px 40.77px" name="intervalText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="940px 0px" size="127px 40.77px" name="lastInspectionText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1073px 0px" size="127px 40.77px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1206px 0px" size="100px 40.77px" name="costText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1312px 0px" size="100px 40.77px" name="leasingPriceText"/>
-                        <Text profile="ads_menuTableRowCellCenterAlt" position="1418px 0px" size="100px 40.77px" name="priceText"/>
+                    <ListItem profile="ads_menuTableListItem" id="otherVehicleTemplate" size="1550px 37px">
+                        <RoundCorner profile="ads_menuTableRowSurface"/>
+                        <Bitmap profile="ads_menuTableRowIcon" name="vehicleIcon"/>
+                        <Text profile="ads_menuTableRowCellLeft" position="51px 0px" size="282px 37px" name="vehicleNameText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="333px 0px" size="180px 37px" name="vehicleTypeText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="519px 0px" size="149px 37px" name="ageText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="674px 0px" size="149px 37px" name="workingHoursText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="829px 0px" size="130px 37px" name="conditionText"/>
+                        <RoundCorner profile="ads_menuTableRowChip" name="conditionChip" visible="false"/>
+                        <Text profile="ads_menuTableRowChipText" name="conditionChipText" visible="false"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="965px 0px" size="127px 37px" name="lastInspectionText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1098px 0px" size="127px 37px" name="lastMaintenanceText" textLayoutMode="scrolling"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1231px 0px" size="100px 37px" name="costText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1337px 0px" size="100px 37px" name="leasingPriceText"/>
+                        <Text profile="ads_menuTableRowCellCenter" position="1443px 0px" size="100px 37px" name="priceText"/>
+                        <Bitmap profile="ads_menuTableRowDivider"/>
                     </ListItem>
                 </SmoothList>
 
@@ -194,7 +198,7 @@
 
         <GuiElement profile="fs25_subCategorySelectorTabbedContainer" id="subCategoryPages[4]">
             <GuiElement profile="ads_menuSettingsContainer" id="settingsPage">
-                <ScrollingLayout profile="fs25_settingsLayout" id="settingsLayout">
+                <ScrollingLayout profile="ads_menuSettingsLayout" id="settingsLayout">
                     <Text profile="fs25_settingsSectionHeader" name="sectionHeader" id="subTitlePrefab"/>
                     <Bitmap profile="fs25_multiTextOptionContainer" id="binaryPrefab">
                         <BinaryOption profile="fs25_settingsBinaryOption" onClick="onClickBinaryOption" id="checkPrefab">

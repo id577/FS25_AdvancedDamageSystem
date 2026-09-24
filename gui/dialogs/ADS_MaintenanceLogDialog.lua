@@ -81,6 +81,12 @@ local STATUS_DESCRIPTIONS = {
     fault = "ads_ws_component_description_fault"
 }
 
+-- A stressed component speaks about the failure risk and the preventive
+-- repair, while the same status caused by wear keeps the monitoring text.
+local STRESS_STATUS_DESCRIPTIONS = {
+    attention = "ads_ws_component_description_attention_stress"
+}
+
 local CONSUMABLE_STATUS_TEXT_KEYS = {
     dismantled = "ads_ws_component_status_dismantled",
     replace = "ads_ws_component_status_replacement",
@@ -434,11 +440,13 @@ local function buildComponentSections(conditionData, inspectionLevel)
                     createMetric("ads_ws_detail_accumulated_load", "Accumulated load", stress, true)
                 }
             }
-            local statusId = ADS_Maintenance.getComponentStatusId(
+            local statusId, statusTrigger = ADS_Maintenance.getComponentStatusId(
                 inspectionLevel, true, faultComponents[id] == true,
                 tonumber(state.resource), stress)
             applyStatusPresentation(row, statusId)
-            applyStatusDescription(row, statusId)
+            applyStatusDescription(row, statusId,
+                statusTrigger == ADS_Maintenance.STATUS_TRIGGERS.STRESS
+                    and STRESS_STATUS_DESCRIPTIONS[statusId] or nil)
             section.items[#section.items + 1] = row
         end
     end

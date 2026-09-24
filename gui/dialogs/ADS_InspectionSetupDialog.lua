@@ -44,6 +44,7 @@ function ADS_InspectionSetupDialog.new(target, customMt)
     local dialog = MessageDialog.new(target, customMt or ADS_InspectionSetupDialog_mt)
     dialog.vehicle = nil
     dialog.inspectionType = "standard"
+    dialog.typeAvailability = {}
     -- One-based MultiTextOption states: both follow-up options start disabled.
     dialog.repairFollowupState = 1
     dialog.maintenanceFollowupState = 1
@@ -83,26 +84,42 @@ function ADS_InspectionSetupDialog.show(vehicle, workshopType)
 end
 
 function ADS_InspectionSetupDialog:updateContent()
+    self.typeAvailability = {}
     for key, definition in pairs(getInspectionTypes()) do
-        local price = self.vehicle:getServicePrice(
-            AdvancedDamageSystem.STATUS.INSPECTION,
-            definition.type,
-            nil,
-            false,
-            self.workshopType
+        -- The same rule the server enforces on the work order.
+        local available = ADS_Maintenance.isInspectionAllowed(
+            self.workshopType,
+            definition.level
         )
-        local durationHours = self.vehicle:getServiceDuration(
-            AdvancedDamageSystem.STATUS.INSPECTION,
-            definition.type,
-            nil,
-            false,
-            self.workshopType
-        )
-        self[key .. "PriceText"]:setText(g_i18n:formatMoney(price, 0, true, false))
-        durationHours = math.max(tonumber(durationHours) or 0, 0)
-        local timeText = self[key .. "TimeText"]
-        if timeText ~= nil then
-            timeText:setText(ADS_Utils.formatDurationShort(durationHours))
+        self.typeAvailability[key] = available
+        self[key .. "Card"]:setDisabled(not available)
+        self[key .. "Description"]:setText(g_i18n:getText(available
+            and "ads_inspection_setup_" .. key .. "_description"
+            or "ads_inspection_setup_unavailable_mobile"))
+        if not available then
+            self[key .. "PriceText"]:setText("-")
+            self[key .. "TimeText"]:setText("-")
+        else
+            local price = self.vehicle:getServicePrice(
+                AdvancedDamageSystem.STATUS.INSPECTION,
+                definition.type,
+                nil,
+                false,
+                self.workshopType
+            )
+            local durationHours = self.vehicle:getServiceDuration(
+                AdvancedDamageSystem.STATUS.INSPECTION,
+                definition.type,
+                nil,
+                false,
+                self.workshopType
+            )
+            self[key .. "PriceText"]:setText(g_i18n:formatMoney(price, 0, true, false))
+            durationHours = math.max(tonumber(durationHours) or 0, 0)
+            local timeText = self[key .. "TimeText"]
+            if timeText ~= nil then
+                timeText:setText(ADS_Utils.formatDurationShort(durationHours))
+            end
         end
     end
 
@@ -162,7 +179,8 @@ end
 
 function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     local types = getInspectionTypes()
-    if types[inspectionType] == nil then
+    if types[inspectionType] == nil
+        or self.typeAvailability[inspectionType] == false then
         inspectionType = "standard"
     end
     self.inspectionType = inspectionType
