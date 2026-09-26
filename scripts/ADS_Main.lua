@@ -314,6 +314,7 @@ function M:onStartMission()
     ADS_ServiceIntervalDialog.register()
     ADS_InspectionSetupDialog.register()
     ADS_WelcomeDialog.register()
+    ADS_Canisters.preloadAssets()
 
     local mission = g_currentMission
     M.hud = ADS_Hud:new()
@@ -1017,6 +1018,7 @@ function M:deleteMap()
     M.guiProfilesLoaded = nil
     ADS_Config._loaded = nil
     ADS_SettingsPage.reset()
+    ADS_Canisters.releaseAssets()
 end
 
 -- ==========================================================

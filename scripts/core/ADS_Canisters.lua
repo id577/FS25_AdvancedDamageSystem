@@ -424,10 +424,45 @@ local function unparkServer(vehicle, x, y, z, rotY)
     ADS_CanisterEvent.broadcastParkState(vehicle, false, x, y, z, rotY)
 end
 
-local function parkServer(vehicle, player)
+-- Reserving blocks other grips at once; the canister is only hidden when
+-- its hand proxy exists, so it never vanishes before it appears in the hand.
+local function reserveServer(vehicle, player)
     serverParked[vehicle] = { player = player, handTool = nil, isPending = true }
+end
+
+local function parkServer(vehicle)
     M.applyParkLocal(vehicle, true)
     ADS_CanisterEvent.broadcastParkState(vehicle, true)
+end
+
+-- ==========================================================
+--                       ASSET PRELOAD
+-- ==========================================================
+
+-- The hand proxy model is kept loaded for the whole mission: the first grip
+-- after loading a savegame otherwise waits for the i3d to stream in.
+local preloadRequestId = nil
+
+function M.onPreloadFinished(_, i3dNode, failedReason, arguments)
+    if i3dNode ~= nil and i3dNode ~= 0 then
+        delete(i3dNode)
+    end
+end
+
+function M.preloadAssets()
+    if preloadRequestId ~= nil or g_i3DManager == nil then
+        return
+    end
+
+    local i3dFilename = MOD_DIRECTORY .. "objects/oilCanister/oilCanisterHand.i3d"
+    preloadRequestId = g_i3DManager:loadSharedI3DFileAsync(i3dFilename, false, false, M.onPreloadFinished, M, nil)
+end
+
+function M.releaseAssets()
+    if preloadRequestId ~= nil and g_i3DManager ~= nil then
+        g_i3DManager:releaseSharedI3DFile(preloadRequestId)
+    end
+    preloadRequestId = nil
 end
 
 -- ==========================================================
@@ -519,9 +554,20 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
     -- client then equips the proxy itself, like any tool switch.
     handTool:setHolder(player, true)
     handTool:register()
+    parkServer(vehicle)
 
     entry.handTool = handTool
     entry.isPending = false
+
+    -- The holder was set while the tool was not registered yet, so the
+    -- activation it raised may be lost and the owner-side equip would wait for
+    -- an unrelated update. Wake the tool, and equip directly for a local
+    -- player (single player or host).
+    handTool:raiseActive()
+    if player == g_localPlayer and player.setCurrentHandTool ~= nil then
+        handTool[M.HAND_TOOL_SPEC_NAME].equipPending = false
+        player:setCurrentHandTool(handTool)
+    end
 
     log_dbg("Canister proxy spawned for player", player.uniqueUserId)
 end
@@ -543,7 +589,7 @@ function M.gripServer(player, vehicle, connection)
         hands:dropHeldItem()
     end
 
-    parkServer(vehicle, player)
+    reserveServer(vehicle, player)
 
     local data = HandToolLoadingData.new()
     data:setFilename(M.HAND_TOOL_FILENAME)
