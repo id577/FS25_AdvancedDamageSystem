@@ -105,6 +105,12 @@ local DEFAULT_EXCLUDED_VEHICLE_NAMES = {
 --                     SHARED HELPERS
 -- ==========================================================
 
+function AdvancedDamageSystem.getWarningMessagesEnabled()
+    return ADS_Config == nil
+        or ADS_Config.SPECIALIZATION == nil
+        or ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES ~= false
+end
+
 function AdvancedDamageSystem.isFiniteNumber(value)
     return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
 end
@@ -1365,7 +1371,7 @@ local function syncBlinkingWarning(vehicle, dt)
         return
     end
 
-    if ADS_Config.SPECIALIZATION ~= nil and ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES == false then
+    if not AdvancedDamageSystem.getWarningMessagesEnabled() then
         return
     end
 

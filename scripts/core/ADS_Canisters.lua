@@ -1,0 +1,1144 @@
+ADS_Canisters = ADS_Canisters or {}
+
+local M = ADS_Canisters
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+local MOD_NAME = g_currentModName
+local MOD_DIRECTORY = g_currentModDirectory
+
+M.HAND_TOOL_FILENAME = MOD_DIRECTORY .. "objects/oilCanister/oilCanisterHand.xml"
+M.HAND_TOOL_SPEC_NAME = "spec_" .. MOD_NAME .. ".adsCanisterHandTool"
+M.FILL_UNIT_INDEX = 1
+
+-- Server feedback shown to the requesting player when a grip is refused.
+M.FEEDBACK = {
+    UNAVAILABLE = 1,
+    HANDS_FULL = 2,
+    POUR_CANISTER_EMPTY = 3,
+    POUR_NO_VEHICLE = 4,
+    POUR_NOT_APPLICABLE = 5,
+    POUR_ALREADY_MAX = 6,
+    POUR_REACHED_MAX = 7,
+    POUR_CANISTER_EMPTIED = 8,
+    POUR_ENGINE_RUNNING = 9
+}
+
+local FEEDBACK_TEXT_KEYS = {
+    [M.FEEDBACK.UNAVAILABLE] = "ads_canister_unavailable",
+    [M.FEEDBACK.HANDS_FULL] = "ads_canister_hands_full",
+    [M.FEEDBACK.POUR_CANISTER_EMPTY] = "ads_canister_pour_empty",
+    [M.FEEDBACK.POUR_NO_VEHICLE] = "ads_canister_pour_no_vehicle",
+    [M.FEEDBACK.POUR_NOT_APPLICABLE] = "ads_canister_pour_not_applicable",
+    [M.FEEDBACK.POUR_ALREADY_MAX] = "ads_canister_pour_already_max",
+    [M.FEEDBACK.POUR_REACHED_MAX] = "ads_canister_pour_reached_max",
+    [M.FEEDBACK.POUR_CANISTER_EMPTIED] = "ads_canister_pour_emptied",
+    [M.FEEDBACK.POUR_ENGINE_RUNNING] = "ads_canister_pour_engine_running"
+}
+
+-- Below this many liters a canister counts as empty and a system as full.
+local LITERS_EPSILON = 0.001
+
+-- Single source of truth for canister fluids: which consumable a fill type
+-- serves, its quality tier, and which body/label the hand proxy shows.
+-- Node names are i3dMapping ids of objects/oilCanister/oilCanisterHand.xml.
+M.FLUIDS = {
+    ADS_MOTOR_OIL_LIZARD = { consumableKey = "motorOil", tier = "LIZARD", bodyNode = "bodyMotor", labelNode = "labelMotorLizard" },
+    ADS_MOTOR_OIL_ORIGINAL = { consumableKey = "motorOil", tier = "ORIGINAL", bodyNode = "bodyMotor", labelNode = "labelMotorOriginal" },
+    ADS_MOTOR_OIL_PREMIUM = { consumableKey = "motorOil", tier = "PREMIUM", bodyNode = "bodyMotor", labelNode = "labelMotorPremium" },
+
+    ADS_TRANSMISSION_OIL_LIZARD = { consumableKey = "transmissionHydraulicOil", tier = "LIZARD", bodyNode = "bodyTrans", labelNode = "labelTransLizard" },
+    ADS_TRANSMISSION_OIL_ORIGINAL = { consumableKey = "transmissionHydraulicOil", tier = "ORIGINAL", bodyNode = "bodyTrans", labelNode = "labelTransOriginal" },
+    ADS_TRANSMISSION_OIL_PREMIUM = { consumableKey = "transmissionHydraulicOil", tier = "PREMIUM", bodyNode = "bodyTrans", labelNode = "labelTransPremium" },
+
+    ADS_COOLANT_LIZARD = { consumableKey = "coolant", tier = "LIZARD", bodyNode = "bodyCoolant", labelNode = "labelCoolantLizard" },
+    ADS_COOLANT_ORIGINAL = { consumableKey = "coolant", tier = "ORIGINAL", bodyNode = "bodyCoolant", labelNode = "labelCoolantOriginal" },
+    ADS_COOLANT_PREMIUM = { consumableKey = "coolant", tier = "PREMIUM", bodyNode = "bodyCoolant", labelNode = "labelCoolantPremium" }
+}
+
+-- Shop canisters: one store item per fluid, the quality tier is the fillUnit
+-- configuration index. Must match the fillUnitConfiguration order and the
+-- capacity in objects/oilCanister/items/*.xml and multipurchase/buy_*.xml.
+M.CANISTER_CAPACITY_LITERS = 10
+M.QUALITY_BY_FILL_UNIT_CONFIG = { "LIZARD", "ORIGINAL", "PREMIUM" }
+
+-- Store items whose price follows the workshop price per litre. Paths are
+-- relative to the mod directory.
+local SHOP_ITEMS = {
+    ["objects/oilCanister/items/motorOil.xml"] = { consumableKey = "motorOil" },
+    ["objects/oilCanister/items/transmissionOil.xml"] = { consumableKey = "transmissionHydraulicOil" },
+    ["objects/oilCanister/items/coolant.xml"] = { consumableKey = "coolant" },
+    ["objects/oilCanister/multipurchase/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true },
+    ["objects/oilCanister/multipurchase/buy_transmissionOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true },
+    ["objects/oilCanister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true }
+}
+
+-- ==========================================================
+--                           STATE
+-- ==========================================================
+
+-- Canisters currently removed from the world while a player holds their
+-- proxy. Server: { player, handTool, isPending }. Clients: true.
+-- Weak keys so deleted vehicles never keep entries alive across missions.
+local serverParked = setmetatable({}, { __mode = "k" })
+local localParked = setmetatable({}, { __mode = "k" })
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local function log_dbg(...)
+    if ADS_Config ~= nil and ADS_Config.DEBUG then
+        local args = { ... }
+        for i = 1, #args do
+            args[i] = tostring(args[i])
+        end
+        print("[ADS_CANISTERS] " .. table.concat(args, " "))
+    end
+end
+
+local function getSetting(name, default)
+    local handTools = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
+    local value = handTools ~= nil and tonumber(handTools[name]) or nil
+    return value or default
+end
+
+local function getPlayerPosition(player)
+    if player == nil then
+        return nil
+    end
+
+    if player.getPosition ~= nil then
+        local x, y, z = player:getPosition()
+        if x ~= nil then
+            return x, y, z
+        end
+    end
+
+    if player.rootNode ~= nil and player.rootNode ~= 0 then
+        return getWorldTranslation(player.rootNode)
+    end
+
+    return nil
+end
+
+local function getDistanceToPlayer(player, x, y, z)
+    local px, py, pz = getPlayerPosition(player)
+    if px == nil then
+        return math.huge
+    end
+
+    return MathUtil.vector3Length(px - x, py - y, pz - z)
+end
+
+local function getFillTypeName(fillTypeIndex)
+    if fillTypeIndex == nil or g_fillTypeManager == nil then
+        return nil
+    end
+
+    return g_fillTypeManager:getFillTypeNameByIndex(fillTypeIndex)
+end
+
+local function getSupportedCanisterFillType(vehicle)
+    local fillUnitIndex = M.FILL_UNIT_INDEX
+
+    local fillTypeIndex = vehicle:getFillUnitFillType(fillUnitIndex)
+    if fillTypeIndex ~= nil and M.FLUIDS[getFillTypeName(fillTypeIndex) or ""] ~= nil then
+        return fillTypeIndex
+    end
+
+    -- An empty canister reports FillType.UNKNOWN; its identity is then the
+    -- single fill type the fill unit supports.
+    if vehicle.getFillUnitFirstSupportedFillType ~= nil then
+        fillTypeIndex = vehicle:getFillUnitFirstSupportedFillType(fillUnitIndex)
+        if fillTypeIndex ~= nil and M.FLUIDS[getFillTypeName(fillTypeIndex) or ""] ~= nil then
+            return fillTypeIndex
+        end
+    end
+
+    return nil
+end
+
+-- ==========================================================
+--                        CLASSIFICATION
+-- ==========================================================
+
+function M.getFluidInfo(fillTypeIndex)
+    return M.FLUIDS[getFillTypeName(fillTypeIndex) or ""]
+end
+
+--- Returns fillTypeIndex, fillLevel, capacity, fluidInfo for an ADS canister
+--- vehicle, or nil for anything else.
+function M.getCanisterFluid(vehicle)
+    if vehicle == nil or vehicle.isDeleted
+        or vehicle.customEnvironment ~= MOD_NAME
+        or vehicle.getFillUnitFillType == nil then
+        return nil
+    end
+
+    local fillTypeIndex = getSupportedCanisterFillType(vehicle)
+    if fillTypeIndex == nil then
+        return nil
+    end
+
+    local fillLevel = vehicle:getFillUnitFillLevel(M.FILL_UNIT_INDEX) or 0
+    local capacity = vehicle:getFillUnitCapacity(M.FILL_UNIT_INDEX) or 0
+
+    return fillTypeIndex, fillLevel, capacity, M.getFluidInfo(fillTypeIndex)
+end
+
+function M.isCanister(vehicle)
+    return M.getCanisterFluid(vehicle) ~= nil
+end
+
+function M.isCanisterHandTool(handTool)
+    return handTool ~= nil and handTool[M.HAND_TOOL_SPEC_NAME] ~= nil
+end
+
+local function getCarriedCanisterHandTool(player)
+    if player == nil or player.carriedHandTools == nil then
+        return nil
+    end
+
+    for _, handTool in ipairs(player.carriedHandTools) do
+        -- A released proxy only waits for its deferred deletion.
+        if M.isCanisterHandTool(handTool) and not handTool.isDeleted
+            and not handTool[M.HAND_TOOL_SPEC_NAME].isReleased then
+            return handTool
+        end
+    end
+
+    return nil
+end
+
+local function getHandsHeldNode(player)
+    local hands = player ~= nil and player.hands or nil
+    local handsSpec = hands ~= nil and hands.spec_hands or nil
+    return handsSpec ~= nil and handsSpec.heldItemNode or nil
+end
+
+--- Client: the canister the local player can take into a firm grip, either
+--- the one currently carried with the hands or the one under the crosshair.
+function M.getTargetCanister(player)
+    if player == nil or g_currentMission == nil then
+        return nil
+    end
+
+    local heldNode = getHandsHeldNode(player)
+    if heldNode ~= nil then
+        local heldObject = g_currentMission:getNodeObject(heldNode)
+        if M.isCanister(heldObject) and not M.isParked(heldObject) then
+            return heldObject
+        end
+        return nil
+    end
+
+    if player.targeter == nil or HandToolHands == nil then
+        return nil
+    end
+
+    local targetNode = player.targeter:getClosestTargetedNodeFromType(HandToolHands)
+    if targetNode == nil or targetNode == 0 then
+        return nil
+    end
+
+    local object = g_currentMission:getNodeObject(targetNode)
+    if not M.isCanister(object) or M.isParked(object) then
+        return nil
+    end
+
+    if object.dynamicMountObject ~= nil or object.tensionMountObject ~= nil then
+        return nil
+    end
+
+    return object
+end
+
+-- ==========================================================
+--                        SHOP PRICING
+-- ==========================================================
+
+-- Vanilla adds configuration prices independently, so a quality surcharge on
+-- a multi-purchase would be charged once instead of per canister. The shop
+-- price is therefore recalculated as litres x workshop price per litre x
+-- amount; the static XML prices are only a fallback.
+
+local shopItemsByFilename = nil
+
+local function getShopItemDefinition(storeItem)
+    if storeItem == nil or storeItem.xmlFilename == nil then
+        return nil
+    end
+
+    if shopItemsByFilename == nil then
+        shopItemsByFilename = {}
+        for path, definition in pairs(SHOP_ITEMS) do
+            shopItemsByFilename[string.lower(MOD_DIRECTORY .. path)] = definition
+        end
+    end
+
+    return shopItemsByFilename[string.lower(storeItem.xmlFilename)]
+end
+
+local function getSelectedConfigId(storeItem, configurations, configName)
+    local configId = configurations ~= nil and configurations[configName] or nil
+    if configId == nil and StoreItemUtil.getDefaultConfigId ~= nil then
+        configId = StoreItemUtil.getDefaultConfigId(storeItem, configName)
+    end
+    return configId
+end
+
+local function getPurchaseAmount(storeItem, configurations)
+    local configId = getSelectedConfigId(storeItem, configurations, "multipleItemPurchaseAmount")
+    if configId == nil then
+        return 1
+    end
+
+    -- Amount configurations are named "1".."8"; the name is the amount.
+    local configItems = storeItem.configurations ~= nil
+        and storeItem.configurations.multipleItemPurchaseAmount
+        or nil
+    local configItem = configItems ~= nil and configItems[configId] or nil
+    return math.max(tonumber(configItem ~= nil and configItem.name) or configId, 1)
+end
+
+--- Price of one full shop canister of a fluid in the given quality tier.
+function M.getCanisterPrice(consumableKey, quality)
+    if ADS_Maintenance == nil or ADS_Maintenance.getFluidPricePerLiter == nil then
+        return nil
+    end
+
+    local pricePerLiter = ADS_Maintenance.getFluidPricePerLiter(consumableKey, quality)
+    if pricePerLiter == nil then
+        return nil
+    end
+
+    return pricePerLiter * M.CANISTER_CAPACITY_LITERS
+end
+
+--- Full shop price of an ADS canister store item for the given
+--- configurations, or nil when the store item is not an ADS canister.
+function M.getShopPrice(storeItem, configurations)
+    local definition = getShopItemDefinition(storeItem)
+    if definition == nil then
+        return nil
+    end
+
+    local fillUnitConfigId = getSelectedConfigId(storeItem, configurations, "fillUnit") or 1
+    local quality = M.QUALITY_BY_FILL_UNIT_CONFIG[fillUnitConfigId]
+    local unitPrice = M.getCanisterPrice(definition.consumableKey, quality)
+    if unitPrice == nil then
+        return nil
+    end
+
+    local amount = definition.isMultiPurchase and getPurchaseAmount(storeItem, configurations) or 1
+    return MathUtil.round(unitPrice * amount)
+end
+
+--- StoreItemUtil.getCosts: config screen, default vehicle price.
+function M.getCosts(storeItem, superFunc, configurations, costType, ...)
+    if costType == "price" then
+        local price = M.getShopPrice(storeItem, configurations or {})
+        if price ~= nil then
+            return price
+        end
+    end
+
+    return superFunc(storeItem, configurations, costType, ...)
+end
+
+--- EconomyManager:getBuyPrice: the amount actually charged on purchase.
+function M.getBuyPrice(economyManager, superFunc, storeItem, configurations, saleItem, ...)
+    local price, upgradePrice = superFunc(economyManager, storeItem, configurations, saleItem, ...)
+    if saleItem ~= nil then
+        return price, upgradePrice
+    end
+
+    local shopPrice = M.getShopPrice(storeItem, configurations or {})
+    if shopPrice == nil then
+        return price, upgradePrice
+    end
+
+    return shopPrice, math.max(shopPrice - (storeItem.price or 0), 0)
+end
+
+function M.installShopHooks()
+    StoreItemUtil.getCosts = Utils.overwrittenFunction(StoreItemUtil.getCosts, M.getCosts)
+    EconomyManager.getBuyPrice = Utils.overwrittenFunction(EconomyManager.getBuyPrice, M.getBuyPrice)
+end
+
+-- ==========================================================
+--                     WORLD PRESENCE (PARKING)
+-- ==========================================================
+
+function M.isParked(vehicle)
+    return vehicle ~= nil and (serverParked[vehicle] ~= nil or localParked[vehicle] == true)
+end
+
+--- Hides a canister and removes it from physics while its proxy is held, or
+--- restores it. Runs on every machine; position is only applied on release.
+function M.applyParkLocal(vehicle, isParked, x, y, z, rotY)
+    if vehicle == nil or vehicle.isDeleted then
+        return
+    end
+
+    if isParked then
+        if localParked[vehicle] then
+            return
+        end
+
+        localParked[vehicle] = true
+        if vehicle.isAddedToPhysics then
+            vehicle:removeFromPhysics()
+        end
+        vehicle:setVisibility(false)
+        log_dbg("Parked canister", vehicle.rootNode)
+        return
+    end
+
+    if not localParked[vehicle] then
+        return
+    end
+
+    localParked[vehicle] = nil
+
+    if x ~= nil then
+        vehicle:setAbsolutePosition(x, y, z, 0, rotY or 0, 0)
+    end
+
+    vehicle:setVisibility(true)
+    vehicle:addToPhysics()
+
+    if vehicle.raiseActive ~= nil then
+        vehicle:raiseActive()
+    end
+
+    log_dbg("Unparked canister", vehicle.rootNode)
+end
+
+local function unparkServer(vehicle, x, y, z, rotY)
+    serverParked[vehicle] = nil
+    M.applyParkLocal(vehicle, false, x, y, z, rotY)
+    ADS_CanisterEvent.broadcastParkState(vehicle, false, x, y, z, rotY)
+end
+
+local function parkServer(vehicle, player)
+    serverParked[vehicle] = { player = player, handTool = nil, isPending = true }
+    M.applyParkLocal(vehicle, true)
+    ADS_CanisterEvent.broadcastParkState(vehicle, true)
+end
+
+-- ==========================================================
+--                       SERVER: GRIP
+-- ==========================================================
+
+function M.sendFeedback(player, connection, feedback)
+    if connection ~= nil then
+        ADS_CanisterEvent.sendFeedback(connection, feedback)
+    elseif player ~= nil and player == g_localPlayer then
+        M.showFeedback(feedback)
+    end
+end
+
+local sendFeedback = M.sendFeedback
+
+local function validateGrip(player, vehicle)
+    if player == nil or vehicle == nil or not M.isCanister(vehicle) then
+        return false
+    end
+
+    if M.isParked(vehicle) or getCarriedCanisterHandTool(player) ~= nil then
+        return false
+    end
+
+    for parkedVehicle, entry in pairs(serverParked) do
+        if parkedVehicle.isDeleted then
+            -- A canister removed while held (emptied, sold) must not keep
+            -- blocking its former holder.
+            serverParked[parkedVehicle] = nil
+        elseif entry.player == player then
+            return false
+        end
+    end
+
+    if player.getIsInVehicle ~= nil and player:getIsInVehicle() then
+        return false
+    end
+
+    if vehicle.dynamicMountObject ~= nil or vehicle.tensionMountObject ~= nil then
+        return false
+    end
+
+    local mission = g_currentMission
+    if mission.accessHandler ~= nil and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+        return false
+    end
+
+    local vx, vy, vz = getWorldTranslation(vehicle.rootNode)
+    if getDistanceToPlayer(player, vx, vy, vz) > getSetting("CANISTER_GRIP_MAX_DISTANCE", 3.0) then
+        return false
+    end
+
+    return true
+end
+
+local function onHandToolLoaded(_, handTool, loadingState, arguments)
+    local player = arguments.player
+    local vehicle = arguments.vehicle
+    local connection = arguments.connection
+    local entry = serverParked[vehicle]
+
+    local isLoaded = handTool ~= nil and loadingState == HandToolLoadingState.OK
+    local isStillValid = entry ~= nil and entry.player == player
+        and not vehicle.isDeleted and player.isDeleted ~= true
+
+    if not isLoaded or not isStillValid then
+        if handTool ~= nil then
+            handTool:delete()
+        end
+        if entry ~= nil and not vehicle.isDeleted then
+            unparkServer(vehicle)
+        end
+        sendFeedback(player, connection, M.FEEDBACK.UNAVAILABLE)
+        return
+    end
+
+    handTool:setCanisterVehicle(vehicle)
+
+    if not player:getCanPickupHandTool(handTool) then
+        handTool:delete()
+        unparkServer(vehicle)
+        sendFeedback(player, connection, M.FEEDBACK.HANDS_FULL)
+        return
+    end
+
+    -- The holder is assigned before registering so the creation stream sent
+    -- to clients already carries it (HandTool:postWriteStream). The owning
+    -- client then equips the proxy itself, like any tool switch.
+    handTool:setHolder(player, true)
+    handTool:register()
+
+    entry.handTool = handTool
+    entry.isPending = false
+
+    log_dbg("Canister proxy spawned for player", player.uniqueUserId)
+end
+
+function M.gripServer(player, vehicle, connection)
+    if g_server == nil then
+        return false
+    end
+
+    if not validateGrip(player, vehicle) then
+        sendFeedback(player, connection, M.FEEDBACK.UNAVAILABLE)
+        return false
+    end
+
+    -- Normally the owning client already dropped it; this covers ordering
+    -- differences and keeps the joint from outliving the physics body.
+    local hands = player.hands
+    if hands ~= nil and getHandsHeldNode(player) == vehicle.rootNode then
+        hands:dropHeldItem()
+    end
+
+    parkServer(vehicle, player)
+
+    local data = HandToolLoadingData.new()
+    data:setFilename(M.HAND_TOOL_FILENAME)
+    data:setOwnerFarmId(player.farmId or vehicle:getOwnerFarmId())
+    data:setIsSaved(false)
+    data:setCanBeDropped(false)
+    data:setIsRegistered(false)
+    data:load(onHandToolLoaded, M, { player = player, vehicle = vehicle, connection = connection })
+
+    return true
+end
+
+-- ==========================================================
+--                      SERVER: RELEASE
+-- ==========================================================
+
+local function resolveReleasePosition(player, vehicle, x, y, z)
+    local maxDistance = getSetting("CANISTER_RELEASE_MAX_DISTANCE", 2.5)
+
+    if x == nil or getDistanceToPlayer(player, x, y, z) > maxDistance then
+        -- Seated in a vehicle there is no sensible spot next to the player:
+        -- the canister goes back to where it was taken.
+        if player ~= nil and player.getIsInVehicle ~= nil and player:getIsInVehicle() then
+            return nil
+        end
+
+        local px, py, pz = getPlayerPosition(player)
+        if px == nil then
+            return nil
+        end
+        x, y, z = px, py + 0.5, pz
+    end
+
+    if g_terrainNode ~= nil then
+        local terrainY = getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z)
+        y = math.max(y, terrainY + 0.05)
+    end
+
+    return x, y, z
+end
+
+-- ----------------------------------------------------------
+--                   DEFERRED PROXY DELETION
+-- ----------------------------------------------------------
+
+-- A proxy is never deleted inside the call that ends it: that call is often
+-- running inside the game's own hand tool loops (entering a vehicle iterates
+-- the carried tools, holding changes run inside setCurrentHandTool). Deleting
+-- the tool there corrupts the player state, so deletion waits one frame.
+local pendingProxyDeletes = {}
+local deleteRunner = {}
+local deleteRunnerMission = nil
+
+function deleteRunner:update(dt)
+    if #pendingProxyDeletes == 0 then
+        return
+    end
+
+    local handTools = pendingProxyDeletes
+    pendingProxyDeletes = {}
+    for _, handTool in ipairs(handTools) do
+        if not handTool.isDeleted then
+            handTool:delete()
+        end
+    end
+end
+
+function M.deleteProxyDeferred(handTool)
+    if handTool == nil or handTool.isDeleted then
+        return
+    end
+
+    local mission = g_currentMission
+    if mission == nil or mission.addUpdateable == nil then
+        handTool:delete()
+        return
+    end
+
+    if deleteRunnerMission ~= mission then
+        mission:addUpdateable(deleteRunner)
+        deleteRunnerMission = mission
+    end
+
+    table.insert(pendingProxyDeletes, handTool)
+end
+
+local function finishProxy(handTool)
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec ~= nil then
+        spec.isReleased = true
+    end
+
+    M.deleteProxyDeferred(handTool)
+end
+
+function M.releaseServer(player, handTool, x, y, z, rotY)
+    if g_server == nil or not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return false
+    end
+
+    if player ~= nil and handTool:getCarryingPlayer() ~= player then
+        return false
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec.isReleased then
+        return false
+    end
+
+    M.stopPourServer(handTool, nil)
+
+    local vehicle = spec.vehicle
+    if vehicle ~= nil and not vehicle.isDeleted then
+        local rx, ry, rz = resolveReleasePosition(player or handTool:getCarryingPlayer(), vehicle, x, y, z)
+        unparkServer(vehicle, rx, ry, rz, rotY)
+    end
+
+    finishProxy(handTool)
+    return true
+end
+
+--- Server fallback when the proxy loses its player (disconnect, deletion)
+--- without a regular release: the canister returns to where it was taken.
+function M.onProxyLostServer(handTool)
+    if g_server == nil or not M.isCanisterHandTool(handTool) then
+        return
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec.isReleased then
+        return
+    end
+
+    M.stopPourServer(handTool, nil)
+    spec.isReleased = true
+
+    local vehicle = spec.vehicle
+    if vehicle ~= nil and not vehicle.isDeleted and serverParked[vehicle] ~= nil then
+        unparkServer(vehicle)
+    end
+end
+
+-- ==========================================================
+--                     CLIENT: REQUESTS
+-- ==========================================================
+
+function M.showFeedback(feedback)
+    local textKey = FEEDBACK_TEXT_KEYS[feedback] or FEEDBACK_TEXT_KEYS[M.FEEDBACK.UNAVAILABLE]
+    if g_currentMission ~= nil then
+        g_currentMission:showBlinkingWarning(g_i18n:getText(textKey), 2000)
+    end
+end
+
+function M.requestGrip(player, vehicle)
+    if player == nil or vehicle == nil then
+        return
+    end
+
+    -- Release the physical hand joint first so the server never parks a body
+    -- that is still attached to the hands helper.
+    local hands = player.hands
+    if hands ~= nil and getHandsHeldNode(player) == vehicle.rootNode then
+        hands:dropHeldItem()
+    end
+
+    if g_server ~= nil then
+        M.gripServer(player, vehicle, nil)
+    else
+        ADS_CanisterEvent.sendGripRequest(vehicle)
+    end
+end
+
+--- Client: release position in front of the player's view.
+function M.getReleasePose(player)
+    local forward = getSetting("CANISTER_RELEASE_FORWARD_OFFSET", 0.7)
+    local dropHeight = getSetting("CANISTER_RELEASE_DROP_HEIGHT", 0.3)
+
+    local x, y, z, dx, dy, dz = nil, nil, nil, nil, nil, nil
+    if player.targeter ~= nil then
+        x, y, z, dx, dy, dz = player.targeter:getLastLookRay()
+    end
+
+    if x == nil then
+        return nil
+    end
+
+    local hx, hz = MathUtil.vector2Normalize(dx, dz)
+    local rotY = MathUtil.getYRotationFromDirection(hx, hz)
+
+    return x + hx * forward, y - dropHeight, z + hz * forward, rotY
+end
+
+--- pose (optional): { x, y, z, rotY } captured earlier, e.g. at the moment
+--- the player stopped holding the canister before entering a vehicle.
+function M.requestRelease(handTool, pose)
+    if not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec.releaseRequested then
+        return
+    end
+    spec.releaseRequested = true
+
+    local player = handTool:getCarryingPlayer()
+    local x, y, z, rotY = nil, nil, nil, nil
+    if pose ~= nil then
+        x, y, z, rotY = pose[1], pose[2], pose[3], pose[4]
+    elseif player ~= nil then
+        x, y, z, rotY = M.getReleasePose(player)
+    end
+
+    if g_server ~= nil then
+        M.releaseServer(player, handTool, x, y, z, rotY)
+    else
+        ADS_CanisterEvent.sendReleaseRequest(handTool, x, y, z, rotY)
+    end
+end
+
+-- ==========================================================
+--                        POURING RULES
+-- ==========================================================
+
+local DEFAULT_POUR_LITERS_PER_SECOND = 0.4
+
+local function getPourSettings()
+    return getSetting("CANISTER_POUR_RAYCAST_DISTANCE", 2.5),
+        getSetting("CANISTER_POUR_MAX_VEHICLE_DISTANCE", 6.0)
+end
+
+-- Thin fluids (UTTO, coolant) pour faster than engine oil.
+local function getPourRate(consumableKey)
+    local handTools = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
+    local rates = handTools ~= nil and handTools.CANISTER_POUR_LITERS_PER_SECOND or nil
+    if type(rates) == "table" then
+        return tonumber(rates[consumableKey]) or DEFAULT_POUR_LITERS_PER_SECOND
+    end
+    return tonumber(rates) or DEFAULT_POUR_LITERS_PER_SECOND
+end
+
+-- Fluids are only added with the engine stopped: a running engine keeps oil
+-- in circulation and a hot cooling system is under pressure.
+local function isEngineRunning(vehicle)
+    return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+end
+
+local function isPourableVehicle(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted
+        and vehicle.spec_AdvancedDamageSystem ~= nil
+        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
+end
+
+--- Single rule set for client pre-checks and server validation. Returns a
+--- FEEDBACK code when pouring is not possible, otherwise nil.
+function M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
+    if (tonumber(canisterLiters) or 0) <= LITERS_EPSILON then
+        return M.FEEDBACK.POUR_CANISTER_EMPTY
+    end
+
+    if not isPourableVehicle(vehicle) then
+        return M.FEEDBACK.POUR_NO_VEHICLE
+    end
+
+    local info = M.getFluidInfo(fillTypeIndex)
+    if info == nil or not ADS_Consumables.isConsumableApplicable(vehicle, info.consumableKey) then
+        return M.FEEDBACK.POUR_NOT_APPLICABLE
+    end
+
+    local room, capacity = ADS_Consumables.getFluidRoomLiters(vehicle, info.consumableKey)
+    if capacity <= 0 then
+        return M.FEEDBACK.POUR_NOT_APPLICABLE
+    end
+
+    if room <= LITERS_EPSILON then
+        return M.FEEDBACK.POUR_ALREADY_MAX
+    end
+
+    if isEngineRunning(vehicle) then
+        return M.FEEDBACK.POUR_ENGINE_RUNNING
+    end
+
+    return nil
+end
+
+-- ----------------------------------------------------------
+--                     CLIENT: TARGETING
+-- ----------------------------------------------------------
+
+local pourRaycast = { vehicle = nil, distance = math.huge }
+
+function M.onPourRaycast(_, hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
+    local mission = g_currentMission
+    local object = mission.nodeToObject[hitActorId] or mission:getNodeObject(hitActorId)
+
+    if object == nil and hitShapeId ~= nil and hitShapeId ~= 0 then
+        local parentId = hitShapeId
+        while parentId ~= 0 do
+            object = mission.nodeToObject[parentId] or mission:getNodeObject(parentId)
+            if object ~= nil then
+                break
+            end
+            parentId = getParent(parentId)
+        end
+    end
+
+    if object ~= nil and object.getRootVehicle ~= nil then
+        object = object:getRootVehicle()
+    end
+
+    if isPourableVehicle(object) and distance < pourRaycast.distance then
+        pourRaycast.vehicle = object
+        pourRaycast.distance = distance
+        return false
+    end
+
+    return true
+end
+
+--- Client: the ADS vehicle under the crosshair within pouring reach.
+function M.findPourTarget(player)
+    if player == nil or player.targeter == nil then
+        return nil
+    end
+
+    local x, y, z, dx, dy, dz = player.targeter:getLastLookRay()
+    if x == nil then
+        return nil
+    end
+
+    local raycastDistance = getPourSettings()
+    pourRaycast.vehicle = nil
+    pourRaycast.distance = math.huge
+    raycastAll(x, y, z, dx, dy, dz, raycastDistance, "onPourRaycast", M, nil, false, true)
+
+    return pourRaycast.vehicle
+end
+
+-- ----------------------------------------------------------
+--                       SERVER: POURING
+-- ----------------------------------------------------------
+
+local function refreshPourDisplay(spec)
+    local info = spec.pourConsumableKey
+    if spec.pourVehicle ~= nil and info ~= nil then
+        local _, capacity, level = ADS_Consumables.getFluidRoomLiters(spec.pourVehicle, info)
+        spec.pourLevel = level
+        spec.pourCapacity = capacity
+    end
+end
+
+function M.startPourServer(player, handTool, vehicle, connection)
+    if g_server == nil or not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return false
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec.isReleased or spec.isPouring then
+        return false
+    end
+
+    if player ~= nil and handTool:getCarryingPlayer() ~= player then
+        return false
+    end
+    player = player or handTool:getCarryingPlayer()
+
+    local fillTypeIndex, canisterLiters, _, info = M.getCanisterFluid(spec.vehicle)
+    local reason = M.getPourBlockReason(fillTypeIndex, canisterLiters, vehicle)
+
+    if reason == nil then
+        local mission = g_currentMission
+        local _, maxVehicleDistance = getPourSettings()
+        if mission.accessHandler ~= nil and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+            reason = M.FEEDBACK.POUR_NOT_APPLICABLE
+        elseif player == nil or player.rootNode == nil
+            or vehicle:getDistanceToNode(player.rootNode) > maxVehicleDistance then
+            reason = M.FEEDBACK.POUR_NO_VEHICLE
+        end
+    end
+
+    if reason ~= nil then
+        sendFeedback(player, connection, reason)
+        return false
+    end
+
+    spec.isPouring = true
+    spec.pourVehicle = vehicle
+    spec.pourPlayer = player
+    spec.pourConnection = connection
+    spec.pourConsumableKey = info.consumableKey
+    spec.pourTier = info.tier
+    spec.pourSyncTimer = 0
+    refreshPourDisplay(spec)
+
+    handTool:raiseDirtyFlags(spec.dirtyFlag)
+    handTool:raiseActive()
+    log_dbg("Pour started into", vehicle:getFullName(), info.consumableKey)
+    return true
+end
+
+function M.stopPourServer(handTool, feedback)
+    local spec = handTool ~= nil and handTool[M.HAND_TOOL_SPEC_NAME] or nil
+    if spec == nil or not spec.isPouring then
+        return
+    end
+
+    local vehicle = spec.pourVehicle
+    if vehicle ~= nil and not vehicle.isDeleted then
+        ADS_Consumables.raiseDirty(vehicle)
+    end
+
+    if feedback ~= nil then
+        sendFeedback(spec.pourPlayer, spec.pourConnection, feedback)
+    end
+
+    spec.isPouring = false
+    spec.pourVehicle = nil
+    spec.pourPlayer = nil
+    spec.pourConnection = nil
+    spec.pourConsumableKey = nil
+    spec.pourTier = nil
+
+    if not handTool.isDeleted then
+        handTool:raiseDirtyFlags(spec.dirtyFlag)
+    end
+end
+
+--- Server, every frame of the proxy while pouring: moves fluid from the
+--- canister into the vehicle and ends the pour at MAX or when empty.
+function M.updatePourServer(handTool, dt)
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if not spec.isPouring then
+        return
+    end
+
+    local canister = spec.vehicle
+    local target = spec.pourVehicle
+    local player = spec.pourPlayer
+    if canister == nil or canister.isDeleted or not isPourableVehicle(target) then
+        M.stopPourServer(handTool, nil)
+        return
+    end
+
+    local _, maxVehicleDistance = getPourSettings()
+    local rate = getPourRate(spec.pourConsumableKey)
+    if player == nil or player.rootNode == nil
+        or target:getDistanceToNode(player.rootNode) > maxVehicleDistance then
+        M.stopPourServer(handTool, M.FEEDBACK.POUR_NO_VEHICLE)
+        return
+    end
+
+    if isEngineRunning(target) then
+        M.stopPourServer(handTool, M.FEEDBACK.POUR_ENGINE_RUNNING)
+        return
+    end
+
+    local fillTypeIndex, canisterLiters = M.getCanisterFluid(canister)
+    local room = ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey)
+    local liters = math.min(rate * dt * 0.001, canisterLiters or 0, room)
+
+    if liters > 0 then
+        local added = ADS_Consumables.addFluidVolume(target, spec.pourConsumableKey, liters, spec.pourTier, true)
+        if added > 0 then
+            canister:addFillUnitFillLevel(canister:getOwnerFarmId(), M.FILL_UNIT_INDEX, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
+        end
+    end
+
+    local _, remainingLiters = M.getCanisterFluid(canister)
+    spec.fillLevel = remainingLiters or 0
+    refreshPourDisplay(spec)
+    handTool:raiseDirtyFlags(spec.dirtyFlag)
+    handTool:raiseActive()
+
+    -- The full consumables block is batched; the proxy streams the live values.
+    spec.pourSyncTimer = (spec.pourSyncTimer or 0) + dt
+    if spec.pourSyncTimer >= 1000 then
+        spec.pourSyncTimer = 0
+        ADS_Consumables.raiseDirty(target)
+    end
+
+    if spec.fillLevel <= LITERS_EPSILON then
+        M.stopPourServer(handTool, M.FEEDBACK.POUR_CANISTER_EMPTIED)
+        -- An empty canister is gone for good; the proxy follows on its next update.
+        serverParked[canister] = nil
+        spec.isReleased = true
+        canister:delete()
+        M.deleteProxyDeferred(handTool)
+    elseif ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey) <= LITERS_EPSILON then
+        M.stopPourServer(handTool, M.FEEDBACK.POUR_REACHED_MAX)
+    end
+end
+
+-- ----------------------------------------------------------
+--                      CLIENT: REQUESTS
+-- ----------------------------------------------------------
+
+function M.requestPourStart(handTool)
+    if not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec.pourRequested or spec.isReleased or spec.releaseRequested then
+        return
+    end
+
+    local player = handTool:getCarryingPlayer()
+    local vehicle = M.findPourTarget(player)
+    local reason = M.getPourBlockReason(spec.fillTypeIndex, spec.fillLevel, vehicle)
+    if reason ~= nil then
+        M.showFeedback(reason)
+        return
+    end
+
+    spec.pourRequested = true
+    spec.pourRequestVehicle = vehicle
+    spec.pourAcknowledged = false
+    handTool:raiseActive()
+
+    if g_server ~= nil then
+        M.startPourServer(player, handTool, vehicle, nil)
+    else
+        ADS_CanisterEvent.sendPourRequest(handTool, vehicle, true)
+    end
+end
+
+function M.requestPourStop(handTool)
+    if not M.isCanisterHandTool(handTool) then
+        return
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if not spec.pourRequested then
+        return
+    end
+
+    spec.pourRequested = false
+    spec.pourRequestVehicle = nil
+
+    if handTool.isDeleted then
+        return
+    end
+
+    if g_server ~= nil then
+        M.stopPourServer(handTool, nil)
+    else
+        ADS_CanisterEvent.sendPourRequest(handTool, nil, false)
+    end
+end
+
+--- Client, every frame while the pour button is held: stop when the player
+--- looks away, and forget the request once the server ended the pour.
+function M.updatePourClient(handTool)
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if not spec.pourRequested then
+        return
+    end
+
+    if spec.isPouring then
+        spec.pourAcknowledged = true
+    elseif spec.pourAcknowledged then
+        spec.pourRequested = false
+        spec.pourRequestVehicle = nil
+        return
+    end
+
+    local target = M.findPourTarget(handTool:getCarryingPlayer())
+    if target ~= spec.pourRequestVehicle then
+        M.requestPourStop(handTool)
+        return
+    end
+
+    handTool:raiseActive()
+end
+
+--- Client HUD data for the local player's active pour, or nil.
+function M.getLocalPourDisplay()
+    local player = g_localPlayer
+    if player == nil then
+        return nil
+    end
+
+    local handTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
+    if not M.isCanisterHandTool(handTool) then
+        return nil
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if not spec.isPouring or (spec.pourCapacity or 0) <= 0 then
+        return nil
+    end
+
+    return {
+        level = spec.pourLevel or 0,
+        capacity = spec.pourCapacity,
+        liters = (spec.pourLevel or 0) * spec.pourCapacity
+    }
+end

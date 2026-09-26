@@ -755,10 +755,7 @@ function M.initializeFromVanillaDamage(vehicle, damageAmount, randomAmplitude)
         0.95
     )
 
-    local maintenanceInterval = math.max(
-        tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5,
-        0.0001
-    )
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local currentOperatingHours = getCurrentOperatingHours(vehicle, spec)
 
     for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
@@ -803,10 +800,7 @@ local function repairZeroReplacementHours(vehicle)
         return
     end
 
-    local maintenanceInterval = math.max(
-        tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5,
-        0.0001
-    )
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
 
     for _, target in ipairs(INITIAL_DAMAGE_TARGETS) do
         local state = spec.consumables[target.key]
@@ -943,6 +937,23 @@ local function resolveServicedFluidLevel(consumableKey)
     return minimum + math.random() * (maximum - minimum)
 end
 
+-- A mixture is only as good as its weakest part: adding a lower tier fluid
+-- downgrades the whole fill, adding a higher tier never upgrades it.
+local function applyAddedFluidTier(state, consumableKey, tier)
+    if tier == nil then
+        return
+    end
+    if consumableKey ~= "motorOil" and consumableKey ~= "transmissionHydraulicOil" and consumableKey ~= "coolant" then
+        return
+    end
+
+    local currentTier = state.tier or "ORIGINAL"
+    local addedTier = normalizeOilTier(tier)
+    if getOilTierRank(addedTier) < getOilTierRank(currentTier) then
+        state.tier = addedTier
+    end
+end
+
 function M.canTopUpFluid(vehicle, consumableKey)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.level == nil
@@ -985,18 +996,62 @@ function M.topUpFluid(vehicle, consumableKey, tier)
         )
     end
     state.level = servicedLevel
-
-    if (consumableKey == "motorOil" or consumableKey == "transmissionHydraulicOil" or consumableKey == "coolant") and tier ~= nil then
-        local currentTier = state.tier or "ORIGINAL"
-        local addedTier = normalizeOilTier(tier)
-        if getOilTierRank(addedTier) < getOilTierRank(currentTier) then
-            state.tier = addedTier
-        end
-    end
+    applyAddedFluidTier(state, consumableKey, tier)
 
     updateDerivedOilState(vehicle)
     M.raiseDirty(vehicle)
     return true
+end
+
+--- Liters that still fit below the MAX mark (level 1.0) of a fluid system,
+--- plus its capacity and current level. Manual refills stop at MAX.
+function M.getFluidRoomLiters(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or state.level == nil or M.FLUID_KEYS[consumableKey] ~= true
+        or M.LUBRICATION_KEYS[consumableKey] == true
+        or not M.isConsumableApplicable(vehicle, consumableKey) then
+        return 0, 0, 1
+    end
+
+    local capacity = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getFluidCapacity ~= nil
+        and ADS_VehicleProfile.getFluidCapacity(vehicle, consumableKey)
+        or 0
+    capacity = sanitizeNumber(capacity, 0, 0)
+    local level = sanitizeNumber(state.level, 1.0, 0.0, 1.0)
+
+    return math.max(capacity * (1 - level), 0), capacity, level
+end
+
+--- Server: adds a volume of fresh fluid (manual refill from a canister).
+--- Quality mixes by volume, the tier follows the weakest-part rule. Returns
+--- the liters actually added. skipDirty lets a continuous pour batch syncs.
+function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
+    if vehicle == nil or not vehicle.isServer then
+        return 0
+    end
+
+    local room, capacity, oldLevel = M.getFluidRoomLiters(vehicle, consumableKey)
+    local addedLiters = math.min(sanitizeNumber(liters, 0, 0), room)
+    if capacity <= 0 or addedLiters <= 0 then
+        return 0
+    end
+
+    local state = M.getConsumableState(vehicle, consumableKey)
+    local addedLevel = addedLiters / capacity
+    local newLevel = math.min(oldLevel + addedLevel, 1.0)
+
+    if state.quality ~= nil and newLevel > 0 then
+        local oldQuality = sanitizeNumber(state.quality, 1.0, 0.0, 1.0)
+        state.quality = math.clamp((oldQuality * oldLevel + addedLevel) / newLevel, 0.0, 1.0)
+    end
+    state.level = newLevel
+    applyAddedFluidTier(state, consumableKey, tier)
+
+    updateDerivedOilState(vehicle)
+    if not skipDirty then
+        M.raiseDirty(vehicle)
+    end
+    return addedLiters
 end
 
 function M.replaceConsumable(vehicle, consumableKey, tier)
@@ -1062,12 +1117,28 @@ function M.setFluidLevel(vehicle, consumableKey, level)
     return true
 end
 
-function M.drainFluid(vehicle, consumableKey)
+--- Server: drains a volume in liters; nil (or anything at or above the
+--- current volume) drains the system completely. Quality and tier of the
+--- remaining fluid are unchanged.
+function M.drainFluid(vehicle, consumableKey, liters)
     if vehicle == nil or not vehicle.isServer
         or not M.isConsumableApplicable(vehicle, consumableKey) then
         return false
     end
-    if not M.setFluidLevel(vehicle, consumableKey, 0.0) then
+
+    local targetLevel = 0.0
+    local drainLiters = tonumber(liters)
+    if drainLiters ~= nil then
+        local _, capacity, level = M.getFluidRoomLiters(vehicle, consumableKey)
+        if drainLiters <= 0 or level <= 0 then
+            return false
+        end
+        if capacity > 0 then
+            targetLevel = math.max(level - drainLiters / capacity, 0.0)
+        end
+    end
+
+    if not M.setFluidLevel(vehicle, consumableKey, targetLevel) then
         return false
     end
 
@@ -2136,7 +2207,7 @@ function M.updateEngineConsumables(self, dt)
     local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
     local speed = self:getLastSpeed() or 0
    
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
     updateEngineDepositState(self, spec, motorLoad, speed, dt)
@@ -2265,7 +2336,7 @@ function M.updateTransmissionHydraulicConsumables(self, dt)
 
     local motorLoad = spec.dynamicMotorLoad or self:getMotorLoadPercentage() or 0
     local transmissionTemp = spec.transmissionTemperature or 0
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
 
     updateTransmissionHydraulicLubState(
@@ -2290,7 +2361,7 @@ function M.updateFuelFilterConsumable(self, dt)
     end
 
     local C = ADS_Config.CONSUMABLES
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local dtMultiplier = dt / (maintenanceInterval * 60 * 60 * 1000)
     local currentFuelUsageRatio = math.clamp(
         tonumber(spec.fuelState ~= nil and spec.fuelState.currentUsageRatio or 0) or 0,
@@ -2360,7 +2431,7 @@ function M.updateCoolantConsumable(self, dt)
 
     local C = ADS_Config.CONSUMABLES
     local coolant = spec.consumables.coolant
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local dtMultiplier = math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
     local engineTemperature = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
 
@@ -2505,7 +2576,7 @@ function M.updateBatteryConsumable(self, dt)
         ) or 0,
         0
     )
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local dtMultiplier = math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
     local batteryHealth = sanitizeNumber(
         spec.consumables.battery.health,
@@ -2612,7 +2683,7 @@ function M.updateRadiatorClogging(self, dt)
             return
         end
 
-        local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+        local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
         local dirtDuration = ((washableSpec.dirtDuration or 0) / 4) * (5 / maintenanceInterval)
         local totalMultiplier = wetnessFactor * (fieldFactor + dustFactor + debrisFactor) * C.CLOGGING_SPEED
         dbg.totalMultiplier = totalMultiplier
@@ -2654,7 +2725,7 @@ end
 -- ==========================================================
 
 local function getLubricationDtMultiplier(dt)
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     return math.max(tonumber(dt) or 0, 0) / (maintenanceInterval * 60 * 60 * 1000)
 end
 
@@ -3004,7 +3075,7 @@ local function getDebugRatePerHour(definition, debugData)
     if definition.rateIsPerSecond == true then
         return rawRate * 60 * 60
     end
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local rate = math.max(rawRate, 0) / maintenanceInterval
     if definition.rateSign ~= nil then
         return rate * definition.rateSign
@@ -3028,7 +3099,7 @@ local function formatDebugMetrics(state, definition, consumableState)
 end
 
 local function getPerHourPercent(value)
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     return math.max(tonumber(value) or 0, 0) / maintenanceInterval * 100
 end
 

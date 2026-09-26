@@ -207,6 +207,18 @@ local function getDipstickBarPosition(value)
             )
 end
 
+-- Shared with the canister refill HUD so both show the same dipstick scale.
+ADS_InspectionDialog.DIPSTICK_MIN_POSITION = DIPSTICK_MIN_POSITION
+ADS_InspectionDialog.DIPSTICK_MAX_POSITION = DIPSTICK_MAX_POSITION
+
+function ADS_InspectionDialog.getDipstickBarPosition(value)
+    return getDipstickBarPosition(value)
+end
+
+function ADS_InspectionDialog.getDipstickBarColor(value)
+    return getRowBarColor({ barMode = "dipstick" }, tonumber(value) or 0)
+end
+
 local function getStatusColor(statusKey, fallbackValue)
     local priority = STATUS_PRIORITY[statusKey or ""]
     if priority ~= nil then
@@ -979,7 +991,12 @@ local function showSelfServiceUnavailable()
 end
 
 function ADS_InspectionDialog:onClickDrain(button)
-    showSelfServiceUnavailable()
+    local consumableKey = button ~= nil and button.adsConsumableKey or nil
+    if self.vehicle == nil or consumableKey == nil or ADS_DrainFluidDialog == nil then
+        return
+    end
+
+    ADS_DrainFluidDialog.show(self.vehicle, consumableKey, button.adsConsumableTitle)
 end
 
 function ADS_InspectionDialog:onClickRemove(button)

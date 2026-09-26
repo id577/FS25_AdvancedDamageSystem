@@ -1320,9 +1320,7 @@ end
 
 local function formatServicePackageInterval(multiplier)
     local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
-    local baseInterval = tonumber(maintenanceConfig ~= nil and maintenanceConfig.INTERVAL)
-        or tonumber(maintenanceConfig ~= nil and maintenanceConfig.DEFAULT_INTERVAL)
-        or 5
+    local baseInterval = ADS_Config.getConsumablesWearIntervalHours()
     local interval = math.max(baseInterval * (tonumber(multiplier) or 1), 0)
     local roundedInterval = math.floor(interval * 10 + 0.5) / 10
     local value = math.abs(roundedInterval - math.floor(roundedInterval + 0.5)) < 0.001

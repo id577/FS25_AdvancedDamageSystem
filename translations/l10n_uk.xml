@@ -7,10 +7,10 @@
         <text name="ads_maintenancePrice_tooltip" text="Регулює вартість усіх послуг майстерні, включаючи огляди та ремонт. Вище значення робить усі види технічного обслуговування дорожчими."/>
         <text name="ads_maintenanceDuration_label" text="Множник тривалості обслуговування"/>
         <text name="ads_maintenanceDuration_tooltip" text="Регулює тривалість усіх послуг майстерні. Вище значення збільшує час, який ваш транспортний засіб проведе на обслуговуванні або ремонті."/>
-        <text name="ads_workshopOpenHour_label" text="Час відкриття майстерні"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Година дня, коли відкривається майстерня. Ремонт активний лише в робочі години."/>
-        <text name="ads_workshopCloseHour_label" text="Час закриття майстерні"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Година дня, коли закривається майстерня. Ремонт буде призупинено після цього часу."/>
+        <text name="ads_workshopOpenHour_label" text="Час відкриття дилера"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Година, коли відкривається дилерська майстерня. Роботи у дилера тривають лише в робочий час; мобільна та власна майстерні працюють цілодобово."/>
+        <text name="ads_workshopCloseHour_label" text="Час закриття дилера"/>
+        <text name="ads_workshopCloseHour_tooltip" text="Година, коли закривається дилерська майстерня. Після цього роботи у дилера призупиняються; мобільна та власна майстерні працюють цілодобово."/>
         <text name="ads_engineMaxHeat_label" text="Макс. нагрів двигуна"/>
         <text name="ads_engineMaxHeat_tooltip" text="Базова швидкість виділення тепла двигуном при максимальному навантаженні. Вищі значення призведуть до швидшого нагрівання двигуна."/>
         <text name="ads_cloggingSpeed_label" text="Швидкість засмічення"/>
@@ -34,7 +34,7 @@
         <text name="ads_ownWorkshopAvailable_label" text="Власна майстерня 24/7"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Робить вашу власну майстерню доступною в будь-який час доби."/>
         <text name="ads_instantInspection_label" text="Миттєвий огляд"/>
-        <text name="ads_instantInspection_tooltip" text="Якщо увімкнено, усі огляди завершуються миттєво (час не минає). Примітка: опція «Візуального» огляду стане недоступною."/>
+        <text name="ads_instantInspection_tooltip" text="Якщо ввімкнено, будь-який огляд триває всього 1 секунду."/>
         <text name="ads_parkVehicle_label" text="Паркувати транспорт під час обслуговування"/>
         <text name="ads_parkVehicle_tooltip" text="Якщо увімкнено, транспортні засоби, що проходять обслуговування, пропускаються при перемиканні клавішею TAB."/>
 		<text name="ads_aiOverloadAndOverheatControl_label" text="Контроль перевантаження та перегріву ШІ"/>
@@ -54,15 +54,15 @@
         <text name="ads_warningMessages_label" text="Попереджувальні повідомлення"/>
         <text name="ads_warningMessages_tooltip" text="Вмикає або вимикає ігрові попереджувальні повідомлення, такі як сповіщення про холодний двигун та перегрів."/>
 		<text name="ads_mobileWorkshopRestrictions_label" text="Обмеження мобільної майстерні"/>
-        <text name="ads_serviceInterval_label" text="Сервісний інтервал"/>
-        <text name="ads_vehicleLifespan_label" text="Ресурс компонентів"/>
+        <text name="ads_consumablesWear_label" text="Множник зносу витратних матеріалів"/>
+        <text name="ads_vehicleLifespan_label" text="Орієнтовний ресурс компонентів"/>
         <text name="ads_passiveWear_label" text="Пасивний знос"/>
         <text name="ads_systemStressRate_label" text="Стрес від факторів"/>
         <text name="ads_batteryCapacity_label" text="Ємність акумулятора"/>
         <text name="ads_thermalSensitivity_label" text="Теплова чутливість"/>
         <text name="ads_option_off" text="Вимк."/>
         <text name="ads_option_none" text="Немає"/>
-        <text name="ads_serviceInterval_tooltip" text="Встановлює базовий сервісний інтервал у годинах, після якого потрібне обслуговування. Фактичний інтервал варіюється залежно від марки техніки, віку та якості попереднього обслуговування."/>
+        <text name="ads_consumablesWear_tooltip" text="Множник швидкості зношування витратних матеріалів і рідин. 100% — базова швидкість: моторної оливи вистачає приблизно на 5 мотогодин, а інші витратні матеріали (гідравлічна олива, охолоджувальна рідина, фільтри, мастило) живуть довше. 200% — усе зношується вдвічі швидше, 50% — вдвічі повільніше. Базовий інтервал ТО нової техніки масштабується так само, тому ТО залишається приблизно до того моменту, коли пора міняти оливу."/>
         <text name="ads_vehicleLifespan_tooltip" text="Задає базову швидкість витрати ресурсу компонентів. Значення в годинах показує розрахунковий строк служби компонента з nominalLife = 1 за звичайної роботи без додаткових факторів зносу."/>
         <text name="ads_passiveWear_tooltip" text="Вмикає індивідуальний пасивний знос компонентів, коли техніка не експлуатується. Під накриттям пасивний знос не нараховується."/>
 		
@@ -797,5 +797,27 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Налаштування для дорожніх перевезень і буксирування. Ефективне передаточне відношення -8% понад 20 км/ч, максимальна швидкість +8% (не більше +5 км/ч)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Трансмісія: заводське налаштування"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводська стратегія перемикань виробника. Початкова тяга на низькій швидкості та максимальна швидкість."/>
+        <text name="input_ADS_CANISTER_GRIP" text="Взяти / поставити каністру"/>
+        <text name="ads_canister_hand_name" text="Каністра (в руці)"/>
+        <text name="ads_canister_take_in_hand" text="Взяти каністру в руку"/>
+        <text name="ads_canister_put_down" text="Поставити каністру"/>
+        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f л"/>
+        <text name="ads_canister_unavailable" text="Зараз цю каністру взяти не можна"/>
+        <text name="ads_canister_hands_full" text="Забагато в руках, щоб взяти каністру"/>
+        <text name="ads_canister_pour" text="Залити"/>
+        <text name="ads_canister_pour_empty" text="Каністра порожня"/>
+        <text name="ads_canister_pour_no_vehicle" text="Немає техніки в зоні заливання"/>
+        <text name="ads_canister_pour_not_applicable" text="Цю рідину не можна залити в цю техніку"/>
+        <text name="ads_canister_pour_already_max" text="Рівень уже на позначці MAX"/>
+        <text name="ads_canister_pour_reached_max" text="Рівень досяг позначки MAX"/>
+        <text name="ads_canister_pour_emptied" text="Каністра спорожніла й викинута"/>
+        <text name="ads_drain_title" text="Злив рідини"/>
+        <text name="ads_drain_current_description" text="Зараз у системі / об&apos;єм системи"/>
+        <text name="ads_drain_amount_title" text="Скільки злити"/>
+        <text name="ads_drain_all_suffix" text="(усе)"/>
+        <text name="ads_drain_remaining" text="Залишиться після зливу: %s"/>
+        <text name="ads_drain_nothing" text="Зливати нічого."/>
+        <text name="ads_drain_not_applicable" text="У цієї техніки немає такої системи."/>
+        <text name="ads_canister_pour_engine_running" text="Заглушіть двигун перед доливанням"/>
     </texts>
 </l10n>

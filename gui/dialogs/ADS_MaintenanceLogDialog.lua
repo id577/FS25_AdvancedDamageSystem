@@ -1056,6 +1056,57 @@ function M:updateScreen()
     self:updateTabState()
 end
 
+-- ====================================================================
+-- CELL ATTRIBUTE ACCESS
+-- ====================================================================
+
+-- The list can hand in a cell that was built from another template: the
+-- SmoothListElement caches cells per type and repopulates them without asking
+-- for the cell type again, so a row whose type changed (expanded vs. compact)
+-- can land in a cell that lacks its attributes. Every write therefore targets
+-- an optional attribute and is skipped when the cell does not provide it.
+
+local DEFAULT_TEXT_COLOR = {1, 1, 1, 1}
+
+local function setAttributeText(cell, attributeName, value)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element == nil then return end
+    element:setText(value or "")
+end
+
+local function setAttributeTextColor(cell, attributeName, color)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element == nil or color == nil then return end
+    element:setTextColor(color[1], color[2], color[3], color[4])
+end
+
+local function setAttributeVisible(cell, attributeName, visible)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element == nil then return end
+    element:setVisible(visible)
+end
+
+local function setAttributeImageFilename(cell, attributeName, filename)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element == nil then return end
+    element:setImageFilename(filename)
+end
+
+local function setAttributeImageColor(cell, attributeName, color)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element == nil or color == nil then return end
+    element:setImageColor(nil, color[1], color[2], color[3], color[4])
+end
+
+local function setAttributePixelPosition(cell, attributeName, x, y)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element == nil then return nil end
+    local normalized = GuiUtils.getNormalizedScreenValues(
+        string.format("%dpx %dpx", x, y), element.position)
+    element:setPosition(normalized[1], normalized[2])
+    return element
+end
+
 function M:getCurrentSections()
     if self.selectedTab == TAB_COMPONENTS then return self.componentSections end
     if self.selectedTab == TAB_WORKS then return self.workSections end
@@ -1074,7 +1125,7 @@ end
 
 function M:populateSectionHeader(list, section, cell)
     local data = self:getCurrentSections()[section]
-    cell:getAttribute("sectionTitle"):setText(data ~= nil and data.title or "")
+    setAttributeText(cell, "sectionTitle", data ~= nil and data.title or "")
 end
 
 function M:getNumberOfItemsInSection(list, section)
@@ -1155,15 +1206,6 @@ local function populateBar(cell, prefix, value, badWhenHigh, noData, visible,
     return color
 end
 
-local function setAttributePixelPosition(cell, attributeName, x, y)
-    local element = cell:getAttribute(attributeName)
-    if element == nil then return nil end
-    local normalized = GuiUtils.getNormalizedScreenValues(
-        string.format("%dpx %dpx", x, y), element.position)
-    element:setPosition(normalized[1], normalized[2])
-    return element
-end
-
 -- Mirrors the workshop detail card: metrics are stacked on the left and the
 -- condition text moves up when fewer metric rows are used.
 local function populateExpandedMetrics(cell, row)
@@ -1172,8 +1214,8 @@ local function populateExpandedMetrics(cell, row)
     for metricIndex = 1, 3 do
         local metric = metrics[metricIndex]
         local prefix = ({"metricOne", "metricTwo", "metricThree"})[metricIndex]
-        cell:getAttribute(prefix .. "Label"):setText(metric ~= nil and metric.label or "")
-        cell:getAttribute(prefix .. "Value"):setText(metric ~= nil and metric.value or "")
+        setAttributeText(cell, prefix .. "Label", metric ~= nil and metric.label or "")
+        setAttributeText(cell, prefix .. "Value", metric ~= nil and metric.value or "")
         populateBar(cell, prefix, metric ~= nil and metric.barValue or nil,
             metric ~= nil and metric.badWhenHigh,
             metric ~= nil and metric.noData,
@@ -1190,57 +1232,47 @@ function M:populateCellForItemInSection(list, section, index, cell)
         -- icon, while its last procedure supplies the date and the hours.
         local leading = record.categories[1]
         local entry = record.entry
-        local icon = cell:getAttribute("logEntryIcon")
-        icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. leading.icon)
-        icon:setImageColor(
-            nil, leading.color[1], leading.color[2], leading.color[3], leading.color[4])
-        cell:getAttribute("logDate"):setText(ADS_Utils.formatVehicleDate(entry.date))
-        local typeText = cell:getAttribute("logType")
-        typeText:setText(getRecordTypeText(record))
-        typeText:setTextColor(
-            leading.color[1], leading.color[2], leading.color[3], leading.color[4])
+        setAttributeImageFilename(cell, "logEntryIcon", WORKSHOP_ICON_DIRECTORY .. leading.icon)
+        setAttributeImageColor(cell, "logEntryIcon", leading.color)
+        setAttributeText(cell, "logDate", ADS_Utils.formatVehicleDate(entry.date))
+        setAttributeText(cell, "logType", getRecordTypeText(record))
+        setAttributeTextColor(cell, "logType", leading.color)
         local hours = entry.conditionData ~= nil
             and tonumber(entry.conditionData.operatingHours) or nil
         local hoursText = hours ~= nil
             and string.format("%.1f %s", hours, getText("ads_ws_hours_unit", "h"))
             or getText("ads_report_state_not_available", "N/A")
-        cell:getAttribute("logHours"):setText(string.format("%s%s%s",
+        setAttributeText(cell, "logHours", string.format("%s%s%s",
             hoursText,
             LOG_TEXT_SEPARATOR,
             g_i18n:formatMoney(tonumber(record.totalCost) or 0, 0, true)))
     elseif list == self.vehicleSpecsList then
         local spec = self.vehicleSpecRows[index]
-        cell:getAttribute("specIcon"):setImageFilename(
+        setAttributeImageFilename(cell, "specIcon",
             spec.icon ~= nil and WORKSHOP_ICON_DIRECTORY .. spec.icon or "")
-        cell:getAttribute("specLabel"):setText(spec.label)
-        cell:getAttribute("specDescription"):setText(spec.description)
-        local specValue = cell:getAttribute("specValue")
-        specValue:setText(spec.value)
+        setAttributeText(cell, "specLabel", spec.label)
+        setAttributeText(cell, "specDescription", spec.description)
+        setAttributeText(cell, "specValue", spec.value)
         local color = populateBar(cell, "spec", spec.ratio, spec.badWhenHigh,
             spec.ratio == nil, true, true)
-        if color ~= nil then
-            specValue:setTextColor(color[1], color[2], color[3], color[4])
-        else
-            specValue:setTextColor(1, 1, 1, 1)
-        end
+        setAttributeTextColor(cell, "specValue", color or DEFAULT_TEXT_COLOR)
     elseif self.selectedTab == TAB_WORKS then
         local data = self:getCurrentSections()[section]
         local row = data ~= nil and data.items[index] or nil
         if row == nil then return end
         if row.isTotal == true then
-            cell:getAttribute("worksTotalIcon"):setImageFilename(
+            setAttributeImageFilename(cell, "worksTotalIcon",
                 WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
-            cell:getAttribute("worksTotalValue"):setText(
+            setAttributeText(cell, "worksTotalValue",
                 g_i18n:formatMoney(tonumber(row.totalCost) or 0, 0, true))
             return
         end
-        cell:getAttribute("workIcon"):setImageFilename(row.icon)
-        cell:getAttribute("workName"):setText(row.name)
-        local workType = cell:getAttribute("workType")
-        workType:setText(row.workType)
-        cell:getAttribute("workPrice"):setText(row.price)
+        setAttributeImageFilename(cell, "workIcon", row.icon)
+        setAttributeText(cell, "workName", row.name)
+        setAttributeText(cell, "workType", row.workType)
+        setAttributeText(cell, "workPrice", row.price)
         ADS_Utils.applyTierBadge(
-            workType,
+            cell:getAttribute("workType"),
             cell:getAttribute("tierBadge"),
             cell:getAttribute("tierBadgeText"),
             row.tierBadge,
@@ -1250,33 +1282,29 @@ function M:populateCellForItemInSection(list, section, index, cell)
         local data = self:getCurrentSections()[section]
         local row = data ~= nil and data.items[index] or nil
         if row == nil then return end
-        cell:getAttribute("partIcon"):setImageFilename(row.icon)
-        local name = cell:getAttribute("partName")
-        name:setText(row.name)
+        setAttributeImageFilename(cell, "partIcon", row.icon)
+        setAttributeText(cell, "partName", row.name)
         ADS_Utils.applyTierBadge(
-            name,
+            cell:getAttribute("partName"),
             cell:getAttribute("tierBadge"),
             cell:getAttribute("tierBadgeText"),
             row.tierBadge
         )
-        local statusColor = row.statusColor or {1, 1, 1, 1}
-        local status = cell:getAttribute("partStatus")
-        status:setText(row.status)
-        status:setTextColor(unpack(statusColor))
-        local statusIcon = cell:getAttribute("statusIcon")
-        statusIcon:setImageFilename(row.statusIcon)
-        statusIcon:setImageColor(nil, unpack(statusColor))
-        local expandIcon = cell:getAttribute("expandIcon")
-        expandIcon:setVisible(row.noExpand ~= true)
-        expandIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY
+        local statusColor = row.statusColor or DEFAULT_TEXT_COLOR
+        setAttributeText(cell, "partStatus", row.status)
+        setAttributeTextColor(cell, "partStatus", statusColor)
+        setAttributeImageFilename(cell, "statusIcon", row.statusIcon)
+        setAttributeImageColor(cell, "statusIcon", statusColor)
+        setAttributeVisible(cell, "expandIcon", row.noExpand ~= true)
+        setAttributeImageFilename(cell, "expandIcon", WORKSHOP_ICON_DIRECTORY
             .. (self.expandedRows[row] == true and "workshop_collapse.dds" or "workshop_expand.dds"))
         if self.expandedRows[row] == true then
             populateExpandedMetrics(cell, row)
-            cell:getAttribute("currentConditionTitle"):setText(
+            setAttributeText(cell, "currentConditionTitle",
                 getText("ads_ws_detail_current_condition", "Current condition"))
-            cell:getAttribute("conditionHistoryTitle"):setText(
+            setAttributeText(cell, "conditionHistoryTitle",
                 getText("ads_log_condition_history_title", "Condition history"))
-            cell:getAttribute("conditionDescription"):setText(row.description or "")
+            setAttributeText(cell, "conditionDescription", row.description or "")
         end
     end
 end

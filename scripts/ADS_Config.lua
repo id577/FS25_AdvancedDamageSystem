@@ -949,8 +949,13 @@ ADS_Config = {
 -- ==========================================================
 
     MAINTENANCE = {
+        -- Base wear interval in operating hours: consumable and wear rates are
+        -- expressed per this interval, and new vehicles inherit it as their
+        -- default service interval. The player setting is
+        -- CONSUMABLES_WEAR_MULTIPLIER, so the effective interval is
+        -- DEFAULT_INTERVAL / CONSUMABLES_WEAR_MULTIPLIER hours (5 h == 1.0).
         DEFAULT_INTERVAL = 5,
-        INTERVAL = 5,
+        CONSUMABLES_WEAR_MULTIPLIER = 1.0,
         SERVICE_EXPIRED_THRESHOLD = 0.5,
 
         -- Operating hours after the last confirmed check before stored
@@ -961,18 +966,27 @@ ADS_Config = {
 
         WORKSHOP = {
             DEALER_ALWAYS_AVAILABLE = false,
+            -- TODO(workshop-differentiation): Mobile and owned workshops run
+            -- around the clock until dealer/mobile/own get distinct service
+            -- rules. Their 24/7 toggles and the mobile restriction switch are
+            -- commented out in ADS_SettingsPage, ADS_SettingsSyncEvent and
+            -- CONFIG_PERSISTENCE_FIELDS below; restore those and add the
+            -- matching owned-workshop restriction setting once the workshop
+            -- types differ. Keep both flags pinned to true until then.
             MOBILE_ALWAYS_AVAILABLE = true,
             OWN_ALWAYS_AVAILABLE = true,
+            -- Dealer working hours; only the dealer workshop follows them.
             OPEN_HOUR = 8,
             CLOSE_HOUR = 19,
             CRITICAL_CONDITION_THRESHOLD = 0.20,
             RECOMMENDED_CONDITION_THRESHOLD = 0.60,
 
             -- Workshop maintenance presets. The interval shown in the UI is
-            -- MAINTENANCE.INTERVAL multiplied by intervalMultiplier, which
-            -- marks the slot of the package in the recommended four-interval
-            -- cycle: Basic -> Seasonal -> Basic -> Full. Every later package in
-            -- that cycle is a superset of the ones before it.
+            -- ADS_Config.getConsumablesWearIntervalHours() times
+            -- intervalMultiplier, which marks the slot of the package in the
+            -- recommended four-interval cycle: Basic -> Seasonal -> Basic ->
+            -- Full. Every later package in that cycle is a superset of the
+            -- ones before it.
             -- Consumable action IDs follow this format:
             -- consumable_<CONSUMABLE_CATALOG id>_<replace|top_up|lubricate>.
             -- Add, remove or reorder IDs here to change a package contents.
@@ -1041,6 +1055,11 @@ ADS_Config = {
                 [2] = 1.2, MOBILE = 1.2,
                 [3] = 0.8, OWN = 0.8
             },
+            -- TODO(workshop-differentiation): unused while mobile and owned
+            -- workshops are hardwired to generic 24/7 service. Wire
+            -- MOBILE_WORKSHOP_SERVICES_BY_MAINTAINABILITY into the workshop
+            -- service availability once the workshop types differ, and add the
+            -- same restriction table and switch for the owned workshop.
             MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = true,
             MOBILE_WORKSHOP_SERVICES_BY_MAINTAINABILITY = {
                 INSPECTION = {
@@ -1489,7 +1508,25 @@ ADS_Config = {
 
     HAND_TOOLS = {
         RAYCAST_DISTANCE = 2.0,
-        JUMPER_CABLES_MAX_CONNECTION_DISTANCE = 12.0
+        JUMPER_CABLES_MAX_CONNECTION_DISTANCE = 12.0,
+
+        -- Firm canister grip: server-side reach checks and where a released
+        -- canister is placed relative to the player's view.
+        CANISTER_GRIP_MAX_DISTANCE = 3.0,
+        CANISTER_RELEASE_MAX_DISTANCE = 2.5,
+        CANISTER_RELEASE_FORWARD_OFFSET = 0.7,
+        CANISTER_RELEASE_DROP_HEIGHT = 0.3,
+
+        -- Manual refill from a held canister: pour rate per fluid (l/s), how
+        -- far the crosshair reaches a vehicle, and the server-side
+        -- player-to-vehicle limit.
+        CANISTER_POUR_LITERS_PER_SECOND = {
+            motorOil = 0.8,
+            transmissionHydraulicOil = 1.6,
+            coolant = 1.6
+        },
+        CANISTER_POUR_RAYCAST_DISTANCE = 2.5,
+        CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6.0
     },
 
 -- ==========================================================
@@ -1617,13 +1654,35 @@ local function log_dbg(...)
     end
 end
 
+-- Consumable and wear rates are normalized to the effective wear interval
+-- MAINTENANCE.DEFAULT_INTERVAL / MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER hours
+-- (5 h == 1.0 == 100%), which is also the default service interval of new
+-- vehicles. The multiplier bounds keep that interval inside the legacy
+-- MAINTENANCE_INTERVAL range of 1..1000 hours.
+local function getConsumablesWearMultiplier()
+    local multiplier = tonumber(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER) or 1
+    return math.min(math.max(multiplier, 0.005), 5)
+end
+
+function ADS_Config.getConsumablesWearIntervalHours()
+    return (tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5) / getConsumablesWearMultiplier()
+end
+
 -- ==========================================================
 --                  PERSISTENCE SCHEMA
 -- ==========================================================
 
 local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "VER", valueType = "float", getValue = function() return ADS_Config.VER end },
-    { xmlKey = "MAINTENANCE_INTERVAL", valueType = "float", configPath = "MAINTENANCE.INTERVAL" },
+    { xmlKey = "MAINTENANCE_INTERVAL", valueType = "float",
+        configPath = "MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER",
+        -- The on-disk format stays the legacy interval hours (5 == 100% wear),
+        -- so savegames and shared settings of older versions load unchanged.
+        normalize = function(value)
+            return (tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5)
+                / math.max(tonumber(value) or 5, 0.0001)
+        end,
+        getValue = ADS_Config.getConsumablesWearIntervalHours },
     { xmlKey = "VEHICLE_LIFESPAN", valueType = "float", configPath = "COMPONENTS.VEHICLE_LIFESPAN" },
     { xmlKey = "PASSIVE_WEAR_ENABLED", valueType = "bool", configPath = "COMPONENTS.PASSIVE_WEAR_ENABLED" },
     { xmlKey = "SYSTEM_STRESS_GLOBAL_MULTIPLIER", valueType = "float", configPath = "COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER" },
@@ -1637,9 +1696,11 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER" },
     { xmlKey = "TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER" },
     { xmlKey = "DEALER_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE", aliases = { "ALWAYS_AVAILABLE" } },
-    { xmlKey = "MOBILE_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE" },
-    { xmlKey = "OWN_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE" },
-    { xmlKey = "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" },
+    -- TODO(workshop-differentiation): restore together with the commented-out
+    -- ADS_SettingsPage rows once mobile and owned workshops stop being 24/7.
+    -- { xmlKey = "MOBILE_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE" },
+    -- { xmlKey = "OWN_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE" },
+    -- { xmlKey = "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" },
     { xmlKey = "OPEN_HOUR", valueType = "float", configPath = "MAINTENANCE.WORKSHOP.OPEN_HOUR" },
     { xmlKey = "CLOSE_HOUR", valueType = "float", configPath = "MAINTENANCE.WORKSHOP.CLOSE_HOUR" },
     { xmlKey = "ENGINE_MAX_HEAT", valueType = "float", configPath = "THERMAL.ENGINE.MAX_HEAT" },
@@ -1872,5 +1933,5 @@ function ADS_Config.loadFromXMLFile()
 
     delete(xmlFile)
     ADS_Config._loaded = true
-    log_dbg("LOAD OK - MAINTENANCE_INTERVAL=", tostring(ADS_Config.MAINTENANCE.INTERVAL))
+    log_dbg("LOAD OK - CONSUMABLES_WEAR_MULTIPLIER=", tostring(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER))
 end

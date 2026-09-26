@@ -21,6 +21,9 @@ local adsInspectionHoldTriggered = false
 local adsInspectionConsumeUntilRelease = false
 local adsActiveInspectionVehicle = nil
 local adsInspectionProgressPercent = -1
+local adsCanisterActionId = nil
+local adsCanisterTarget = nil
+local adsCanisterHeldTool = nil
 
 -- ==========================================================
 --                         HELPERS
@@ -190,6 +193,48 @@ local function adsUpdateActiveInspection(inputComponent, dt)
 end
 
 -- ==========================================================
+--                         CANISTER GRIP
+-- ==========================================================
+
+-- One action toggles the firm grip: take the targeted or hand-carried
+-- canister into the hand, or put the held one down.
+local function adsUpdateCanisterAction(player)
+    adsCanisterTarget = nil
+    adsCanisterHeldTool = nil
+
+    if adsCanisterActionId == nil or ADS_Canisters == nil then
+        return
+    end
+
+    local text = nil
+    if player.isControlled and not player:getIsInVehicle() then
+        local heldHandTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
+        if ADS_Canisters.isCanisterHandTool(heldHandTool) then
+            adsCanisterHeldTool = heldHandTool
+            text = g_i18n:getText("ads_canister_put_down")
+        elseif not player:getIsHoldingHandTool() then
+            adsCanisterTarget = ADS_Canisters.getTargetCanister(player)
+            if adsCanisterTarget ~= nil then
+                text = g_i18n:getText("ads_canister_take_in_hand")
+            end
+        end
+    end
+
+    g_inputBinding:setActionEventActive(adsCanisterActionId, text ~= nil)
+    if text ~= nil then
+        g_inputBinding:setActionEventText(adsCanisterActionId, text)
+    end
+end
+
+local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog)
+    if adsCanisterHeldTool ~= nil then
+        ADS_Canisters.requestRelease(adsCanisterHeldTool)
+    elseif adsCanisterTarget ~= nil then
+        ADS_Canisters.requestGrip(inputComponent.player, adsCanisterTarget)
+    end
+end
+
+-- ==========================================================
 --                         INPUT CALLBACKS
 -- ==========================================================
 
@@ -249,8 +294,13 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
     superFunc(inputComponent, dt)
 
     if not inputComponent.player.isOwner
-        or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME
-        or adsInspectionActionId == nil then
+        or g_inputBinding:getContextName() ~= PlayerInputComponent.INPUT_CONTEXT_NAME then
+        return
+    end
+
+    adsUpdateCanisterAction(inputComponent.player)
+
+    if adsInspectionActionId == nil then
         return
     end
 
@@ -327,6 +377,25 @@ local function adsOnPlayerInputComponentRegisterActionEvents(inputComponent)
     if adsInspectionActionId ~= nil then
         g_inputBinding:setActionEventActive(adsInspectionActionId, false)
         g_inputBinding:setActionEventTextPriority(adsInspectionActionId, GS_PRIO_NORMAL)
+    end
+
+    local _, canisterEventId = g_inputBinding:registerActionEvent(
+        InputAction.ADS_CANISTER_GRIP,
+        inputComponent,
+        adsOnInputCanisterGrip,
+        false,
+        true,
+        false,
+        true,
+        nil,
+        true
+    )
+
+    adsCanisterActionId = canisterEventId
+
+    if adsCanisterActionId ~= nil then
+        g_inputBinding:setActionEventActive(adsCanisterActionId, false)
+        g_inputBinding:setActionEventTextPriority(adsCanisterActionId, GS_PRIO_HIGH)
     end
 
     g_inputBinding:endActionEventsModification()

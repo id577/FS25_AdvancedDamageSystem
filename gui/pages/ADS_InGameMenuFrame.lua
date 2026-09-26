@@ -358,8 +358,16 @@ local function buildServiceRow(vehicle)
     local optionOne = spec ~= nil and spec.serviceOptionOne or nil
     local optionTwo = spec ~= nil and spec.serviceOptionTwo or nil
     local optionThree = spec ~= nil and spec.serviceOptionThree or false
+    local workOrder = spec ~= nil and spec.workOrder or nil
+
+    -- Work orders don't fill serviceOption*; their price is already known.
+    if (pendingServicePrice == nil or pendingServicePrice <= 0) and workOrder ~= nil then
+        local paid = tonumber(workOrder.paidAmount) or 0
+        pendingServicePrice = paid > 0 and paid or tonumber(workOrder.totalPrice)
+    end
 
     if (pendingServicePrice == nil or pendingServicePrice <= 0)
+        and workOrder == nil
         and currentState ~= nil
         and vehicle.getServicePrice ~= nil then
         pendingServicePrice = vehicle:getServicePrice(currentState, optionOne, optionTwo, optionThree)

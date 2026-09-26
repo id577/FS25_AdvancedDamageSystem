@@ -302,9 +302,6 @@ function M.commitPendingConfig(current, pending)
     local batteryFactorChanged = valuesDiffer(pending.batteryUsableCapacityFactor, current.batteryUsableCapacityFactor)
     local workshopChanged =
         valuesDiffer(pending.dealerAlwaysAvailable, current.dealerAlwaysAvailable) or
-        valuesDiffer(pending.mobileAlwaysAvailable, current.mobileAlwaysAvailable) or
-        valuesDiffer(pending.ownAlwaysAvailable, current.ownAlwaysAvailable) or
-        valuesDiffer(pending.mobileWorkshopRestrictionsEnabled, current.mobileWorkshopRestrictionsEnabled) or
         valuesDiffer(pending.openHour, current.openHour) or
         valuesDiffer(pending.closeHour, current.closeHour)
 
@@ -432,17 +429,17 @@ function M:initializeSettingsPageControls(targetPage)
 
     M:addSectionHeader(page, g_i18n:getText("ads_settings_section_service_wear"))
 
-    page.ads_maintenanceInterval = M:addMultiTextOption(
-        page, "onMaintenanceIntervalChanged",
-        M.steps.maintenanceInterval.texts,
-        g_i18n:getText("ads_serviceInterval_label"),
-        g_i18n:getText("ads_serviceInterval_tooltip")
-    )
     page.ads_vehicleLifespan = M:addMultiTextOption(
         page, "onVehicleLifespanChanged",
         M.steps.vehicleLifespan.texts,
         g_i18n:getText("ads_vehicleLifespan_label"),
         g_i18n:getText("ads_vehicleLifespan_tooltip")
+    )
+    page.ads_consumablesWear = M:addMultiTextOption(
+        page, "onConsumablesWearChanged",
+        M.steps.consumablesWear.texts,
+        g_i18n:getText("ads_consumablesWear_label"),
+        g_i18n:getText("ads_consumablesWear_tooltip")
     )
     page.ads_systemStressRate = M:addMultiTextOption(
         page, "onSystemStressRateChanged",
@@ -500,13 +497,6 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_maintenanceDuration_tooltip")
     )
 
-    page.ads_mobileWorkshopRestrictions = M:addBinaryOption(
-        page,
-        "onMobileWorkshopRestrictionsChanged",
-        g_i18n:getText("ads_mobileWorkshopRestrictions_label"),
-        g_i18n:getText("ads_mobileWorkshopRestrictions_tooltip")
-    )
-
     page.ads_dealerWorkshopAvailable = M:addBinaryOption(
         page,
         "onDealerWorkshopAvailableChanged",
@@ -514,19 +504,29 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_dealerWorkshopAvailable_tooltip")
     )
 
-    page.ads_mobileWorkshopAvailable = M:addBinaryOption(
-        page,
-        "onMobileWorkshopAvailableChanged",
-        g_i18n:getText("ads_mobileWorkshopAvailable_label"),
-        g_i18n:getText("ads_mobileWorkshopAvailable_tooltip")
-    )
-
-    page.ads_ownWorkshopAvailable = M:addBinaryOption(
-        page,
-        "onOwnWorkshopAvailableChanged",
-        g_i18n:getText("ads_ownWorkshopAvailable_label"),
-        g_i18n:getText("ads_ownWorkshopAvailable_tooltip")
-    )
+    -- TODO(workshop-differentiation): temporarily unavailable. Mobile and owned
+    -- workshops run around the clock until dealer/mobile/own get distinct
+    -- service rules. Restore these rows together with the SETTINGS_SCHEMA and
+    -- CONFIG_PERSISTENCE_FIELDS entries when that lands, and add the matching
+    -- owned-workshop restriction row.
+    -- page.ads_mobileWorkshopRestrictions = M:addBinaryOption(
+    --     page,
+    --     "onMobileWorkshopRestrictionsChanged",
+    --     g_i18n:getText("ads_mobileWorkshopRestrictions_label"),
+    --     g_i18n:getText("ads_mobileWorkshopRestrictions_tooltip")
+    -- )
+    -- page.ads_mobileWorkshopAvailable = M:addBinaryOption(
+    --     page,
+    --     "onMobileWorkshopAvailableChanged",
+    --     g_i18n:getText("ads_mobileWorkshopAvailable_label"),
+    --     g_i18n:getText("ads_mobileWorkshopAvailable_tooltip")
+    -- )
+    -- page.ads_ownWorkshopAvailable = M:addBinaryOption(
+    --     page,
+    --     "onOwnWorkshopAvailableChanged",
+    --     g_i18n:getText("ads_ownWorkshopAvailable_label"),
+    --     g_i18n:getText("ads_ownWorkshopAvailable_tooltip")
+    -- )
 
     page.ads_workshopOpenHour = M:addMultiTextOption(
         page,
@@ -779,7 +779,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_batteryCapacity, steps.batteryCapacity.values, pending.batteryUsableCapacityFactor)
     setIndex(currentPage.ads_alternatorMaxOutput, steps.alternatorMaxOutput.values, pending.alternatorMaxOutput)
     setIndex(currentPage.ads_idleCurrent, steps.idleCurrent.values, pending.idleCurrentA)
-    setIndex(currentPage.ads_maintenanceInterval, steps.maintenanceInterval.values, pending.maintenanceInterval)
+    setIndex(currentPage.ads_consumablesWear, steps.consumablesWear.values, pending.consumablesWearMultiplier)
     setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
     setIndex(currentPage.ads_maintenanceDuration, steps.maintDuration.values, pending.globalTimeMultiplier * 100)
@@ -802,19 +802,12 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_aiOverloadAndOverheatControl:setIsChecked(pending.aiOverloadControl, false, false)
     currentPage.ads_contractVehicleProtection:setIsChecked(pending.contractVehicleProtection, false, false)
     currentPage.ads_dealerWorkshopAvailable:setIsChecked(pending.dealerAlwaysAvailable, false, false)
-    currentPage.ads_mobileWorkshopAvailable:setIsChecked(pending.mobileAlwaysAvailable, false, false)
-    currentPage.ads_ownWorkshopAvailable:setIsChecked(pending.ownAlwaysAvailable, false, false)
-    currentPage.ads_mobileWorkshopRestrictions:setIsChecked(pending.mobileWorkshopRestrictionsEnabled, false, false)
     currentPage.ads_preShiftInspectionCache:setIsChecked(pending.preShiftInspectionCache, false, false)
     currentPage.ads_debugMode:setIsChecked(pending.debugMode, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
-    local areAllWorkshopAlwaysAvailableOptionsOff = not pending.dealerAlwaysAvailable
-        and not pending.mobileAlwaysAvailable
-        and not pending.ownAlwaysAvailable
-    currentPage.ads_workshopOpenHour:setDisabled(areAllWorkshopAlwaysAvailableOptionsOff)
-    currentPage.ads_workshopCloseHour:setDisabled(areAllWorkshopAlwaysAvailableOptionsOff)
+    local dealerAlwaysAvailable = pending.dealerAlwaysAvailable == true
 
     local canChangeSettings = canChangeADSSettings()
     local disableAll = not canChangeSettings
@@ -825,7 +818,7 @@ function M:updateADSSettings(currentPage)
     if tutorialResetButton ~= nil then
         tutorialResetButton:setDisabled(disableAll or isMultiplayer)
     end
-    currentPage.ads_maintenanceInterval:setDisabled(disableAll)
+    currentPage.ads_consumablesWear:setDisabled(disableAll)
     currentPage.ads_vehicleLifespan:setDisabled(disableAll)
     currentPage.ads_passiveWear:setDisabled(disableAll)
     currentPage.ads_reinitializeVehicles:setDisabled(disableAll)
@@ -839,9 +832,6 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_maintenancePrice:setDisabled(disableAll)
     currentPage.ads_maintenanceDuration:setDisabled(disableAll)
     currentPage.ads_dealerWorkshopAvailable:setDisabled(disableAll)
-    currentPage.ads_mobileWorkshopAvailable:setDisabled(disableAll)
-    currentPage.ads_ownWorkshopAvailable:setDisabled(disableAll)
-    currentPage.ads_mobileWorkshopRestrictions:setDisabled(disableAll)
     currentPage.ads_thermalSensitivity:setDisabled(disableAll)
     currentPage.ads_cloggingSpeed:setDisabled(disableAll)
     currentPage.ads_fieldInspectionDuration:setDisabled(disableAll)
@@ -853,10 +843,8 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_warningMessages:setDisabled(disableAll)
     currentPage.ads_debugMode:setDisabled(disableAll)
 
-    if disableAll or areAllWorkshopAlwaysAvailableOptionsOff then
-        currentPage.ads_workshopOpenHour:setDisabled(true)
-        currentPage.ads_workshopCloseHour:setDisabled(true)
-    end
+    currentPage.ads_workshopOpenHour:setDisabled(disableAll or dealerAlwaysAvailable)
+    currentPage.ads_workshopCloseHour:setDisabled(disableAll or dealerAlwaysAvailable)
 
     if tutorialContainer ~= nil or tutorialResetContainer ~= nil then
         currentPage.settingsLayout:invalidateLayout()
@@ -871,8 +859,8 @@ end
 --                      GENERAL AND COMPONENTS
 -- ----------------------------------------------------------
 
-function M:onMaintenanceIntervalChanged(state)
-    setPendingValue("maintenanceInterval", M.steps.maintenanceInterval.values[state])
+function M:onConsumablesWearChanged(state)
+    setPendingValue("consumablesWearMultiplier", M.steps.consumablesWear.values[state])
 end
 
 function M:onTutorialModeChanged(state, optionElement)
@@ -979,17 +967,19 @@ function M:onDealerWorkshopAvailableChanged(state)
     setPendingValue("dealerAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
-function M:onMobileWorkshopAvailableChanged(state)
-    setPendingValue("mobileAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
-end
+-- TODO(workshop-differentiation): restore with the commented-out settings
+-- rows; onMobileWorkshopRestrictionsChanged also needs an own-workshop twin.
+-- function M:onMobileWorkshopAvailableChanged(state)
+--     setPendingValue("mobileAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
+-- end
 
-function M:onOwnWorkshopAvailableChanged(state)
-    setPendingValue("ownAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
-end
+-- function M:onOwnWorkshopAvailableChanged(state)
+--     setPendingValue("ownAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
+-- end
 
-function M:onMobileWorkshopRestrictionsChanged(state)
-    setPendingValue("mobileWorkshopRestrictionsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
-end
+-- function M:onMobileWorkshopRestrictionsChanged(state)
+--     setPendingValue("mobileWorkshopRestrictionsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
+-- end
 
 function M:onWorkshopOpenHourChanged(state)
     local pending = getPendingConfig()
@@ -1052,8 +1042,27 @@ end
 function M:onThermalSensitivityChanged(state)
     local val = M.steps.thermalSensitivity.values[state]
     local pending = getPendingConfig()
+
+    -- The sensitivity is the full-load heat ceiling of the engine. Every
+    -- transmission type keeps its configured ladder (manual < powershift <
+    -- CVT) by being rescaled with the same factor the CVT ceiling moves, so
+    -- the Default state leaves the balance values untouched.
+    local cvtMaxHeat = tonumber(pending.transMaxHeat)
+    local scale = (cvtMaxHeat ~= nil and cvtMaxHeat > 0) and (val / cvtMaxHeat) or 1
+
     pending.engineMaxHeat = val
     pending.transMaxHeat = val
+
+    local manualMaxHeat = tonumber(pending.transManualMaxHeat)
+    if manualMaxHeat ~= nil then
+        pending.transManualMaxHeat = manualMaxHeat * scale
+    end
+
+    local powershiftMaxHeat = tonumber(pending.transPsMaxHeat)
+    if powershiftMaxHeat ~= nil then
+        pending.transPsMaxHeat = powershiftMaxHeat * scale
+    end
+
     M.ads_hasPendingSettingsChange = true
     refreshCurrentSettingsPage()
 end
@@ -1244,23 +1253,26 @@ function M:generateAllSteps()
     if self.steps.generated then return end
 
     do
-        local data = { values = {}, texts = {} }
-
-        local function addHourRange(startHour, endHour, stepHour)
-            local hours = startHour
-            while hours <= endHour + 0.0001 do
-                table.insert(data.values, hours)
-                table.insert(data.texts, string.format("%.1f h", hours))
-                hours = hours + stepHour
+        -- Wear speed as a percentage of the base rate (100% == 5 base hours,
+        -- the former default service interval). The bounds match the legacy
+        -- 1..1000 hour interval range of the removed hours option.
+        local values = {
+            0.005, 0.01, 0.02, 0.05,
+            0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9,
+            1.0,
+            1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0
+        }
+        local data = { values = values, texts = {} }
+        for _, value in ipairs(values) do
+            local percent = value * 100
+            if percent < 1 then
+                table.insert(data.texts, string.format("%.1f%%", percent))
+            else
+                table.insert(data.texts, string.format("%.0f%%", percent))
             end
         end
 
-        addHourRange(1.0, 20.0, 1.0)
-        addHourRange(22.0, 50.0, 2.0)
-        addHourRange(55.0, 100.0, 5.0)
-        addHourRange(200.0, 1000.0, 100.0)
-
-        self.steps.maintenanceInterval = data
+        self.steps.consumablesWear = data
     end
 
     do

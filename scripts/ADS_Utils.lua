@@ -398,7 +398,7 @@ end
 function ADS_Utils.getFormattedServiceIntervalText(vehicle)
     local interval = vehicle ~= nil and vehicle.getServiceInterval ~= nil
         and vehicle:getServiceInterval()
-        or ADS_Config.MAINTENANCE.INTERVAL
+        or ADS_Config.getConsumablesWearIntervalHours()
     local roundedInterval = math.floor(interval * 2 + 0.5) / 2
     if roundedInterval % 1 == 0 then
         return string.format(g_i18n:getText('ads_spec_service_interval_format'), string.format("%.0f", roundedInterval))

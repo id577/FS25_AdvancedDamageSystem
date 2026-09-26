@@ -371,6 +371,23 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/greaseGun/greaseGun.xml"/>
         <storeItem xmlFilename="objects/airBlower/airBlower.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/oilCanisterHand.xml"/>
+        <!-- Legacy per-quality canisters: hidden, kept so canisters in existing savegames still load. -->
+        <storeItem xmlFilename="objects/oilCanister/items/motorOil_lizard.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/motorOil_original.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/motorOil_premium.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil_lizard.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil_original.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil_premium.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/coolant_lizard.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/coolant_original.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/coolant_premium.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/motorOil.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/items/coolant.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/multipurchase/buy_motorOil.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/multipurchase/buy_transmissionOil.xml"/>
+        <storeItem xmlFilename="objects/oilCanister/multipurchase/buy_coolant.xml"/>
     </storeItems>
     <fillTypes filename="objects/oilCanister/ads_fillTypes.xml"/>
     <iconFilename>images/icons/mod/icon_ads.dds</iconFilename>
@@ -381,12 +398,16 @@ Changelog 0.9.0.0:
     <actions>
         <action name="ADS_FIELD_INSPECTION" axisType="HALF" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_CLOSE_NOTIFICATION" displayCategory="PLAYER_INTERACTIVE"/>
+        <action name="ADS_CANISTER_GRIP" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
     </actions>
     <inputBinding>
         <actionBinding action="ADS_FIELD_INSPECTION">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_r"/>
+        </actionBinding>
+        <actionBinding action="ADS_CANISTER_GRIP">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_g"/>
         </actionBinding>
         <actionBinding action="ADS_CLOSE_NOTIFICATION">
             <binding device="KB_MOUSE_DEFAULT" input="MOUSE_BUTTON_LEFT"/>

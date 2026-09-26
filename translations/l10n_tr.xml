@@ -6,10 +6,10 @@
         <text name="ads_maintenancePrice_tooltip" text="Muayeneler ve onarımlar dahil olmak üzere tüm atölye hizmetlerinin maliyetini ayarlar. Daha yüksek bir değer, tüm bakım faaliyetlerinin maliyetini artırır."/>
         <text name="ads_maintenanceDuration_label" text="Bakım Süresi Çarpanı"/>
         <text name="ads_maintenanceDuration_tooltip" text="Tüm atölye hizmetlerinin süresini ayarlar. Daha yüksek bir değer, aracınızın bakım veya onarım işlemlerinde geçireceği süreyi uzatır."/>
-        <text name="ads_workshopOpenHour_label" text="Atölye Açılış Saati"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Atölyenin açıldığı saat. Onarım hizmetleri yalnızca çalışma saatleri içinde verilmektedir."/>
-        <text name="ads_workshopCloseHour_label" text="Atölye Kapanış Saati"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Atölyenin kapandığı saat. Bu saatten sonra onarım işlemleri durdurulacaktır."/>
+        <text name="ads_workshopOpenHour_label" text="Bayi Açılış Saati"/>
+        <text name="ads_workshopOpenHour_tooltip" text="Bayi atölyesinin açıldığı saat. Bayi çalışmaları yalnızca çalışma saatlerinde yapılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
+        <text name="ads_workshopCloseHour_label" text="Bayi Kapanış Saati"/>
+        <text name="ads_workshopCloseHour_tooltip" text="Bayi atölyesinin kapandığı saat. Bu saatten sonra bayi çalışmaları duraklatılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
         <text name="ads_engineMaxHeat_label" text="Maks. Motor Isısı"/>
         <text name="ads_engineMaxHeat_tooltip" text="Motorun maksimum yükte ürettiği ısının temel değeri. Daha yüksek değerler, motorun daha hızlı ısınmasına neden olur."/>
         <text name="ads_cloggingSpeed_label" text="Tıkanma Hızı"/>
@@ -33,7 +33,7 @@
         <text name="ads_ownWorkshopAvailable_label" text="7/24 Açık Özel Atölye"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Sahip olduğunuz atölyenizi günün her saatinde kullanıma hazır tutar."/>
         <text name="ads_instantInspection_label" text="Anında Onarım"/>
-        <text name="ads_instantInspection_tooltip" text="Etkinleştirildiğinde, tüm arıza onarım girişimleri anında tamamlanır (süre kısıtlaması kalkar). Not: ‘Görsel’ denetim seçeneği kullanılamaz hale gelir"/>
+        <text name="ads_instantInspection_tooltip" text="Açılırsa her muayene yalnızca 1 saniye sürer."/>
         <text name="ads_parkVehicle_label" text="Bakım Sırasında Aracı Park Et"/>
         <text name="ads_parkVehicle_tooltip" text="Bu özellik etkinleştirildiğinde, TAB tuşuyla geçiş yaparken bakımda olan araçlar atlanır."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Yapay Zeka Aşırı Yük ve Aşırı Isınma Kontrolü"/>
@@ -53,15 +53,15 @@
         <text name="ads_warningMessages_label" text="Uyarı Mesajları"/>
         <text name="ads_warningMessages_tooltip" text="Soğuk motor ve aşırı ısınma uyarıları gibi oyun içi uyarı mesajlarını etkinleştirir veya devre dışı bırakır."/>
         <text name="ads_mobileWorkshopRestrictions_label" text="Mobil Atölye Kısıtlamaları"/>
-        <text name="ads_serviceInterval_label" text="Bakım Aralığı"/>
-        <text name="ads_vehicleLifespan_label" text="Bileşen Ömrü"/>
+        <text name="ads_consumablesWear_label" text="Sarf Malzeme Aşınma Çarpanı"/>
+        <text name="ads_vehicleLifespan_label" text="Tahmini Parça Ömrü"/>
         <text name="ads_passiveWear_label" text="Pasif Aşınma"/>
         <text name="ads_systemStressRate_label" text="Faktör Stresi Çarpanı"/>
         <text name="ads_batteryCapacity_label" text="Pil Kapasitesi"/>
         <text name="ads_thermalSensitivity_label" text="Termal Hassasiyet"/>
         <text name="ads_option_off" text="Kapalı"/>
         <text name="ads_option_none" text="Yok"/>
-        <text name="ads_serviceInterval_tooltip" text="Bakımın yapılması gereken temel servis aralığını saat cinsinden belirler. Gerçek aralık, aracın markasına, yaşına ve önceki bakımların kalitesine göre değişiklik gösterir."/>
+        <text name="ads_consumablesWear_tooltip" text="Sarf malzemelerin ne kadar hızlı aşınacağını belirler. %100 temel hızdır: motor yağı yaklaşık 5 çalışma saati dayanırken diğer sarf malzemeleri (hidrolik yağı, soğutma sıvısı, filtreler, gres) daha uzun süre dayanır. %200 — aşınma iki kat hızlı, %50 — yarı hızda. Yeni araçların varsayılan bakım aralığı da aynı şekilde ölçeklenir, böylece bakım yağı değişim zamanına denk gelir."/>
         <text name="ads_vehicleLifespan_tooltip" text="Bileşen kaynak tüketiminin temel hızını belirler. Saat değeri, normal kullanımda ve ek aşınma faktörleri olmadan nominalLife = 1 olan bir bileşenin tahmini ömrünü gösterir."/>
         <text name="ads_passiveWear_tooltip" text="Araç çalışmıyorken her bileşen için ayrı tanımlanan pasif aşınmayı etkinleştirir. Araç kapalı alanda tutulduğunda pasif aşınma oluşmaz."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Bu özellik etkinleştirildiğinde, mobil atölyede gerçekleştirilebilecek farklı işlemlerin kapsamı, aracın bakım uygunluğuna bağlıdır."/>
@@ -799,6 +799,28 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Karayolu taşımacılığı ve çekme için ayar. 20 km/sa üzerinde etkin dişli oranı -8%, maksimum hız +8% (en fazla +5 km/sa)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Şanzıman: fabrika ayarları"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Üreticinin fabrika vites stratejisi. Orijinal düşük hız çekişi ve maksimum hız."/>
+        <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
+        <text name="ads_canister_hand_name" text="Canister (in hand)"/>
+        <text name="ads_canister_take_in_hand" text="Take canister in hand"/>
+        <text name="ads_canister_put_down" text="Put down canister"/>
+        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
+        <text name="ads_canister_unavailable" text="This canister can&apos;t be taken right now"/>
+        <text name="ads_canister_hands_full" text="You are carrying too much to take the canister"/>
+        <text name="ads_canister_pour" text="Pour"/>
+        <text name="ads_canister_pour_empty" text="The canister is empty"/>
+        <text name="ads_canister_pour_no_vehicle" text="No vehicle within reach to refill"/>
+        <text name="ads_canister_pour_not_applicable" text="This fluid can&apos;t be added to this vehicle"/>
+        <text name="ads_canister_pour_already_max" text="The level is already at MAX"/>
+        <text name="ads_canister_pour_reached_max" text="The level has reached MAX"/>
+        <text name="ads_canister_pour_emptied" text="The canister is empty and has been discarded"/>
+        <text name="ads_drain_title" text="Drain fluid"/>
+        <text name="ads_drain_current_description" text="Currently in the system / system capacity"/>
+        <text name="ads_drain_amount_title" text="Amount to drain"/>
+        <text name="ads_drain_all_suffix" text="(all)"/>
+        <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
+        <text name="ads_drain_nothing" text="There is nothing to drain."/>
+        <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
+        <text name="ads_canister_pour_engine_running" text="Stop the engine before topping up"/>
     </texts>
 </l10n>
 

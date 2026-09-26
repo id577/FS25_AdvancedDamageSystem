@@ -1035,7 +1035,7 @@ local function buildConsumableDebugView(vehicle, spec)
     local capabilities = spec.adsVehicleCapabilities or {}
     local fluidCapacities = spec.fluidCapacities or {}
 
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local function perHourRate(perIntervalValue)
         return math.max(tonumber(perIntervalValue) or 0, 0) / maintenanceInterval
     end
@@ -3158,7 +3158,7 @@ function M.drawActiveVehicleHUD(self)
     local engineDeposits = consumables.engineDeposits or {}
     local transmissionHydraulicOil = consumables.transmissionHydraulicOil
     local coolant = consumables.coolant
-    local maintenanceInterval = math.max(tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5, 0.0001)
+    local maintenanceInterval = ADS_Config.getConsumablesWearIntervalHours()
     local consumablesProgressPerHour = 1 / maintenanceInterval
     local function perHourPercent(perIntervalValue)
         return math.max(tonumber(perIntervalValue) or 0, 0) * consumablesProgressPerHour * 100

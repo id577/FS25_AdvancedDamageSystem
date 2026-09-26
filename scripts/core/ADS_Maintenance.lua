@@ -342,7 +342,7 @@ end
 
 local function getDefaultServiceInterval()
     return AdvancedDamageSystem.sanitizeNumber(
-        ADS_Config.MAINTENANCE.INTERVAL,
+        ADS_Config.getConsumablesWearIntervalHours(),
         ADS_Config.MAINTENANCE.DEFAULT_INTERVAL or 5,
         M.MIN_SERVICE_INTERVAL_HOURS,
         M.MAX_SERVICE_INTERVAL_HOURS
@@ -1744,6 +1744,28 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
     }
 end
 
+--- Material price of one litre of a service fluid in the given quality tier,
+--- including the global service price multiplier, exactly as a workshop
+--- quote bills it. Shop canisters are priced from this as well.
+function M.getFluidPricePerLiter(targetId, quality)
+    local definition = getConsumablePricingConfig().FLUIDS[targetId]
+    quality = M.normalizeConsumableQuality(quality)
+    if definition == nil or definition.PRICE_PER_LITER == nil or quality == nil then
+        return nil
+    end
+    local pricePerLiter = AdvancedDamageSystem.sanitizeNumber(
+        definition.PRICE_PER_LITER[quality],
+        0,
+        0
+    )
+    local globalMultiplier = AdvancedDamageSystem.sanitizeNumber(
+        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
+        1,
+        0
+    )
+    return pricePerLiter * globalMultiplier
+end
+
 function M.calculateShopSupplies(materialTotal)
     materialTotal = AdvancedDamageSystem.sanitizeNumber(materialTotal, 0, 0)
     if materialTotal <= 0 then
@@ -1997,9 +2019,10 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
 
     if serviceType == AdvancedDamageSystem.STATUS.INSPECTION then
         local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
+            or "STANDARD"
         local inspectionPrice = math.ceil(math.max(
             (config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                * config.INSPECTION_PRICE_MULTIPLIERS[key]
+                * (config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
                 * price
                 * 0.001
                 * workshopMultiplier
@@ -2022,10 +2045,10 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
 
     if serviceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
         local partKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, optionTwo)
-            or AdvancedDamageSystem.PART_TYPES.OEM
+            or "OEM"
         return math.ceil(math.max(
             (config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                * config.PARTS_PRICE_MULTIPLIERS[partKey]
+                * (config.PARTS_PRICE_MULTIPLIERS[partKey] or 1)
                 * workshopMultiplier
                 * price
                 * ageFactor
@@ -2828,10 +2851,6 @@ function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, option
         local totalDurationMs = 0
 
         if serviceType == AdvancedDamageSystem.STATUS.INSPECTION then
-            if config.INSTANT_INSPECTION
-                and optionOne == AdvancedDamageSystem.INSPECTION_TYPES.VISUAL then
-                optionOne = AdvancedDamageSystem.INSPECTION_TYPES.STANDARD
-            end
             local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
             if config.INSTANT_INSPECTION then
                 totalDurationMs = 1000
@@ -4426,12 +4445,6 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
 
     if serviceType == states.INSPECTION or serviceType == states.MAINTENANCE then
         if serviceType == states.INSPECTION then
-            if config.INSTANT_INSPECTION
-                and optionOne == AdvancedDamageSystem.INSPECTION_TYPES.VISUAL then
-                optionOne = AdvancedDamageSystem.INSPECTION_TYPES.STANDARD
-                spec.serviceOptionOne = optionOne
-            end
-
             local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
             if config.INSTANT_INSPECTION then
                 totalTimeMs = 1000

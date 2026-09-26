@@ -76,7 +76,7 @@ function ADS_ServiceIntervalDialog:updateContent()
     self.vehicleNameText:setText(getVehicleName(self.vehicle))
 
     local hoursSinceMaintenance = 0
-    local currentInterval = tonumber(ADS_Config.MAINTENANCE.INTERVAL) or 5
+    local currentInterval = ADS_Config.getConsumablesWearIntervalHours()
     if self.vehicle ~= nil then
         if self.vehicle.getServiceIntervalElapsedHours ~= nil then
             hoursSinceMaintenance = tonumber(self.vehicle:getServiceIntervalElapsedHours()) or 0

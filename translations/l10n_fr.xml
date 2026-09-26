@@ -6,10 +6,10 @@
         <text name="ads_maintenancePrice_tooltip" text="Ajuste le coût de tous les services d'atelier, y compris les inspections et les réparations. Une valeur plus élevée rend toutes les activités de maintenance plus coûteuses."/>
         <text name="ads_maintenanceDuration_label" text="Multiplicateur de durée de maintenance"/>
         <text name="ads_maintenanceDuration_tooltip" text="Règle la durée de toutes les maintenances en atelier. Plus la valeur est élevée, plus le temps d'entretien ou de réparation de votre véhicule est long."/>
-        <text name="ads_workshopOpenHour_label" text="Horaires d'ouverture de l'atelier"/>
-        <text name="ads_workshopOpenHour_tooltip" text="Heure d'ouverture de l'atelier. Les réparations sont effectuées uniquement pendant les heures ouvrables."/>
-        <text name="ads_workshopCloseHour_label" text="Heure de fermeture de l'atelier"/>
-        <text name="ads_workshopCloseHour_tooltip" text="Heure de fermeture de l'atelier. Les réparations seront suspendues après cette heure."/>
+        <text name="ads_workshopOpenHour_label" text="Heure d'ouverture du concessionnaire"/>
+        <text name="ads_workshopOpenHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ouvre. Les travaux du concessionnaire n'ont lieu que pendant ses heures d'ouverture ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
+        <text name="ads_workshopCloseHour_label" text="Heure de fermeture du concessionnaire"/>
+        <text name="ads_workshopCloseHour_tooltip" text="L'heure à laquelle l'atelier du concessionnaire ferme. Au-delà, les travaux du concessionnaire sont suspendus ; l'atelier mobile et l'atelier personnel fonctionnent en continu."/>
         <text name="ads_engineMaxHeat_label" text="Chaleur max. moteur"/>
         <text name="ads_engineMaxHeat_tooltip" text="Le taux de base de chaleur générée par le moteur à charge maximale. Des valeurs plus élevées feront chauffer le moteur plus rapidement."/>
         <text name="ads_cloggingSpeed_label" text="Vitesse d'encrassement"/>
@@ -33,7 +33,7 @@
         <text name="ads_ownWorkshopAvailable_label" text="Atelier personnel 24 h/24"/>
         <text name="ads_ownWorkshopAvailable_tooltip" text="Maintient votre atelier personnel disponible a toute heure du jour et de la nuit."/>
         <text name="ads_instantInspection_label" text="Inspection instantanée"/>
-        <text name="ads_instantInspection_tooltip" text="Lorsqu'elle est activée, toutes les inspections se terminent instantanément (sans écoulement du temps). Remarque : l'option d'inspection « Visuelle » devient indisponible."/>
+        <text name="ads_instantInspection_tooltip" text="Si activé, chaque inspection ne dure qu'une seconde."/>
         <text name="ads_parkVehicle_label" text="Stationner le véhicule pendant l'entretien"/>
         <text name="ads_parkVehicle_tooltip" text="Si activé, les véhicules en cours d'entretien sont ignorés lors du changement avec TAB."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Contrôle surcharge/surchauffe IA"/>
@@ -53,15 +53,15 @@
         <text name="ads_warningMessages_label" text="Messages d'avertissement"/>
         <text name="ads_warningMessages_tooltip" text="Active ou désactive les avertissements de jeu comme moteur froid ou surchauffe."/>
         <text name="ads_mobileWorkshopRestrictions_label" text="Restrictions de l'atelier mobile"/>
-        <text name="ads_serviceInterval_label" text="Intervalle d'entretien"/>
-        <text name="ads_vehicleLifespan_label" text="Durée de vie des composants"/>
+        <text name="ads_consumablesWear_label" text="Multiplicateur d'usure des consommables"/>
+        <text name="ads_vehicleLifespan_label" text="Durée de vie estimée des composants"/>
         <text name="ads_passiveWear_label" text="Usure passive"/>
         <text name="ads_systemStressRate_label" text="Multiplicateur de stress des facteurs"/>
         <text name="ads_batteryCapacity_label" text="Capacité de la batterie"/>
         <text name="ads_thermalSensitivity_label" text="Sensibilité thermique"/>
         <text name="ads_option_off" text="Arrêt"/>
         <text name="ads_option_none" text="None"/>
-        <text name="ads_serviceInterval_tooltip" text="Définit l'intervalle d'entretien de base en heures, au-delà duquel un entretien est requis. L'intervalle réel dépend de la marque du véhicule, de son âge et de la qualité des entretiens précédents."/>
+        <text name="ads_consumablesWear_tooltip" text="Définit la vitesse d'usure des consommables. 100 % est la vitesse de base : l'huile moteur dure environ 5 heures de fonctionnement, tandis que les autres consommables (huile hydraulique, liquide de refroidissement, filtres, graisse) durent plus longtemps. 200 % — usure deux fois plus rapide, 50 % — deux fois moins rapide. L'intervalle d'entretien par défaut des nouveaux véhicules évolue de la même façon, un entretien reste donc dû au moment où l'huile doit être changée."/>
         <text name="ads_vehicleLifespan_tooltip" text="Définit le taux de consommation de ressource des composants. Les heures indiquent la durée de vie estimée d'un composant avec nominalLife = 1 en utilisation normale sans facteurs d'usure supplémentaires."/>
         <text name="ads_passiveWear_tooltip" text="Active l'usure passive propre à chaque composant lorsque le véhicule n'est pas utilisé. Aucune usure passive ne se produit lorsque le véhicule est stocké sous abri."/>
         <text name="ads_mobileWorkshopRestrictions_tooltip" text="Lorsqu'elle est activée, la disponibilité des différentes interventions dans l'atelier mobile dépend de la maintenabilité du véhicule."/>
@@ -791,5 +791,27 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Réglage pour le transport routier et le remorquage. Rapport de transmission effectif -8% au-delà de 20 km/h, vitesse maximale +8% (plafonnée à +5 km/h)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Boîte : réglages d'origine"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Stratégie de passage d'usine du constructeur. Traction d'origine à basse vitesse et vitesse maximale."/>
+        <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
+        <text name="ads_canister_hand_name" text="Canister (in hand)"/>
+        <text name="ads_canister_take_in_hand" text="Take canister in hand"/>
+        <text name="ads_canister_put_down" text="Put down canister"/>
+        <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
+        <text name="ads_canister_unavailable" text="This canister can&apos;t be taken right now"/>
+        <text name="ads_canister_hands_full" text="You are carrying too much to take the canister"/>
+        <text name="ads_canister_pour" text="Pour"/>
+        <text name="ads_canister_pour_empty" text="The canister is empty"/>
+        <text name="ads_canister_pour_no_vehicle" text="No vehicle within reach to refill"/>
+        <text name="ads_canister_pour_not_applicable" text="This fluid can&apos;t be added to this vehicle"/>
+        <text name="ads_canister_pour_already_max" text="The level is already at MAX"/>
+        <text name="ads_canister_pour_reached_max" text="The level has reached MAX"/>
+        <text name="ads_canister_pour_emptied" text="The canister is empty and has been discarded"/>
+        <text name="ads_drain_title" text="Drain fluid"/>
+        <text name="ads_drain_current_description" text="Currently in the system / system capacity"/>
+        <text name="ads_drain_amount_title" text="Amount to drain"/>
+        <text name="ads_drain_all_suffix" text="(all)"/>
+        <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
+        <text name="ads_drain_nothing" text="There is nothing to drain."/>
+        <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
+        <text name="ads_canister_pour_engine_running" text="Stop the engine before topping up"/>
     </texts>
 </l10n>

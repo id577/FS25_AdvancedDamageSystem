@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <vehicle type="multipleItemPurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <storeData>
-        <name>ADS Transmission Oil Lizard</name>
+        <name>ADS UTTO Oil Lizard</name>
         <specs>
             <capacity>10</capacity>
             <fillTypes>ADS_TRANSMISSION_OIL_LIZARD</fillTypes>
@@ -25,7 +25,7 @@
         </storeIconRendering>
     </storeData>
     <base>
-        <typeDesc>ADS Transmission Oil Lizard</typeDesc>
+        <typeDesc>ADS UTTO Oil Lizard</typeDesc>
         <filename>$data/objects/multiPurchaseItem/multiPurchaseItem.i3d</filename>
         <size width="1.2" length="1.8" height="0.5"/>
         <supportsPickUp>true</supportsPickUp>

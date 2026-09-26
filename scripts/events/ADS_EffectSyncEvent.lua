@@ -48,7 +48,7 @@ EFFECT_HANDLERS.ENGINE_STALLS_CHANCE = function(event, vehicle)
     if vehicle.stopMotor ~= nil then
         vehicle:stopMotor()
     end
-    if vehicle:getIsActiveForInput(true) then
+    if AdvancedDamageSystem.getWarningMessagesEnabled() and vehicle:getIsActiveForInput(true) then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_engine_stalled_message"), 5000)
     end
 end
@@ -105,7 +105,7 @@ end
 
 
 EFFECT_HANDLERS.PTO_FAILED = function(event, vehicle)
-    if vehicle:getIsActiveForInput(true) then
+    if AdvancedDamageSystem.getWarningMessagesEnabled() and vehicle:getIsActiveForInput(true) then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_pto_auto_disengage_message"), 4000)
     end
 end
@@ -139,7 +139,7 @@ EFFECT_HANDLERS.GEAR_REJECTION_CHANCE = function(event, vehicle, spec, runtime)
     if ADS_Audio ~= nil then
         ADS_Audio.play(vehicle, "vehicle.gearDisengage1")
     end
-    if vehicle:getIsActiveForInput(true) then
+    if AdvancedDamageSystem.getWarningMessagesEnabled() and vehicle:getIsActiveForInput(true) then
         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message"), 3000)
     end
 end

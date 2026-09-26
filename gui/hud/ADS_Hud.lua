@@ -313,6 +313,7 @@ function ADS_Hud:draw()
 
     self:drawNotificationPanel()
     ADS_DebugPanel.draw(self)
+    self:drawCanisterPour()
 
     if self.vehicle ~= nil then
         self:drawThrottlePedalLimit()
@@ -375,6 +376,78 @@ function ADS_Hud:drawThrottlePedalLimit()
     renderText(textX, textY, textSize, string.format("%d%%", math.floor(value * 100 + 0.5)))
     setTextBold(false)
     setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextColor(1, 1, 1, 1)
+end
+
+-- Horizontal refill gauge at the bottom of the screen while a canister is
+-- poured. Uses the inspection dipstick scale so MIN/MAX sit where the player
+-- already knows them from the inspection dialog.
+function ADS_Hud:drawCanisterPour()
+    if ADS_Canisters == nil or ADS_InspectionDialog == nil then
+        return
+    end
+
+    local display = ADS_Canisters.getLocalPourDisplay()
+    if display == nil then
+        return
+    end
+
+    local level = display.level
+    local unitText = g_i18n:getText("ads_ws_liters_unit")
+    local valueText = string.format("%.1f / %.1f %s", display.liters, display.capacity, unitText)
+    local widestText = string.format("%.1f / %.1f %s", display.capacity, display.capacity, unitText)
+
+    local valueTextSize = self:scalePixelToScreenHeight(16)
+    local limitTextSize = self:scalePixelToScreenHeight(9)
+    local trackWidth = self:scalePixelToScreenWidth(320)
+    local trackHeight = self:scalePixelToScreenHeight(8)
+    local marginWidth = self:scalePixelToScreenWidth(10)
+    local marginHeight = self:scalePixelToScreenHeight(8)
+    local labelHeight = self:scalePixelToScreenHeight(12)
+    local textGap = self:scalePixelToScreenWidth(14)
+    local textWidth = getTextWidth(valueTextSize, widestText)
+
+    local backgroundWidth = marginWidth * 2 + trackWidth + textGap + textWidth
+    local backgroundHeight = marginHeight * 2 + labelHeight + trackHeight
+    local backgroundX = 0.5 - backgroundWidth * 0.5
+    local backgroundY = (g_hudAnchorBottom or 0.02) + self:scalePixelToScreenHeight(90)
+    local trackX = backgroundX + marginWidth
+    local trackY = backgroundY + marginHeight
+
+    self:drawPanelBackground(self.panelBackgroundRounded, backgroundX, backgroundY, backgroundWidth, backgroundHeight, {0, 0, 0, 0.7})
+    drawFilledRect(trackX, trackY, trackWidth, trackHeight, 0, 0, 0, 1)
+
+    local fillWidth = trackWidth * ADS_InspectionDialog.getDipstickBarPosition(level)
+    if fillWidth > 0 then
+        local fillColor = ADS_InspectionDialog.getDipstickBarColor(level)
+        drawFilledRect(trackX, trackY, fillWidth, trackHeight, fillColor[1], fillColor[2], fillColor[3], fillColor[4] or 1)
+    end
+
+    local markWidth = self:scalePixelToScreenWidth(2)
+    local markOverhang = self:scalePixelToScreenHeight(2)
+    local markHeight = trackHeight + markOverhang * 2
+    drawFilledRect(trackX + math.max(fillWidth - markWidth * 0.5, 0), trackY - markOverhang, markWidth, markHeight, 1, 1, 1, 1)
+
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextColor(0.6, 0.6, 0.6, 1)
+    local limits = {
+        { position = ADS_InspectionDialog.DIPSTICK_MIN_POSITION, text = "MIN" },
+        { position = ADS_InspectionDialog.DIPSTICK_MAX_POSITION, text = "MAX" }
+    }
+    for _, limit in ipairs(limits) do
+        local markX = trackX + trackWidth * limit.position - markWidth * 0.5
+        drawFilledRect(markX, trackY - markOverhang, markWidth, markHeight, 0.6, 0.6, 0.6, 1)
+        renderText(markX + markWidth * 0.5, trackY + trackHeight + markOverhang + self:scalePixelToScreenHeight(2), limitTextSize, limit.text)
+    end
+
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    setTextColor(1, 1, 1, 1)
+    setTextBold(true)
+    renderText(trackX + trackWidth + textGap, backgroundY + backgroundHeight * 0.5, valueTextSize, valueText)
+    setTextBold(false)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
     setTextColor(1, 1, 1, 1)
 end
 

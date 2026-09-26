@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<vehicle type="multipleItemPurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- The fillUnit configurations mirror items/transmissionOil.xml by index, so the
+         selected quality is passed on to every spawned canister
+         (MultipleItemPurchase copies configurations both store items share).
+         Total price = canister price(quality) x amount, set by ADS_Canisters;
+         the static prices below are only a fallback. -->
+    <storeData>
+        <name>ADS UTTO Oil</name>
+        <specs>
+            <!-- No <capacity> here: it would replace the per-quality fillUnit
+                 configurations in the shop spec, so only the first one showed it. -->
+            <fillTypes>ADS_TRANSMISSION_OIL_LIZARD ADS_TRANSMISSION_OIL_ORIGINAL ADS_TRANSMISSION_OIL_PREMIUM</fillTypes>
+            <weight ignore="true"/>
+        </specs>
+        <functions>
+            <function>ADS service fluid, 10 l canister</function>
+        </functions>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>55</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>false</canBeSold>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>pallets</category>
+        <showInStore>true</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopLoadingDelay initial="0.2" config="0.2"/>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35" />
+        </storeIconRendering>
+    </storeData>
+    <base>
+        <typeDesc>ADS UTTO Oil</typeDesc>
+        <filename>$data/objects/multiPurchaseItem/multiPurchaseItem.i3d</filename>
+        <size width="1.2" length="1.8" height="0.5"/>
+        <supportsPickUp>true</supportsPickUp>
+        <components>
+            <component centerOfMass="0 0 0" solverIterationCount="10" mass="5"/>
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_TRANSMISSION_OIL_LIZARD" capacity="10" />
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="20" isDefault="true">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_TRANSMISSION_OIL_ORIGINAL" capacity="10" />
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="45">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_TRANSMISSION_OIL_PREMIUM" capacity="10" />
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <multipleItemPurchase filename="objects/oilCanister/items/transmissionOil.xml" isVehicle="true">
+        <offsets>
+            <offset amount="2" offset="0.16 0 0"/>
+            <offset amount="3" offset="0.16 0 -0.2"/>
+            <offset amount="5" offset="0.16 0 -0.4"/>
+            <offset amount="7" offset="0.16 0 -0.6"/>
+        </offsets>
+        <itemPositions>
+            <itemPosition position="0 0 0" rotation="0 0 0"/>
+            <itemPosition position="-0.281 0 0" rotation="0 0 0"/>
+            <itemPosition position="0 0 0.42" rotation="0 0 0"/>
+            <itemPosition position="-0.281 0 0.42" rotation="0 0 0"/>
+            <itemPosition position="0 0 0.84" rotation="0 0 0"/>
+            <itemPosition position="-0.281 0 0.84" rotation="0 0 0"/>
+            <itemPosition position="0 0 1.26" rotation="0 0 0"/>
+            <itemPosition position="-0.281 0 1.26" rotation="0 0 0"/>
+        </itemPositions>
+    </multipleItemPurchase>
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="2" price="55"/>
+        <multipleItemPurchaseAmountConfiguration name="3" price="110"/>
+        <multipleItemPurchaseAmountConfiguration name="4" price="165"/>
+        <multipleItemPurchaseAmountConfiguration name="5" price="220"/>
+        <multipleItemPurchaseAmountConfiguration name="6" price="275"/>
+        <multipleItemPurchaseAmountConfiguration name="7" price="330"/>
+        <multipleItemPurchaseAmountConfiguration name="8" price="385"/>
+    </multipleItemPurchaseAmountConfigurations>
+</vehicle>

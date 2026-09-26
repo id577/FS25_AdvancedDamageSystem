@@ -9,6 +9,9 @@
         <type name="jumperCables" parent="base" xmlFile="objects/jumperCables/jumperCables.xml">
             <specialization name="adsHandTools"/>
         </type>
+        <type name="adsCanister" parent="base" xmlFile="objects/oilCanister/oilCanisterHand.xml">
+            <specialization name="adsCanisterHandTool"/>
+        </type>
     </types>
 
     <specializations>
@@ -16,5 +19,9 @@
             name="adsHandTools"
             className="adsHandTools"
             filename="scripts/ADS_HandTools.lua"/>
+        <specialization
+            name="adsCanisterHandTool"
+            className="adsCanisterHandTool"
+            filename="scripts/ADS_CanisterHandTool.lua"/>
     </specializations>
 </handTools>

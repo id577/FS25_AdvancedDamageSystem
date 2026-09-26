@@ -22,6 +22,7 @@ source(modDirectory .. "scripts/core/ADS_Audio.lua")
 
 source(modDirectory .. "scripts/ADS_Leasing.lua")
 source(modDirectory .. "scripts/ADS_Tutorial.lua")
+source(modDirectory .. "scripts/core/ADS_Canisters.lua")
 
 -- ----------------------------------------------------------
 --                         GUI
@@ -35,6 +36,7 @@ source(modDirectory .. "gui/dialogs/ADS_SellItemDialog.lua")
 source(modDirectory .. "gui/pages/ADS_InGameMenuFrame.lua")
 source(modDirectory .. "gui/dialogs/ADS_WorkOrderConfirmationDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_InspectionSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
 source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
@@ -70,6 +72,7 @@ source(modDirectory .. "scripts/events/ADS_FullThrottleEvent.lua")
 source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
+source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
 
 -- ==========================================================
 --                         HELPERS
@@ -1077,6 +1080,7 @@ local function installHooks()
         ShopConfigScreen.processAttributeData,
         M.processAttributeData
     )
+    ADS_Canisters.installShopHooks()
 end
 
 M.registerHandTools()

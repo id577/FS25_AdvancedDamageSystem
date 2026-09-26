@@ -1,0 +1,475 @@
+adsCanisterHandTool = adsCanisterHandTool or {}
+
+local M = adsCanisterHandTool
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+-- Visual proxy of a physical ADS canister held in a firm grip. The canister
+-- vehicle itself stays alive (parked by ADS_Canisters); this tool only shows
+-- it in the hand and carries its fill state. It is never saved: on save or
+-- disconnect the canister simply returns to where it was taken.
+
+local SPEC_NAME = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local function getSpec(handTool)
+    return handTool[SPEC_NAME]
+end
+
+local function resolveMappedNode(handTool, mappingKey)
+    if handTool.components == nil or handTool.i3dMappings == nil then
+        return nil
+    end
+
+    return I3DUtil.indexToObject(handTool.components, mappingKey, handTool.i3dMappings)
+end
+
+local function isLocalOwner(handTool)
+    local player = handTool:getCarryingPlayer()
+    return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
+end
+
+local function updateVisuals(handTool)
+    local spec = getSpec(handTool)
+
+    for _, node in pairs(spec.visualNodes) do
+        setVisibility(node, false)
+    end
+
+    local info = ADS_Canisters.getFluidInfo(spec.fillTypeIndex)
+    if info == nil then
+        return
+    end
+
+    local bodyNode = spec.visualNodes[info.bodyNode]
+    if bodyNode ~= nil then
+        setVisibility(bodyNode, true)
+    end
+
+    local labelNode = spec.visualNodes[info.labelNode]
+    if labelNode ~= nil then
+        setVisibility(labelNode, true)
+    end
+end
+
+-- One looped pour sound per fluid family: both oils share the oil sample.
+-- It plays only while the server reports an active pour and is cut off the
+-- moment the pour stops or the proxy is deleted.
+local POUR_SOUND_IDS = {
+    motorOil = "tool.canister.pourOil",
+    transmissionHydraulicOil = "tool.canister.pourOil",
+    coolant = "tool.canister.pourCoolant"
+}
+
+local POUR_LOOP_ACTIVE = { active = true, loops = 0 }
+local POUR_LOOP_STOP = { active = false }
+
+local function updatePourSound(handTool)
+    local spec = getSpec(handTool)
+    if spec == nil or ADS_Audio == nil or ADS_Audio.updateLoop == nil then
+        return
+    end
+
+    local soundId = nil
+    if spec.isPouring then
+        local info = ADS_Canisters.getFluidInfo(spec.fillTypeIndex)
+        soundId = info ~= nil and POUR_SOUND_IDS[info.consumableKey] or nil
+    end
+
+    if soundId == spec.pourSoundId then
+        if soundId ~= nil then
+            ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
+        end
+        return
+    end
+
+    if spec.pourSoundId ~= nil then
+        ADS_Audio.updateLoop(handTool, spec.pourSoundId, POUR_LOOP_STOP)
+    end
+    spec.pourSoundId = soundId
+    if soundId ~= nil then
+        ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
+    end
+end
+
+-- ==========================================================
+--                    LIFECYCLE CALLBACKS
+-- ==========================================================
+
+function M:onLoad(xmlFile, baseDirectory)
+    local spec = self[SPEC_NAME] or {}
+    self[SPEC_NAME] = spec
+
+    spec.vehicle = nil
+    spec.pendingVehicleId = nil
+    spec.fillTypeIndex = nil
+    spec.fillLevel = 0
+    spec.capacity = 0
+    spec.isReleased = false
+    spec.releaseRequested = false
+    spec.equipPending = false
+    spec.deleteRequested = false
+    spec.putDownActionEventId = nil
+    spec.pourActionEventId = nil
+
+    -- Pour state: server-owned, streamed so the owner's HUD follows it.
+    spec.isPouring = false
+    spec.pourLevel = 0
+    spec.pourCapacity = 0
+    spec.pourSoundId = nil
+
+    -- Owner-client request state while the pour button is held.
+    spec.pourRequested = false
+    spec.pourRequestVehicle = nil
+    spec.pourAcknowledged = false
+
+    spec.dirtyFlag = self:getNextDirtyFlag()
+
+    spec.visualNodes = {}
+    for _, info in pairs(ADS_Canisters.FLUIDS) do
+        for _, mappingKey in ipairs({ info.bodyNode, info.labelNode }) do
+            if spec.visualNodes[mappingKey] == nil then
+                local node = resolveMappedNode(self, mappingKey)
+                if node ~= nil and node ~= 0 then
+                    spec.visualNodes[mappingKey] = node
+                end
+            end
+        end
+    end
+
+    updateVisuals(self)
+
+    if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
+        self.adsAudioToolKind = "canister"
+        ADS_Audio.loadToolSamples(self)
+    end
+end
+
+function M:onDelete()
+    local spec = getSpec(self)
+    if spec == nil then
+        return
+    end
+
+    spec.isPouring = false
+    updatePourSound(self)
+    if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then
+        ADS_Audio.releaseToolSamples(self)
+    end
+
+    -- Deleted without a regular release (sold, mission end, error path).
+    if self.isServer then
+        ADS_Canisters.onProxyLostServer(self)
+    end
+end
+
+-- ==========================================================
+--                     CANISTER STATE API
+-- ==========================================================
+
+function M:setCanisterVehicle(vehicle)
+    local spec = getSpec(self)
+    spec.vehicle = vehicle
+
+    local fillTypeIndex, fillLevel, capacity = ADS_Canisters.getCanisterFluid(vehicle)
+    spec.fillTypeIndex = fillTypeIndex
+    spec.fillLevel = fillLevel or 0
+    spec.capacity = capacity or 0
+
+    updateVisuals(self)
+
+    if self.isServer then
+        self:raiseDirtyFlags(spec.dirtyFlag)
+    end
+end
+
+function M:getCanisterVehicle()
+    return getSpec(self).vehicle
+end
+
+-- ==========================================================
+--                  NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+function M:onWriteStream(streamId, connection)
+    if connection:getIsServer() then
+        return
+    end
+
+    local spec = getSpec(self)
+    NetworkUtil.writeNodeObject(streamId, spec.vehicle)
+    if streamWriteBool(streamId, spec.fillTypeIndex ~= nil) then
+        streamWriteUIntN(streamId, spec.fillTypeIndex, FillTypeManager.SEND_NUM_BITS)
+    end
+    streamWriteFloat32(streamId, spec.fillLevel or 0)
+    streamWriteFloat32(streamId, spec.capacity or 0)
+end
+
+function M:onReadStream(streamId, connection)
+    if not connection:getIsServer() then
+        return
+    end
+
+    local spec = getSpec(self)
+    -- The canister may not be synchronized yet on a joining client, so the
+    -- id is resolved in onUpdate.
+    spec.pendingVehicleId = NetworkUtil.readNodeObjectId(streamId)
+    if streamReadBool(streamId) then
+        spec.fillTypeIndex = streamReadUIntN(streamId, FillTypeManager.SEND_NUM_BITS)
+    end
+    spec.fillLevel = streamReadFloat32(streamId)
+    spec.capacity = streamReadFloat32(streamId)
+
+    updateVisuals(self)
+    self:raiseActive()
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then
+        return
+    end
+
+    local spec = getSpec(self)
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
+        streamWriteFloat32(streamId, spec.fillLevel or 0)
+        if streamWriteBool(streamId, spec.isPouring == true) then
+            streamWriteFloat32(streamId, spec.pourLevel or 0)
+            streamWriteFloat32(streamId, spec.pourCapacity or 0)
+        end
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then
+        return
+    end
+
+    if streamReadBool(streamId) then
+        local spec = getSpec(self)
+        spec.fillLevel = streamReadFloat32(streamId)
+        spec.isPouring = streamReadBool(streamId)
+        if spec.isPouring then
+            spec.pourLevel = streamReadFloat32(streamId)
+            spec.pourCapacity = streamReadFloat32(streamId)
+        end
+    end
+
+    -- Remote clients learn about the pour here, so the sound follows the
+    -- streamed state even when this tool is not active on their machine.
+    updatePourSound(self)
+    if getSpec(self).isPouring then
+        self:raiseActive()
+    end
+end
+
+-- ==========================================================
+--                      HOLDER AND HOLDING
+-- ==========================================================
+
+function M:onCarryingPlayerChanged(player, lastPlayer)
+    local spec = getSpec(self)
+
+    if player ~= nil and g_localPlayer ~= nil and player == g_localPlayer and not spec.isReleased then
+        -- Equip on the next update: the holder change is still in progress.
+        spec.equipPending = true
+        self:raiseActive()
+    end
+
+    if self.isServer and player == nil and lastPlayer ~= nil and not spec.isReleased then
+        ADS_Canisters.onProxyLostServer(self)
+        spec.deleteRequested = true
+        self:raiseActive()
+    end
+end
+
+function M:onHeldEnd()
+    local spec = getSpec(self)
+
+    if isLocalOwner(self) then
+        ADS_Canisters.requestPourStop(self)
+    end
+
+    -- Switching to another tool, putting the canister away or entering a
+    -- vehicle sets it down, since a firm grip is the only way this proxy may
+    -- exist. The pose is taken now (still the on-foot view); the request runs
+    -- on the next update because this callback fires inside the game's own
+    -- hand tool loops.
+    if isLocalOwner(self) and not spec.isReleased and not spec.releaseRequested
+        and spec.deferredReleasePose == nil then
+        local x, y, z, rotY = ADS_Canisters.getReleasePose(self:getCarryingPlayer())
+        spec.deferredReleasePose = { x, y, z, rotY }
+        self:raiseActive()
+    end
+end
+
+-- ==========================================================
+--                       INPUT HANDLING
+-- ==========================================================
+
+function M:onRegisterActionEvents()
+    local spec = getSpec(self)
+    if not self:getIsActiveForInput(true) then
+        return
+    end
+
+    local _, eventId = self:addActionEvent(
+        InputAction.ACTIVATE_HANDTOOL_SECONDARY,
+        self,
+        M.onPutDownAction,
+        false,
+        true,
+        false,
+        true,
+        nil
+    )
+
+    spec.putDownActionEventId = eventId
+    if eventId ~= nil then
+        g_inputBinding:setActionEventTextPriority(eventId, GS_PRIO_VERY_HIGH)
+        g_inputBinding:setActionEventText(eventId, g_i18n:getText("ads_canister_put_down"))
+        g_inputBinding:setActionEventActive(eventId, true)
+    end
+
+    local _, pourEventId = self:addActionEvent(
+        InputAction.ACTIVATE_HANDTOOL,
+        self,
+        M.onPourAction,
+        true,
+        true,
+        false,
+        true,
+        nil
+    )
+
+    spec.pourActionEventId = pourEventId
+    if pourEventId ~= nil then
+        g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
+        g_inputBinding:setActionEventText(pourEventId, g_i18n:getText("ads_canister_pour"))
+        g_inputBinding:setActionEventActive(pourEventId, true)
+    end
+end
+
+function M:onPutDownAction(actionName, inputValue)
+    ADS_Canisters.requestPourStop(self)
+    ADS_Canisters.requestRelease(self)
+end
+
+function M:onPourAction(actionName, inputValue)
+    if inputValue > 0 then
+        ADS_Canisters.requestPourStart(self)
+    else
+        ADS_Canisters.requestPourStop(self)
+    end
+end
+
+-- ==========================================================
+--                     UPDATE AND DRAW
+-- ==========================================================
+
+function M:onUpdate(dt)
+    local spec = getSpec(self)
+
+    if spec.pendingVehicleId ~= nil then
+        local vehicle = NetworkUtil.getObject(spec.pendingVehicleId)
+        if vehicle ~= nil then
+            spec.vehicle = vehicle
+            spec.pendingVehicleId = nil
+            if not spec.isReleased then
+                ADS_Canisters.applyParkLocal(vehicle, true)
+            end
+        else
+            self:raiseActive()
+        end
+    end
+
+    if spec.deferredReleasePose ~= nil then
+        local pose = spec.deferredReleasePose
+        spec.deferredReleasePose = nil
+        if isLocalOwner(self) and not spec.isReleased then
+            ADS_Canisters.requestRelease(self, pose[1] ~= nil and pose or nil)
+        end
+    end
+
+    if isLocalOwner(self) then
+        ADS_Canisters.updatePourClient(self)
+    end
+
+    updatePourSound(self)
+    if spec.isPouring then
+        -- Keep the looped pour sample maintained every frame while it runs.
+        self:raiseActive()
+    end
+
+    if spec.equipPending then
+        local player = self:getCarryingPlayer()
+        if player == nil or player ~= g_localPlayer or spec.isReleased then
+            spec.equipPending = false
+        elseif self:getIsSynchronized() then
+            spec.equipPending = false
+            if player.currentHandTool ~= self then
+                player:setCurrentHandTool(self)
+            end
+        else
+            self:raiseActive()
+        end
+    end
+
+    if self.isServer then
+        ADS_Canisters.updatePourServer(self, dt)
+
+        if spec.vehicle ~= nil and spec.vehicle.isDeleted and not spec.isReleased then
+            -- The canister vanished (sold or removed): nothing to put back.
+            spec.isReleased = true
+            spec.deleteRequested = true
+        end
+
+        if spec.deleteRequested and not self.isDeleted then
+            spec.deleteRequested = false
+            ADS_Canisters.deleteProxyDeferred(self)
+        end
+    end
+end
+
+function M:onDraw()
+    local spec = getSpec(self)
+    if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
+        or g_currentMission.addExtraPrintText == nil then
+        return
+    end
+
+    local fillType = spec.fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(spec.fillTypeIndex) or nil
+    local title = fillType ~= nil and fillType.title or "?"
+    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title, spec.fillLevel or 0, spec.capacity or 0))
+end
+
+-- ==========================================================
+--                        REGISTRATION
+-- ==========================================================
+
+function M.prerequisitesPresent(specializations)
+    return true
+end
+
+function M.registerFunctions(handToolType)
+    SpecializationUtil.registerFunction(handToolType, "setCanisterVehicle", M.setCanisterVehicle)
+    SpecializationUtil.registerFunction(handToolType, "getCanisterVehicle", M.getCanisterVehicle)
+end
+
+function M.registerEventListeners(handToolType)
+    SpecializationUtil.registerEventListener(handToolType, "onLoad", M)
+    SpecializationUtil.registerEventListener(handToolType, "onDelete", M)
+    SpecializationUtil.registerEventListener(handToolType, "onUpdate", M)
+    SpecializationUtil.registerEventListener(handToolType, "onDraw", M)
+    SpecializationUtil.registerEventListener(handToolType, "onWriteStream", M)
+    SpecializationUtil.registerEventListener(handToolType, "onReadStream", M)
+    SpecializationUtil.registerEventListener(handToolType, "onWriteUpdateStream", M)
+    SpecializationUtil.registerEventListener(handToolType, "onReadUpdateStream", M)
+    SpecializationUtil.registerEventListener(handToolType, "onCarryingPlayerChanged", M)
+    SpecializationUtil.registerEventListener(handToolType, "onHeldEnd", M)
+    SpecializationUtil.registerEventListener(handToolType, "onRegisterActionEvents", M)
+end

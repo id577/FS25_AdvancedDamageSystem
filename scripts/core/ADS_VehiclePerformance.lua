@@ -5624,7 +5624,7 @@ function M.syncSideNotifications(vehicle)
         return
     end
 
-    if ADS_Config.SPECIALIZATION ~= nil and ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES == false then
+    if not AdvancedDamageSystem.getWarningMessagesEnabled() then
         return
     end
 
@@ -9430,7 +9430,7 @@ M.EffectRegistry.ENGINE_STALLS_CHANCE.handler = {
 
                             ADS_EffectSyncEvent.send(v, "ENGINE_STALLS_CHANCE", "STALLED")
 
-                            if v:getIsActiveForInput(true) then
+                            if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
                                 g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_engine_stalled_message"), 5000)
                             end
                         end
@@ -9551,7 +9551,7 @@ M.EffectRegistry.PTO_AUTO_DISENGAGE_CHANCE.handler = {
 
             if effect.extraData.status == "DISENGAGED" then
                 if disengagePtoConsumers(v) then
-                    if v:getIsActiveForInput(true) then
+                    if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
                         g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_pto_auto_disengage_message"), 4000)
                     end
                 end
@@ -10057,8 +10057,8 @@ M.EffectRegistry.GEAR_REJECTION_CHANCE.handler = {
                                 if ADS_Audio ~= nil then
                                     ADS_Audio.play(v, "vehicle.gearDisengage1")
                                 end
-                                if v:getIsActiveForInput(true) then
-                                    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message", 3000))
+                                if AdvancedDamageSystem.getWarningMessagesEnabled() and v:getIsActiveForInput(true) then
+                                    g_currentMission:showBlinkingWarning(g_i18n:getText("ads_breakdowns_gear_disengage_message"), 3000)
                                 end
                             end
                         end
@@ -10158,7 +10158,7 @@ function ADS_VehiclePerformance.getCanMotorRun(self, superFunc)
             return false
         end
     elseif self:isUnderService() then
-        if self:getIsActiveForInput(true) then
+        if AdvancedDamageSystem.getWarningMessagesEnabled() and self:getIsActiveForInput(true) then
             g_currentMission:showBlinkingWarning(g_i18n:getText(self:getCurrentStatus()) .. " " .. g_i18n:getText("ads_breakdown_at_progress_message", 100))
         end
         return false

@@ -1,0 +1,203 @@
+ADS_CanisterEvent = {}
+local ADS_CanisterEvent_mt = Class(ADS_CanisterEvent, Event)
+
+InitEventClass(ADS_CanisterEvent, "ADS_CanisterEvent")
+
+-- Client -> server: GRIP_REQUEST, RELEASE_REQUEST, POUR_REQUEST (start/stop).
+-- Server -> client: PARK_STATE (broadcast), FEEDBACK (requesting connection).
+ADS_CanisterEvent.ACTION = {
+    GRIP_REQUEST = 1,
+    RELEASE_REQUEST = 2,
+    PARK_STATE = 3,
+    FEEDBACK = 4,
+    POUR_REQUEST = 5
+}
+
+local ACTION_NUM_BITS = 3
+local FEEDBACK_NUM_BITS = 4
+local ACTION = ADS_CanisterEvent.ACTION
+
+
+function ADS_CanisterEvent.emptyNew()
+    return Event.new(ADS_CanisterEvent_mt)
+end
+
+
+function ADS_CanisterEvent.new(action)
+    local self = ADS_CanisterEvent.emptyNew()
+    self.action = action
+    return self
+end
+
+
+local function writePose(streamId, x, y, z, rotY)
+    if streamWriteBool(streamId, x ~= nil) then
+        streamWriteFloat32(streamId, x)
+        streamWriteFloat32(streamId, y)
+        streamWriteFloat32(streamId, z)
+        streamWriteFloat32(streamId, rotY or 0)
+    end
+end
+
+
+local function readPose(streamId)
+    if streamReadBool(streamId) then
+        return streamReadFloat32(streamId), streamReadFloat32(streamId), streamReadFloat32(streamId), streamReadFloat32(streamId)
+    end
+    return nil, nil, nil, nil
+end
+
+
+function ADS_CanisterEvent:writeStream(streamId, connection)
+    streamWriteUIntN(streamId, self.action, ACTION_NUM_BITS)
+
+    if self.action == ACTION.GRIP_REQUEST then
+        NetworkUtil.writeNodeObject(streamId, self.vehicle)
+
+    elseif self.action == ACTION.RELEASE_REQUEST then
+        NetworkUtil.writeNodeObject(streamId, self.handTool)
+        writePose(streamId, self.x, self.y, self.z, self.rotY)
+
+    elseif self.action == ACTION.PARK_STATE then
+        NetworkUtil.writeNodeObject(streamId, self.vehicle)
+        streamWriteBool(streamId, self.isParked == true)
+        writePose(streamId, self.x, self.y, self.z, self.rotY)
+
+    elseif self.action == ACTION.FEEDBACK then
+        streamWriteUIntN(streamId, self.feedback or 1, FEEDBACK_NUM_BITS)
+
+    elseif self.action == ACTION.POUR_REQUEST then
+        NetworkUtil.writeNodeObject(streamId, self.handTool)
+        if streamWriteBool(streamId, self.isStart == true) then
+            NetworkUtil.writeNodeObject(streamId, self.vehicle)
+        end
+    end
+end
+
+
+function ADS_CanisterEvent:readStream(streamId, connection)
+    self.action = streamReadUIntN(streamId, ACTION_NUM_BITS)
+
+    if self.action == ACTION.GRIP_REQUEST then
+        self.vehicle = NetworkUtil.readNodeObject(streamId)
+
+    elseif self.action == ACTION.RELEASE_REQUEST then
+        self.handTool = NetworkUtil.readNodeObject(streamId)
+        self.x, self.y, self.z, self.rotY = readPose(streamId)
+
+    elseif self.action == ACTION.PARK_STATE then
+        self.vehicle = NetworkUtil.readNodeObject(streamId)
+        self.isParked = streamReadBool(streamId)
+        self.x, self.y, self.z, self.rotY = readPose(streamId)
+
+    elseif self.action == ACTION.FEEDBACK then
+        self.feedback = streamReadUIntN(streamId, FEEDBACK_NUM_BITS)
+
+    elseif self.action == ACTION.POUR_REQUEST then
+        self.handTool = NetworkUtil.readNodeObject(streamId)
+        self.isStart = streamReadBool(streamId)
+        if self.isStart then
+            self.vehicle = NetworkUtil.readNodeObject(streamId)
+        end
+    end
+
+    self:run(connection)
+end
+
+
+function ADS_CanisterEvent:run(connection)
+    if connection ~= nil and not connection:getIsServer() then
+        -- Received on the server from a client: the sender is resolved from
+        -- the connection, never trusted from the payload.
+        local mission = g_currentMission
+        local player = mission ~= nil and mission.connectionsToPlayer ~= nil and mission.connectionsToPlayer[connection] or nil
+        if player == nil then
+            return
+        end
+
+        if self.action == ACTION.GRIP_REQUEST then
+            ADS_Canisters.gripServer(player, self.vehicle, connection)
+        elseif self.action == ACTION.RELEASE_REQUEST then
+            ADS_Canisters.releaseServer(player, self.handTool, self.x, self.y, self.z, self.rotY)
+        elseif self.action == ACTION.POUR_REQUEST then
+            if self.handTool == nil or not ADS_Canisters.isCanisterHandTool(self.handTool)
+                or self.handTool:getCarryingPlayer() ~= player then
+                return
+            end
+            if self.isStart then
+                ADS_Canisters.startPourServer(player, self.handTool, self.vehicle, connection)
+            else
+                ADS_Canisters.stopPourServer(self.handTool, nil)
+            end
+        end
+        return
+    end
+
+    if self.action == ACTION.PARK_STATE then
+        if self.vehicle ~= nil then
+            ADS_Canisters.applyParkLocal(self.vehicle, self.isParked, self.x, self.y, self.z, self.rotY)
+        end
+    elseif self.action == ACTION.FEEDBACK then
+        ADS_Canisters.showFeedback(self.feedback)
+    end
+end
+
+
+function ADS_CanisterEvent.sendGripRequest(vehicle)
+    if g_client == nil then
+        return
+    end
+
+    local event = ADS_CanisterEvent.new(ACTION.GRIP_REQUEST)
+    event.vehicle = vehicle
+    g_client:getServerConnection():sendEvent(event)
+end
+
+
+function ADS_CanisterEvent.sendReleaseRequest(handTool, x, y, z, rotY)
+    if g_client == nil then
+        return
+    end
+
+    local event = ADS_CanisterEvent.new(ACTION.RELEASE_REQUEST)
+    event.handTool = handTool
+    event.x, event.y, event.z, event.rotY = x, y, z, rotY
+    g_client:getServerConnection():sendEvent(event)
+end
+
+
+function ADS_CanisterEvent.sendPourRequest(handTool, vehicle, isStart)
+    if g_client == nil then
+        return
+    end
+
+    local event = ADS_CanisterEvent.new(ACTION.POUR_REQUEST)
+    event.handTool = handTool
+    event.vehicle = vehicle
+    event.isStart = isStart
+    g_client:getServerConnection():sendEvent(event)
+end
+
+
+function ADS_CanisterEvent.broadcastParkState(vehicle, isParked, x, y, z, rotY)
+    if g_server == nil then
+        return
+    end
+
+    local event = ADS_CanisterEvent.new(ACTION.PARK_STATE)
+    event.vehicle = vehicle
+    event.isParked = isParked
+    event.x, event.y, event.z, event.rotY = x, y, z, rotY
+    g_server:broadcastEvent(event, false)
+end
+
+
+function ADS_CanisterEvent.sendFeedback(connection, feedback)
+    if connection == nil then
+        return
+    end
+
+    local event = ADS_CanisterEvent.new(ACTION.FEEDBACK)
+    event.feedback = feedback
+    connection:sendEvent(event)
+end

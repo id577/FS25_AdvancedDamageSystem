@@ -7,44 +7,55 @@ local ADS_SettingsSyncEvent_mt = Class(ADS_SettingsSyncEvent, Event)
 InitEventClass(ADS_SettingsSyncEvent, "ADS_SettingsSyncEvent")
 
 
+-- Each entry is { eventField, streamType, configPath }. ADS_Config is the only
+-- source of the current and default values; missing event fields fall back to
+-- the live config value in writeStream.
+
+-- TODO(workshop-differentiation): mobile and owned workshops are hardwired to
+-- 24/7 operation until dealer/mobile/own get distinct service rules. Restore
+-- the commented entries together with the ADS_SettingsPage rows and the
+-- CONFIG_PERSISTENCE_FIELDS entries when that lands, and add the matching
+-- owned-workshop restriction setting.
 local SETTINGS_SCHEMA = {
-    { "maintenanceInterval", "float", 5, { "MAINTENANCE", "INTERVAL" } },
-    { "vehicleLifespan", "float", 100, { "COMPONENTS", "VEHICLE_LIFESPAN" } },
-    { "passiveWearEnabled", "bool", false, { "COMPONENTS", "PASSIVE_WEAR_ENABLED" } },
-    { "enableWarningMessages", "bool", false, { "SPECIALIZATION", "ENABLE_WARNING_MESSAGES" } },
-    { "systemStressGlobalMultiplier", "float", 1.0, { "COMPONENTS", "SYSTEM_STRESS_GLOBAL_MULTIPLIER" } },
-    { "aiOverloadControl", "bool", false, { "AI_WORKER", "ENABLED" } },
-    { "contractVehicleProtection", "bool", false, { "AI_WORKER", "CONTRACT_VEHICLE_PROTECTION" } },
-    { "aiWorkerTargetStress", "float", 0.3, { "AI_WORKER", "PID", "TARGET_STRESS" } },
-    { "aiWorkerMinSpeed", "float", 3.0, { "AI_WORKER", "PID", "MIN_SPEED" } },
-    { "instantInspection", "bool", false, { "MAINTENANCE", "INSTANT_INSPECTION" } },
-    { "parkVehicle", "bool", false, { "MAINTENANCE", "PARK_VEHICLE" } },
-    { "globalPriceMultiplier", "float", 1, { "MAINTENANCE", "GLOBAL_SERVICE_PRICE_MULTIPLIER" } },
-    { "globalTimeMultiplier", "float", 1, { "MAINTENANCE", "GLOBAL_SERVICE_TIME_MULTIPLIER" } },
-    { "dealerAlwaysAvailable", "bool", false, { "MAINTENANCE", "WORKSHOP", "DEALER_ALWAYS_AVAILABLE" } },
-    { "mobileAlwaysAvailable", "bool", false, { "MAINTENANCE", "WORKSHOP", "MOBILE_ALWAYS_AVAILABLE" } },
-    { "ownAlwaysAvailable", "bool", false, { "MAINTENANCE", "WORKSHOP", "OWN_ALWAYS_AVAILABLE" } },
-    { "mobileWorkshopRestrictionsEnabled", "bool", false, { "MAINTENANCE", "WORKSHOP", "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" } },
-    { "openHour", "float", 8, { "MAINTENANCE", "WORKSHOP", "OPEN_HOUR" } },
-    { "closeHour", "float", 19, { "MAINTENANCE", "WORKSHOP", "CLOSE_HOUR" } },
-    { "engineMaxHeat", "float", 1.05, { "THERMAL", "ENGINE", "MAX_HEAT" } },
-    { "transMaxHeat", "float", 1.05, { "THERMAL", "TRANSMISSION", "CVT_MAX_HEAT" } },
-    { "temperatureChangeSpeed", "float", 1.4, { "THERMAL", "TEMPERATURE_CHANGE_SPEED" } },
-    { "maxDirtInfluence", "float", 0.2, { "THERMAL", "MAX_DIRT_INFLUENCE" } },
-    { "warmingBoostPower", "float", 1.0, { "THERMAL", "WARMING_BOOST_POWER" } },
-    { "coolingSlowdownPower", "float", 1.0, { "THERMAL", "COOLING_SLOWDOWN_POWER" } },
-    { "batteryUsableCapacityFactor", "float", 0.1, { "ELECTRICAL", "BATTERY_USABLE_CAPACITY_FACTOR" } },
-    { "alternatorMaxOutput", "float", 100, { "ELECTRICAL", "ALT_MAX_OUTPUT" } },
-    { "idleCurrentA", "float", 0.5, { "ELECTRICAL", "IDLE_CURRENT_A" } },
-    { "cloggingSpeed", "float", 1.0, { "CONSUMABLES", "CLOGGING_SPEED" } },
-    { "fieldInspectionDuration", "float", 6000, { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
-    { "preShiftInspectionCache", "bool", true, { "CONSUMABLES", "PRESHIFT_INSPECTION_CACHE_ENABLED" } },
-    { "debugMode", "bool", false, { "DEBUG" } }
+    { "consumablesWearMultiplier", "float", { "MAINTENANCE", "CONSUMABLES_WEAR_MULTIPLIER" } },
+    { "vehicleLifespan", "float", { "COMPONENTS", "VEHICLE_LIFESPAN" } },
+    { "passiveWearEnabled", "bool", { "COMPONENTS", "PASSIVE_WEAR_ENABLED" } },
+    { "enableWarningMessages", "bool", { "SPECIALIZATION", "ENABLE_WARNING_MESSAGES" } },
+    { "systemStressGlobalMultiplier", "float", { "COMPONENTS", "SYSTEM_STRESS_GLOBAL_MULTIPLIER" } },
+    { "aiOverloadControl", "bool", { "AI_WORKER", "ENABLED" } },
+    { "contractVehicleProtection", "bool", { "AI_WORKER", "CONTRACT_VEHICLE_PROTECTION" } },
+    { "aiWorkerTargetStress", "float", { "AI_WORKER", "PID", "TARGET_STRESS" } },
+    { "aiWorkerMinSpeed", "float", { "AI_WORKER", "PID", "MIN_SPEED" } },
+    { "instantInspection", "bool", { "MAINTENANCE", "INSTANT_INSPECTION" } },
+    { "parkVehicle", "bool", { "MAINTENANCE", "PARK_VEHICLE" } },
+    { "globalPriceMultiplier", "float", { "MAINTENANCE", "GLOBAL_SERVICE_PRICE_MULTIPLIER" } },
+    { "globalTimeMultiplier", "float", { "MAINTENANCE", "GLOBAL_SERVICE_TIME_MULTIPLIER" } },
+    { "dealerAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "DEALER_ALWAYS_AVAILABLE" } },
+    -- { "mobileAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "MOBILE_ALWAYS_AVAILABLE" } },
+    -- { "ownAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "OWN_ALWAYS_AVAILABLE" } },
+    -- { "mobileWorkshopRestrictionsEnabled", "bool", { "MAINTENANCE", "WORKSHOP", "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" } },
+    { "openHour", "float", { "MAINTENANCE", "WORKSHOP", "OPEN_HOUR" } },
+    { "closeHour", "float", { "MAINTENANCE", "WORKSHOP", "CLOSE_HOUR" } },
+    { "engineMaxHeat", "float", { "THERMAL", "ENGINE", "MAX_HEAT" } },
+    { "transMaxHeat", "float", { "THERMAL", "TRANSMISSION", "CVT_MAX_HEAT" } },
+    { "transManualMaxHeat", "float", { "THERMAL", "TRANSMISSION", "MANUAL_MAX_HEAT" } },
+    { "transPsMaxHeat", "float", { "THERMAL", "TRANSMISSION", "POWERSHIFT_MAX_HEAT" } },
+    { "temperatureChangeSpeed", "float", { "THERMAL", "TEMPERATURE_CHANGE_SPEED" } },
+    { "maxDirtInfluence", "float", { "THERMAL", "MAX_DIRT_INFLUENCE" } },
+    { "warmingBoostPower", "float", { "THERMAL", "WARMING_BOOST_POWER" } },
+    { "coolingSlowdownPower", "float", { "THERMAL", "COOLING_SLOWDOWN_POWER" } },
+    { "batteryUsableCapacityFactor", "float", { "ELECTRICAL", "BATTERY_USABLE_CAPACITY_FACTOR" } },
+    { "alternatorMaxOutput", "float", { "ELECTRICAL", "ALT_MAX_OUTPUT" } },
+    { "idleCurrentA", "float", { "ELECTRICAL", "IDLE_CURRENT_A" } },
+    { "cloggingSpeed", "float", { "CONSUMABLES", "CLOGGING_SPEED" } },
+    { "fieldInspectionDuration", "float", { "CONSUMABLES", "VISUAL_INSPECTION_DURATION" } },
+    { "preShiftInspectionCache", "bool", { "CONSUMABLES", "PRESHIFT_INSPECTION_CACHE_ENABLED" } },
+    { "debugMode", "bool", { "DEBUG" } }
 }
 
 local STREAM_WRITERS = {
     bool = function(streamId, value) streamWriteBool(streamId, value or false) end,
-    float = streamWriteFloat32
+    float = function(streamId, value) streamWriteFloat32(streamId, tonumber(value) or 0) end
 }
 
 local STREAM_READERS = {
@@ -74,7 +85,7 @@ end
 function ADS_SettingsSyncEvent.captureConfig()
     local config = {}
     for _, definition in ipairs(SETTINGS_SCHEMA) do
-        config[definition[1]] = getConfigValue(definition[4])
+        config[definition[1]] = getConfigValue(definition[3])
     end
     return config
 end
@@ -86,7 +97,7 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
     end
 
     for _, definition in ipairs(SETTINGS_SCHEMA) do
-        setConfigValue(definition[4], values[definition[1]])
+        setConfigValue(definition[3], values[definition[1]])
     end
 end
 
@@ -137,7 +148,7 @@ function ADS_SettingsSyncEvent:writeStream(streamId, connection)
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         local value = self[definition[1]]
         if value == nil then
-            value = definition[3]
+            value = getConfigValue(definition[3])
         end
         STREAM_WRITERS[definition[2]](streamId, value)
     end
