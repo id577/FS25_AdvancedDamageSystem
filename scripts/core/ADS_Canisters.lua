@@ -9,7 +9,7 @@ local M = ADS_Canisters
 local MOD_NAME = g_currentModName
 local MOD_DIRECTORY = g_currentModDirectory
 
-M.HAND_TOOL_FILENAME = MOD_DIRECTORY .. "objects/oilCanister/oilCanisterHand.xml"
+M.HAND_TOOL_FILENAME = MOD_DIRECTORY .. "objects/canister/canisterHand.xml"
 M.HAND_TOOL_SPEC_NAME = "spec_" .. MOD_NAME .. ".adsCanisterHandTool"
 M.FILL_UNIT_INDEX = 1
 
@@ -43,15 +43,15 @@ local LITERS_EPSILON = 0.001
 
 -- Single source of truth for canister fluids: which consumable a fill type
 -- serves, its quality tier, and which body/label the hand proxy shows.
--- Node names are i3dMapping ids of objects/oilCanister/oilCanisterHand.xml.
+-- Node names are i3dMapping ids of objects/canister/canisterHand.xml.
 M.FLUIDS = {
     ADS_MOTOR_OIL_LIZARD = { consumableKey = "motorOil", tier = "LIZARD", bodyNode = "bodyMotor", labelNode = "labelMotorLizard" },
     ADS_MOTOR_OIL_ORIGINAL = { consumableKey = "motorOil", tier = "ORIGINAL", bodyNode = "bodyMotor", labelNode = "labelMotorOriginal" },
     ADS_MOTOR_OIL_PREMIUM = { consumableKey = "motorOil", tier = "PREMIUM", bodyNode = "bodyMotor", labelNode = "labelMotorPremium" },
 
-    ADS_TRANSMISSION_OIL_LIZARD = { consumableKey = "transmissionHydraulicOil", tier = "LIZARD", bodyNode = "bodyTrans", labelNode = "labelTransLizard" },
-    ADS_TRANSMISSION_OIL_ORIGINAL = { consumableKey = "transmissionHydraulicOil", tier = "ORIGINAL", bodyNode = "bodyTrans", labelNode = "labelTransOriginal" },
-    ADS_TRANSMISSION_OIL_PREMIUM = { consumableKey = "transmissionHydraulicOil", tier = "PREMIUM", bodyNode = "bodyTrans", labelNode = "labelTransPremium" },
+    ADS_UTTO_OIL_LIZARD = { consumableKey = "transmissionHydraulicOil", tier = "LIZARD", bodyNode = "bodyUtto", labelNode = "labelUttoLizard" },
+    ADS_UTTO_OIL_ORIGINAL = { consumableKey = "transmissionHydraulicOil", tier = "ORIGINAL", bodyNode = "bodyUtto", labelNode = "labelUttoOriginal" },
+    ADS_UTTO_OIL_PREMIUM = { consumableKey = "transmissionHydraulicOil", tier = "PREMIUM", bodyNode = "bodyUtto", labelNode = "labelUttoPremium" },
 
     ADS_COOLANT_LIZARD = { consumableKey = "coolant", tier = "LIZARD", bodyNode = "bodyCoolant", labelNode = "labelCoolantLizard" },
     ADS_COOLANT_ORIGINAL = { consumableKey = "coolant", tier = "ORIGINAL", bodyNode = "bodyCoolant", labelNode = "labelCoolantOriginal" },
@@ -60,19 +60,19 @@ M.FLUIDS = {
 
 -- Shop canisters: one store item per fluid, the quality tier is the fillUnit
 -- configuration index. Must match the fillUnitConfiguration order and the
--- capacity in objects/oilCanister/items/*.xml and multipurchase/buy_*.xml.
+-- capacity in objects/canister/items/*.xml and multipurchase/buy_*.xml.
 M.CANISTER_CAPACITY_LITERS = 10
 M.QUALITY_BY_FILL_UNIT_CONFIG = { "LIZARD", "ORIGINAL", "PREMIUM" }
 
 -- Store items whose price follows the workshop price per litre. Paths are
 -- relative to the mod directory.
 local SHOP_ITEMS = {
-    ["objects/oilCanister/items/motorOil.xml"] = { consumableKey = "motorOil" },
-    ["objects/oilCanister/items/transmissionOil.xml"] = { consumableKey = "transmissionHydraulicOil" },
-    ["objects/oilCanister/items/coolant.xml"] = { consumableKey = "coolant" },
-    ["objects/oilCanister/multipurchase/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true },
-    ["objects/oilCanister/multipurchase/buy_transmissionOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true },
-    ["objects/oilCanister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true }
+    ["objects/canister/items/motorOil.xml"] = { consumableKey = "motorOil" },
+    ["objects/canister/items/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil" },
+    ["objects/canister/items/coolant.xml"] = { consumableKey = "coolant" },
+    ["objects/canister/multipurchase/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true },
+    ["objects/canister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true }
 }
 
 -- ==========================================================
@@ -454,7 +454,7 @@ function M.preloadAssets()
         return
     end
 
-    local i3dFilename = MOD_DIRECTORY .. "objects/oilCanister/oilCanisterHand.i3d"
+    local i3dFilename = MOD_DIRECTORY .. "objects/canister/canisterHand.i3d"
     preloadRequestId = g_i3DManager:loadSharedI3DFileAsync(i3dFilename, false, false, M.onPreloadFinished, M, nil)
 end
 

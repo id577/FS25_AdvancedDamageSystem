@@ -1,0 +1,44 @@
+<handTool type="adsCanister" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- Visual proxy of a physical ADS canister held in a firm grip.
+         Spawned and deleted at runtime by ADS_Canisters; never sold or saved. -->
+    <storeData>
+        <name>$l10n_ads_canister_hand_name</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>handtoolsMisc</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canBeDropped="false" canBeSaved="false" canCrouch="true" walkMultiplier="0.9" runMultiplier="0.85">
+        <filename>objects/canister/canisterHand.i3d</filename>
+        <typeDesc>$l10n_ads_canister_hand_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0>0"/>
+        <i3dMapping id="bodyMotor" node="0>0|0"/>
+        <i3dMapping id="bodyUtto" node="0>0|1"/>
+        <i3dMapping id="bodyCoolant" node="0>0|2"/>
+        <i3dMapping id="labels" node="0>0|3"/>
+        <i3dMapping id="labelMotorLizard" node="0>0|3|0"/>
+        <i3dMapping id="labelMotorOriginal" node="0>0|3|1"/>
+        <i3dMapping id="labelMotorPremium" node="0>0|3|2"/>
+        <i3dMapping id="labelUttoLizard" node="0>0|3|3"/>
+        <i3dMapping id="labelUttoOriginal" node="0>0|3|4"/>
+        <i3dMapping id="labelUttoPremium" node="0>0|3|5"/>
+        <i3dMapping id="labelCoolantLizard" node="0>0|3|6"/>
+        <i3dMapping id="labelCoolantOriginal" node="0>0|3|7"/>
+        <i3dMapping id="labelCoolantPremium" node="0>0|3|8"/>
+        <i3dMapping id="handNode" node="0>1"/>
+        <i3dMapping id="firstPersonNode" node="0>2"/>
+    </i3dMappings>
+</handTool>

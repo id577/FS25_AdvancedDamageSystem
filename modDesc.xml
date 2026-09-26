@@ -371,25 +371,25 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/greaseGun/greaseGun.xml"/>
         <storeItem xmlFilename="objects/airBlower/airBlower.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/oilCanisterHand.xml"/>
+        <storeItem xmlFilename="objects/canister/canisterHand.xml"/>
         <!-- Legacy per-quality canisters: hidden, kept so canisters in existing savegames still load. -->
-        <storeItem xmlFilename="objects/oilCanister/items/motorOil_lizard.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/motorOil_original.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/motorOil_premium.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil_lizard.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil_original.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil_premium.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/coolant_lizard.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/coolant_original.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/coolant_premium.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/motorOil.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/transmissionOil.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/items/coolant.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/multipurchase/buy_motorOil.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/multipurchase/buy_transmissionOil.xml"/>
-        <storeItem xmlFilename="objects/oilCanister/multipurchase/buy_coolant.xml"/>
+        <storeItem xmlFilename="objects/canister/items/motorOil_lizard.xml"/>
+        <storeItem xmlFilename="objects/canister/items/motorOil_original.xml"/>
+        <storeItem xmlFilename="objects/canister/items/motorOil_premium.xml"/>
+        <storeItem xmlFilename="objects/canister/items/uttoOil_lizard.xml"/>
+        <storeItem xmlFilename="objects/canister/items/uttoOil_original.xml"/>
+        <storeItem xmlFilename="objects/canister/items/uttoOil_premium.xml"/>
+        <storeItem xmlFilename="objects/canister/items/coolant_lizard.xml"/>
+        <storeItem xmlFilename="objects/canister/items/coolant_original.xml"/>
+        <storeItem xmlFilename="objects/canister/items/coolant_premium.xml"/>
+        <storeItem xmlFilename="objects/canister/items/motorOil.xml"/>
+        <storeItem xmlFilename="objects/canister/items/uttoOil.xml"/>
+        <storeItem xmlFilename="objects/canister/items/coolant.xml"/>
+        <storeItem xmlFilename="objects/canister/multipurchase/buy_motorOil.xml"/>
+        <storeItem xmlFilename="objects/canister/multipurchase/buy_uttoOil.xml"/>
+        <storeItem xmlFilename="objects/canister/multipurchase/buy_coolant.xml"/>
     </storeItems>
-    <fillTypes filename="objects/oilCanister/ads_fillTypes.xml"/>
+    <fillTypes filename="objects/canister/ads_fillTypes.xml"/>
     <iconFilename>images/icons/mod/icon_ads.dds</iconFilename>
     <multiplayer supported="true"/>
     <extraSourceFiles>
