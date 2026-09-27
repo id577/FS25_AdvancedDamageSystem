@@ -431,9 +431,9 @@
         <text name="ads_ws_notification_inspection_recommended_followup" text="%s: Inspection complete. Repair and maintenance recommendations were found. %s"/>
         <text name="ads_ws_notification_inspection_critical" text="%s: Inspection complete. Critical issues were found."/>
         <text name="ads_ws_notification_inspection_critical_followup" text="%s: Inspection complete. Critical issues were found. %s"/>
-        <text name="ads_ws_notification_followup_maintenance" text="Scheduled maintenance starting."/>
-        <text name="ads_ws_notification_followup_repair" text="Repairing identified issues starting."/>
-        <text name="ads_ws_notification_followup_repair_and_maintenance" text="Scheduled maintenance and repairs for identified issues starting."/>
+        <text name="ads_ws_notification_followup_maintenance" text="Scheduled maintenance has started."/>
+        <text name="ads_ws_notification_followup_repair" text="Repairs for identified issues have started."/>
+        <text name="ads_ws_notification_followup_repair_and_maintenance" text="Scheduled maintenance and repairs for identified issues have started."/>
         <text name="ads_ws_notification_work_completed" text="%s: All workshop work completed successfully."/>
         <text name="ads_spec_workshop_dealer" text="Dealer"/>
         <text name="ads_spec_workshop_own" text="Owned"/>

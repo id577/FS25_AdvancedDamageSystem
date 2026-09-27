@@ -4136,6 +4136,10 @@ end
 -- in which case it represents both kinds of planned work.
 local function getFollowUpNotificationKey(vehicle, workOrder, inspectionLevel,
     procedures)
+    if procedures == nil or #procedures == 0 then
+        return nil
+    end
+
     local repairQuotes = M.getInspectionFollowUpQuotes(
         vehicle,
         workOrder.followUpRepair,
