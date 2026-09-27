@@ -20,6 +20,10 @@ local POUR_SOUND_IDS = {
     coolant = "tool.canister.pourCoolant"
 }
 
+-- Dispenser pump loop of the trolley, played under the fluid sound while the
+-- gun pours (canisters pour by hand and have no pump).
+local PUMP_SOUND_ID = "tool.oilDispenser.pump"
+
 local POUR_LOOP_ACTIVE = { active = true, loops = 0 }
 local POUR_LOOP_STOP = { active = false }
 
@@ -36,27 +40,34 @@ local function isLocalOwner(handTool)
     return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
 end
 
-local function updatePourSound(handTool)
-    local spec = getSpec(handTool)
-    if spec == nil or ADS_Audio == nil or ADS_Audio.updateLoop == nil then
-        return
-    end
-
-    local soundId = spec.isPouring and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil
-    if soundId == spec.pourSoundId then
+-- Keeps one looped sample in sync with the streamed pour state.
+local function syncPourLoop(handTool, spec, field, soundId)
+    if soundId == spec[field] then
         if soundId ~= nil then
             ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
         end
         return
     end
 
-    if spec.pourSoundId ~= nil then
-        ADS_Audio.updateLoop(handTool, spec.pourSoundId, POUR_LOOP_STOP)
+    if spec[field] ~= nil then
+        ADS_Audio.updateLoop(handTool, spec[field], POUR_LOOP_STOP)
     end
-    spec.pourSoundId = soundId
+    spec[field] = soundId
     if soundId ~= nil then
         ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
     end
+end
+
+local function updatePourSound(handTool)
+    local spec = getSpec(handTool)
+    if spec == nil or ADS_Audio == nil or ADS_Audio.updateLoop == nil then
+        return
+    end
+
+    -- The pump loop and the fluid loop are independent samples and play
+    -- on top of each other for the whole pour.
+    syncPourLoop(handTool, spec, "pumpSoundId", spec.isPouring and PUMP_SOUND_ID or nil)
+    syncPourLoop(handTool, spec, "pourSoundId", spec.isPouring and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil)
 end
 
 -- ==========================================================
@@ -74,6 +85,7 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.pourCapacity = 0
     spec.pourConsumableKey = nil
     spec.pourSoundId = nil
+    spec.pumpSoundId = nil
 
     -- Owner-client request state while the trigger is held.
     spec.pourRequested = false
@@ -84,7 +96,9 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.dirtyFlag = self:getNextDirtyFlag()
 
     if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
-        self.adsAudioToolKind = "canister"
+        -- The gun pours like a canister (same fluid sounds) but also runs the
+        -- dispenser pump loop, so it loads both tool kinds.
+        self.adsAudioToolKind = {canister = true, oilGun = true}
         ADS_Audio.loadToolSamples(self)
     end
 end

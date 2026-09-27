@@ -196,6 +196,13 @@
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </coolantTopUpTool>
+    <oilDispenserTool file="sounds/oilDispenser.ogg" linkNode="0" innerRadius="1.5" outerRadius="8.0" >
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </oilDispenserTool>
     <fluidDrain file="sounds/fluidDrain.ogg" linkNode="0" innerRadius="4.0" outerRadius="20.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />

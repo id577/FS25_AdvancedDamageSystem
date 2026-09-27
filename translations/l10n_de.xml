@@ -820,14 +820,36 @@
         <text name="ads_oil_dispenser_function" text="Fahrbares 200-l-Fass mit Pumpe und Zapfpistole zum Nachfüllen von Betriebsflüssigkeiten"/>
         <text name="ads_oil_gun_name" text="Zapfpistole"/>
         <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
-        <text name="ads_barrel_pallet_motor_oil" text="Motoröl — 200-l-Fässer auf Palette"/>
-        <text name="ads_barrel_pallet_utto_oil" text="UTTO-Öl — 200-l-Fässer auf Palette"/>
-        <text name="ads_barrel_pallet_coolant" text="Kühlmittel — 200-l-Fässer auf Palette"/>
-        <text name="ads_barrel_pallet_function" text="ADS-Betriebsflüssigkeit in 200-l-Fässern für den Öl-Abfüllwagen"/>
+        <text name="ads_barrel_pallet_motor_oil" text="Motoröl-Fass"/>
+        <text name="ads_barrel_pallet_utto_oil" text="UTTO-Öl-Fass"/>
+        <text name="ads_barrel_pallet_coolant" text="Kühlmittel-Fass"/>
+        <text name="ads_barrel_pallet_function" text="Betriebsflüssigkeit in 200-l-Fässern auf Palette, für den Ölausgabewagen"/>
         <text name="ads_barrel_load_action" text="Fass auf den Wagen stellen"/>
         <text name="ads_barrel_unload_action" text="Fass zurück auf die Palette stellen"/>
         <text name="ads_oil_gun_no_barrel" text="Kein Fass auf dem Wagen"/>
         <text name="ads_oil_gun_barrel_emptied" text="Das Fass ist leer und wurde vom Wagen genommen"/>
         <text name="ads_barrel_pallet_remove_action" text="Leere Palette entfernen"/>
+        <text name="ads_canister_function" text="Betriebsflüssigkeit im 10-l-Kanister"/>
+        <text name="ads_canister_motor_oil" text="Motoröl-Kanister"/>
+        <text name="ads_canister_motor_oil_lizard" text="Motoröl-Kanister (Lizard)"/>
+        <text name="ads_canister_motor_oil_original" text="Motoröl-Kanister (Original)"/>
+        <text name="ads_canister_motor_oil_premium" text="Motoröl-Kanister (Premium)"/>
+        <text name="ads_barrel_pallet_motor_oil_lizard" text="Motoröl-Fass (Lizard)"/>
+        <text name="ads_barrel_pallet_motor_oil_original" text="Motoröl-Fass (Original)"/>
+        <text name="ads_barrel_pallet_motor_oil_premium" text="Motoröl-Fass (Premium)"/>
+        <text name="ads_canister_utto_oil" text="UTTO-Öl-Kanister"/>
+        <text name="ads_canister_utto_oil_lizard" text="UTTO-Öl-Kanister (Lizard)"/>
+        <text name="ads_canister_utto_oil_original" text="UTTO-Öl-Kanister (Original)"/>
+        <text name="ads_canister_utto_oil_premium" text="UTTO-Öl-Kanister (Premium)"/>
+        <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO-Öl-Fass (Lizard)"/>
+        <text name="ads_barrel_pallet_utto_oil_original" text="UTTO-Öl-Fass (Original)"/>
+        <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO-Öl-Fass (Premium)"/>
+        <text name="ads_canister_coolant" text="Kühlmittel-Kanister"/>
+        <text name="ads_canister_coolant_lizard" text="Kühlmittel-Kanister (Lizard)"/>
+        <text name="ads_canister_coolant_original" text="Kühlmittel-Kanister (Original)"/>
+        <text name="ads_canister_coolant_premium" text="Kühlmittel-Kanister (Premium)"/>
+        <text name="ads_barrel_pallet_coolant_lizard" text="Kühlmittel-Fass (Lizard)"/>
+        <text name="ads_barrel_pallet_coolant_original" text="Kühlmittel-Fass (Original)"/>
+        <text name="ads_barrel_pallet_coolant_premium" text="Kühlmittel-Fass (Premium)"/>
     </texts>
 </l10n>

@@ -62,6 +62,18 @@ local function getSampleName(definition, variant)
     return definition.xmlKey or definition.sample or definition.id
 end
 
+-- Owners loading several tool kinds at once (the oil gun: canister pour
+-- sounds plus its own pump) name them in a set instead of a single string.
+local function ownerMatchesToolKind(owner, toolKind)
+    if toolKind == nil then
+        return true
+    end
+    if owner.toolKind == toolKind or owner.adsAudioToolKind == toolKind then
+        return true
+    end
+    return type(owner.adsAudioToolKind) == "table" and owner.adsAudioToolKind[toolKind] == true
+end
+
 local function loadSamples(owner, scope, audioGroup)
     if owner == nil or g_soundManager == nil then
         return nil
@@ -82,10 +94,7 @@ local function loadSamples(owner, scope, audioGroup)
     local baseDirectory = owner.audioBaseDirectory or modDirectory
     local rootNode = owner.rootNode or owner.components
     for id, definition in pairs(registry) do
-        if definition.scope == scope
-                and (definition.toolKind == nil
-                    or owner.toolKind == definition.toolKind
-                    or owner.adsAudioToolKind == definition.toolKind) then
+        if definition.scope == scope and ownerMatchesToolKind(owner, definition.toolKind) then
             local names = definition.variants or {getSampleName(definition)}
             for _, name in ipairs(names) do
                 local sample
@@ -342,7 +351,8 @@ for _, entry in ipairs({
     {id = "tool.jumperCables.disconnect", xmlKey = "jumperCablesDisconnectTool", toolKind = "jumperCables"},
     {id = "tool.jumperCables.sparks", xmlKey = "jumperCablesSparksTool", toolKind = "jumperCables"},
     {id = "tool.canister.pourOil", xmlKey = "oilTopUpTool", linkNode = 0, toolKind = "canister"},
-    {id = "tool.canister.pourCoolant", xmlKey = "coolantTopUpTool", linkNode = 0, toolKind = "canister"}
+    {id = "tool.canister.pourCoolant", xmlKey = "coolantTopUpTool", linkNode = 0, toolKind = "canister"},
+    {id = "tool.oilDispenser.pump", xmlKey = "oilDispenserTool", linkNode = 0, toolKind = "oilGun"}
 }) do
     entry.scope = "tool"
     M.register(entry)

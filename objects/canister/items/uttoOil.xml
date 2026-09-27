@@ -5,9 +5,9 @@
          The shop price is recalculated from the workshop price per litre by
          ADS_Canisters; the static prices below are the fallback at multiplier 1.0. -->
     <storeData>
-        <name>ADS UTTO Oil Canister</name>
+        <name>$l10n_ads_canister_utto_oil</name>
         <functions>
-            <function>ADS service fluid, 10 l</function>
+            <function>$l10n_ads_canister_function</function>
         </functions>
         <specs>
             <!-- No <capacity> here: it would replace the per-quality fillUnit
@@ -26,7 +26,7 @@
         <shopHeight>0.7</shopHeight>
     </storeData>
     <base>
-        <typeDesc>ADS UTTO Oil Canister</typeDesc>
+        <typeDesc>$l10n_ads_canister_utto_oil</typeDesc>
         <filename>objects/canister/canister_utto_oil_original.i3d</filename>
         <size width="0.35" length="0.25" height="0.5"/>
         <input allowed="false"/>
@@ -38,7 +38,7 @@
     </base>
     <fillUnit>
         <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0" vehicleName="ADS UTTO Oil Lizard Canister">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0" vehicleName="$l10n_ads_canister_utto_oil_lizard">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_UTTO_OIL_LIZARD" capacity="10" startFillType="ADS_UTTO_OIL_LIZARD" startFillLevel="10" updateMass="false">
                         <fillRootNode node="component1"/>
@@ -46,7 +46,7 @@
                 </fillUnits>
                 <objectChange node="labelLizard" visibilityActive="true" visibilityInactive="false"/>
             </fillUnitConfiguration>
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="20" vehicleName="ADS UTTO Oil Original Canister" isDefault="true">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="20" vehicleName="$l10n_ads_canister_utto_oil_original" isDefault="true">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_UTTO_OIL_ORIGINAL" capacity="10" startFillType="ADS_UTTO_OIL_ORIGINAL" startFillLevel="10" updateMass="false">
                         <fillRootNode node="component1"/>
@@ -54,7 +54,7 @@
                 </fillUnits>
                 <objectChange node="labelOriginal" visibilityActive="true" visibilityInactive="false"/>
             </fillUnitConfiguration>
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="45" vehicleName="ADS UTTO Oil Premium Canister">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="45" vehicleName="$l10n_ads_canister_utto_oil_premium">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_UTTO_OIL_PREMIUM" capacity="10" startFillType="ADS_UTTO_OIL_PREMIUM" startFillLevel="10" updateMass="false">
                         <fillRootNode node="component1"/>

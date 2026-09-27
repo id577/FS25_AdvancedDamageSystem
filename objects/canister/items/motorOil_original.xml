@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <storeData>
-        <name>ADS Motor Oil Original Canister</name>
+        <name>$l10n_ads_canister_motor_oil_original</name>
         <functions>
-            <function>ADS service fluid, 10 l</function>
+            <function>$l10n_ads_canister_function</function>
         </functions>
         <specs>
             <capacity>10</capacity>
@@ -21,7 +21,7 @@
         <shopHeight>0.7</shopHeight>
     </storeData>
     <base>
-        <typeDesc>ADS Motor Oil Original Canister</typeDesc>
+        <typeDesc>$l10n_ads_canister_motor_oil_original</typeDesc>
         <filename>objects/canister/canister_motor_oil_original.i3d</filename>
         <size width="0.35" length="0.25" height="0.5"/>
         <input allowed="false"/>

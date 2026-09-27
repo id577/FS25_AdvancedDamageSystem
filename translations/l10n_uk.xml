@@ -826,14 +826,36 @@
         <text name="ads_oil_dispenser_function" text="Пересувна бочка 200 л з насосом і роздавальним пістолетом для доливання рідин у техніку"/>
         <text name="ads_oil_gun_name" text="Роздавальний пістолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягується! (%d м)"/>
-        <text name="ads_barrel_pallet_motor_oil" text="Моторна олива — бочки 200 л на палеті"/>
-        <text name="ads_barrel_pallet_utto_oil" text="Олива UTTO — бочки 200 л на палеті"/>
-        <text name="ads_barrel_pallet_coolant" text="Антифриз — бочки 200 л на палеті"/>
-        <text name="ads_barrel_pallet_function" text="Сервісна рідина ADS у бочках 200 л для роздавального візка"/>
+        <text name="ads_barrel_pallet_motor_oil" text="Бочка моторної оливи"/>
+        <text name="ads_barrel_pallet_utto_oil" text="Бочка оливи UTTO"/>
+        <text name="ads_barrel_pallet_coolant" text="Бочка антифризу"/>
+        <text name="ads_barrel_pallet_function" text="Сервісна рідина в бочках 200 л на палеті, для роздавального візка"/>
         <text name="ads_barrel_load_action" text="Поставити бочку на візок"/>
         <text name="ads_barrel_unload_action" text="Поставити бочку на палету"/>
         <text name="ads_oil_gun_no_barrel" text="На візку немає бочки"/>
         <text name="ads_oil_gun_barrel_emptied" text="Бочка спорожніла і знята з візка"/>
         <text name="ads_barrel_pallet_remove_action" text="Прибрати порожню палету"/>
+        <text name="ads_canister_function" text="Сервісна рідина в каністрі 10 л"/>
+        <text name="ads_canister_motor_oil" text="Каністра моторної оливи"/>
+        <text name="ads_canister_motor_oil_lizard" text="Каністра моторної оливи (Lizard)"/>
+        <text name="ads_canister_motor_oil_original" text="Каністра моторної оливи (Original)"/>
+        <text name="ads_canister_motor_oil_premium" text="Каністра моторної оливи (Преміум)"/>
+        <text name="ads_barrel_pallet_motor_oil_lizard" text="Бочка моторної оливи (Lizard)"/>
+        <text name="ads_barrel_pallet_motor_oil_original" text="Бочка моторної оливи (Original)"/>
+        <text name="ads_barrel_pallet_motor_oil_premium" text="Бочка моторної оливи (Преміум)"/>
+        <text name="ads_canister_utto_oil" text="Каністра оливи UTTO"/>
+        <text name="ads_canister_utto_oil_lizard" text="Каністра оливи UTTO (Lizard)"/>
+        <text name="ads_canister_utto_oil_original" text="Каністра оливи UTTO (Original)"/>
+        <text name="ads_canister_utto_oil_premium" text="Каністра оливи UTTO (Преміум)"/>
+        <text name="ads_barrel_pallet_utto_oil_lizard" text="Бочка оливи UTTO (Lizard)"/>
+        <text name="ads_barrel_pallet_utto_oil_original" text="Бочка оливи UTTO (Original)"/>
+        <text name="ads_barrel_pallet_utto_oil_premium" text="Бочка оливи UTTO (Преміум)"/>
+        <text name="ads_canister_coolant" text="Каністра антифризу"/>
+        <text name="ads_canister_coolant_lizard" text="Каністра антифризу (Lizard)"/>
+        <text name="ads_canister_coolant_original" text="Каністра антифризу (Original)"/>
+        <text name="ads_canister_coolant_premium" text="Каністра антифризу (Преміум)"/>
+        <text name="ads_barrel_pallet_coolant_lizard" text="Бочка антифризу (Lizard)"/>
+        <text name="ads_barrel_pallet_coolant_original" text="Бочка антифризу (Original)"/>
+        <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифризу (Преміум)"/>
     </texts>
 </l10n>

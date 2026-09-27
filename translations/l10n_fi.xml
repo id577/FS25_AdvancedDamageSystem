@@ -828,14 +828,36 @@
         <text name="ads_oil_dispenser_function" text="Mobile 200 l drum with pump and dispensing gun for topping up vehicle fluids"/>
         <text name="ads_oil_gun_name" text="Dispensing Gun"/>
         <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>
-        <text name="ads_barrel_pallet_motor_oil" text="Motor Oil — 200 l drums on a pallet"/>
-        <text name="ads_barrel_pallet_utto_oil" text="UTTO Oil — 200 l drums on a pallet"/>
-        <text name="ads_barrel_pallet_coolant" text="Coolant — 200 l drums on a pallet"/>
-        <text name="ads_barrel_pallet_function" text="ADS service fluid in 200 l drums for the oil dispenser trolley"/>
+        <text name="ads_barrel_pallet_motor_oil" text="Motor Oil Drum"/>
+        <text name="ads_barrel_pallet_utto_oil" text="UTTO Oil Drum"/>
+        <text name="ads_barrel_pallet_coolant" text="Coolant Drum"/>
+        <text name="ads_barrel_pallet_function" text="Service fluid in 200 l drums on a pallet, for the oil dispenser trolley"/>
         <text name="ads_barrel_load_action" text="Put a drum on the trolley"/>
         <text name="ads_barrel_unload_action" text="Put the drum back on the pallet"/>
         <text name="ads_oil_gun_no_barrel" text="No drum on the trolley"/>
         <text name="ads_oil_gun_barrel_emptied" text="The drum is empty and has been taken off the trolley"/>
         <text name="ads_barrel_pallet_remove_action" text="Remove the empty pallet"/>
+        <text name="ads_canister_function" text="Service fluid in a 10 l canister"/>
+        <text name="ads_canister_motor_oil" text="Motor Oil Canister"/>
+        <text name="ads_canister_motor_oil_lizard" text="Motor Oil Canister (Lizard)"/>
+        <text name="ads_canister_motor_oil_original" text="Motor Oil Canister (Original)"/>
+        <text name="ads_canister_motor_oil_premium" text="Motor Oil Canister (Premium)"/>
+        <text name="ads_barrel_pallet_motor_oil_lizard" text="Motor Oil Drum (Lizard)"/>
+        <text name="ads_barrel_pallet_motor_oil_original" text="Motor Oil Drum (Original)"/>
+        <text name="ads_barrel_pallet_motor_oil_premium" text="Motor Oil Drum (Premium)"/>
+        <text name="ads_canister_utto_oil" text="UTTO Oil Canister"/>
+        <text name="ads_canister_utto_oil_lizard" text="UTTO Oil Canister (Lizard)"/>
+        <text name="ads_canister_utto_oil_original" text="UTTO Oil Canister (Original)"/>
+        <text name="ads_canister_utto_oil_premium" text="UTTO Oil Canister (Premium)"/>
+        <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO Oil Drum (Lizard)"/>
+        <text name="ads_barrel_pallet_utto_oil_original" text="UTTO Oil Drum (Original)"/>
+        <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO Oil Drum (Premium)"/>
+        <text name="ads_canister_coolant" text="Coolant Canister"/>
+        <text name="ads_canister_coolant_lizard" text="Coolant Canister (Lizard)"/>
+        <text name="ads_canister_coolant_original" text="Coolant Canister (Original)"/>
+        <text name="ads_canister_coolant_premium" text="Coolant Canister (Premium)"/>
+        <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
+        <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
+        <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
     </texts>
 </l10n>
