@@ -153,6 +153,7 @@
         <text name="ads_ws_confirm_refund" text="RIMBORSO"/>
         <text name="ads_ws_shop_supplies" text="Materiali d'officina e diagnostica"/>
         <text name="ads_ws_liters_unit" text="L"/>
+        <text name="ads_ws_consumable_grade" text="Taglia %s"/>
         <text name="ads_ws_order_total" text="TOTALE"/>
         <text name="ads_ws_order_duration" text="DURATA"/>
         <text name="ads_ws_order_finish" text="ORA DI FINE"/>
@@ -1040,6 +1041,7 @@
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Trasmissione: impostazioni di fabbrica"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Strategia di cambiata originale del costruttore. Trazione a bassa velocità e velocità massima originali."/>
         <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
+        <text name="input_ADS_ITEM_DESTROY" text="Destroy held item"/>
         <text name="ads_canister_hand_name" text="Canister (in hand)"/>
         <text name="ads_canister_take_in_hand" text="Take canister in hand"/>
         <text name="ads_canister_put_down" text="Put down canister"/>
@@ -1063,6 +1065,14 @@
         <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
         <text name="ads_drain_nothing" text="There is nothing to drain."/>
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
+        <text name="ads_replacement_hours_title" text="ORE DI SOSTITUZIONE"/>
+        <text name="ads_replacement_hours_record_description" text="Ore di lavoro all&apos;ultima sostituzione"/>
+        <text name="ads_replacement_hours_no_record" text="Nessuna registrazione"/>
+        <text name="ads_replacement_hours_new_value_title" text="IMPOSTA ORE DI SOSTITUZIONE"/>
+        <text name="ads_replacement_hours_elapsed" text="Trascorse dalla sostituzione: %s"/>
+        <text name="ads_replacement_hours_now" text="Adesso"/>
+        <text name="ads_replacement_hours_apply" text="Applica"/>
+        <text name="ads_replacement_hours_hint" text="Puoi impostare a mano le ore di lavoro dell&apos;ultima sostituzione, cosi il mod sa quando il consumabile dovra essere sostituito di nuovo."/>
         <text name="ads_canister_pour_engine_running" text="Stop the engine before topping up"/>
         <text name="ads_oil_dispenser_name" text="Oil Dispenser Trolley"/>
         <text name="ads_oil_dispenser_function" text="Mobile 200 l drum with pump and dispensing gun for topping up vehicle fluids"/>
@@ -1099,5 +1109,34 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Originale)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
+        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_function" text="Spare starter battery"/>
+        <text name="ads_air_filter_box_name" text="Air Filter Element"/>
+        <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>
+        <text name="ads_shop_config_size" text="Taglia"/>
+        <text name="ads_part_take_in_hand" text="Take in hand"/>
+        <text name="ads_part_put_down" text="Put down"/>
+        <text name="ads_part_hand_name" text="Part (in hand)"/>
+        <text name="ads_part_info_size" text="Size"/>
+        <text name="ads_part_info_quality" text="Quality"/>
+        <text name="ads_part_info_charge" text="Charge"/>
+        <text name="ads_part_info_condition" text="Condition"/>
+        <text name="ads_part_info_clogging" text="Clogging"/>
+        <text name="ads_part_install_not_applicable" text="This vehicle cannot use this part"/>
+        <text name="ads_part_install_wrong_grade" text="Wrong part size for this vehicle"/>
+        <text name="ads_part_install_engine_running" text="Stop the engine before working on the part"/>
+        <text name="ads_part_install_ignition_on" text="Turn the ignition off first"/>
+        <text name="ads_part_install_no_permission" text="You do not have access to this vehicle"/>
+        <text name="ads_part_install_under_service" text="The vehicle is being serviced in the workshop"/>
+        <text name="ads_part_install_action" text="Install"/>
+        <text name="ads_part_install_success" text="Part installed"/>
+        <text name="ads_part_install_failed" text="The part cannot be installed"/>
+        <text name="ads_part_unavailable" text="This part can&apos;t be taken right now"/>
+        <text name="ads_part_hands_full" text="You are carrying too much to take the part"/>
+        <text name="ads_item_destroy" text="Destroy item"/>
+        <text name="ads_item_destroy_confirm_title" text="Destroy item"/>
+        <text name="ads_item_destroy_confirm_message" text="Destroy %s? It will be lost for good."/>
+        <text name="ads_part_install_in_progress" text="Installing: %s"/>
+        <text name="ads_part_install_cancelled" text="Installation cancelled"/>
     </texts>
 </l10n>

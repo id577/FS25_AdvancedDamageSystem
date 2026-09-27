@@ -206,11 +206,11 @@ local function adsUpdateCanisterAction(player)
         local heldHandTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
         if ADS_Canisters.isCanisterHandTool(heldHandTool) then
             adsCanisterHeldTool = heldHandTool
-            text = g_i18n:getText("ads_canister_put_down")
+            text = ADS_Canisters.getPutDownText(heldHandTool)
         elseif not player:getIsHoldingHandTool() then
             adsCanisterTarget = ADS_Canisters.getTargetCanister(player)
             if adsCanisterTarget ~= nil then
-                text = g_i18n:getText("ads_canister_take_in_hand")
+                text = ADS_Canisters.getTakeInHandText(adsCanisterTarget)
             end
         end
     end
@@ -221,7 +221,18 @@ local function adsUpdateCanisterAction(player)
     end
 end
 
+-- Ctrl + G destroys the held item (ADS_ITEM_DESTROY); the plain G action
+-- must not put the item down at the same time.
+local function adsIsCtrlPressed()
+    return Input ~= nil and Input.isKeyPressed ~= nil
+        and (Input.isKeyPressed(Input.KEY_lctrl) or Input.isKeyPressed(Input.KEY_rctrl))
+end
+
 local function adsOnInputCanisterGrip(inputComponent, actionName, inputValue, callbackState, isAnalog)
+    if adsIsCtrlPressed() then
+        return
+    end
+
     if adsCanisterHeldTool ~= nil then
         ADS_Canisters.requestRelease(adsCanisterHeldTool)
     elseif adsCanisterTarget ~= nil then

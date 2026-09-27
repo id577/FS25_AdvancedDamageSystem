@@ -523,6 +523,81 @@ ADS_Config = {
             LIZARD = {1.00, 1.00},
             GIANTS = {1.00, 1.00},
             NONE = {1.00, 1.00}
+        },
+
+        -- Size grade (S/M/L) of the air filter and the battery. Both are sold as
+        -- fixed-size parts, so a vehicle accepts only its own grade. Resolution
+        -- order: vehicle XML override, store category, vehicle type, tractor
+        -- engine power (mod categories only), DEFAULT_GRADE.
+        CONSUMABLE_GRADES = {
+            GRADES = {"S", "M", "L"},
+            DEFAULT_GRADE = "S",
+
+            -- Store category names are compared case-insensitively.
+            STORE_CATEGORIES = {
+                tractorsS = "S",
+                tractorsM = "M",
+                tractorsL = "L",
+
+                cars = "S",
+                frontLoaderVehicles = "S",
+                skidSteerVehicles = "S",
+                forklifts = "S",
+                belts = "S",
+                miscDrivables = "S",
+
+                teleLoaderVehicles = "M",
+                forestryHarvesters = "M",
+                forestryForwarders = "M",
+                forestryMisc = "M",
+                sprayers = "M",
+                mowers = "M",
+                balersRound = "M",
+                forageMixers = "M",
+                woodChippers = "M",
+                ricePlanters = "M",
+                riceHarvesters = "M",
+                grapeHarvesters = "M",
+                oliveHarvesters = "M",
+                vegetableHarvesters = "M",
+                greenBeanHarvesters = "M",
+                peaHarvesters = "M",
+                spinachHarvesters = "M",
+
+                trucks = "L",
+                harvesters = "L",
+                forageHarvesters = "L",
+                beetHarvesters = "L",
+                potatoHarvesting = "L",
+                cottonHarvesters = "L",
+                sugarcaneHarvesters = "L",
+                beetLoading = "L",
+                slurryTanks = "L",
+                wheelLoaderVehicles = "L",
+                forestryExcavators = "L"
+            },
+
+            -- Used when no store category matched (mod categories).
+            VEHICLE_TYPES = {
+                truck = "L",
+                combineDrivable = "L",
+                combineCutter = "L",
+                combineCutterFruitPreparer = "L",
+                cottonHarvester = "L",
+                car = "S",
+                carFillable = "S",
+                motorbike = "S"
+            },
+
+            -- Tractors in a mod category are graded by peak engine power (hp):
+            -- below M_MIN_HP is S, below L_MIN_HP is M, the rest is L.
+            TRACTOR_TYPES = {
+                tractor = true,
+                tractorReverseDriving = true,
+                tractorForestry = true
+            },
+            TRACTOR_M_MIN_HP = 140,
+            TRACTOR_L_MIN_HP = 320
         }
     },
 
@@ -1120,7 +1195,8 @@ ADS_Config = {
             DEFAULT_QUALITY = "ORIGINAL",
             REFERENCE_VEHICLE_PRICE = 100000,
 
-            -- Used by filters and batteries. Fluids use explicit prices per litre.
+            -- Used by vehicle-price-scaled filters. Fluids use explicit prices
+            -- per litre, graded consumables explicit prices per grade and tier.
             QUALITY_MULTIPLIERS = {
                 LIZARD = 0.75,
                 ORIGINAL = 1.0,
@@ -1179,13 +1255,6 @@ ADS_Config = {
                     SCALE_MAX = 1.60,
                     LABOR_HOURS = 0.35
                 },
-                airFilter = {
-                    BASE_PRICE = 140,
-                    VEHICLE_PRICE_EXPONENT = 0.35,
-                    SCALE_MIN = 0.70,
-                    SCALE_MAX = 1.90,
-                    LABOR_HOURS = 0.25
-                },
                 transmissionHydraulicOilFilter = {
                     BASE_PRICE = 180,
                     VEHICLE_PRICE_EXPONENT = 0.40,
@@ -1195,13 +1264,27 @@ ADS_Config = {
                 }
             },
 
-            BATTERY = {
-                BASE_PRICE = 100,
-                PRICE_PER_AH = 1.0,
-                VEHICLE_PRICE_EXPONENT = 0.15,
-                SCALE_MIN = 0.90,
-                SCALE_MAX = 1.30,
-                LABOR_HOURS = 0.50
+            -- Consumables sold as fixed-size parts (VEHICLE_PROFILE.CONSUMABLE_GRADES).
+            -- The price depends only on the size grade and quality tier, never on
+            -- the vehicle price: the workshop bills exactly what the shop part
+            -- costs. Labor grows with the part size.
+            GRADED_CONSUMABLES = {
+                airFilter = {
+                    PRICES = {
+                        S = {LIZARD = 55, ORIGINAL = 80, PREMIUM = 105},
+                        M = {LIZARD = 100, ORIGINAL = 140, PREMIUM = 180},
+                        L = {LIZARD = 170, ORIGINAL = 240, PREMIUM = 310}
+                    },
+                    LABOR_HOURS = {S = 0.20, M = 0.25, L = 0.35}
+                },
+                battery = {
+                    PRICES = {
+                        S = {LIZARD = 140, ORIGINAL = 190, PREMIUM = 240},
+                        M = {LIZARD = 185, ORIGINAL = 250, PREMIUM = 315},
+                        L = {LIZARD = 290, ORIGINAL = 390, PREMIUM = 490}
+                    },
+                    LABOR_HOURS = {S = 0.40, M = 0.50, L = 0.70}
+                }
             },
 
             -- Grease service is priced by the group of lubrication points.
@@ -1539,6 +1622,9 @@ ADS_Config = {
         CANISTER_POUR_RAYCAST_DISTANCE = 2.5,
         CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6.0,
 
+        -- Installing a carried part (battery, air filter) takes this long (ms).
+        PART_INSTALL_DURATION_MS = 6000,
+
         -- Dispensing gun of the oil dispenser trolley: pump rate per fluid
         -- (l/s). Reach and vehicle distance follow the canister values above.
         OIL_GUN_POUR_LITERS_PER_SECOND = {
@@ -1553,7 +1639,16 @@ ADS_Config = {
 -- ==========================================================
 
     ELECTRICAL = {
+        -- Reference battery (grade M). Crank current, internal resistance and
+        -- thermal capacity below are given for it and scale with the capacity
+        -- of the installed grade, so every grade sags, drains and heats the
+        -- same relative amount per start.
         BATTERY_NOMINAL_CAPACITY = 150,
+        BATTERY_GRADE_CAPACITY_AH = {
+            S = 110,
+            M = 150,
+            L = 225
+        },
         BATTERY_USABLE_CAPACITY_FACTOR = 0.3,
         AMBIENT_DEFAULT_C = 15,
         BATTERY_THERMAL_TAU_S = 600,

@@ -102,6 +102,10 @@
                                 <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="160px 46px" name="inspectionCondition" text="-" textLayoutMode="scrolling"/>
                                 <RoundCorner profile="adsInspectionWsValuePill" position="435px 5px" size="60px 22px" name="inspectionReplacement"/>
                                 <Text profile="adsInspectionWsPillText" position="435px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
+                                <Button profile="adsInspectionWsRowHoursButton" name="inspectionHoursAction" onClick="onClickReplacementHours">
+                                    <RoundCorner profile="adsInspectionWsRowActionSurface"/>
+                                    <Bitmap profile="adsInspectionWsRowHoursIcon" name="inspectionHoursActionIcon"/>
+                                </Button>
                                 <GuiElement position="640px 0px" size="420px 46px" name="inspectionLevelContainer">
                                     <RoundCorner profile="ads_inspectionBarTrack" position="0px 19px" size="420px 8px" name="inspectionLevelTrack">
                                         <RoundCorner profile="ads_inspectionBarFill" position="0px 0px" size="210px 8px" name="inspectionLevelFill"/>
@@ -134,11 +138,17 @@
                             <ListItem profile="adsInspectionWsListItem" name="filtersRowTemplate" size="650px 46px">
                                 <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" name="inspectionIcon"/>
                                 <Text profile="adsInspectionWsCell" position="55px 0px" size="200px 46px" name="inspectionTitle" textLayoutMode="scrolling"/>
+                                <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="55px 17px" visible="false"/>
+                                <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="55px 17px" visible="false"/>
                                 <RoundCorner profile="ads_tierBadge" name="tierBadge" position="55px 17px" visible="false"/>
                                 <Text profile="ads_tierBadgeText" name="tierBadgeText" position="55px 17px" visible="false"/>
                                 <Text profile="adsInspectionWsStatusValue" position="255px 0px" size="160px 46px" name="inspectionCondition" text="-"/>
                                 <RoundCorner profile="adsInspectionWsValuePill" position="435px 5px" size="60px 22px" name="inspectionReplacement"/>
                                 <Text profile="adsInspectionWsPillText" position="435px 11px" size="60px 22px" name="inspectionReplacementText" text="-"/>
+                                <Button profile="adsInspectionWsRowHoursButton" name="inspectionHoursAction" onClick="onClickReplacementHours">
+                                    <RoundCorner profile="adsInspectionWsRowActionSurface"/>
+                                    <Bitmap profile="adsInspectionWsRowHoursIcon" name="inspectionHoursActionIcon"/>
+                                </Button>
                                 <Button profile="adsInspectionWsRowActionButtonCompact" name="inspectionRemoveAction" text="$l10n_ads_inspection_action_remove" onClick="onClickRemove">
                                     <RoundCorner profile="adsInspectionWsRowActionSurface"/>
                                 </Button>
@@ -148,11 +158,17 @@
                         <GuiElement profile="adsInspectionWsStaticRow" position="20px 208px">
                             <RoundCorner profile="adsInspectionWsRowSurface"/><Bitmap profile="adsInspectionWsPartIcon" id="batteryIconElement"/>
                             <Text profile="adsInspectionWsCell" id="batteryTitleElement" position="55px 0px" size="200px 46px" text="$l10n_ads_inspection_section_battery"/>
+                            <RoundCorner profile="ads_tierBadge" id="batterySizeBadge" position="55px 17px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" id="batterySizeBadgeText" position="55px 17px" visible="false"/>
                             <RoundCorner profile="ads_tierBadge" id="batteryTierBadge" position="55px 17px" visible="false"/>
                             <Text profile="ads_tierBadgeText" id="batteryTierBadgeText" position="55px 17px" visible="false"/>
                             <Text profile="adsInspectionWsStatusValue" id="batteryConditionElement" position="255px 0px" size="160px 46px" text="-"/>
                             <RoundCorner profile="adsInspectionWsValuePill" position="435px 5px" size="60px 22px"/>
                             <Text profile="adsInspectionWsPillText" id="batteryReplacementElement" position="435px 11px" size="60px 22px" text="-"/>
+                            <Button profile="adsInspectionWsRowHoursButton" id="batteryHoursAction" onClick="onClickReplacementHours">
+                                <RoundCorner profile="adsInspectionWsRowActionSurface"/>
+                                <Bitmap profile="adsInspectionWsRowHoursIcon" id="batteryHoursActionIcon"/>
+                            </Button>
                             <Button profile="adsInspectionWsRowActionButtonCompact" id="batteryRemoveButton" text="$l10n_ads_inspection_action_remove" onClick="onClickRemove">
                                 <RoundCorner profile="adsInspectionWsRowActionSurface"/>
                             </Button>
@@ -254,5 +270,7 @@
         <Profile name="adsInspectionWsRowActionButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1240px 9px"/><size value="92px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textDisabledColor value="0.38 0.38 0.36 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsInspectionWsRowActionButtonCompact" extends="adsInspectionWsRowActionButton"><position value="545px 9px"/><size value="90px 28px"/></Profile>
         <Profile name="adsInspectionWsRowActionSurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="0.075 0.075 0.07 1"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="0.028 0.028 0.026 1"/><cornerSize value="0.16"/></Profile>
+        <Profile name="adsInspectionWsRowHoursButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="502px 9px"/><size value="28px 28px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
+        <Profile name="adsInspectionWsRowHoursIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="5px 5px"/><size value="18px 18px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.82 0.82 0.82 1"/><imageFocusedColor value="$preset_fs25_colorMainDark"/><imageHighlightedColor value="$preset_fs25_colorMainDark"/><imageSelectedColor value="$preset_fs25_colorMainDark"/><imageDisabledColor value="0.25 0.25 0.24 0.55"/></Profile>
     </GuiProfiles>
 </GUI>

@@ -4,6 +4,10 @@ local M = ADS_VehicleProfile
 
 M.FLUID_CAPACITY_XML_KEY = "vehicle.advancedDamageSystem.fluidCapacities"
 M.TURBOCHARGER_XML_KEY = "vehicle.advancedDamageSystem.turbocharger#value"
+M.CONSUMABLE_GRADE_XML_KEY = "vehicle.advancedDamageSystem.consumableGrades"
+
+-- Consumables sold as fixed-size parts; see ADS_Config.VEHICLE_PROFILE.CONSUMABLE_GRADES.
+M.GRADED_CONSUMABLES = {"airFilter", "battery"}
 
 -- Calibrated against manufacturer service/refill data across compact and row-crop
 -- tractors, articulated/track tractors, combines, trucks, telehandlers and wheel
@@ -506,6 +510,13 @@ function M.registerXMLPaths(schema)
         M.TURBOCHARGER_XML_KEY,
         "Force turbocharger applicability: true installs the component, false removes it"
     )
+    for _, consumableKey in ipairs(M.GRADED_CONSUMABLES) do
+        schema:register(
+            XMLValueType.STRING,
+            M.CONSUMABLE_GRADE_XML_KEY .. "#" .. consumableKey,
+            "Size grade (S, M or L) of the " .. consumableKey .. " part"
+        )
+    end
 end
 
 function M.resolveFluidCapacities(vehicle)
@@ -586,6 +597,162 @@ function M.getFluidCapacity(vehicle, fluidKey)
     }
     local capacityKey = aliases[fluidKey] or fluidKey
     return math.max(tonumber(capacities[capacityKey]) or 0, 0)
+end
+
+-- ==========================================================
+--                  CONSUMABLE GRADE PROFILE
+-- ==========================================================
+
+-- The air filter and the battery are bought as fixed-size parts, so every
+-- vehicle takes one size grade (S/M/L). The grade is derived only from static
+-- vehicle data (XML, store item, vehicle type, engine power), so server and
+-- clients resolve the same value and it needs no save or network state.
+
+local function getConsumableGradeConfig()
+    return ADS_Config.VEHICLE_PROFILE.CONSUMABLE_GRADES or {}
+end
+
+local function isGradedConsumable(consumableKey)
+    for _, gradedKey in ipairs(M.GRADED_CONSUMABLES) do
+        if gradedKey == consumableKey then
+            return true
+        end
+    end
+    return false
+end
+
+function M.normalizeConsumableGrade(grade)
+    if grade == nil then
+        return nil
+    end
+    local normalized = string.upper(tostring(grade))
+    for _, knownGrade in ipairs(getConsumableGradeConfig().GRADES or {}) do
+        if knownGrade == normalized then
+            return normalized
+        end
+    end
+    return nil
+end
+
+local function getDefaultConsumableGrade()
+    return M.normalizeConsumableGrade(getConsumableGradeConfig().DEFAULT_GRADE) or "S"
+end
+
+local function getConsumableGradeOverride(vehicle, consumableKey)
+    local xmlFile = vehicle ~= nil and vehicle.xmlFile or nil
+    if xmlFile == nil or xmlFile.getValue == nil then
+        return nil
+    end
+    return M.normalizeConsumableGrade(
+        xmlFile:getValue(M.CONSUMABLE_GRADE_XML_KEY .. "#" .. consumableKey)
+    )
+end
+
+local function resolveGradeFromStoreCategories(capabilities, config)
+    local gradeByCategory = {}
+    for categoryName, grade in pairs(config.STORE_CATEGORIES or {}) do
+        gradeByCategory[string.upper(categoryName)] = grade
+    end
+    for _, categoryName in ipairs(capabilities.storeCategories or {}) do
+        local grade = M.normalizeConsumableGrade(gradeByCategory[string.upper(categoryName)])
+        if grade ~= nil then
+            return grade
+        end
+    end
+    return nil
+end
+
+local function resolveTractorGradeByPower(vehicle, config)
+    local horsepower = resolveHorsepower(vehicle)
+    if horsepower == nil then
+        return nil
+    end
+    if horsepower >= (tonumber(config.TRACTOR_L_MIN_HP) or math.huge) then
+        return "L"
+    elseif horsepower >= (tonumber(config.TRACTOR_M_MIN_HP) or math.huge) then
+        return "M"
+    end
+    return "S"
+end
+
+---Resolves the size grade shared by the vehicle's graded consumables.
+-- @return string grade
+-- @return string detection source, reported by diagnostics
+local function resolveVehicleConsumableGrade(vehicle)
+    local config = getConsumableGradeConfig()
+    local capabilities = AdvancedDamageSystem.getVehicleCapabilities(vehicle) or {}
+
+    local grade = resolveGradeFromStoreCategories(capabilities, config)
+    if grade ~= nil then
+        return grade, "storeCategory"
+    end
+
+    local resolvedType = capabilities.resolvedVehicleType
+    local baseType = capabilities.baseVehicleType
+    local vehicleTypes = config.VEHICLE_TYPES or {}
+    grade = M.normalizeConsumableGrade(vehicleTypes[resolvedType] or vehicleTypes[baseType])
+    if grade ~= nil then
+        return grade, "vehicleType"
+    end
+
+    local tractorTypes = config.TRACTOR_TYPES or {}
+    if tractorTypes[resolvedType] == true or tractorTypes[baseType] == true then
+        grade = resolveTractorGradeByPower(vehicle, config)
+        if grade ~= nil then
+            return grade, "tractorPower"
+        end
+    end
+
+    return getDefaultConsumableGrade(), "default"
+end
+
+function M.getBatteryGradeCapacityAh(grade)
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+    local capacities = electricalConfig.BATTERY_GRADE_CAPACITY_AH or {}
+    return sanitizePositiveNumber(capacities[M.normalizeConsumableGrade(grade) or ""])
+        or sanitizePositiveNumber(electricalConfig.BATTERY_NOMINAL_CAPACITY)
+        or 1
+end
+
+function M.resolveConsumableGrades(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local profile = getProfile(vehicle)
+    if spec == nil or profile == nil then
+        return nil
+    end
+
+    local vehicleGrade, gradeSource = resolveVehicleConsumableGrade(vehicle)
+    local grades = {}
+    local sources = {}
+    for _, consumableKey in ipairs(M.GRADED_CONSUMABLES) do
+        local override = getConsumableGradeOverride(vehicle, consumableKey)
+        grades[consumableKey] = override or vehicleGrade
+        sources[consumableKey] = override ~= nil and "xml" or gradeSource
+    end
+
+    spec.consumableGrades = grades
+    -- The electrical model owns the battery state; the profile only supplies
+    -- the nominal capacity of the grade the vehicle is built for.
+    spec.batteryCapacityAh = M.getBatteryGradeCapacityAh(grades.battery)
+    profile.consumableGrades = grades
+    profile.consumableGradeSources = sources
+
+    return grades
+end
+
+---Returns the size grade of a graded consumable, or nil for any other consumable.
+function M.getConsumableGrade(vehicle, consumableKey)
+    if not isGradedConsumable(consumableKey) then
+        return nil
+    end
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local grades = spec ~= nil and spec.consumableGrades or nil
+    return M.normalizeConsumableGrade(grades ~= nil and grades[consumableKey])
+        or getDefaultConsumableGrade()
+end
+
+function M.isGradedConsumable(consumableKey)
+    return isGradedConsumable(consumableKey)
 end
 
 -- ==========================================================
@@ -696,13 +863,19 @@ function M.initializeState(vehicle)
             transmissionHydraulicOilLiters = 0,
             coolantLiters = 0
         }
+        spec.consumableGrades = {}
+        for _, consumableKey in ipairs(M.GRADED_CONSUMABLES) do
+            spec.consumableGrades[consumableKey] = getDefaultConsumableGrade()
+        end
     end
     M.refresh(vehicle, false)
 end
 
+-- Requires the vehicle capabilities (store categories, vehicle type).
 function M.finalizeLoadedState(vehicle)
     M.refresh(vehicle, true)
     M.resolveFluidCapacities(vehicle)
+    M.resolveConsumableGrades(vehicle)
 end
 
 -- ==========================================================
@@ -712,6 +885,7 @@ end
 function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "getTransmissionType", M.getTransmissionType)
     SpecializationUtil.registerFunction(vehicleType, "getADSFluidCapacity", M.getFluidCapacity)
+    SpecializationUtil.registerFunction(vehicleType, "getADSConsumableGrade", M.getConsumableGrade)
 end
 
 -- Peak engine power in hp. Shared by the turbocharger detector and diagnostics.
@@ -725,4 +899,5 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.refreshVehicleProfile = M.refresh
     AdvancedDamageSystem.resolveFluidCapacities = M.resolveFluidCapacities
     AdvancedDamageSystem.getFluidCapacity = M.getFluidCapacity
+    AdvancedDamageSystem.getConsumableGrade = M.getConsumableGrade
 end

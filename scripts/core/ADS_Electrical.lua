@@ -65,6 +65,17 @@ end
 M.getAlternatorOutputScale = getAlternatorOutputScale
 M.getEffectiveAlternatorOutputScale = getEffectiveAlternatorOutputScale
 
+-- Capacity of the installed battery grade relative to the reference battery
+-- (ELECTRICAL.BATTERY_NOMINAL_CAPACITY). Crank current and thermal capacity
+-- grow with it and internal resistance falls with it, so a larger battery
+-- behaves like several reference cells in parallel.
+local function getBatterySizeScale(spec)
+    local C = ADS_Config.ELECTRICAL or {}
+    local referenceAh = math.max(tonumber(C.BATTERY_NOMINAL_CAPACITY) or 150, 1)
+    local capacityAh = tonumber(spec ~= nil and spec.batteryCapacityAh or nil) or referenceAh
+    return sanitizeNumber(capacityAh / referenceAh, 1, 0.1, 10)
+end
+
 local function createBatteryDebugData()
     return {
         soc = 1.0,
@@ -200,6 +211,7 @@ function M.getDebugDisplayEntry(vehicle)
     local pulseMaximumA = math.max(20 + math.max(tonumber(spec.extraCurrentPeak) or 0, 0), 1)
     local starterMaximumA = math.max(
         (tonumber(C.BATTERY_CRANK_CURRENT_A) or 250)
+            * getBatterySizeScale(spec)
             * 1.2
             * (1.0 + math.max(
                 tonumber(ADS_Config.COMPONENTS.STARTER_FAILURE_CURRENT_DRAW_MAX) or 0,
@@ -388,7 +400,10 @@ function M.setChargeState(vehicle, batterySoc, batteryChargeAh)
     spec.batteryChargeAh = batteryChargeAh
 end
 
-function M.rechargeBattery(vehicle)
+--- Charges the installed battery to the given state of charge (a loose part
+--- carries its own charge) on its effective capacity. Returns the effective
+--- capacity in Ah.
+function M.rechargeBattery(vehicle, batterySoc)
     local spec = vehicle.spec_AdvancedDamageSystem
     local electricalConfig = ADS_Config.ELECTRICAL or {}
     local nominalCapacityAh = math.max(spec.batteryCapacityAh or 0, 1)
@@ -406,7 +421,8 @@ function M.rechargeBattery(vehicle)
         usableCapacityAh * health * (2.0 - health),
         0.01
     )
-    M.setChargeState(vehicle, M.DEFAULTS.BATTERY_SOC, effectiveCapacityAh)
+    local soc = sanitizeNumber(batterySoc, M.DEFAULTS.BATTERY_SOC, 0, 1)
+    M.setChargeState(vehicle, soc, soc * effectiveCapacityAh)
     return effectiveCapacityAh
 end
 
@@ -481,10 +497,13 @@ function M.loadState(vehicle, xmlFile, key)
     spec.batteryChargeAh = loadedBatteryChargeAh ~= nil
         and sanitizeNumber(loadedBatteryChargeAh, 0, 0, 10000)
         or nil
-    local restoreBatteryChargeFromSoc = false
+    -- The absolute charge is always rebuilt from the saved SOC once the battery
+    -- consumable is loaded: the nominal capacity follows the battery size grade
+    -- (ADS_VehicleProfile) and may differ from the one the charge was saved
+    -- with, e.g. in savegames from before the grades existed.
+    local restoreBatteryChargeFromSoc = spec.batteryChargeAh ~= nil
     if spec.batteryChargeAh ~= nil and spec.batteryChargeAh <= 0 and spec.batterySoc > 0 then
         spec.batteryChargeAh = nil
-        restoreBatteryChargeFromSoc = true
     end
     spec.batteryTempC = sanitizeNumber(
         xmlFile:getValue(key .. "#batteryTempC", spec.batteryTempC),
@@ -816,6 +835,7 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
         )
         if starterFullFailure == nil or starterFullFailure.value ~= true then
             crankingA = ADS_Config.ELECTRICAL.BATTERY_CRANK_CURRENT_A
+                * getBatterySizeScale(spec)
                 * starterCurrentScale
                 * (0.8 + math.random() * 0.4)
         end
@@ -1030,14 +1050,14 @@ function M.updateBatteryTemperatureC(vehicle, dtS, ambientC, engineC, iBatteryA,
     local tierConfig = (ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_TIERS and ADS_Config.CONSUMABLES.BATTERY_TIERS[batteryTier]) or {}
     local tierRintMult = tonumber(tierConfig.INTERNAL_RESISTANCE_MULTIPLIER) or 1.0
 
-    local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001)
+    local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001) / getBatterySizeScale(spec)
     rintF = sanitizeNumber(rintF, 1.0, 0.1, 10.0)
     local rInt = rRef * rintF * tierRintMult
 
     local iA = sanitizeNumber(iBatteryA, 0, 0, 10000)
     local pJouleW = iA * iA * rInt
 
-    local cTh = math.max(cfg.BATTERY_THERMAL_CAPACITY_J_PER_K or 18000, 100)
+    local cTh = math.max((cfg.BATTERY_THERMAL_CAPACITY_J_PER_K or 18000) * getBatterySizeScale(spec), 100)
     local targetJouleRiseC = (pJouleW * tauS) / cTh
     targetC = targetC + targetJouleRiseC
 
@@ -1111,7 +1131,7 @@ local function buildBatteryContext(vehicle, dtS)
     local soc = sanitizeNumber(chargeAh / effectiveCapacityAh, spec.batterySoc, 0, 1)
 
     local cfg = ADS_Config.ELECTRICAL or {}
-    local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001)
+    local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001) / getBatterySizeScale(spec)
     local maxHealthRintMult = math.max(cfg.BATTERY_HEALTH_RINT_MAX_MULT or 3.0, 1.0)
     local healthRintMult = 1 + (1 - batteryHealth) * (maxHealthRintMult - 1)
     local rIntOhm = rRef * (rintF or 1) * healthRintMult * tierRintMult
@@ -1906,7 +1926,7 @@ function M.updateBatteryChargingModel(self, dt)
 
     local cfg = ADS_Config.ELECTRICAL or {}
     local health = sanitizeNumber(spec.consumables.battery.health, 1, 0.0001, 1.0)
-    local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001)
+    local rRef = math.max(cfg.RINT_REF_OHM or 0.005, 0.0001) / getBatterySizeScale(spec)
     local maxHealthRintMult = math.max(cfg.BATTERY_HEALTH_RINT_MAX_MULT or 3.0, 1.0)
     local healthRintMult = 1 + (1 - health) * (maxHealthRintMult - 1)
     local rIntOhm = sanitizeNumber(rRef * (ctx.rintF or 1) * healthRintMult * (ctx.tierRintMult or 1), rRef, 0.0001, 10)

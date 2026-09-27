@@ -27,6 +27,9 @@ local PUMP_SOUND_ID = "tool.oilDispenser.pump"
 local POUR_LOOP_ACTIVE = { active = true, loops = 0 }
 local POUR_LOOP_STOP = { active = false }
 
+-- Refresh interval of the bottom hint line; every refresh costs a raycast.
+local ACTION_HINT_REFRESH_MS = 200
+
 -- ==========================================================
 --                          HELPERS
 -- ==========================================================
@@ -70,6 +73,24 @@ local function updatePourSound(handTool)
     syncPourLoop(handTool, spec, "pourSoundId", spec.isPouring and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil)
 end
 
+-- Throttled refresh of the hint text while the gun is in the owner's hands;
+-- keeps the update running like the canister proxy does.
+local function updateActionHint(handTool, dt)
+    local spec = getSpec(handTool)
+    if not handTool:getIsHeld() then
+        spec.actionHintText = nil
+        return
+    end
+
+    spec.actionHintTimer = math.max((spec.actionHintTimer or 0) - (dt or 0), 0)
+    if spec.actionHintTimer <= 0 then
+        spec.actionHintTimer = ACTION_HINT_REFRESH_MS
+        spec.actionHintText = ADS_OilBarrels.getGunPourHint(handTool)
+    end
+
+    handTool:raiseActive()
+end
+
 -- ==========================================================
 --                    LIFECYCLE CALLBACKS
 -- ==========================================================
@@ -92,6 +113,10 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.pourRequestVehicle = nil
     spec.pourAcknowledged = false
     spec.pourActionEventId = nil
+
+    -- Owner client: bottom hint line naming the pour that can start.
+    spec.actionHintTimer = 0
+    spec.actionHintText = nil
 
     spec.dirtyFlag = self:getNextDirtyFlag()
 
@@ -117,8 +142,17 @@ function M:onDelete()
     end
 end
 
+function M:onHeldStart()
+    -- Starts the owner's hint refresh loop (updateActionHint keeps it alive).
+    if isLocalOwner(self) then
+        getSpec(self).actionHintTimer = 0
+        self:raiseActive()
+    end
+end
+
 function M:onHeldEnd()
     -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
+    getSpec(self).actionHintText = nil
     if isLocalOwner(self) then
         ADS_OilBarrels.requestGunPourStop(self)
     end
@@ -227,6 +261,7 @@ function M:onUpdate(dt)
 
     if isLocalOwner(self) then
         ADS_OilBarrels.updateGunPourClient(self)
+        updateActionHint(self, dt)
     end
 
     if self.isServer then
@@ -244,6 +279,10 @@ function M:onDraw()
     if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
         or g_currentMission.addExtraPrintText == nil then
         return
+    end
+
+    if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
+        ADS_Hud.setHandActionHint(getSpec(self).actionHintText)
     end
 
     local fillTypeIndex, liters = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(self))
@@ -273,6 +312,7 @@ function M.registerEventListeners(handToolType)
     SpecializationUtil.registerEventListener(handToolType, "onDraw", M)
     SpecializationUtil.registerEventListener(handToolType, "onWriteUpdateStream", M)
     SpecializationUtil.registerEventListener(handToolType, "onReadUpdateStream", M)
+    SpecializationUtil.registerEventListener(handToolType, "onHeldStart", M)
     SpecializationUtil.registerEventListener(handToolType, "onHeldEnd", M)
     SpecializationUtil.registerEventListener(handToolType, "onRegisterActionEvents", M)
 end

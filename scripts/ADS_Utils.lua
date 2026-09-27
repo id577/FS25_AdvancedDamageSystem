@@ -1528,6 +1528,37 @@ function ADS_Utils.getTierBadge(tierKind, tier)
     return {text = text, color = presentation.color}
 end
 
+-- Fixed-size parts (air filter, battery) are sold in size grades, so their rows
+-- carry the grade next to the name. One hue with a lightness step per grade
+-- keeps a size from reading as a quality tier: the size says what fits the
+-- vehicle, the tier how good the part is. The label is the grade letter, which
+-- is written the same in every language.
+ADS_Utils.CONSUMABLE_SIZE_BADGES = {
+    S = {color = {0.05, 0.14, 0.17, 1}},
+    M = {color = {0.05, 0.19, 0.23, 1}},
+    L = {color = {0.05, 0.25, 0.30, 1}}
+}
+
+---Size chip (S, M or L) of a graded consumable, or nil for a part without a
+---size grade. The grade comes from the vehicle profile, so every dialog shows
+---the letter of the part the vehicle actually takes.
+function ADS_Utils.getConsumableSizeBadge(vehicle, consumableKey)
+    local profile = ADS_VehicleProfile
+    if profile == nil or profile.getConsumableGrade == nil then
+        return nil
+    end
+    local grade = profile.getConsumableGrade(vehicle, consumableKey)
+    if grade == nil then
+        return nil
+    end
+    local normalized = string.upper(tostring(grade))
+    local presentation = ADS_Utils.CONSUMABLE_SIZE_BADGES[normalized]
+    if presentation == nil then
+        return nil
+    end
+    return {text = normalized, color = presentation.color}
+end
+
 -- Name columns differ per dialog: the workshop/log rows reserve 360px for the
 -- name, while the pre-shift inspection title column ends at the condition cell.
 ADS_Utils.TIER_BADGE_LAYOUTS = {
@@ -1549,7 +1580,7 @@ ADS_Utils.TIER_BADGE_LAYOUTS = {
     }
 }
 
-local function getTierBadgePixelWidth()
+local function getBadgePixelWidth()
     local pixel = GuiUtils.getNormalizedScreenValues("1px 1px")
     local pixelWidth = pixel ~= nil and pixel[1] or nil
     if pixelWidth == nil or pixelWidth <= 0 or pixelWidth >= 0.1 then
@@ -1558,13 +1589,13 @@ local function getTierBadgePixelWidth()
     return pixelWidth
 end
 
-local function measureTierBadgeWidth(badgeTextElement, tierBadge, layout, pixelWidth)
-    badgeTextElement:setText(tierBadge.text)
+local function measureBadgeWidth(badgeTextElement, badge, layout, pixelWidth)
+    badgeTextElement:setText(badge.text)
     local textWidth = badgeTextElement:getTextWidth(false) / pixelWidth
     return math.max(math.ceil(textWidth + 2 * layout.PADDING), layout.MIN_WIDTH)
 end
 
-local function applyTierBadgeBox(badgeElement, badgeTextElement, tierBadge, badgeX, badgeWidth, layout)
+local function applyBadgeBox(badgeElement, badgeTextElement, badge, badgeX, badgeWidth, layout)
     local position = GuiUtils.getNormalizedScreenValues(
         string.format("%dpx 0px", badgeX)
     )
@@ -1576,10 +1607,10 @@ local function applyTierBadgeBox(badgeElement, badgeTextElement, tierBadge, badg
     end
 
     local color = {
-        tierBadge.color[1],
-        tierBadge.color[2],
-        tierBadge.color[3],
-        tierBadge.color[4]
+        badge.color[1],
+        badge.color[2],
+        badge.color[3],
+        badge.color[4]
     }
     badgeElement.color = color
     badgeElement.colorDisabled = color
@@ -1596,9 +1627,9 @@ local function applyTierBadgeBox(badgeElement, badgeTextElement, tierBadge, badg
     badgeTextElement:setVisible(true)
 end
 
--- Hide first: a row without a tier, or a missing profile, must never leave a
--- default-sized badge on screen.
-local function beginTierBadge(badgeElement, badgeTextElement)
+-- Hide first: a row without a chip must never leave the default-sized badge
+-- of the previous row on screen.
+local function hideBadge(badgeElement, badgeTextElement)
     if badgeElement == nil or badgeTextElement == nil then
         return false
     end
@@ -1607,64 +1638,98 @@ local function beginTierBadge(badgeElement, badgeTextElement)
     return true
 end
 
--- Positions the badge right after the name text and sizes it to its label.
--- The row templates keep the vertical position, so collapsed and expanded
--- rows share the same code.
-function ADS_Utils.applyTierBadge(nameElement, badgeElement, badgeTextElement, tierBadge, layout)
-    if not beginTierBadge(badgeElement, badgeTextElement) then
-        return
+-- A chip owns the two elements that draw it and the badge data they show.
+-- Callers list the chips in reading order: the first one sits closest to the
+-- name, so a fixed-size part reads name, size grade, quality tier.
+local function hideBadges(chips)
+    for _, chip in ipairs(chips or {}) do
+        hideBadge(chip.element, chip.textElement)
     end
-    if nameElement == nil or tierBadge == nil then
-        return
-    end
-
-    layout = layout or ADS_Utils.TIER_BADGE_LAYOUTS.DEFAULT
-    local pixelWidth = getTierBadgePixelWidth()
-    if pixelWidth == nil then
-        return
-    end
-
-    local badgeWidth = measureTierBadgeWidth(badgeTextElement, tierBadge, layout, pixelWidth)
-    local nameWidth = nameElement:getTextWidth(false) / pixelWidth
-    local badgeX = layout.NAME_X + nameWidth + layout.GAP
-    badgeX = math.min(badgeX, layout.MAX_RIGHT - badgeWidth)
-    badgeX = math.max(badgeX, layout.NAME_X)
-    applyTierBadgeBox(
-        badgeElement,
-        badgeTextElement,
-        tierBadge,
-        math.floor(badgeX + 0.5),
-        badgeWidth,
-        layout
-    )
 end
 
--- Centers the badge inside a fixed-width slot. Used by the quality selectors:
--- the badge replaces the option text while the arrows keep switching the tier.
-function ADS_Utils.centerTierBadge(badgeElement, badgeTextElement, tierBadge, slotX, slotWidth, layout)
-    if not beginTierBadge(badgeElement, badgeTextElement) then
-        return
+local function collectBadges(chips, layout, pixelWidth)
+    local visible = {}
+    local groupWidth = 0
+    for _, chip in ipairs(chips) do
+        if chip.badge ~= nil and chip.element ~= nil and chip.textElement ~= nil then
+            local width = measureBadgeWidth(
+                chip.textElement,
+                chip.badge,
+                layout,
+                pixelWidth
+            )
+            visible[#visible + 1] = {chip = chip, width = width}
+            groupWidth = groupWidth + width + layout.GAP
+        end
     end
-    if tierBadge == nil then
+    return visible, math.max(groupWidth - layout.GAP, 0)
+end
+
+local function placeBadges(visible, layout, startX)
+    local x = startX
+    for _, entry in ipairs(visible) do
+        applyBadgeBox(
+            entry.chip.element,
+            entry.chip.textElement,
+            entry.chip.badge,
+            math.floor(x + 0.5),
+            entry.width,
+            layout
+        )
+        x = x + entry.width + layout.GAP
+    end
+end
+
+-- Positions the chips right after the name text and sizes each to its label.
+-- The row templates keep the vertical position, so collapsed and expanded
+-- rows share the same code. The whole group stays inside the name column, so
+-- a long name can never push the tier chip past its cell.
+function ADS_Utils.applyNameBadges(nameElement, chips, layout)
+    hideBadges(chips)
+    if nameElement == nil or chips == nil then
         return
     end
 
     layout = layout or ADS_Utils.TIER_BADGE_LAYOUTS.DEFAULT
-    local pixelWidth = getTierBadgePixelWidth()
+    local pixelWidth = getBadgePixelWidth()
     if pixelWidth == nil then
         return
     end
 
-    local badgeWidth = measureTierBadgeWidth(badgeTextElement, tierBadge, layout, pixelWidth)
-    local badgeX = math.max(slotX + (slotWidth - badgeWidth) * 0.5, slotX)
-    applyTierBadgeBox(
-        badgeElement,
-        badgeTextElement,
-        tierBadge,
-        math.floor(badgeX + 0.5),
-        badgeWidth,
-        layout
-    )
+    local visible, groupWidth = collectBadges(chips, layout, pixelWidth)
+    if #visible == 0 then
+        return
+    end
+
+    local nameWidth = nameElement:getTextWidth(false) / pixelWidth
+    local groupX = layout.NAME_X + nameWidth + layout.GAP
+    groupX = math.min(groupX, layout.MAX_RIGHT - groupWidth)
+    groupX = math.max(groupX, layout.NAME_X)
+    placeBadges(visible, layout, groupX)
+end
+
+-- Centers the chips as one group inside a fixed-width slot. Used by the
+-- quality selectors: the chips replace the option text while the arrows keep
+-- switching the tier.
+function ADS_Utils.centerBadges(chips, slotX, slotWidth, layout)
+    hideBadges(chips)
+    if chips == nil then
+        return
+    end
+
+    layout = layout or ADS_Utils.TIER_BADGE_LAYOUTS.DEFAULT
+    local pixelWidth = getBadgePixelWidth()
+    if pixelWidth == nil then
+        return
+    end
+
+    local visible, groupWidth = collectBadges(chips, layout, pixelWidth)
+    if #visible == 0 then
+        return
+    end
+
+    local groupX = slotX + math.max((slotWidth - groupWidth) * 0.5, 0)
+    placeBadges(visible, layout, groupX)
 end
 
 -- Crisp chip colors for the vehicle info badges. The tonality mirrors the
@@ -1697,13 +1762,13 @@ end
 -- Value chip for the vehicle info block. The chip is sized to its label, the
 -- fill is a solid status color and the label is always white.
 function ADS_Utils.applyValueBadge(badgeElement, badgeTextElement, text, color, x, y, height)
-    if not beginTierBadge(badgeElement, badgeTextElement) then
+    if not hideBadge(badgeElement, badgeTextElement) then
         return false
     end
     if text == nil or text == "" or color == nil then
         return false
     end
-    local pixelWidth = getTierBadgePixelWidth()
+    local pixelWidth = getBadgePixelWidth()
     if pixelWidth == nil then
         return false
     end
@@ -1764,7 +1829,7 @@ function ADS_Utils.applyValueBadgeCentered(badgeElement, badgeTextElement, text,
         return false
     end
 
-    local pixelWidth = getTierBadgePixelWidth()
+    local pixelWidth = getBadgePixelWidth()
     if pixelWidth ~= nil then
         local x = math.floor(centerX - badgeWidth * 0.5 + 0.5)
         local position = GuiUtils.getNormalizedScreenValues(

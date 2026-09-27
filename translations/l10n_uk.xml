@@ -798,6 +798,7 @@
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Трансмісія: заводське налаштування"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводська стратегія перемикань виробника. Початкова тяга на низькій швидкості та максимальна швидкість."/>
         <text name="input_ADS_CANISTER_GRIP" text="Взяти / поставити каністру"/>
+        <text name="input_ADS_ITEM_DESTROY" text="Знищити предмет у руках"/>
         <text name="ads_canister_hand_name" text="Каністра (в руці)"/>
         <text name="ads_canister_take_in_hand" text="Взяти каністру в руку"/>
         <text name="ads_canister_put_down" text="Поставити каністру"/>
@@ -821,6 +822,14 @@
         <text name="ads_drain_remaining" text="Залишиться після зливу: %s"/>
         <text name="ads_drain_nothing" text="Зливати нічого."/>
         <text name="ads_drain_not_applicable" text="У цієї техніки немає такої системи."/>
+        <text name="ads_replacement_hours_title" text="МОТОГОДИНИ ЗАМІНИ"/>
+        <text name="ads_replacement_hours_record_description" text="Мотогодини на момент останньої заміни"/>
+        <text name="ads_replacement_hours_no_record" text="Запису немає"/>
+        <text name="ads_replacement_hours_new_value_title" text="НАЛАШТУВАННЯ МОТОГОДИН ЗАМІНИ"/>
+        <text name="ads_replacement_hours_elapsed" text="Пройшло із заміни: %s"/>
+        <text name="ads_replacement_hours_now" text="Зараз"/>
+        <text name="ads_replacement_hours_apply" text="Застосувати"/>
+        <text name="ads_replacement_hours_hint" text="Ви можете вручну вказати мотогодини останньої заміни, щоб мод відстежував, коли витратний матеріал потрібно замінити наступного разу."/>
         <text name="ads_canister_pour_engine_running" text="Заглушіть двигун перед доливанням"/>
         <text name="ads_oil_dispenser_name" text="Роздавальна бочка на візку"/>
         <text name="ads_oil_dispenser_function" text="Пересувна бочка 200 л з насосом і роздавальним пістолетом для доливання рідин у техніку"/>
@@ -857,5 +866,39 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Бочка антифризу (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Бочка антифризу (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифризу (Преміум)"/>
+        <text name="ads_battery_name" text="Акумулятор 12 В 100 А·год"/>
+        <text name="ads_battery_function" text="Запасна стартерна акумуляторна батарея"/>
+        <text name="ads_air_filter_box_name" text="Повітряний фільтр"/>
+        <text name="ads_air_filter_box_function" text="Змінний елемент повітряного фільтра двигуна в упаковці"/>
+        <text name="ads_shop_config_size" text="Розмір"/>
+        <text name="ads_part_take_in_hand" text="Взяти в руку"/>
+        <text name="ads_part_put_down" text="Поставити"/>
+        <text name="ads_part_hand_name" text="Деталь (у руці)"/>
+        <text name="ads_part_info_size" text="Розмір"/>
+        <text name="ads_part_info_quality" text="Якість"/>
+        <text name="ads_part_info_charge" text="Заряд"/>
+        <text name="ads_part_info_condition" text="Стан"/>
+        <text name="ads_part_info_clogging" text="Забруднення"/>
+        <text name="ads_part_install_not_applicable" text="Ця техніка не використовує таку деталь"/>
+        <text name="ads_part_install_wrong_grade" text="Непридатний типорозмір деталі для цієї техніки"/>
+        <text name="ads_part_install_engine_running" text="Заглушіть двигун перед роботою з деталлю"/>
+        <text name="ads_part_install_ignition_on" text="Спочатку вимкніть запалювання"/>
+        <text name="ads_part_install_no_permission" text="У вас немає доступу до цієї техніки"/>
+        <text name="ads_part_install_under_service" text="Техніка на обслуговуванні в майстерні"/>
+        <text name="ads_part_install_action" text="Встановити"/>
+        <text name="ads_part_install_success" text="Деталь встановлено"/>
+        <text name="ads_part_install_failed" text="Деталь неможливо встановити"/>
+        <text name="ads_part_unavailable" text="Зараз цю деталь взяти не можна"/>
+        <text name="ads_part_hands_full" text="Ви несете забагато, щоб узяти деталь"/>
+        <text name="ads_item_destroy" text="Знищити предмет"/>
+        <text name="ads_item_destroy_confirm_title" text="Знищити предмет"/>
+        <text name="ads_item_destroy_confirm_message" text="Знищити %s? Предмет буде втрачено назавжди."/>
+        <text name="ads_part_install_in_progress" text="Встановлення: %s"/>
+        <text name="ads_part_install_cancelled" text="Встановлення перервано"/>
+        <text name="ads_ws_detail_quality" text="Якість"/>
+        <text name="ads_ws_quality_lizard" text="Lizard"/>
+        <text name="ads_ws_quality_original" text="Original"/>
+        <text name="ads_ws_quality_premium" text="Преміум"/>
+        <text name="ads_service_interval_button" text="Сервісний інтервал"/>
     </texts>
 </l10n>

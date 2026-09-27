@@ -12,6 +12,9 @@
         <type name="adsCanister" parent="base" xmlFile="objects/canister/canisterHand.xml">
             <specialization name="adsCanisterHandTool"/>
         </type>
+        <type name="adsPartHand" parent="base" xmlFile="objects/battery/batteryHand.xml">
+            <specialization name="adsCanisterHandTool"/>
+        </type>
         <type name="adsOilGun" parent="base" xmlFile="objects/oilDispenser/oilGun.xml">
             <specialization name="tethered"/>
             <specialization name="adsOilGunHandTool"/>

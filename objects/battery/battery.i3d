@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="battery" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="3" filename="../../images/textures/battery/battery_diffuse.dds"/>
+    <File fileId="6" filename="../../images/textures/battery/battery_label.dds"/>
+    <File fileId="4" filename="../../images/textures/battery/battery_normal.dds"/>
+    <File fileId="5" filename="../../images/textures/battery/battery_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="mat_battery" materialId="2">
+      <Texture fileId="3"/>
+      <Normalmap fileId="4"/>
+      <Glossmap fileId="5"/>
+    </Material>
+    <Material name="mat_battery_label" materialId="3" specularColor="0.45098 1 0">
+      <Texture fileId="6"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="battery.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="battery" shapeId="1" dynamic="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="2.0112" clipDistance="150" nodeId="8" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="vis" nodeId="9">
+        <Shape name="battery_vis" shapeId="2" clipDistance="120" nodeId="10" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="labels" nodeId="11">
+          <Shape name="battery_label_front" shapeId="3" clipDistance="40" nodeId="12" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        </TransformGroup>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

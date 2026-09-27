@@ -573,6 +573,8 @@ You can start a pre-shift inspection by holding the `R` key near the vehicle you
 
 - **When to use:** Ideally before the start of each working day, especially before heavy field work, harvesting, or transport under load. The procedure takes very little time and can be performed anywhere.
 
+- **Replacement hours:** Rows with a replacement counter — the three fluids, the air filter and the battery — show the operating hours since that replacement. The clock button next to the value opens the replacement-hours dialog, where the recorded reading is picked from the value switcher in steps of 0.1 h, and the "Now" button records the replacement at the current reading (the last replacement can never be recorded in the future). Correct the record when a consumable was replaced outside the workshop, or record the current reading to start the counter from scratch.
+
 #### Blowing Out the Cooling System
 
 You can buy an `Air Blower` in the shop and use it to clean the radiator and air intake.
@@ -659,6 +661,8 @@ ADS simulates the vehicle electrical system as a real working model rather than 
 Battery behavior depends on several factors at once. Its available capacity drops in cold weather, internal resistance rises as the battery gets colder and more worn, and charge acceptance is reduced not only by low temperature, but also by high state of charge and poor battery health. In practice, this means a weak or cold battery does not just "have less charge" - it also charges worse, sags harder under load, and performs noticeably worse during starting.
 
 The alternator is also modeled dynamically. Its output depends on engine RPM, current electrical load, and alternator health. If the onboard consumers demand more current than the alternator can provide, system voltage starts to sag and the battery begins to discharge. If there is charging headroom, the battery recharges gradually rather than instantly, and the charging process is limited by its real acceptance capability.
+
+Batteries come in three size grades, and so do air filters: **S** (small tractors, cars, compact loaders), **M** (medium tractors, telehandlers, forestry machines, self-propelled sprayers and mowers) and **L** (large tractors, trucks, combines and other large harvesters, wheel loaders). The grade follows the vehicle's shop category; vehicles in mod categories are graded by vehicle type or, for tractors, by engine power, and a vehicle author can set it explicitly in the vehicle XML (`advancedDamageSystem.consumableGrades#airFilter` / `#battery`). A grade S battery holds 110 Ah, M 150 Ah and L 225 Ah. A larger battery also feeds a larger starter, so every grade loses the same share of its charge per start. The workshop charges a fixed price for these parts by grade and quality tier, independent of the vehicle price. In the workshop, the pre-shift inspection window and the maintenance log the grade rides on the part row as a letter chip (`S`, `M` or `L`) placed in front of the quality chip, so the part that fits the machine and the part that is being bought read as one label.
 
 Battery temperature is simulated separately. It is influenced by ambient temperature, engine bay heat, and self-heating from current flowing through the battery's internal resistance. Because of that, the same battery can behave very differently in winter, after a cold start, or after long operation under heavy electrical load.
 

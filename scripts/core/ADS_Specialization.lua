@@ -1068,7 +1068,7 @@ function AdvancedDamageSystem:onPostLoad(savegame)
     self:reconcileEffectLifecycle()
 
     if ADS_Electrical.finalizeLoadedState(self, restoreBatteryChargeFromSoc) then
-        log_dbg(" -> Restored inconsistent battery charge from saved SOC.")
+        log_dbg(" -> Rebuilt battery charge from saved SOC.")
     end
 
     -- The initial service record is created after all subsystems finalized

@@ -1619,29 +1619,53 @@ local function getFilterQuote(vehicle, procedureType, quality, definition)
         materialPrice
 end
 
-local function getBatteryQuote(vehicle, procedureType, quality, definition)
+local function getGradedConsumableDefinition(targetId)
+    local definitions = getConsumablePricingConfig().GRADED_CONSUMABLES
+    return definitions ~= nil and definitions[targetId] or nil
+end
+
+local function normalizeGrade(definition, grade)
+    local normalized = grade ~= nil and string.upper(tostring(grade)) or nil
+    if normalized == nil or definition.PRICES == nil or definition.PRICES[normalized] == nil then
+        return nil
+    end
+    return normalized
+end
+
+local function getVehicleConsumableGrade(vehicle, targetId)
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getConsumableGrade ~= nil then
+        return ADS_VehicleProfile.getConsumableGrade(vehicle, targetId)
+    end
+    local gradeConfig = ADS_Config.VEHICLE_PROFILE.CONSUMABLE_GRADES or {}
+    return gradeConfig.DEFAULT_GRADE
+end
+
+local function getGradedMaterialPrice(definition, grade, quality)
+    local gradePrices = definition.PRICES ~= nil and definition.PRICES[grade] or nil
+    return AdvancedDamageSystem.sanitizeNumber(
+        gradePrices ~= nil and gradePrices[quality],
+        0,
+        0
+    )
+end
+
+-- Fixed-size parts (air filter, battery): the price is set per size grade and
+-- quality tier and does not depend on the vehicle price.
+local function getGradedQuote(vehicle, procedureType, targetId, quality, definition)
     if procedureType ~= M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
         return nil
     end
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local capacityAh = AdvancedDamageSystem.sanitizeNumber(
-        spec ~= nil and spec.batteryCapacityAh,
-        ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 150,
-        1
-    )
-    local materialPrice = (
-        AdvancedDamageSystem.sanitizeNumber(definition.BASE_PRICE, 0, 0)
-        + capacityAh * AdvancedDamageSystem.sanitizeNumber(
-            definition.PRICE_PER_AH,
+    local grade = normalizeGrade(definition, getVehicleConsumableGrade(vehicle, targetId))
+    local materialPrice = getGradedMaterialPrice(definition, grade, quality)
+    return materialPrice,
+        AdvancedDamageSystem.sanitizeNumber(
+            definition.LABOR_HOURS ~= nil and definition.LABOR_HOURS[grade],
             0,
             0
-        )
-    ) * getConsumableVehiclePriceScale(vehicle, definition)
-        * M.getConsumableQualityMultiplier(quality)
-    return materialPrice,
-        AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
-        capacityAh,
-        materialPrice / capacityAh
+        ),
+        1,
+        materialPrice,
+        grade
 end
 
 local function getLubricationQuote(procedureType, definition)
@@ -1664,7 +1688,7 @@ function M.isPricedConsumable(targetId)
     return config.FLUIDS[targetId] ~= nil
         or config.FILTERS[targetId] ~= nil
         or config.LUBRICATION[targetId] ~= nil
-        or targetId == "battery"
+        or getGradedConsumableDefinition(targetId) ~= nil
 end
 
 function M.calculateConsumableProcedure(vehicle, procedureType, targetId, quality, workshopType)
@@ -1674,7 +1698,7 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         return nil, "invalidConsumableQuality"
     end
 
-    local materialPrice, laborHours, quantity, unitPrice
+    local materialPrice, laborHours, quantity, unitPrice, grade
     local definition = config.FLUIDS[targetId]
     if definition ~= nil then
         materialPrice, laborHours, quantity, unitPrice = getFluidQuote(
@@ -1686,6 +1710,7 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         )
     else
         definition = config.FILTERS[targetId]
+        local gradedDefinition = getGradedConsumableDefinition(targetId)
         if definition ~= nil then
             materialPrice, laborHours, quantity, unitPrice = getFilterQuote(
                 vehicle,
@@ -1693,13 +1718,13 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
                 quality,
                 definition
             )
-        elseif targetId == "battery" then
-            definition = config.BATTERY
-            materialPrice, laborHours, quantity, unitPrice = getBatteryQuote(
+        elseif gradedDefinition ~= nil then
+            materialPrice, laborHours, quantity, unitPrice, grade = getGradedQuote(
                 vehicle,
                 procedureType,
+                targetId,
                 quality,
-                definition
+                gradedDefinition
             )
         else
             definition = config.LUBRICATION[targetId]
@@ -1740,7 +1765,8 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         laborHours = adjustedLaborHours,
         duration = math.max(adjustedLaborHours * 3600000, 1000),
         quantity = quantity,
-        unitPrice = unitPrice
+        unitPrice = unitPrice,
+        grade = grade
     }
 end
 
@@ -1764,6 +1790,28 @@ function M.getFluidPricePerLiter(targetId, quality)
         0
     )
     return pricePerLiter * globalMultiplier
+end
+
+--- Material price of one fixed-size part (air filter, battery) of the given
+--- size grade and quality tier, including the global service price
+--- multiplier, exactly as a workshop quote bills it. Shop parts are priced
+--- from this as well.
+function M.getGradedConsumablePrice(targetId, grade, quality)
+    local definition = getGradedConsumableDefinition(targetId)
+    if definition == nil then
+        return nil
+    end
+    grade = normalizeGrade(definition, grade)
+    quality = M.normalizeConsumableQuality(quality)
+    if grade == nil or quality == nil then
+        return nil
+    end
+    local globalMultiplier = AdvancedDamageSystem.sanitizeNumber(
+        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
+        1,
+        0
+    )
+    return getGradedMaterialPrice(definition, grade, quality) * globalMultiplier
 end
 
 function M.calculateShopSupplies(materialTotal)

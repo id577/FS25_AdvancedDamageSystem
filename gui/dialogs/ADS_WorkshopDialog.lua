@@ -662,12 +662,19 @@ local function formatExpandedActionPrice(self, item)
     local isFluidProcedure = procedureTypes ~= nil
         and (item.procedureType == procedureTypes.TOP_UP_FLUID
             or item.procedureType == procedureTypes.REPLACE_FLUID)
-    if not isFluidProcedure then
-        return priceText
-    end
-
     local quote = getConsumableOrderQuote(self, item, getOrderItemQuality(self, item))
     if quote == nil then
+        return priceText
+    end
+    if quote.grade ~= nil then
+        -- Fixed-size parts show the size grade the vehicle takes.
+        return string.format(
+            "%s (%s)",
+            priceText,
+            string.format(getLocalizedText("ads_ws_consumable_grade", "Size %s"), quote.grade)
+        )
+    end
+    if not isFluidProcedure then
         return priceText
     end
     local liters = math.max(tonumber(quote.quantity) or 0, 0)
@@ -1971,6 +1978,13 @@ function ADS_WorkshopDialog:buildServiceData()
             installedTier = nil
         end
 
+        -- The size grade belongs to the vehicle, but a dismantled part shows
+        -- no chip, matching the tier badge.
+        local sizeBadge = nil
+        if not isDismantled then
+            sizeBadge = ADS_Utils.getConsumableSizeBadge(self.vehicle, definition.id)
+        end
+
         local rowStatus = getConsumableStatusText(consumableStatusKind)
 
         local statusPresentation
@@ -1984,6 +1998,7 @@ function ADS_WorkshopDialog:buildServiceData()
         end
         local row = {
             name = displayName,
+            sizeBadge = sizeBadge,
             tierBadge = ADS_Utils.getTierBadge("consumable", installedTier),
             status = rowStatus,
             statusColor = statusPresentation.color,
@@ -3062,7 +3077,8 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
                     qualityOption,
                     item.qualityType,
                     quality,
-                    ORDER_QUALITY_BADGE_SLOT
+                    ORDER_QUALITY_BADGE_SLOT,
+                    ADS_Utils.getConsumableSizeBadge(self.vehicle, item.targetId)
                 )
             end
         end
@@ -3109,12 +3125,18 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
     local expandIcon = cell:getAttribute("expandIcon")
     if icon ~= nil then icon:setImageFilename(SERVICE_ICON_DIRECTORY .. row.icon) end
     if name ~= nil then name:setText(row.name) end
-    ADS_Utils.applyTierBadge(
-        name,
-        cell:getAttribute("tierBadge"),
-        cell:getAttribute("tierBadgeText"),
-        row.tierBadge
-    )
+    ADS_Utils.applyNameBadges(name, {
+        {
+            element = cell:getAttribute("sizeBadge"),
+            textElement = cell:getAttribute("sizeBadgeText"),
+            badge = row.sizeBadge
+        },
+        {
+            element = cell:getAttribute("tierBadge"),
+            textElement = cell:getAttribute("tierBadgeText"),
+            badge = row.tierBadge
+        }
+    })
     if status ~= nil then
         if masked then
             status:setText(getLocalizedText("ads_ws_inspecting", "Inspecting..."))
@@ -3985,21 +4007,27 @@ function ADS_WorkshopDialog:onClickAdditionalWork(button)
 end
 
 -- The quality selectors keep their arrows but show the selected tier as a
--- badge instead of plain text.
-function ADS_WorkshopDialog:applyQualityBadge(option, qualityType, quality, slot)
+-- badge instead of plain text. A fixed-size part reads its size grade first,
+-- so the workshop bill names the part the same way the service rows do.
+function ADS_WorkshopDialog:applyQualityBadge(option, qualityType, quality, slot, sizeBadge)
     if option == nil then
         return
     end
     if option.textElement ~= nil then
         option.textElement:setVisible(false)
     end
-    ADS_Utils.centerTierBadge(
-        option:getDescendantByName("tierBadge"),
-        option:getDescendantByName("tierBadgeText"),
-        ADS_Utils.getTierBadge(qualityType, quality),
-        slot.X,
-        slot.WIDTH
-    )
+    ADS_Utils.centerBadges({
+        {
+            element = option:getDescendantByName("sizeBadge"),
+            textElement = option:getDescendantByName("sizeBadgeText"),
+            badge = sizeBadge
+        },
+        {
+            element = option:getDescendantByName("tierBadge"),
+            textElement = option:getDescendantByName("tierBadgeText"),
+            badge = ADS_Utils.getTierBadge(qualityType, quality)
+        }
+    }, slot.X, slot.WIDTH)
 end
 
 function ADS_WorkshopDialog:setupQualityControls()
@@ -4270,13 +4298,14 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
         return
     end
     self.orderQualityById[actionId] = definition.value
+    local item = ORDER_ITEM_BY_ID[actionId]
     self:applyQualityBadge(
         option,
         qualityType,
         definition.value,
-        ORDER_QUALITY_BADGE_SLOT
+        ORDER_QUALITY_BADGE_SLOT,
+        item ~= nil and ADS_Utils.getConsumableSizeBadge(self.vehicle, item.targetId) or nil
     )
-    local item = ORDER_ITEM_BY_ID[actionId]
     local cell = option ~= nil and option.parent or nil
     local price = cell ~= nil and cell.getAttribute ~= nil and cell:getAttribute("orderPrice") or nil
     if price ~= nil and item ~= nil then

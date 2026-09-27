@@ -86,8 +86,9 @@
         <textColor value="$preset_fs25_colorMainLight"/>
     </Profile>
 
-    <!-- Tier badge shown after part and consumable names. The chip color is
-         assigned per tier at runtime; the text stays white in every row state. -->
+    <!-- Part chip shown after part and consumable names: the size grade of a
+         fixed-size part and the quality tier both use it. The chip color is
+         assigned per chip at runtime; the text stays white in every row state. -->
     <Profile name="ads_tierBadge" extends="baseReference">
         <anchors value="0 0 0 0"/>
         <pivot value="0 0"/>

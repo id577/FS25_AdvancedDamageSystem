@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<GUI onOpen="onOpen" onClose="onClose">
+    <GuiElement profile="newLayer"/>
+    <Bitmap profile="dialogFullscreenBg" id="dialogBg"/>
+
+    <GuiElement profile="adsReplacementHoursDialog" id="dialogElement" with="anchorMiddleCenter">
+        <ThreePartBitmap profile="fs25_dialogBgMiddle"/>
+        <ThreePartBitmap profile="fs25_dialogBgTop"/>
+        <ThreePartBitmap profile="fs25_dialogBgBottom"/>
+
+        <GuiElement profile="fs25_dialogContentContainer">
+            <Bitmap profile="adsReplacementHoursHeaderIcon" id="headerIcon"/>
+            <Text profile="adsReplacementHoursTitle" text="$l10n_ads_replacement_hours_title"/>
+            <Text profile="adsReplacementHoursVehicleName" id="vehicleNameText" text="-" textLayoutMode="scrolling"/>
+
+            <!-- Recorded replacement of the consumable, named in its own section title. -->
+            <RoundCorner profile="adsReplacementHoursSectionBorder" position="15px 236px">
+                <RoundCorner profile="adsReplacementHoursSectionSurface"/>
+                <Text profile="adsReplacementHoursConsumableTitle" id="consumableTitleText" text="-"/>
+                <Bitmap profile="adsReplacementHoursSectionDivider"/>
+                <Bitmap profile="adsReplacementHoursConsumableIcon" id="consumableIcon"/>
+                <Text profile="adsReplacementHoursRecordedValue" id="recordedValueText" text="-"/>
+                <Text profile="adsReplacementHoursDescription" text="$l10n_ads_replacement_hours_record_description"/>
+                <Button profile="adsReplacementHoursNowButton" text="$l10n_ads_replacement_hours_now" onClick="onClickNow">
+                    <ThreePartBitmap profile="adsWsButtonBg"/>
+                </Button>
+            </RoundCorner>
+
+            <RoundCorner profile="adsReplacementHoursSectionBorder" position="15px 106px">
+                <RoundCorner profile="adsReplacementHoursSectionSurface"/>
+                <Text profile="adsReplacementHoursSectionTitle" text="$l10n_ads_replacement_hours_new_value_title"/>
+                <Bitmap profile="adsReplacementHoursSectionDivider"/>
+                <Text profile="adsReplacementHoursElapsed" id="elapsedText" text="-"/>
+                <MultiTextOption profile="adsReplacementHoursOption" id="hourOption" onClick="onClickHoursOption"/>
+                <Button profile="adsReplacementHoursApplyButton" text="$l10n_ads_replacement_hours_apply" onClick="onClickApply">
+                    <ThreePartBitmap profile="adsWsPrimaryButtonBg"/>
+                </Button>
+            </RoundCorner>
+
+            <GuiElement profile="adsReplacementHoursHint">
+                <RoundCorner profile="adsReplacementHoursHintSurface"/>
+                <Text profile="adsReplacementHoursHintText" text="$l10n_ads_replacement_hours_hint"/>
+            </GuiElement>
+        </GuiElement>
+
+        <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonBack" text="$l10n_button_cancel" onClick="onClickBack" focusInit="onOpen"/>
+        </BoxLayout>
+    </GuiElement>
+
+    <GuiProfiles>
+        <Profile name="adsReplacementHoursDialog" extends="fs25_dialogBg"><size value="650px 516px"/></Profile>
+        <Profile name="adsReplacementHoursHeaderIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 352px"/><size value="54px 54px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsReplacementHoursTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 377px"/><size value="534px 30px"/><textSize value="25px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsReplacementHoursVehicleName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="81px 353px"/><size value="534px 22px"/><textSize value="14px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsReplacementHoursSectionBorder" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="600px 106px"/><cornerSize value="0.34"/></Profile>
+        <Profile name="adsReplacementHoursSectionSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="596px 102px"/><cornerSize value="0.26"/></Profile>
+        <Profile name="adsReplacementHoursSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 69px"/><size value="560px 25px"/><textSize value="13px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsReplacementHoursConsumableTitle" extends="adsReplacementHoursSectionTitle"><textUpperCase value="true"/></Profile>
+        <Profile name="adsReplacementHoursSectionDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 65px"/><size value="560px 1px"/></Profile>
+        <Profile name="adsReplacementHoursConsumableIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="22px 9px"/><size value="46px 46px"/><imageSize value="64 64"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsReplacementHoursRecordedValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="84px 28px"/><size value="260px 30px"/><textSize value="25px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsReplacementHoursDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="84px 6px"/><size value="272px 22px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsReplacementHoursElapsed" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 49px"/><size value="320px 15px"/><textSize value="11px"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsReplacementHoursOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 11px"/><size value="320px 36px"/><defaultProfileText value="adsReplacementHoursOptionText"/></Profile>
+        <Profile name="adsReplacementHoursOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="248px 36px"/><textSize value="17px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+
+        <Profile name="adsReplacementHoursNowButton" extends="adsWsInspectionButton"><position value="360px 13px"/><size value="220px 36px"/><textOffset value="0px 0px"/></Profile>
+        <Profile name="adsReplacementHoursApplyButton" extends="adsWsStartWorkButton"><position value="360px 13px"/><size value="220px 36px"/><textOffset value="0px 0px"/></Profile>
+
+        <Profile name="adsReplacementHoursHint" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="15px 20px"/><size value="600px 62px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsReplacementHoursHintSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="600px 62px"/><color value="0.004 0.004 0.0038 1"/><cornerSize value="0.08"/></Profile>
+        <Profile name="adsReplacementHoursHintText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 8px"/><size value="560px 46px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="center"/><textVerticalAlignment value="middle"/><textMaxNumLines value="3"/></Profile>
+    </GuiProfiles>
+</GUI>

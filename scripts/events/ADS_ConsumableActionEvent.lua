@@ -1,6 +1,11 @@
 -- ADS_ConsumableActionEvent
 -- Client request and server confirmation for consumable actions started from the
--- pre-shift inspection dialog: draining a fluid or dismantling an installed part.
+-- pre-shift inspection dialog: draining a fluid or recording the operating hours
+-- of its last replacement by hand. A dismantled part goes into the hands
+-- (ADS_ConsumablePack.dismantleToHandServer, with the part rules); only its
+-- confirmation to the clients uses the "remove" sync operation here. The module
+-- table at the end of the file also carries the shared dialog refresh for other
+-- owners of the same consumable state, such as the hand canisters.
 
 ADS_ConsumableActionRequestEvent = {}
 local ADS_ConsumableActionRequestEvent_mt = Class(ADS_ConsumableActionRequestEvent, Event)
@@ -12,11 +17,21 @@ InitEventClass(ADS_ConsumableActionSyncEvent, "ADS_ConsumableActionSyncEvent")
 
 local OPERATION_DRAIN = "drain"
 local OPERATION_REMOVE = "remove"
+local OPERATION_SET_REPLACEMENT_HOURS = "setReplacementHours"
 
 local function isKnownOperation(operation)
     return operation == OPERATION_DRAIN or operation == OPERATION_REMOVE
+        or operation == OPERATION_SET_REPLACEMENT_HOURS
 end
 
+-- Operations a client may request. A removal without the part rules (engine,
+-- ignition, access) would destroy the part, so it is not requestable.
+local function isRequestableOperation(operation)
+    return operation == OPERATION_DRAIN or operation == OPERATION_SET_REPLACEMENT_HOURS
+end
+
+--- Refreshes the open inspection and workshop dialogs of the vehicle after a
+--- consumable changed outside of them.
 local function refreshDialogs(vehicle)
     local inspection = ADS_InspectionDialog ~= nil and ADS_InspectionDialog.INSTANCE or nil
     if inspection ~= nil and inspection.isDialogOpen and inspection.vehicle == vehicle then
@@ -44,7 +59,8 @@ local function canManageVehicle(connection, vehicle)
     return farm ~= nil and farm.farmId == vehicle:getOwnerFarmId()
 end
 
--- amount: liters to drain (negative = everything); unused for removal.
+-- amount: liters to drain (negative = everything) for a drain, the new
+-- replacement operating hours for setReplacementHours.
 local function applyConsumableAction(vehicle, consumableKey, operation, amount)
     if ADS_Consumables == nil then
         return false
@@ -52,29 +68,39 @@ local function applyConsumableAction(vehicle, consumableKey, operation, amount)
 
     if operation == OPERATION_DRAIN then
         return ADS_Consumables.drainFluid(vehicle, consumableKey, amount >= 0 and amount or nil)
-    elseif operation == OPERATION_REMOVE then
-        return ADS_Consumables.dismantleConsumable(vehicle, consumableKey)
+    elseif operation == OPERATION_SET_REPLACEMENT_HOURS then
+        return ADS_Consumables.setReplacementHours(vehicle, consumableKey, amount)
     end
 
     return false
 end
 
--- level: resulting fluid level after a drain, as computed by the server.
-local function applySyncedAction(vehicle, consumableKey, operation, level)
+-- value: resulting state the server computed for the operation: the fluid
+-- level after a drain or the recorded replacement hours.
+local function applySyncedAction(vehicle, consumableKey, operation, value)
     if operation == OPERATION_DRAIN then
-        ADS_Consumables.setFluidLevel(vehicle, consumableKey, level)
+        ADS_Consumables.setFluidLevel(vehicle, consumableKey, value)
     elseif operation == OPERATION_REMOVE then
         ADS_Consumables.setConsumableInstalled(vehicle, consumableKey, false)
         if consumableKey == "battery" and ADS_Electrical ~= nil
             and ADS_Electrical.setChargeState ~= nil then
             ADS_Electrical.setChargeState(vehicle, 0, 0)
         end
+    elseif operation == OPERATION_SET_REPLACEMENT_HOURS then
+        ADS_Consumables.setReplacementHours(vehicle, consumableKey, value)
     end
 end
 
-local function getResultingLevel(vehicle, consumableKey)
+local function getSyncedValue(vehicle, consumableKey, operation)
     local state = ADS_Consumables.getConsumableState(vehicle, consumableKey)
-    return state ~= nil and tonumber(state.level) or 0
+    if state == nil then
+        return 0
+    end
+
+    if operation == OPERATION_SET_REPLACEMENT_HOURS then
+        return tonumber(state.lastReplacementOperatingHours) or 0
+    end
+    return tonumber(state.level) or 0
 end
 
 local function broadcastAction(vehicle, consumableKey, operation)
@@ -83,7 +109,12 @@ local function broadcastAction(vehicle, consumableKey, operation)
     end
 
     g_server:broadcastEvent(
-        ADS_ConsumableActionSyncEvent.new(vehicle, consumableKey, operation, getResultingLevel(vehicle, consumableKey)),
+        ADS_ConsumableActionSyncEvent.new(
+            vehicle,
+            consumableKey,
+            operation,
+            getSyncedValue(vehicle, consumableKey, operation)
+        ),
         nil,
         nil,
         vehicle
@@ -120,7 +151,7 @@ end
 
 function ADS_ConsumableActionRequestEvent:run(connection)
     if not canManageVehicle(connection, self.vehicle)
-        or not isKnownOperation(self.operation) then
+        or not isRequestableOperation(self.operation) then
         return
     end
 
@@ -129,9 +160,10 @@ function ADS_ConsumableActionRequestEvent:run(connection)
     end
 end
 
---- amount: liters for a drain; nil or negative drains everything.
+--- amount: liters for a drain (nil or negative drains everything); the new
+--- operating hours for setReplacementHours.
 function ADS_ConsumableActionRequestEvent.send(vehicle, consumableKey, operation, amount)
-    if vehicle == nil or ADS_Consumables == nil or not isKnownOperation(operation) then
+    if vehicle == nil or ADS_Consumables == nil or not isRequestableOperation(operation) then
         return false
     end
 
@@ -165,12 +197,12 @@ function ADS_ConsumableActionSyncEvent.emptyNew()
     return Event.new(ADS_ConsumableActionSyncEvent_mt)
 end
 
-function ADS_ConsumableActionSyncEvent.new(vehicle, consumableKey, operation, level)
+function ADS_ConsumableActionSyncEvent.new(vehicle, consumableKey, operation, value)
     local self = ADS_ConsumableActionSyncEvent.emptyNew()
     self.vehicle = vehicle
     self.consumableKey = consumableKey or ""
     self.operation = operation or ""
-    self.level = tonumber(level) or 0
+    self.value = tonumber(value) or 0
     return self
 end
 
@@ -178,14 +210,14 @@ function ADS_ConsumableActionSyncEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
     streamWriteString(streamId, self.consumableKey)
     streamWriteString(streamId, self.operation)
-    streamWriteFloat32(streamId, self.level)
+    streamWriteFloat32(streamId, self.value)
 end
 
 function ADS_ConsumableActionSyncEvent:readStream(streamId, connection)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
     self.consumableKey = streamReadString(streamId)
     self.operation = streamReadString(streamId)
-    self.level = streamReadFloat32(streamId)
+    self.value = streamReadFloat32(streamId)
     self:run(connection)
 end
 
@@ -196,6 +228,16 @@ function ADS_ConsumableActionSyncEvent:run(connection)
         return
     end
 
-    applySyncedAction(self.vehicle, self.consumableKey, self.operation, self.level)
+    applySyncedAction(self.vehicle, self.consumableKey, self.operation, self.value)
     refreshDialogs(self.vehicle)
 end
+
+-- Shared with ADS_Canisters and ADS_ConsumablePack: the same dialogs follow a
+-- part installed from the hands, and a part dismantled into the hands reaches
+-- the clients the same way as a regular removal.
+ADS_ConsumableActionEvent = {
+    refreshDialogs = refreshDialogs,
+    broadcastRemoval = function(vehicle, consumableKey)
+        broadcastAction(vehicle, consumableKey, OPERATION_REMOVE)
+    end
+}

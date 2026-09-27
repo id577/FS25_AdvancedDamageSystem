@@ -1,0 +1,892 @@
+-- ==========================================================
+--  ADS_ConsumablePack: shop item for fixed-size parts (battery, air filter).
+--
+--  One store item per part with three configurations:
+--    * design                     - size grade (1 S, 2 M, 3 L)
+--    * design2                    - quality tier (1 Lizard, 2 Original, 3 Premium)
+--    * multipleItemPurchaseAmount - number of parts (configuration name = amount)
+--  Amount 1 is a single loose part; 2+ parts come stacked on a EUR pallet.
+--  Parts can be removed from that pallet one at a time through the same firm
+--  grip action used by loose parts.
+--  The i3d (objects/<part>/<part>_pack.i3d) holds every grade, slot and label;
+--  this specialization only shows the configured ones, switches the matching
+--  colliders on and sets the component mass. The price is set by ADS_Canisters.
+--  A single part can be picked up with the hands and taken into a firm grip
+--  (G) like a canister: ADS_Canisters parks it and hands out the visual proxy
+--  <part>Hand.xml, whose grade and label follow this part (applyHandVisuals).
+--  A single part carries its own state (battery: condition and charge, air
+--  filter: clogging); grade and quality come from the shop configurations
+--  and are never stored on the part.
+--  A part dismantled from a vehicle (pre-shift inspection) or replaced by a
+--  part from the hands is spawned as a single part with the vehicle's grade,
+--  its quality and state and goes straight into the player's firm grip.
+-- ==========================================================
+
+ADS_ConsumablePack = {}
+
+local SPEC = "spec_" .. g_currentModName .. ".adsConsumablePack"
+local SAVE_KEY = g_currentModName .. ".adsConsumablePack"
+local PALLET_MASS_KG = 20
+local TIER_SUFFIXES = { LIZARD = "lizard", ORIGINAL = "original", PREMIUM = "premium" }
+
+-- State carried by one part, per part kind. The field order is the savegame
+-- and stream order and must stay symmetrical.
+local STATE_FIELDS = {
+    battery = { "health", "soc" },
+    airFilter = { "clogging" }
+}
+
+function ADS_ConsumablePack.prerequisitesPresent(specializations)
+    return true
+end
+
+function ADS_ConsumablePack.initSpecialization()
+    local schema = Vehicle.xmlSchema
+    local key = "vehicle.adsConsumablePack"
+    schema:setXMLSpecializationType("ADS_ConsumablePack")
+    schema:register(XMLValueType.STRING, key .. "#targetId", "Graded consumable id (battery, airFilter)")
+    schema:register(XMLValueType.STRING, key .. "#handTool", "Hand tool proxy XML shown while a single part is held")
+    schema:register(XMLValueType.NODE_INDEX, key .. "#palletNode", "Pallet visual")
+    schema:register(XMLValueType.NODE_INDEX, key .. "#palletCollision", "Parent of the pallet colliders")
+    schema:register(XMLValueType.NODE_INDEX, key .. "#stacksNode", "Parent of all pallet stacks")
+    schema:register(XMLValueType.VECTOR_3, key .. "#mountTriggerSize", "Unscaled mount trigger dimensions [m]")
+    schema:register(XMLValueType.STRING, key .. ".grade(?)#name", "Size grade (S, M, L)")
+    schema:register(XMLValueType.FLOAT, key .. ".grade(?)#mass", "Mass of one part [kg]", 1)
+    schema:register(XMLValueType.VECTOR_3, key .. ".grade(?)#size", "Loose part width, height and length [m]")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#single", "Loose part root")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#singleLabels", "Parent of the loose part labels")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#singleCollision", "Loose part collider")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?)#stack", "Parent of the pallet slots of this grade")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?).slot(?)#node", "Slot root")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?).slot(?)#labels", "Parent of the slot labels")
+    schema:register(XMLValueType.NODE_INDEX, key .. ".grade(?).slot(?)#collision", "Slot collider")
+    schema:setXMLSpecializationType()
+
+    local stateKey = "vehicles.vehicle(?)." .. SAVE_KEY
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.INT, stateKey .. "#remainingCount", "Parts remaining on this item")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#health", "Condition of the single part (battery)")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#soc", "Charge of the single part (battery)")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT, stateKey .. "#clogging", "Clogging of the single part (air filter)")
+end
+
+function ADS_ConsumablePack.registerEventListeners(vehicleType)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoad", ADS_ConsumablePack)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_ConsumablePack)
+    SpecializationUtil.registerEventListener(vehicleType, "onWriteStream", ADS_ConsumablePack)
+    SpecializationUtil.registerEventListener(vehicleType, "onReadStream", ADS_ConsumablePack)
+    SpecializationUtil.registerEventListener(vehicleType, "onWriteUpdateStream", ADS_ConsumablePack)
+    SpecializationUtil.registerEventListener(vehicleType, "onReadUpdateStream", ADS_ConsumablePack)
+    SpecializationUtil.registerEventListener(vehicleType, "saveToXMLFile", ADS_ConsumablePack)
+end
+
+function ADS_ConsumablePack.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "showInfo", ADS_ConsumablePack.showInfo)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", ADS_ConsumablePack.getSellPrice)
+end
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local function newCollisionEntry(node)
+    local entry = { collision = node }
+    ADS_OilBarrels.initCollision(entry)
+    return entry
+end
+
+--- Collision entries for a collider shape or for every shape below a group node.
+local function collectCollisions(node, entries)
+    if node == nil or node == 0 then
+        return entries
+    end
+    if getHasClassId(node, ClassIds.SHAPE) then
+        table.insert(entries, newCollisionEntry(node))
+    end
+    for i = 0, getNumOfChildren(node) - 1 do
+        collectCollisions(getChildAt(node, i), entries)
+    end
+    return entries
+end
+
+local function setCollisions(entries, enabled)
+    for _, entry in ipairs(entries) do
+        if getIsCompoundChild(entry.collision) ~= enabled then
+            setIsCompoundChild(entry.collision, enabled)
+        end
+        ADS_OilBarrels.setCollisionEnabled(entry, enabled)
+    end
+end
+
+local function setNodeVisibility(node, visible)
+    if node ~= nil and node ~= 0 then
+        setVisibility(node, visible)
+    end
+end
+
+--- Among the children of labelsNode shows only "..._label_<tier>".
+local function setLabels(labelsNode, tierSuffix, visible)
+    if labelsNode == nil or labelsNode == 0 then
+        return
+    end
+    local suffix = "_label_" .. tierSuffix
+    for i = 0, getNumOfChildren(labelsNode) - 1 do
+        local child = getChildAt(labelsNode, i)
+        local name = getName(child)
+        setVisibility(child, visible and string.sub(name, -#suffix) == suffix)
+    end
+end
+
+--- XML VECTOR_n values come back as separate numbers, not as a table.
+local function getVector3(xml, path)
+    local x, y, z = xml:getValue(path)
+    if x == nil or y == nil or z == nil then
+        return nil
+    end
+    return { x, y, z }
+end
+
+local function getConfigId(vehicle, name)
+    return vehicle.configurations ~= nil and vehicle.configurations[name] or nil
+end
+
+--- Amount configurations are named "1".."12"; the name is the amount.
+local function getConfiguredAmount(vehicle)
+    local configId = getConfigId(vehicle, "multipleItemPurchaseAmount")
+    if configId == nil then
+        return 1
+    end
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    local items = storeItem ~= nil and storeItem.configurations ~= nil
+        and storeItem.configurations.multipleItemPurchaseAmount or nil
+    local item = items ~= nil and items[configId] or nil
+    return math.max(tonumber(item ~= nil and item.name) or configId, 1)
+end
+
+local function getSingleAmountConfigIdByFilename(configFileName)
+    local storeItem = g_storeManager:getItemByXMLFilename(configFileName)
+    local items = storeItem ~= nil and storeItem.configurations ~= nil
+        and storeItem.configurations.multipleItemPurchaseAmount or nil
+    for configId, item in pairs(items or {}) do
+        if tonumber(item.name) == 1 then
+            return configId
+        end
+    end
+    return 1
+end
+
+local function getMaxCount(spec)
+    local maxCount = 1
+    for _, grade in ipairs(spec.grades) do
+        maxCount = math.max(maxCount, #grade.slots)
+    end
+    return maxCount
+end
+
+--- Field names stored for this part kind (battery: health and soc, air
+--- filter: clogging).
+local function getStateFields(spec)
+    return STATE_FIELDS[spec.targetId] or {}
+end
+
+--- Value of a new part from the shop. The charge is owned by ADS_Electrical
+--- and reused here unchanged (single source).
+local function newStateValue(field)
+    if field == "soc" then
+        return ADS_Electrical.DEFAULTS.BATTERY_SOC
+    end
+    return field == "health" and 1 or 0
+end
+
+--- Clamped 0..1 state value with a safe fallback (old savegames, bad input).
+local function sanitizeStateValue(value, fallback)
+    if AdvancedDamageSystem ~= nil and AdvancedDamageSystem.sanitizeNumber ~= nil then
+        return AdvancedDamageSystem.sanitizeNumber(value, fallback, 0, 1)
+    end
+    return math.clamp(tonumber(value) or fallback, 0, 1)
+end
+
+local function loadPartState(vehicle, xmlFile, key)
+    local spec = vehicle[SPEC]
+    spec.remainingCount = math.clamp(
+        xmlFile:getValue(key .. "#remainingCount", spec.remainingCount), 0, getMaxCount(spec))
+    for _, field in ipairs(getStateFields(spec)) do
+        spec.state[field] = sanitizeStateValue(xmlFile:getValue(key .. "#" .. field), newStateValue(field))
+    end
+end
+
+local function savePartState(vehicle, xmlFile, key)
+    local spec = vehicle[SPEC]
+    xmlFile:setValue(key .. "#remainingCount", spec.remainingCount)
+    for _, field in ipairs(getStateFields(spec)) do
+        xmlFile:setValue(key .. "#" .. field, spec.state[field])
+    end
+end
+
+local function writeState(vehicle, streamId)
+    local spec = vehicle[SPEC]
+    streamWriteUIntN(streamId, spec.remainingCount, 4)
+    for _, field in ipairs(getStateFields(spec)) do
+        streamWriteFloat32(streamId, spec.state[field])
+    end
+end
+
+local function readState(vehicle, streamId)
+    local spec = vehicle[SPEC]
+    spec.remainingCount = math.clamp(streamReadUIntN(streamId, 4), 0, getMaxCount(spec))
+    for _, field in ipairs(getStateFields(spec)) do
+        spec.state[field] = sanitizeStateValue(streamReadFloat32(streamId), newStateValue(field))
+    end
+end
+
+-- ==========================================================
+--                          LOADING
+-- ==========================================================
+
+function ADS_ConsumablePack:onLoad(savegame)
+    local spec = self[SPEC]
+    local xml, key = self.xmlFile, "vehicle.adsConsumablePack"
+    spec.targetId = xml:getValue(key .. "#targetId")
+    local handTool = xml:getValue(key .. "#handTool")
+    spec.handToolFilename = handTool ~= nil and Utils.getFilename(handTool, self.baseDirectory) or nil
+    spec.palletNode = xml:getValue(key .. "#palletNode", nil, self.components, self.i3dMappings)
+    spec.stacksNode = xml:getValue(key .. "#stacksNode", nil, self.components, self.i3dMappings)
+    spec.mountTriggerSize = getVector3(xml, key .. "#mountTriggerSize")
+    spec.mountTrigger = xml:getValue("vehicle.dynamicMount#triggerNode", nil, self.components, self.i3dMappings)
+    spec.palletCollisions = collectCollisions(
+        xml:getValue(key .. "#palletCollision", nil, self.components, self.i3dMappings), {})
+
+    spec.grades = {}
+    for _, gradeKey in xml:iterator(key .. ".grade") do
+        local grade = {
+            name = xml:getValue(gradeKey .. "#name"),
+            mass = xml:getValue(gradeKey .. "#mass", 1),
+            size = getVector3(xml, gradeKey .. "#size"),
+            single = xml:getValue(gradeKey .. "#single", nil, self.components, self.i3dMappings),
+            singleLabels = xml:getValue(gradeKey .. "#singleLabels", nil, self.components, self.i3dMappings),
+            singleCollisions = collectCollisions(
+                xml:getValue(gradeKey .. "#singleCollision", nil, self.components, self.i3dMappings), {}),
+            stack = xml:getValue(gradeKey .. "#stack", nil, self.components, self.i3dMappings),
+            slots = {}
+        }
+        for _, slotKey in xml:iterator(gradeKey .. ".slot") do
+            table.insert(grade.slots, {
+                node = xml:getValue(slotKey .. "#node", nil, self.components, self.i3dMappings),
+                labels = xml:getValue(slotKey .. "#labels", nil, self.components, self.i3dMappings),
+                collisions = collectCollisions(
+                    xml:getValue(slotKey .. "#collision", nil, self.components, self.i3dMappings), {})
+            })
+        end
+        table.insert(spec.grades, grade)
+    end
+
+    local configuredAmount = getConfiguredAmount(self)
+    spec.isPallet = configuredAmount > 1
+    spec.remainingCount = configuredAmount
+
+    -- Carried part state: a new part starts healthy. Old savegames without
+    -- the attributes keep these defaults.
+    spec.state = {}
+    for _, field in ipairs(getStateFields(spec)) do
+        spec.state[field] = newStateValue(field)
+    end
+    spec.dirtyFlag = self:getNextDirtyFlag()
+    if savegame ~= nil then
+        loadPartState(self, savegame.xmlFile, savegame.key .. "." .. SAVE_KEY)
+    end
+
+    ADS_ConsumablePack.applyConfiguration(self)
+end
+
+function ADS_ConsumablePack:onLoadFinished(savegame)
+    ADS_ConsumablePack.applyConfiguration(self)
+end
+
+-- ==========================================================
+--                        CONFIGURATION
+-- ==========================================================
+
+--- Selected size grade ("S"/"M"/"L"), quality tier ("LIZARD"/...) and amount.
+function ADS_ConsumablePack.getSelection(vehicle)
+    local spec = vehicle[SPEC]
+    local gradeIndex = math.clamp(getConfigId(vehicle, "design") or 1, 1, math.max(#spec.grades, 1))
+    local quality = ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG[getConfigId(vehicle, "design2") or 2] or "ORIGINAL"
+    return gradeIndex, quality, spec.remainingCount
+end
+
+function ADS_ConsumablePack.isPack(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil
+end
+
+--- Only a single loose part can be taken into the hand, never a loaded pallet.
+function ADS_ConsumablePack.isGrippable(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    return spec ~= nil and not spec.isPallet and spec.remainingCount == 1 and spec.handToolFilename ~= nil
+end
+
+function ADS_ConsumablePack.isExtractablePallet(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    return spec ~= nil and spec.isPallet and spec.remainingCount > 0 and not spec.extractionPending
+end
+
+function ADS_ConsumablePack.getHandToolFilename(vehicle)
+    return ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC].handToolFilename or nil
+end
+
+--- Shows the grade and quality label of the gripped part on its hand proxy
+--- (i3dMappings "grade_<S|M|L>" and "grade_<S|M|L>_labels").
+function ADS_ConsumablePack.applyHandVisuals(handTool, vehicle)
+    if not ADS_ConsumablePack.isPack(vehicle) or handTool == nil or handTool.components == nil then
+        return
+    end
+    local spec = vehicle[SPEC]
+    local gradeIndex, quality = ADS_ConsumablePack.getSelection(vehicle)
+    local tierSuffix = TIER_SUFFIXES[quality] or "original"
+    for i, grade in ipairs(spec.grades) do
+        local visible = i == gradeIndex
+        local node = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name, handTool.i3dMappings)
+        setNodeVisibility(node, visible)
+        local labels = I3DUtil.indexToObject(handTool.components, "grade_" .. grade.name .. "_labels", handTool.i3dMappings)
+        setLabels(labels, tierSuffix, visible)
+    end
+end
+
+function ADS_ConsumablePack.applyConfiguration(vehicle)
+    local spec = vehicle[SPEC]
+    if spec == nil or #spec.grades == 0 then
+        return
+    end
+
+    local gradeIndex, quality, amount = ADS_ConsumablePack.getSelection(vehicle)
+    local tierSuffix = TIER_SUFFIXES[quality] or "original"
+    local onPallet = spec.isPallet
+
+    -- Only a single part may be picked up with the hands, never a loaded pallet.
+    if vehicle.supportsPickUp ~= nil then
+        spec.xmlSupportsPickUp = spec.xmlSupportsPickUp == nil and vehicle.supportsPickUp or spec.xmlSupportsPickUp
+        vehicle.supportsPickUp = spec.xmlSupportsPickUp and not onPallet
+    end
+
+    setNodeVisibility(spec.palletNode, onPallet)
+    setNodeVisibility(spec.stacksNode, onPallet)
+    setCollisions(spec.palletCollisions, onPallet)
+
+    for i, grade in ipairs(spec.grades) do
+        local isGrade = i == gradeIndex
+        local showSingle = isGrade and not onPallet
+        setNodeVisibility(grade.single, showSingle)
+        setLabels(grade.singleLabels, tierSuffix, showSingle)
+        setCollisions(grade.singleCollisions, showSingle)
+
+        setNodeVisibility(grade.stack, isGrade and onPallet)
+        for s, slot in ipairs(grade.slots) do
+            local showSlot = isGrade and onPallet and s <= amount
+            setNodeVisibility(slot.node, showSlot)
+            setLabels(slot.labels, tierSuffix, showSlot)
+            setCollisions(slot.collisions, showSlot)
+        end
+    end
+
+    local grade = spec.grades[gradeIndex]
+    if not onPallet and not spec.singleMountConfigured and grade.size ~= nil
+        and spec.mountTriggerSize ~= nil and spec.mountTrigger ~= nil and spec.mountTrigger ~= 0 then
+        -- The shared scene contains a pallet-sized trigger. A loose part must
+        -- only engage forks beneath its own footprint.
+        local size, original = grade.size, spec.mountTriggerSize
+        setScale(spec.mountTrigger, size[1] / original[1], size[2] / original[2], size[3] / original[3])
+        setTranslation(spec.mountTrigger, 0, size[2] * 0.5, 0)
+        spec.singleMountConfigured = true
+    end
+    if not onPallet and vehicle.spec_mountable ~= nil then
+        -- Match the loose-canister mounting rules instead of the pallet reach.
+        local mountable = vehicle.spec_mountable
+        mountable.additionalMountDistance = 0.35
+        mountable.dynamicMountTriggerForceAcceleration = 4
+        mountable.dynamicMountJointLimitToRotY = false
+        mountable.dynamicMountJointTransY = grade.size ~= nil and grade.size[2] * 0.5 or 0.1
+    end
+    local massKg = grade.mass * math.min(amount, math.max(#grade.slots, 1)) + (onPallet and PALLET_MASS_KG or 0)
+    local component = vehicle.components ~= nil and vehicle.components[1] or nil
+    if component ~= nil and component.node ~= nil and component.node ~= 0 then
+        component.defaultMass = massKg / 1000
+        -- MoreRealistic keeps a separate base mass for its updateMass override.
+        if component.mrDefaultMass ~= nil then
+            component.mrDefaultMass = component.defaultMass
+        end
+        setMass(component.node, component.defaultMass)
+        if vehicle.setMassDirty ~= nil then
+            vehicle:setMassDirty()
+        end
+    end
+end
+
+--- Removed parts have their own resale value; the source only retains its stock.
+function ADS_ConsumablePack.getSellPrice(self, superFunc)
+    local price = superFunc(self)
+    local spec = self[SPEC]
+    if spec ~= nil and spec.isPallet then
+        return price * math.clamp(spec.remainingCount / getConfiguredAmount(self), 0, 1)
+    end
+    return price
+end
+
+-- ==========================================================
+--                       PALLET EXTRACTION
+-- ==========================================================
+
+local function onExtractedPartLoaded(_, vehicles, loadingState, arguments)
+    local pallet = arguments.pallet
+    local spec = pallet ~= nil and not pallet.isDeleted and pallet[SPEC] or nil
+    if spec ~= nil then
+        spec.extractionPending = false
+    end
+
+    local part = vehicles ~= nil and vehicles[1] or nil
+    if loadingState ~= VehicleLoadingState.OK or part == nil or part.isDeleted then
+        if part ~= nil and not part.isDeleted then
+            part:delete()
+        end
+        ADS_Canisters.sendFeedback(arguments.player, arguments.connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
+        return
+    end
+
+    if spec == nil or spec.remainingCount <= 0 then
+        part:delete()
+        ADS_Canisters.sendFeedback(arguments.player, arguments.connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
+        return
+    end
+
+    local player = arguments.player
+    local canAccess = player ~= nil and player.isDeleted ~= true
+    local mission = g_currentMission
+    if canAccess and mission ~= nil and mission.accessHandler ~= nil then
+        canAccess = mission.accessHandler:canPlayerAccess(pallet, player)
+    end
+    local px, py, pz = nil, nil, nil
+    if canAccess and player.getPosition ~= nil then
+        px, py, pz = player:getPosition()
+    end
+    if canAccess and px == nil and player.rootNode ~= nil and player.rootNode ~= 0 then
+        px, py, pz = getWorldTranslation(player.rootNode)
+    end
+    local x, y, z = getWorldTranslation(pallet.rootNode)
+    local settings = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
+    local maxDistance = tonumber(settings ~= nil and settings.CANISTER_GRIP_MAX_DISTANCE) or 3
+    canAccess = canAccess and px ~= nil
+        and MathUtil.vector3Length(px - x, py - y, pz - z) <= maxDistance
+        and pallet.dynamicMountObject == nil and pallet.tensionMountObject == nil
+    if not canAccess then
+        part:delete()
+        ADS_Canisters.sendFeedback(player, arguments.connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
+        return
+    end
+
+    spec.remainingCount = spec.remainingCount - 1
+    ADS_ConsumablePack.applyConfiguration(pallet)
+    pallet:raiseDirtyFlags(spec.dirtyFlag)
+
+    -- A failed proxy load leaves the registered loose part next to the player,
+    -- so the successful extraction is never lost and can be retried.
+    ADS_Canisters.gripServer(arguments.player, part, arguments.connection)
+end
+
+--- Where a new loose part appears for a player (it is taken into the hands
+--- right away, so only the grip distance matters).
+local function getPartSpawnPosition(player)
+    if player.rootNode ~= nil and player.rootNode ~= 0 then
+        return localToWorld(player.rootNode, 0.8, 0.5, 0.6)
+    elseif player.getPosition ~= nil then
+        local px, py, pz = player:getPosition()
+        if px ~= nil then
+            return px + 0.8, py + 0.5, pz
+        end
+    end
+    return nil, nil, nil
+end
+
+--- Server-authoritative extraction of one new loose part from a pallet.
+function ADS_ConsumablePack.extractPartServer(player, pallet, connection)
+    if g_server == nil or player == nil or not ADS_ConsumablePack.isExtractablePallet(pallet) then
+        return false
+    end
+
+    local spec = pallet[SPEC]
+    spec.extractionPending = true
+
+    local spawnX, spawnY, spawnZ = getPartSpawnPosition(player)
+    if spawnX == nil then
+        spec.extractionPending = false
+        return false
+    end
+
+    local configurations = {
+        design = getConfigId(pallet, "design"),
+        design2 = getConfigId(pallet, "design2"),
+        multipleItemPurchaseAmount = getSingleAmountConfigIdByFilename(pallet.configFileName)
+    }
+    local data = VehicleLoadingData.new()
+    data:setFilename(pallet.configFileName)
+    data:setConfigurations(configurations)
+    data:setPosition(spawnX, spawnY, spawnZ)
+    data:setPropertyState(VehiclePropertyState.OWNED)
+    data:setOwnerFarmId(pallet:getOwnerFarmId())
+    data:load(onExtractedPartLoaded, ADS_ConsumablePack, {
+        player = player,
+        pallet = pallet,
+        connection = connection
+    })
+    return true
+end
+
+-- ==========================================================
+--                  DISMANTLE INTO THE HANDS
+-- ==========================================================
+
+-- Part item of each dismantlable part kind (store XML, relative to the mod).
+local MOD_DIRECTORY = g_currentModDirectory
+local PART_ITEM_FILENAMES = {
+    battery = "objects/battery/battery.xml",
+    airFilter = "objects/airFilterBox/airFilterBox.xml"
+}
+
+-- Removals waiting for their part item to load: [vehicle][consumableKey].
+local pendingDismantles = setmetatable({}, { __mode = "k" })
+
+local function indexOf(list, value)
+    for index, entry in ipairs(list) do
+        if entry == value then
+            return index
+        end
+    end
+    return nil
+end
+
+local function setDismantlePending(vehicle, consumableKey, isPending)
+    local entries = pendingDismantles[vehicle]
+    if entries == nil then
+        if not isPending then
+            return
+        end
+        entries = {}
+        pendingDismantles[vehicle] = entries
+    end
+    entries[consumableKey] = isPending or nil
+end
+
+--- Store configurations of the single part that matches the installed one:
+--- the vehicle's grade and the installed quality.
+local function getDismantledPartConfigurations(filename, snapshot)
+    local grade = snapshot.grade ~= nil and string.upper(tostring(snapshot.grade)) or nil
+    local design = indexOf(ADS_Canisters.GRADE_BY_DESIGN_CONFIG, grade)
+    if design == nil then
+        return nil
+    end
+
+    local quality = snapshot.quality ~= nil and string.upper(tostring(snapshot.quality)) or "ORIGINAL"
+    return {
+        design = design,
+        design2 = indexOf(ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG, quality) or 2,
+        multipleItemPurchaseAmount = getSingleAmountConfigIdByFilename(filename)
+    }
+end
+
+local function isWithinVehicleReach(player, vehicle)
+    local settings = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
+    local maxDistance = tonumber(settings ~= nil and settings.CANISTER_POUR_MAX_VEHICLE_DISTANCE) or 6
+    return player.rootNode ~= nil and player.rootNode ~= 0
+        and vehicle:getDistanceToNode(player.rootNode) <= maxDistance
+end
+
+--- Why the player cannot take the installed part out into the hands, as an
+--- ADS_Canisters.FEEDBACK code, or nil. Client (dialog) and server share it.
+function ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey)
+    local feedback = ADS_Canisters.FEEDBACK
+    if vehicle == nil or vehicle.isDeleted or PART_ITEM_FILENAMES[consumableKey] == nil then
+        return feedback.INSTALL_BLOCK_BASE + ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+
+    local reason = ADS_Consumables.getPartRemoveBlockReason(vehicle, consumableKey, player)
+    if reason ~= nil then
+        return feedback.INSTALL_BLOCK_BASE + reason
+    end
+
+    if not ADS_Canisters.canTakeIntoHands(player) then
+        return feedback.PART_HANDS_FULL
+    end
+
+    if not isWithinVehicleReach(player, vehicle) then
+        return feedback.PART_UNAVAILABLE
+    end
+
+    return nil
+end
+
+local function onPartItemLoaded(_, vehicles, loadingState, arguments)
+    local vehicle, consumableKey = arguments.vehicle, arguments.consumableKey
+    local player, connection = arguments.player, arguments.connection
+    local partState = arguments.partState
+    if partState == nil then
+        setDismantlePending(vehicle, consumableKey, false)
+    end
+
+    local part = vehicles ~= nil and vehicles[1] or nil
+    local playerGone = player == nil or player.isDeleted == true
+    if loadingState ~= VehicleLoadingState.OK or part == nil or part.isDeleted
+        or (playerGone and arguments.partState == nil) then
+        -- A dismantle whose player left keeps the part in the vehicle.
+        if part ~= nil and not part.isDeleted then
+            part:delete()
+        end
+        if not playerGone then
+            ADS_Canisters.sendFeedback(player, connection, ADS_Canisters.FEEDBACK.PART_UNAVAILABLE)
+        end
+        return
+    end
+
+    if playerGone then
+        -- The replaced part already left the vehicle: it stays on the ground
+        -- with its state instead of going into the hands of a gone player.
+        ADS_ConsumablePack.setPartState(part, partState)
+        return
+    end
+
+    -- A dismantle only takes the part out once the item exists; the rules
+    -- run again because the world may have changed while it loaded. A
+    -- replaced part (partState given) already left the vehicle.
+    if partState == nil then
+        local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey)
+        if feedback == nil then
+            local reason
+            partState, reason = ADS_Consumables.removePartToState(vehicle, consumableKey, player)
+            if partState == nil then
+                feedback = ADS_Canisters.FEEDBACK.INSTALL_BLOCK_BASE
+                    + (reason or ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE)
+            end
+        end
+
+        if feedback ~= nil then
+            part:delete()
+            ADS_Canisters.sendFeedback(player, connection, feedback)
+            return
+        end
+
+        if ADS_ConsumableActionEvent ~= nil then
+            ADS_ConsumableActionEvent.broadcastRemoval(vehicle, consumableKey)
+            ADS_ConsumableActionEvent.refreshDialogs(vehicle)
+        end
+    end
+
+    ADS_ConsumablePack.setPartState(part, partState)
+
+    -- A failed grip (hands taken meanwhile) leaves the part next to the
+    -- player with its state, so nothing is lost.
+    ADS_Canisters.gripServer(player, part, connection)
+end
+
+--- Server: loads the single part item matching snapshot (grade, quality)
+--- next to the player. partState nil = dismantle (taken out on load),
+--- otherwise the state of a part that already left the vehicle.
+local function loadPartItem(player, vehicle, consumableKey, snapshot, partState, connection)
+    local feedbackCodes = ADS_Canisters.FEEDBACK
+    local filename = PART_ITEM_FILENAMES[consumableKey] ~= nil
+        and Utils.getFilename(PART_ITEM_FILENAMES[consumableKey], MOD_DIRECTORY) or nil
+    local configurations = filename ~= nil and snapshot ~= nil
+        and getDismantledPartConfigurations(filename, snapshot) or nil
+    if configurations == nil then
+        return feedbackCodes.INSTALL_BLOCK_BASE + ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+
+    local spawnX, spawnY, spawnZ = getPartSpawnPosition(player)
+    if spawnX == nil then
+        return feedbackCodes.PART_UNAVAILABLE
+    end
+
+    local data = VehicleLoadingData.new()
+    data:setFilename(filename)
+    data:setConfigurations(configurations)
+    data:setPosition(spawnX, spawnY, spawnZ)
+    data:setPropertyState(VehiclePropertyState.OWNED)
+    data:setOwnerFarmId(vehicle:getOwnerFarmId())
+    data:load(onPartItemLoaded, ADS_ConsumablePack, {
+        player = player,
+        vehicle = vehicle,
+        consumableKey = consumableKey,
+        partState = partState,
+        connection = connection
+    })
+    return nil
+end
+
+--- Server: takes the installed part out of the vehicle into the player's
+--- firm grip. The part item carries the grade, quality and state.
+function ADS_ConsumablePack.dismantleToHandServer(player, vehicle, consumableKey, connection)
+    if g_server == nil or player == nil then
+        return false
+    end
+
+    local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(player, vehicle, consumableKey)
+    if feedback == nil and pendingDismantles[vehicle] ~= nil
+        and pendingDismantles[vehicle][consumableKey] then
+        feedback = ADS_Canisters.FEEDBACK.PART_UNAVAILABLE
+    end
+
+    if feedback == nil then
+        feedback = loadPartItem(player, vehicle, consumableKey,
+            ADS_Consumables.extractPartState(vehicle, consumableKey), nil, connection)
+        if feedback == nil then
+            setDismantlePending(vehicle, consumableKey, true)
+            return true
+        end
+    end
+
+    ADS_Canisters.sendFeedback(player, connection, feedback)
+    return false
+end
+
+--- Server: hands a part that was replaced (already out of the vehicle) to
+--- the player. partState: ADS_Consumables.extractPartState taken before the
+--- replacement (grade, quality and state).
+function ADS_ConsumablePack.spawnPartIntoHandsServer(player, vehicle, consumableKey, partState, connection)
+    if g_server == nil or player == nil or vehicle == nil or partState == nil then
+        return false
+    end
+
+    local feedback = loadPartItem(player, vehicle, consumableKey, partState, partState, connection)
+    if feedback ~= nil then
+        ADS_Canisters.sendFeedback(player, connection, feedback)
+        return false
+    end
+    return true
+end
+
+--- Client: asks for the installed part to be taken out into the hands.
+function ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey)
+    if g_server ~= nil then
+        return ADS_ConsumablePack.dismantleToHandServer(g_localPlayer, vehicle, consumableKey, nil)
+    end
+
+    ADS_CanisterEvent.sendDismantleRequest(vehicle, consumableKey)
+    return true
+end
+
+-- ==========================================================
+--                         PART STATE
+-- ==========================================================
+
+--- State of the part carried by this item. Grade and quality come from the
+--- shop configurations; the stored values only cover the part kind itself
+--- (battery: health and soc, air filter: clogging).
+function ADS_ConsumablePack.getPartState(vehicle)
+    local spec = vehicle ~= nil and vehicle[SPEC] or nil
+    if spec == nil then
+        return nil
+    end
+    local gradeIndex, quality = ADS_ConsumablePack.getSelection(vehicle)
+    return {
+        targetId = spec.targetId,
+        grade = ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex],
+        quality = quality,
+        health = spec.state.health,
+        soc = spec.state.soc,
+        clogging = spec.state.clogging
+    }
+end
+
+--- Applies a part state and synchronizes it. Only the server changes state.
+function ADS_ConsumablePack.setPartState(vehicle, state)
+    if vehicle == nil or state == nil or not vehicle.isServer then
+        return false
+    end
+    local spec = vehicle[SPEC]
+    if spec == nil then
+        return false
+    end
+    for _, field in ipairs(getStateFields(spec)) do
+        spec.state[field] = sanitizeStateValue(state[field], spec.state[field])
+    end
+    vehicle:raiseDirtyFlags(spec.dirtyFlag)
+    return true
+end
+
+-- ==========================================================
+--                     SAVEGAME AND STREAMS
+-- ==========================================================
+
+--- Writes at `key`, which is "vehicles.vehicle(?).<mod>.adsConsumablePack",
+--- and reads back through loadPartState at the same key.
+function ADS_ConsumablePack:saveToXMLFile(xmlFile, key)
+    savePartState(self, xmlFile, key)
+end
+
+function ADS_ConsumablePack:onWriteStream(streamId, connection)
+    writeState(self, streamId)
+end
+
+function ADS_ConsumablePack:onReadStream(streamId, connection)
+    readState(self, streamId)
+    ADS_ConsumablePack.applyConfiguration(self)
+end
+
+function ADS_ConsumablePack:onWriteUpdateStream(streamId, connection, dirtyMask)
+    local spec = self[SPEC]
+    if spec == nil or connection:getIsServer() then
+        return
+    end
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
+        writeState(self, streamId)
+    end
+end
+
+function ADS_ConsumablePack:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then
+        return
+    end
+    if streamReadBool(streamId) then
+        readState(self, streamId)
+        ADS_ConsumablePack.applyConfiguration(self)
+    end
+end
+
+-- ==========================================================
+--                     INFO PRESENTATION
+-- ==========================================================
+
+--- Title/value lines of a loose part for the info box and the hand tool
+--- HUD. A loaded pallet holds only new parts, so there is nothing to show.
+function ADS_ConsumablePack.getInfoLines(vehicle)
+    local state = ADS_ConsumablePack.getPartState(vehicle)
+    if state == nil or vehicle[SPEC].isPallet then
+        return {}
+    end
+
+    local lines = {
+        { title = g_i18n:getText("ads_part_info_size"), value = state.grade },
+        { title = g_i18n:getText("ads_part_info_quality"),
+          value = g_i18n:getText("ads_ws_quality_" .. (TIER_SUFFIXES[state.quality] or "original")) }
+    }
+
+    local function addPercent(titleKey, value)
+        if value ~= nil then
+            table.insert(lines, {
+                title = g_i18n:getText(titleKey),
+                value = string.format("%d %%", math.floor(value * 100 + 0.5))
+            })
+        end
+    end
+
+    if state.targetId == "battery" then
+        addPercent("ads_part_info_charge", state.soc)
+        addPercent("ads_part_info_condition", state.health)
+    else
+        addPercent("ads_part_info_clogging", state.clogging)
+    end
+
+    return lines
+end
+
+--- Adds the carried part state below the standard info box lines.
+function ADS_ConsumablePack.showInfo(self, superFunc, box)
+    superFunc(self, box)
+    for _, line in ipairs(ADS_ConsumablePack.getInfoLines(self)) do
+        box:addLine(line.title, line.value)
+    end
+end

@@ -742,6 +742,16 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
         tostring(capabilities.resolvedVehicleType or capabilities.baseVehicleType or "-"),
         tostring(vehicle.configurations ~= nil and vehicle.configurations.motor or "-")
     ))
+    local profile = spec.vehicleProfile or {}
+    local gradeSources = profile.consumableGradeSources or {}
+    print(string.format(
+        "Consumable grades: airFilter=%s (%s), battery=%s (%s), batteryCapacity=%s Ah",
+        tostring(ADS_VehicleProfile.getConsumableGrade(vehicle, "airFilter") or "-"),
+        tostring(gradeSources.airFilter or "-"),
+        tostring(ADS_VehicleProfile.getConsumableGrade(vehicle, "battery") or "-"),
+        tostring(gradeSources.battery or "-"),
+        tostring(spec.batteryCapacityAh or "-")
+    ))
 
     for _, entry in ipairs(spec.maintenanceLog) do
         for _, breakdown in pairs(entry.conditionData.selectedBreakdowns) do

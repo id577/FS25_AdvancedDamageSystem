@@ -814,6 +814,22 @@ function M.updateGunPourClient(gun)
     gun:raiseActive()
 end
 
+--- Client: bottom hint line of the held gun ("Top up ... in <vehicle>"), or
+--- nil when the pour cannot start at the vehicle under the crosshair.
+function M.getGunPourHint(gun)
+    if not M.isGun(gun) then
+        return nil
+    end
+
+    local vehicle = ADS_Canisters.findPourTarget(gun:getCarryingPlayer())
+    if vehicle == nil or M.getGunPourBlockReason(gun, vehicle) ~= nil then
+        return nil
+    end
+
+    local _, _, info = M.getTrolleyFluid(M.getGunTrolley(gun))
+    return ADS_Canisters.getPourHintText(info ~= nil and info.consumableKey or nil, vehicle)
+end
+
 --- Client HUD data for the local player's active gun pour, or nil
 --- (same shape as ADS_Canisters.getLocalPourDisplay).
 function M.getLocalPourDisplay()

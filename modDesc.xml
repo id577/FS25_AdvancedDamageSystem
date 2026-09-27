@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="108">
     <author>id577</author>
-    <version>0.9.5.0</version>
+    <version>0.9.6.0</version>
     <title>
         <en>Advanced Damage System</en>Сщ
         <de>Erweitertes Schadenssystem</de>
@@ -377,6 +377,10 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/oilBarrel/motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/coolant.xml"/>
+        <storeItem xmlFilename="objects/battery/battery.xml"/>
+        <storeItem xmlFilename="objects/airFilterBox/airFilterBox.xml"/>
+        <storeItem xmlFilename="objects/battery/batteryHand.xml"/>
+        <storeItem xmlFilename="objects/airFilterBox/airFilterBoxHand.xml"/>
         <!-- Legacy per-quality canisters: hidden, kept so canisters in existing savegames still load. -->
         <storeItem xmlFilename="objects/canister/items/motorOil_lizard.xml"/>
         <storeItem xmlFilename="objects/canister/items/motorOil_original.xml"/>
@@ -397,6 +401,7 @@ Changelog 0.9.0.0:
     <specializations>
         <specialization name="adsOilDispenser" className="ADS_OilDispenser" filename="scripts/items/ADS_OilDispenser.lua"/>
         <specialization name="adsBarrelPallet" className="ADS_BarrelPallet" filename="scripts/items/ADS_BarrelPallet.lua"/>
+        <specialization name="adsConsumablePack" className="ADS_ConsumablePack" filename="scripts/items/ADS_ConsumablePack.lua"/>
     </specializations>
     <vehicleTypes>
         <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
@@ -406,6 +411,9 @@ Changelog 0.9.0.0:
         </type>
         <type name="adsBarrelPallet" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsBarrelPallet"/>
+        </type>
+        <type name="adsConsumablePack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsConsumablePack"/>
         </type>
     </vehicleTypes>
     <fillTypes filename="objects/canister/ads_fillTypes.xml"/>
@@ -418,6 +426,7 @@ Changelog 0.9.0.0:
         <action name="ADS_FIELD_INSPECTION" axisType="HALF" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_CLOSE_NOTIFICATION" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_CANISTER_GRIP" displayCategory="PLAYER_INTERACTIVE"/>
+        <action name="ADS_ITEM_DESTROY" displayCategory="PLAYER_INTERACTIVE"/>
         <action name="ADS_FULL_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
         <action name="ADS_ADJUST_THROTTLE" category="VEHICLE" axisType="HALF" displayCategory="VEHICLE_DRIVING"/>
     </actions>
@@ -427,6 +436,9 @@ Changelog 0.9.0.0:
         </actionBinding>
         <actionBinding action="ADS_CANISTER_GRIP">
             <binding device="KB_MOUSE_DEFAULT" input="KEY_g"/>
+        </actionBinding>
+        <actionBinding action="ADS_ITEM_DESTROY">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_lctrl KEY_g"/>
         </actionBinding>
         <actionBinding action="ADS_CLOSE_NOTIFICATION">
             <binding device="KB_MOUSE_DEFAULT" input="MOUSE_BUTTON_LEFT"/>

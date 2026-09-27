@@ -8,6 +8,9 @@ local M = adsHandTools
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsHandTools"
 
+-- Refresh interval of the bottom hint line; every refresh costs a raycast.
+local ACTION_HINT_REFRESH_MS = 200
+
 -- ==========================================================
 --                          HELPERS
 -- ==========================================================
@@ -262,6 +265,91 @@ local function areVehiclesExternallyConnected(vehicleA, vehicleB)
     return connectionA == vehicleB and connectionB == vehicleA
 end
 
+-- ----------------------------------------------------------
+--                     ACTION HINT LINE
+-- ----------------------------------------------------------
+
+-- Bottom hint line (ADS_Hud.setHandActionHint): what the primary action will
+-- do to the vehicle in front of the tool. Same conditions as onActionCallback
+-- and the server handlers, so the line only shows when the action applies.
+
+local function getVehicleName(vehicle)
+    return vehicle.getFullName ~= nil and vehicle:getFullName() or ""
+end
+
+local function formatHint(textKey, vehicle)
+    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle))
+end
+
+local function getGreaseGunHint(vehicle)
+    if AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
+        and ADS_Consumables.getIsVehicleNeedLubrication(vehicle) then
+        return formatHint("ads_hint_lubricate", vehicle)
+    end
+    return nil
+end
+
+local function getAirBlowerHint(vehicle)
+    local vehicleSpec = vehicle.spec_AdvancedDamageSystem
+    local isAlreadyClean = (tonumber(vehicleSpec.radiatorClogging) or 0) <= 0
+        and (tonumber(vehicleSpec.airIntakeClogging) or 0) <= 0
+
+    if AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresBlowOut") and not isAlreadyClean then
+        return formatHint("ads_hint_blow_out", vehicle)
+    end
+    return nil
+end
+
+local function getJumperCablesHint(spec, vehicle)
+    if vehicle == spec.connectedVehicleA or vehicle == spec.connectedVehicleB then
+        return formatHint("ads_hint_jumper_disconnect", vehicle)
+    end
+
+    local firstVehicle = spec.connectedVehicleA or spec.connectedVehicleB
+    if firstVehicle == nil then
+        return formatHint("ads_hint_jumper_connect", vehicle)
+    end
+
+    if spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
+        return nil
+    end
+
+    if ADS_Electrical ~= nil and ADS_Electrical.isValidPowerPair(firstVehicle, vehicle) then
+        return formatHint("ads_hint_jumper_connect", vehicle)
+    end
+    return nil
+end
+
+local function getActionHintText(handTool)
+    local spec = ensureSpec(handTool)
+    local vehicle = getRaycastVehicle(handTool, getRaycastDistance())
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return nil
+    end
+
+    if spec.toolKind == "greaseGun" then
+        return getGreaseGunHint(vehicle)
+    elseif spec.toolKind == "airBlower" then
+        return getAirBlowerHint(vehicle)
+    elseif spec.toolKind == "jumperCables" then
+        return getJumperCablesHint(spec, vehicle)
+    end
+    return nil
+end
+
+--- Owner client, while the tool is held: throttled hint refresh. Keeps the
+--- update running, since an idle tool is otherwise not updated.
+local function updateActionHint(handTool, dt)
+    local spec = ensureSpec(handTool)
+    spec.actionHintTimer = math.max((spec.actionHintTimer or 0) - (dt or 0), 0)
+    if spec.actionHintTimer <= 0 then
+        spec.actionHintTimer = ACTION_HINT_REFRESH_MS
+        spec.actionHintText = getActionHintText(handTool)
+    end
+
+    handTool:raiseActive()
+end
+
 -- ==========================================================
 --                    STATE INITIALIZATION
 -- ==========================================================
@@ -299,6 +387,8 @@ local function initializeToolState(handTool, spec)
     spec.lastSentUseTargetVehicle = nil
     spec.toolSoundPlaying = false
     spec.airResistanceSoundPlaying = false
+    spec.actionHintTimer = 0
+    spec.actionHintText = nil
     spec.samples = spec.samples or {}
 end
 
@@ -686,6 +776,9 @@ function M:onHeldStart()
     spec.lastAirBlowerHintKey = nil
     spec.lastSentNetworkState = nil
     spec.lastSentUseTargetVehicle = nil
+    spec.actionHintTimer = 0
+    spec.actionHintText = nil
+    self:raiseActive()
 
     if spec.toolKind == 'jumperCables' and self.isClient and spec.connectedVehicleA ~= nil and spec.connectedVehicleB ~= nil then
         g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_jumper_cables_both_already_connected"), spec.connectedVehicleA:getFullName(), spec.connectedVehicleB:getFullName()), 2200)
@@ -707,6 +800,7 @@ function M:onHeldEnd()
     spec.serverTargetVehicle = nil
     spec.lastAirBlowerHintKey = nil
     spec.lastSentUseTargetVehicle = nil
+    spec.actionHintText = nil
     setActionText(self, spec.activateText)
     setToolSoundState(self, false)
     setAirResistanceSoundState(self, false)
@@ -902,6 +996,11 @@ function M:onUpdate(dt)
         broadcastJumperCablesState(self, "jumperAutoDisconnected", nil)
     end
 
+    -- spec.isActive is only set for the local owner (onHeldStart).
+    if spec.isActive and self.isClient then
+        updateActionHint(self, dt)
+    end
+
     if not isOperational then
         spec.lastAirBlowerHintKey = nil
         setToolSoundState(self, false)
@@ -1014,6 +1113,21 @@ function M:onUpdate(dt)
 end
 
 -- ==========================================================
+--                            DRAW
+-- ==========================================================
+
+function M:onDraw()
+    local spec = ensureSpec(self)
+    if not spec.isActive or g_localPlayer == nil or self:getCarryingPlayer() ~= g_localPlayer then
+        return
+    end
+
+    if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
+        ADS_Hud.setHandActionHint(spec.actionHintText)
+    end
+end
+
+-- ==========================================================
 --                          CLEANUP
 -- ==========================================================
 
@@ -1056,6 +1170,7 @@ function M.registerEventListeners(handTool)
     SpecializationUtil.registerEventListener(handTool, "onPostLoad", M)
     SpecializationUtil.registerEventListener(handTool, "onDelete", M)
     SpecializationUtil.registerEventListener(handTool, "onUpdate", M)
+    SpecializationUtil.registerEventListener(handTool, "onDraw", M)
     SpecializationUtil.registerEventListener(handTool, "onHeldStart", M)
     SpecializationUtil.registerEventListener(handTool, "onHeldEnd", M)
     SpecializationUtil.registerEventListener(handTool, "onRegisterActionEvents", M)

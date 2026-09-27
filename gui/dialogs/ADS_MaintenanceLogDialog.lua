@@ -380,6 +380,7 @@ local function buildConsumableSections(vehicle, conditionData)
                 state, kind, id)
             local row = {
                 name = getText(CONSUMABLE_NAMES[id], id),
+                sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, id),
                 tierBadge = ADS_Utils.getTierBadge("consumable",
                     getConsumableTier(vehicle, id, state)),
                 icon = SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds",
@@ -460,7 +461,7 @@ local function buildComponentSections(conditionData, inspectionLevel)
     return removeEmptySections(sections)
 end
 
-local function buildWorkRow(entry)
+local function buildWorkRow(vehicle, entry)
     local workTypeKey = PROCEDURE_NAME_KEYS[entry.procedureType]
     if workTypeKey == nil then return nil end
     local component = ADS_Components.getComponentDefinition(entry.targetId)
@@ -491,6 +492,7 @@ local function buildWorkRow(entry)
             and (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds")
             or (SERVICE_ICON_DIRECTORY .. "consumables/" .. entry.targetId .. ".dds"),
         workType = getText(workTypeKey, entry.procedureType),
+        sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, entry.targetId),
         tierBadge = ADS_Utils.getTierBadge(
             component ~= nil and "component" or "consumable",
             entry.optionTwo),
@@ -512,7 +514,7 @@ local function buildWorkSections(vehicle, entry)
         local sameWorkOrder = workOrderId > 0
             and tonumber(candidate.workOrderId) == workOrderId
         if sameEntry or sameWorkOrder then
-            local row = buildWorkRow(candidate)
+            local row = buildWorkRow(vehicle, candidate)
             if row ~= nil then
                 items[#items + 1] = row
                 totalCost = totalCost + (tonumber(candidate.price) or 0)
@@ -1224,6 +1226,23 @@ local function populateExpandedMetrics(cell, row)
     setAttributePixelPosition(cell, "conditionDescription", 18, 37 + (3 - metricCount) * 22)
 end
 
+-- Chips of a detail or work row, in reading order: the size grade of a
+-- fixed-size part precedes its quality tier.
+local function getRowBadgeChips(cell, row)
+    return {
+        {
+            element = cell:getAttribute("sizeBadge"),
+            textElement = cell:getAttribute("sizeBadgeText"),
+            badge = row.sizeBadge
+        },
+        {
+            element = cell:getAttribute("tierBadge"),
+            textElement = cell:getAttribute("tierBadgeText"),
+            badge = row.tierBadge
+        }
+    }
+end
+
 function M:populateCellForItemInSection(list, section, index, cell)
     if list == self.logTable then
         local record = self.logData[#self.logData - index + 1]
@@ -1271,11 +1290,9 @@ function M:populateCellForItemInSection(list, section, index, cell)
         setAttributeText(cell, "workName", row.name)
         setAttributeText(cell, "workType", row.workType)
         setAttributeText(cell, "workPrice", row.price)
-        ADS_Utils.applyTierBadge(
+        ADS_Utils.applyNameBadges(
             cell:getAttribute("workType"),
-            cell:getAttribute("tierBadge"),
-            cell:getAttribute("tierBadgeText"),
-            row.tierBadge,
+            getRowBadgeChips(cell, row),
             WORK_BADGE_LAYOUT
         )
     else
@@ -1284,11 +1301,9 @@ function M:populateCellForItemInSection(list, section, index, cell)
         if row == nil then return end
         setAttributeImageFilename(cell, "partIcon", row.icon)
         setAttributeText(cell, "partName", row.name)
-        ADS_Utils.applyTierBadge(
+        ADS_Utils.applyNameBadges(
             cell:getAttribute("partName"),
-            cell:getAttribute("tierBadge"),
-            cell:getAttribute("tierBadgeText"),
-            row.tierBadge
+            getRowBadgeChips(cell, row)
         )
         local statusColor = row.statusColor or DEFAULT_TEXT_COLOR
         setAttributeText(cell, "partStatus", row.status)

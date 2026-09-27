@@ -10,8 +10,15 @@ local M = adsCanisterHandTool
 -- vehicle itself stays alive (parked by ADS_Canisters); this tool only shows
 -- it in the hand and carries its fill state. It is never saved: on save or
 -- disconnect the canister simply returns to where it was taken.
+-- The same proxy also carries single fixed-size parts (battery, air filter;
+-- objects/<part>/<part>Hand.xml): they have no fill level and cannot pour,
+-- their grade and label come from ADS_ConsumablePack.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
+
+-- Target refresh interval of the primary action (install state and the bottom
+-- hint line); every refresh costs a raycast.
+local ACTION_TARGET_REFRESH_MS = 200
 
 -- ==========================================================
 --                          HELPERS
@@ -36,6 +43,13 @@ end
 
 local function updateVisuals(handTool)
     local spec = getSpec(handTool)
+
+    if not spec.canPour then
+        if spec.vehicle ~= nil and ADS_ConsumablePack ~= nil then
+            ADS_ConsumablePack.applyHandVisuals(handTool, spec.vehicle)
+        end
+        return
+    end
 
     for _, node in pairs(spec.visualNodes) do
         setVisibility(node, false)
@@ -97,6 +111,36 @@ local function updatePourSound(handTool)
     end
 end
 
+--- Refreshes what the primary action can do to the vehicle under the
+--- crosshair: the install action stays enabled while the carried part applies
+--- to it, and the bottom hint line names the pour or install that can start.
+--- Throttled: each refresh costs a raycast.
+local function updatePrimaryActionTarget(handTool, dt)
+    local spec = getSpec(handTool)
+    if spec.isReleased then
+        spec.actionHintText = nil
+        return
+    end
+
+    spec.actionTargetTimer = math.max((spec.actionTargetTimer or 0) - (dt or 0), 0)
+    if spec.actionTargetTimer <= 0 then
+        spec.actionTargetTimer = ACTION_TARGET_REFRESH_MS
+
+        if spec.canPour then
+            spec.actionHintText = ADS_Canisters.getPourHint(handTool)
+        else
+            local vehicle = ADS_Canisters.findInstallTarget(handTool)
+            if spec.installActionEventId ~= nil then
+                g_inputBinding:setActionEventActive(spec.installActionEventId, vehicle ~= nil)
+            end
+            spec.actionHintText = ADS_Canisters.getInstallHint(handTool, vehicle)
+        end
+    end
+
+    -- The refresh must keep running while the item is held.
+    handTool:raiseActive()
+end
+
 -- ==========================================================
 --                    LIFECYCLE CALLBACKS
 -- ==========================================================
@@ -116,6 +160,11 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.deleteRequested = false
     spec.putDownActionEventId = nil
     spec.pourActionEventId = nil
+    spec.installActionEventId = nil
+
+    -- Owner client: primary action target refresh and its bottom hint text.
+    spec.actionTargetTimer = 0
+    spec.actionHintText = nil
 
     -- Pour state: server-owned, streamed so the owner's HUD follows it.
     spec.isPouring = false
@@ -142,6 +191,10 @@ function M:onLoad(xmlFile, baseDirectory)
         end
     end
 
+    -- Only the canister proxy (it has the fluid bodies and labels) pours;
+    -- part proxies (battery, air filter) just carry.
+    spec.canPour = next(spec.visualNodes) ~= nil
+
     updateVisuals(self)
 
     if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
@@ -158,6 +211,7 @@ function M:onDelete()
 
     spec.isPouring = false
     updatePourSound(self)
+    ADS_Canisters.cancelInstall(self, false)
     if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then
         ADS_Audio.releaseToolSamples(self)
     end
@@ -289,9 +343,12 @@ end
 
 function M:onHeldEnd()
     local spec = getSpec(self)
+    spec.actionHintText = nil
+    spec.actionTargetTimer = 0
 
     if isLocalOwner(self) then
         ADS_Canisters.requestPourStop(self)
+        ADS_Canisters.cancelInstall(self, true)
     end
 
     -- Switching to another tool, putting the canister away or entering a
@@ -331,8 +388,48 @@ function M:onRegisterActionEvents()
     spec.putDownActionEventId = eventId
     if eventId ~= nil then
         g_inputBinding:setActionEventTextPriority(eventId, GS_PRIO_VERY_HIGH)
-        g_inputBinding:setActionEventText(eventId, g_i18n:getText("ads_canister_put_down"))
+        g_inputBinding:setActionEventText(eventId, ADS_Canisters.getPutDownText(self))
         g_inputBinding:setActionEventActive(eventId, true)
+    end
+
+    -- Any held item (canister or part) can be destroyed.
+    local _, destroyEventId = self:addActionEvent(
+        InputAction.ADS_ITEM_DESTROY,
+        self,
+        M.onDestroyAction,
+        false,
+        true,
+        false,
+        true,
+        nil
+    )
+    if destroyEventId ~= nil then
+        g_inputBinding:setActionEventTextPriority(destroyEventId, GS_PRIO_LOW)
+        g_inputBinding:setActionEventText(destroyEventId, g_i18n:getText("ads_item_destroy"))
+        g_inputBinding:setActionEventActive(destroyEventId, true)
+    end
+
+    if not spec.canPour then
+        -- A carried part (battery, air filter) installs into the vehicle under
+        -- the crosshair with the primary action.
+        local _, installEventId = self:addActionEvent(
+            InputAction.ACTIVATE_HANDTOOL,
+            self,
+            M.onInstallAction,
+            false,
+            true,
+            false,
+            false,
+            nil
+        )
+
+        spec.installActionEventId = installEventId
+        if installEventId ~= nil then
+            g_inputBinding:setActionEventTextPriority(installEventId, GS_PRIO_VERY_HIGH)
+            g_inputBinding:setActionEventText(installEventId, g_i18n:getText("ads_part_install_action"))
+            g_inputBinding:setActionEventActive(installEventId, false)
+        end
+        return
     end
 
     local _, pourEventId = self:addActionEvent(
@@ -367,6 +464,16 @@ function M:onPourAction(actionName, inputValue)
     end
 end
 
+function M:onInstallAction(actionName, inputValue)
+    if inputValue > 0 then
+        ADS_Canisters.requestInstall(self)
+    end
+end
+
+function M:onDestroyAction(actionName, inputValue)
+    ADS_Canisters.requestDestroy(self)
+end
+
 -- ==========================================================
 --                     UPDATE AND DRAW
 -- ==========================================================
@@ -382,6 +489,7 @@ function M:onUpdate(dt)
             if not spec.isReleased then
                 ADS_Canisters.applyParkLocal(vehicle, true)
             end
+            updateVisuals(self)
         else
             self:raiseActive()
         end
@@ -397,6 +505,8 @@ function M:onUpdate(dt)
 
     if isLocalOwner(self) then
         ADS_Canisters.updatePourClient(self)
+        updatePrimaryActionTarget(self, dt)
+        ADS_Canisters.updateInstallClient(self, dt)
     end
 
     updatePourSound(self)
@@ -439,6 +549,20 @@ function M:onDraw()
     local spec = getSpec(self)
     if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
         or g_currentMission.addExtraPrintText == nil then
+        return
+    end
+
+    if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
+        ADS_Hud.setHandActionHint(spec.actionHintText)
+    end
+
+    if not spec.canPour then
+        -- A carried part (battery, air filter): the state of the parked part.
+        if ADS_ConsumablePack ~= nil then
+            for _, line in ipairs(ADS_ConsumablePack.getInfoLines(spec.vehicle)) do
+                g_currentMission:addExtraPrintText(string.format("%s: %s", line.title, line.value))
+            end
+        end
         return
     end
 

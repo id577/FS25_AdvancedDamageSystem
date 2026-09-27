@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="airFilterBoxHand.i3d" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="GIANTS Editor 64bit" version="10.0.11"/>
+  </Asset>
+
+  <Files>
+    <File fileId="5" filename="../../images/textures/airFilterBox/airFilterBox_diffuse.dds"/>
+    <File fileId="1" filename="../../images/textures/airFilterBox/airFilterBox_label_L_lizard.dds"/>
+    <File fileId="3" filename="../../images/textures/airFilterBox/airFilterBox_label_L_original.dds"/>
+    <File fileId="4" filename="../../images/textures/airFilterBox/airFilterBox_label_L_premium.dds"/>
+    <File fileId="8" filename="../../images/textures/airFilterBox/airFilterBox_label_M_lizard.dds"/>
+    <File fileId="9" filename="../../images/textures/airFilterBox/airFilterBox_label_M_original.dds"/>
+    <File fileId="10" filename="../../images/textures/airFilterBox/airFilterBox_label_M_premium.dds"/>
+    <File fileId="11" filename="../../images/textures/airFilterBox/airFilterBox_label_S_lizard.dds"/>
+    <File fileId="12" filename="../../images/textures/airFilterBox/airFilterBox_label_S_original.dds"/>
+    <File fileId="13" filename="../../images/textures/airFilterBox/airFilterBox_label_S_premium.dds"/>
+    <File fileId="6" filename="../../images/textures/airFilterBox/airFilterBox_normal.dds"/>
+    <File fileId="7" filename="../../images/textures/airFilterBox/airFilterBox_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="mat_airFilterBox" materialId="5">
+      <Texture fileId="5"/>
+      <Normalmap fileId="6"/>
+      <Glossmap fileId="7"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_L_lizard.001" materialId="6" specularColor="0.45098 1 0">
+      <Texture fileId="1"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_L_original.001" materialId="7" specularColor="0.45098 1 0">
+      <Texture fileId="3"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_L_premium.001" materialId="8" specularColor="0.45098 1 0">
+      <Texture fileId="4"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_M_lizard.001" materialId="9" specularColor="0.45098 1 0">
+      <Texture fileId="8"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_M_original.001" materialId="10" specularColor="0.45098 1 0">
+      <Texture fileId="9"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_M_premium.001" materialId="11" specularColor="0.45098 1 0">
+      <Texture fileId="10"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_S_lizard.001" materialId="12" specularColor="0.45098 1 0">
+      <Texture fileId="11"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_S_original.001" materialId="13" specularColor="0.45098 1 0">
+      <Texture fileId="12"/>
+    </Material>
+    <Material name="mat_airFilterBox_hand_label_S_premium.001" materialId="14" specularColor="0.45098 1 0">
+      <Texture fileId="13"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="airFilterBoxHand.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="airFilterBoxHand" nodeId="25">
+      <TransformGroup name="firstPersonNode" translation="0.56 0.52 -0.5" rotation="-6.6919e-07 -30 2.49745e-06" nodeId="26"/>
+      <TransformGroup name="graphics" nodeId="27">
+        <TransformGroup name="grade_L" rotation="4.32571e-06 90 0" visibility="false" nodeId="28">
+          <TransformGroup name="grade_L_labels" rotation="0 8.05289e-14 0" nodeId="29">
+            <Shape name="grade_L_back_label_lizard" rotation="0 8.05289e-14 0" shapeId="1" visibility="false" nodeId="30" castsShadows="false" receiveShadows="true" materialIds="6"/>
+            <Shape name="grade_L_back_label_original" rotation="0 8.05289e-14 0" shapeId="1" visibility="false" nodeId="31" castsShadows="false" receiveShadows="true" materialIds="7"/>
+            <Shape name="grade_L_back_label_premium" rotation="0 8.05289e-14 0" shapeId="1" visibility="false" nodeId="32" castsShadows="false" receiveShadows="true" materialIds="8"/>
+            <Shape name="grade_L_front_label_lizard" rotation="0 8.05289e-14 0" shapeId="2" visibility="false" nodeId="33" castsShadows="false" receiveShadows="true" materialIds="6"/>
+            <Shape name="grade_L_front_label_original" rotation="0 8.05289e-14 0" shapeId="2" visibility="false" nodeId="34" castsShadows="false" receiveShadows="true" materialIds="7"/>
+            <Shape name="grade_L_front_label_premium" rotation="0 8.05289e-14 0" shapeId="2" visibility="false" nodeId="35" castsShadows="false" receiveShadows="true" materialIds="8"/>
+          </TransformGroup>
+          <Shape name="grade_L_vis" rotation="0 8.05289e-14 0" shapeId="3" nodeId="36" castsShadows="true" receiveShadows="true" materialIds="5"/>
+        </TransformGroup>
+        <TransformGroup name="grade_M" rotation="4.32571e-06 90 0" visibility="false" nodeId="37">
+          <TransformGroup name="grade_M_labels" rotation="0 8.05289e-14 0" nodeId="38">
+            <Shape name="grade_M_back_label_lizard" rotation="0 8.05289e-14 0" shapeId="4" visibility="false" nodeId="39" castsShadows="false" receiveShadows="true" materialIds="9"/>
+            <Shape name="grade_M_back_label_original" rotation="0 8.05289e-14 0" shapeId="4" visibility="false" nodeId="40" castsShadows="false" receiveShadows="true" materialIds="10"/>
+            <Shape name="grade_M_back_label_premium" rotation="0 8.05289e-14 0" shapeId="4" visibility="false" nodeId="41" castsShadows="false" receiveShadows="true" materialIds="11"/>
+            <Shape name="grade_M_front_label_lizard" rotation="0 8.05289e-14 0" shapeId="5" visibility="false" nodeId="42" castsShadows="false" receiveShadows="true" materialIds="9"/>
+            <Shape name="grade_M_front_label_original" rotation="0 8.05289e-14 0" shapeId="5" visibility="false" nodeId="43" castsShadows="false" receiveShadows="true" materialIds="10"/>
+            <Shape name="grade_M_front_label_premium" rotation="0 8.05289e-14 0" shapeId="5" visibility="false" nodeId="44" castsShadows="false" receiveShadows="true" materialIds="11"/>
+          </TransformGroup>
+          <Shape name="grade_M_vis" rotation="0 8.05289e-14 0" shapeId="6" nodeId="45" castsShadows="true" receiveShadows="true" materialIds="5"/>
+        </TransformGroup>
+        <TransformGroup name="grade_S" rotation="4.32571e-06 90 0" nodeId="46">
+          <TransformGroup name="grade_S_labels" rotation="0 8.05289e-14 0" nodeId="47">
+            <Shape name="grade_S_back_label_lizard" rotation="0 8.05289e-14 0" shapeId="7" visibility="false" nodeId="48" castsShadows="false" receiveShadows="true" materialIds="12"/>
+            <Shape name="grade_S_back_label_original" rotation="0 8.05289e-14 0" shapeId="7" visibility="false" nodeId="49" castsShadows="false" receiveShadows="true" materialIds="13"/>
+            <Shape name="grade_S_back_label_premium" rotation="0 8.05289e-14 0" shapeId="7" visibility="false" nodeId="50" castsShadows="false" receiveShadows="true" materialIds="14"/>
+            <Shape name="grade_S_front_label_lizard" rotation="0 8.05289e-14 0" shapeId="8" visibility="false" nodeId="51" castsShadows="false" receiveShadows="true" materialIds="12"/>
+            <Shape name="grade_S_front_label_original" rotation="0 8.05289e-14 0" shapeId="8" visibility="false" nodeId="52" castsShadows="false" receiveShadows="true" materialIds="13"/>
+            <Shape name="grade_S_front_label_premium" rotation="0 8.05289e-14 0" shapeId="8" visibility="false" nodeId="53" castsShadows="false" receiveShadows="true" materialIds="14"/>
+          </TransformGroup>
+          <Shape name="grade_S_vis" rotation="0 8.05289e-14 0" shapeId="9" nodeId="54" castsShadows="true" receiveShadows="true" materialIds="5"/>
+        </TransformGroup>
+      </TransformGroup>
+      <TransformGroup name="handNode" translation="0 0.3 -2.26494e-08" rotation="4.32571e-06 -0 -90" nodeId="55"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

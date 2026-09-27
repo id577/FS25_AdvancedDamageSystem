@@ -152,6 +152,7 @@
         <text name="ads_ws_confirm_refund" text="К ВОЗВРАТУ"/>
         <text name="ads_ws_shop_supplies" text="Материалы мастерской и диагностика"/>
         <text name="ads_ws_liters_unit" text="л"/>
+        <text name="ads_ws_consumable_grade" text="Типоразмер %s"/>
         <text name="ads_ws_order_total" text="ИТОГО"/>
         <text name="ads_ws_order_duration" text="ДЛИТЕЛЬНОСТЬ"/>
         <text name="ads_ws_order_finish" text="ВРЕМЯ ЗАВЕРШЕНИЯ"/>
@@ -1039,6 +1040,7 @@
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Трансмиссия: заводская настройка"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводская стратегия переключений. Исходная тяга на малой скорости и максимальная скорость."/>
         <text name="input_ADS_CANISTER_GRIP" text="Взять / поставить канистру"/>
+        <text name="input_ADS_ITEM_DESTROY" text="Уничтожить предмет в руках"/>
         <text name="ads_canister_hand_name" text="Канистра (в руке)"/>
         <text name="ads_canister_take_in_hand" text="Взять канистру в руку"/>
         <text name="ads_canister_put_down" text="Поставить канистру"/>
@@ -1062,6 +1064,14 @@
         <text name="ads_drain_remaining" text="Останется после слива: %s"/>
         <text name="ads_drain_nothing" text="Сливать нечего."/>
         <text name="ads_drain_not_applicable" text="У этой техники нет такой системы."/>
+        <text name="ads_replacement_hours_title" text="МОТОЧАСЫ ЗАМЕНЫ"/>
+        <text name="ads_replacement_hours_record_description" text="Моточасы на момент последней замены"/>
+        <text name="ads_replacement_hours_no_record" text="Записи нет"/>
+        <text name="ads_replacement_hours_new_value_title" text="НАСТРОЙКА МОТОЧАСОВ ЗАМЕНЫ"/>
+        <text name="ads_replacement_hours_elapsed" text="Прошло с замены: %s"/>
+        <text name="ads_replacement_hours_now" text="Сейчас"/>
+        <text name="ads_replacement_hours_apply" text="Применить"/>
+        <text name="ads_replacement_hours_hint" text="Вы можете вручную указать моточасы последней замены расходника, чтобы мод отслеживал, когда его нужно менять в следующий раз."/>
         <text name="ads_canister_pour_engine_running" text="Заглушите двигатель перед доливкой"/>
         <text name="ads_oil_dispenser_name" text="Раздаточная бочка на тележке"/>
         <text name="ads_oil_dispenser_function" text="Передвижная бочка 200 л с насосом и раздаточным пистолетом для доливки жидкостей в технику"/>
@@ -1098,5 +1108,34 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Бочка антифриза (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Бочка антифриза (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифриза (Премиум)"/>
+        <text name="ads_battery_name" text="Аккумулятор 12 В 100 А·ч"/>
+        <text name="ads_battery_function" text="Запасная стартерная аккумуляторная батарея"/>
+        <text name="ads_air_filter_box_name" text="Воздушный фильтр"/>
+        <text name="ads_air_filter_box_function" text="Сменный элемент воздушного фильтра двигателя в упаковке"/>
+        <text name="ads_shop_config_size" text="Размер"/>
+        <text name="ads_part_take_in_hand" text="Взять в руку"/>
+        <text name="ads_part_put_down" text="Поставить"/>
+        <text name="ads_part_hand_name" text="Деталь (в руке)"/>
+        <text name="ads_part_info_size" text="Размер"/>
+        <text name="ads_part_info_quality" text="Качество"/>
+        <text name="ads_part_info_charge" text="Заряд"/>
+        <text name="ads_part_info_condition" text="Состояние"/>
+        <text name="ads_part_info_clogging" text="Загрязнение"/>
+        <text name="ads_part_install_not_applicable" text="Эта техника не использует такую деталь"/>
+        <text name="ads_part_install_wrong_grade" text="Неподходящий типоразмер детали для этой техники"/>
+        <text name="ads_part_install_engine_running" text="Заглушите двигатель перед работой с деталью"/>
+        <text name="ads_part_install_ignition_on" text="Сначала выключите зажигание"/>
+        <text name="ads_part_install_no_permission" text="У вас нет доступа к этой технике"/>
+        <text name="ads_part_install_under_service" text="Техника на обслуживании в мастерской"/>
+        <text name="ads_part_install_action" text="Установить"/>
+        <text name="ads_part_install_success" text="Деталь установлена"/>
+        <text name="ads_part_install_failed" text="Деталь нельзя установить"/>
+        <text name="ads_part_unavailable" text="Сейчас эту деталь взять нельзя"/>
+        <text name="ads_part_hands_full" text="Вы несёте слишком много, чтобы взять деталь"/>
+        <text name="ads_item_destroy" text="Уничтожить предмет"/>
+        <text name="ads_item_destroy_confirm_title" text="Уничтожить предмет"/>
+        <text name="ads_item_destroy_confirm_message" text="Уничтожить %s? Предмет будет потерян безвозвратно."/>
+        <text name="ads_part_install_in_progress" text="Установка: %s"/>
+        <text name="ads_part_install_cancelled" text="Установка прервана"/>
     </texts>
 </l10n>

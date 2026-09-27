@@ -139,6 +139,8 @@
                             <RoundCorner profile="adsLogDetailRowSurface"/>
                             <Bitmap profile="adsLogDetailIcon" name="partIcon"/>
                             <Text profile="adsLogDetailName" name="partName" textLayoutMode="scrolling"/>
+                            <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 12px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 12px" visible="false"/>
                             <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 12px" visible="false"/>
                             <Text profile="ads_tierBadgeText" name="tierBadgeText" position="47px 12px" visible="false"/>
                             <Bitmap profile="adsLogStatusIcon" name="statusIcon"/>
@@ -151,6 +153,8 @@
                             <Bitmap profile="adsLogWorkIcon" name="workIcon"/>
                             <Text profile="adsLogWorkName" name="workName" textLayoutMode="scrolling"/>
                             <Text profile="adsLogWorkType" name="workType"/>
+                            <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="525px 12px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="525px 12px" visible="false"/>
                             <RoundCorner profile="ads_tierBadge" name="tierBadge" position="525px 12px" visible="false"/>
                             <Text profile="ads_tierBadgeText" name="tierBadgeText" position="525px 12px" visible="false"/>
                             <Text profile="adsLogWorkPrice" name="workPrice"/>
@@ -170,6 +174,8 @@
                             <Text profile="adsLogDetailHeadingRight" name="conditionHistoryTitle"/>
                             <Bitmap profile="adsLogDetailExpandedIcon" name="partIcon"/>
                             <Text profile="adsLogDetailExpandedName" name="partName" textLayoutMode="scrolling"/>
+                            <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="47px 200px" visible="false"/>
+                            <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="47px 200px" visible="false"/>
                             <RoundCorner profile="ads_tierBadge" name="tierBadge" position="47px 200px" visible="false"/>
                             <Text profile="ads_tierBadgeText" name="tierBadgeText" position="47px 200px" visible="false"/>
                             <Bitmap profile="adsLogExpandedStatusIcon" name="statusIcon"/>

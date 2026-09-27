@@ -61,6 +61,26 @@ M.DISMANTLE_KEYS = {
     battery = true
 }
 
+-- Why a part cannot be installed. The same rules run on the client (to
+-- explain the refusal) and on the server (to validate the install).
+M.PART_BLOCK_REASONS = {
+    NOT_APPLICABLE = 1,
+    WRONG_GRADE = 2,
+    ENGINE_RUNNING = 3,
+    IGNITION_ON = 4,
+    NO_PERMISSION = 5,
+    UNDER_SERVICE = 6
+}
+
+local PART_BLOCK_TEXT_KEYS = {
+    [M.PART_BLOCK_REASONS.NOT_APPLICABLE] = "ads_part_install_not_applicable",
+    [M.PART_BLOCK_REASONS.WRONG_GRADE] = "ads_part_install_wrong_grade",
+    [M.PART_BLOCK_REASONS.ENGINE_RUNNING] = "ads_part_install_engine_running",
+    [M.PART_BLOCK_REASONS.IGNITION_ON] = "ads_part_install_ignition_on",
+    [M.PART_BLOCK_REASONS.NO_PERMISSION] = "ads_part_install_no_permission",
+    [M.PART_BLOCK_REASONS.UNDER_SERVICE] = "ads_part_install_under_service"
+}
+
 -- Consumables whose last replacement time is tracked, saved and synchronized.
 local REPLACEMENT_HOURS_KEYS = {
     "motorOil",
@@ -76,6 +96,11 @@ local REPLACEMENT_HOURS_KEYS = {
     "loaderLubrication",
     "hitchLubrication"
 }
+
+local REPLACEMENT_HOURS_SET = {}
+for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
+    REPLACEMENT_HOURS_SET[consumableKey] = true
+end
 
 M.APPLICABILITY_BY_KEY = {
     motorOil = { systemIds = { "engine" } },
@@ -421,6 +446,20 @@ local function updateDerivedOilState(vehicle)
         dbg.engineLubricationModifier = lubricationModifier
         dbg.engineLubricationLevel = spec.engineLubricationLevel
     end
+end
+
+--- Engine air supply follows the worse of the air filter and the air intake;
+--- without an installed filter only the intake restricts it.
+local function updateEngineAirSupplyLevel(spec)
+    local airFilter = spec.consumables ~= nil and spec.consumables.airFilter or nil
+    local effectiveFilterClogging = airFilter ~= nil and airFilter.installed ~= false
+        and sanitizeNumber(airFilter.clogging, 0, 0, 1)
+        or 0
+    spec.engineAirSupplyLevel = math.clamp(
+        1.0 - math.max(effectiveFilterClogging, sanitizeNumber(spec.airIntakeClogging, 0, 0, 1)),
+        0.0,
+        1.0
+    )
 end
 
 local function createAirIntakeDebugData()
@@ -1113,6 +1152,31 @@ function M.replaceFluid(vehicle, consumableKey, tier)
     return M.replaceConsumable(vehicle, consumableKey, tier)
 end
 
+--- Records the operating hours of the last replacement by hand, so a
+--- replacement done outside the workshop still starts the replacement counter
+--- of the pre-shift inspection from the right reading. A record can never lie
+--- in the future: a value above the current reading is clamped to it.
+function M.setReplacementHours(vehicle, consumableKey, hours)
+    if vehicle == nil or REPLACEMENT_HOURS_SET[consumableKey] ~= true then
+        return false
+    end
+
+    local state = M.getConsumableState(vehicle, consumableKey)
+    local replacementHours = tonumber(hours)
+    if state == nil or replacementHours == nil then
+        return false
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    state.lastReplacementOperatingHours = math.clamp(
+        replacementHours,
+        0,
+        getCurrentOperatingHours(vehicle, spec)
+    )
+    M.raiseDirty(vehicle)
+    return true
+end
+
 function M.setFluidLevel(vehicle, consumableKey, level)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.level == nil or M.FLUID_KEYS[consumableKey] ~= true then
@@ -1181,11 +1245,7 @@ function M.dismantleConsumable(vehicle, consumableKey)
 
     local spec = vehicle.spec_AdvancedDamageSystem
     if consumableKey == "airFilter" then
-        spec.engineAirSupplyLevel = math.clamp(
-            1.0 - math.max(tonumber(spec.airIntakeClogging) or 0, 0.0),
-            0.0,
-            1.0
-        )
+        updateEngineAirSupplyLevel(spec)
     elseif consumableKey == "battery" and ADS_Electrical ~= nil
         and ADS_Electrical.setChargeState ~= nil then
         ADS_Electrical.setChargeState(vehicle, 0, 0)
@@ -1196,6 +1256,186 @@ function M.dismantleConsumable(vehicle, consumableKey)
 
     M.raiseDirty(vehicle)
     return true
+end
+
+-- ----------------------------------------------------------
+--                      PART TRANSFER
+-- ----------------------------------------------------------
+
+--- Size grade of a graded consumable (battery, air filter) on this vehicle.
+local function getPartGrade(vehicle, consumableKey)
+    if ADS_VehicleProfile == nil or ADS_VehicleProfile.getConsumableGrade == nil then
+        return nil
+    end
+    return ADS_VehicleProfile.getConsumableGrade(vehicle, consumableKey)
+end
+
+local function normalizePartGrade(grade)
+    if grade == nil then
+        return nil
+    end
+    if ADS_VehicleProfile ~= nil and ADS_VehicleProfile.normalizeConsumableGrade ~= nil then
+        return ADS_VehicleProfile.normalizeConsumableGrade(grade)
+    end
+    return string.upper(tostring(grade))
+end
+
+--- Localized text key of a PART_BLOCK_REASONS code.
+function M.getPartBlockTextKey(reason)
+    return PART_BLOCK_TEXT_KEYS[reason] or PART_BLOCK_TEXT_KEYS[M.PART_BLOCK_REASONS.NOT_APPLICABLE]
+end
+
+--- Access of the acting player. Without an explicit player the local one is
+--- used (client presentation, single player). A server that cannot name the
+--- player skips the check: canPlayerAccess without a player would test the
+--- host's (or on a dedicated server no) farm, so server callers pass the
+--- requesting player.
+local function canPlayerWorkOn(vehicle, player)
+    local accessHandler = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    if accessHandler == nil or accessHandler.canPlayerAccess == nil then
+        return true
+    end
+    player = player or g_localPlayer
+    if player == nil then
+        return true
+    end
+    return accessHandler:canPlayerAccess(vehicle, player) ~= false
+end
+
+--- Rules shared by installing and removing a part: no workshop order running,
+--- engine stopped, ignition off, access for the acting player.
+local function getPartWorkBlockReason(vehicle, player)
+    -- A running workshop order owns the vehicle's parts.
+    if ADS_Maintenance ~= nil and ADS_Maintenance.isUnderService ~= nil
+        and vehicle.spec_AdvancedDamageSystem ~= nil and ADS_Maintenance.isUnderService(vehicle) then
+        return M.PART_BLOCK_REASONS.UNDER_SERVICE
+    end
+
+    if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+        return M.PART_BLOCK_REASONS.ENGINE_RUNNING
+    end
+
+    if MotorState ~= nil and vehicle.getMotorState ~= nil and vehicle:getMotorState() ~= MotorState.OFF then
+        return M.PART_BLOCK_REASONS.IGNITION_ON
+    end
+
+    if not canPlayerWorkOn(vehicle, player) then
+        return M.PART_BLOCK_REASONS.NO_PERMISSION
+    end
+
+    return nil
+end
+
+--- Why a part cannot be installed on this vehicle, or nil when the install is
+--- allowed. The same rules run on the client (presentation) and on the
+--- server (validation). player: the acting player (required on a server).
+function M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
+    if vehicle == nil or type(partState) ~= "table" or M.DISMANTLE_KEYS[consumableKey] ~= true
+        or (partState.targetId ~= nil and partState.targetId ~= consumableKey)
+        or not M.isConsumableApplicable(vehicle, consumableKey) then
+        return M.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+
+    if normalizePartGrade(partState.grade) ~= normalizePartGrade(getPartGrade(vehicle, consumableKey)) then
+        return M.PART_BLOCK_REASONS.WRONG_GRADE
+    end
+
+    return getPartWorkBlockReason(vehicle, player)
+end
+
+--- Why the installed part cannot be removed, or nil when it can. Same work
+--- rules as the install (engine, ignition, access); the slot must hold a part.
+function M.getPartRemoveBlockReason(vehicle, consumableKey, player)
+    if vehicle == nil or M.DISMANTLE_KEYS[consumableKey] ~= true
+        or not M.isConsumableApplicable(vehicle, consumableKey)
+        or not M.isConsumableInstalled(vehicle, consumableKey) then
+        return M.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+
+    return getPartWorkBlockReason(vehicle, player)
+end
+
+--- Snapshot of the installed part. Its size grade follows the vehicle (only
+--- a matching grade can be installed), the quality tier and the condition
+--- values come from the consumable state. The battery charge is taken before
+--- dismantle zeroes it.
+function M.extractPartState(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or M.DISMANTLE_KEYS[consumableKey] ~= true
+        or not M.isConsumableInstalled(vehicle, consumableKey) then
+        return nil
+    end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    return {
+        grade = getPartGrade(vehicle, consumableKey),
+        quality = M.getStateTier(state),
+        health = state.health ~= nil and sanitizeNumber(state.health, M.DEFAULTS.BATTERY_HEALTH, 0.0001, 1) or nil,
+        soc = consumableKey == "battery" and math.clamp(tonumber(spec.batterySoc) or 0, 0, 1) or nil,
+        clogging = state.clogging ~= nil and sanitizeNumber(state.clogging, M.DEFAULTS.CLOGGING, 0, 1) or nil
+    }
+end
+
+--- Server: installs a part together with its carried state; the previously
+--- installed part is simply lost ("the old one is destroyed").
+--- player: the requesting player, used for the access check.
+--- Returns true, or false and a PART_BLOCK_REASONS code.
+function M.installPart(vehicle, consumableKey, partState, player)
+    if vehicle == nil or not vehicle.isServer or M.DISMANTLE_KEYS[consumableKey] ~= true
+        or type(partState) ~= "table" then
+        return false, M.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+    local reason = M.getPartInstallBlockReason(vehicle, consumableKey, partState, player)
+    if reason ~= nil then
+        return false, reason
+    end
+
+    local state = M.getConsumableState(vehicle, consumableKey)
+    if state == nil or not M.replaceConsumable(vehicle, consumableKey, partState.quality) then
+        return false
+    end
+
+    if state.health ~= nil and partState.health ~= nil then
+        state.health = sanitizeNumber(partState.health, state.health, 0.0001, 1)
+    end
+    if state.clogging ~= nil and partState.clogging ~= nil then
+        state.clogging = sanitizeNumber(partState.clogging, state.clogging, 0, 1)
+    end
+
+    if consumableKey == "battery" and ADS_Electrical ~= nil and ADS_Electrical.rechargeBattery ~= nil then
+        -- The charge travels with the part: its state of charge on the
+        -- effective capacity of the installed battery (tier and health).
+        local soc = sanitizeNumber(partState.soc, ADS_Electrical.DEFAULTS.BATTERY_SOC, 0, 1)
+        ADS_Electrical.rechargeBattery(vehicle, soc)
+    elseif consumableKey == "airFilter" then
+        updateEngineAirSupplyLevel(vehicle.spec_AdvancedDamageSystem)
+    end
+
+    M.raiseDirty(vehicle)
+    if ADS_Electrical ~= nil and ADS_Electrical.markDirty ~= nil then
+        ADS_Electrical.markDirty(vehicle)
+    end
+    return true
+end
+
+--- Server: takes the installed part out and returns its state (for the loose
+--- part item); the vehicle keeps an empty slot. The same work rules as the
+--- install apply (getPartRemoveBlockReason).
+--- Returns the part state, or nil and a PART_BLOCK_REASONS code.
+function M.removePartToState(vehicle, consumableKey, player)
+    if vehicle == nil or not vehicle.isServer or M.DISMANTLE_KEYS[consumableKey] ~= true then
+        return nil, M.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+    local reason = M.getPartRemoveBlockReason(vehicle, consumableKey, player)
+    if reason ~= nil then
+        return nil, reason
+    end
+
+    local partState = M.extractPartState(vehicle, consumableKey)
+    if partState == nil or not M.dismantleConsumable(vehicle, consumableKey) then
+        return nil, M.PART_BLOCK_REASONS.NOT_APPLICABLE
+    end
+    return partState
 end
 
 function M.lubricatePoint(vehicle, consumableKey)
@@ -2164,12 +2404,7 @@ local function updateAirSupplyState(vehicle, spec, speed, dtMultiplier)
         filterCloggingToAdd = 0
     end
     spec.airIntakeClogging = airIntakeClogging
-    local effectiveFilterClogging = airFilterInstalled and airFilterClogging or 0.0
-    spec.engineAirSupplyLevel = math.clamp(
-        1.0 - math.max(effectiveFilterClogging, airIntakeClogging),
-        0.0,
-        1.0
-    )
+    updateEngineAirSupplyLevel(spec)
 
     local filterDbg = spec.debugData.airFilter
     filterDbg.airFilterTier = airFilterTierName

@@ -326,6 +326,8 @@ function ADS_Hud:draw()
     ADS_DebugPanel.draw(self)
     self:drawCanisterPour()
     self:drawFieldInspectionActivity()
+    self:drawHandActivity()
+    self:drawHandActionHint()
 
     if self.vehicle ~= nil then
         self:drawThrottlePedalLimit()
@@ -416,6 +418,7 @@ local POUR_ACTIVITY_TITLE_KEYS = {
 local ACTIVITY_ICON_DIRECTORY = "images/icons/workshop/"
 local ACTIVITY_INSPECTION_ICON = "workshop_log_inspection.dds"
 local ACTIVITY_TOP_UP_ICON = "workshop_fluid_top_up.dds"
+local ACTIVITY_PART_ICON = "workshop_part_replacement.dds"
 
 -- Progress of the local player's pre-shift inspection, or nil when none runs.
 function ADS_Hud.setFieldInspectionActivity(progress)
@@ -427,6 +430,24 @@ end
 function ADS_Hud.clearFieldInspectionActivity()
     if ADS_Main ~= nil and ADS_Main.hud ~= nil then
         ADS_Main.hud.fieldInspectionActivityProgress = nil
+    end
+end
+
+--- Timed work with a held item (part install): title, progress 0..1 and an
+--- icon from the workshop icon set, shown in the bottom activity panel.
+function ADS_Hud.setHandActivity(titleText, progress, iconName)
+    if ADS_Main ~= nil and ADS_Main.hud ~= nil then
+        ADS_Main.hud.handActivity = {
+            title = titleText,
+            progress = math.max(tonumber(progress) or 0, 0),
+            iconName = iconName
+        }
+    end
+end
+
+function ADS_Hud.clearHandActivity()
+    if ADS_Main ~= nil and ADS_Main.hud ~= nil then
+        ADS_Main.hud.handActivity = nil
     end
 end
 
@@ -609,6 +630,15 @@ function ADS_Hud:drawFieldInspectionActivity()
     self:drawActivityPanel(g_i18n:getText("ads_field_inspection_in_progress"), progress, ACTIVITY_INSPECTION_ICON, false)
 end
 
+function ADS_Hud:drawHandActivity()
+    local activity = self.handActivity
+    if activity == nil or self.fieldInspectionActivityProgress ~= nil then
+        return
+    end
+
+    self:drawActivityPanel(activity.title, activity.progress, activity.iconName or ACTIVITY_PART_ICON, false)
+end
+
 -- Bottom-center activity panel while a canister or the oil dispenser gun
 -- is poured into a vehicle.
 function ADS_Hud:drawCanisterPour()
@@ -629,8 +659,8 @@ function ADS_Hud:drawCanisterPour()
         self.canisterPourDisplayEndTime = now + 2000
     end
 
-    -- The inspection activity owns the shared bottom-center panel.
-    if self.fieldInspectionActivityProgress ~= nil then
+    -- The inspection and hand activities own the shared bottom-center panel.
+    if self.fieldInspectionActivityProgress ~= nil or self.handActivity ~= nil then
         return
     end
 
@@ -642,6 +672,80 @@ function ADS_Hud:drawCanisterPour()
 
     local titleKey = POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
     self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON, true)
+end
+
+-- =====================================================================================
+--                              HAND ACTION HINT
+-- =====================================================================================
+
+-- Bottom-center line naming what the held item can do right now ("Install
+-- battery in ..."). The held item pushes its text every frame from onDraw;
+-- once it stops (put down, switched, entered a vehicle) the line expires on
+-- its own. Any running activity owns the same spot and hides the hint.
+
+local HAND_ACTION_HINT_LIFETIME_MS = 250
+
+function ADS_Hud.setHandActionHint(text)
+    if ADS_Main == nil or ADS_Main.hud == nil then
+        return
+    end
+
+    local hud = ADS_Main.hud
+    if text == nil or text == "" then
+        hud.handActionHint = nil
+        return
+    end
+
+    hud.handActionHint = text
+    hud.handActionHintEndTime = (g_time or 0) + HAND_ACTION_HINT_LIFETIME_MS
+end
+
+function ADS_Hud.clearHandActionHint()
+    if ADS_Main ~= nil and ADS_Main.hud ~= nil then
+        ADS_Main.hud.handActionHint = nil
+    end
+end
+
+function ADS_Hud:drawHandActionHint()
+    local text = self.handActionHint
+    if text == nil then
+        return
+    end
+
+    if (g_time or 0) >= (self.handActionHintEndTime or 0) then
+        self.handActionHint = nil
+        return
+    end
+
+    if self.fieldInspectionActivityProgress ~= nil or self.handActivity ~= nil
+        or self.canisterPourDisplayCache ~= nil then
+        return
+    end
+
+    local textSize = self:scalePixelToScreenHeight(13)
+    local lineHeight = self:scalePixelToScreenHeight(24)
+    local paddingX = self:scalePixelToScreenWidth(14)
+    local paddingY = self:scalePixelToScreenHeight(10)
+    local maximumTextWidth = self:scalePixelToScreenWidth(400)
+
+    setTextBold(false)
+    text, textSize = fitActivityTitle(self, text, textSize, maximumTextWidth)
+    local textWidth = getTextWidth(textSize, text)
+    local backgroundWidth = textWidth + paddingX * 2
+    local backgroundHeight = lineHeight + paddingY * 2
+    local backgroundX = 0.5 - backgroundWidth * 0.5
+    local backgroundY = (g_hudAnchorBottom or 0.02) + self:scalePixelToScreenHeight(90)
+
+    self:drawPanelBackground(self.panelBackgroundRounded, backgroundX, backgroundY, backgroundWidth, backgroundHeight, {0, 0, 0, 0.78})
+
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
+    setTextColor(1, 1, 1, 1)
+    renderText(0.5, backgroundY + backgroundHeight * 0.5, textSize, text)
+
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextColor(1, 1, 1, 1)
 end
 
 -- =====================================================================================

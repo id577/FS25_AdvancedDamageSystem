@@ -1,0 +1,5 @@
+        <i3dMapping id="battery" node="0>"/>
+        <i3dMapping id="vis" node="0>0"/>
+        <i3dMapping id="battery_vis" node="0>0|0"/>
+        <i3dMapping id="labels" node="0>0|1"/>
+        <i3dMapping id="battery_label_front" node="0>0|1|0"/>

@@ -37,6 +37,7 @@ local FINDING_ICON_OK = "workshop_status_no_visible_defects.dds"
 local FINDING_ICON_ATTENTION = "workshop_status_attention.dds"
 
 local ROW_ICON_DIRECTORY = "images/icons/service/"
+local REPLACEMENT_HOURS_ICON = WORKSHOP_ICON_DIRECTORY .. "workshop_edit_value.dds"
 local ROW_ICONS = {
     engineOil = "consumables/motorOil.dds",
     hydraulicFluid = "consumables/transmissionHydraulicOil.dds",
@@ -451,6 +452,9 @@ function ADS_InspectionDialog.register()
     if dialog.batteryIconElement ~= nil then
         dialog.batteryIconElement:setImageFilename(modDirectory .. ROW_ICON_DIRECTORY .. ROW_ICONS.battery)
     end
+    if dialog.batteryHoursActionIcon ~= nil then
+        dialog.batteryHoursActionIcon:setImageFilename(modDirectory .. REPLACEMENT_HOURS_ICON)
+    end
     ADS_InspectionDialog.INSTANCE = dialog
 end
 
@@ -754,6 +758,7 @@ function ADS_InspectionDialog:updateScreen()
             target = "airFilter",
             consumableKey = "airFilter",
             iconKey = "airFilter",
+            sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, "airFilter"),
             tierBadge = getConsumableTierBadge(consumables, "airFilter"),
             title = g_i18n:getText("ads_inspection_air_filter"),
             conditionStatusKey = getFilterCondition(airFilter.clogging, airFilter.installed),
@@ -813,20 +818,33 @@ function ADS_InspectionDialog:updateScreen()
     self.batteryReplacementElement:setText(batterySupported
         and (battery.installed == false and "-" or getReplacementHoursText(vehicle, battery))
         or "-")
+    local batteryAvailable = batterySupported and battery.installed ~= false
     if self.batteryRemoveButton ~= nil then
-        self.batteryRemoveButton:setVisible(batterySupported and battery.installed ~= false)
+        self.batteryRemoveButton:setVisible(batteryAvailable)
         self.batteryRemoveButton.adsConsumableKey = "battery"
         self.batteryRemoveButton.adsConsumableTitle =
             g_i18n:getText("ads_inspection_section_battery")
     end
-    ADS_Utils.applyTierBadge(
-        self.batteryTitleElement,
-        self.batteryTierBadge,
-        self.batteryTierBadgeText,
-        batterySupported and battery.installed ~= false
-            and getConsumableTierBadge(consumables, "battery") or nil,
-        ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION
-    )
+    if self.batteryHoursAction ~= nil then
+        self.batteryHoursAction:setVisible(batteryAvailable)
+        self.batteryHoursAction.adsConsumableKey = "battery"
+        self.batteryHoursAction.adsConsumableTitle =
+            g_i18n:getText("ads_inspection_section_battery")
+    end
+    ADS_Utils.applyNameBadges(self.batteryTitleElement, {
+        {
+            element = self.batterySizeBadge,
+            textElement = self.batterySizeBadgeText,
+            badge = batteryAvailable
+                and ADS_Utils.getConsumableSizeBadge(vehicle, "battery") or nil
+        },
+        {
+            element = self.batteryTierBadge,
+            textElement = self.batteryTierBadgeText,
+            badge = batteryAvailable
+                and getConsumableTierBadge(consumables, "battery") or nil
+        }
+    }, ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION)
 
     local lists = {
         self.technicalFluidsList,
@@ -898,13 +916,20 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         titleElement:setText(row.title or "")
         titleElement:setTextColor(unpack(row.supported == false and MUTED_TEXT_COLOR or TEXT_COLOR))
     end
-    ADS_Utils.applyTierBadge(
-        titleElement,
-        cell:getAttribute("tierBadge"),
-        cell:getAttribute("tierBadgeText"),
-        row.supported ~= false and row.installed ~= false and row.tierBadge or nil,
-        ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION
-    )
+    ADS_Utils.applyNameBadges(titleElement, {
+        {
+            element = cell:getAttribute("sizeBadge"),
+            textElement = cell:getAttribute("sizeBadgeText"),
+            badge = row.supported ~= false and row.installed ~= false
+                and row.sizeBadge or nil
+        },
+        {
+            element = cell:getAttribute("tierBadge"),
+            textElement = cell:getAttribute("tierBadgeText"),
+            badge = row.supported ~= false and row.installed ~= false
+                and row.tierBadge or nil
+        }
+    }, ADS_Utils.TIER_BADGE_LAYOUTS.INSPECTION)
 
     local conditionElement = cell:getAttribute("inspectionCondition")
     if conditionElement ~= nil then
@@ -956,6 +981,18 @@ function ADS_InspectionDialog:populateCellForItemInSection(list, section, index,
         removeButton.adsConsumableTitle = row.title
     end
 
+    local hoursButton = cell:getAttribute("inspectionHoursAction")
+    if hoursButton ~= nil then
+        hoursButton:setVisible(row.supported ~= false and row.installed ~= false)
+        hoursButton.adsConsumableKey = row.consumableKey
+        hoursButton.adsConsumableTitle = row.title
+
+        local hoursIcon = cell:getAttribute("inspectionHoursActionIcon")
+        if hoursIcon ~= nil and hoursIcon.setImageFilename ~= nil then
+            hoursIcon:setImageFilename(modDirectory .. REPLACEMENT_HOURS_ICON)
+        end
+    end
+
     configureBar(cell, row)
 end
 
@@ -980,16 +1017,6 @@ function ADS_InspectionDialog:onClickServiceInterval()
     end
 end
 
--- TODO: Remove this stub and restore the drain/remove flow once self-service maintenance is implemented.
-local function showSelfServiceUnavailable()
-    local key = "ads_inspection_self_service_unavailable"
-    local message = g_i18n:getText(key)
-    if message == nil or message == "" or message == key then
-        message = "This feature is not available yet."
-    end
-    InfoDialog.show(message)
-end
-
 function ADS_InspectionDialog:onClickDrain(button)
     local consumableKey = button ~= nil and button.adsConsumableKey or nil
     if self.vehicle == nil or consumableKey == nil or ADS_DrainFluidDialog == nil then
@@ -999,6 +1026,30 @@ function ADS_InspectionDialog:onClickDrain(button)
     ADS_DrainFluidDialog.show(self.vehicle, consumableKey, button.adsConsumableTitle)
 end
 
+function ADS_InspectionDialog:onClickReplacementHours(button)
+    local consumableKey = button ~= nil and button.adsConsumableKey or nil
+    if self.vehicle == nil or consumableKey == nil or ADS_ReplacementHoursDialog == nil then
+        return
+    end
+
+    ADS_ReplacementHoursDialog.show(self.vehicle, consumableKey, button.adsConsumableTitle)
+end
+
+--- The dismantled part goes straight into the player's hands. A refusal is
+--- explained here; the dialog only closes once the removal can start.
 function ADS_InspectionDialog:onClickRemove(button)
-    showSelfServiceUnavailable()
+    local consumableKey = button ~= nil and button.adsConsumableKey or nil
+    local vehicle = self.vehicle
+    if vehicle == nil or consumableKey == nil or ADS_ConsumablePack == nil then
+        return
+    end
+
+    local feedback = ADS_ConsumablePack.getDismantleBlockFeedback(g_localPlayer, vehicle, consumableKey)
+    if feedback ~= nil then
+        InfoDialog.show(ADS_Canisters.getFeedbackText(feedback))
+        return
+    end
+
+    self:close()
+    ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey)
 end

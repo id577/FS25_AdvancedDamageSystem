@@ -23,7 +23,18 @@ M.FEEDBACK = {
     POUR_ALREADY_MAX = 6,
     POUR_REACHED_MAX = 7,
     POUR_CANISTER_EMPTIED = 8,
-    POUR_ENGINE_RUNNING = 9
+    POUR_ENGINE_RUNNING = 9,
+    -- Part install results.
+    INSTALL_SUCCESS = 10,
+    INSTALL_FAILED = 11,
+    -- Grip refusals of a loose part (must not speak about a canister).
+    PART_UNAVAILABLE = 12,
+    PART_HANDS_FULL = 13,
+    -- The install block reasons travel as INSTALL_BLOCK_BASE +
+    -- ADS_Consumables.PART_BLOCK_REASONS (21..31 with 5 feedback bits). The
+    -- range stays above every plain code, so a new block reason never lands
+    -- on another message.
+    INSTALL_BLOCK_BASE = 20
 }
 
 local FEEDBACK_TEXT_KEYS = {
@@ -35,7 +46,11 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.POUR_ALREADY_MAX] = "ads_canister_pour_already_max",
     [M.FEEDBACK.POUR_REACHED_MAX] = "ads_canister_pour_reached_max",
     [M.FEEDBACK.POUR_CANISTER_EMPTIED] = "ads_canister_pour_emptied",
-    [M.FEEDBACK.POUR_ENGINE_RUNNING] = "ads_canister_pour_engine_running"
+    [M.FEEDBACK.POUR_ENGINE_RUNNING] = "ads_canister_pour_engine_running",
+    [M.FEEDBACK.INSTALL_SUCCESS] = "ads_part_install_success",
+    [M.FEEDBACK.INSTALL_FAILED] = "ads_part_install_failed",
+    [M.FEEDBACK.PART_UNAVAILABLE] = "ads_part_unavailable",
+    [M.FEEDBACK.PART_HANDS_FULL] = "ads_part_hands_full"
 }
 
 -- Below this many liters a canister counts as empty and a system as full.
@@ -64,6 +79,10 @@ M.FLUIDS = {
 M.CANISTER_CAPACITY_LITERS = 10
 M.QUALITY_BY_FILL_UNIT_CONFIG = { "LIZARD", "ORIGINAL", "PREMIUM" }
 
+-- Fixed-size parts (ADS_ConsumablePack): size grade = "design" configuration
+-- index, quality = "design2" configuration index (same order as above).
+M.GRADE_BY_DESIGN_CONFIG = { "S", "M", "L" }
+
 -- Store items whose price follows the workshop price per litre. Paths are
 -- relative to the mod directory.
 local SHOP_ITEMS = {
@@ -76,7 +95,10 @@ local SHOP_ITEMS = {
     -- Barrel pallets (ADS_BarrelPallet): 200 l per drum, drum count = multipleItemPurchaseAmount.
     ["objects/oilBarrel/motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
     ["objects/oilBarrel/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
-    ["objects/oilBarrel/coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 }
+    ["objects/oilBarrel/coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
+    -- Fixed-size parts: price per grade x quality from ADS_Maintenance.getGradedConsumablePrice.
+    ["objects/battery/battery.xml"] = { gradedTargetId = "battery", isMultiPurchase = true },
+    ["objects/airFilterBox/airFilterBox.xml"] = { gradedTargetId = "airFilter", isMultiPurchase = true }
 }
 
 -- ==========================================================
@@ -202,6 +224,36 @@ function M.isCanister(vehicle)
     return M.getCanisterFluid(vehicle) ~= nil
 end
 
+--- Objects that can be taken into a firm grip: ADS canisters and single
+--- fixed-size parts (battery, air filter; ADS_ConsumablePack).
+function M.isGrippable(vehicle)
+    return M.isCanister(vehicle)
+        or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(vehicle))
+end
+
+local function isGripTarget(vehicle)
+    return M.isGrippable(vehicle)
+        or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isExtractablePallet(vehicle))
+end
+
+--- Hand proxy XML for a grippable object.
+function M.getHandToolFilenameFor(vehicle)
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
+        return ADS_ConsumablePack.getHandToolFilename(vehicle)
+    end
+    return M.HAND_TOOL_FILENAME
+end
+
+--- Input texts: canisters keep their own wording, other parts use a neutral one.
+function M.getTakeInHandText(vehicle)
+    return g_i18n:getText(M.isCanister(vehicle) and "ads_canister_take_in_hand" or "ads_part_take_in_hand")
+end
+
+function M.getPutDownText(handTool)
+    local spec = handTool ~= nil and handTool[M.HAND_TOOL_SPEC_NAME] or nil
+    return g_i18n:getText((spec == nil or spec.canPour) and "ads_canister_put_down" or "ads_part_put_down")
+end
+
 function M.isCanisterHandTool(handTool)
     return handTool ~= nil and handTool[M.HAND_TOOL_SPEC_NAME] ~= nil
 end
@@ -222,6 +274,26 @@ local function getCarriedCanisterHandTool(player)
     return nil
 end
 
+--- Whether the player's hands are free for a canister or part proxy: on
+--- foot, no proxy carried and (server) no grip in flight.
+function M.canTakeIntoHands(player)
+    if player == nil or player.isDeleted == true then
+        return false
+    end
+    if player.getIsInVehicle ~= nil and player:getIsInVehicle() then
+        return false
+    end
+    if getCarriedCanisterHandTool(player) ~= nil then
+        return false
+    end
+    for parkedVehicle, entry in pairs(serverParked) do
+        if not parkedVehicle.isDeleted and entry.player == player then
+            return false
+        end
+    end
+    return true
+end
+
 local function getHandsHeldNode(player)
     local hands = player ~= nil and player.hands or nil
     local handsSpec = hands ~= nil and hands.spec_hands or nil
@@ -238,7 +310,7 @@ function M.getTargetCanister(player)
     local heldNode = getHandsHeldNode(player)
     if heldNode ~= nil then
         local heldObject = g_currentMission:getNodeObject(heldNode)
-        if M.isCanister(heldObject) and not M.isParked(heldObject) then
+        if isGripTarget(heldObject) and not M.isParked(heldObject) then
             return heldObject
         end
         return nil
@@ -254,7 +326,7 @@ function M.getTargetCanister(player)
     end
 
     local object = g_currentMission:getNodeObject(targetNode)
-    if not M.isCanister(object) or M.isParked(object) then
+    if not isGripTarget(object) or M.isParked(object) then
         return nil
     end
 
@@ -351,6 +423,21 @@ function M.getShopPrice(storeItem, configurations)
         return nil
     end
 
+    local pricing = getContainerPricing()
+    if definition.gradedTargetId ~= nil then
+        if ADS_Maintenance == nil or ADS_Maintenance.getGradedConsumablePrice == nil then
+            return nil
+        end
+        local grade = M.GRADE_BY_DESIGN_CONFIG[getSelectedConfigId(storeItem, configurations, "design") or 1]
+        local quality = M.QUALITY_BY_FILL_UNIT_CONFIG[getSelectedConfigId(storeItem, configurations, "design2") or 2]
+        local partPrice = ADS_Maintenance.getGradedConsumablePrice(definition.gradedTargetId, grade, quality)
+        if partPrice == nil then
+            return nil
+        end
+        partPrice = roundToStep(partPrice, pricing.CANISTER_PRICE_STEP)
+        return MathUtil.round(partPrice * getPurchaseAmount(storeItem, configurations))
+    end
+
     local fillUnitConfigId = getSelectedConfigId(storeItem, configurations, "fillUnit") or 1
     local quality = M.QUALITY_BY_FILL_UNIT_CONFIG[fillUnitConfigId]
     local unitPrice = M.getCanisterPrice(definition.consumableKey, quality)
@@ -358,7 +445,6 @@ function M.getShopPrice(storeItem, configurations)
         return nil
     end
 
-    local pricing = getContainerPricing()
     if definition.liters ~= nil then
         local bulkMultiplier = tonumber(pricing.DRUM_BULK_PRICE_MULTIPLIER) or 1
         unitPrice = unitPrice / M.CANISTER_CAPACITY_LITERS * definition.liters * bulkMultiplier
@@ -513,8 +599,23 @@ end
 
 local sendFeedback = M.sendFeedback
 
+--- Grip refusals of a loose part (battery, air filter) use their own texts;
+--- the canister wording does not fit them.
+local function gripFeedback(vehicle, canisterFeedback)
+    if vehicle == nil or M.isCanister(vehicle) then
+        return canisterFeedback
+    end
+    if canisterFeedback == M.FEEDBACK.UNAVAILABLE then
+        return M.FEEDBACK.PART_UNAVAILABLE
+    end
+    if canisterFeedback == M.FEEDBACK.HANDS_FULL then
+        return M.FEEDBACK.PART_HANDS_FULL
+    end
+    return canisterFeedback
+end
+
 local function validateGrip(player, vehicle)
-    if player == nil or vehicle == nil or not M.isCanister(vehicle) then
+    if player == nil or vehicle == nil or not isGripTarget(vehicle) then
         return false
     end
 
@@ -570,7 +671,7 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
         if entry ~= nil and not vehicle.isDeleted then
             unparkServer(vehicle)
         end
-        sendFeedback(player, connection, M.FEEDBACK.UNAVAILABLE)
+        sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.UNAVAILABLE))
         return
     end
 
@@ -579,7 +680,7 @@ local function onHandToolLoaded(_, handTool, loadingState, arguments)
     if not player:getCanPickupHandTool(handTool) then
         handTool:delete()
         unparkServer(vehicle)
-        sendFeedback(player, connection, M.FEEDBACK.HANDS_FULL)
+        sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.HANDS_FULL))
         return
     end
 
@@ -612,8 +713,12 @@ function M.gripServer(player, vehicle, connection)
     end
 
     if not validateGrip(player, vehicle) then
-        sendFeedback(player, connection, M.FEEDBACK.UNAVAILABLE)
+        sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.UNAVAILABLE))
         return false
+    end
+
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isExtractablePallet(vehicle) then
+        return ADS_ConsumablePack.extractPartServer(player, vehicle, connection)
     end
 
     -- Normally the owning client already dropped it; this covers ordering
@@ -623,10 +728,16 @@ function M.gripServer(player, vehicle, connection)
         hands:dropHeldItem()
     end
 
+    local handToolFilename = M.getHandToolFilenameFor(vehicle)
+    if handToolFilename == nil then
+        sendFeedback(player, connection, gripFeedback(vehicle, M.FEEDBACK.UNAVAILABLE))
+        return false
+    end
+
     reserveServer(vehicle, player)
 
     local data = HandToolLoadingData.new()
-    data:setFilename(M.HAND_TOOL_FILENAME)
+    data:setFilename(handToolFilename)
     data:setOwnerFarmId(player.farmId or vehicle:getOwnerFarmId())
     data:setIsSaved(false)
     data:setCanBeDropped(false)
@@ -770,10 +881,21 @@ end
 --                     CLIENT: REQUESTS
 -- ==========================================================
 
+function M.getFeedbackText(feedback)
+    local textKey = FEEDBACK_TEXT_KEYS[feedback]
+    if textKey == nil and feedback ~= nil and feedback > M.FEEDBACK.INSTALL_BLOCK_BASE
+        and ADS_Consumables ~= nil and ADS_Consumables.getPartBlockTextKey ~= nil then
+        textKey = ADS_Consumables.getPartBlockTextKey(feedback - M.FEEDBACK.INSTALL_BLOCK_BASE)
+    end
+    if textKey == nil then
+        textKey = FEEDBACK_TEXT_KEYS[M.FEEDBACK.UNAVAILABLE]
+    end
+    return g_i18n:getText(textKey)
+end
+
 function M.showFeedback(feedback)
-    local textKey = FEEDBACK_TEXT_KEYS[feedback] or FEEDBACK_TEXT_KEYS[M.FEEDBACK.UNAVAILABLE]
     if g_currentMission ~= nil then
-        g_currentMission:showBlinkingWarning(g_i18n:getText(textKey), 2000)
+        g_currentMission:showBlinkingWarning(M.getFeedbackText(feedback), 2000)
     end
 end
 
@@ -1222,4 +1344,420 @@ function M.getLocalPourDisplay()
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity
     }
+end
+
+
+-- ==========================================================
+--                      PART INSTALL
+-- ==========================================================
+
+-- A carried fixed-size part (battery, air filter) behind its hand proxy.
+local PART_NAME_KEYS = {
+    battery = "ads_ws_consumable_battery",
+    airFilter = "ads_ws_consumable_air_filter"
+}
+
+local function getCarriedPartState(handTool)
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec == nil or spec.canPour or ADS_ConsumablePack == nil then
+        return nil
+    end
+    return ADS_ConsumablePack.getPartState(spec.vehicle)
+end
+
+local ACTIVITY_PART_ICON = "workshop_part_replacement.dds"
+-- How often the running install re-checks its target (each check is a raycast).
+local INSTALL_TARGET_CHECK_MS = 200
+
+local function blockFeedback(reason)
+    return M.FEEDBACK.INSTALL_BLOCK_BASE + (reason or ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE)
+end
+
+--- Maintenance log: a replacement done by the player alone, without a work
+--- order and therefore without a price.
+local function addSelfRepairLogEntry(vehicle, consumableKey, quality)
+    if ADS_Maintenance == nil or ADS_Maintenance.addEntryToMaintenanceLog == nil then
+        return
+    end
+
+    -- optionTwo carries the part quality like a workshop procedure entry
+    -- (tier badge in the maintenance log).
+    ADS_Maintenance.addEntryToMaintenanceLog(
+        vehicle,
+        AdvancedDamageSystem.STATUS.MAINTENANCE,
+        ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
+        quality or "NONE",
+        false,
+        0,
+        true,
+        { procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE, targetId = consumableKey }
+    )
+
+    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog
+    local entry = log ~= nil and log[#log] or nil
+    if entry == nil then
+        return
+    end
+
+    -- New entries start hidden (a workshop order reveals its entries when it
+    -- completes). The player's own replacement is complete right away:
+    -- without this it never shows in the log and its state is never confirmed.
+    entry.isVisible = true
+
+    if ADS_LogEntrySyncEvent ~= nil and ADS_LogEntrySyncEvent.sendToClients ~= nil then
+        ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
+    end
+end
+
+-- ----------------------------------------------------------
+--                      CLIENT: REQUEST
+-- ----------------------------------------------------------
+
+--- Client: the vehicle under the crosshair the carried part applies to, or nil.
+function M.findInstallTarget(handTool)
+    local partState = getCarriedPartState(handTool)
+    if partState == nil then
+        return nil
+    end
+
+    local vehicle = M.findPourTarget(handTool:getCarryingPlayer())
+    if vehicle == nil or not ADS_Consumables.isConsumableApplicable(vehicle, partState.targetId) then
+        return nil
+    end
+    return vehicle
+end
+
+--- Client: install the carried part into the targeted vehicle. An occupied
+--- slot asks for confirmation first (the old part is destroyed).
+-- The install itself takes time: the local player keeps the target in
+-- view while the bottom activity panel fills, then the request goes out.
+-- Client only; the server validates the finished request as before.
+local activeInstall = nil
+
+local function clearInstallActivity()
+    activeInstall = nil
+    if ADS_Hud ~= nil and ADS_Hud.clearHandActivity ~= nil then
+        ADS_Hud.clearHandActivity()
+    end
+end
+
+local function getPartName(targetId)
+    return g_i18n:getText(PART_NAME_KEYS[targetId] or "ads_part_hand_name")
+end
+
+local function sendInstall(handTool, vehicle)
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if handTool.isDeleted or spec == nil or spec.isReleased then
+        return
+    end
+    if g_server ~= nil then
+        M.installServer(handTool:getCarryingPlayer(), handTool, vehicle, nil)
+    else
+        ADS_CanisterEvent.sendInstallRequest(handTool, vehicle)
+    end
+end
+
+local function startInstall(handTool, vehicle, targetId)
+    activeInstall = {
+        handTool = handTool,
+        vehicle = vehicle,
+        title = string.format(g_i18n:getText("ads_part_install_in_progress"), getPartName(targetId)),
+        elapsed = 0,
+        duration = math.max(getSetting("PART_INSTALL_DURATION_MS", 6000), 0),
+        checkTimer = INSTALL_TARGET_CHECK_MS
+    }
+    handTool:raiseActive()
+end
+
+function M.isInstallInProgress(handTool)
+    return activeInstall ~= nil and (handTool == nil or activeInstall.handTool == handTool)
+end
+
+--- Client: stops a running install of this proxy (nil: any).
+function M.cancelInstall(handTool, showMessage)
+    if activeInstall == nil or (handTool ~= nil and activeInstall.handTool ~= handTool) then
+        return
+    end
+    clearInstallActivity()
+    if showMessage and g_currentMission ~= nil then
+        g_currentMission:showBlinkingWarning(g_i18n:getText("ads_part_install_cancelled"), 2000)
+    end
+end
+
+--- Client: advances the running install. Looking away, walking off, dropping
+--- the part or a rule change (engine started) cancels it.
+function M.updateInstallClient(handTool, dt)
+    local install = activeInstall
+    if install == nil or install.handTool ~= handTool then
+        return
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if handTool.isDeleted or spec == nil or spec.isReleased or spec.releaseRequested
+        or not handTool:getIsHeld() then
+        M.cancelInstall(handTool, true)
+        return
+    end
+
+    install.checkTimer = install.checkTimer - dt
+    if install.checkTimer <= 0 then
+        install.checkTimer = INSTALL_TARGET_CHECK_MS
+        if M.findInstallTarget(handTool) ~= install.vehicle then
+            M.cancelInstall(handTool, true)
+            return
+        end
+        local partState = getCarriedPartState(handTool)
+        local reason = ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE
+        if partState ~= nil then
+            reason = ADS_Consumables.getPartInstallBlockReason(install.vehicle, partState.targetId, partState)
+        end
+        if reason ~= nil then
+            clearInstallActivity()
+            M.showFeedback(blockFeedback(reason))
+            return
+        end
+    end
+
+    install.elapsed = install.elapsed + dt
+    local progress = install.duration > 0 and math.min(install.elapsed / install.duration, 1) or 1
+    if ADS_Hud ~= nil and ADS_Hud.setHandActivity ~= nil then
+        ADS_Hud.setHandActivity(install.title, progress, ACTIVITY_PART_ICON)
+    end
+
+    if progress >= 1 then
+        clearInstallActivity()
+        sendInstall(handTool, install.vehicle)
+    else
+        handTool:raiseActive()
+    end
+end
+
+function M.requestInstall(handTool)
+    if not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return
+    end
+
+    -- The primary action again stops a running install.
+    if M.isInstallInProgress(handTool) then
+        M.cancelInstall(handTool, true)
+        return
+    end
+
+    local partState = getCarriedPartState(handTool)
+    local vehicle = M.findInstallTarget(handTool)
+    if partState == nil or vehicle == nil then
+        M.showFeedback(blockFeedback(ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE))
+        return
+    end
+
+    local reason = ADS_Consumables.getPartInstallBlockReason(vehicle, partState.targetId, partState)
+    if reason ~= nil then
+        M.showFeedback(blockFeedback(reason))
+        return
+    end
+
+    -- An occupied slot is a replacement without a confirmation: the removed
+    -- part ends up in the hands (installServer).
+    startInstall(handTool, vehicle, partState.targetId)
+end
+
+-- ----------------------------------------------------------
+--                       SERVER: INSTALL
+-- ----------------------------------------------------------
+
+--- Server: installs the part carried by the hand proxy into the vehicle. The
+--- parked part and its hand proxy end without returning anything.
+function M.installServer(player, handTool, vehicle, connection)
+    if g_server == nil or not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return false
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec == nil or spec.isReleased
+        or (player ~= nil and handTool:getCarryingPlayer() ~= player) then
+        return false
+    end
+
+    local detail = spec.vehicle
+    local partState = getCarriedPartState(handTool)
+    if partState == nil or detail == nil or detail.isDeleted
+        or vehicle == nil or vehicle.isDeleted or not isPourableVehicle(vehicle) then
+        sendFeedback(player, connection, M.FEEDBACK.INSTALL_FAILED)
+        return false
+    end
+
+    local _, maxVehicleDistance = getPourSettings()
+    if player == nil or player.rootNode == nil
+        or vehicle:getDistanceToNode(player.rootNode) > maxVehicleDistance then
+        sendFeedback(player, connection, M.FEEDBACK.INSTALL_FAILED)
+        return false
+    end
+
+    -- A replacement hands the removed part to the player: its state is taken
+    -- before the new part overwrites the slot.
+    local previousState = nil
+    if ADS_Consumables.isConsumableInstalled(vehicle, partState.targetId) then
+        previousState = ADS_Consumables.extractPartState(vehicle, partState.targetId)
+    end
+
+    -- installPart repeats the install rules (size, engine, ignition) and
+    -- checks the access of the requesting player.
+    local installed, reason = ADS_Consumables.installPart(vehicle, partState.targetId, partState, player)
+    if not installed then
+        sendFeedback(player, connection, blockFeedback(reason))
+        return false
+    end
+
+    -- The part is in the vehicle now: the parked item goes for good and the
+    -- hand proxy ends without a regular release (nothing to put back).
+    serverParked[detail] = nil
+    detail:delete()
+    finishProxy(handTool)
+
+    addSelfRepairLogEntry(vehicle, partState.targetId, partState.quality)
+
+    if ADS_ConsumableActionEvent ~= nil and ADS_ConsumableActionEvent.refreshDialogs ~= nil then
+        ADS_ConsumableActionEvent.refreshDialogs(vehicle)
+    end
+
+    sendFeedback(player, connection, M.FEEDBACK.INSTALL_SUCCESS)
+
+    if previousState ~= nil and ADS_ConsumablePack ~= nil then
+        ADS_ConsumablePack.spawnPartIntoHandsServer(player, vehicle, partState.targetId, previousState, connection)
+    end
+    return true
+end
+
+
+-- ==========================================================
+--                     HAND ACTION HINTS
+-- ==========================================================
+
+-- Client texts of the bottom hint line (ADS_Hud.setHandActionHint): what the
+-- held item's primary action will do to the targeted vehicle. They use the
+-- same rules as the requests, so a hint only shows when the action can start.
+
+local POUR_HINT_KEYS = {
+    motorOil = "ads_hint_top_up_motor_oil",
+    transmissionHydraulicOil = "ads_hint_top_up_transmission_hydraulic_oil",
+    coolant = "ads_hint_top_up_coolant"
+}
+
+local INSTALL_HINT_KEYS = {
+    battery = { install = "ads_hint_install_battery", replace = "ads_hint_replace_battery" },
+    airFilter = { install = "ads_hint_install_air_filter", replace = "ads_hint_replace_air_filter" }
+}
+
+local function getVehicleName(vehicle)
+    return vehicle.getFullName ~= nil and vehicle:getFullName() or ""
+end
+
+local function canLocalPlayerAccess(vehicle)
+    local mission = g_currentMission
+    if mission == nil or mission.accessHandler == nil or g_localPlayer == nil then
+        return true
+    end
+    return mission.accessHandler:canPlayerAccess(vehicle, g_localPlayer) ~= false
+end
+
+--- Client: "Top up <fluid> in <vehicle>" for a pourable consumable, or nil.
+--- Shared by canisters and the oil dispenser gun.
+function M.getPourHintText(consumableKey, vehicle)
+    local textKey = POUR_HINT_KEYS[consumableKey or ""]
+    if textKey == nil or vehicle == nil or not canLocalPlayerAccess(vehicle) then
+        return nil
+    end
+    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle))
+end
+
+--- Client: hint of a held canister, or nil when it cannot pour right now.
+function M.getPourHint(handTool)
+    local spec = M.isCanisterHandTool(handTool) and handTool[M.HAND_TOOL_SPEC_NAME] or nil
+    if spec == nil or not spec.canPour or spec.isReleased then
+        return nil
+    end
+
+    local vehicle = M.findPourTarget(handTool:getCarryingPlayer())
+    if M.getPourBlockReason(spec.fillTypeIndex, spec.fillLevel, vehicle) ~= nil then
+        return nil
+    end
+
+    local info = M.getFluidInfo(spec.fillTypeIndex)
+    return M.getPourHintText(info ~= nil and info.consumableKey or nil, vehicle)
+end
+
+--- Client: hint of a held part for its install target (findInstallTarget),
+--- or nil when the install cannot start. An occupied slot is a replacement.
+function M.getInstallHint(handTool, vehicle)
+    local partState = vehicle ~= nil and getCarriedPartState(handTool) or nil
+    if partState == nil
+        or ADS_Consumables.getPartInstallBlockReason(vehicle, partState.targetId, partState) ~= nil then
+        return nil
+    end
+
+    local keys = INSTALL_HINT_KEYS[partState.targetId]
+    if keys == nil then
+        return nil
+    end
+
+    local textKey = ADS_Consumables.isConsumableInstalled(vehicle, partState.targetId) and keys.replace or keys.install
+    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle))
+end
+
+-- ==========================================================
+--                     DESTROY HELD ITEM
+-- ==========================================================
+
+--- Client: destroys the item held in a firm grip (canister or part) after a
+--- confirmation. The item is gone for good.
+function M.requestDestroy(handTool)
+    if not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec.isReleased or spec.releaseRequested then
+        return
+    end
+
+    local item = spec.vehicle
+    local name = item ~= nil and item.getName ~= nil and item:getName() or g_i18n:getText("ads_part_hand_name")
+    YesNoDialog.show(function(_, yes)
+        if not yes or handTool.isDeleted or spec.isReleased or spec.releaseRequested then
+            return
+        end
+        M.cancelInstall(handTool, false)
+        M.requestPourStop(handTool)
+        if g_server ~= nil then
+            M.destroyServer(handTool:getCarryingPlayer(), handTool)
+        else
+            ADS_CanisterEvent.sendDestroyRequest(handTool)
+        end
+    end, handTool, string.format(g_i18n:getText("ads_item_destroy_confirm_message"), name),
+        g_i18n:getText("ads_item_destroy_confirm_title"))
+end
+
+--- Server: deletes the parked item behind the proxy and ends the proxy.
+function M.destroyServer(player, handTool)
+    if g_server == nil or not M.isCanisterHandTool(handTool) or handTool.isDeleted then
+        return false
+    end
+
+    local spec = handTool[M.HAND_TOOL_SPEC_NAME]
+    if spec.isReleased or (player ~= nil and handTool:getCarryingPlayer() ~= player) then
+        return false
+    end
+
+    M.stopPourServer(handTool, nil)
+
+    local item = spec.vehicle
+    if item ~= nil then
+        serverParked[item] = nil
+        if not item.isDeleted then
+            item:delete()
+        end
+    end
+
+    finishProxy(handTool)
+    return true
 end
