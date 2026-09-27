@@ -1368,6 +1368,9 @@ end
 local ACTIVITY_PART_ICON = "workshop_part_replacement.dds"
 -- How often the running install re-checks its target (each check is a raycast).
 local INSTALL_TARGET_CHECK_MS = 200
+-- The sample is as long as PART_INSTALL_DURATION_MS, so one playback covers
+-- the whole process.
+local INSTALL_SOUND_ID = "vehicle.partInstallation"
 
 local function blockFeedback(reason)
     return M.FEEDBACK.INSTALL_BLOCK_BASE + (reason or ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE)
@@ -1434,7 +1437,25 @@ end
 -- Client only; the server validates the finished request as before.
 local activeInstall = nil
 
+-- The install sound follows the client-side process of the acting player.
+local function setInstallSoundState(vehicle, shouldPlay)
+    if ADS_Audio == nil then
+        return
+    end
+
+    if shouldPlay then
+        ADS_Audio.play(vehicle, INSTALL_SOUND_ID)
+    else
+        ADS_Audio.stop(vehicle, INSTALL_SOUND_ID)
+    end
+end
+
 local function clearInstallActivity()
+    if activeInstall ~= nil then
+        -- The install sound belongs to the target vehicle and runs for the
+        -- whole process; it is cut with the activity it belongs to.
+        setInstallSoundState(activeInstall.vehicle, false)
+    end
     activeInstall = nil
     if ADS_Hud ~= nil and ADS_Hud.clearHandActivity ~= nil then
         ADS_Hud.clearHandActivity()
@@ -1466,6 +1487,7 @@ local function startInstall(handTool, vehicle, targetId)
         duration = math.max(getSetting("PART_INSTALL_DURATION_MS", 6000), 0),
         checkTimer = INSTALL_TARGET_CHECK_MS
     }
+    setInstallSoundState(vehicle, true)
     handTool:raiseActive()
 end
 
@@ -1637,15 +1659,16 @@ end
 -- held item's primary action will do to the targeted vehicle. They use the
 -- same rules as the requests, so a hint only shows when the action can start.
 
-local POUR_HINT_KEYS = {
-    motorOil = "ads_hint_top_up_motor_oil",
-    transmissionHydraulicOil = "ads_hint_top_up_transmission_hydraulic_oil",
-    coolant = "ads_hint_top_up_coolant"
+-- Icons are paths relative to the mod directory (ADS_Hud.getModIcon).
+local POUR_HINTS = {
+    motorOil = { textKey = "ads_hint_top_up_motor_oil", icon = "images/icons/service/consumables/motorOil.dds" },
+    transmissionHydraulicOil = { textKey = "ads_hint_top_up_transmission_hydraulic_oil", icon = "images/icons/service/consumables/transmissionHydraulicOil.dds" },
+    coolant = { textKey = "ads_hint_top_up_coolant", icon = "images/icons/service/consumables/coolant.dds" }
 }
 
-local INSTALL_HINT_KEYS = {
-    battery = { install = "ads_hint_install_battery", replace = "ads_hint_replace_battery" },
-    airFilter = { install = "ads_hint_install_air_filter", replace = "ads_hint_replace_air_filter" }
+local INSTALL_HINTS = {
+    battery = { install = "ads_hint_install_battery", replace = "ads_hint_replace_battery", icon = "images/icons/workshop/workshop_performance_battery_capacity.dds" },
+    airFilter = { install = "ads_hint_install_air_filter", replace = "ads_hint_replace_air_filter", icon = "images/icons/service/consumables/airFilter.dds" }
 }
 
 local function getVehicleName(vehicle)
@@ -1660,17 +1683,18 @@ local function canLocalPlayerAccess(vehicle)
     return mission.accessHandler:canPlayerAccess(vehicle, g_localPlayer) ~= false
 end
 
---- Client: "Top up <fluid> in <vehicle>" for a pourable consumable, or nil.
---- Shared by canisters and the oil dispenser gun.
+--- Client: "Top up <fluid> in <vehicle>" and its icon for a pourable
+--- consumable, or nil. Shared by canisters and the oil dispenser gun.
 function M.getPourHintText(consumableKey, vehicle)
-    local textKey = POUR_HINT_KEYS[consumableKey or ""]
-    if textKey == nil or vehicle == nil or not canLocalPlayerAccess(vehicle) then
+    local hint = POUR_HINTS[consumableKey or ""]
+    if hint == nil or vehicle == nil or not canLocalPlayerAccess(vehicle) then
         return nil
     end
-    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle))
+    return string.format(g_i18n:getText(hint.textKey), getVehicleName(vehicle)), hint.icon
 end
 
---- Client: hint of a held canister, or nil when it cannot pour right now.
+--- Client: hint text and icon of a held canister, or nil when it cannot
+--- pour right now.
 function M.getPourHint(handTool)
     local spec = M.isCanisterHandTool(handTool) and handTool[M.HAND_TOOL_SPEC_NAME] or nil
     if spec == nil or not spec.canPour or spec.isReleased then
@@ -1686,8 +1710,9 @@ function M.getPourHint(handTool)
     return M.getPourHintText(info ~= nil and info.consumableKey or nil, vehicle)
 end
 
---- Client: hint of a held part for its install target (findInstallTarget),
---- or nil when the install cannot start. An occupied slot is a replacement.
+--- Client: hint text and icon of a held part for its install target
+--- (findInstallTarget), or nil when the install cannot start. An occupied
+--- slot is a replacement.
 function M.getInstallHint(handTool, vehicle)
     local partState = vehicle ~= nil and getCarriedPartState(handTool) or nil
     if partState == nil
@@ -1695,13 +1720,13 @@ function M.getInstallHint(handTool, vehicle)
         return nil
     end
 
-    local keys = INSTALL_HINT_KEYS[partState.targetId]
-    if keys == nil then
+    local hint = INSTALL_HINTS[partState.targetId]
+    if hint == nil then
         return nil
     end
 
-    local textKey = ADS_Consumables.isConsumableInstalled(vehicle, partState.targetId) and keys.replace or keys.install
-    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle))
+    local textKey = ADS_Consumables.isConsumableInstalled(vehicle, partState.targetId) and hint.replace or hint.install
+    return string.format(g_i18n:getText(textKey), getVehicleName(vehicle)), hint.icon
 end
 
 -- ==========================================================

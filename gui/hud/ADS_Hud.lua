@@ -679,13 +679,15 @@ end
 -- =====================================================================================
 
 -- Bottom-center line naming what the held item can do right now ("Install
--- battery in ..."). The held item pushes its text every frame from onDraw;
--- once it stops (put down, switched, entered a vehicle) the line expires on
--- its own. Any running activity owns the same spot and hides the hint.
+-- battery in ..."), with an icon of the action in front of the text. The held
+-- item pushes its text every frame from onDraw; once it stops (put down,
+-- switched, entered a vehicle) the line expires on its own. Any running
+-- activity owns the same spot and hides the hint.
 
 local HAND_ACTION_HINT_LIFETIME_MS = 250
 
-function ADS_Hud.setHandActionHint(text)
+--- iconPath (optional): icon file relative to the mod directory.
+function ADS_Hud.setHandActionHint(text, iconPath)
     if ADS_Main == nil or ADS_Main.hud == nil then
         return
     end
@@ -693,16 +695,30 @@ function ADS_Hud.setHandActionHint(text)
     local hud = ADS_Main.hud
     if text == nil or text == "" then
         hud.handActionHint = nil
+        hud.handActionHintIcon = nil
         return
     end
 
     hud.handActionHint = text
+    hud.handActionHintIcon = iconPath
     hud.handActionHintEndTime = (g_time or 0) + HAND_ACTION_HINT_LIFETIME_MS
+end
+
+-- Hint icons are cached per path next to the activity icons; keys never clash
+-- because activity icons are plain file names without a directory.
+function ADS_Hud:getModIcon(relativePath)
+    local icon = self.activityIcons[relativePath]
+    if icon == nil then
+        icon = Overlay.new(self.modDirectory .. relativePath, 0, 0, 0, 0)
+        self.activityIcons[relativePath] = icon
+    end
+    return icon
 end
 
 function ADS_Hud.clearHandActionHint()
     if ADS_Main ~= nil and ADS_Main.hud ~= nil then
         ADS_Main.hud.handActionHint = nil
+        ADS_Main.hud.handActionHintIcon = nil
     end
 end
 
@@ -722,26 +738,41 @@ function ADS_Hud:drawHandActionHint()
         return
     end
 
+    -- Same metrics as the activity panel header (icon 24 px, gap 8 px).
     local textSize = self:scalePixelToScreenHeight(13)
-    local lineHeight = self:scalePixelToScreenHeight(24)
+    local iconSizeX = self:scalePixelToScreenWidth(24)
+    local iconSizeY = self:scalePixelToScreenHeight(24)
+    local iconTextGap = self:scalePixelToScreenWidth(8)
     local paddingX = self:scalePixelToScreenWidth(14)
     local paddingY = self:scalePixelToScreenHeight(10)
     local maximumTextWidth = self:scalePixelToScreenWidth(400)
+    local iconPath = self.handActionHintIcon
+    local iconBlockWidth = iconPath ~= nil and (iconSizeX + iconTextGap) or 0
 
     setTextBold(false)
-    text, textSize = fitActivityTitle(self, text, textSize, maximumTextWidth)
+    text, textSize = fitActivityTitle(self, text, textSize, maximumTextWidth - iconBlockWidth)
     local textWidth = getTextWidth(textSize, text)
-    local backgroundWidth = textWidth + paddingX * 2
-    local backgroundHeight = lineHeight + paddingY * 2
+    local backgroundWidth = iconBlockWidth + textWidth + paddingX * 2
+    local backgroundHeight = iconSizeY + paddingY * 2
     local backgroundX = 0.5 - backgroundWidth * 0.5
     local backgroundY = (g_hudAnchorBottom or 0.02) + self:scalePixelToScreenHeight(90)
+    local contentX = backgroundX + paddingX
+    local contentY = backgroundY + paddingY
 
     self:drawPanelBackground(self.panelBackgroundRounded, backgroundX, backgroundY, backgroundWidth, backgroundHeight, {0, 0, 0, 0.78})
 
-    setTextAlignment(RenderText.ALIGN_CENTER)
+    if iconPath ~= nil then
+        local icon = self:getModIcon(iconPath)
+        icon:setPosition(contentX, contentY)
+        icon:setDimension(iconSizeX, iconSizeY)
+        icon:setColor(1, 1, 1, 1)
+        icon:render()
+    end
+
+    setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     setTextColor(1, 1, 1, 1)
-    renderText(0.5, backgroundY + backgroundHeight * 0.5, textSize, text)
+    renderText(contentX + iconBlockWidth, contentY + iconSizeY * 0.5, textSize, text)
 
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)

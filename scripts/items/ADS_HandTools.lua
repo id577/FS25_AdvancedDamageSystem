@@ -11,6 +11,13 @@ local SPEC_NAME = "spec_" .. g_currentModName .. ".adsHandTools"
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
 
+-- Icons of the bottom hint line, relative to the mod directory.
+local HINT_ICONS = {
+    greaseGun = "images/icons/workshop/workshop_lubrication.dds",
+    airBlower = "images/icons/workshop/workshop_performance_cooling.dds",
+    jumperCables = "images/icons/workshop/workshop_performance_battery_charge.dds"
+}
+
 -- ==========================================================
 --                          HELPERS
 -- ==========================================================
@@ -64,6 +71,12 @@ end
 
 local function resolveMappedNode(object, mappingKey)
     if object == nil or object.components == nil or object.i3dMappings == nil then
+        return nil
+    end
+
+    -- Shared specializations probe optional nodes; skip ids this tool's XML
+    -- does not map so I3DUtil does not log "Index not found".
+    if object.i3dMappings[mappingKey] == nil then
         return nil
     end
 
@@ -345,6 +358,7 @@ local function updateActionHint(handTool, dt)
     if spec.actionHintTimer <= 0 then
         spec.actionHintTimer = ACTION_HINT_REFRESH_MS
         spec.actionHintText = getActionHintText(handTool)
+        spec.actionHintIcon = HINT_ICONS[spec.toolKind]
     end
 
     handTool:raiseActive()
@@ -389,6 +403,7 @@ local function initializeToolState(handTool, spec)
     spec.airResistanceSoundPlaying = false
     spec.actionHintTimer = 0
     spec.actionHintText = nil
+    spec.actionHintIcon = nil
     spec.samples = spec.samples or {}
 end
 
@@ -1123,7 +1138,7 @@ function M:onDraw()
     end
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
-        ADS_Hud.setHandActionHint(spec.actionHintText)
+        ADS_Hud.setHandActionHint(spec.actionHintText, spec.actionHintIcon)
     end
 end
 

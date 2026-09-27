@@ -85,7 +85,7 @@ local function updateActionHint(handTool, dt)
     spec.actionHintTimer = math.max((spec.actionHintTimer or 0) - (dt or 0), 0)
     if spec.actionHintTimer <= 0 then
         spec.actionHintTimer = ACTION_HINT_REFRESH_MS
-        spec.actionHintText = ADS_OilBarrels.getGunPourHint(handTool)
+        spec.actionHintText, spec.actionHintIcon = ADS_OilBarrels.getGunPourHint(handTool)
     end
 
     handTool:raiseActive()
@@ -117,6 +117,7 @@ function M:onLoad(xmlFile, baseDirectory)
     -- Owner client: bottom hint line naming the pour that can start.
     spec.actionHintTimer = 0
     spec.actionHintText = nil
+    spec.actionHintIcon = nil
 
     spec.dirtyFlag = self:getNextDirtyFlag()
 
@@ -282,7 +283,8 @@ function M:onDraw()
     end
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
-        ADS_Hud.setHandActionHint(getSpec(self).actionHintText)
+        local spec = getSpec(self)
+        ADS_Hud.setHandActionHint(spec.actionHintText, spec.actionHintIcon)
     end
 
     local fillTypeIndex, liters = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(self))

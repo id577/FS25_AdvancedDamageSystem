@@ -108,9 +108,12 @@ local function collectCollisions(node, entries)
     return entries
 end
 
-local function setCollisions(entries, enabled)
+--- Compound membership can only change before the body is added to physics;
+--- afterwards the engine rejects setIsCompoundChild with a warning, so live
+--- bodies rely on the collision mask alone (allowCompoundToggle = false).
+local function setCollisions(entries, enabled, allowCompoundToggle)
     for _, entry in ipairs(entries) do
-        if getIsCompoundChild(entry.collision) ~= enabled then
+        if allowCompoundToggle and getIsCompoundChild(entry.collision) ~= enabled then
             setIsCompoundChild(entry.collision, enabled)
         end
         ADS_OilBarrels.setCollisionEnabled(entry, enabled)
@@ -299,6 +302,8 @@ end
 
 function ADS_ConsumablePack:onLoadFinished(savegame)
     ADS_ConsumablePack.applyConfiguration(self)
+    -- From here on the compound body is live in physics.
+    self[SPEC].compoundLocked = true
 end
 
 -- ==========================================================
@@ -368,21 +373,22 @@ function ADS_ConsumablePack.applyConfiguration(vehicle)
 
     setNodeVisibility(spec.palletNode, onPallet)
     setNodeVisibility(spec.stacksNode, onPallet)
-    setCollisions(spec.palletCollisions, onPallet)
+    local allowCompoundToggle = spec.compoundLocked ~= true
+    setCollisions(spec.palletCollisions, onPallet, allowCompoundToggle)
 
     for i, grade in ipairs(spec.grades) do
         local isGrade = i == gradeIndex
         local showSingle = isGrade and not onPallet
         setNodeVisibility(grade.single, showSingle)
         setLabels(grade.singleLabels, tierSuffix, showSingle)
-        setCollisions(grade.singleCollisions, showSingle)
+        setCollisions(grade.singleCollisions, showSingle, allowCompoundToggle)
 
         setNodeVisibility(grade.stack, isGrade and onPallet)
         for s, slot in ipairs(grade.slots) do
             local showSlot = isGrade and onPallet and s <= amount
             setNodeVisibility(slot.node, showSlot)
             setLabels(slot.labels, tierSuffix, showSlot)
-            setCollisions(slot.collisions, showSlot)
+            setCollisions(slot.collisions, showSlot, allowCompoundToggle)
         end
     end
 
@@ -760,6 +766,12 @@ end
 
 --- Client: asks for the installed part to be taken out into the hands.
 function ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey)
+    if ADS_Audio ~= nil then
+        -- The removal sound belongs to the vehicle that loses the part (the
+        -- drain sound of ADS_ConsumableActionEvent follows the same rule).
+        ADS_Audio.play(vehicle, "vehicle.partRemoval")
+    end
+
     if g_server ~= nil then
         return ADS_ConsumablePack.dismantleToHandServer(g_localPlayer, vehicle, consumableKey, nil)
     end

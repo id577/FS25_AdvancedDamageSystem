@@ -33,6 +33,12 @@ local function resolveMappedNode(handTool, mappingKey)
         return nil
     end
 
+    -- Shared specializations probe optional nodes; skip ids this tool's XML
+    -- does not map so I3DUtil does not log "Index not found".
+    if handTool.i3dMappings[mappingKey] == nil then
+        return nil
+    end
+
     return I3DUtil.indexToObject(handTool.components, mappingKey, handTool.i3dMappings)
 end
 
@@ -127,13 +133,13 @@ local function updatePrimaryActionTarget(handTool, dt)
         spec.actionTargetTimer = ACTION_TARGET_REFRESH_MS
 
         if spec.canPour then
-            spec.actionHintText = ADS_Canisters.getPourHint(handTool)
+            spec.actionHintText, spec.actionHintIcon = ADS_Canisters.getPourHint(handTool)
         else
             local vehicle = ADS_Canisters.findInstallTarget(handTool)
             if spec.installActionEventId ~= nil then
                 g_inputBinding:setActionEventActive(spec.installActionEventId, vehicle ~= nil)
             end
-            spec.actionHintText = ADS_Canisters.getInstallHint(handTool, vehicle)
+            spec.actionHintText, spec.actionHintIcon = ADS_Canisters.getInstallHint(handTool, vehicle)
         end
     end
 
@@ -162,9 +168,10 @@ function M:onLoad(xmlFile, baseDirectory)
     spec.pourActionEventId = nil
     spec.installActionEventId = nil
 
-    -- Owner client: primary action target refresh and its bottom hint text.
+    -- Owner client: primary action target refresh and its bottom hint.
     spec.actionTargetTimer = 0
     spec.actionHintText = nil
+    spec.actionHintIcon = nil
 
     -- Pour state: server-owned, streamed so the owner's HUD follows it.
     spec.isPouring = false
@@ -553,7 +560,7 @@ function M:onDraw()
     end
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
-        ADS_Hud.setHandActionHint(spec.actionHintText)
+        ADS_Hud.setHandActionHint(spec.actionHintText, spec.actionHintIcon)
     end
 
     if not spec.canPour then

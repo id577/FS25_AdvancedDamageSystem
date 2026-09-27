@@ -6885,7 +6885,6 @@ M.EffectRegistry.DRIVE_AXLE_DRAG_EFFECT.handler = {
         removeFuncFromActive(vehicle, "DRIVE_AXLE_DRAG_EFFECT")
     end
 }
-M.EffectRegistry.FINAL_DRIVE_DRAG_EFFECT = M.EffectRegistry.DRIVE_AXLE_DRAG_EFFECT
 
 local function isFinalDriveUnderLoad(vehicle, motor)
     local speedRatio, speedKph = getFinalDriveSpeedRatio(vehicle, motor)
@@ -6931,7 +6930,6 @@ M.EffectRegistry.DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT.handler = {
         removeFuncFromActive(vehicle, handler.getEffectName())
     end
 }
-M.EffectRegistry.FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = M.EffectRegistry.DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT
 
 M.EffectRegistry.FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT.handler = {
     apply = function(vehicle)
@@ -10308,7 +10306,11 @@ function M.validateRegistries()
             and definition.kind ~= M.CONDITION_KINDS.COMPONENT then
             errorMessage("condition '%s' has unknown kind '%s'", conditionId, tostring(definition.kind))
         end
+        -- Standalone breakdowns (e.g. CVT_ADDON_MALFUNCTION, legacy fuel/bearing
+        -- faults) are intentionally not bound to a component; only reject IDs
+        -- that are set but do not resolve.
         if definition.kind == M.CONDITION_KINDS.COMPONENT
+            and definition.componentId ~= nil
             and componentsById[definition.componentId] == nil then
             errorMessage(
                 "component condition '%s' points to unknown component '%s'",
@@ -10319,8 +10321,13 @@ function M.validateRegistries()
         if definition.kind == M.CONDITION_KINDS.STATE then
             if type(definition.state) ~= "table" then
                 errorMessage("state condition '%s' must define a state table", conditionId)
-            elseif type(definition.state.checkActivate) ~= "function" then
-                errorMessage("state condition '%s' is missing state.checkActivate function", conditionId)
+            elseif type(definition.state.checkActivate) ~= "function"
+                and type(definition.state.calculateProgress) ~= "function"
+                and type(definition.state.getProgress) ~= "function" then
+                errorMessage(
+                    "state condition '%s' needs state.calculateProgress, getProgress or checkActivate",
+                    conditionId
+                )
             end
         end
 

@@ -1403,6 +1403,7 @@ M.REGISTRY = {
             }),
             component({
                 id = "torqueConverter",
+                primaryFailureId = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE",
                 name = "ads_component_torque_converter",
                 activityMode = M.ACTIVITY_MODES.VEHICLE_MOVING,
                 idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
@@ -2171,7 +2172,7 @@ local function indexRegistry()
                 componentDefinition.order = componentIndex
                 componentDefinition.systemId = systemDefinition.id
                 componentDefinition.assemblyId = assemblyDefinition.id
-                local expectedFailureId = toFailureId(componentDefinition.id)
+                local expectedFailureId = componentDefinition.primaryFailureId or toFailureId(componentDefinition.id)
                 if componentDefinition.wearBehavior ~= M.WEAR_BEHAVIORS.TIME
                     and componentDefinition.wearBehavior ~= M.WEAR_BEHAVIORS.EVENT then
                     print(string.format(

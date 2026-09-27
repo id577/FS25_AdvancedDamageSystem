@@ -93,6 +93,11 @@ local function loadSamples(owner, scope, audioGroup)
     -- Components may opt into another root through audioBaseDirectory.
     local baseDirectory = owner.audioBaseDirectory or modDirectory
     local rootNode = owner.rootNode or owner.components
+    -- Hand tool i3dMappings use component notation ("0>1|0"), which
+    -- I3DUtil only resolves against a components table, not a root node.
+    if scope == "tool" and type(owner.components) == "table" then
+        rootNode = owner.components
+    end
     for id, definition in pairs(registry) do
         if definition.scope == scope and ownerMatchesToolKind(owner, definition.toolKind) then
             local names = definition.variants or {getSampleName(definition)}
@@ -340,7 +345,7 @@ function M.resetLoop(owner, id)
 end
 
 -- Built-in definitions preserve the existing XML/sample names.
-for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "engineSeizure", "inspection", "fluidDrain"}) do
+for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
 end
 for _, entry in ipairs({

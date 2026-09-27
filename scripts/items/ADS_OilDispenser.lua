@@ -814,8 +814,9 @@ function M.updateGunPourClient(gun)
     gun:raiseActive()
 end
 
---- Client: bottom hint line of the held gun ("Top up ... in <vehicle>"), or
---- nil when the pour cannot start at the vehicle under the crosshair.
+--- Client: bottom hint line of the held gun ("Top up ... in <vehicle>") and
+--- its icon, or nil when the pour cannot start at the vehicle under the
+--- crosshair.
 function M.getGunPourHint(gun)
     if not M.isGun(gun) then
         return nil
