@@ -12,16 +12,24 @@
         <type name="adsCanister" parent="base" xmlFile="objects/canister/canisterHand.xml">
             <specialization name="adsCanisterHandTool"/>
         </type>
+        <type name="adsOilGun" parent="base" xmlFile="objects/oilDispenser/oilGun.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsOilGunHandTool"/>
+        </type>
     </types>
 
     <specializations>
         <specialization
             name="adsHandTools"
             className="adsHandTools"
-            filename="scripts/ADS_HandTools.lua"/>
+            filename="scripts/items/ADS_HandTools.lua"/>
         <specialization
             name="adsCanisterHandTool"
             className="adsCanisterHandTool"
-            filename="scripts/ADS_CanisterHandTool.lua"/>
+            filename="scripts/items/ADS_CanisterHandTool.lua"/>
+        <specialization
+            name="adsOilGunHandTool"
+            className="ADS_OilGunHandTool"
+            filename="scripts/items/ADS_OilGunHandTool.lua"/>
     </specializations>
 </handTools>

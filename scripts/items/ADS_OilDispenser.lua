@@ -1,0 +1,913 @@
+-- ==========================================================
+--  ADS oil dispenser trolley + barrel pallets + dispensing gun
+--
+--  ADS_OilBarrels        shared logic: labels, colliders, pairing a barrel
+--                        pallet with a trolley ("put drum on trolley" /
+--                        "put drum on pallet" / "remove empty pallet"
+--                        activatable), the server actions, and pouring from
+--                        the gun into vehicles.
+--  ADS_OilDispenser      vehicle specialization of the trolley: shows the
+--                        drum / hose / label while its 200 l fill unit holds
+--                        fluid. An empty drum simply disappears.
+--  (ADS_BarrelPallet lives in ADS_BarrelPallet.lua, the gun hand tool in
+--   ADS_OilGunHandTool.lua, the network event in events/ADS_OilDispenserEvent.lua.)
+--
+--  The drum's fluid and quality are the fill type (ADS_<FLUID>_<TIER>), so the
+--  vanilla fill unit handles saving and multiplayer sync. Pouring rules
+--  (applicability, MAX level, engine off) are shared with the canisters via
+--  ADS_Canisters.getPourBlockReason.
+-- ==========================================================
+
+ADS_OilBarrels = ADS_OilBarrels or {}
+local M = ADS_OilBarrels
+
+M.MOD_NAME = g_currentModName
+M.DISPENSER_SPEC = "spec_" .. g_currentModName .. ".adsOilDispenser"
+M.PALLET_SPEC = "spec_" .. g_currentModName .. ".adsBarrelPallet"
+M.GUN_SPEC = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
+
+M.LITERS_PER_BARREL = 200
+M.PLAYER_RANGE = 3.0        -- player -> pallet root, metres
+M.LOAD_RANGE = 3.0          -- pallet root -> trolley root (horizontal), metres
+M.SERVER_RANGE_MARGIN = 1.5 -- extra tolerance for the server check
+M.UPDATE_INTERVAL = 250     -- ms between client pairing scans
+M.WHOLE_BARREL_TOLERANCE = 0.5 -- litres: a drum within this of 200 l counts as unopened
+local EPSILON = 0.01
+
+-- Pairing modes of the activatable
+M.MODE_LOAD = 1   -- pallet -> empty trolley
+M.MODE_UNLOAD = 2 -- trolley -> empty pallet, or one with the same fluid and a free place
+M.MODE_REMOVE = 3 -- empty pallet with no trolley nearby is removed from the world
+
+-- fill type prefix -> label key prefix (label nodes are named "..._label_<key>")
+M.LABEL_PREFIXES = {
+    { prefix = "ADS_MOTOR_OIL_", key = "motor_oil_" },
+    { prefix = "ADS_UTTO_OIL_", key = "transmission_oil_" },
+    { prefix = "ADS_COOLANT_", key = "coolant_" }
+}
+
+-- Server feedback for the gun, shown to the pouring player.
+M.GUN_FEEDBACK = {
+    NO_BARREL = 1,
+    BARREL_EMPTIED = 2,
+    NO_VEHICLE = 3,
+    NOT_APPLICABLE = 4,
+    ALREADY_MAX = 5,
+    REACHED_MAX = 6,
+    ENGINE_RUNNING = 7
+}
+
+local GUN_FEEDBACK_TEXT_KEYS = {
+    [M.GUN_FEEDBACK.NO_BARREL] = "ads_oil_gun_no_barrel",
+    [M.GUN_FEEDBACK.BARREL_EMPTIED] = "ads_oil_gun_barrel_emptied",
+    [M.GUN_FEEDBACK.NO_VEHICLE] = "ads_canister_pour_no_vehicle",
+    [M.GUN_FEEDBACK.NOT_APPLICABLE] = "ads_canister_pour_not_applicable",
+    [M.GUN_FEEDBACK.ALREADY_MAX] = "ads_canister_pour_already_max",
+    [M.GUN_FEEDBACK.REACHED_MAX] = "ads_canister_pour_reached_max",
+    [M.GUN_FEEDBACK.ENGINE_RUNNING] = "ads_canister_pour_engine_running"
+}
+
+local DEFAULT_GUN_POUR_LITERS_PER_SECOND = 1.5
+
+M.pallets = M.pallets or {}
+M.dispensers = M.dispensers or {}
+
+-- ==========================================================
+--                         HELPERS
+-- ==========================================================
+
+local function isValidVehicle(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted and not vehicle.isDeleting
+end
+
+local function getHandToolSetting(name, default)
+    local handTools = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
+    local value = handTools ~= nil and handTools[name] or nil
+    if value == nil then
+        return default
+    end
+    return value
+end
+
+function M.getLabelKey(fillTypeIndex)
+    if fillTypeIndex == nil or g_fillTypeManager == nil then
+        return nil
+    end
+    local name = g_fillTypeManager:getFillTypeNameByIndex(fillTypeIndex)
+    if name == nil then
+        return nil
+    end
+    for _, entry in ipairs(M.LABEL_PREFIXES) do
+        if string.sub(name, 1, #entry.prefix) == entry.prefix then
+            return entry.key .. string.lower(string.sub(name, #entry.prefix + 1))
+        end
+    end
+    return nil
+end
+
+local function endsWith(name, suffix)
+    return suffix ~= nil and string.sub(name, -#suffix) == suffix
+end
+
+--- Among the children of labelsNode shows the label "..._label_<fluid>_<tier>" and the
+--- drum paint variant "..._drum_<fluid>" of the given key; hides everything else.
+function M.setLabels(labelsNode, key, visible)
+    if labelsNode == nil or labelsNode == 0 then
+        return
+    end
+    local labelSuffix, drumSuffix = nil, nil
+    if key ~= nil then
+        labelSuffix = "_label_" .. key
+        local fluid = string.gsub(key, "_[a-z]+$", "")   -- strip the quality tier
+        drumSuffix = "_drum_" .. fluid
+    end
+    for i = 0, getNumOfChildren(labelsNode) - 1 do
+        local child = getChildAt(labelsNode, i)
+        local name = getName(child)
+        setVisibility(child, visible and (endsWith(name, labelSuffix) or endsWith(name, drumSuffix)))
+    end
+end
+
+--- entry = { collision = node, colGroup, colMask, colEnabled }
+function M.initCollision(entry)
+    if entry.collision ~= nil and entry.collision ~= 0 then
+        entry.colGroup = getCollisionFilterGroup ~= nil and getCollisionFilterGroup(entry.collision) or nil
+        entry.colMask = getCollisionFilterMask(entry.collision)
+        entry.colEnabled = true
+    end
+end
+
+function M.setCollisionEnabled(entry, enabled)
+    if entry.collision == nil or entry.collision == 0 or entry.colEnabled == enabled then
+        return
+    end
+    entry.colEnabled = enabled
+    if enabled then
+        if entry.colGroup ~= nil and setCollisionFilterGroup ~= nil then
+            setCollisionFilterGroup(entry.collision, entry.colGroup)
+        end
+        setCollisionFilterMask(entry.collision, entry.colMask)
+    else
+        if setCollisionFilterGroup ~= nil then
+            setCollisionFilterGroup(entry.collision, 0)
+        end
+        setCollisionFilterMask(entry.collision, 0)
+    end
+end
+
+local function getRootPosition(vehicle)
+    local node = vehicle.rootNode or (vehicle.components ~= nil and vehicle.components[1] ~= nil and vehicle.components[1].node)
+    if node == nil or node == 0 then
+        return nil
+    end
+    return getWorldTranslation(node)
+end
+
+local function horizontalDistance(ax, az, bx, bz)
+    return MathUtil.vector2Length(ax - bx, az - bz)
+end
+
+local function getPlayerPosition(player)
+    if player == nil then
+        return nil
+    end
+    if player.getPosition ~= nil then
+        local x, y, z = player:getPosition()
+        if x ~= nil then
+            return x, y, z
+        end
+    end
+    if player.rootNode ~= nil and player.rootNode ~= 0 then
+        return getWorldTranslation(player.rootNode)
+    end
+    return nil
+end
+
+function M.getPalletLiters(pallet)
+    return pallet:getFillUnitFillLevel(1) or 0
+end
+
+function M.getDispenserLiters(trolley)
+    local spec = trolley[M.DISPENSER_SPEC]
+    return trolley:getFillUnitFillLevel(spec ~= nil and spec.fillUnitIndex or 1) or 0
+end
+
+--- Fill type, litres and ADS fluid info of the drum on the trolley.
+function M.getTrolleyFluid(trolley)
+    if not isValidVehicle(trolley) or trolley[M.DISPENSER_SPEC] == nil then
+        return nil, 0, nil
+    end
+    local fillUnitIndex = trolley[M.DISPENSER_SPEC].fillUnitIndex
+    local liters = trolley:getFillUnitFillLevel(fillUnitIndex) or 0
+    local fillTypeIndex = trolley:getFillUnitFillType(fillUnitIndex)
+    local info = ADS_Canisters ~= nil and ADS_Canisters.getFluidInfo(fillTypeIndex) or nil
+    return fillTypeIndex, liters, info
+end
+
+--- True when the litres are whole drums only (no opened drum).
+local function isWholeBarrels(liters)
+    local drums = math.floor(liters / M.LITERS_PER_BARREL + 0.5)
+    return math.abs(liters - drums * M.LITERS_PER_BARREL) <= M.WHOLE_BARREL_TOLERANCE
+end
+
+--- Litres of the drum taken off the pallet next: an opened drum goes first,
+--- so a pallet never holds more than one opened drum.
+local function getNextBarrelLiters(palletLiters)
+    if palletLiters < 1 then
+        return 0
+    end
+    local drums = math.ceil((palletLiters - M.WHOLE_BARREL_TOLERANCE) / M.LITERS_PER_BARREL)
+    return math.min(palletLiters, palletLiters - (drums - 1) * M.LITERS_PER_BARREL)
+end
+
+local function canAccess(vehicle)
+    local accessHandler = g_currentMission ~= nil and g_currentMission.accessHandler or nil
+    if accessHandler ~= nil and accessHandler.canPlayerAccess ~= nil then
+        return accessHandler:canPlayerAccess(vehicle)
+    end
+    return true
+end
+
+-- ==========================================================
+--                     TRANSFER RULES
+-- ==========================================================
+
+--- The drum on the trolley can go onto this pallet: an empty pallet takes any
+--- drum; otherwise the fluid and quality must match (drums are not mixed), there
+--- must be a free place, and at most one opened drum may be on the pallet.
+function M.canUnloadToPallet(pallet, trolley)
+    local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
+    if liters < EPSILON or pallet[M.PALLET_SPEC] == nil then
+        return false
+    end
+    local palletLiters = M.getPalletLiters(pallet)
+    if palletLiters < EPSILON then
+        return pallet:getFillUnitSupportsFillType(1, fillTypeIndex)
+    end
+    if fillTypeIndex ~= pallet:getFillUnitFillType(1) then
+        return false
+    end
+    if palletLiters + liters > pallet:getFillUnitCapacity(1) + M.WHOLE_BARREL_TOLERANCE then
+        return false
+    end
+    return isWholeBarrels(liters) or isWholeBarrels(palletLiters)
+end
+
+function M.canLoadFromPallet(pallet, trolley)
+    return M.getDispenserLiters(trolley) < EPSILON and M.getPalletLiters(pallet) >= 1
+        and trolley:getFillUnitSupportsFillType(trolley[M.DISPENSER_SPEC].fillUnitIndex, pallet:getFillUnitFillType(1))
+end
+
+--- MODE_LOAD / MODE_UNLOAD for this pallet and trolley, or nil.
+function M.getTransferMode(pallet, trolley)
+    if M.getDispenserLiters(trolley) < EPSILON then
+        return M.canLoadFromPallet(pallet, trolley) and M.MODE_LOAD or nil
+    end
+    return M.canUnloadToPallet(pallet, trolley) and M.MODE_UNLOAD or nil
+end
+
+-- ==========================================================
+--                    REGISTRY + CLIENT PAIRING
+-- ==========================================================
+
+function M.register(list, vehicle)
+    list[vehicle] = true
+    if g_currentMission ~= nil and not M.updateableAdded and g_client ~= nil then
+        g_currentMission:addUpdateable(M)
+        M.updateableAdded = true
+    end
+end
+
+function M.unregister(list, vehicle)
+    list[vehicle] = nil
+    if M.candidatePallet == vehicle or M.candidateTrolley == vehicle then
+        M.setCandidate(nil, nil, nil)
+    end
+    if next(M.pallets) == nil and next(M.dispensers) == nil and M.updateableAdded then
+        M.setCandidate(nil, nil, nil)
+        if g_currentMission ~= nil then
+            g_currentMission:removeUpdateable(M)
+        end
+        M.updateableAdded = false
+    end
+end
+
+--- Finds the barrel pallet next to the local player and what can be done with it:
+--- a trolley close by takes a drum from it or puts its drum on it; an empty
+--- pallet with no trolley around can be removed.
+function M.findCandidate()
+    local player = g_localPlayer
+    if player == nil then
+        return nil, nil, nil
+    end
+    if player.getIsInVehicle ~= nil and player:getIsInVehicle() then
+        return nil, nil, nil
+    end
+    local px, py, pz = getPlayerPosition(player)
+    if px == nil then
+        return nil, nil, nil
+    end
+
+    local bestPallet, bestTrolley, bestMode, bestDistance = nil, nil, nil, math.huge
+    for pallet in pairs(M.pallets) do
+        if isValidVehicle(pallet) and canAccess(pallet) then
+            local x, y, z = getRootPosition(pallet)
+            if x ~= nil then
+                local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
+                if distance <= M.PLAYER_RANGE and distance < bestDistance then
+                    local trolley, mode, trolleyDistance = nil, nil, math.huge
+                    local hasTrolleyNearby = false
+                    for candidate in pairs(M.dispensers) do
+                        if isValidVehicle(candidate) then
+                            local tx, _, tz = getRootPosition(candidate)
+                            if tx ~= nil then
+                                local d = horizontalDistance(x, z, tx, tz)
+                                if d <= M.LOAD_RANGE then
+                                    hasTrolleyNearby = true
+                                    if d < trolleyDistance and canAccess(candidate) then
+                                        local candidateMode = M.getTransferMode(pallet, candidate)
+                                        if candidateMode ~= nil then
+                                            trolley, mode, trolleyDistance = candidate, candidateMode, d
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    if trolley == nil and not hasTrolleyNearby and M.getPalletLiters(pallet) < EPSILON then
+                        mode = M.MODE_REMOVE
+                    end
+                    if mode ~= nil then
+                        bestPallet, bestTrolley, bestMode, bestDistance = pallet, trolley, mode, distance
+                    end
+                end
+            end
+        end
+    end
+    return bestPallet, bestTrolley, bestMode
+end
+
+function M.setCandidate(pallet, trolley, mode)
+    M.candidatePallet = pallet
+    M.candidateTrolley = trolley
+    M.candidateMode = mode
+    local system = g_currentMission ~= nil and g_currentMission.activatableObjectsSystem or nil
+    if system == nil then
+        return
+    end
+    if pallet ~= nil and mode ~= nil then
+        if not M.activatableAdded then
+            system:addActivatable(M.activatable)
+            M.activatableAdded = true
+        end
+    elseif M.activatableAdded then
+        system:removeActivatable(M.activatable)
+        M.activatableAdded = false
+    end
+end
+
+function M:update(dt)
+    M.scanTimer = (M.scanTimer or 0) - dt
+    if M.scanTimer > 0 then
+        return
+    end
+    M.scanTimer = M.UPDATE_INTERVAL
+    local pallet, trolley, mode = M.findCandidate()
+    if pallet ~= M.candidatePallet or trolley ~= M.candidateTrolley or mode ~= M.candidateMode then
+        M.setCandidate(pallet, trolley, mode)
+    end
+end
+
+-- activatable shown by the vanilla activatable system ("press R to ...")
+M.activatable = M.activatable or {}
+M.activatable.activateText = "Put drum on trolley"
+
+local ACTIVATE_TEXT_KEYS = {
+    [M.MODE_LOAD] = "ads_barrel_load_action",
+    [M.MODE_UNLOAD] = "ads_barrel_unload_action",
+    [M.MODE_REMOVE] = "ads_barrel_pallet_remove_action"
+}
+
+local function isCandidateValid()
+    local mode = M.candidateMode
+    if mode == nil or not isValidVehicle(M.candidatePallet) then
+        return false
+    end
+    return mode == M.MODE_REMOVE or isValidVehicle(M.candidateTrolley)
+end
+
+function M.activatable:getIsActivatable()
+    local ok = isCandidateValid()
+    if ok then
+        self.activateText = g_i18n:getText(ACTIVATE_TEXT_KEYS[M.candidateMode])
+    end
+    return ok
+end
+
+function M.activatable:getDistance(x, y, z)
+    if isValidVehicle(M.candidatePallet) then
+        local px, py, pz = getRootPosition(M.candidatePallet)
+        if px ~= nil then
+            return MathUtil.vector3Length(x - px, y - py, z - pz)
+        end
+    end
+    return math.huge
+end
+
+function M.activatable:run()
+    if not isCandidateValid() then
+        return
+    end
+    if M.candidateMode == M.MODE_REMOVE then
+        if g_server ~= nil then
+            M.removePalletServer(M.candidatePallet, nil)
+        else
+            ADS_OilDispenserEvent.sendPalletRemove(M.candidatePallet)
+        end
+    else
+        local isUnload = M.candidateMode == M.MODE_UNLOAD
+        if g_server ~= nil then
+            M.transferBarrelServer(M.candidatePallet, M.candidateTrolley, isUnload, nil)
+        else
+            ADS_OilDispenserEvent.sendBarrelTransfer(M.candidatePallet, M.candidateTrolley, isUnload)
+        end
+    end
+    M.scanTimer = 0
+end
+
+-- ==========================================================
+--                     SERVER TRANSFER
+-- ==========================================================
+
+--- The requesting client's farm owns the vehicle (always true for the host).
+local function isConnectionOwner(connection, vehicle)
+    if connection == nil or g_currentMission.userManager == nil or g_farmManager == nil then
+        return true
+    end
+    local user = g_currentMission.userManager:getUserByConnection(connection)
+    local farm = user ~= nil and g_farmManager:getFarmByUserId(user:getId()) or nil
+    return farm == nil or farm.farmId == vehicle:getOwnerFarmId()
+end
+
+--- Moves one drum between the pallet and the trolley.
+--- Load: the next drum (an opened one first) goes onto the empty trolley; an
+--- emptied pallet stays in the world.
+--- Unload: the trolley's drum goes onto an empty pallet or one of the same fill type.
+function M.transferBarrelServer(pallet, trolley, isUnload, connection)
+    if not isValidVehicle(pallet) or not isValidVehicle(trolley)
+        or pallet[M.PALLET_SPEC] == nil or trolley[M.DISPENSER_SPEC] == nil then
+        return false
+    end
+    if pallet:getOwnerFarmId() ~= trolley:getOwnerFarmId() or not isConnectionOwner(connection, trolley) then
+        return false
+    end
+
+    local x, _, z = getRootPosition(pallet)
+    local tx, _, tz = getRootPosition(trolley)
+    if x == nil or tx == nil or horizontalDistance(x, z, tx, tz) > M.LOAD_RANGE + M.SERVER_RANGE_MARGIN then
+        return false
+    end
+
+    local dispenserFillUnit = trolley[M.DISPENSER_SPEC].fillUnitIndex
+
+    if isUnload then
+        if not M.canUnloadToPallet(pallet, trolley) then
+            return false
+        end
+        local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
+        local added = pallet:addFillUnitFillLevel(pallet:getOwnerFarmId(), 1, liters, fillTypeIndex, ToolType.UNDEFINED, nil)
+        if added ~= nil and added > 0 then
+            trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), dispenserFillUnit, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
+            return true
+        end
+        return false
+    end
+
+    if not M.canLoadFromPallet(pallet, trolley) then
+        return false
+    end
+    local fillTypeIndex = pallet:getFillUnitFillType(1)
+    local liters = getNextBarrelLiters(M.getPalletLiters(pallet))
+    local added = trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), dispenserFillUnit, liters, fillTypeIndex, ToolType.UNDEFINED, nil)
+    if added ~= nil and added > 0 then
+        pallet:addFillUnitFillLevel(pallet:getOwnerFarmId(), 1, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
+        return true
+    end
+    return false
+end
+
+--- Removes an empty drum pallet on request (no refund: the pallet itself is free).
+function M.removePalletServer(pallet, connection)
+    if not isValidVehicle(pallet) or pallet[M.PALLET_SPEC] == nil then
+        return false
+    end
+    if M.getPalletLiters(pallet) >= EPSILON or not isConnectionOwner(connection, pallet) then
+        return false
+    end
+    if connection ~= nil then
+        local player = g_currentMission.connectionsToPlayer ~= nil and g_currentMission.connectionsToPlayer[connection] or nil
+        local px, py, pz = getPlayerPosition(player)
+        local x, y, z = getRootPosition(pallet)
+        if px == nil or x == nil
+            or MathUtil.vector3Length(px - x, py - y, pz - z) > M.PLAYER_RANGE + M.SERVER_RANGE_MARGIN then
+            return false
+        end
+    end
+    pallet:delete()
+    return true
+end
+
+-- ==========================================================
+--                     GUN: POURING
+-- ==========================================================
+
+function M.isGun(handTool)
+    return handTool ~= nil and not handTool.isDeleted and handTool[M.GUN_SPEC] ~= nil
+end
+
+--- The trolley the gun hangs on (its tethered hand tool holder's vehicle).
+function M.getGunTrolley(gun)
+    local tethered = gun ~= nil and gun.spec_tethered or nil
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    local trolley = holder ~= nil and holder.parent or nil
+    if isValidVehicle(trolley) and trolley[M.DISPENSER_SPEC] ~= nil then
+        return trolley
+    end
+    return nil
+end
+
+-- Pump rate per fluid (l/s); thin fluids flow faster than engine oil.
+local function getGunPourRate(consumableKey)
+    local rates = getHandToolSetting("OIL_GUN_POUR_LITERS_PER_SECOND", nil)
+    if type(rates) == "table" then
+        return tonumber(rates[consumableKey]) or DEFAULT_GUN_POUR_LITERS_PER_SECOND
+    end
+    return tonumber(rates) or DEFAULT_GUN_POUR_LITERS_PER_SECOND
+end
+
+local function getMaxVehicleDistance()
+    return tonumber(getHandToolSetting("CANISTER_POUR_MAX_VEHICLE_DISTANCE", 6.0)) or 6.0
+end
+
+local function isEngineRunning(vehicle)
+    return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+end
+
+--- Shared pour rules (ADS_Canisters) expressed as gun feedback, or nil when pouring is possible.
+function M.getGunPourBlockReason(gun, vehicle)
+    local trolley = M.getGunTrolley(gun)
+    local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
+    if liters < EPSILON then
+        return M.GUN_FEEDBACK.NO_BARREL
+    end
+
+    local reason = ADS_Canisters.getPourBlockReason(fillTypeIndex, liters, vehicle)
+    local canisterFeedback = ADS_Canisters.FEEDBACK
+    if reason == nil then
+        return nil
+    elseif reason == canisterFeedback.POUR_CANISTER_EMPTY then
+        return M.GUN_FEEDBACK.NO_BARREL
+    elseif reason == canisterFeedback.POUR_NO_VEHICLE then
+        return M.GUN_FEEDBACK.NO_VEHICLE
+    elseif reason == canisterFeedback.POUR_ALREADY_MAX then
+        return M.GUN_FEEDBACK.ALREADY_MAX
+    elseif reason == canisterFeedback.POUR_ENGINE_RUNNING then
+        return M.GUN_FEEDBACK.ENGINE_RUNNING
+    end
+    return M.GUN_FEEDBACK.NOT_APPLICABLE
+end
+
+function M.showGunFeedback(feedback)
+    local textKey = GUN_FEEDBACK_TEXT_KEYS[feedback] or GUN_FEEDBACK_TEXT_KEYS[M.GUN_FEEDBACK.NOT_APPLICABLE]
+    if g_currentMission ~= nil then
+        g_currentMission:showBlinkingWarning(g_i18n:getText(textKey), 2000)
+    end
+end
+
+local function sendGunFeedback(player, connection, feedback)
+    if connection ~= nil then
+        ADS_OilDispenserEvent.sendFeedback(connection, feedback)
+    elseif player ~= nil and player == g_localPlayer then
+        M.showGunFeedback(feedback)
+    end
+end
+
+-- ----------------------------------------------------------
+--                       SERVER: POURING
+-- ----------------------------------------------------------
+
+local function refreshGunPourDisplay(spec)
+    if spec.pourVehicle ~= nil and spec.pourConsumableKey ~= nil then
+        local _, capacity, level = ADS_Consumables.getFluidRoomLiters(spec.pourVehicle, spec.pourConsumableKey)
+        spec.pourLevel = level
+        spec.pourCapacity = capacity
+    end
+end
+
+function M.startGunPourServer(player, gun, vehicle, connection)
+    if g_server == nil or not M.isGun(gun) then
+        return false
+    end
+
+    local spec = gun[M.GUN_SPEC]
+    if spec.isPouring then
+        return false
+    end
+    if player ~= nil and gun:getCarryingPlayer() ~= player then
+        return false
+    end
+    player = player or gun:getCarryingPlayer()
+
+    local reason = M.getGunPourBlockReason(gun, vehicle)
+    if reason == nil then
+        local mission = g_currentMission
+        if mission.accessHandler ~= nil and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+            reason = M.GUN_FEEDBACK.NOT_APPLICABLE
+        elseif player == nil or player.rootNode == nil
+            or vehicle:getDistanceToNode(player.rootNode) > getMaxVehicleDistance() then
+            reason = M.GUN_FEEDBACK.NO_VEHICLE
+        end
+    end
+
+    if reason ~= nil then
+        sendGunFeedback(player, connection, reason)
+        return false
+    end
+
+    local _, _, info = M.getTrolleyFluid(M.getGunTrolley(gun))
+    spec.isPouring = true
+    spec.pourVehicle = vehicle
+    spec.pourPlayer = player
+    spec.pourConnection = connection
+    spec.pourConsumableKey = info.consumableKey
+    spec.pourTier = info.tier
+    spec.pourSyncTimer = 0
+    refreshGunPourDisplay(spec)
+
+    gun:raiseDirtyFlags(spec.dirtyFlag)
+    gun:raiseActive()
+    return true
+end
+
+function M.stopGunPourServer(gun, feedback)
+    local spec = gun ~= nil and gun[M.GUN_SPEC] or nil
+    if spec == nil or not spec.isPouring then
+        return
+    end
+
+    local vehicle = spec.pourVehicle
+    if vehicle ~= nil and not vehicle.isDeleted then
+        ADS_Consumables.raiseDirty(vehicle)
+    end
+
+    if feedback ~= nil then
+        sendGunFeedback(spec.pourPlayer, spec.pourConnection, feedback)
+    end
+
+    spec.isPouring = false
+    spec.pourVehicle = nil
+    spec.pourPlayer = nil
+    spec.pourConnection = nil
+    spec.pourConsumableKey = nil
+    spec.pourTier = nil
+
+    if not gun.isDeleted then
+        gun:raiseDirtyFlags(spec.dirtyFlag)
+    end
+end
+
+--- Server, every frame of the gun while pouring: pumps fluid from the trolley's
+--- drum into the vehicle and ends the pour at MAX or when the drum runs dry
+--- (the empty drum then disappears from the trolley).
+function M.updateGunPourServer(gun, dt)
+    local spec = gun[M.GUN_SPEC]
+    if not spec.isPouring then
+        return
+    end
+
+    local trolley = M.getGunTrolley(gun)
+    local target = spec.pourVehicle
+    local player = spec.pourPlayer
+    if trolley == nil or target == nil or target.isDeleted or target.spec_AdvancedDamageSystem == nil then
+        M.stopGunPourServer(gun, nil)
+        return
+    end
+
+    if player == nil or player.rootNode == nil
+        or target:getDistanceToNode(player.rootNode) > getMaxVehicleDistance() then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.NO_VEHICLE)
+        return
+    end
+
+    if isEngineRunning(target) then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.ENGINE_RUNNING)
+        return
+    end
+
+    local fillTypeIndex, drumLiters = M.getTrolleyFluid(trolley)
+    local room = ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey)
+    local liters = math.min(getGunPourRate(spec.pourConsumableKey) * dt * 0.001, drumLiters, room)
+
+    if liters > 0 then
+        local added = ADS_Consumables.addFluidVolume(target, spec.pourConsumableKey, liters, spec.pourTier, true)
+        if added > 0 then
+            trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), trolley[M.DISPENSER_SPEC].fillUnitIndex,
+                -added, fillTypeIndex, ToolType.UNDEFINED, nil)
+        end
+    end
+
+    refreshGunPourDisplay(spec)
+    gun:raiseDirtyFlags(spec.dirtyFlag)
+    gun:raiseActive()
+
+    -- The full consumables block is batched; the gun streams the live values.
+    spec.pourSyncTimer = (spec.pourSyncTimer or 0) + dt
+    if spec.pourSyncTimer >= 1000 then
+        spec.pourSyncTimer = 0
+        ADS_Consumables.raiseDirty(target)
+    end
+
+    local _, remaining = M.getTrolleyFluid(trolley)
+    if remaining < EPSILON then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.BARREL_EMPTIED)
+    elseif ADS_Consumables.getFluidRoomLiters(target, spec.pourConsumableKey) <= 0.001 then
+        M.stopGunPourServer(gun, M.GUN_FEEDBACK.REACHED_MAX)
+    end
+end
+
+-- ----------------------------------------------------------
+--                      CLIENT: REQUESTS
+-- ----------------------------------------------------------
+
+function M.requestGunPourStart(gun)
+    if not M.isGun(gun) then
+        return
+    end
+
+    local spec = gun[M.GUN_SPEC]
+    if spec.pourRequested then
+        return
+    end
+
+    local player = gun:getCarryingPlayer()
+    local vehicle = ADS_Canisters.findPourTarget(player)
+    local reason = M.getGunPourBlockReason(gun, vehicle)
+    if reason ~= nil then
+        M.showGunFeedback(reason)
+        return
+    end
+
+    spec.pourRequested = true
+    spec.pourRequestVehicle = vehicle
+    spec.pourAcknowledged = false
+    gun:raiseActive()
+
+    if g_server ~= nil then
+        M.startGunPourServer(player, gun, vehicle, nil)
+    else
+        ADS_OilDispenserEvent.sendPourRequest(gun, vehicle, true)
+    end
+end
+
+function M.requestGunPourStop(gun)
+    if not M.isGun(gun) then
+        return
+    end
+
+    local spec = gun[M.GUN_SPEC]
+    if not spec.pourRequested then
+        return
+    end
+
+    spec.pourRequested = false
+    spec.pourRequestVehicle = nil
+
+    if g_server ~= nil then
+        M.stopGunPourServer(gun, nil)
+    else
+        ADS_OilDispenserEvent.sendPourRequest(gun, nil, false)
+    end
+end
+
+--- Client, every frame while the trigger is held: stop when the player looks
+--- away, and forget the request once the server ended the pour.
+function M.updateGunPourClient(gun)
+    local spec = gun[M.GUN_SPEC]
+    if not spec.pourRequested then
+        return
+    end
+
+    if spec.isPouring then
+        spec.pourAcknowledged = true
+    elseif spec.pourAcknowledged then
+        spec.pourRequested = false
+        spec.pourRequestVehicle = nil
+        return
+    end
+
+    local target = ADS_Canisters.findPourTarget(gun:getCarryingPlayer())
+    if target ~= spec.pourRequestVehicle then
+        M.requestGunPourStop(gun)
+        return
+    end
+
+    gun:raiseActive()
+end
+
+--- Client HUD data for the local player's active gun pour, or nil
+--- (same shape as ADS_Canisters.getLocalPourDisplay).
+function M.getLocalPourDisplay()
+    local player = g_localPlayer
+    if player == nil then
+        return nil
+    end
+
+    local handTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
+    if not M.isGun(handTool) then
+        return nil
+    end
+
+    local spec = handTool[M.GUN_SPEC]
+    if not spec.isPouring or (spec.pourCapacity or 0) <= 0 then
+        return nil
+    end
+
+    return {
+        consumableKey = spec.pourConsumableKey,
+        level = spec.pourLevel or 0,
+        capacity = spec.pourCapacity,
+        liters = (spec.pourLevel or 0) * spec.pourCapacity
+    }
+end
+
+-- ==========================================================
+--               SPECIALIZATION: TROLLEY
+-- ==========================================================
+
+ADS_OilDispenser = {}
+local SPEC = M.DISPENSER_SPEC
+
+function ADS_OilDispenser.prerequisitesPresent(specializations)
+    return SpecializationUtil.hasSpecialization(FillUnit, specializations)
+end
+
+function ADS_OilDispenser.initSpecialization()
+    local schema = Vehicle.xmlSchema
+    schema:setXMLSpecializationType("ADS_OilDispenser")
+    schema:register(XMLValueType.INT, "vehicle.adsOilDispenser#fillUnitIndex", "Fill unit of the drum", 1)
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#barrelNode", "Drum + hose + labels, visible while filled")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#labels", "Parent of the label shapes (..._label_<fluid>_<tier>)")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsOilDispenser#collision", "Drum collider, disabled while empty")
+    schema:setXMLSpecializationType()
+end
+
+function ADS_OilDispenser.registerEventListeners(vehicleType)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoad", ADS_OilDispenser)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_OilDispenser)
+    SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_OilDispenser)
+    SpecializationUtil.registerEventListener(vehicleType, "onFillUnitFillLevelChanged", ADS_OilDispenser)
+end
+
+function ADS_OilDispenser:onLoad(savegame)
+    local spec = self[SPEC]
+    local key = "vehicle.adsOilDispenser"
+    spec.fillUnitIndex = self.xmlFile:getValue(key .. "#fillUnitIndex", 1)
+    spec.barrelNode = self.xmlFile:getValue(key .. "#barrelNode", nil, self.components, self.i3dMappings)
+    spec.labelsNode = self.xmlFile:getValue(key .. "#labels", nil, self.components, self.i3dMappings)
+    spec.collisionEntry = { collision = self.xmlFile:getValue(key .. "#collision", nil, self.components, self.i3dMappings) }
+    M.initCollision(spec.collisionEntry)
+    ADS_OilDispenser.updateBarrel(self)
+end
+
+function ADS_OilDispenser:onLoadFinished(savegame)
+    ADS_OilDispenser.updateBarrel(self)
+    if self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
+        M.register(M.dispensers, self)
+    end
+end
+
+function ADS_OilDispenser:onDelete()
+    M.unregister(M.dispensers, self)
+end
+
+function ADS_OilDispenser:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDelta, fillTypeIndex, toolType, fillPositionData, appliedDelta)
+    local spec = self[SPEC]
+    if spec ~= nil and fillUnitIndex == spec.fillUnitIndex then
+        ADS_OilDispenser.updateBarrel(self)
+    end
+end
+
+function ADS_OilDispenser.updateBarrel(vehicle)
+    local spec = vehicle[SPEC]
+    if spec == nil or vehicle.getFillUnitFillLevel == nil or vehicle.spec_fillUnit == nil
+        or vehicle.spec_fillUnit.fillUnits == nil or vehicle.spec_fillUnit.fillUnits[spec.fillUnitIndex] == nil then
+        return
+    end
+    local liters = vehicle:getFillUnitFillLevel(spec.fillUnitIndex) or 0
+    local hasBarrel = liters >= EPSILON
+    if spec.barrelNode ~= nil then
+        setVisibility(spec.barrelNode, hasBarrel)
+    end
+    M.setLabels(spec.labelsNode, M.getLabelKey(vehicle:getFillUnitFillType(spec.fillUnitIndex)), hasBarrel)
+    M.setCollisionEnabled(spec.collisionEntry, hasBarrel)
+end

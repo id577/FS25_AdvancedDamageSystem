@@ -1,0 +1,123 @@
+-- ==========================================================
+--  ADS_BarrelPallet: pallet with 1-4 x 200 l drums of one ADS service fluid.
+--
+--  * Number of drums = "multipleItemPurchaseAmount" configuration (1..4).
+--    onLoad sets the start fill level to drums x 200 l (a new pallet arrives
+--    full, a saved one keeps its fill level) and the capacity to all 4 places,
+--    so drums can be put back from the trolley.
+--  * Visible drums = ceil(fill level / 200). Hidden drums lose their collider.
+--  * Label per drum follows the fill type (fluid + quality).
+--  * Drums are taken off / put on by ADS_OilBarrels (ADS_OilDispenser.lua). Every
+--    pallet supports all ADS drum fluids: an empty pallet stays in the world, takes
+--    any drum (fluids are never mixed) and can be removed by the player.
+-- ==========================================================
+
+ADS_BarrelPallet = {}
+
+local SPEC = "spec_" .. g_currentModName .. ".adsBarrelPallet"
+local EPSILON = 0.01
+
+function ADS_BarrelPallet.prerequisitesPresent(specializations)
+    return SpecializationUtil.hasSpecialization(FillUnit, specializations)
+end
+
+function ADS_BarrelPallet.initSpecialization()
+    local schema = Vehicle.xmlSchema
+    schema:setXMLSpecializationType("ADS_BarrelPallet")
+    schema:register(XMLValueType.FLOAT, "vehicle.adsBarrelPallet#litersPerBarrel", "Litres per drum", 200)
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#node", "Drum visual root")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#labels", "Parent of the drum label shapes")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#collision", "Drum collider")
+    schema:setXMLSpecializationType()
+end
+
+function ADS_BarrelPallet.registerEventListeners(vehicleType)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoad", ADS_BarrelPallet)
+    SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_BarrelPallet)
+    SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_BarrelPallet)
+    SpecializationUtil.registerEventListener(vehicleType, "onFillUnitFillLevelChanged", ADS_BarrelPallet)
+end
+
+function ADS_BarrelPallet:onLoad(savegame)
+    local spec = self[SPEC]
+    spec.litersPerBarrel = self.xmlFile:getValue("vehicle.adsBarrelPallet#litersPerBarrel", 200)
+    spec.barrels = {}
+    for _, key in self.xmlFile:iterator("vehicle.adsBarrelPallet.barrel") do
+        local barrel = {
+            node = self.xmlFile:getValue(key .. "#node", nil, self.components, self.i3dMappings),
+            labels = self.xmlFile:getValue(key .. "#labels", nil, self.components, self.i3dMappings),
+            collision = self.xmlFile:getValue(key .. "#collision", nil, self.components, self.i3dMappings)
+        }
+        if barrel.node ~= nil then
+            ADS_OilBarrels.initCollision(barrel)
+            table.insert(spec.barrels, barrel)
+        end
+    end
+
+    -- the amount configuration names are "1".."4": the configuration id is the drum count
+    local amount = self.configurations ~= nil and self.configurations["multipleItemPurchaseAmount"] or nil
+    spec.count = math.clamp(amount or #spec.barrels, 1, math.max(#spec.barrels, 1))
+
+    -- Every pallet has room for all its drum places, so a drum taken to the
+    -- trolley can be put back even on a pallet bought with fewer drums.
+    local fillUnit = self.spec_fillUnit ~= nil and self.spec_fillUnit.fillUnits[1] or nil
+    if fillUnit ~= nil then
+        fillUnit.capacity = math.max(#spec.barrels, 1) * spec.litersPerBarrel
+        if fillUnit.startFillLevel ~= nil then
+            fillUnit.startFillLevel = spec.count * spec.litersPerBarrel
+        end
+    end
+
+    ADS_BarrelPallet.updateBarrels(self)
+end
+
+function ADS_BarrelPallet:onLoadFinished(savegame)
+    ADS_BarrelPallet.updateBarrels(self)
+    if self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
+        ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
+    end
+end
+
+function ADS_BarrelPallet:onDelete()
+    ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, self)
+end
+
+function ADS_BarrelPallet:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDelta, fillTypeIndex, toolType, fillPositionData, appliedDelta)
+    if fillUnitIndex == 1 then
+        ADS_BarrelPallet.updateBarrels(self)
+    end
+end
+
+function ADS_BarrelPallet.getBarrelCount(vehicle)
+    local spec = vehicle[SPEC]
+    if spec == nil then
+        return 0
+    end
+    if vehicle.propertyState == VehiclePropertyState.SHOP_CONFIG then
+        return spec.count
+    end
+    local liters = vehicle.getFillUnitFillLevel ~= nil and vehicle:getFillUnitFillLevel(1) or 0
+    return math.clamp(math.ceil((liters - EPSILON) / spec.litersPerBarrel), 0, #spec.barrels)
+end
+
+function ADS_BarrelPallet.updateBarrels(vehicle)
+    local spec = vehicle[SPEC]
+    if spec == nil or vehicle.spec_fillUnit == nil or vehicle.spec_fillUnit.fillUnits == nil
+        or vehicle.spec_fillUnit.fillUnits[1] == nil then
+        return
+    end
+    local count = ADS_BarrelPallet.getBarrelCount(vehicle)
+    local fillTypeIndex = vehicle:getFillUnitFillType(1)
+    if fillTypeIndex == nil or fillTypeIndex == FillType.UNKNOWN then
+        -- shop preview / empty pallet: the configured fluid and quality
+        local fillUnit = vehicle.spec_fillUnit.fillUnits[1]
+        fillTypeIndex = fillUnit.startFillTypeIndex or vehicle:getFillUnitFirstSupportedFillType(1)
+    end
+    local labelKey = ADS_OilBarrels.getLabelKey(fillTypeIndex)
+    for i, barrel in ipairs(spec.barrels) do
+        local visible = i <= count
+        setVisibility(barrel.node, visible)
+        ADS_OilBarrels.setLabels(barrel.labels, labelKey, visible)
+        ADS_OilBarrels.setCollisionEnabled(barrel, visible)
+    end
+end

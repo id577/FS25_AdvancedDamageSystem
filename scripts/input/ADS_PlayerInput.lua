@@ -20,7 +20,6 @@ local adsInspectionHoldTime = 0
 local adsInspectionHoldTriggered = false
 local adsInspectionConsumeUntilRelease = false
 local adsActiveInspectionVehicle = nil
-local adsInspectionProgressPercent = -1
 local adsCanisterActionId = nil
 local adsCanisterTarget = nil
 local adsCanisterHeldTool = nil
@@ -106,7 +105,7 @@ local function adsCancelActiveInspection(reasonText)
     end
 
     adsActiveInspectionVehicle = nil
-    adsInspectionProgressPercent = -1
+    ADS_Hud.clearFieldInspectionActivity()
 
     if reasonText ~= nil and reasonText ~= "" then
         ADS_Hud.showNotification(reasonText, 1500)
@@ -125,7 +124,7 @@ local function adsCompleteActiveInspection()
     ADS_Consumables.completeFieldVisualInspection(vehicle)
 
     adsActiveInspectionVehicle = nil
-    adsInspectionProgressPercent = -1
+    ADS_Hud.clearFieldInspectionActivity()
     ADS_Hud.hideNotification()
 
     if ADS_InspectionDialog ~= nil then
@@ -181,11 +180,7 @@ local function adsUpdateActiveInspection(inputComponent, dt)
         return
     end
 
-    local percent = math.floor((elapsedTime / math.max(duration, 1)) * 100)
-    if percent ~= adsInspectionProgressPercent then
-        adsInspectionProgressPercent = percent
-        ADS_Hud.showNotification(string.format(g_i18n:getText("ads_field_inspection_progress"), percent), 250)
-    end
+    ADS_Hud.setFieldInspectionActivity(elapsedTime / math.max(duration, 1))
 
     if isComplete then
         adsCompleteActiveInspection()
@@ -284,7 +279,6 @@ local function adsOnInputFieldInspection(inputComponent, actionName, inputValue,
 
             if started then
                 adsActiveInspectionVehicle = adsInspectionHoldVehicle
-                adsInspectionProgressPercent = -1
             end
         end
     end

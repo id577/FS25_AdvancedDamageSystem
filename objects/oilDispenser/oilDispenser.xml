@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsPushableOilDispenser" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: mobile oil dispenser (200 l drum on a push trolley) with a tethered dispensing gun.
+         Pushable; gun can be taken / stored; a drum is put on / back from an ADS barrel pallet; the gun pours
+         the drum's fluid into ADS vehicles (ADS_OilDispenser.lua, ADS_OilGunHandTool.lua).
+         Price: a 200 l drum trolley with electric pump, hose and digital meter gun (about 1.5-2.5k EUR). -->
+    <storeData>
+        <name>$l10n_ads_oil_dispenser_name</name>
+        <functions>
+            <function>$l10n_ads_oil_dispenser_function</function>
+        </functions>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>1900</price>
+        <lifetime>600</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>handtoolsMisc</category>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_typeDesc_tool</typeDesc>
+        <filename>objects/oilDispenser/oilDispenser.i3d</filename>
+        <size width="0.8" length="1.0" height="1.2"/>
+        <components>
+            <component centerOfMass="0 0.45 0.05" solverIterationCount="10" mass="70"/>
+        </components>
+        <mapHotspot type="TOOL"/>
+    </base>
+
+    <wheels>
+        <wheelConfigurations>
+            <wheelConfiguration name="$l10n_configuration_valueDefault" price="0" saveId="DEFAULT">
+                <wheels autoRotateBackSpeed="2.1">
+                    <!-- 1, 2: big fixed wheels at the front -->
+                    <wheel isLeft="true" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="0" restLoad="0.05" radius="0.117" width="0.075" mass="0.01" repr="wheelFrontLeft" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
+                        <tire tireTrackAtlasIndex="4"/>
+                    </wheel>
+                    <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="0" restLoad="0.05" radius="0.117" width="0.075" mass="0.01" repr="wheelFrontRight" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
+                        <tire tireTrackAtlasIndex="4"/>
+                    </wheel>
+                    <!-- 3: swivel caster under the handle (steers) -->
+                    <wheel isLeft="false" hasTireTracks="false" hasParticles="false">
+                        <physics rotSpeed="-1" restLoad="0.05" radius="0.068" width="0.047" mass="0.01" repr="wheelRearSteer" driveNode="wheelRear" forcePointRatio="0.5" initialCompression="10" suspTravel="0.03" spring="7" damper="10"/>
+                        <tire tireTrackAtlasIndex="4"/>
+                    </wheel>
+                </wheels>
+            </wheelConfiguration>
+        </wheelConfigurations>
+
+        <ackermannSteeringConfigurations>
+            <ackermannSteering rotSpeed="40" rotMax="45" rotCenterWheel1="1" rotCenterWheel2="2"/>
+        </ackermannSteeringConfigurations>
+    </wheels>
+
+    <enterable isTabbable="false">
+        <exitPoint node="exitPoint"/>
+        <enterReferenceNode node="handTargets"/>
+
+        <cameras>
+            <camera node="outdoorCamera1" rotatable="true" rotateNode="outdoorCameraTarget" limit="true" useWorldXZRotation="true" rotMinX="-1.4" rotMaxX="1" transMin="3.1" transMax="40" translation="0 0 3.4" rotation="-18 180 0">
+                <raycastNode node="cameraRaycastNode1"/>
+                <raycastNode node="cameraRaycastNode2"/>
+            </camera>
+            <camera node="indoorCamera1" rotatable="true" limit="true" rotMinX="-1.1" rotMaxX="0.4" transMin="0" transMax="0" isInside="true" useOutdoorSounds="true"/>
+        </cameras>
+
+        <characterNode node="skeleton" cameraMinDistance="1.75" useAnimation="true"/>
+
+        <enterAnimation name="enterAnimation"/>
+    </enterable>
+
+    <motorized forceSpeedHudDisplay="true">
+        <differentialConfigurations>
+            <differentialConfiguration>
+                <differentials>
+                    <differential torqueRatio="0.5" maxSpeedRatio="1.4" wheelIndex1="1" wheelIndex2="2"/>
+                </differentials>
+            </differentialConfiguration>
+        </differentialConfigurations>
+
+        <motorConfigurations>
+            <motorConfiguration price="0" hp="1">
+                <motor torqueScale="0.03" minRpm="850" maxRpm="2200" maxForwardSpeed="6" maxBackwardSpeed="4" brakeForce="0.01" lowBrakeForceScale="0.1" accelerationLimit="1.6" dampingRateScale="0.08">
+                    <torque normRpm="0.45" torque="0.9"/>
+                    <torque normRpm="0.5" torque="0.97"/>
+                    <torque normRpm="0.59" torque="1"/>
+                    <torque normRpm="0.72" torque="1"/>
+                    <torque normRpm="0.86" torque="0.88"/>
+                    <torque normRpm="1" torque="0.72"/>
+                </motor>
+                <transmission minForwardGearRatio="118" maxForwardGearRatio="320" minBackwardGearRatio="165" maxBackwardGearRatio="320"/>
+            </motorConfiguration>
+        </motorConfigurations>
+
+        <motorStartDuration>0</motorStartDuration>
+
+        <dashboards>
+            <dashboard displayType="ANIMATION" valueType="speedDir" animName="speedAnimation" minValueAnim="-5" maxValueAnim="5"/>
+        </dashboards>
+    </motorized>
+
+    <pushHandTool>
+        <raycast node1="raycast01" node2="raycast02" playerNode="playerNode" positionSmoothnessFactor="0.4" positionSmoothnessFactorReverse="2" positionSmoothnessFactorSteering="0"/>
+        <wheels front="1 2" back="3"/>
+        <spine rotationForward="-20" rotationBackward="-20" rotationIdle="-5" ratio="0.6 0.2 0.2" speed="40"/>
+
+        <ikChains>
+            <target ikChain="rightArm" targetNode="playerRightHandTarget" poseId="narrowFingers"/>
+            <target ikChain="leftArm" targetNode="playerLeftHandTarget" poseId="narrowFingers"/>
+        </ikChains>
+
+        <customChainLimits>
+            <customChainLimit chainId="leftArm" nodeIndex="1" minRx="-50" maxRx="50" minRy="-80" maxRy="80" minRz="-75" maxRz="10" localLimits="true"/>
+            <customChainLimit chainId="leftArm" nodeIndex="2" minRx="-25" maxRx="25" minRy="-144" maxRy="-25" minRz="-10" maxRz="10" localLimits="true"/>
+            <customChainLimit chainId="rightArm" nodeIndex="1" minRx="-50" maxRx="50" minRy="-80" maxRy="80" minRz="-75" maxRz="10" localLimits="true"/>
+            <customChainLimit chainId="rightArm" nodeIndex="2" minRx="-25" maxRx="25" minRy="-144" maxRy="-25" minRz="-10" maxRz="10" localLimits="true"/>
+        </customChainLimits>
+
+        <playerConditionalAnimation>
+            <item id="idle" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips>
+                    <clip clipName="idle1Source"/>
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="absSmoothedForwardVelocity" lower="0.2"/>
+                    </conditionGroup>
+                </conditions>
+            </item>
+            <item id="walk" entryTransitionDuration="0.25" exitTransitionDuration="0.25">
+                <clips speedScaleType="distance" speedScaleParameter="2.25">
+                    <clip clipName="walkFwd1Source"/>
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="smoothedForwardVelocity" between="0.3, 4"/>
+                    </conditionGroup>
+                </conditions>
+            </item>
+            <item id="walkBack" entryTransitionDuration="0.5" exitTransitionDuration="0.25">
+                <clips speedScaleType="distance" speedScaleParameter="2.25">
+                    <clip clipName="walkBwdLoopSource"/>
+                </clips>
+                <conditions>
+                    <conditionGroup>
+                        <condition parameter="smoothedForwardVelocity" between="-3, -0.3"/>
+                    </conditionGroup>
+                </conditions>
+            </item>
+        </playerConditionalAnimation>
+    </pushHandTool>
+
+    <animations>
+        <animation name="enterAnimation">
+            <part node="playerCollision01" startTime="0" endTime="0.001" startTrans="0 0.55 0.75" endTrans="0 0.55 -0.05"/>
+            <part node="playerCollision02" startTime="0" endTime="0.001" startTrans="0 0 0" endTrans="0 0.8 0"/>
+        </animation>
+        <animation name="speedAnimation">
+            <part node="player" startTime="0.0" endTime="0.5" startTrans="0 0 -1.0028" endTrans="0 0 -0.8228"/>
+            <part node="player" startTime="0.5" endTime="1.0" startTrans="0 0 -0.8228" endTrans="0 0 -0.9028"/>
+        </animation>
+    </animations>
+
+    <!-- 200 l drum on the trolley: bought empty, a drum is put on from an ADS barrel pallet (ADS_OilDispenser).
+         The drum, hose and label are visible only while there is fluid in this fill unit; the fill type
+         (fluid + quality) selects the label. No exactFillRootNode: the drum cannot be filled at stations. -->
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="200" updateMass="true">
+                        <fillRootNode node="fillNode"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <adsOilDispenser fillUnitIndex="1" barrelNode="barrel" labels="labels" collision="colDrum"/>
+
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSOILGUN" node="gunNode"/>
+            <trigger node="playerTrigger"/>
+            <spawnedHandToolFilename>objects/oilDispenser/oilGun.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+
+    <wearable wearDuration="480" workMultiplier="5" fieldMultiplier="2"/>
+    <washable dirtDuration="90" washDuration="1" workMultiplier="3" fieldMultiplier="2"/>
+
+    <i3dMappings>
+        <i3dMapping id="oilDispenser" node="0>"/>
+        <i3dMapping id="cameras" node="0>0"/>
+        <i3dMapping id="cameraRaycastNode1" node="0>0|0"/>
+        <i3dMapping id="cameraRaycastNode2" node="0>0|1"/>
+        <i3dMapping id="indoorCamera1" node="0>0|2"/>
+        <i3dMapping id="outdoorCameraTarget" node="0>0|3"/>
+        <i3dMapping id="outdoorCamera1" node="0>0|3|0"/>
+        <i3dMapping id="collisions" node="0>1"/>
+        <i3dMapping id="colDrum" node="0>1|0"/>
+        <i3dMapping id="colHandle" node="0>1|1"/>
+        <i3dMapping id="exitPoint" node="0>2"/>
+        <i3dMapping id="fillUnit" node="0>3"/>
+        <i3dMapping id="exactFillRootNode" node="0>3|0"/>
+        <i3dMapping id="fillNode" node="0>3|1"/>
+        <i3dMapping id="handTargets" node="0>4"/>
+        <i3dMapping id="playerLeftHandTarget" node="0>4|0"/>
+        <i3dMapping id="playerRightHandTarget" node="0>4|1"/>
+        <i3dMapping id="handToolHolder" node="0>5"/>
+        <i3dMapping id="gunNode" node="0>5|0"/>
+        <i3dMapping id="playerTrigger" node="0>5|1"/>
+        <i3dMapping id="oilDispenser_vis" node="0>6"/>
+        <i3dMapping id="barrel" node="0>6|0"/>
+        <i3dMapping id="hose" node="0>6|0|0"/>
+        <i3dMapping id="labels" node="0>6|0|1"/>
+        <i3dMapping id="barrel_label_coolant_lizard" node="0>6|0|1|0"/>
+        <i3dMapping id="barrel_label_coolant_original" node="0>6|0|1|1"/>
+        <i3dMapping id="barrel_label_coolant_premium" node="0>6|0|1|2"/>
+        <i3dMapping id="barrel_label_motor_oil_lizard" node="0>6|0|1|3"/>
+        <i3dMapping id="barrel_label_motor_oil_original" node="0>6|0|1|4"/>
+        <i3dMapping id="barrel_label_motor_oil_premium" node="0>6|0|1|5"/>
+        <i3dMapping id="barrel_label_transmission_oil_lizard" node="0>6|0|1|6"/>
+        <i3dMapping id="barrel_label_transmission_oil_original" node="0>6|0|1|7"/>
+        <i3dMapping id="barrel_label_transmission_oil_premium" node="0>6|0|1|8"/>
+        <i3dMapping id="tr_drum_coolant" node="0>6|0|1|9"/>
+        <i3dMapping id="tr_drum_motor_oil" node="0>6|0|1|10"/>
+        <i3dMapping id="tr_drum_transmission_oil" node="0>6|0|1|11"/>
+        <i3dMapping id="body" node="0>6|1"/>
+        <i3dMapping id="gunHolster" node="0>6|2"/>
+        <i3dMapping id="pump" node="0>6|3"/>
+        <i3dMapping id="pump_metalic" node="0>6|3|0"/>
+        <i3dMapping id="pump_plastic" node="0>6|3|1"/>
+        <i3dMapping id="player" node="0>7"/>
+        <i3dMapping id="playerCollision01" node="0>7|0"/>
+        <i3dMapping id="playerCollision02" node="0>7|0|0"/>
+        <i3dMapping id="playerNode" node="0>7|1"/>
+        <i3dMapping id="skeleton" node="0>7|1|0"/>
+        <i3dMapping id="raycast01" node="0>7|2"/>
+        <i3dMapping id="raycast02" node="0>7|3"/>
+        <i3dMapping id="wheels" node="0>8"/>
+        <i3dMapping id="wheelFrontLeft" node="0>8|0"/>
+        <i3dMapping id="wheelFrontRight" node="0>8|1"/>
+        <i3dMapping id="wheelRearSteer" node="0>8|2"/>
+        <i3dMapping id="wheelRear" node="0>8|2|0"/>
+    </i3dMappings>
+</vehicle>

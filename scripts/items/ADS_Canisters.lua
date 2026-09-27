@@ -72,7 +72,11 @@ local SHOP_ITEMS = {
     ["objects/canister/items/coolant.xml"] = { consumableKey = "coolant" },
     ["objects/canister/multipurchase/buy_motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true },
     ["objects/canister/multipurchase/buy_uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true },
-    ["objects/canister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true }
+    ["objects/canister/multipurchase/buy_coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true },
+    -- Barrel pallets (ADS_BarrelPallet): 200 l per drum, drum count = multipleItemPurchaseAmount.
+    ["objects/oilBarrel/motorOil.xml"] = { consumableKey = "motorOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/uttoOil.xml"] = { consumableKey = "transmissionHydraulicOil", isMultiPurchase = true, liters = 200 },
+    ["objects/oilBarrel/coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 }
 }
 
 -- ==========================================================
@@ -185,6 +189,11 @@ function M.getCanisterFluid(vehicle)
 
     local fillLevel = vehicle:getFillUnitFillLevel(M.FILL_UNIT_INDEX) or 0
     local capacity = vehicle:getFillUnitCapacity(M.FILL_UNIT_INDEX) or 0
+
+    -- Barrel pallets and the oil dispenser trolley use the same fill types but are not canisters.
+    if capacity > M.CANISTER_CAPACITY_LITERS * 5 then
+        return nil
+    end
 
     return fillTypeIndex, fillLevel, capacity, M.getFluidInfo(fillTypeIndex)
 end
@@ -318,8 +327,24 @@ function M.getCanisterPrice(consumableKey, quality)
     return pricePerLiter * M.CANISTER_CAPACITY_LITERS
 end
 
+local function roundToStep(price, step)
+    step = tonumber(step) or 1
+    if step <= 0 then
+        return price
+    end
+    return math.max(step, math.floor(price / step + 0.5) * step)
+end
+
+local function getContainerPricing()
+    local pricing = ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+        and ADS_Config.MAINTENANCE.CONSUMABLE_PRICING or nil
+    return pricing ~= nil and pricing.FLUID_CONTAINERS or {}
+end
+
 --- Full shop price of an ADS canister store item for the given
 --- configurations, or nil when the store item is not an ADS canister.
+--- Canisters are the retail reference; drums (definition.liters) are sold
+--- wholesale with a bulk discount. Unit prices are rounded to tidy steps.
 function M.getShopPrice(storeItem, configurations)
     local definition = getShopItemDefinition(storeItem)
     if definition == nil then
@@ -331,6 +356,15 @@ function M.getShopPrice(storeItem, configurations)
     local unitPrice = M.getCanisterPrice(definition.consumableKey, quality)
     if unitPrice == nil then
         return nil
+    end
+
+    local pricing = getContainerPricing()
+    if definition.liters ~= nil then
+        local bulkMultiplier = tonumber(pricing.DRUM_BULK_PRICE_MULTIPLIER) or 1
+        unitPrice = unitPrice / M.CANISTER_CAPACITY_LITERS * definition.liters * bulkMultiplier
+        unitPrice = roundToStep(unitPrice, pricing.DRUM_PRICE_STEP)
+    else
+        unitPrice = roundToStep(unitPrice, pricing.CANISTER_PRICE_STEP)
     end
 
     local amount = definition.isMultiPurchase and getPurchaseAmount(storeItem, configurations) or 1
@@ -1183,6 +1217,7 @@ function M.getLocalPourDisplay()
     end
 
     return {
+        consumableKey = spec.pourConsumableKey,
         level = spec.pourLevel or 0,
         capacity = spec.pourCapacity,
         liters = (spec.pourLevel or 0) * spec.pourCapacity

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="oilGun" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="mat_black_metal" materialId="5" diffuseColor="0.0235294 0.0235294 0.0235294 1" specularColor="0.580392 1 0.45098">
+    </Material>
+    <Material name="mat_black_plastic" materialId="3" diffuseColor="0.0196078 0.0196078 0.0156863 1" specularColor="0.380392 1 0">
+    </Material>
+    <Material name="mat_display_dark_green" materialId="2" diffuseColor="0.0431373 0.0745098 0.054902 1" specularColor="0.65098 1 0">
+    </Material>
+    <Material name="mat_label_yellow" materialId="4" diffuseColor="0.94902 0.678431 0.0784314 1" specularColor="0.341176 1 1">
+    </Material>
+    <Material name="mat_metal_body" materialId="1" diffuseColor="0.580392 0.580392 0.54902 1" specularColor="0.619608 1 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="oilGun.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="oilGun" nodeId="12">
+      <TransformGroup name="firstPersonNode" translation="0.199698 0.106779 -0.600163" nodeId="13"/>
+      <TransformGroup name="graphics" nodeId="14">
+        <Shape name="gun_body" shapeId="1" clipDistance="50" nodeId="15" castsShadows="false" receiveShadows="true" materialIds="1"/>
+        <Shape name="gun_display" shapeId="2" clipDistance="50" nodeId="16" castsShadows="false" receiveShadows="true" materialIds="2"/>
+        <Shape name="gun_handle" shapeId="3" clipDistance="50" nodeId="17" castsShadows="false" receiveShadows="true" materialIds="3"/>
+        <Shape name="gun_label" shapeId="4" clipDistance="50" nodeId="18" castsShadows="false" receiveShadows="true" doubleSided="true" materialIds="4"/>
+        <Shape name="gun_radiator" shapeId="5" clipDistance="50" nodeId="19" castsShadows="false" receiveShadows="true" materialIds="5"/>
+      </TransformGroup>
+      <TransformGroup name="handNode" translation="-0.000301807 -0.0432205 -0.150163" rotation="-157.799 4.76101 94.67" nodeId="20"/>
+      <TransformGroup name="holderNode" nodeId="21"/>
+      <TransformGroup name="leftHandRef" nodeId="22"/>
+      <TransformGroup name="raycast" translation="-8.00746e-05 0.0296562 0.223631" nodeId="23"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

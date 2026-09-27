@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsBarrelPallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: pallet with 1-4 x 200 l drums of one service fluid.
+         Quality tier = fillUnit configuration (1 Lizard, 2 Original, 3 Premium, as canisters).
+         Number of drums = multipleItemPurchaseAmount configuration; ADS_BarrelPallet sets capacity and start
+         fill level to drums x 200 l. The shop price is recalculated by ADS_Canisters (litres x workshop price
+         per litre); static prices below are the fallback. An empty pallet stays (any drum can be put on it, fluids are not mixed)
+         and can be removed with an action next to it. -->
+    <storeData>
+        <name>$l10n_ads_barrel_pallet_coolant</name>
+        <functions>
+            <function>$l10n_ads_barrel_pallet_function</function>
+        </functions>
+        <specs>
+            <fillTypes>ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM</fillTypes>
+        </specs>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>1100</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>pallets</category>
+        <financeCategory>OTHER</financeCategory>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35"/>
+        </storeIconRendering>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_barrel_pallet_coolant</typeDesc>
+        <filename>objects/oilBarrel/oilBarrelPallet.i3d</filename>
+        <size width="1.2" length="1.2" height="1.1"/>
+        <input allowed="false"/>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.4 0" solverIterationCount="10" mass="90"/>
+        </components>
+    </base>
+
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0" vehicleName="ADS Coolant Lizard Barrels">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800" startFillType="ADS_COOLANT_LIZARD" startFillLevel="800" updateMass="true">
+                        <fillRootNode node="oilBarrelPallet"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="0" vehicleName="ADS Coolant Original Barrels" isDefault="true">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800" startFillType="ADS_COOLANT_ORIGINAL" startFillLevel="800" updateMass="true">
+                        <fillRootNode node="oilBarrelPallet"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="0" vehicleName="ADS Coolant Premium Barrels">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_unit_literShort" fillTypes="ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM" capacity="800" startFillType="ADS_COOLANT_PREMIUM" startFillLevel="800" updateMass="true">
+                        <fillRootNode node="oilBarrelPallet"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="2" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="3" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="4" price="0" isDefault="true"/>
+    </multipleItemPurchaseAmountConfigurations>
+
+    <adsBarrelPallet litersPerBarrel="200">
+        <barrel node="barrel1" labels="labels1" collision="colBarrel1"/>
+        <barrel node="barrel2" labels="labels2" collision="colBarrel2"/>
+        <barrel node="barrel3" labels="labels3" collision="colBarrel3"/>
+        <barrel node="barrel4" labels="labels4" collision="colBarrel4"/>
+    </adsBarrelPallet>
+
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="5" additionalMountDistance="1.2" jointTransY="0.11" jointLimitToRotY="true"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="palletVis"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="oilBarrelPallet" node="0>"/>
+        <i3dMapping id="collisions" node="0>0"/>
+        <i3dMapping id="colBarrel1" node="0>0|0"/>
+        <i3dMapping id="colBarrel2" node="0>0|1"/>
+        <i3dMapping id="colBarrel3" node="0>0|2"/>
+        <i3dMapping id="colBarrel4" node="0>0|3"/>
+        <i3dMapping id="colRunner1" node="0>0|4"/>
+        <i3dMapping id="colRunner2" node="0>0|5"/>
+        <i3dMapping id="colRunner3" node="0>0|6"/>
+        <i3dMapping id="triggers" node="0>1"/>
+        <i3dMapping id="dynamicMountTrigger" node="0>1|0"/>
+        <i3dMapping id="vis" node="0>2"/>
+        <i3dMapping id="barrels" node="0>2|0"/>
+        <i3dMapping id="barrel1" node="0>2|0|0"/>
+        <i3dMapping id="labels1" node="0>2|0|0|0"/>
+        <i3dMapping id="barrel2" node="0>2|0|1"/>
+        <i3dMapping id="labels2" node="0>2|0|1|0"/>
+        <i3dMapping id="barrel3" node="0>2|0|2"/>
+        <i3dMapping id="labels3" node="0>2|0|2|0"/>
+        <i3dMapping id="barrel4" node="0>2|0|3"/>
+        <i3dMapping id="labels4" node="0>2|0|3|0"/>
+        <i3dMapping id="palletVis" node="0>2|1"/>
+    </i3dMappings>
+</vehicle>

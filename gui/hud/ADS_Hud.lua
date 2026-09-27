@@ -117,6 +117,15 @@ function ADS_Hud:new()
     self.notificationMouseButtonDownLast = false
     self.notificationGamepadButtonDownLast = false
 
+    self.activitySpinnerOverlay = nil
+    self.activitySpinnerUnavailable = false
+    self.activityIcons = {}
+    self.fieldInspectionActivityProgress = nil
+    self.canisterPourDisplayCache = nil
+    self.canisterPourDisplayEndTime = 0
+    self.throttlePedalLimitCache = nil
+    self.throttlePedalLimitEndTime = 0
+
     ADS_DebugPanel.initialize(self)
 
     self.text = {
@@ -139,6 +148,8 @@ function ADS_Hud:setVehicle(vehicle)
     ADS_DebugPanel.onVehicleChanged(self, vehicle)
     if self.vehicle ~= vehicle then
         self.indicatorRuntime = {}
+        self.throttlePedalLimitCache = nil
+        self.throttlePedalLimitEndTime = 0
     end
 
     self.vehicle = vehicle
@@ -314,6 +325,7 @@ function ADS_Hud:draw()
     self:drawNotificationPanel()
     ADS_DebugPanel.draw(self)
     self:drawCanisterPour()
+    self:drawFieldInspectionActivity()
 
     if self.vehicle ~= nil then
         self:drawThrottlePedalLimit()
@@ -324,11 +336,18 @@ end
 function ADS_Hud:drawThrottlePedalLimit()
     local vehicle = self.vehicle
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    if spec == nil or spec.throttleAdjustmentModeActive ~= true then
+    local now = g_time or 0
+    if spec ~= nil and spec.throttleAdjustmentModeActive == true then
+        self.throttlePedalLimitCache = math.clamp(tonumber(spec.acceleratorPedalLimit) or 1.0, 0.0, 1.0)
+        self.throttlePedalLimitEndTime = now + 2000
+    end
+
+    local value = self.throttlePedalLimitCache
+    if value == nil or now >= self.throttlePedalLimitEndTime then
+        self.throttlePedalLimitCache = nil
         return
     end
 
-    local value = math.clamp(tonumber(spec.acceleratorPedalLimit) or 1.0, 0.0, 1.0)
     local marginPixels = 2.5
     local trackWidth = self:scalePixelToScreenWidth(6.4)
     local trackHeight = self:scalePixelToScreenHeight(160)
@@ -379,76 +398,250 @@ function ADS_Hud:drawThrottlePedalLimit()
     setTextColor(1, 1, 1, 1)
 end
 
--- Horizontal refill gauge at the bottom of the screen while a canister is
--- poured. Uses the inspection dipstick scale so MIN/MAX sit where the player
--- already knows them from the inspection dialog.
-function ADS_Hud:drawCanisterPour()
-    if ADS_Canisters == nil or ADS_InspectionDialog == nil then
-        return
+-- =====================================================================================
+--                     ACTIVITY PANEL (POURING / FIELD INSPECTION)
+-- =====================================================================================
+
+-- Bottom-center activity panel shown while a canister is poured and during the
+-- pre-shift field inspection: an operation icon and status title sit above the
+-- progress track.
+
+local ACTIVITY_SPINNER_PROFILE = "adsWsStatusBlockSpinner"
+local ACTIVITY_FALLBACK_SPINNER_PROFILE = "fs25_dialogLoading"
+local POUR_ACTIVITY_TITLE_KEYS = {
+    motorOil = "ads_canister_pour_title_motor_oil",
+    transmissionHydraulicOil = "ads_canister_pour_title_transmission_hydraulic_oil",
+    coolant = "ads_canister_pour_title_coolant"
+}
+local ACTIVITY_ICON_DIRECTORY = "images/icons/workshop/"
+local ACTIVITY_INSPECTION_ICON = "workshop_log_inspection.dds"
+local ACTIVITY_TOP_UP_ICON = "workshop_fluid_top_up.dds"
+
+-- Progress of the local player's pre-shift inspection, or nil when none runs.
+function ADS_Hud.setFieldInspectionActivity(progress)
+    if ADS_Main ~= nil and ADS_Main.hud ~= nil then
+        ADS_Main.hud.fieldInspectionActivityProgress = math.max(tonumber(progress) or 0, 0)
+    end
+end
+
+function ADS_Hud.clearFieldInspectionActivity()
+    if ADS_Main ~= nil and ADS_Main.hud ~= nil then
+        ADS_Main.hud.fieldInspectionActivityProgress = nil
+    end
+end
+
+-- The spinner is the workshop status spinner, resolved through the GUI profile
+-- system so it keeps the vanilla texture and UVs.
+function ADS_Hud:getActivitySpinnerOverlay()
+    if self.activitySpinnerOverlay == nil and not self.activitySpinnerUnavailable then
+        self.activitySpinnerUnavailable = true
+
+        if GuiOverlay ~= nil and g_gui ~= nil and g_gui.getProfile ~= nil then
+            local profile = g_gui:getProfile(ACTIVITY_SPINNER_PROFILE)
+                or g_gui:getProfile(ACTIVITY_FALLBACK_SPINNER_PROFILE)
+
+            if profile ~= nil then
+                local imageSize = string.getVector(profile:getValue("imageSize"), 2) or {2048, 2048}
+                local overlay = {}
+                if GuiOverlay.loadOverlay(overlay, overlay, "image", imageSize, profile, nil, nil) ~= nil then
+                    GuiOverlay.createOverlay(overlay)
+                    self.activitySpinnerOverlay = overlay
+                end
+            end
+        end
     end
 
-    local display = ADS_Canisters.getLocalPourDisplay()
-    if display == nil then
-        return
+    return self.activitySpinnerOverlay
+end
+
+function ADS_Hud:getActivityColor()
+    local overlay = self.activitySpinnerOverlay
+    if overlay ~= nil then
+        return GuiOverlay.getOverlayColor(overlay, GuiOverlay.STATE_NORMAL)
+    end
+    return ADS_Hud.COLOR_GAME_GREEN
+end
+
+-- One full spinner turn per second, matching the workshop dialog animation.
+function ADS_Hud:drawActivitySpinner(x, y, sizeX, sizeY)
+    local overlay = self:getActivitySpinnerOverlay()
+    if overlay == nil then
+        return false
     end
 
-    local level = display.level
-    local unitText = g_i18n:getText("ads_ws_liters_unit")
-    local valueText = string.format("%.1f / %.1f %s", display.liters, display.capacity, unitText)
-    local widestText = string.format("%.1f / %.1f %s", display.capacity, display.capacity, unitText)
+    overlay.rotation = -2 * math.pi * ((g_time or 0) % 1000) / 1000
+    GuiOverlay.renderOverlay(overlay, x, y, sizeX, sizeY, GuiOverlay.STATE_NORMAL)
+    return true
+end
 
-    local valueTextSize = self:scalePixelToScreenHeight(16)
-    local limitTextSize = self:scalePixelToScreenHeight(9)
-    local trackWidth = self:scalePixelToScreenWidth(320)
-    local trackHeight = self:scalePixelToScreenHeight(8)
-    local marginWidth = self:scalePixelToScreenWidth(10)
-    local marginHeight = self:scalePixelToScreenHeight(8)
-    local labelHeight = self:scalePixelToScreenHeight(12)
-    local textGap = self:scalePixelToScreenWidth(14)
-    local textWidth = getTextWidth(valueTextSize, widestText)
+function ADS_Hud:getActivityIcon(iconName)
+    local icon = self.activityIcons[iconName]
+    if icon == nil then
+        icon = Overlay.new(self.modDirectory .. ACTIVITY_ICON_DIRECTORY .. iconName, 0, 0, 0, 0)
+        self.activityIcons[iconName] = icon
+    end
+    return icon
+end
 
-    local backgroundWidth = marginWidth * 2 + trackWidth + textGap + textWidth
-    local backgroundHeight = marginHeight * 2 + labelHeight + trackHeight
+local function fitActivityTitle(hud, text, size, maximumWidth)
+    text = tostring(text or "")
+    local textWidth = getTextWidth(size, text)
+    if textWidth <= maximumWidth then
+        return text, size
+    end
+
+    local minimumSize = math.min(size, hud:scalePixelToScreenHeight(10))
+    size = math.max(size * maximumWidth / textWidth, minimumSize)
+    if getTextWidth(size, text) <= maximumWidth then
+        return text, size
+    end
+
+    local shortenedText = text
+    while #shortenedText > 0 and getTextWidth(size, shortenedText .. "...") > maximumWidth do
+        local start = #shortenedText
+        while start > 1 do
+            local byte = string.byte(shortenedText, start)
+            if byte < 0x80 or byte > 0xBF then
+                break
+            end
+            start = start - 1
+        end
+        shortenedText = string.sub(shortenedText, 1, start - 1)
+    end
+
+    return shortenedText .. "...", size
+end
+
+function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks)
+    local progressValue = math.max(tonumber(progress) or 0, 0)
+    local textSize = self:scalePixelToScreenHeight(13)
+    local percentTextSize = self:scalePixelToScreenHeight(13)
+    local iconSizeX = self:scalePixelToScreenWidth(24)
+    local iconSizeY = self:scalePixelToScreenHeight(24)
+    local trackMinWidth = self:scalePixelToScreenWidth(300)
+    local trackMaxWidth = self:scalePixelToScreenWidth(400)
+    local trackHeight = self:scalePixelToScreenHeight(5)
+    local iconTextGap = self:scalePixelToScreenWidth(8)
+    local percentGap = self:scalePixelToScreenWidth(10)
+    local rowGap = self:scalePixelToScreenHeight(8)
+    local paddingX = self:scalePixelToScreenWidth(14)
+    local paddingY = self:scalePixelToScreenHeight(10)
+    local labelHeight = showFluidMarks and self:scalePixelToScreenHeight(12) or 0
+    local progressPosition = math.clamp(progressValue, 0, 1)
+    local minMarkPosition, maxMarkPosition = nil, nil
+
+    if showFluidMarks and ADS_InspectionDialog ~= nil
+        and ADS_InspectionDialog.getDipstickBarPosition ~= nil then
+        progressPosition = ADS_InspectionDialog.getDipstickBarPosition(progressValue)
+        minMarkPosition = ADS_InspectionDialog.DIPSTICK_MIN_POSITION
+        maxMarkPosition = ADS_InspectionDialog.DIPSTICK_MAX_POSITION
+    end
+
+    local percentText = string.format("%d%%", math.floor(progressValue * 100 + 0.5))
+    setTextBold(true)
+    local percentTextWidth = getTextWidth(percentTextSize, percentText)
+    setTextBold(false)
+    local maximumTitleWidth = trackMaxWidth - iconSizeX - iconTextGap - percentGap - percentTextWidth
+    setTextBold(false)
+    titleText, textSize = fitActivityTitle(self, titleText, textSize, maximumTitleWidth)
+    local titleWidth = getTextWidth(textSize, titleText)
+    local headerWidth = iconSizeX + iconTextGap + titleWidth + percentGap + percentTextWidth
+    local trackWidth = math.max(trackMinWidth, headerWidth)
+    local backgroundWidth = trackWidth + paddingX * 2
+    local backgroundHeight = paddingY * 2 + iconSizeY + rowGap + trackHeight + labelHeight
     local backgroundX = 0.5 - backgroundWidth * 0.5
     local backgroundY = (g_hudAnchorBottom or 0.02) + self:scalePixelToScreenHeight(90)
-    local trackX = backgroundX + marginWidth
-    local trackY = backgroundY + marginHeight
+    local contentX = backgroundX + paddingX
+    local trackY = backgroundY + paddingY + labelHeight
+    local headerY = trackY + trackHeight + rowGap
 
-    self:drawPanelBackground(self.panelBackgroundRounded, backgroundX, backgroundY, backgroundWidth, backgroundHeight, {0, 0, 0, 0.7})
-    drawFilledRect(trackX, trackY, trackWidth, trackHeight, 0, 0, 0, 1)
+    self:drawPanelBackground(self.panelBackgroundRounded, backgroundX, backgroundY, backgroundWidth, backgroundHeight, {0, 0, 0, 0.78})
 
-    local fillWidth = trackWidth * ADS_InspectionDialog.getDipstickBarPosition(level)
-    if fillWidth > 0 then
-        local fillColor = ADS_InspectionDialog.getDipstickBarColor(level)
-        drawFilledRect(trackX, trackY, fillWidth, trackHeight, fillColor[1], fillColor[2], fillColor[3], fillColor[4] or 1)
-    end
-
-    local markWidth = self:scalePixelToScreenWidth(2)
-    local markOverhang = self:scalePixelToScreenHeight(2)
-    local markHeight = trackHeight + markOverhang * 2
-    drawFilledRect(trackX + math.max(fillWidth - markWidth * 0.5, 0), trackY - markOverhang, markWidth, markHeight, 1, 1, 1, 1)
-
-    setTextAlignment(RenderText.ALIGN_CENTER)
-    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
-    setTextColor(0.6, 0.6, 0.6, 1)
-    local limits = {
-        { position = ADS_InspectionDialog.DIPSTICK_MIN_POSITION, text = "MIN" },
-        { position = ADS_InspectionDialog.DIPSTICK_MAX_POSITION, text = "MAX" }
-    }
-    for _, limit in ipairs(limits) do
-        local markX = trackX + trackWidth * limit.position - markWidth * 0.5
-        drawFilledRect(markX, trackY - markOverhang, markWidth, markHeight, 0.6, 0.6, 0.6, 1)
-        renderText(markX + markWidth * 0.5, trackY + trackHeight + markOverhang + self:scalePixelToScreenHeight(2), limitTextSize, limit.text)
-    end
+    -- Dedicated activity overlays avoid mutating the dashboard's shared icons.
+    local icon = self:getActivityIcon(iconName)
+    icon:setPosition(contentX, headerY)
+    icon:setDimension(iconSizeX, iconSizeY)
+    icon:setColor(1, 1, 1, 1)
+    icon:render()
 
     setTextAlignment(RenderText.ALIGN_LEFT)
     setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     setTextColor(1, 1, 1, 1)
+    renderText(contentX + iconSizeX + iconTextGap, headerY + iconSizeY * 0.5, textSize, titleText)
+
+    setTextAlignment(RenderText.ALIGN_RIGHT)
     setTextBold(true)
-    renderText(trackX + trackWidth + textGap, backgroundY + backgroundHeight * 0.5, valueTextSize, valueText)
+    renderText(contentX + trackWidth, headerY + iconSizeY * 0.5, percentTextSize, percentText)
+
+    drawFilledRect(contentX, trackY, trackWidth, trackHeight, 0.16, 0.16, 0.16, 0.9)
+    local fillWidth = trackWidth * math.clamp(progressPosition, 0, 1)
+    if fillWidth > 0 then
+        drawFilledRect(contentX, trackY, fillWidth, trackHeight, unpack(ADS_Hud.COLOR_GAME_GREEN))
+    end
+
+    if minMarkPosition ~= nil and maxMarkPosition ~= nil then
+        local markWidth = self:scalePixelToScreenWidth(1)
+        local markHeight = self:scalePixelToScreenHeight(9)
+        for _, position in ipairs({minMarkPosition, maxMarkPosition}) do
+            local markX = contentX + trackWidth * position - markWidth * 0.5
+            drawFilledRect(markX, trackY - (markHeight - trackHeight) * 0.5, markWidth, markHeight, 1, 1, 1, 0.9)
+        end
+
+        local labelY = backgroundY + paddingY + labelHeight * 0.5
+        setTextAlignment(RenderText.ALIGN_CENTER)
+        setTextBold(false)
+        renderText(contentX + trackWidth * minMarkPosition, labelY, self:scalePixelToScreenHeight(9), "MIN")
+        renderText(contentX + trackWidth * maxMarkPosition, labelY, self:scalePixelToScreenHeight(9), "MAX")
+    end
+
     setTextBold(false)
-    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextAlignment(RenderText.ALIGN_LEFT)
     setTextColor(1, 1, 1, 1)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+end
+
+function ADS_Hud:drawFieldInspectionActivity()
+    local progress = self.fieldInspectionActivityProgress
+    if progress == nil then
+        return
+    end
+
+    self:drawActivityPanel(g_i18n:getText("ads_field_inspection_in_progress"), progress, ACTIVITY_INSPECTION_ICON, false)
+end
+
+-- Bottom-center activity panel while a canister or the oil dispenser gun
+-- is poured into a vehicle.
+function ADS_Hud:drawCanisterPour()
+    if ADS_Canisters == nil then
+        return
+    end
+
+    local now = g_time or 0
+    local display = ADS_Canisters.getLocalPourDisplay()
+    if display == nil and ADS_OilBarrels ~= nil then
+        display = ADS_OilBarrels.getLocalPourDisplay()
+    end
+    if display ~= nil then
+        self.canisterPourDisplayCache = {
+            consumableKey = display.consumableKey,
+            level = display.level
+        }
+        self.canisterPourDisplayEndTime = now + 2000
+    end
+
+    -- The inspection activity owns the shared bottom-center panel.
+    if self.fieldInspectionActivityProgress ~= nil then
+        return
+    end
+
+    display = self.canisterPourDisplayCache
+    if display == nil or now >= self.canisterPourDisplayEndTime then
+        self.canisterPourDisplayCache = nil
+        return
+    end
+
+    local titleKey = POUR_ACTIVITY_TITLE_KEYS[display.consumableKey] or "ads_canister_pour"
+    self:drawActivityPanel(g_i18n:getText(titleKey), display.level, ACTIVITY_TOP_UP_ICON, true)
 end
 
 -- =====================================================================================

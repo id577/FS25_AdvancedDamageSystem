@@ -3028,7 +3028,7 @@ function M.startFieldVisualInspectionProcess(self)
     end
 
     if self.isClient and ADS_Hud ~= nil then
-        ADS_Hud.showNotification(string.format(g_i18n:getText("ads_field_inspection_progress"), 0), inspection.duration)
+        ADS_Hud.setFieldInspectionActivity(0)
     end
 
     return true

@@ -468,7 +468,7 @@
         <text name="ads_field_inspection_action" text="Fahrzeug inspizieren"/>
         <text name="ads_field_inspection_hold_to_start" text="Gedrückt halten, um die Inspektion zu starten"/>
         <text name="ads_field_inspection_starting" text="Inspektion wird gestartet..."/>
-        <text name="ads_field_inspection_progress" text="Sichtprüfung läuft... %d%%"/>
+        <text name="ads_field_inspection_in_progress" text="Vorschichtprüfung läuft..."/>
         <text name="ads_field_inspection_cancelled" text="Inspektion abgebrochen"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Motor vor der Inspektion abstellen"/>
         <text name="ads_inspection_dialog_title" text="Sichtprüfung vor Schichtbeginn"/>
@@ -804,6 +804,9 @@
         <text name="ads_canister_pour_not_applicable" text="This fluid can&apos;t be added to this vehicle"/>
         <text name="ads_canister_pour_already_max" text="The level is already at MAX"/>
         <text name="ads_canister_pour_reached_max" text="The level has reached MAX"/>
+        <text name="ads_canister_pour_title_motor_oil" text="Motoröl wird nachgefüllt..."/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Getriebe- / Hydrauliköl wird nachgefüllt..."/>
+        <text name="ads_canister_pour_title_coolant" text="Kühlmittel wird nachgefüllt..."/>
         <text name="ads_canister_pour_emptied" text="The canister is empty and has been discarded"/>
         <text name="ads_drain_title" text="Drain fluid"/>
         <text name="ads_drain_current_description" text="Currently in the system / system capacity"/>
@@ -813,5 +816,18 @@
         <text name="ads_drain_nothing" text="There is nothing to drain."/>
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
         <text name="ads_canister_pour_engine_running" text="Stop the engine before topping up"/>
+        <text name="ads_oil_dispenser_name" text="Öl-Abfüllwagen"/>
+        <text name="ads_oil_dispenser_function" text="Fahrbares 200-l-Fass mit Pumpe und Zapfpistole zum Nachfüllen von Betriebsflüssigkeiten"/>
+        <text name="ads_oil_gun_name" text="Zapfpistole"/>
+        <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
+        <text name="ads_barrel_pallet_motor_oil" text="Motoröl — 200-l-Fässer auf Palette"/>
+        <text name="ads_barrel_pallet_utto_oil" text="UTTO-Öl — 200-l-Fässer auf Palette"/>
+        <text name="ads_barrel_pallet_coolant" text="Kühlmittel — 200-l-Fässer auf Palette"/>
+        <text name="ads_barrel_pallet_function" text="ADS-Betriebsflüssigkeit in 200-l-Fässern für den Öl-Abfüllwagen"/>
+        <text name="ads_barrel_load_action" text="Fass auf den Wagen stellen"/>
+        <text name="ads_barrel_unload_action" text="Fass zurück auf die Palette stellen"/>
+        <text name="ads_oil_gun_no_barrel" text="Kein Fass auf dem Wagen"/>
+        <text name="ads_oil_gun_barrel_emptied" text="Das Fass ist leer und wurde vom Wagen genommen"/>
+        <text name="ads_barrel_pallet_remove_action" text="Leere Palette entfernen"/>
     </texts>
 </l10n>

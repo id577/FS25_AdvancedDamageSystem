@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="108">
     <author>id577</author>
-    <version>0.9.4.0</version>
+    <version>0.9.5.0</version>
     <title>
         <en>Advanced Damage System</en>Сщ
         <de>Erweitertes Schadenssystem</de>
@@ -372,6 +372,11 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/airBlower/airBlower.xml"/>
         <storeItem xmlFilename="objects/jumperCables/jumperCables.xml"/>
         <storeItem xmlFilename="objects/canister/canisterHand.xml"/>
+        <storeItem xmlFilename="objects/oilDispenser/oilDispenser.xml"/>
+        <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/motorOil.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/uttoOil.xml"/>
+        <storeItem xmlFilename="objects/oilBarrel/coolant.xml"/>
         <!-- Legacy per-quality canisters: hidden, kept so canisters in existing savegames still load. -->
         <storeItem xmlFilename="objects/canister/items/motorOil_lizard.xml"/>
         <storeItem xmlFilename="objects/canister/items/motorOil_original.xml"/>
@@ -389,6 +394,20 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/canister/multipurchase/buy_uttoOil.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_coolant.xml"/>
     </storeItems>
+    <specializations>
+        <specialization name="adsOilDispenser" className="ADS_OilDispenser" filename="scripts/items/ADS_OilDispenser.lua"/>
+        <specialization name="adsBarrelPallet" className="ADS_BarrelPallet" filename="scripts/items/ADS_BarrelPallet.lua"/>
+    </specializations>
+    <vehicleTypes>
+        <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
+        <type name="adsPushableOilDispenser" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
+            <specialization name="pushHandTool"/>
+            <specialization name="adsOilDispenser"/>
+        </type>
+        <type name="adsBarrelPallet" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsBarrelPallet"/>
+        </type>
+    </vehicleTypes>
     <fillTypes filename="objects/canister/ads_fillTypes.xml"/>
     <iconFilename>images/icons/mod/icon_ads.dds</iconFilename>
     <multiplayer supported="true"/>

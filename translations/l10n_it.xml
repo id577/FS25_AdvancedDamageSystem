@@ -553,7 +553,7 @@
         <text name="ads_field_inspection_action" text="Ispeziona il veicolo"/>
         <text name="ads_field_inspection_hold_to_start" text="Tieni premuto per avviare l'ispezione"/>
         <text name="ads_field_inspection_starting" text="Avvio dell'ispezione..."/>
-        <text name="ads_field_inspection_progress" text="Ispezione visiva in corso... %d%%"/>
+        <text name="ads_field_inspection_in_progress" text="Ispezione pre-turno in corso..."/>
         <text name="ads_field_inspection_cancelled" text="Ispezione annullata"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Spegni il motore prima dell'ispezione"/>
         <text name="ads_inspection_dialog_title" text="Ispezione visiva pre-turno"/>
@@ -1052,6 +1052,9 @@
         <text name="ads_canister_pour_not_applicable" text="This fluid can&apos;t be added to this vehicle"/>
         <text name="ads_canister_pour_already_max" text="The level is already at MAX"/>
         <text name="ads_canister_pour_reached_max" text="The level has reached MAX"/>
+        <text name="ads_canister_pour_title_motor_oil" text="Aggiunta olio motore in corso..."/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Aggiunta olio trasmissione / idraulico in corso..."/>
+        <text name="ads_canister_pour_title_coolant" text="Aggiunta liquido di raffreddamento in corso..."/>
         <text name="ads_canister_pour_emptied" text="The canister is empty and has been discarded"/>
         <text name="ads_drain_title" text="Drain fluid"/>
         <text name="ads_drain_current_description" text="Currently in the system / system capacity"/>
@@ -1061,5 +1064,18 @@
         <text name="ads_drain_nothing" text="There is nothing to drain."/>
         <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
         <text name="ads_canister_pour_engine_running" text="Stop the engine before topping up"/>
+        <text name="ads_oil_dispenser_name" text="Oil Dispenser Trolley"/>
+        <text name="ads_oil_dispenser_function" text="Mobile 200 l drum with pump and dispensing gun for topping up vehicle fluids"/>
+        <text name="ads_oil_gun_name" text="Dispensing Gun"/>
+        <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>
+        <text name="ads_barrel_pallet_motor_oil" text="Motor Oil — 200 l drums on a pallet"/>
+        <text name="ads_barrel_pallet_utto_oil" text="UTTO Oil — 200 l drums on a pallet"/>
+        <text name="ads_barrel_pallet_coolant" text="Coolant — 200 l drums on a pallet"/>
+        <text name="ads_barrel_pallet_function" text="ADS service fluid in 200 l drums for the oil dispenser trolley"/>
+        <text name="ads_barrel_load_action" text="Put a drum on the trolley"/>
+        <text name="ads_barrel_unload_action" text="Put the drum back on the pallet"/>
+        <text name="ads_oil_gun_no_barrel" text="No drum on the trolley"/>
+        <text name="ads_oil_gun_barrel_emptied" text="The drum is empty and has been taken off the trolley"/>
+        <text name="ads_barrel_pallet_remove_action" text="Remove the empty pallet"/>
     </texts>
 </l10n>

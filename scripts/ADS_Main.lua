@@ -22,7 +22,7 @@ source(modDirectory .. "scripts/core/ADS_Audio.lua")
 
 source(modDirectory .. "scripts/ADS_Leasing.lua")
 source(modDirectory .. "scripts/ADS_Tutorial.lua")
-source(modDirectory .. "scripts/core/ADS_Canisters.lua")
+source(modDirectory .. "scripts/items/ADS_Canisters.lua")
 
 -- ----------------------------------------------------------
 --                         GUI
@@ -45,10 +45,10 @@ source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
 --                         INPUT AND HUD
 -- ----------------------------------------------------------
 
-source(modDirectory .. "scripts/ADS_ThrottleControl.lua")
+source(modDirectory .. "scripts/input/ADS_ThrottleControl.lua")
 source(modDirectory .. "gui/hud/ADS_DebugPanel.lua")
 source(modDirectory .. "gui/hud/ADS_Hud.lua")
-source(modDirectory .. "scripts/ADS_PlayerInput.lua")
+source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
 
 -- ----------------------------------------------------------
 --                         NETWORK EVENTS
@@ -73,6 +73,7 @@ source(modDirectory .. "scripts/events/ADS_AcceleratorPedalLimitEvent.lua")
 source(modDirectory .. "scripts/events/ADS_HandToolSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_JumperCablesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_CanisterEvent.lua")
+source(modDirectory .. "scripts/events/ADS_OilDispenserEvent.lua")
 
 -- ==========================================================
 --                         HELPERS

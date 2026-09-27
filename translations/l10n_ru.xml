@@ -515,7 +515,7 @@
         <text name="ads_field_inspection_action" text="Осмотреть технику"/>
         <text name="ads_field_inspection_hold_to_start" text="Удерживайте для начала осмотра"/>
         <text name="ads_field_inspection_starting" text="Начинаем осмотр..."/>
-        <text name="ads_field_inspection_progress" text="Выполняется визуальный осмотр... %d%%"/>
+        <text name="ads_field_inspection_in_progress" text="Выполняется предсменный осмотр..."/>
         <text name="ads_field_inspection_cancelled" text="Осмотр отменен"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Заглушите двигатель перед осмотром"/>
         <text name="ads_inspection_dialog_title" text="Предсменный визуальный осмотр"/>
@@ -1041,6 +1041,9 @@
         <text name="ads_canister_pour_not_applicable" text="Эту жидкость нельзя залить в эту технику"/>
         <text name="ads_canister_pour_already_max" text="Уровень уже на отметке MAX"/>
         <text name="ads_canister_pour_reached_max" text="Уровень достиг отметки MAX"/>
+        <text name="ads_canister_pour_title_motor_oil" text="Производится доливка моторного масла..."/>
+        <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="Производится доливка трансмиссионного / гидравлического масла..."/>
+        <text name="ads_canister_pour_title_coolant" text="Производится доливка охлаждающей жидкости..."/>
         <text name="ads_canister_pour_emptied" text="Канистра опустела и выброшена"/>
         <text name="ads_drain_title" text="Слив жидкости"/>
         <text name="ads_drain_current_description" text="Сейчас в системе / объём системы"/>
@@ -1050,5 +1053,18 @@
         <text name="ads_drain_nothing" text="Сливать нечего."/>
         <text name="ads_drain_not_applicable" text="У этой техники нет такой системы."/>
         <text name="ads_canister_pour_engine_running" text="Заглушите двигатель перед доливкой"/>
+        <text name="ads_oil_dispenser_name" text="Раздаточная бочка на тележке"/>
+        <text name="ads_oil_dispenser_function" text="Передвижная бочка 200 л с насосом и раздаточным пистолетом для доливки жидкостей в технику"/>
+        <text name="ads_oil_gun_name" text="Раздаточный пистолет"/>
+        <text name="ads_oil_gun_range_warning" text="Шланг не дотягивается! (%d м)"/>
+        <text name="ads_barrel_pallet_motor_oil" text="Моторное масло — бочки 200 л на паллете"/>
+        <text name="ads_barrel_pallet_utto_oil" text="Масло UTTO — бочки 200 л на паллете"/>
+        <text name="ads_barrel_pallet_coolant" text="Антифриз — бочки 200 л на паллете"/>
+        <text name="ads_barrel_pallet_function" text="Сервисная жидкость ADS в бочках 200 л для раздаточной тележки"/>
+        <text name="ads_barrel_load_action" text="Поставить бочку на тележку"/>
+        <text name="ads_barrel_unload_action" text="Поставить бочку на паллету"/>
+        <text name="ads_oil_gun_no_barrel" text="На тележке нет бочки"/>
+        <text name="ads_oil_gun_barrel_emptied" text="Бочка опустела и снята с тележки"/>
+        <text name="ads_barrel_pallet_remove_action" text="Убрать пустую паллету"/>
     </texts>
 </l10n>

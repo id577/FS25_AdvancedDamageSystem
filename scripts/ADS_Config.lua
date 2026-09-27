@@ -1138,19 +1138,30 @@ ADS_Config = {
                 MINIMUM_PER_ORDER = 40
             },
 
+            -- Workshop fluid prices; a 10 l shop canister costs exactly 10 litres
+            -- of these (the canister is the retail reference price).
             FLUIDS = {
                 motorOil = {
-                    PRICE_PER_LITER = {LIZARD = 4.5, ORIGINAL = 6.5, PREMIUM = 9.0},
+                    PRICE_PER_LITER = {LIZARD = 5.0, ORIGINAL = 7.5, PREMIUM = 10.5},
                     LABOR_HOURS = {TOP_UP = 0.40, REPLACE = 0.40}
                 },
                 transmissionHydraulicOil = {
-                    PRICE_PER_LITER = {LIZARD = 5.5, ORIGINAL = 7.5, PREMIUM = 10.0},
+                    PRICE_PER_LITER = {LIZARD = 6.5, ORIGINAL = 8.5, PREMIUM = 11.5},
                     LABOR_HOURS = {TOP_UP = 1.20, REPLACE = 1.20}
                 },
                 coolant = {
-                    PRICE_PER_LITER = {LIZARD = 3.5, ORIGINAL = 5.5, PREMIUM = 8.0},
+                    PRICE_PER_LITER = {LIZARD = 4.0, ORIGINAL = 6.5, PREMIUM = 9.0},
                     LABOR_HOURS = {TOP_UP = 0.80, REPLACE = 0.80}
                 }
+            },
+
+            -- Shop rounding of fluid containers. 200 l drums on pallets are
+            -- sold wholesale: litres x workshop price x BULK_PRICE_MULTIPLIER,
+            -- rounded per drum to DRUM_PRICE_STEP.
+            FLUID_CONTAINERS = {
+                CANISTER_PRICE_STEP = 5,
+                DRUM_BULK_PRICE_MULTIPLIER = 0.85,
+                DRUM_PRICE_STEP = 50
             },
 
             FILTERS = {
@@ -1526,7 +1537,15 @@ ADS_Config = {
             coolant = 1.6
         },
         CANISTER_POUR_RAYCAST_DISTANCE = 2.5,
-        CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6.0
+        CANISTER_POUR_MAX_VEHICLE_DISTANCE = 6.0,
+
+        -- Dispensing gun of the oil dispenser trolley: pump rate per fluid
+        -- (l/s). Reach and vehicle distance follow the canister values above.
+        OIL_GUN_POUR_LITERS_PER_SECOND = {
+            motorOil = 1.5,
+            transmissionHydraulicOil = 2.5,
+            coolant = 2.5
+        }
     },
 
 -- ==========================================================

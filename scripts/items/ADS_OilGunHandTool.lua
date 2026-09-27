@@ -1,0 +1,264 @@
+ADS_OilGunHandTool = ADS_OilGunHandTool or {}
+
+local M = ADS_OilGunHandTool
+
+-- ==========================================================
+--                         CONSTANTS
+-- ==========================================================
+
+-- Dispensing gun of the oil dispenser trolley. The vanilla "tethered" and
+-- "storable" specializations keep it on the trolley's hose; this one adds
+-- pouring the drum's fluid into ADS vehicles (hold the trigger). The rules and
+-- the server transfer live in ADS_OilBarrels (ADS_OilDispenser.lua).
+
+local SPEC_NAME = "spec_" .. g_currentModName .. ".adsOilGunHandTool"
+
+-- One looped pour sound per fluid family, shared with the canisters.
+local POUR_SOUND_IDS = {
+    motorOil = "tool.canister.pourOil",
+    transmissionHydraulicOil = "tool.canister.pourOil",
+    coolant = "tool.canister.pourCoolant"
+}
+
+local POUR_LOOP_ACTIVE = { active = true, loops = 0 }
+local POUR_LOOP_STOP = { active = false }
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local function getSpec(handTool)
+    return handTool[SPEC_NAME]
+end
+
+local function isLocalOwner(handTool)
+    local player = handTool:getCarryingPlayer()
+    return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
+end
+
+local function updatePourSound(handTool)
+    local spec = getSpec(handTool)
+    if spec == nil or ADS_Audio == nil or ADS_Audio.updateLoop == nil then
+        return
+    end
+
+    local soundId = spec.isPouring and POUR_SOUND_IDS[spec.pourConsumableKey or ""] or nil
+    if soundId == spec.pourSoundId then
+        if soundId ~= nil then
+            ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
+        end
+        return
+    end
+
+    if spec.pourSoundId ~= nil then
+        ADS_Audio.updateLoop(handTool, spec.pourSoundId, POUR_LOOP_STOP)
+    end
+    spec.pourSoundId = soundId
+    if soundId ~= nil then
+        ADS_Audio.updateLoop(handTool, soundId, POUR_LOOP_ACTIVE)
+    end
+end
+
+-- ==========================================================
+--                    LIFECYCLE CALLBACKS
+-- ==========================================================
+
+function M:onLoad(xmlFile, baseDirectory)
+    local spec = self[SPEC_NAME] or {}
+    self[SPEC_NAME] = spec
+
+    -- Pour state: server-owned, streamed so the owner's HUD and every client's
+    -- sound follow it. pourConsumableKey is streamed for the sound choice.
+    spec.isPouring = false
+    spec.pourLevel = 0
+    spec.pourCapacity = 0
+    spec.pourConsumableKey = nil
+    spec.pourSoundId = nil
+
+    -- Owner-client request state while the trigger is held.
+    spec.pourRequested = false
+    spec.pourRequestVehicle = nil
+    spec.pourAcknowledged = false
+    spec.pourActionEventId = nil
+
+    spec.dirtyFlag = self:getNextDirtyFlag()
+
+    if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
+        self.adsAudioToolKind = "canister"
+        ADS_Audio.loadToolSamples(self)
+    end
+end
+
+function M:onDelete()
+    local spec = getSpec(self)
+    if spec == nil then
+        return
+    end
+
+    -- Deleted with the trolley or at mission end: just drop the pour state.
+    spec.isPouring = false
+    updatePourSound(self)
+    if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then
+        ADS_Audio.releaseToolSamples(self)
+    end
+end
+
+function M:onHeldEnd()
+    -- Hung back on the trolley, snapped back by the hose, or the player entered a vehicle.
+    if isLocalOwner(self) then
+        ADS_OilBarrels.requestGunPourStop(self)
+    end
+    if self.isServer then
+        ADS_OilBarrels.stopGunPourServer(self, nil)
+    end
+end
+
+-- ==========================================================
+--                  NETWORK SYNCHRONIZATION
+-- ==========================================================
+
+local CONSUMABLE_KEYS = { "motorOil", "transmissionHydraulicOil", "coolant" }
+local CONSUMABLE_KEY_BITS = 2
+
+local function getConsumableKeyIndex(key)
+    for i, k in ipairs(CONSUMABLE_KEYS) do
+        if k == key then
+            return i
+        end
+    end
+    return 0
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then
+        return
+    end
+
+    local spec = getSpec(self)
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
+        if streamWriteBool(streamId, spec.isPouring == true) then
+            streamWriteUIntN(streamId, getConsumableKeyIndex(spec.pourConsumableKey), CONSUMABLE_KEY_BITS)
+            streamWriteFloat32(streamId, spec.pourLevel or 0)
+            streamWriteFloat32(streamId, spec.pourCapacity or 0)
+        end
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then
+        return
+    end
+
+    local spec = getSpec(self)
+    if streamReadBool(streamId) then
+        spec.isPouring = streamReadBool(streamId)
+        if spec.isPouring then
+            spec.pourConsumableKey = CONSUMABLE_KEYS[streamReadUIntN(streamId, CONSUMABLE_KEY_BITS)]
+            spec.pourLevel = streamReadFloat32(streamId)
+            spec.pourCapacity = streamReadFloat32(streamId)
+        else
+            spec.pourConsumableKey = nil
+        end
+    end
+
+    updatePourSound(self)
+    if spec.isPouring then
+        self:raiseActive()
+    end
+end
+
+-- ==========================================================
+--                       INPUT HANDLING
+-- ==========================================================
+
+function M:onRegisterActionEvents()
+    local spec = getSpec(self)
+    if not self:getIsActiveForInput(true) then
+        return
+    end
+
+    local _, pourEventId = self:addActionEvent(
+        InputAction.ACTIVATE_HANDTOOL,
+        self,
+        M.onPourAction,
+        true,
+        true,
+        false,
+        true,
+        nil
+    )
+
+    spec.pourActionEventId = pourEventId
+    if pourEventId ~= nil then
+        g_inputBinding:setActionEventTextPriority(pourEventId, GS_PRIO_VERY_HIGH)
+        g_inputBinding:setActionEventText(pourEventId, g_i18n:getText("ads_canister_pour"))
+        g_inputBinding:setActionEventActive(pourEventId, true)
+    end
+end
+
+function M:onPourAction(actionName, inputValue)
+    if inputValue > 0 then
+        ADS_OilBarrels.requestGunPourStart(self)
+    else
+        ADS_OilBarrels.requestGunPourStop(self)
+    end
+end
+
+-- ==========================================================
+--                     UPDATE AND DRAW
+-- ==========================================================
+
+function M:onUpdate(dt)
+    local spec = getSpec(self)
+
+    if isLocalOwner(self) then
+        ADS_OilBarrels.updateGunPourClient(self)
+    end
+
+    if self.isServer then
+        ADS_OilBarrels.updateGunPourServer(self, dt)
+    end
+
+    updatePourSound(self)
+    if spec.isPouring then
+        -- Keep the looped pour sample maintained every frame while it runs.
+        self:raiseActive()
+    end
+end
+
+function M:onDraw()
+    if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
+        or g_currentMission.addExtraPrintText == nil then
+        return
+    end
+
+    local fillTypeIndex, liters = ADS_OilBarrels.getTrolleyFluid(ADS_OilBarrels.getGunTrolley(self))
+    if liters < 0.01 then
+        g_currentMission:addExtraPrintText(g_i18n:getText("ads_oil_gun_no_barrel"))
+        return
+    end
+
+    local fillType = fillTypeIndex ~= nil and g_fillTypeManager:getFillTypeByIndex(fillTypeIndex) or nil
+    local title = fillType ~= nil and fillType.title or "?"
+    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_canister_hud_level"), title,
+        liters, ADS_OilBarrels.LITERS_PER_BARREL))
+end
+
+-- ==========================================================
+--                        REGISTRATION
+-- ==========================================================
+
+function M.prerequisitesPresent(specializations)
+    return true
+end
+
+function M.registerEventListeners(handToolType)
+    SpecializationUtil.registerEventListener(handToolType, "onLoad", M)
+    SpecializationUtil.registerEventListener(handToolType, "onDelete", M)
+    SpecializationUtil.registerEventListener(handToolType, "onUpdate", M)
+    SpecializationUtil.registerEventListener(handToolType, "onDraw", M)
+    SpecializationUtil.registerEventListener(handToolType, "onWriteUpdateStream", M)
+    SpecializationUtil.registerEventListener(handToolType, "onReadUpdateStream", M)
+    SpecializationUtil.registerEventListener(handToolType, "onHeldEnd", M)
+    SpecializationUtil.registerEventListener(handToolType, "onRegisterActionEvents", M)
+end
