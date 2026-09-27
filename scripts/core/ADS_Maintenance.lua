@@ -3824,9 +3824,10 @@ end
 local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     local success = false
     local inspectionSnapshot = nil
+    local inspectionResult = nil
     if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
-        local snapshot = createInspectionResult(vehicle, procedure.inspectionLevel)
-        inspectionSnapshot = serializeInspectionSnapshot(snapshot)
+        inspectionResult = createInspectionResult(vehicle, procedure.inspectionLevel)
+        inspectionSnapshot = serializeInspectionSnapshot(inspectionResult)
         vehicle.spec_AdvancedDamageSystem.lastInspectionSnapshot = inspectionSnapshot
         success = true
     elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
@@ -3865,7 +3866,7 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     vehicle:updateConditionLevel()
     vehicle:reconcileEffectLifecycle()
     addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot)
-    return true
+    return true, inspectionResult
 end
 
 function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance)
@@ -4014,16 +4015,6 @@ end
 --                  AUTOMATIC FOLLOW-UP WORK
 -- ----------------------------------------------------------
 
-local function notifyFollowUpStarted(charge)
-    if ADS_Hud == nil or ADS_Hud.showNotification == nil or g_i18n == nil then
-        return
-    end
-    ADS_Hud.showNotification(string.format(
-        g_i18n:getText("ads_ws_followup_added_notification"),
-        g_i18n:formatMoney(math.floor(charge), 0, true, false)
-    ), 6000)
-end
-
 local function notifyFollowUpCancelled(charge)
     if ADS_Hud == nil or ADS_Hud.showNotification == nil or g_i18n == nil then
         return
@@ -4043,7 +4034,7 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
     if (tonumber(workOrder.followUpRepair) or 0) <= M.FOLLOW_UP.REPAIR.NONE
         and (tonumber(workOrder.followUpMaintenance) or 0)
             <= M.FOLLOW_UP.MAINTENANCE.NONE then
-        return
+        return {}
     end
 
     local quotes = M.getInspectionFollowUpQuotes(
@@ -4054,7 +4045,7 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         inspectionLevel
     )
     if #quotes == 0 then
-        return
+        return {}
     end
 
     local appended = {}
@@ -4076,7 +4067,7 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         end
     end
     if #appended == 0 then
-        return
+        return {}
     end
 
     updateWorkOrderTotals(workOrder)
@@ -4093,7 +4084,7 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         end
         updateWorkOrderTotals(workOrder)
         notifyFollowUpCancelled(charge)
-        return
+        return {}
     end
     workOrder.paidAmount = (tonumber(workOrder.paidAmount) or 0) + charge
 
@@ -4116,8 +4107,168 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         tonumber(spec.pendingProgressTotalTime) or 0,
         0
     ) + appendedDuration
-    notifyFollowUpStarted(charge)
     M.raiseDirty(vehicle)
+    return appended
+end
+
+local function procedureMatchesDescriptor(procedure, descriptor)
+    local normalizedProcedure = normalizeProcedureDescriptor(procedure)
+    local normalizedDescriptor = normalizeProcedureDescriptor(descriptor)
+    return normalizedProcedure.type == normalizedDescriptor.type
+        and normalizedProcedure.targetId == normalizedDescriptor.targetId
+        and normalizedProcedure.breakdownId == normalizedDescriptor.breakdownId
+        and normalizedProcedure.partType == normalizedDescriptor.partType
+        and normalizedProcedure.consumableQuality == normalizedDescriptor.consumableQuality
+        and normalizedProcedure.inspectionLevel == normalizedDescriptor.inspectionLevel
+end
+
+local function hasMatchingFollowUpQuote(procedure, quotes)
+    for _, quote in ipairs(quotes or {}) do
+        if procedureMatchesDescriptor(procedure, quote.descriptor) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Classify the procedures that were actually appended, rather than the
+-- selected options. A repair and maintenance package may share one procedure,
+-- in which case it represents both kinds of planned work.
+local function getFollowUpNotificationKey(vehicle, workOrder, inspectionLevel,
+    procedures)
+    local repairQuotes = M.getInspectionFollowUpQuotes(
+        vehicle,
+        workOrder.followUpRepair,
+        M.FOLLOW_UP.MAINTENANCE.NONE,
+        workOrder.workshopType,
+        inspectionLevel
+    )
+    local maintenanceQuotes = M.getInspectionFollowUpQuotes(
+        vehicle,
+        M.FOLLOW_UP.REPAIR.NONE,
+        workOrder.followUpMaintenance,
+        workOrder.workshopType,
+        inspectionLevel
+    )
+    local hasRepair, hasMaintenance = false, false
+    for _, procedure in ipairs(procedures or {}) do
+        hasRepair = hasRepair or hasMatchingFollowUpQuote(procedure, repairQuotes)
+        hasMaintenance = hasMaintenance
+            or hasMatchingFollowUpQuote(procedure, maintenanceQuotes)
+    end
+
+    if hasRepair and hasMaintenance then
+        return "ads_ws_notification_followup_repair_and_maintenance"
+    elseif hasRepair then
+        return "ads_ws_notification_followup_repair"
+    elseif hasMaintenance then
+        return "ads_ws_notification_followup_maintenance"
+    end
+    return nil
+end
+
+local function getInspectionOutcomeKey(vehicle, inspectionLevel, snapshot)
+    snapshot = snapshot or deserializeInspectionSnapshot(
+        vehicle.spec_AdvancedDamageSystem.lastInspectionSnapshot or ""
+    )
+    local highestRecommendation = nil
+    local faultedComponents = {}
+    for breakdownId, breakdown in pairs(snapshot.breakdowns or {}) do
+        local isComponentBreakdown = ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.isComponentBreakdown ~= nil
+            and ADS_VehiclePerformance.isComponentBreakdown(breakdownId)
+        if type(breakdown) == "table" and isComponentBreakdown then
+            highestRecommendation = "critical"
+            if breakdown.componentId ~= nil then
+                faultedComponents[breakdown.componentId] = true
+            end
+        end
+    end
+
+    if inspectionLevel >= M.INSPECTION_LEVELS.CONSUMABLES then
+        for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+            local state = snapshot.components ~= nil
+                and snapshot.components[definition.id] or nil
+            if state ~= nil then
+                local statusId = M.getComponentStatusId(
+                    inspectionLevel,
+                    true,
+                    faultedComponents[definition.id] == true,
+                    tonumber(state.resource),
+                    ADS_Components.getComponentStressRatio(state)
+                )
+                local recommendation = M.getComponentRecommendation(statusId)
+                if recommendation == "critical" then
+                    highestRecommendation = "critical"
+                elseif recommendation == "recommended"
+                    and highestRecommendation == nil then
+                    highestRecommendation = "recommended"
+                end
+            end
+        end
+
+        for consumableId, state in pairs(snapshot.consumables or {}) do
+            if ADS_Consumables.isConsumableApplicable(vehicle, consumableId) then
+                local currentState = ADS_Consumables.getConsumableState(
+                    vehicle,
+                    consumableId
+                )
+                local recommendation = currentState ~= nil
+                    and currentState.installed == false and "critical"
+                    or M.getConsumableRecommendation(
+                        state,
+                        ADS_Consumables.getConsumableKind(consumableId),
+                        consumableId
+                    )
+                if recommendation == "critical" then
+                    highestRecommendation = "critical"
+                elseif recommendation == "recommended"
+                    and highestRecommendation == nil then
+                    highestRecommendation = "recommended"
+                end
+            end
+        end
+    end
+
+    if highestRecommendation == "critical" then
+        return "ads_ws_notification_inspection_critical"
+    elseif highestRecommendation == "recommended" then
+        return "ads_ws_notification_inspection_recommended"
+    end
+    return "ads_ws_notification_inspection_all_good"
+end
+
+local function notifyInspectionCompleted(vehicle, inspectionLevel, inspectionSnapshot,
+    followUpProcedures)
+    if ADS_VehicleChangeStatusEvent == nil
+        or ADS_VehicleChangeStatusEvent.sendLocalized == nil then
+        return
+    end
+    local textKey = getInspectionOutcomeKey(vehicle, inspectionLevel, inspectionSnapshot)
+    local followUpKey = getFollowUpNotificationKey(
+        vehicle,
+        vehicle.spec_AdvancedDamageSystem.workOrder,
+        inspectionLevel,
+        followUpProcedures
+    )
+    if followUpKey ~= nil then
+        textKey = textKey .. "_followup"
+    end
+    ADS_VehicleChangeStatusEvent.sendLocalized(
+        vehicle,
+        textKey,
+        followUpKey ~= nil and {vehicle:getFullName(), "$l10n_" .. followUpKey}
+            or {vehicle:getFullName()}
+    )
+end
+
+local function workOrderHasNonInspectionWork(workOrder)
+    for _, procedure in ipairs(workOrder.completedProcedures or {}) do
+        if procedure.type ~= M.PROCEDURE_TYPES.INSPECTION then
+            return true
+        end
+    end
+    return false
 end
 
 function M.startWorkOrder(vehicle)
@@ -4286,7 +4437,12 @@ function M.processWorkOrder(vehicle, dt)
         )
 
         if procedure.remainingTime <= 0 then
-            if not applyWorkOrderProcedure(vehicle, workOrder, procedure) then
+            local procedureApplied, inspectionSnapshot = applyWorkOrderProcedure(
+                vehicle,
+                workOrder,
+                procedure
+            )
+            if not procedureApplied then
                 procedure.status = M.PROCEDURE_STATUS.FAILED
                 M.cancelWorkOrder(vehicle)
                 return false, "procedureFailed", procedure
@@ -4298,7 +4454,17 @@ function M.processWorkOrder(vehicle, dt)
             -- The inspection results decide the automatic follow-up work, so
             -- the planned work is materialized only now.
             if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
-                appendFollowUpProcedures(vehicle, workOrder, procedure.inspectionLevel)
+                local followUpProcedures = appendFollowUpProcedures(
+                    vehicle,
+                    workOrder,
+                    procedure.inspectionLevel
+                )
+                notifyInspectionCompleted(
+                    vehicle,
+                    procedure.inspectionLevel,
+                    inspectionSnapshot,
+                    followUpProcedures
+                )
             end
             if workOrder.procedures[1] ~= nil then
                 workOrder.procedures[1].status = M.PROCEDURE_STATUS.RUNNING
@@ -4310,10 +4476,20 @@ function M.processWorkOrder(vehicle, dt)
     end
 
     if #workOrder.procedures == 0 then
+        local notifyWorkCompleted = workOrderHasNonInspectionWork(workOrder)
         if workOrder.resetServiceInterval == true then
             spec.serviceIntervalResetOperatingHours = getServiceCounterOperatingHours(vehicle)
         end
         finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.COMPLETED)
+        if notifyWorkCompleted
+            and ADS_VehicleChangeStatusEvent ~= nil
+            and ADS_VehicleChangeStatusEvent.sendLocalized ~= nil then
+            ADS_VehicleChangeStatusEvent.sendLocalized(
+                vehicle,
+                "ads_ws_notification_work_completed",
+                {vehicle:getFullName()}
+            )
+        end
     else
         M.markDirty(vehicle)
         if stateChanged and ADS_VehicleChangeStatusEvent ~= nil then

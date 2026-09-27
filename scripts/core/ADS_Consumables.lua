@@ -938,8 +938,10 @@ local function resolveServicedFluidLevel(consumableKey)
 end
 
 -- A mixture is only as good as its weakest part: adding a lower tier fluid
--- downgrades the whole fill, adding a higher tier never upgrades it.
-local function applyAddedFluidTier(state, consumableKey, tier)
+-- downgrades the whole fill, adding a higher tier never upgrades it. An
+-- entirely drained system has no remaining fluid, so its first new fill
+-- establishes the tier instead of inheriting the prior service tier.
+local function applyAddedFluidTier(state, consumableKey, tier, previousLevel)
     if tier == nil then
         return
     end
@@ -947,8 +949,13 @@ local function applyAddedFluidTier(state, consumableKey, tier)
         return
     end
 
-    local currentTier = state.tier or "ORIGINAL"
     local addedTier = normalizeOilTier(tier)
+    if previousLevel ~= nil and previousLevel <= 0 then
+        state.tier = addedTier
+        return
+    end
+
+    local currentTier = state.tier or "ORIGINAL"
     if getOilTierRank(addedTier) < getOilTierRank(currentTier) then
         state.tier = addedTier
     end
@@ -996,7 +1003,7 @@ function M.topUpFluid(vehicle, consumableKey, tier)
         )
     end
     state.level = servicedLevel
-    applyAddedFluidTier(state, consumableKey, tier)
+    applyAddedFluidTier(state, consumableKey, tier, oldLevel)
 
     updateDerivedOilState(vehicle)
     M.raiseDirty(vehicle)
@@ -1045,7 +1052,7 @@ function M.addFluidVolume(vehicle, consumableKey, liters, tier, skipDirty)
         state.quality = math.clamp((oldQuality * oldLevel + addedLevel) / newLevel, 0.0, 1.0)
     end
     state.level = newLevel
-    applyAddedFluidTier(state, consumableKey, tier)
+    applyAddedFluidTier(state, consumableKey, tier, oldLevel)
 
     updateDerivedOilState(vehicle)
     if not skipDirty then

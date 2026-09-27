@@ -389,6 +389,16 @@
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Неисправности не обнаружены"/>
         <text name="ads_spec_next_planned_service_notification" text="Запланированная процедура начата: %s"/>
         <text name="ads_spec_next_planned_service_not_enouth_money_notification" text="Запланированное %s отменено из-за недостатка средств"/>
+        <text name="ads_ws_notification_inspection_all_good" text="%s: Осмотр завершён. Замечаний не обнаружено."/>
+        <text name="ads_ws_notification_inspection_all_good_followup" text="%s: Осмотр завершён. Замечаний не обнаружено. %s"/>
+        <text name="ads_ws_notification_inspection_recommended" text="%s: Осмотр завершён. Есть рекомендации по ремонту и обслуживанию."/>
+        <text name="ads_ws_notification_inspection_recommended_followup" text="%s: Осмотр завершён. Есть рекомендации по ремонту и обслуживанию. %s"/>
+        <text name="ads_ws_notification_inspection_critical" text="%s: Осмотр завершён. Выявлены критические замечания."/>
+        <text name="ads_ws_notification_inspection_critical_followup" text="%s: Осмотр завершён. Выявлены критические замечания. %s"/>
+        <text name="ads_ws_notification_followup_maintenance" text="Начато запланированное ТО."/>
+        <text name="ads_ws_notification_followup_repair" text="Начато устранение выявленных замечаний."/>
+        <text name="ads_ws_notification_followup_repair_and_maintenance" text="Начаты запланированное ТО и устранение выявленных замечаний."/>
+        <text name="ads_ws_notification_work_completed" text="%s: Все работы в мастерской успешно завершены."/>
         <text name="ads_spec_workshop_dealer" text="Дилер"/>
         <text name="ads_spec_workshop_own" text="Собственный"/>
         <text name="ads_spec_workshop_mobile" text="Мобильный"/>
