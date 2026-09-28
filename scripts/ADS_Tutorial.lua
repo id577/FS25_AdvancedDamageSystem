@@ -201,6 +201,8 @@ function M:update(dt)
             local hasHeavyTrailerForTruck = isTruck
                 and heavyTrailerMass > minimumHeavyTrailerMass
                 and truckHeavyTrailerRatio <= truckHeavyTrailerThreshold
+            local lowestLubricationLevel, hasLubricationPoint =
+                ADS_Consumables.getLowestSupportedLubricationLevel(vehicle)
             if sharpAngleThreshold <= (2 * math.pi + 0.001) then
                 sharpAngleThreshold = math.deg(sharpAngleThreshold)
             end
@@ -283,8 +285,21 @@ function M:update(dt)
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.NEEDS_LUBRICATION
-                and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
-                and ADS_Consumables.getLowestSupportedLubricationLevel(vehicle) <= 0.8 then
+                and hasLubricationPoint
+                and lowestLubricationLevel <= 0.50 then
+                ADS_Hud.showNotification(
+                    string.format(g_i18n:getText("ads_tutorial_needs_lubrication_urgent_message"), vehicle:getFullName()),
+                    0,
+                    g_i18n:getText("ads_tutorial_needs_lubrication_urgent_title"),
+                    true
+                )
+                messagedData.NEEDS_LUBRICATION = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.NEEDS_LUBRICATION
+                and hasLubricationPoint
+                and lowestLubricationLevel > 0.50
+                and lowestLubricationLevel <= 0.65 then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_lubrication_message"), vehicle:getFullName()),
                     0,

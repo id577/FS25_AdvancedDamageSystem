@@ -627,8 +627,12 @@ end
 --                       ENGINE FACTORS
 -- ==========================================================
 
-local function evaluateEngineFactors(frame, context)
+local function evaluateEngineFactors(frame, context, spec)
+    local isLuggingTutorialPending = ADS_Config.TUTORIAL.MESSAGES.LUGGING ~= true
     if not context.isMotorStarted or context.isElectric then
+        if isLuggingTutorialPending then
+            spec.luggingTutorialTimer = 0
+        end
         return
     end
 
@@ -649,9 +653,10 @@ local function evaluateEngineFactors(frame, context)
     ))
 
     local luggingC = F.LUGGING
-    if context.speed > 0.5
+    local isLugging = context.speed > 0.5
         and context.dynamicMotorLoad > sanitizeNumber(luggingC.MOTOR_LOAD_THRESHOLD, 0.8)
-        and context.rpmRatio < sanitizeNumber(luggingC.RPM_THRESHOLD, 0.6) then
+        and context.rpmRatio < sanitizeNumber(luggingC.RPM_THRESHOLD, 0.6)
+    if isLugging then
         local minDiff = math.clamp(
             sanitizeNumber(luggingC.MOTOR_LOAD_THRESHOLD, 0.8)
                 - sanitizeNumber(luggingC.RPM_THRESHOLD, 0.6),
@@ -662,6 +667,13 @@ local function evaluateEngineFactors(frame, context)
         local aiMultiplier = context.isAIActive and 0.5 or 1.0
         local baseIntensity = math.min(quadraticAbove(currentDiff, minDiff, 0.6), 1.0)
         setFactor(frame, "lugging", baseIntensity * aiMultiplier)
+
+        if isLuggingTutorialPending then
+            spec.luggingTutorialTimer = sanitizeNumber(spec.luggingTutorialTimer, 0, 0)
+                + context.dtSeconds * 1000
+        end
+    elseif isLuggingTutorialPending then
+        spec.luggingTutorialTimer = 0
     end
 
     local airRestrictionC = F.AIR_RESTRICTION
@@ -832,8 +844,12 @@ end
 --                    TRANSMISSION FACTORS
 -- ==========================================================
 
-local function evaluateTransmissionFactors(frame, context, runtime, vehicle)
+local function evaluateTransmissionFactors(frame, context, runtime, spec)
+    local isWheelSlipTutorialPending = ADS_Config.TUTORIAL.MESSAGES.WHEEL_SLIP ~= true
     if not context.isMotorStarted or context.isElectric then
+        if isWheelSlipTutorialPending then
+            spec.wheelSlipTutorialTimer = 0
+        end
         return
     end
 
@@ -881,6 +897,7 @@ local function evaluateTransmissionFactors(frame, context, runtime, vehicle)
     end
 
     local wheelSlipC = F.WHEEL_SLIP
+    local wheelSlipFactorIntensity = 0
     if context.speed < sanitizeNumber(wheelSlipC.MAXIMUM_SPEED, 20, 0)
         and context.motorLoad > sanitizeNumber(wheelSlipC.MOTOR_LOAD_THRESHOLD, 0.5, 0) then
         local slipSeverity = quadraticAbove(
@@ -889,11 +906,22 @@ local function evaluateTransmissionFactors(frame, context, runtime, vehicle)
             sanitizeNumber(wheelSlipC.FULL_EFFECT_SLIP, 1.0)
         )
         local groundFrictionExponent = sanitizeNumber(wheelSlipC.GROUND_FRICTION_EXPONENT, 2.0, 0)
+        wheelSlipFactorIntensity = slipSeverity * (context.groundFrictionCoefficient ^ groundFrictionExponent)
+            * context.motorLoad
         setFactor(
             frame,
             "wheelSlip",
-            slipSeverity * (context.groundFrictionCoefficient ^ groundFrictionExponent) * context.motorLoad
+            wheelSlipFactorIntensity
         )
+    end
+
+    if isWheelSlipTutorialPending then
+        if context.wheelSlipIntensity > 0.9 and wheelSlipFactorIntensity > 0 then
+            spec.wheelSlipTutorialTimer = sanitizeNumber(spec.wheelSlipTutorialTimer, 0, 0)
+                + context.dtSeconds * 1000
+        else
+            spec.wheelSlipTutorialTimer = 0
+        end
     end
 
     local coldTransmissionC = F.COLD_TRANSMISSION
@@ -1374,9 +1402,9 @@ function M.update(vehicle, dt)
     updateHydraulicMotionLoadRuntime(runtime, context, ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD)
     updateCrankingRuntime(runtime, context, ADS_Config.FACTORS.CRANKING)
 
-    evaluateEngineFactors(frame, context)
+    evaluateEngineFactors(frame, context, spec)
     evaluateTransmissionHydraulicLubricationFactors(frame, context)
-    evaluateTransmissionFactors(frame, context, runtime, vehicle)
+    evaluateTransmissionFactors(frame, context, runtime, spec)
     evaluateHydraulicFactors(frame, context, runtime)
     evaluateCoolingFactors(frame, context)
     evaluateElectricalFactors(frame, context, runtime)
