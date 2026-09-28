@@ -1603,6 +1603,7 @@ ADS_Config = {
     HAND_TOOLS = {
         RAYCAST_DISTANCE = 2.0,
         JUMPER_CABLES_MAX_CONNECTION_DISTANCE = 12.0,
+        MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 5.0,
 
         -- Firm canister grip: server-side reach checks and where a released
         -- canister is placed relative to the player's view.
@@ -1677,6 +1678,12 @@ ADS_Config = {
         CHARGE_ACCEPT_FLOAT_K = 0.05,
         BATTERY_HEALTH_ACCEPTANCE_MIN = 0.35,
         EXTERNAL_POWER_MAX_CABLE_CURRENT_A = 400,
+        -- The mobile charger is a 12 V external source. It can support the
+        -- starter, but it must never behave as the vehicle alternator.
+        MOBILE_CHARGER_SOURCE_VOLTAGE_V = 12.6,
+        MOBILE_CHARGER_MAX_OUTPUT_A = 60,
+        MOBILE_CHARGER_CRANK_CURRENT_A = 350,
+        MOBILE_CHARGER_CHARGE_CURRENT_A = 40,
         ALT_MAX_OUTPUT = 100,
         ALT_IDLE_FACTOR = 0.30,
         ALT_RPM_CURVE = {

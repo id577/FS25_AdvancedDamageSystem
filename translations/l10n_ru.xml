@@ -1075,6 +1075,9 @@
         <text name="ads_canister_pour_engine_running" text="Заглушите двигатель перед доливкой"/>
         <text name="ads_oil_dispenser_name" text="Раздаточная бочка на тележке"/>
         <text name="ads_oil_dispenser_function" text="Передвижная бочка 200 л с насосом и раздаточным пистолетом для доливки жидкостей в технику"/>
+        <text name="ads_mobile_charger_name" text="Пуско-зарядное устройство"/>
+        <text name="ads_mobile_charger_function" text="Передвижное пуско-зарядное устройство для аккумуляторов техники"/>
+        <text name="ads_charger_cables_range_warning" text="Кабели не дотягиваются! (%d м)"/>
         <text name="ads_oil_gun_name" text="Раздаточный пистолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягивается! (%d м)"/>
         <text name="ads_barrel_pallet_motor_oil" text="Бочка моторного масла"/>

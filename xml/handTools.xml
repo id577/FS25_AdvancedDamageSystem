@@ -19,6 +19,11 @@
             <specialization name="tethered"/>
             <specialization name="adsOilGunHandTool"/>
         </type>
+        <!-- jumper cables of the mobile charger: spawned by its hand tool holder, so they must be tethered -->
+        <type name="adsChargerJumperCables" parent="base" xmlFile="objects/mobileCharger/chargerJumperCables.xml">
+            <specialization name="tethered"/>
+            <specialization name="adsHandTools"/>
+        </type>
     </types>
 
     <specializations>

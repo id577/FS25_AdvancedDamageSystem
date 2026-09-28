@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<handTool type="adsChargerJumperCables" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- ADS: jumper cables of the mobile charger (orange/blue clamps). Spawned by the charger's hand tool holder in the
+         front pocket; never sold or saved on their own. Same geometry and behaviour as objects/jumperCables, plus tethered (required for spawned holder tools)
+         (the file name must contain "jumperCables": ADS_HandTools picks the tool kind by it). -->
+    <storeData>
+        <name>$l10n_ads_jumper_cables_name</name>
+        <image>images/pictures/store/jumperCables.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>misc</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base mustBeHeld="true" canBeSaved="false">
+        <filename>objects/mobileCharger/chargerJumperCables.i3d</filename>
+        <typeDesc>$l10n_ads_jumper_cables_name</typeDesc>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <storable>
+        <holderType type="ADSCHARGERCABLES" node="0>"/>
+    </storable>
+
+    <tethered warningText="$l10n_ads_charger_cables_range_warning" actionRange="3.5" range="5"/>
+
+    <i3dMappings>
+        <i3dMapping id="graphics" node="0>0"/>
+        <i3dMapping id="leftPair" node="0>0|0"/>
+        <i3dMapping id="rightPair" node="0>0|1"/>
+        <i3dMapping id="handNode" node="0>1"/>
+        <i3dMapping id="firstPersonNode" node="0>2"/>
+        <i3dMapping id="raycastNode" node="0>1|0"/>
+    </i3dMappings>
+</handTool>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="108">
     <author>id577</author>
-    <version>0.9.6.0</version>
+    <version>0.9.7.0</version>
     <title>
         <en>Advanced Damage System</en>Сщ
         <de>Erweitertes Schadenssystem</de>
@@ -374,6 +374,8 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/canister/canisterHand.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilDispenser.xml"/>
         <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
+        <storeItem xmlFilename="objects/mobileCharger/mobileCharger.xml"/>
+        <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/coolant.xml"/>
@@ -408,6 +410,10 @@ Changelog 0.9.0.0:
         <type name="adsPushableOilDispenser" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
             <specialization name="adsOilDispenser"/>
+        </type>
+        <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
+        <type name="adsPushableMobileCharger" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
+            <specialization name="pushHandTool"/>
         </type>
         <type name="adsBarrelPallet" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsBarrelPallet"/>

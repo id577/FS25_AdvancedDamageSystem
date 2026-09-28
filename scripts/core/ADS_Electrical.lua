@@ -910,6 +910,34 @@ local function getBatteryTerminalVoltage(ocvV, iAltAvail, iLoads, isCranking, rI
     return vTerm, loadDropV, chargeRiseV, iDischarge, iCharge
 end
 
+-- The mobile charger is an external 12 V supply with a finite output current.
+-- It covers the part of the load the vehicle cannot supply itself and uses the
+-- remaining current to charge the battery. It intentionally does not alter the
+-- alternator current values used by the regular electrical model.
+local function getMobileChargerSupport(ctx, isCranking, chargeAcceptanceK)
+    local C = ADS_Config.ELECTRICAL or {}
+    local fullBatteryVoltageV = sanitizeNumber(C.OCV_FULL_V, 12.7, 0, 30)
+    local sourceVoltageV = math.clamp(
+        sanitizeNumber(C.MOBILE_CHARGER_SOURCE_VOLTAGE_V, 12.6, 0, 30),
+        0,
+        fullBatteryVoltageV
+    )
+    local outputLimitA = sanitizeNumber(
+        isCranking and C.MOBILE_CHARGER_CRANK_CURRENT_A or C.MOBILE_CHARGER_MAX_OUTPUT_A,
+        isCranking and 350 or 60,
+        0,
+        10000
+    )
+    local iAltAvail = math.max(ctx.iAltAvail or 0, 0)
+    local iLoads = math.max(ctx.iLoads or 0, 0)
+    local supportCurrentA = math.min(math.max(iLoads - iAltAvail, 0), outputLimitA)
+    local requestedChargeCurrentA = sanitizeNumber(C.MOBILE_CHARGER_CHARGE_CURRENT_A, 40, 0, 10000)
+        * math.clamp(chargeAcceptanceK or 0, 0, 1)
+    local chargeCurrentA = math.min(requestedChargeCurrentA, math.max(outputLimitA - supportCurrentA, 0))
+
+    return sourceVoltageV, supportCurrentA, chargeCurrentA
+end
+
 local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, skipBatterySupport)
     local C = ADS_Config.ELECTRICAL
 
@@ -1386,6 +1414,22 @@ local function normalizeExternalPowerConnection(connection)
     return connection
 end
 
+local function isMobileChargerConnection(connection, sourceObject)
+    if type(connection) ~= "table" or connection.kind ~= "mobileCharger" then
+        return false
+    end
+
+    return sourceObject == nil or connection.object == sourceObject
+end
+
+local function isValidConnectionObject(object)
+    return object ~= nil
+        and object.isDeleted ~= true
+        and (object.rootNode == nil or entityExists(object.rootNode))
+end
+
+M.isMobileChargerConnection = isMobileChargerConnection
+
 local function commitBatteryContext(vehicle, ctx, dt)
     if vehicle == nil or ctx == nil or ctx.spec == nil then
         return
@@ -1821,6 +1865,102 @@ function M.updateBatteryChargingModel(self, dt)
 
     resetExternalPowerDebug(spec)
 
+    local externalConnection = spec.externalPowerConnection
+    if isMobileChargerConnection(externalConnection) then
+        local sourceObject = externalConnection.object
+        if not isValidConnectionObject(sourceObject) then
+            if self.isServer then
+                spec.externalPowerConnection = nil
+            end
+        else
+            local ctx = buildBatteryContext(self, dtS)
+            if ctx ~= nil then
+                local acceptK, tempK, socK, healthK = getBatteryChargeAcceptance(
+                    ctx.batteryTempC,
+                    ctx.soc,
+                    ctx.batteryHealth
+                )
+                local isCranking = spec.isCranking ~= nil and spec.isCranking
+                local sourceVoltageV, supportCurrentA, chargeCurrentA =
+                    getMobileChargerSupport(ctx, isCranking, acceptK)
+                local batteryNetA = (ctx.iAltAvail or 0) + supportCurrentA + chargeCurrentA - (ctx.iLoads or 0)
+                local dAh = batteryNetA * dtS / 3600
+
+                ctx.chargeAh = math.clamp(
+                    (ctx.chargeAh or 0) + dAh,
+                    0,
+                    math.max(ctx.capacityAh or 0.01, 0.01)
+                )
+                ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
+                ctx.ocvV = getBatteryOpenCircuitVoltage(ctx.soc)
+
+                M.updateBatteryTemperatureC(
+                    self,
+                    dtS,
+                    ctx.environmentTemp,
+                    sanitizeNumber(spec.rawEngineTemperature or spec.engineTemperature, ctx.environmentTemp, -80, 160),
+                    math.abs(batteryNetA),
+                    ctx.rintF
+                )
+
+                local batterySupplyA = (ctx.iAltAvail or 0) + chargeCurrentA
+                local batteryLoadsA = math.max((ctx.iLoads or 0) - supportCurrentA, 0)
+                local batteryTerminalV, loadDropV, chargeRiseV, iDischargeA, iChargeA =
+                    getBatteryTerminalVoltage(ctx.ocvV, batterySupplyA, batteryLoadsA, isCranking, ctx.rIntOhm)
+                local alternatorOutputScale = getEffectiveAlternatorOutputScale(self)
+                local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
+                    getSystemVoltage(
+                        ctx.isMotorStarted,
+                        batteryTerminalV,
+                        ctx.iAltAvail,
+                        ctx.iLoads,
+                        alternatorOutputScale
+                    )
+
+                -- While stopped, the 12 V source holds the terminals up for a
+                -- starter attempt. Once the engine runs, getSystemVoltage keeps
+                -- using only the vehicle alternator output for the bus voltage.
+                if not ctx.isMotorStarted and (supportCurrentA > 0 or chargeCurrentA > 0) then
+                    batteryTerminalV = math.max(batteryTerminalV, sourceVoltageV)
+                    rawSystemV = math.max(rawSystemV, sourceVoltageV)
+                end
+
+                ctx.rawBatteryTerminalVoltageV = batteryTerminalV
+                ctx.rawSystemVoltageV = rawSystemV
+                ctx.termLoadDropV = loadDropV
+                ctx.termChargeRiseV = chargeRiseV
+                ctx.termDischargeA = iDischargeA
+                ctx.termChargeA = iChargeA
+                ctx.regulatedVoltageV = regulatedV
+                ctx.altDeficitA = deficitA
+                ctx.altSagV = sagV
+                ctx.altRegulationHealth = regulationHealth
+                ctx.altHealthDeficitMult = healthDeficitMult
+                ctx.altChargeHeadroomV = chargeHeadroomV
+                ctx.iNetA = batteryNetA
+                ctx.dAhTotal = dAh
+
+                commitBatteryContext(self, ctx, dt)
+
+                local dbg = ensureBatteryDebugData(spec)
+                dbg.acceptK = acceptK
+                dbg.acceptTempK = tempK
+                dbg.acceptSocK = socK
+                dbg.acceptHealthK = healthK
+                dbg.acceptUsesExternalState = true
+                dbg.externalConnected = 1
+                dbg.externalRole = "charger"
+                dbg.externalPartnerName = sourceObject.getFullName ~= nil and sourceObject:getFullName() or "-"
+                dbg.externalCommonNetA = supportCurrentA + chargeCurrentA
+                dbg.externalCommonDeltaAh = dAh
+                dbg.termIsCranking = isCranking and 1 or 0
+
+                spec._externalPowerSolveStamp = solveStamp
+                return
+            end
+        end
+    end
+
     local connectionVehicle = normalizeExternalPowerConnection(spec.externalPowerConnection)
     local connectionSpec = connectionVehicle ~= nil and connectionVehicle.spec_AdvancedDamageSystem or nil
 
@@ -2017,6 +2157,65 @@ function M.isValidPowerPair(vehicleA, vehicleB)
         return false, 'TOO_FAR'
     end
     
+    return true
+end
+
+function M.isValidMobileChargerTarget(vehicle)
+    if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
+        vehicle = vehicle:getRootVehicle()
+    end
+
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return false
+    end
+
+    return ADS_Consumables ~= nil
+        and ADS_Consumables.isConsumableApplicable ~= nil
+        and ADS_Consumables.isConsumableApplicable(vehicle, "battery")
+        and ADS_Consumables.isConsumableInstalled ~= nil
+        and ADS_Consumables.isConsumableInstalled(vehicle, "battery")
+end
+
+function M.establishMobileChargerConnection(vehicle, sourceObject)
+    if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
+        vehicle = vehicle:getRootVehicle()
+    end
+
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or not M.isValidMobileChargerTarget(vehicle)
+        or not isValidConnectionObject(sourceObject) or spec.externalPowerConnection ~= nil then
+        return false
+    end
+
+    local C = ADS_Config.ELECTRICAL or {}
+    local voltageV = math.clamp(
+        sanitizeNumber(C.MOBILE_CHARGER_SOURCE_VOLTAGE_V, 12.6, 0, 30),
+        0,
+        sanitizeNumber(C.OCV_FULL_V, 12.7, 0, 30)
+    )
+    spec.externalPowerConnection = {kind = "mobileCharger", object = sourceObject}
+
+    -- Starting logic reads these values before the next electrical tick.
+    spec.rawBatteryTerminalVoltageV = voltageV
+    spec.batteryTerminalVoltageV = voltageV
+    spec.rawSystemVoltageV = voltageV
+    spec.systemVoltageV = voltageV
+    M.markDirty(vehicle)
+    return true
+end
+
+function M.clearMobileChargerConnection(vehicle, sourceObject)
+    if vehicle ~= nil and vehicle.getRootVehicle ~= nil then
+        vehicle = vehicle:getRootVehicle()
+    end
+
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer
+        or not isMobileChargerConnection(spec.externalPowerConnection, sourceObject) then
+        return false
+    end
+
+    spec.externalPowerConnection = nil
     return true
 end
 
