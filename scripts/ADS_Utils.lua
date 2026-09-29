@@ -1268,17 +1268,28 @@ end
 
 -- Quote adjustment lines (a warranty discount, a night surcharge) stored in
 -- procedure records and maintenance log entries: id, labelKey, kind and
--- amount per line. Every field is delimited-string encoded, so the line
--- separators survive inside the surrounding procedure and log payloads.
+-- amount per line, with the optional requestedAmount of a trimmed discount
+-- line. The fields are joined with "~" and the lines with ";". Field values
+-- go through encodeDelimitedString, which does not escape "~", so it becomes
+-- %7E afterwards (decodeDelimitedString already reverses that). Lines saved
+-- before this escaping carry no "~" in their fields and parse unchanged.
+local function encodePriceLineField(value)
+    return (ADS_Utils.encodeDelimitedString(value):gsub("~", "%%7E"))
+end
+
 function ADS_Utils.serializePriceLines(lines)
     local entries = {}
     for _, line in ipairs(lines or {}) do
-        entries[#entries + 1] = table.concat({
-            ADS_Utils.encodeDelimitedString(line.id or ""),
-            ADS_Utils.encodeDelimitedString(line.labelKey or ""),
-            ADS_Utils.encodeDelimitedString(line.kind or ""),
+        local fields = {
+            encodePriceLineField(line.id or ""),
+            encodePriceLineField(line.labelKey or ""),
+            encodePriceLineField(line.kind or ""),
             string.format("%.6f", tonumber(line.amount) or 0)
-        }, "~")
+        }
+        if line.requestedAmount ~= nil then
+            fields[5] = string.format("%.6f", tonumber(line.requestedAmount) or 0)
+        end
+        entries[#entries + 1] = table.concat(fields, "~")
     end
     return table.concat(entries, ";")
 end
@@ -1293,13 +1304,17 @@ function ADS_Utils.deserializePriceLines(serialized)
         for field in string.gmatch(entry .. "~", "(.-)~") do
             fields[#fields + 1] = field
         end
-        if #fields == 4 then
-            lines[#lines + 1] = {
+        if #fields == 4 or #fields == 5 then
+            local line = {
                 id = ADS_Utils.decodeDelimitedString(fields[1]),
                 labelKey = ADS_Utils.decodeDelimitedString(fields[2]),
                 kind = ADS_Utils.decodeDelimitedString(fields[3]),
                 amount = tonumber(fields[4]) or 0
             }
+            if #fields == 5 then
+                line.requestedAmount = tonumber(fields[5]) or 0
+            end
+            lines[#lines + 1] = line
         end
     end
     return #lines > 0 and lines or nil
