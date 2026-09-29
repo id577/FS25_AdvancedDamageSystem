@@ -850,7 +850,6 @@ ADS_Config = {
             BURN_OFF_LOAD_THRESHOLD = 0.6,
             BURN_OFF_RECOVERY_RATE = 10.0,
             MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_MAXIMUM_INCREASE = 1.0,
-            TUTORIAL_IDLE_WARNING_SECONDS = 30,
             TUTORIAL_DEPOSIT_WARNING_SECONDS = 120
         },
 
@@ -1043,17 +1042,99 @@ ADS_Config = {
         WORKSHOP = {
             DEALER_ALWAYS_AVAILABLE = false,
             -- TODO(workshop-differentiation): Mobile and owned workshops run
-            -- around the clock until dealer/mobile/own get distinct service
-            -- rules. Their 24/7 toggles and the mobile restriction switch are
-            -- commented out in ADS_SettingsPage, ADS_SettingsSyncEvent and
-            -- CONFIG_PERSISTENCE_FIELDS below; restore those and add the
-            -- matching owned-workshop restriction setting once the workshop
-            -- types differ. Keep both flags pinned to true until then.
+            -- around the clock until the workshop types get distinct service
+            -- rules. Their 24/7 toggles are commented out in ADS_SettingsPage,
+            -- ADS_SettingsSyncEvent and CONFIG_PERSISTENCE_FIELDS below;
+            -- restore those together with the settings rows once the workshop
+            -- types differ. Keep both flags pinned to true until then. The
+            -- schedule itself is resolved through the ADS_Workshop API.
             MOBILE_ALWAYS_AVAILABLE = true,
             OWN_ALWAYS_AVAILABLE = true,
             -- Dealer working hours; only the dealer workshop follows them.
             OPEN_HOUR = 8,
             CLOSE_HOUR = 19,
+
+            -- Workshop type definitions registered by ADS_Workshop: shared
+            -- type ids, presentation, schedule source, equipment level,
+            -- features and the base pricing/timing parameters per type.
+            -- Equipment levels gate the work requirements of the procedure
+            -- types (mobile workshops cannot run the complete inspection or
+            -- component work that needs defectoscopy equipment).
+            TYPES = {
+                DEALER = {
+                    id = "ads_spec_workshop_dealer",
+                    order = 1,
+                    titleKey = "ads_spec_workshop_dealer",
+                    icon = "workshop_type_dealer.dds",
+                    color = {0.482, 0.726, 0.098, 1},
+                    schedule = {alwaysAvailableSetting = "DEALER_ALWAYS_AVAILABLE"},
+                    equipmentLevel = 3,
+                    features = {vehicleCleaning = true},
+                    pricing = {
+                        priceMultiplier = 1.0,
+                        laborRatePerHour = 120,
+                        materialPriceMultiplier = 1.0,
+                        partPriceMultiplier = 1.0,
+                        laborPriceMultiplier = 1.0
+                    },
+                    timing = {
+                        durationMultiplier = 1.0
+                    },
+                    maintainabilityLimits = {}
+                },
+                MOBILE = {
+                    id = "ads_spec_workshop_mobile",
+                    order = 2,
+                    titleKey = "ads_spec_workshop_mobile",
+                    icon = "workshop_type_mobile.dds",
+                    color = {0.350, 0.620, 0.850, 1},
+                    schedule = {alwaysAvailableSetting = "MOBILE_ALWAYS_AVAILABLE"},
+                    equipmentLevel = 1,
+                    features = {},
+                    pricing = {
+                        priceMultiplier = 1.2,
+                        laborRatePerHour = 150,
+                        materialPriceMultiplier = 1.0,
+                        partPriceMultiplier = 1.0,
+                        laborPriceMultiplier = 1.0
+                    },
+                    timing = {
+                        durationMultiplier = 1.0
+                    },
+                    maintainabilityLimits = {}
+                },
+                OWN = {
+                    id = "ads_spec_workshop_own",
+                    order = 3,
+                    titleKey = "ads_spec_workshop_own",
+                    icon = "workshop_type_owned.dds",
+                    color = {1.000, 0.727, 0.028, 1},
+                    schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE"},
+                    equipmentLevel = 3,
+                    features = {vehicleCleaning = true},
+                    pricing = {
+                        priceMultiplier = 0.8,
+                        laborRatePerHour = 80,
+                        materialPriceMultiplier = 1.0,
+                        partPriceMultiplier = 1.0,
+                        laborPriceMultiplier = 1.0
+                    },
+                    timing = {
+                        durationMultiplier = 1.0
+                    },
+                    maintainabilityLimits = {}
+                }
+            },
+
+            -- Equipment level a workshop needs for an inspection level: the
+            -- complete diagnostics measures component stress and therefore
+            -- needs defectoscopy equipment, the lower levels do not.
+            INSPECTION_EQUIPMENT_LEVELS = {
+                [1] = 1, BREAKDOWNS = 1,
+                [2] = 1, CONSUMABLES = 1,
+                [3] = 2, COMPONENTS = 2
+            },
+
             CRITICAL_CONDITION_THRESHOLD = 0.20,
             RECOMMENDED_CONDITION_THRESHOLD = 0.60,
 
@@ -1125,35 +1206,8 @@ ADS_Config = {
                         "consumable_hitchLubrication_lubricate"
                     }
                 }
-            },
-            PRICE_MULTIPLIERS = {
-                [1] = 1.0, DEALER = 1.0,
-                [2] = 1.2, MOBILE = 1.2,
-                [3] = 0.8, OWN = 0.8
-            },
-            -- TODO(workshop-differentiation): unused while mobile and owned
-            -- workshops are hardwired to generic 24/7 service. Wire
-            -- MOBILE_WORKSHOP_SERVICES_BY_MAINTAINABILITY into the workshop
-            -- service availability once the workshop types differ, and add the
-            -- same restriction table and switch for the owned workshop.
-            MOBILE_WORKSHOP_RESTRICTIONS_ENABLED = true,
-            MOBILE_WORKSHOP_SERVICES_BY_MAINTAINABILITY = {
-                INSPECTION = {
-                    [1] = 0.0, STANDARD = 0.0,
-                    [2] = 0.0, VISUAL = 0.0,
-                    [3] = 99.0, COMPLETE = 99.0
-                },
-                MAINTENANCE = {
-                    [1] = 1.1, STANDARD = 1.1
-                },
-                REPAIR = {
-                    [1] = 0.0, LOW = 0.0,
-                    [2] = 1.1, MEDIUM = 1.1,
-                    [3] = 99.0, HIGH = 99.0
-                }
             }
         },
-
         PARK_VEHICLE = true,
         INSTANT_INSPECTION = false,
 
@@ -1202,12 +1256,6 @@ ADS_Config = {
                 LIZARD = 0.75,
                 ORIGINAL = 1.0,
                 PREMIUM = 1.25
-            },
-
-            LABOR_RATES_PER_HOUR = {
-                DEALER = 120,
-                MOBILE = 150,
-                OWN = 80
             },
 
             SHOP_SUPPLIES = {
@@ -1347,7 +1395,6 @@ ADS_Config = {
             [3] = {min = 400, max = 1600}, COMPLETE = {min = 400, max = 1600},
         },
         AGE_FACTOR_PRICE_FACTOR = 0.01,
-        OWN_WORKSHOP_PRICE_MULTIPLIER = 0.8,
 
         -- Additional works are priced as a share of the configured new
         -- vehicle price and clamped to an absolute range, so a repaint or a
@@ -1715,12 +1762,17 @@ ADS_Config = {
     TUTORIAL = {
         MODE = true,
         UPDATE_DELAY = 1000,
+        BY_THE_WAY_INTERVAL = 15 * 60 * 1000,
         MESSAGES = {
             WELCOME = false,
             RAD_OR_INTAKE_CLOGGED = false,
             NEEDS_LUBRICATION = false,
             NEEDS_REPAIR = false,
             IDLE_AND_DOWNTIME = false,
+            SERVICE_INTERVAL = false,
+            SELF_SERVICE = false,
+            CONSUMABLES_WEAR = false,
+            RELIABILITY_AND_MAINTAINABILITY = false,
             HOT_WEATHER = false,
             WET_WEATHER = false,
             MOTOR_OIL_LEVEL = false,
@@ -1828,10 +1880,10 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER" },
     { xmlKey = "DEALER_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE", aliases = { "ALWAYS_AVAILABLE" } },
     -- TODO(workshop-differentiation): restore together with the commented-out
-    -- ADS_SettingsPage rows once mobile and owned workshops stop being 24/7.
+    -- ADS_SettingsPage rows once mobile and owned workshops stop being 24/7;
+    -- the always-available flags are read through ADS_Workshop schedules.
     -- { xmlKey = "MOBILE_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_ALWAYS_AVAILABLE" },
     -- { xmlKey = "OWN_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.OWN_ALWAYS_AVAILABLE" },
-    -- { xmlKey = "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" },
     { xmlKey = "OPEN_HOUR", valueType = "float", configPath = "MAINTENANCE.WORKSHOP.OPEN_HOUR" },
     { xmlKey = "CLOSE_HOUR", valueType = "float", configPath = "MAINTENANCE.WORKSHOP.CLOSE_HOUR" },
     { xmlKey = "ENGINE_MAX_HEAT", valueType = "float", configPath = "THERMAL.ENGINE.MAX_HEAT" },

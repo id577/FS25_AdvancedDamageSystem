@@ -1,0 +1,840 @@
+ADS_Workshop = ADS_Workshop or {}
+
+local M = ADS_Workshop
+
+-- ==========================================================
+--                       WORKSHOP API
+-- ==========================================================
+--
+-- Single source of truth for the workshop types (dealer, mobile, own) and
+-- everything that differs between them: pricing, timing, equipment, feature
+-- availability and access rules. The API follows the same idea as
+-- ADS_VehiclePerformance.ConditionRegistry: plain data definitions plus
+-- modifiers that are aggregated into resolved parameters.
+--
+-- Workshop types are registered from ADS_Config MAINTENANCE.WORKSHOP.TYPES
+-- at load, so the built-in values live with the rest of the balance data.
+-- Other mods can extend the set without touching this module:
+--
+--     ADS_Workshop.registerType("partner", {
+--         id = "ads_spec_workshop_partner",
+--         order = 4,
+--         titleKey = "ads_spec_workshop_partner",
+--         icon = "workshop_type_dealer.dds",
+--         color = {0.4, 0.5, 0.9, 1},
+--         schedule = {alwaysAvailableSetting = "PARTNER_ALWAYS_AVAILABLE"},
+--         equipmentLevel = 2,
+--         features = {vehicleCleaning = true},
+--         pricing = {priceMultiplier = 0.9, laborRatePerHour = 100},
+--         timing = {durationMultiplier = 1.0},
+--         maintainabilityLimits = {}
+--     })
+--
+-- Runtime changes (an upgraded own workshop, a night surcharge, a season
+-- modifier) are contributed by modifier providers. Providers must be pure
+-- functions of synchronized state only, so a client and the server resolve
+-- the same quotes:
+--
+--     ADS_Workshop.registerModifierProvider("ownWorkshopUpgrades", function(ctx)
+--         return {
+--             {id = "ownWorkshopStaff", source = "ownWorkshop", priority = 10, effects = {
+--                 {param = "laborRatePerHour", op = "mul", value = 0.9},
+--                 {param = "durationMultiplier", op = "mul", value = 0.9},
+--                 {feature = "quickFix", op = "enable"}
+--             }}
+--         }
+--     end)
+--
+-- Access to a single procedure is decided by rules. A rule only sees the
+-- resolved context, the vehicle, the procedure and the requirements of its
+-- procedure type handler (ADS_Maintenance.registerProcedureType):
+--
+--     ADS_Workshop.registerRule("partnerTrucks", {priority = 50, check = function(ctx, vehicle, procedure, requirements)
+--         if requirements.category == ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+--             and not canServe(ctx, vehicle) then
+--             return false, "workshopFeatureMissing"
+--         end
+--         return true
+--     end})
+--
+-- Price corrections that are not part of the base formula (a warranty
+-- discount, a night urgency surcharge) come from quote adjusters. Their
+-- lines are added to the quote price after the category rounding:
+--
+--     ADS_Workshop.registerQuoteAdjuster("warranty", {priority = 10, adjust = function(ctx, vehicle, procedure, quote)
+--         return {{id = "warranty", labelKey = "ads_ws_warranty_discount",
+--             kind = "discount", amount = -quote.price}}
+--     end})
+--
+-- Procedure types (inspection, component work, consumables, ...) live in
+-- ADS_Maintenance.registerProcedureType and declare which work category,
+-- equipment and features they need through getRequirements().
+--
+-- Lifecycle events are emitted by ADS_Maintenance on the server:
+--
+--     ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED, function(ctx, vehicle, workOrder, status)
+--         ...
+--     end)
+--
+-- Supported modifier effect operations:
+--   mul  - multiply the current value
+--   add  - add to the current value
+--   set  - replace the value (repeated set effects resolve through the
+--          registered "combine" function, default: the last one wins)
+--   min  - raise the value to at least the given floor
+--   max  - cap the value at the given ceiling
+-- Feature effects use {feature = "...", op = "enable" | "disable"}.
+-- A parameter can be addressed as "name" (all categories) or
+-- "name:CATEGORY"; reading "name:CATEGORY" falls back to "name" and then
+-- to the registered default.
+
+AdvancedDamageSystem.WORKSHOP = {
+    DEALER = "ads_spec_workshop_dealer",
+    MOBILE = "ads_spec_workshop_mobile",
+    OWN = "ads_spec_workshop_own",
+    [1] = "ads_spec_workshop_dealer",
+    [2] = "ads_spec_workshop_mobile",
+    [3] = "ads_spec_workshop_own"
+}
+
+-- ==========================================================
+--                        CONSTANTS
+-- ==========================================================
+
+--- Work categories used by pricing/timing parameters and access rules. The
+--- category of a procedure is decided by its type handler.
+M.WORK_CATEGORIES = {
+    INSPECTION = "inspection",
+    COMPONENT_REPAIR = "componentRepair",
+    COMPONENT_REPLACEMENT = "componentReplacement",
+    FLUID = "fluid",
+    CONSUMABLE = "consumable",
+    LUBRICATION = "lubrication",
+    ADDITIONAL_WORK = "additionalWork"
+}
+
+--- Lifecycle events emitted by ADS_Maintenance on the server.
+M.EVENTS = {
+    WORK_ORDER_STARTED = "workOrderStarted",
+    PROCEDURE_COMPLETED = "procedureCompleted",
+    WORK_ORDER_FINISHED = "workOrderFinished"
+}
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local typesByKey = {}
+local typesById = {}
+local parameters = {}
+local modifierProviders = {}
+local ruleDefinitions = {}
+local ruleOrder = {}
+local quoteAdjusterDefinitions = {}
+local quoteAdjusterOrder = {}
+local listeners = {}
+
+local function getWorkshopConfig()
+    return ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+        and ADS_Config.MAINTENANCE.WORKSHOP or nil
+end
+
+local function sortedEntries(definitions, order)
+    local entries = {}
+    for index, id in ipairs(order) do
+        entries[index] = definitions[id]
+    end
+    return entries
+end
+
+local function insertByPriority(definitions, order, id, definition)
+    definitions[id] = definition
+    local position = #order + 1
+    for index, existingId in ipairs(order) do
+        local existing = definitions[existingId]
+        if (definition.priority or 0) < (existing.priority or 0)
+            or ((definition.priority or 0) == (existing.priority or 0)
+                and tostring(id) < tostring(existingId)) then
+            position = index
+            break
+        end
+    end
+    table.insert(order, position, id)
+end
+
+-- ==========================================================
+--                     TYPE REGISTRY
+-- ==========================================================
+
+--- Registers a workshop type under a registry key ("DEALER", "MOBILE", ...).
+--- The definition fields are all optional except "id"; missing fields take
+--- neutral defaults here so the rest of the API never needs nil checks.
+function M.registerType(key, definition)
+    definition = type(definition) == "table" and definition or {}
+    if definition.id == nil then
+        return nil, "missingWorkshopTypeId"
+    end
+    local normalized = {
+        key = key,
+        id = definition.id,
+        order = tonumber(definition.order) or 0,
+        titleKey = definition.titleKey or definition.id,
+        icon = definition.icon,
+        color = definition.color,
+        schedule = {
+            alwaysAvailableSetting = definition.schedule ~= nil
+                and definition.schedule.alwaysAvailableSetting or nil,
+            openHour = definition.schedule ~= nil
+                and definition.schedule.openHour or nil,
+            closeHour = definition.schedule ~= nil
+                and definition.schedule.closeHour or nil
+        },
+        equipmentLevel = tonumber(definition.equipmentLevel) or 0,
+        features = {},
+        pricing = type(definition.pricing) == "table" and definition.pricing or {},
+        timing = type(definition.timing) == "table" and definition.timing or {},
+        maintainabilityLimits = type(definition.maintainabilityLimits) == "table"
+            and definition.maintainabilityLimits or {}
+    }
+    for feature, enabled in pairs(definition.features or {}) do
+        if enabled then
+            normalized.features[feature] = true
+        end
+    end
+    typesByKey[key] = normalized
+    typesById[normalized.id] = normalized
+    return normalized
+end
+
+--- Resolves a workshop definition from a registry key ("DEALER") or a
+--- workshop type id (the value stored in saves and network events).
+function M.getType(typeOrKey)
+    if typeOrKey == nil then
+        return nil
+    end
+    return typesByKey[typeOrKey] or typesById[typeOrKey]
+end
+
+--- Registry key of a workshop type id; the replacement for the former
+--- ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, ...) scans.
+function M.getTypeKey(workshopType)
+    local definition = M.getType(workshopType)
+    return definition ~= nil and definition.key or nil
+end
+
+function M.isValidType(workshopType)
+    return M.getType(workshopType) ~= nil
+end
+
+--- All registered workshop types ordered by their "order" field.
+function M.getTypes()
+    local result = {}
+    for _, definition in pairs(typesByKey) do
+        result[#result + 1] = definition
+    end
+    table.sort(result, function(first, second)
+        return first.order == second.order and first.key < second.key
+            or first.order < second.order
+    end)
+    return result
+end
+
+-- ==========================================================
+--                    PARAMETER REGISTRY
+-- ==========================================================
+
+--- Registers a resolved workshop parameter. "default" is returned when no
+--- definition value and no modifier provides one; "combine" optionally
+--- resolves repeated set effects (default: the last one wins).
+function M.registerParameter(name, definition)
+    definition = type(definition) == "table" and definition or {}
+    parameters[name] = {
+        name = name,
+        default = definition.default,
+        combine = definition.combine
+    }
+end
+
+M.registerParameter("priceMultiplier", {default = 1})
+M.registerParameter("laborPriceMultiplier", {default = 1})
+M.registerParameter("materialPriceMultiplier", {default = 1})
+M.registerParameter("partPriceMultiplier", {default = 1})
+M.registerParameter("laborRatePerHour", {default = 0})
+M.registerParameter("durationMultiplier", {default = 1})
+M.registerParameter("equipmentLevel", {default = 0})
+M.registerParameter("minMaintainability", {default = 0})
+
+-- ==========================================================
+--                 MODIFIERS AND CONTEXTS
+-- ==========================================================
+
+--- Registers a modifier provider: a pure function of the synchronized state
+--- that returns additional modifiers for a context. Providers must never read
+--- unsynchronized state, otherwise a client and the server resolve different
+--- quotes.
+function M.registerModifierProvider(id, provider)
+    modifierProviders[id] = provider
+end
+
+-- Definition values seed the base parameter values. A table value is
+-- category scoped ("name:CATEGORY"), a scalar value is shared.
+local function seedValues(values, name, value)
+    if type(value) == "table" then
+        for category, categoryValue in pairs(value) do
+            values[name .. ":" .. category] = categoryValue
+        end
+    elseif value ~= nil then
+        values[name] = value
+    end
+end
+
+local function seedDefinitionValues(definition, values)
+    if definition == nil then
+        return
+    end
+    for name, value in pairs(definition.pricing or {}) do
+        seedValues(values, name, value)
+    end
+    for name, value in pairs(definition.timing or {}) do
+        seedValues(values, name, value)
+    end
+    seedValues(values, "equipmentLevel", definition.equipmentLevel)
+    for category, minimum in pairs(definition.maintainabilityLimits or {}) do
+        values["minMaintainability:" .. category] = minimum
+    end
+end
+
+local function applyEffect(values, effect)
+    local name = effect.param
+    if name == nil then
+        return
+    end
+    local key = effect.category ~= nil
+        and (name .. ":" .. effect.category)
+        or name
+    local parameter = parameters[name]
+    -- A category scoped effect starts from the resolved generic value, so it
+    -- composes on the type base instead of the plain default.
+    local current = values[key]
+    if current == nil then
+        current = values[name]
+    end
+    if current == nil then
+        current = parameter ~= nil and parameter.default or nil
+    end
+    current = tonumber(current) or 0
+    local value = tonumber(effect.value) or 0
+    if effect.op == "mul" then
+        values[key] = current * value
+    elseif effect.op == "add" then
+        values[key] = current + value
+    elseif effect.op == "set" then
+        local combine = parameter ~= nil and parameter.combine or nil
+        if values[key] ~= nil and combine ~= nil then
+            values[key] = combine(values[key], value)
+        else
+            values[key] = value
+        end
+    elseif effect.op == "min" then
+        values[key] = math.max(current, value)
+    elseif effect.op == "max" then
+        values[key] = math.min(current, value)
+    end
+end
+
+local function applyModifier(ctx, modifier)
+    ctx.modifiers[#ctx.modifiers + 1] = modifier
+    for _, effect in ipairs(modifier.effects or {}) do
+        if effect.param ~= nil then
+            applyEffect(ctx.values, effect)
+        elseif effect.feature ~= nil then
+            if effect.op == "enable" then
+                ctx.features[effect.feature] = true
+            elseif effect.op == "disable" then
+                ctx.features[effect.feature] = nil
+            end
+        end
+    end
+end
+
+local function collectModifiers(ctx)
+    local modifiers = {}
+    for _, provider in pairs(modifierProviders) do
+        local provided = provider(ctx)
+        for _, modifier in ipairs(provided or {}) do
+            modifiers[#modifiers + 1] = modifier
+        end
+    end
+    table.sort(modifiers, function(first, second)
+        local firstPriority = tonumber(first.priority) or 0
+        local secondPriority = tonumber(second.priority) or 0
+        if firstPriority ~= secondPriority then
+            return firstPriority < secondPriority
+        end
+        return tostring(first.id) < tostring(second.id)
+    end)
+    return modifiers
+end
+
+local function getEnvironmentTime()
+    local environment = g_currentMission ~= nil
+        and g_currentMission.environment or nil
+    local dayTime = environment ~= nil
+        and tonumber(environment.dayTime) or nil
+    return {
+        dayTime = dayTime or 0,
+        hour = dayTime ~= nil and (dayTime / 3600000) % 24 or 0,
+        day = environment ~= nil and environment.currentDay or nil,
+        period = environment ~= nil and environment.currentPeriod or nil
+    }
+end
+
+--- Builds the resolved workshop context for a type and a vehicle: the type
+--- definition, the owner farm, the current time, the resolved parameter
+--- values, the resolved feature set and the applied modifiers.
+function M.getContext(workshopType, vehicle, options)
+    local definition = M.getType(workshopType)
+    local ctx = {
+        type = definition ~= nil and definition.id or workshopType,
+        typeKey = definition ~= nil and definition.key or nil,
+        definition = definition,
+        vehicle = vehicle,
+        farmId = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
+            and vehicle:getOwnerFarmId() or nil,
+        time = (options ~= nil and options.time) or getEnvironmentTime(),
+        values = {},
+        features = {},
+        modifiers = {}
+    }
+    for feature in pairs(definition ~= nil and definition.features or {}) do
+        ctx.features[feature] = true
+    end
+    seedDefinitionValues(definition, ctx.values)
+    for _, modifier in ipairs(collectModifiers(ctx)) do
+        applyModifier(ctx, modifier)
+    end
+    return ctx
+end
+
+--- Accepts either a ready context or a workshop type (with optional
+--- vehicle), so every quote and schedule API can be called with both.
+function M.resolveContext(workshopTypeOrCtx, vehicle)
+    if type(workshopTypeOrCtx) == "table"
+        and workshopTypeOrCtx.values ~= nil
+        and workshopTypeOrCtx.typeKey ~= nil then
+        return workshopTypeOrCtx
+    end
+    return M.getContext(workshopTypeOrCtx, vehicle)
+end
+
+--- Resolved parameter value: "name:CATEGORY" first, then "name", then the
+--- registered default.
+function M.getValue(ctx, name, category)
+    local values = ctx ~= nil and ctx.values or nil
+    local value = nil
+    if values ~= nil and category ~= nil then
+        value = values[name .. ":" .. category]
+    end
+    if value == nil and values ~= nil then
+        value = values[name]
+    end
+    if value == nil then
+        local parameter = parameters[name]
+        value = parameter ~= nil and parameter.default or nil
+    end
+    return value
+end
+
+function M.hasFeature(ctx, feature)
+    return ctx ~= nil and ctx.features ~= nil
+        and ctx.features[feature] == true
+end
+
+function M.getPriceMultiplier(ctx, category)
+    return tonumber(M.getValue(ctx, "priceMultiplier", category)) or 1
+end
+
+function M.getLaborRate(ctx, category)
+    return tonumber(M.getValue(ctx, "laborRatePerHour", category)) or 0
+end
+
+function M.getMaterialMultiplier(ctx, category)
+    return tonumber(M.getValue(ctx, "materialPriceMultiplier", category)) or 1
+end
+
+function M.getPartMultiplier(ctx, category)
+    return tonumber(M.getValue(ctx, "partPriceMultiplier", category)) or 1
+end
+
+function M.getLaborMultiplier(ctx, category)
+    return tonumber(M.getValue(ctx, "laborPriceMultiplier", category)) or 1
+end
+
+function M.getDurationMultiplier(ctx, category)
+    return tonumber(M.getValue(ctx, "durationMultiplier", category)) or 1
+end
+
+function M.getEquipmentLevel(ctx)
+    return tonumber(M.getValue(ctx, "equipmentLevel")) or 0
+end
+
+--- Debug lines describing a context: parameters, features and modifiers.
+function M.describeContext(ctx)
+    local lines = {}
+    if ctx == nil then
+        return lines
+    end
+    lines[#lines + 1] = string.format(
+        "workshop: %s (%s)",
+        tostring(ctx.typeKey or "-"),
+        tostring(ctx.type or "-")
+    )
+    lines[#lines + 1] = string.format(
+        "time: dayTime=%d hour=%.2f day=%s period=%s",
+        math.floor(tonumber(ctx.time ~= nil and ctx.time.dayTime) or 0),
+        tonumber(ctx.time ~= nil and ctx.time.hour) or 0,
+        tostring(ctx.time ~= nil and ctx.time.day or "-"),
+        tostring(ctx.time ~= nil and ctx.time.period or "-")
+    )
+    local valueKeys = {}
+    for key in pairs(ctx.values or {}) do
+        valueKeys[#valueKeys + 1] = key
+    end
+    table.sort(valueKeys)
+    for _, key in ipairs(valueKeys) do
+        lines[#lines + 1] = string.format("value %s: %s", key, tostring(ctx.values[key]))
+    end
+    local features = {}
+    for feature in pairs(ctx.features or {}) do
+        features[#features + 1] = feature
+    end
+    table.sort(features)
+    for _, feature in ipairs(features) do
+        lines[#lines + 1] = string.format("feature %s: enabled", feature)
+    end
+    for _, modifier in ipairs(ctx.modifiers or {}) do
+        lines[#lines + 1] = string.format(
+            "modifier %s: source=%s priority=%s",
+            tostring(modifier.id or "-"),
+            tostring(modifier.source or "-"),
+            tostring(modifier.priority or 0)
+        )
+    end
+    return lines
+end
+
+-- ==========================================================
+--                       ACCESS RULES
+-- ==========================================================
+
+--- Registers an access rule; check(ctx, vehicle, procedure, requirements)
+--- returns ok, reasonCode. The rules run in priority order (then by id) and
+--- the first violation is reported.
+function M.registerRule(id, definition)
+    definition = type(definition) == "table" and definition or {}
+    if ruleDefinitions[id] == nil then
+        insertByPriority(ruleDefinitions, ruleOrder, id, definition)
+    else
+        ruleDefinitions[id] = definition
+    end
+end
+
+--- Runs the registered rules for one procedure. Requirements come from the
+--- procedure type handler: {category, equipmentLevel, features = {...}}.
+function M.checkProcedure(ctx, vehicle, procedure, requirements)
+    for _, rule in ipairs(sortedEntries(ruleDefinitions, ruleOrder)) do
+        if rule.check ~= nil then
+            local ok, reason = rule.check(ctx, vehicle, procedure, requirements)
+            if ok ~= true then
+                return false, reason
+            end
+        end
+    end
+    return true
+end
+
+M.registerRule("equipment", {priority = 10, check = function(ctx, vehicle, procedure, requirements)
+    local required = requirements ~= nil
+        and tonumber(requirements.equipmentLevel) or nil
+    if required ~= nil and required > M.getEquipmentLevel(ctx) then
+        return false, "workshopEquipmentInsufficient"
+    end
+    return true
+end})
+
+M.registerRule("features", {priority = 20, check = function(ctx, vehicle, procedure, requirements)
+    for _, feature in ipairs(requirements ~= nil and requirements.features or {}) do
+        if not M.hasFeature(ctx, feature) then
+            return false, "workshopFeatureMissing"
+        end
+    end
+    return true
+end})
+
+-- No built-in type sets maintainability limits yet; the rule exists so each
+-- type can restrict low-maintainability vehicles per work category.
+M.registerRule("maintainability", {priority = 30, check = function(ctx, vehicle, procedure, requirements)
+    local category = requirements ~= nil and requirements.category or nil
+    local minimum = tonumber(M.getValue(ctx, "minMaintainability", category)) or 0
+    if minimum > 0 then
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local maintainability = tonumber(spec ~= nil and spec.maintainability) or 1
+        if maintainability < minimum then
+            return false, "workshopMaintainabilityTooLow"
+        end
+    end
+    return true
+end})
+
+-- ==========================================================
+--                     QUOTE ADJUSTERS
+-- ==========================================================
+
+--- Registers a quote adjuster: adjust(ctx, vehicle, procedure, quote) returns
+--- price lines {id, labelKey, kind = "surcharge" | "discount", amount}. The
+--- lines are summed onto the quote price after the category rounding and
+--- stored in quote.lines.
+function M.registerQuoteAdjuster(id, definition)
+    definition = type(definition) == "table" and definition or {}
+    if quoteAdjusterDefinitions[id] == nil then
+        insertByPriority(quoteAdjusterDefinitions, quoteAdjusterOrder, id, definition)
+    else
+        quoteAdjusterDefinitions[id] = definition
+    end
+end
+
+--- Collects the price lines of all quote adjusters in priority order.
+function M.collectQuoteAdjustmentLines(ctx, vehicle, procedure, quote)
+    local lines = {}
+    for _, adjuster in ipairs(sortedEntries(quoteAdjusterDefinitions, quoteAdjusterOrder)) do
+        if adjuster.adjust ~= nil then
+            for _, line in ipairs(adjuster.adjust(ctx, vehicle, procedure, quote) or {}) do
+                lines[#lines + 1] = line
+            end
+        end
+    end
+    return lines
+end
+
+-- ==========================================================
+--                        SCHEDULE
+-- ==========================================================
+
+local function getDefinitionFor(typeOrCtx)
+    if type(typeOrCtx) == "table" and typeOrCtx.definition ~= nil then
+        return typeOrCtx.definition
+    end
+    return M.getType(typeOrCtx)
+end
+
+--- Whether this workshop type runs around the clock by its settings flag.
+function M.isAlwaysAvailable(typeOrCtx)
+    local definition = getDefinitionFor(typeOrCtx)
+    local settingKey = definition ~= nil
+        and definition.schedule ~= nil
+        and definition.schedule.alwaysAvailableSetting or nil
+    if settingKey == nil then
+        return false
+    end
+    local workshopConfig = getWorkshopConfig()
+    return workshopConfig ~= nil and workshopConfig[settingKey] == true
+end
+
+--- Live working hours of the type: the definition may pin its own hours, the
+--- default follows the configurable dealer hours.
+function M.getScheduleHours(typeOrCtx)
+    local definition = getDefinitionFor(typeOrCtx)
+    local workshopConfig = getWorkshopConfig() or {}
+    local schedule = definition ~= nil and definition.schedule or nil
+    local openHour = schedule ~= nil and schedule.openHour or nil
+    local closeHour = schedule ~= nil and schedule.closeHour or nil
+    if openHour == nil then
+        openHour = tonumber(workshopConfig.OPEN_HOUR) or 8
+    end
+    if closeHour == nil then
+        closeHour = tonumber(workshopConfig.CLOSE_HOUR) or 19
+    end
+    return tonumber(openHour) or 8, tonumber(closeHour) or 19
+end
+
+local function getCurrentHour()
+    local environment = g_currentMission ~= nil
+        and g_currentMission.environment or nil
+    local dayTime = environment ~= nil
+        and tonumber(environment.dayTime) or nil
+    if dayTime == nil then
+        return nil
+    end
+    return (dayTime / 3600000) % 24
+end
+
+--- Whether the workshop type accepts work right now: around the clock by its
+--- settings flag, otherwise inside its working hours. dayTime is the
+--- environment day time in milliseconds; without any clock the schedule is
+--- not enforced.
+function M.isOpen(ctxOrType, dayTime)
+    if M.isAlwaysAvailable(ctxOrType) then
+        return true
+    end
+    local hour = dayTime ~= nil
+        and ((tonumber(dayTime) or 0) / 3600000) % 24
+        or getCurrentHour()
+    if hour == nil then
+        return true
+    end
+    local openHour, closeHour = M.getScheduleHours(ctxOrType)
+    return hour >= openHour and hour < closeHour
+end
+
+--- Calendar hours a work of workDurationMs takes, skipping the closed hours
+--- of the workshop. This is the single implementation behind the legacy
+--- service durations and the work order durations.
+function M.getCalendarDurationHours(ctxOrType, workDurationMs)
+    local workDurationHours = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
+    if workDurationHours <= 0 then
+        return 0
+    end
+    if M.isAlwaysAvailable(ctxOrType) then
+        return workDurationHours
+    end
+    local openHour, closeHour = M.getScheduleHours(ctxOrType)
+    local currentHour = getCurrentHour()
+    if currentHour == nil then
+        return workDurationHours
+    end
+
+    local totalElapsedHours = 0
+    local timeRemaining = workDurationHours
+    if currentHour >= closeHour then
+        totalElapsedHours = totalElapsedHours + (24 - currentHour) + openHour
+        currentHour = openHour
+    elseif currentHour < openHour then
+        totalElapsedHours = totalElapsedHours + openHour - currentHour
+        currentHour = openHour
+    end
+
+    while timeRemaining > 0 do
+        local availableToday = closeHour - currentHour
+        if timeRemaining <= availableToday then
+            totalElapsedHours = totalElapsedHours + timeRemaining
+            timeRemaining = 0
+        else
+            totalElapsedHours = totalElapsedHours + availableToday
+                + (24 - closeHour) + openHour
+            timeRemaining = timeRemaining - availableToday
+            currentHour = openHour
+        end
+    end
+    return totalElapsedHours
+end
+
+--- Finish clock hour and days ahead for a work of workDurationMs.
+function M.getFinishTime(ctxOrType, workDurationMs)
+    local currentHour = getCurrentHour() or 0
+    local calendarDuration = M.getCalendarDurationHours(ctxOrType, workDurationMs)
+    local absoluteFinish = currentHour + calendarDuration
+    return absoluteFinish % 24, math.floor(absoluteFinish / 24)
+end
+
+--- Whether a work order can make progress right now. Besides the schedule
+--- this is the point where workshop queues will gate progress later.
+--- The synchronized ADS_Main.isWorkshopOpen flag is honored while it exists,
+--- because it is the shared open/closed signal of the legacy paths (the
+--- forced completion temporarily opens it).
+function M.canProgressWorkOrder(ctx, vehicle, workOrder)
+    if ADS_Main ~= nil and ADS_Main.isWorkshopOpen == true then
+        return true
+    end
+    if M.isOpen(ctx) then
+        return true
+    end
+    return false, "workshopClosed"
+end
+
+-- ==========================================================
+--                      LIFECYCLE EVENTS
+-- ==========================================================
+
+--- Subscribes to a lifecycle event id from M.EVENTS.
+function M.addListener(eventId, fn)
+    if eventId == nil or type(fn) ~= "function" then
+        return false
+    end
+    local eventListeners = listeners[eventId] or {}
+    listeners[eventId] = eventListeners
+    eventListeners[#eventListeners + 1] = fn
+    return true
+end
+
+function M.removeListener(eventId, fn)
+    local eventListeners = listeners[eventId]
+    if eventListeners == nil then
+        return false
+    end
+    for index, listener in ipairs(eventListeners) do
+        if listener == fn then
+            table.remove(eventListeners, index)
+            return true
+        end
+    end
+    return false
+end
+
+--- Emits a lifecycle event to all registered listeners.
+function M.emit(eventId, ...)
+    local eventListeners = listeners[eventId]
+    if eventListeners == nil then
+        return
+    end
+    for _, listener in ipairs(eventListeners) do
+        listener(...)
+    end
+end
+
+-- ==========================================================
+--                 TYPE DETECTION AND TRUST
+-- ==========================================================
+
+--- Resolves the workshop type from the vanilla workshop screen. This is the
+--- only place that reads its isOwnWorkshop/isMobileWorkshop flags.
+function M.detectWorkshopType(workshopScreen)
+    if workshopScreen ~= nil then
+        if workshopScreen.isOwnWorkshop then
+            return AdvancedDamageSystem.WORKSHOP.OWN
+        elseif workshopScreen.isMobileWorkshop then
+            return AdvancedDamageSystem.WORKSHOP.MOBILE
+        end
+    end
+    return AdvancedDamageSystem.WORKSHOP.DEALER
+end
+
+--- Server-side resolution of a client-requested workshop type. Only the
+--- validity of the id is checked for now.
+--- TODO(workshop-trust): verify here that the vehicle really stands at a
+--- workshop of the requested kind (location based check) before the order
+--- is accepted.
+function M.resolveRequestedType(vehicle, requestedType, connection)
+    if requestedType == nil then
+        return AdvancedDamageSystem.WORKSHOP.DEALER
+    end
+    if not M.isValidType(requestedType) then
+        return nil, "invalidWorkshopType"
+    end
+    return requestedType
+end
+
+-- ==========================================================
+--                    CONFIGURED TYPES
+-- ==========================================================
+
+-- The built-in workshop types come from the shared config so their balance
+-- values live with the rest of the maintenance data.
+local function registerConfiguredTypes()
+    local configuredTypes = getWorkshopConfig() ~= nil
+        and getWorkshopConfig().TYPES or nil
+    for key, definition in pairs(configuredTypes or {}) do
+        M.registerType(key, definition)
+    end
+end
+
+registerConfiguredTypes()

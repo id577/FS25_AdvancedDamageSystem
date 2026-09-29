@@ -862,30 +862,27 @@ end
 -- ==========================================================
 
 function M:evaluateWorkshopState()
-    if g_currentMission == nil or g_currentMission.environment == nil then
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    if environment == nil then
         return self.isWorkshopOpen
     end
-    local currentDayHour = g_currentMission.environment.dayTime / (60 * 60 * 1000)
-    return (currentDayHour >= ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR
-        and currentDayHour < ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR)
+    -- The notification state follows the dealer working hours only; the
+    -- 24/7 settings of a type are honored by ADS_Workshop.isOpen instead.
+    local openHour, closeHour = ADS_Workshop.getScheduleHours(
+        AdvancedDamageSystem.WORKSHOP.DEALER
+    )
+    local currentDayHour = environment.dayTime / (60 * 60 * 1000)
+    return currentDayHour >= openHour and currentDayHour < closeHour
 end
 
 function M:isWorkshopTypeAlwaysAvailable(workshopType)
-    local workshopConfig = ADS_Config.MAINTENANCE.WORKSHOP
-
-    if workshopType == AdvancedDamageSystem.WORKSHOP.DEALER then
-        return workshopConfig.DEALER_ALWAYS_AVAILABLE == true
-    elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE then
-        return workshopConfig.MOBILE_ALWAYS_AVAILABLE == true
-    elseif workshopType == AdvancedDamageSystem.WORKSHOP.OWN then
-        return workshopConfig.OWN_ALWAYS_AVAILABLE == true
-    end
-
-    return false
+    return ADS_Workshop.isAlwaysAvailable(workshopType)
 end
 
 function M:isWorkshopTypeOpen(workshopType)
-    return self:isWorkshopTypeAlwaysAvailable(workshopType) or self.isWorkshopOpen == true
+    -- Thin compatibility delegate: the synchronized flag stays the shared
+    -- open/closed signal of the legacy paths.
+    return ADS_Workshop.isOpen(workshopType) or self.isWorkshopOpen == true
 end
 
 function M:applyWorkshopState(isWorkshopOpen, forceNotify, synchronize)
