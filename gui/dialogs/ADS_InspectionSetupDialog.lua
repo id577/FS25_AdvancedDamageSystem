@@ -65,9 +65,6 @@ function ADS_InspectionSetupDialog:loadIcons()
         element:setImageFilename(workshopIconDirectory .. "workshop_work_time.dds")
     end
 
-    self.summaryTotalIcon:setImageFilename(workshopIconDirectory .. "workshop_total_cost.dds")
-    self.summaryDurationIcon:setImageFilename(workshopIconDirectory .. "workshop_work_time.dds")
-    self.summaryFinishIcon:setImageFilename(workshopIconDirectory .. "workshop_finish_time.dds")
 end
 
 function ADS_InspectionSetupDialog.show(vehicle, workshopType)
@@ -189,8 +186,8 @@ local function toFollowUpLevel(state)
     return math.max((tonumber(state) or 1) - 1, 0)
 end
 
--- The follow-up work is decided by the inspection result, so the summary can
--- only quote the work that is already known before the inspection runs.
+-- The follow-up work is decided by the inspection result, so the confirmation
+-- can only quote the work that is already known before the inspection runs.
 local function getFollowUpEstimate(self, inspectionLevel)
     return ADS_Maintenance.getInspectionFollowUpQuotes(
         self.vehicle,
@@ -219,38 +216,6 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     self.quickCard:setSelected(inspectionType == "quick")
     self.standardCard:setSelected(inspectionType == "standard")
     self.fullCard:setSelected(inspectionType == "full")
-
-    local definition = types[inspectionType]
-    local quote = getInspectionQuote(self, definition)
-    local quotes = {quote}
-    for _, followUpQuote in ipairs(getFollowUpEstimate(self, definition.level)) do
-        quotes[#quotes + 1] = followUpQuote
-    end
-    local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
-        or toFollowUpLevel(self.maintenanceFollowupState) > 0
-    local totals = ADS_Maintenance.calculateOrderTotals(self.vehicle,
-        ADS_Workshop.getContext(self.workshopType, self.vehicle), quotes,
-        {ids = {}, followUpPlanned = hasFollowUp})
-    local totalDurationMs = totals.workHours * 3600000
-    local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
-        self.vehicle,
-        totalDurationMs,
-        self.workshopType,
-        nil,
-        totals.startDelayHours
-    )
-    self.summaryTotalValue:setText(formatFollowUpEstimate(
-        hasFollowUp,
-        g_i18n:formatMoney(totals.totalPrice, 0, true, false)
-    ))
-    self.summaryDurationValue:setText(formatFollowUpEstimate(
-        hasFollowUp,
-        ADS_Utils.formatDuration(totalDurationMs / 3600000)
-    ))
-    self.summaryFinishValue:setText(formatFollowUpEstimate(
-        hasFollowUp,
-        ADS_Utils.formatFinishTime(finishTime, finishDays)
-    ))
 end
 
 function ADS_InspectionSetupDialog:onClickInspectionType(button)
