@@ -268,13 +268,19 @@
         <text name="ads_own_status_installing" text="установка: %s"/>
         <text name="ads_own_status_owned" text="установлено"/>
         <text name="ads_own_status_not_owned" text="нет"/>
+        <text name="ads_own_card_hiring" text="найм: %s"/>
+        <text name="ads_own_card_training" text="обучение: %s"/>
+        <text name="ads_own_card_level" text="ур. %d"/>
+        <text name="ads_own_card_installing" text="установка: %s"/>
+        <text name="ads_own_short_days" text="%d д"/>
+        <text name="ads_own_short_hours" text="%d ч"/>
         <text name="ads_own_action_planned" text="В плане"/>
         <text name="ads_own_action_hire" text="Нанять"/>
         <text name="ads_own_action_train" text="Обучить · %s"/>
         <text name="ads_own_action_max" text="Макс. уровень"/>
         <text name="ads_own_action_installing" text="Установка"/>
         <text name="ads_own_action_owned" text="Есть"/>
-        <text name="ads_own_action_buy" text="Купить · %s"/>
+        <text name="ads_own_action_buy" text="Купить"/>
         <text name="ads_own_plan_title" text="План модернизации"/>
         <text name="ads_own_plan_empty" text="План пуст"/>
         <text name="ads_own_plan_section_new" text="Новое"/>

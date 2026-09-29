@@ -119,6 +119,15 @@ local function sanitizeCart(record, cart)
     return kept
 end
 
+-- Compact remaining time for the big status line of a card: days or hours.
+local function getShortRemainingText(item, now)
+    local hours = math.max((tonumber(item.untilHours) or now) - now, 0)
+    if hours >= 24 then
+        return format("ads_own_short_days", "%d d", math.ceil(hours / 24))
+    end
+    return format("ads_own_short_hours", "%d h", math.max(math.ceil(hours), 1))
+end
+
 local function getRemainingText(item, now)
     return formatHours((tonumber(item.untilHours) or now) - now)
 end
@@ -136,19 +145,22 @@ local function buildRoleCard(record, cart, projection, role, now)
     }
     local running = findPlanItem(record, role, O.PLAN_STATUS.RUNNING)
     local waiting = findPlanItem(record, role, O.PLAN_STATUS.WAITING)
+    -- Big status line (the interval line of the service package cards) and
+    -- the salary of the current level as the note on the title line.
     if running ~= nil and running.kind == O.PLAN_KINDS.HIRE then
-        card.status = format("ads_own_status_hiring", "hiring: %s", getRemainingText(running, now))
+        card.status = format("ads_own_card_hiring", "hiring: %s", getShortRemainingText(running, now))
     elseif running ~= nil then
-        card.status = format("ads_own_status_training", "training to level %d: %s",
-            tonumber(running.level) or 0, getRemainingText(running, now))
-    elseif waiting ~= nil then
-        card.status = format("ads_own_status_waiting", "training to level %d: waiting",
-            tonumber(waiting.level) or 0)
+        card.status = format("ads_own_card_training", "training: %s",
+            getShortRemainingText(running, now))
+    elseif waiting ~= nil and level > 0 then
+        card.status = format("ads_own_card_level", "level %d", level)
     elseif level <= 0 then
         card.status = text("ads_own_status_not_hired", "not hired")
     else
-        card.status = format("ads_own_status_level", "level %d · %s/month",
-            level, formatMoney(O.getSalary(role, level)))
+        card.status = format("ads_own_card_level", "level %d", level)
+    end
+    if level > 0 then
+        card.note = format("ads_own_info_salary_value", "%s/month", formatMoney(O.getSalary(role, level)))
     end
     local shownLevel = math.min(math.max(projected + 1, 1), O.MAX_LEVEL)
     card.description = format("ads_own_level_prefix", "Level %d: %s", shownLevel,
@@ -187,9 +199,10 @@ local function buildEquipmentCard(record, cart, equipmentId, now)
         description = text("ads_own_equipment_" .. equipmentId .. "_description", ""),
         removeIcon = "own_plan_sell.dds"
     }
+    card.value = formatMoney(O.getEquipmentPrice(equipmentId))
     if installing ~= nil then
-        card.status = format("ads_own_status_installing", "installing: %s",
-            getRemainingText(installing, now))
+        card.status = format("ads_own_card_installing", "installing: %s",
+            getShortRemainingText(installing, now))
     elseif owned then
         card.status = text("ads_own_status_owned", "installed")
     else
@@ -203,8 +216,7 @@ local function buildEquipmentCard(record, cart, equipmentId, now)
         card.actionText = text("ads_own_action_owned", "Owned")
     else
         card.action = {kind = O.PLAN_KINDS.BUY, target = equipmentId}
-        card.actionText = format("ads_own_action_buy", "Buy · %s",
-            formatMoney(O.getEquipmentPrice(equipmentId)))
+        card.actionText = text("ads_own_action_buy", "Buy")
     end
     card.actionEnabled = card.action ~= nil and canAdd(record, cart, card.action)
     if owned then
@@ -309,6 +321,7 @@ function W:buildManageData()
     for _, item in ipairs(record.plan or {}) do
         local running = item.status == O.PLAN_STATUS.RUNNING
         activeRows[#activeRows + 1] = {
+            running = running,
             icon = "own_plan_" .. item.kind .. ".dds",
             name = getPlanItemName(item),
             status = running
@@ -362,7 +375,8 @@ local function getManageSignature(self)
     local parts = {}
     for _, section in ipairs(self.manageSections or {}) do
         for _, card in ipairs(section.cards) do
-            parts[#parts + 1] = table.concat({card.status or "", card.description or "",
+            parts[#parts + 1] = table.concat({card.status or "", card.note or "",
+                card.value or "", card.description or "",
                 card.actionText or "", tostring(card.actionEnabled), tostring(card.pips),
                 tostring(card.remove ~= nil), tostring(card.removeEnabled)}, "|")
         end
@@ -482,6 +496,10 @@ local function populateCard(cell, slot, card)
     cell:getAttribute(prefix .. "Title"):setText(card.title or "")
     cell:getAttribute(prefix .. "Status"):setText(card.status or "")
     cell:getAttribute(prefix .. "Description"):setText(card.description or "")
+    cell:getAttribute(prefix .. "Note"):setText(card.note or "")
+    -- The equipment shows its price where the staff cards show the level.
+    local value = cell:getAttribute(prefix .. "Value")
+    value:setText(card.pips == nil and card.value or "")
     for pip = 1, PIP_COUNT do
         local element = cell:getAttribute(prefix .. "Pip" .. pip)
         if element ~= nil then
@@ -517,9 +535,14 @@ function W:populateManageCell(list, section, index, cell)
         cell:getAttribute("planName"):setText(row.name)
         cell:getAttribute("planStatus"):setText(row.status)
         cell:getAttribute("planPrice"):setText(row.price)
+        -- A running item takes the row up to the edge, with a spinner where
+        -- the remove button of the other rows sits.
+        helpers().setElementBoundsPx(cell:getAttribute("planRowSurface"), 0, 0,
+            row.running and 320 or 270, 40)
+        setVisible(cell:getAttribute("planSpinner"), row.running == true)
         local remove = cell:getAttribute("planRemove")
         local removable = row.cartIndex ~= nil or row.planId ~= nil
-        remove:setVisible(removable)
+        remove:setVisible(removable and not row.running)
         remove.adsPlanRow = row
         local removeIcon = cell:getAttribute("planRemoveIcon")
         if removeIcon ~= nil then
