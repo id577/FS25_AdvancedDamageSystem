@@ -83,39 +83,46 @@ function ADS_InspectionSetupDialog.show(vehicle, workshopType)
     g_gui:showDialog("ADS_InspectionSetupDialog")
 end
 
+-- The card quotes use the same entry point as the work order, so the shown
+-- price and duration are exactly what the server bills.
+local function getInspectionQuote(self, definition)
+    return ADS_Maintenance.quoteProcedure(self.vehicle, {
+        type = ADS_Maintenance.PROCEDURE_TYPES.INSPECTION,
+        inspectionLevel = definition.level
+    }, self.workshopType)
+end
+
+-- Reason text of a blocked card, keyed like the work order errors; the
+-- neutral text is the fallback for unknown codes.
+local function getUnavailableText(reason)
+    local key = "ads_ws_error_" .. tostring(reason or "")
+    local text = g_i18n:getText(key)
+    if text == nil or text == "" or text == key then
+        text = g_i18n:getText("ads_inspection_setup_unavailable")
+    end
+    return text
+end
+
 function ADS_InspectionSetupDialog:updateContent()
     self.typeAvailability = {}
     for key, definition in pairs(getInspectionTypes()) do
         -- The same rule the server enforces on the work order.
-        local available = ADS_Maintenance.isInspectionAllowed(
-            self.workshopType,
-            definition.level
-        )
+        local quote = getInspectionQuote(self, definition)
+        local available = quote.allowed
         self.typeAvailability[key] = available
         self[key .. "Card"]:setDisabled(not available)
-        self[key .. "Description"]:setText(g_i18n:getText(available
-            and "ads_inspection_setup_" .. key .. "_description"
-            or "ads_inspection_setup_unavailable_mobile"))
+        self[key .. "Description"]:setText(available
+            and g_i18n:getText("ads_inspection_setup_" .. key .. "_description")
+            or getUnavailableText(quote.reason))
         if not available then
             self[key .. "PriceText"]:setText("-")
             self[key .. "TimeText"]:setText("-")
         else
-            local price = self.vehicle:getServicePrice(
-                AdvancedDamageSystem.STATUS.INSPECTION,
-                definition.type,
-                nil,
-                false,
-                self.workshopType
+            self[key .. "PriceText"]:setText(g_i18n:formatMoney(quote.price, 0, true, false))
+            local durationHours = ADS_Workshop.getCalendarDurationHours(
+                self.workshopType,
+                quote.duration
             )
-            local durationHours = self.vehicle:getServiceDuration(
-                AdvancedDamageSystem.STATUS.INSPECTION,
-                definition.type,
-                nil,
-                false,
-                self.workshopType
-            )
-            self[key .. "PriceText"]:setText(g_i18n:formatMoney(price, 0, true, false))
-            durationHours = math.max(tonumber(durationHours) or 0, 0)
             local timeText = self[key .. "TimeText"]
             if timeText ~= nil then
                 timeText:setText(ADS_Utils.formatDurationShort(durationHours))
@@ -190,21 +197,12 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     self.fullCard:setSelected(inspectionType == "full")
 
     local definition = types[inspectionType]
-    local price = self.vehicle:getServicePrice(
-        AdvancedDamageSystem.STATUS.INSPECTION,
-        definition.type,
-        nil,
-        false,
-        self.workshopType
-    )
-    local durationHours = self.vehicle:getServiceDuration(
-        AdvancedDamageSystem.STATUS.INSPECTION,
-        definition.type,
-        nil,
-        false,
-        self.workshopType
-    )
-    durationHours = math.max(tonumber(durationHours) or 0, 0)
+    local quote = getInspectionQuote(self, definition)
+    local price = quote.price or 0
+    local durationHours = math.max(tonumber(ADS_Workshop.getCalendarDurationHours(
+        self.workshopType,
+        quote.duration
+    )) or 0, 0)
     local followUpPrice, followUpDurationMs = getFollowUpEstimate(self, definition.level)
     local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
         or toFollowUpLevel(self.maintenanceFollowupState) > 0

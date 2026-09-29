@@ -505,16 +505,9 @@ function M:initializeSettingsPageControls(targetPage)
     )
 
     -- TODO(workshop-differentiation): temporarily unavailable. Mobile and owned
-    -- workshops run around the clock until dealer/mobile/own get distinct
+    -- workshops run around the clock until the ADS_Workshop types get distinct
     -- service rules. Restore these rows together with the SETTINGS_SCHEMA and
-    -- CONFIG_PERSISTENCE_FIELDS entries when that lands, and add the matching
-    -- owned-workshop restriction row.
-    -- page.ads_mobileWorkshopRestrictions = M:addBinaryOption(
-    --     page,
-    --     "onMobileWorkshopRestrictionsChanged",
-    --     g_i18n:getText("ads_mobileWorkshopRestrictions_label"),
-    --     g_i18n:getText("ads_mobileWorkshopRestrictions_tooltip")
-    -- )
+    -- CONFIG_PERSISTENCE_FIELDS entries when that lands.
     -- page.ads_mobileWorkshopAvailable = M:addBinaryOption(
     --     page,
     --     "onMobileWorkshopAvailableChanged",
@@ -968,17 +961,13 @@ function M:onDealerWorkshopAvailableChanged(state)
 end
 
 -- TODO(workshop-differentiation): restore with the commented-out settings
--- rows; onMobileWorkshopRestrictionsChanged also needs an own-workshop twin.
+-- rows.
 -- function M:onMobileWorkshopAvailableChanged(state)
 --     setPendingValue("mobileAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
 -- end
 
 -- function M:onOwnWorkshopAvailableChanged(state)
 --     setPendingValue("ownAlwaysAvailable", (state == BinaryOptionElement.STATE_RIGHT))
--- end
-
--- function M:onMobileWorkshopRestrictionsChanged(state)
---     setPendingValue("mobileWorkshopRestrictionsEnabled", (state == BinaryOptionElement.STATE_RIGHT))
 -- end
 
 function M:onWorkshopOpenHourChanged(state)

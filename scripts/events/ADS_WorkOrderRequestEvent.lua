@@ -137,13 +137,21 @@ end
 
 function ADS_WorkOrderRequestEvent:run(connection)
     if canManageVehicle(connection, self.vehicle) then
-        local success, result = self.vehicle:submitWorkOrder(
+        local workshopType, reason = ADS_Workshop.resolveRequestedType(
+            self.vehicle,
             self.workshopType,
-            self.descriptors,
-            self.resetServiceInterval,
-            self.followUpRepair,
-            self.followUpMaintenance
+            connection
         )
+        local success, result = false, reason
+        if workshopType ~= nil then
+            success, result = self.vehicle:submitWorkOrder(
+                workshopType,
+                self.descriptors,
+                self.resetServiceInterval,
+                self.followUpRepair,
+                self.followUpMaintenance
+            )
+        end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
             success,
             success and "" or tostring(result or "workOrderFailed")

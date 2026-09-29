@@ -66,9 +66,6 @@ local function registerOrderItem(item)
         existing.icon = item.icon
         existing.iconDirectory = item.iconDirectory
         existing.qualityType = item.qualityType
-        existing.partPrice = item.partPrice
-        existing.laborPrice = item.laborPrice
-        existing.maintainability = item.maintainability
         existing.procedureType = item.procedureType
         existing.targetId = item.targetId
         existing.disabled = item.disabled
@@ -424,7 +421,7 @@ local METRIC_BAR_COLORS = {
 local METRIC_BAR_TRACK_COLOR = {0.14, 0.14, 0.13, 1}
 local METRIC_BAR_NO_DATA_COLOR = {0.025, 0.025, 0.023, 1}
 local METRIC_BAR_NO_DATA_TEXTURE = modDirectory
-    .. "images/textures/workshop_metric_no_data.png"
+    .. "images/textures/workshop_metric_no_data.dds"
 
 local function createWorkshopMetric(labelKey, labelFallback, value, available,
     showExact, badWhenHigh)
@@ -586,6 +583,39 @@ local function getDefaultQualityForType(self, qualityType)
     return nil
 end
 
+local function getRunningWorkOrder(vehicle)
+    local workOrder = vehicle ~= nil and vehicle.getWorkOrder ~= nil
+        and vehicle:getWorkOrder() or nil
+    return workOrder ~= nil
+        and workOrder.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+        and workOrder or nil
+end
+
+local function getActiveWorkshopType(self)
+    local workOrder = getRunningWorkOrder(self.vehicle)
+    return workOrder ~= nil and workOrder.workshopType or self.workshopType
+end
+
+local function getIsWorkshopOpen(self)
+    return ADS_Main == nil or ADS_Main.isWorkshopTypeOpen == nil
+        or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self))
+end
+
+-- The workshop context resolves the type parameters once per screen update
+-- and is reused by every quote below. A running work order quotes with its
+-- own workshop type.
+local function getWorkshopContext(self)
+    local workshopType = getActiveWorkshopType(self)
+    if self.workshopContext == nil
+        or self.workshopContextType ~= workshopType
+        or self.workshopContextVehicle ~= self.vehicle then
+        self.workshopContext = ADS_Workshop.getContext(workshopType, self.vehicle)
+        self.workshopContextType = workshopType
+        self.workshopContextVehicle = self.vehicle
+    end
+    return self.workshopContext
+end
+
 local function getOrderItemQuality(self, item)
     if item == nil or item.qualityType == nil then
         return nil
@@ -593,38 +623,23 @@ local function getOrderItemQuality(self, item)
     return self.orderQualityById[item.id] or getDefaultQualityForType(self, item.qualityType)
 end
 
-local function getQualityPriceMultiplier(qualityType, quality)
-    local maintenanceConfig = ADS_Config.MAINTENANCE
-    if qualityType == QUALITY_TYPE_CONSUMABLE then
-        return ADS_Maintenance ~= nil
-            and ADS_Maintenance.getConsumableQualityMultiplier(quality) or 1
-    elseif qualityType == QUALITY_TYPE_COMPONENT then
-        local multipliers = maintenanceConfig.PARTS_PRICE_MULTIPLIERS or {}
-        local partTypes = AdvancedDamageSystem.PART_TYPES or {}
-        if quality == partTypes.USED or quality == "USED" then
-            return tonumber(multipliers.USED) or 0.50
-        elseif quality == partTypes.AFTERMARKET or quality == "AFTERMARKET" then
-            return tonumber(multipliers.AFTERMARKET) or 0.75
-        elseif quality == partTypes.PREMIUM or quality == "PREMIUM" then
-            return tonumber(multipliers.PREMIUM) or 1.50
-        end
-        return tonumber(multipliers.OEM) or 1.00
-    end
-    return 1
-end
-
-local function getConsumableOrderQuote(self, item, quality)
-    if item == nil or ADS_Maintenance == nil
-        or not ADS_Maintenance.isPricedConsumable(item.targetId) then
+-- One quote entry point for the order items: the descriptor carries the
+-- selected part type or consumable quality, so the quoted price always
+-- matches the quality the player picked.
+local function getOrderItemQuote(self, item, quality)
+    if item == nil or item.procedureType == nil or ADS_Maintenance == nil then
         return nil
     end
-    return ADS_Maintenance.calculateConsumableProcedure(
-        self.vehicle,
-        item.procedureType,
-        item.targetId,
-        quality,
-        self.workshopType
-    )
+    local descriptor = {
+        type = item.procedureType,
+        targetId = item.targetId
+    }
+    if item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        descriptor.partType = quality
+    elseif item.qualityType == QUALITY_TYPE_CONSUMABLE then
+        descriptor.consumableQuality = quality
+    end
+    return ADS_Maintenance.quoteProcedure(self.vehicle, descriptor, getWorkshopContext(self))
 end
 
 local function getOrderItemPrice(self, item, qualityOverride)
@@ -632,19 +647,14 @@ local function getOrderItemPrice(self, item, qualityOverride)
         return 0
     end
     local quality = qualityOverride or getOrderItemQuality(self, item)
-    local quote = getConsumableOrderQuote(self, item, quality)
-    if quote ~= nil then
-        return quote.totalPrice
+    local quote = getOrderItemQuote(self, item, quality)
+    if quote == nil or quote.price == nil then
+        return 0
     end
-    local multiplier = getQualityPriceMultiplier(item.qualityType, quality)
-    if item.partPrice ~= nil then
-        local maintainability = math.max(tonumber(item.maintainability) or 1, 0.001)
-        return math.floor((
-            (tonumber(item.partPrice) or 0) * multiplier
-            + (tonumber(item.laborPrice) or 0)
-        ) / maintainability + 0.5)
+    if item.qualityType == QUALITY_TYPE_CONSUMABLE then
+        return quote.price
     end
-    return math.floor((tonumber(item.price) or 0) * multiplier + 0.5)
+    return math.floor(quote.price + 0.5)
 end
 
 local function getOrderItemMaterialPrice(self, item, qualityOverride)
@@ -652,7 +662,7 @@ local function getOrderItemMaterialPrice(self, item, qualityOverride)
         return 0
     end
     local quality = qualityOverride or getOrderItemQuality(self, item)
-    local quote = getConsumableOrderQuote(self, item, quality)
+    local quote = getOrderItemQuote(self, item, quality)
     return quote ~= nil and math.max(tonumber(quote.materialPrice) or 0, 0) or 0
 end
 
@@ -662,7 +672,7 @@ local function formatExpandedActionPrice(self, item)
     local isFluidProcedure = procedureTypes ~= nil
         and (item.procedureType == procedureTypes.TOP_UP_FLUID
             or item.procedureType == procedureTypes.REPLACE_FLUID)
-    local quote = getConsumableOrderQuote(self, item, getOrderItemQuality(self, item))
+    local quote = getOrderItemQuote(self, item, getOrderItemQuality(self, item))
     if quote == nil then
         return priceText
     end
@@ -1086,24 +1096,6 @@ local function getOrderItemForProcedure(procedure)
     return nil
 end
 
-local function getRunningWorkOrder(vehicle)
-    local workOrder = vehicle ~= nil and vehicle.getWorkOrder ~= nil
-        and vehicle:getWorkOrder() or nil
-    return workOrder ~= nil
-        and workOrder.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
-        and workOrder or nil
-end
-
-local function getActiveWorkshopType(self)
-    local workOrder = getRunningWorkOrder(self.vehicle)
-    return workOrder ~= nil and workOrder.workshopType or self.workshopType
-end
-
-local function getIsWorkshopOpen(self)
-    return ADS_Main == nil or ADS_Main.isWorkshopTypeOpen == nil
-        or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self))
-end
-
 local function getAdditionalWorkDefinitions()
     local maintenanceConfig = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
     return maintenanceConfig ~= nil and maintenanceConfig.ADDITIONAL_WORKS or {}
@@ -1142,27 +1134,27 @@ local function registerAdditionalWorkOrderItems(self)
     local procedureTypes = ADS_Maintenance ~= nil
         and ADS_Maintenance.PROCEDURE_TYPES or nil
     if procedureTypes == nil or procedureTypes.ADDITIONAL_WORK == nil
-        or ADS_Maintenance.getAdditionalWorkQuote == nil then
+        or ADS_Maintenance.quoteProcedure == nil then
         return
     end
 
-    local workshopType = getActiveWorkshopType(self)
+    local workshopContext = getWorkshopContext(self)
     for _, definition in ipairs(getAdditionalWorkDefinitions()) do
-        local quote = ADS_Maintenance.getAdditionalWorkQuote(
-            self.vehicle,
-            definition.id,
-            workshopType
-        )
+        local quote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+            type = procedureTypes.ADDITIONAL_WORK,
+            targetId = definition.id
+        }, workshopContext)
         registerOrderItem({
             id = "additional_" .. definition.id,
             name = getLocalizedText(definition.nameKey, definition.name),
-            price = quote ~= nil and quote.price or 0,
-            hours = quote ~= nil and quote.hours or (tonumber(definition.baseHours) or 0),
+            price = quote.price or 0,
+            hours = quote.price ~= nil
+                and quote.laborHours or (tonumber(definition.baseHours) or 0),
             icon = definition.icon,
             iconDirectory = WORKSHOP_ICON_DIRECTORY,
             procedureType = procedureTypes.ADDITIONAL_WORK,
             targetId = definition.id,
-            disabled = quote == nil
+            disabled = not quote.allowed
         })
     end
 end
@@ -1386,16 +1378,8 @@ function ADS_WorkshopDialog.show(vehicle)
 
     local dialog = ADS_WorkshopDialog.INSTANCE
     dialog.vehicle = vehicle
-    dialog.workshopType = AdvancedDamageSystem.WORKSHOP.DEALER
+    dialog.workshopType = ADS_Workshop.detectWorkshopType(g_workshopScreen)
     dialog.lastObservedStatus = vehicle:getCurrentStatus()
-
-    if g_workshopScreen ~= nil then
-        if g_workshopScreen.isOwnWorkshop then
-            dialog.workshopType = AdvancedDamageSystem.WORKSHOP.OWN
-        elseif g_workshopScreen.isMobileWorkshop then
-            dialog.workshopType = AdvancedDamageSystem.WORKSHOP.MOBILE
-        end
-    end
 
     dialog:updateScreen()
     g_gui:showDialog("ADS_WorkshopDialog")
@@ -1405,6 +1389,9 @@ function ADS_WorkshopDialog:updateScreen()
     if self.vehicle == nil then
         return
     end
+
+    -- Resolved once per screen update; every quote of this update reuses it.
+    getWorkshopContext(self)
 
     self.lastObservedStatus = self.vehicle:getCurrentStatus()
     self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
@@ -1626,33 +1613,6 @@ end
 function ADS_WorkshopDialog:onCreate()
 end
 
-local function getVehicleBasePrice(vehicle)
-    if ADS_Components ~= nil and ADS_Components.getConfiguredVehiclePrice ~= nil then
-        local configuredPrice = ADS_Components.getConfiguredVehiclePrice(vehicle)
-        if configuredPrice ~= nil and configuredPrice > 0 then
-            return configuredPrice
-        end
-    end
-    local storeItem = vehicle ~= nil and g_storeManager ~= nil
-        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-        or nil
-    return math.max(tonumber(storeItem ~= nil and storeItem.price)
-        or tonumber(vehicle ~= nil and vehicle.getPrice ~= nil and vehicle:getPrice())
-        or 50000, 1)
-end
-
-local function getWorkshopMaintainability(vehicle)
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    return math.max(tonumber(spec ~= nil and spec.maintainability) or 1, 0.001)
-end
-
-local function getComponentLaborPriceRatio()
-    local config = ADS_Config ~= nil and ADS_Config.MAINTENANCE or nil
-    return math.max(tonumber(
-        config ~= nil and config.COMPONENT_LABOR_PRICE_RATIO_PER_HOUR
-    ) or 0, 0)
-end
-
 local function getConsumableCondition(state)
     if state == nil then
         return nil
@@ -1752,7 +1712,6 @@ function ADS_WorkshopDialog:buildServiceData()
             end
         end
     end
-    local maintainability = getWorkshopMaintainability(self.vehicle)
     local applicableConsumables = {}
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
         if ADS_Consumables.isConsumableApplicable(self.vehicle, definition.id) then
@@ -1783,74 +1742,66 @@ function ADS_WorkshopDialog:buildServiceData()
         local replaceId = "consumable_" .. definition.id .. "_replace"
         local topUpId = definition.fluid and ("consumable_" .. definition.id .. "_top_up") or nil
         local replaceItem = nil
+        local topUpItem = nil
+        local lubricationItem = nil
+        local topUpQuote = nil
+        local lubricationQuote = nil
+        local workshopContext = getWorkshopContext(self)
         if not isLubrication then
             local replaceProcedureType = definition.fluid
                 and ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
                 or ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE
-            local replaceQuote = ADS_Maintenance.calculateConsumableProcedure(
-                self.vehicle,
-                replaceProcedureType,
-                definition.id,
-                self.defaultConsumableQuality,
-                self.workshopType
-            )
+            local replaceQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+                type = replaceProcedureType,
+                targetId = definition.id,
+                consumableQuality = self.defaultConsumableQuality
+            }, workshopContext)
             replaceItem = registerOrderItem({
                 id = replaceId,
                 name = formatOrderActionName(displayName, "ads_ws_detail_replace", "Replace"),
-                price = replaceQuote ~= nil and replaceQuote.totalPrice or 0,
-                hours = replaceQuote ~= nil and replaceQuote.laborHours or 0,
+                price = replaceQuote.price or 0,
+                hours = replaceQuote.laborHours or 0,
                 icon = "consumables/" .. definition.id .. ".dds",
                 qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = replaceProcedureType,
                 targetId = definition.id
             })
         end
-        local topUpItem = nil
         if topUpId ~= nil and not isLubrication then
-            local topUpQuote = ADS_Maintenance.calculateConsumableProcedure(
-                self.vehicle,
-                ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
-                definition.id,
-                self.defaultConsumableQuality,
-                self.workshopType
-            )
+            topUpQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+                type = ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
+                targetId = definition.id,
+                consumableQuality = self.defaultConsumableQuality
+            }, workshopContext)
             topUpItem = registerOrderItem({
                 id = topUpId,
                 name = formatOrderActionName(displayName, "ads_ws_detail_top_up", "Top up"),
-                price = topUpQuote ~= nil and topUpQuote.totalPrice or 0,
-                hours = topUpQuote ~= nil and topUpQuote.laborHours or 0,
+                price = topUpQuote.price or 0,
+                hours = topUpQuote.laborHours or 0,
                 icon = replaceItem.icon,
                 qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
                 targetId = definition.id,
-                disabled = not ADS_Consumables.canTopUpFluid(
-                    self.vehicle,
-                    definition.id
-                )
+                disabled = not topUpQuote.allowed
             })
             EXCLUSIVE_ACTIONS[topUpId] = replaceId
             EXCLUSIVE_ACTIONS[replaceId] = topUpId
         end
         local lubricationId = "consumable_" .. definition.id .. "_lubricate"
-        local lubricationItem = nil
         if isLubrication then
-            local lubricationQuote = ADS_Maintenance.calculateConsumableProcedure(
-                self.vehicle,
-                ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
-                definition.id,
-                nil,
-                self.workshopType
-            )
+            lubricationQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+                type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
+                targetId = definition.id
+            }, workshopContext)
             lubricationItem = registerOrderItem({
                 id = lubricationId,
                 name = displayName,
-                price = lubricationQuote ~= nil and lubricationQuote.totalPrice or 0,
-                hours = lubricationQuote ~= nil and lubricationQuote.laborHours or 0,
+                price = lubricationQuote.price or 0,
+                hours = lubricationQuote.laborHours or 0,
                 icon = "consumables/" .. definition.id .. ".dds",
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
-                disabled = consumableState == nil
-                    or (tonumber(consumableState.level) or 1) >= 1
+                disabled = not lubricationQuote.allowed
             })
         end
         local detailKind = ADS_Consumables.getConsumableKind(definition.id)
@@ -2051,14 +2002,14 @@ function ADS_WorkshopDialog:buildServiceData()
         local hasLiveConsumable = liveConsumable ~= nil
             and liveConsumable.installed ~= false
         if topUpItem ~= nil then
-            topUpItem.disabled = not hasConsumableData
+            topUpItem.disabled = not topUpQuote.allowed
+                or not hasConsumableData
                 or not hasLiveConsumable
-                or not ADS_Consumables.canTopUpFluid(self.vehicle, definition.id)
         end
         if lubricationItem ~= nil then
-            lubricationItem.disabled = not hasConsumableData
+            lubricationItem.disabled = not lubricationQuote.allowed
+                or not hasConsumableData
                 or not hasLiveConsumable
-                or (tonumber(liveConsumable.level) or 1) >= 1
         end
         self.maintenanceData[#self.maintenanceData + 1] = row
         local section = maintenanceSectionById[definition.sectionId]
@@ -2084,40 +2035,22 @@ function ADS_WorkshopDialog:buildServiceData()
             installedComponents[#installedComponents + 1] = definition
         end
     end
-    local vehiclePrice = getVehicleBasePrice(self.vehicle)
-    local laborPriceRatio = getComponentLaborPriceRatio()
-    local minimumLaborHours = math.max(tonumber(
-        ADS_Config.MAINTENANCE.COMPONENT_MIN_LABOR_HOURS
-    ) or 0, 0)
+    local workshopContext = getWorkshopContext(self)
     for _, definition in ipairs(installedComponents) do
-        local workshopDefinition = definition.workshop or {}
-        local laborHours = workshopDefinition.laborHours or {}
         local componentRecord = componentRecords[definition.id]
         local state = componentRecord ~= nil and componentRecord.fields or nil
         local liveState = ADS_Components.getComponentState(self.vehicle, definition.id)
         local repairId = "component_" .. definition.id .. "_repair"
         local replaceId = "component_" .. definition.id .. "_replace"
-        local basePartPrice = vehiclePrice
-            * math.max(tonumber(workshopDefinition.priceRatio) or 0, 0)
-        local repairLaborHours = math.max(
-            tonumber(laborHours.repair) or minimumLaborHours,
-            minimumLaborHours
-        )
-        local replacementLaborHours = math.max(
-            tonumber(laborHours.replacement) or minimumLaborHours,
-            minimumLaborHours
-        )
-        local repairPrice = basePartPrice
-            * laborPriceRatio
-            * repairLaborHours
-            * ADS_Maintenance.getComponentDamageScopeMultiplier(self.vehicle, definition.id)
-            / maintainability
-        local replacementLaborPrice = basePartPrice
-            * laborPriceRatio
-            * replacementLaborHours
-        local minimumRepairResource = tonumber(
-            ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
-        ) or 0.30
+        local repairQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+            type = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
+            targetId = definition.id
+        }, workshopContext)
+        local replaceQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+            type = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
+            targetId = definition.id,
+            partType = AdvancedDamageSystem.PART_TYPES.OEM
+        }, workshopContext)
         -- A repair is only offered for a confirmed fault that still has an
         -- active breakdown on the server, or for an accumulated load the
         -- workshop has already revealed to the player. The active check never
@@ -2130,13 +2063,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 break
             end
         end
-        local repairWithinLimits = workshopDefinition.repairAllowed == true
-            and liveState ~= nil
-            and (tonumber(liveState.resource) or 0) >= minimumRepairResource
-            and not ADS_Maintenance.hasTerminalComponentBreakdown(self.vehicle, definition.id)
-            and (self.workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE
-                or workshopDefinition.mobileRepairAllowed == true)
-        local repairAllowed = repairWithinLimits
+        local repairAllowed = repairQuote.allowed
             and ((componentsWithConfirmedFaults[definition.id] == true
                 and hasActiveComponentFault)
                 or ADS_Maintenance.hasRevealedStressFinding(
@@ -2151,8 +2078,8 @@ function ADS_WorkshopDialog:buildServiceData()
                 "ads_ws_detail_repair",
                 "Repair"
             ),
-            price = repairPrice,
-            hours = repairLaborHours / maintainability,
+            price = repairQuote.price or 0,
+            hours = repairQuote.laborHours or 0,
             icon = "components/" .. definition.id .. ".dds",
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
             targetId = definition.id,
@@ -2165,17 +2092,13 @@ function ADS_WorkshopDialog:buildServiceData()
                 "ads_ws_detail_replace",
                 "Replace"
             ),
-            price = (basePartPrice + replacementLaborPrice) / maintainability,
-            partPrice = basePartPrice,
-            laborPrice = replacementLaborPrice,
-            maintainability = maintainability,
-            hours = replacementLaborHours / maintainability,
+            price = replaceQuote.price or 0,
+            hours = replaceQuote.laborHours or 0,
             icon = "components/" .. definition.id .. ".dds",
             qualityType = QUALITY_TYPE_COMPONENT,
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
             targetId = definition.id,
-            disabled = self.workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
-                and workshopDefinition.mobileRepairAllowed ~= true
+            disabled = not replaceQuote.allowed
         })
         EXCLUSIVE_ACTIONS[repairId] = replaceId
         EXCLUSIVE_ACTIONS[replaceId] = repairId
@@ -3223,37 +3146,17 @@ end
 local HEADER_STATUS_COLOR_OPEN = {0.455, 0.565, 0.115, 1}
 local HEADER_STATUS_COLOR_CLOSED = {0.8, 0.18, 0.12, 1}
 
--- Colors and glyphs of the workshop type plate in the lower left corner. The
--- type names come from the shared workshop type l10n keys, so only the
--- presentation lives here.
+-- Colors of the workshop type plate in the lower left corner come from the
+-- workshop type definition; only the unknown fallback lives here.
 local WORKSHOP_TYPE_COLOR_UNKNOWN = {0.86, 0.86, 0.86, 1}
 local WORKSHOP_TYPE_ICON_UNKNOWN = "workshop_status_unknown.dds"
 
-local WORKSHOP_TYPE_PRESENTATIONS = nil
-
 local function getWorkshopTypePresentation(workshopType)
-    if WORKSHOP_TYPE_PRESENTATIONS == nil then
-        local workshopTypes = AdvancedDamageSystem ~= nil
-            and AdvancedDamageSystem.WORKSHOP or nil
-        if workshopTypes == nil then
-            return nil
-        end
-        WORKSHOP_TYPE_PRESENTATIONS = {
-            [workshopTypes.DEALER] = {
-                icon = "workshop_type_dealer.dds",
-                color = {0.482, 0.726, 0.098, 1}
-            },
-            [workshopTypes.MOBILE] = {
-                icon = "workshop_type_mobile.dds",
-                color = {0.350, 0.620, 0.850, 1}
-            },
-            [workshopTypes.OWN] = {
-                icon = "workshop_type_owned.dds",
-                color = {1.000, 0.727, 0.028, 1}
-            }
-        }
+    local definition = ADS_Workshop.getType(workshopType)
+    if definition == nil then
+        return nil
     end
-    return WORKSHOP_TYPE_PRESENTATIONS[workshopType]
+    return {icon = definition.icon, color = definition.color}
 end
 
 function ADS_WorkshopDialog:updateHeaderTime()
@@ -3747,6 +3650,9 @@ function ADS_WorkshopDialog:updateInspectionState()
         local groupX = math.max((770 - groupWidth) * 0.5, 18)
         local textX = groupX + iconSize + gap
         local textColumnWidth = math.max(groupWidth - iconSize - gap, 120)
+        -- Keep the centered group, but let the text use the remaining card
+        -- width. getTextWidth can underestimate the rendered line.
+        local availableTextWidth = 770 - textX - 18
         setElementBoundsPx(
             self.overviewStatusBlockIcon, groupX, 18, iconSize, iconSize
         )
@@ -3770,7 +3676,7 @@ function ADS_WorkshopDialog:updateInspectionState()
         end
         if self.overviewStatusBlockDescription ~= nil then
             setElementBoundsPx(
-                self.overviewStatusBlockDescription, textX, 11, textColumnWidth, 25
+                self.overviewStatusBlockDescription, textX, 11, availableTextWidth, 25
             )
         end
     end

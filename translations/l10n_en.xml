@@ -167,6 +167,9 @@
         <text name="ads_ws_error_componentAlreadyRepaired" text="One of the selected components does not require repair."/>
         <text name="ads_ws_error_mobileRepairNotAllowed" text="One of the selected components cannot be serviced by a mobile workshop."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="A complete inspection cannot be performed by a mobile workshop."/>
+        <text name="ads_ws_error_workshopEquipmentInsufficient" text="This workshop does not have the equipment for the selected work."/>
+        <text name="ads_ws_error_workshopFeatureMissing" text="This workshop does not offer the selected work."/>
+        <text name="ads_ws_error_workshopMaintainabilityTooLow" text="This vehicle's maintainability is too low for the selected work at this workshop."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
         <text name="ads_ws_followup_added_notification" text="Follow-up work added to the work order: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Follow-up work cancelled: insufficient funds (%s required)"/>
@@ -579,6 +582,7 @@
         <text name="ads_inspection_setup_full_title" text="FULL DIAGNOSTICS"/>
         <text name="ads_inspection_setup_full_description" text="Complete system scan and hidden fault detection"/>
         <text name="ads_inspection_setup_unavailable_mobile" text="Not available in the mobile workshop"/>
+        <text name="ads_inspection_setup_unavailable" text="Not available in this workshop"/>
         <text name="ads_inspection_setup_followup_title" text="AUTOMATIC FOLLOW-UP"/>
         <text name="ads_inspection_setup_auto_repair" text="Repair detected faults automatically"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Perform maintenance after inspection"/>
@@ -885,10 +889,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Reset tutorial tip history and show all tips again. Available only in singleplayer."/>
         <text name="ads_tutorialResetConfirm_title" text="Reset tutorial tips?"/>
         <text name="ads_tutorialResetConfirm_message" text="Reset tutorial tip history and show all tips again?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Welcome to Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="A complete overhaul of the vehicle wear and maintenance systems"/>
         <text name="ads_tutorial_welcome_disable_button" text="Disable Tips"/>
         <text name="ads_tutorial_welcome_enable_button" text="Enable Tips"/>
-        <text name="ads_tutorial_welcome_message" text="This mod completely overhauls the vehicle damage and maintenance systems in the game. There are many changes, so tutorial tips will appear from time to time. They will help you understand the new mechanics more quickly, avoid common mistakes, and keep your machines from breaking down.&#10;&#10;If you want, you can disable tutorial tips right now. You can always enable them again later in the mod settings, under the Advanced Damage System section."/>
+        <text name="ads_tutorial_welcome_message" text="Welcome to ADS! This mod completely reworks the game's vanilla damage system and adds its own maintenance system, various breakdowns, and other interesting mechanics.&#10;&#10;The mod is quite complex, so we recommend keeping the pop-up tips enabled. While playing, you can turn them off in the settings (or reset them and view them again).&#10;&#10;If you run into any bugs or have any suggestions, write to the project's GitHub (https://github.com/id577/FS25_AdvancedDamageSystem). Enjoy the game!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiator and Air Intake Contamination"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Your vehicle’s radiator and air intakes appear to be heavily clogged.&#10;&#10;A dirty radiator cannot dissipate heat efficiently, and clogged air intakes can restrict airflow to the engine. This reduces power and increases fuel consumption.&#10;&#10;You can clean them at a washing station or with the Air Blower from the shop.&#10;&#10;You can check the condition of the radiator and air intakes through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrication Required Soon"/>
@@ -900,7 +904,15 @@
         <text name="ads_tutorial_poor_parts_title" text="Poor-Quality Parts"/>
         <text name="ads_tutorial_poor_parts_message" text="A little secret: your %s has become a victim of poor-quality parts during repair. That failure will most likely come back again soon.&#10;&#10;You can wait for it to happen, or perform a full diagnostic inspection right away — it will reliably reveal the poor-quality part."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Idle Time and Storage"/>
-        <text name="ads_tutorial_idle_and_downtime_message" text="Each vehicle component has its own wear rules for active and passive states. Even with the engine running, different parts wear at different rates depending on which components are currently in use.&#10;&#10;Some parts, such as wiring, deteriorate even when the engine is off. The good news is that storing the machine under cover with the engine off prevents this wear too."/>
+        <text name="ads_tutorial_idle_and_downtime_message" text="By the way, each vehicle component has its own wear rules for active and passive states. Even with the engine running, different parts wear at different rates depending on which components are currently in use.&#10;&#10;Some parts, such as wiring, deteriorate even when the engine is off. The good news is that storing the machine under cover with the engine off prevents this wear too."/>
+        <text name="ads_tutorial_service_interval_title" text="Service Interval"/>
+        <text name="ads_tutorial_service_interval_message" text="Did you know? You can set a custom service interval in the pre-operation inspection or workshop menu. It is an operating-hour counter: when it expires, the dashboard will remind you that the vehicle needs service.&#10;&#10;The interval is usually set around the engine oil change schedule. With your current settings, the recommended interval is about %s operating hours.&#10;&#10;Important: the counter does not check the condition of oil or other consumables. Inspect them separately and service the vehicle sooner when needed."/>
+        <text name="ads_tutorial_self_service_title" text="Self-Service Maintenance"/>
+        <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop."/>
+        <text name="ads_tutorial_consumables_wear_title" text="Consumables Wear"/>
+        <text name="ads_tutorial_consumables_wear_message" text="Did you know? Working conditions affect more than your vehicle's components: they also affect consumables, each in its own way. For example, under heavy engine load and at high engine temperatures, engine oil burns off faster and loses quality more quickly. A worn engine can increase oil consumption even further.&#10;&#10;Check the condition of your consumables more often in the pre-operation inspection window: look at the vehicle and hold R."/>
+        <text name="ads_tutorial_reliability_and_maintainability_title" text="Reliability and Maintainability"/>
+        <text name="ads_tutorial_reliability_and_maintainability_message" text="By the way, in ADS, a vehicle's brand and age matter. Many premium models are more reliable: their components wear more slowly and fail less often. However, servicing and repairing them often costs more and takes longer.&#10;&#10;Simpler machines, especially older models, are usually cheaper and faster to maintain. Vehicles with especially high maintainability can even be repaired in the field with a mobile workshop."/>
         <text name="ads_tutorial_hot_weather_title" text="Hot Weather"/>
         <text name="ads_tutorial_hot_weather_message" text="Well, it is really hot today. In weather like this, you need to watch radiator cleanliness especially closely and avoid overloading the engine — otherwise overheating is only a matter of time.&#10;&#10;Remember: you can always check the radiator condition with a visual inspection by holding the R key while looking at the machine, and you can also clean it with the Air Blower."/>
         <text name="ads_tutorial_wet_weather_title" text="What a Weather!"/>
@@ -1157,7 +1169,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

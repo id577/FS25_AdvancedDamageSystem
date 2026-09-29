@@ -166,6 +166,9 @@
         <text name="ads_ws_error_componentAlreadyRepaired" text="Один из выбранных компонентов не нуждается в ремонте."/>
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Один из выбранных компонентов нельзя обслужить в мобильной мастерской."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Полную дефектоскопию нельзя выполнить в мобильной мастерской."/>
+        <text name="ads_ws_error_workshopEquipmentInsufficient" text="У этой мастерской нет оборудования для выбранной работы."/>
+        <text name="ads_ws_error_workshopFeatureMissing" text="Эта мастерская не выполняет выбранную работу."/>
+        <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Ремонтопригодность техники слишком низка для выбранной работы в этой мастерской."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_ws_followup_added_notification" text="В заказ добавлены автоматические работы: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Автоматические работы отменены: недостаточно средств (требуется %s)"/>
@@ -540,6 +543,7 @@
         <text name="ads_inspection_setup_full_title" text="ПОЛНАЯ ДИАГНОСТИКА"/>
         <text name="ads_inspection_setup_full_description" text="Полное сканирование систем и поиск скрытых неисправностей"/>
         <text name="ads_inspection_setup_unavailable_mobile" text="Недоступно в мобильной мастерской"/>
+        <text name="ads_inspection_setup_unavailable" text="Недоступно в этой мастерской"/>
         <text name="ads_inspection_setup_followup_title" text="АВТОМАТИЧЕСКИЕ ДЕЙСТВИЯ"/>
         <text name="ads_inspection_setup_auto_repair" text="Автоматически устранять обнаруженные неисправности"/>
         <text name="ads_inspection_setup_auto_maintenance" text="Выполнить обслуживание после осмотра"/>
@@ -871,10 +875,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Сбрасывает историю обучающих подсказок и показывает их заново. Доступно только в одиночной игре."/>
         <text name="ads_tutorialResetConfirm_title" text="Сбросить подсказки?"/>
         <text name="ads_tutorialResetConfirm_message" text="Сбросить историю обучающих подсказок и показывать их заново?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Добро пожаловать в Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Полная переделка системы износа и обслуживания техники"/>
         <text name="ads_tutorial_welcome_disable_button" text="Откл. подсказки"/>
         <text name="ads_tutorial_welcome_enable_button" text="Вкл. подсказки"/>
-        <text name="ads_tutorial_welcome_message" text="Этот мод полностью перерабатывает систему повреждений и обслуживания техники в игре. Изменений здесь много, поэтому время от времени будут появляться подсказки. Они помогут быстрее разобраться в новых механиках, избежать типичных ошибок и не довести технику до поломки.&#10;&#10;Если хотите, вы можете отключить обучающие подсказки прямо сейчас. Позже их можно снова включить в настройках мода, в разделе Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="Добро пожаловать в ADS! Этот мод полностью изменяет ванильную систему повреждений в игре, добавляет свою систему обслуживания, различные поломки и другие интересные механики.&#10;&#10;Мод довольно сложный, поэтому рекомендуем не отключать всплывающие подсказки. Позже их можно отключить в настройках (либо сбросить и просмотреть заново).&#10;&#10;Если вы столкнулись с ошибками или у вас есть предложения — пишите на GitHub проекта (https://github.com/id577/FS25_AdvancedDamageSystem). Хорошей вам игры!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Загрязнение радиатора и воздухозаборников"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Похоже, радиатор и воздухозаборники вашей техники сильно загрязнены.&#10;&#10;Грязный радиатор хуже отводит тепло, а забитые воздухозаборники могут вызывать нехватку воздуха для двигателя. Это приводит к снижению мощности и повышенному расходу топлива.&#10;&#10;Очистить их можно на мойке или с помощью специального Air Blower, который продаётся в магазине.&#10;&#10;Проверить состояние радиатора и воздухозаборников можно через осмотр: удерживайте клавишу R, глядя на технику."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Смазка техники"/>
@@ -1111,7 +1115,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Бочка антифриза (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Бочка антифриза (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифриза (Премиум)"/>
-        <text name="ads_battery_name" text="Аккумулятор 12 В 100 А·ч"/>
+        <text name="ads_battery_name" text="Батарея"/>
         <text name="ads_battery_function" text="Запасная стартерная аккумуляторная батарея"/>
         <text name="ads_air_filter_box_name" text="Воздушный фильтр"/>
         <text name="ads_air_filter_box_function" text="Сменный элемент воздушного фильтра двигателя в упаковке"/>

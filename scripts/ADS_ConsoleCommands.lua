@@ -1969,6 +1969,35 @@ end
 --                       REGISTRATION
 -- ----------------------------------------------------------
 
+function AdvancedDamageSystem.ConsoleCommands:workshopContext(rawArgs)
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil or ADS_Workshop == nil then
+        return
+    end
+
+    local workshopType = nil
+    if rawArgs ~= nil and rawArgs ~= "" then
+        if not ADS_Workshop.isValidType(rawArgs) then
+            print(string.format("ADS: Unknown workshop type '%s'.", tostring(rawArgs)))
+            return
+        end
+        workshopType = rawArgs
+    else
+        local spec = vehicle.spec_AdvancedDamageSystem
+        workshopType = (spec ~= nil and spec.workshopType)
+            or AdvancedDamageSystem.WORKSHOP.DEALER
+    end
+
+    local ctx = ADS_Workshop.getContext(workshopType, vehicle)
+    print(string.format(
+        "--- Workshop context (%s) ---",
+        tostring(ADS_Workshop.getTypeKey(ctx.type))
+    ))
+    for _, line in ipairs(ADS_Workshop.describeContext(ctx)) do
+        print(line)
+    end
+end
+
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
@@ -1998,3 +2027,4 @@ addConsoleCommand("ads_startService", "Starts service. Usage: ads_startService <
 addConsoleCommand("ads_finishService", "Instantly finishes current service.", "finishMaintance", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_showServiceLog", "Shows service log. Usage: ads_showServiceLog [index]", "showServiceLog", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_workshopContext", "Prints the resolved workshop context for the current vehicle. Usage: ads_workshopContext [type]", "workshopContext", AdvancedDamageSystem.ConsoleCommands)

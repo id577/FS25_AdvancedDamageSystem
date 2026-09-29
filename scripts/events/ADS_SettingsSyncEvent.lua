@@ -33,7 +33,6 @@ local SETTINGS_SCHEMA = {
     { "dealerAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "DEALER_ALWAYS_AVAILABLE" } },
     -- { "mobileAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "MOBILE_ALWAYS_AVAILABLE" } },
     -- { "ownAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "OWN_ALWAYS_AVAILABLE" } },
-    -- { "mobileWorkshopRestrictionsEnabled", "bool", { "MAINTENANCE", "WORKSHOP", "MOBILE_WORKSHOP_RESTRICTIONS_ENABLED" } },
     { "openHour", "float", { "MAINTENANCE", "WORKSHOP", "OPEN_HOUR" } },
     { "closeHour", "float", { "MAINTENANCE", "WORKSHOP", "CLOSE_HOUR" } },
     { "engineMaxHeat", "float", { "THERMAL", "ENGINE", "MAX_HEAT" } },
