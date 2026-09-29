@@ -518,6 +518,17 @@ local function buildWorkSections(vehicle, entry)
             if row ~= nil then
                 items[#items + 1] = row
                 totalCost = totalCost + (tonumber(candidate.price) or 0)
+                -- The quote adjustment lines of the procedure show as their
+                -- own rows right under the work they belong to.
+                for _, line in ipairs(candidate.priceLines or {}) do
+                    items[#items + 1] = {
+                        name = getText(line.labelKey, line.id or line.kind or "-"),
+                        workType = "",
+                        price = ADS_Utils.formatSignedMoney(line.amount),
+                        icon = row.icon,
+                        noExpand = true
+                    }
+                end
             end
         end
     end

@@ -172,6 +172,16 @@
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="This vehicle's maintainability is too low for the selected work at this workshop."/>
         <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
+        <text name="ads_ws_error_actionNotFound" text="This action is not available."/>
+        <text name="ads_ws_error_actionRejected" text="This action was rejected."/>
+        <text name="ads_ws_error_permissionDenied" text="You are not allowed to do this."/>
+        <text name="ads_ws_error_invalidPayload" text="The request data is invalid."/>
+        <text name="ads_ws_error_invalidStateUpdate" text="The workshop state update is invalid."/>
+        <text name="ads_ws_error_stateDataInvalid" text="The workshop state data is invalid."/>
+        <text name="ads_ws_error_stateDataTooDeep" text="The workshop state data is nested too deeply."/>
+        <text name="ads_ws_error_stateDataTooLarge" text="The workshop state data is too large."/>
+        <text name="ads_ws_error_unknownStateModule" text="This workshop state module is not registered."/>
+        <text name="ads_ws_error_serverOnly" text="This action can only run on the server."/>
         <text name="ads_ws_followup_added_notification" text="Follow-up work added to the work order: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Follow-up work cancelled: insufficient funds (%s required)"/>
 

@@ -1266,6 +1266,52 @@ end
 --           MAINTENANCE LOG STREAM SERIALIZATION
 -- ==========================================================
 
+-- Quote adjustment lines (a warranty discount, a night surcharge) stored in
+-- procedure records and maintenance log entries: id, labelKey, kind and
+-- amount per line. Every field is delimited-string encoded, so the line
+-- separators survive inside the surrounding procedure and log payloads.
+function ADS_Utils.serializePriceLines(lines)
+    local entries = {}
+    for _, line in ipairs(lines or {}) do
+        entries[#entries + 1] = table.concat({
+            ADS_Utils.encodeDelimitedString(line.id or ""),
+            ADS_Utils.encodeDelimitedString(line.labelKey or ""),
+            ADS_Utils.encodeDelimitedString(line.kind or ""),
+            string.format("%.6f", tonumber(line.amount) or 0)
+        }, "~")
+    end
+    return table.concat(entries, ";")
+end
+
+function ADS_Utils.deserializePriceLines(serialized)
+    if serialized == nil or serialized == "" then
+        return nil
+    end
+    local lines = {}
+    for entry in string.gmatch(serialized, "([^;]+)") do
+        local fields = {}
+        for field in string.gmatch(entry .. "~", "(.-)~") do
+            fields[#fields + 1] = field
+        end
+        if #fields == 4 then
+            lines[#lines + 1] = {
+                id = ADS_Utils.decodeDelimitedString(fields[1]),
+                labelKey = ADS_Utils.decodeDelimitedString(fields[2]),
+                kind = ADS_Utils.decodeDelimitedString(fields[3]),
+                amount = tonumber(fields[4]) or 0
+            }
+        end
+    end
+    return #lines > 0 and lines or nil
+end
+
+-- Money amount with an explicit sign for the quote adjustment lines.
+function ADS_Utils.formatSignedMoney(amount)
+    amount = tonumber(amount) or 0
+    return (amount < 0 and "-" or "+")
+        .. g_i18n:formatMoney(math.abs(amount), 0, true, false)
+end
+
 local MAINTENANCE_LOG_CODECS = {
     number = {
         encode = function(value, defaultValue) return tostring(value or defaultValue) end,
@@ -1370,6 +1416,14 @@ local MAINTENANCE_LOG_CODECS = {
         decode = function(value)
             return ADS_Utils.deserializeConsumablesSnapshot(ADS_Utils.decodeDelimitedString(value or ""))
         end
+    },
+    priceLines = {
+        encode = function(value)
+            return ADS_Utils.encodeDelimitedString(ADS_Utils.serializePriceLines(value))
+        end,
+        decode = function(value)
+            return ADS_Utils.deserializePriceLines(ADS_Utils.decodeDelimitedString(value or ""))
+        end
     }
 }
 
@@ -1405,7 +1459,10 @@ local MAINTENANCE_LOG_SCHEMA = {
     { "entry", "breakdownId", "encodedString", "" },
     { "entry", "workOrderId", "number", 0 },
     { "entry", "inspectionLevel", "number", 0 },
-    { "entry", "inspectionSnapshot", "encodedString", "" }
+    { "entry", "inspectionSnapshot", "encodedString", "" },
+    -- The quote adjustment lines are the optional last field: log entries of
+    -- older saves and streams simply decode to no lines.
+    { "entry", "priceLines", "priceLines" }
 }
 
 function ADS_Utils.serializeMaintenanceLogEntry(entry)

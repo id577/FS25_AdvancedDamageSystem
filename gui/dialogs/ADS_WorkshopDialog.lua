@@ -3144,6 +3144,29 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         local removeButton = cell:getAttribute("removeOrder")
         local removeIcon = cell:getAttribute("removeOrderIcon")
 
+        if item.isAdjustment == true then
+            if icon ~= nil and item.icon ~= nil then
+                icon:setImageFilename(
+                    (item.iconDirectory or SERVICE_ICON_DIRECTORY) .. item.icon
+                )
+            end
+            if name ~= nil then
+                name:setText(item.name)
+            end
+            if price ~= nil then
+                price:setText(item.price)
+            end
+            if qualityOption ~= nil then
+                qualityOption:setVisible(false)
+            end
+            if removeButton ~= nil then
+                removeButton.adsOrderId = nil
+                removeButton.name = nil
+                removeButton:setDisabled(true)
+            end
+            return
+        end
+
         if icon ~= nil then
             icon:setImageFilename(
                 (item.iconDirectory or SERVICE_ICON_DIRECTORY) .. item.icon
@@ -4167,12 +4190,36 @@ function ADS_WorkshopDialog:setupQualityControls()
     end
 end
 
+-- Quote adjustment lines (a warranty discount, a night surcharge) show as
+-- their own inert rows under the position they belong to: the label where
+-- the name sits and the signed amount where the price sits, so the existing
+-- row layout carries them without new XML.
+local function getPriceLineRows(self, item)
+    local quote = getOrderItemQuote(self, item, getOrderItemQuality(self, item))
+    local rows = {}
+    for _, line in ipairs(quote ~= nil and quote.lines or {}) do
+        rows[#rows + 1] = {
+            id = item.id,
+            isAdjustment = true,
+            name = getLocalizedText(line.labelKey, line.id or line.kind or "-"),
+            price = ADS_Utils.formatSignedMoney(line.amount),
+            hours = 0,
+            icon = item.icon,
+            iconDirectory = item.iconDirectory
+        }
+    end
+    return rows
+end
+
 function ADS_WorkshopDialog:syncOrderControls()
     self.orderListItems = {}
 
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] == true then
             table.insert(self.orderListItems, item)
+            for _, row in ipairs(getPriceLineRows(self, item)) do
+                table.insert(self.orderListItems, row)
+            end
         end
     end
 
@@ -4545,8 +4592,13 @@ function ADS_WorkshopDialog:onClickStartWork()
             icon = item.icon ~= nil
                 and (item.iconDirectory or SERVICE_ICON_DIRECTORY) .. item.icon
                 or nil,
-            duration = ADS_Utils.formatDuration(tonumber(item.hours) or 0),
-            price = g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
+            -- Adjustment caption rows keep their signed amount and carry no
+            -- duration of their own.
+            duration = item.isAdjustment == true
+                and "" or ADS_Utils.formatDuration(tonumber(item.hours) or 0),
+            price = item.isAdjustment == true
+                and item.price
+                or g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
         }
     end
     if suppliesPrice > 0 then

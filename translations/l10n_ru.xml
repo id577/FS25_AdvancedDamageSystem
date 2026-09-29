@@ -171,6 +171,16 @@
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Ремонтопригодность техники слишком низка для выбранной работы в этой мастерской."/>
         <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
+        <text name="ads_ws_error_actionNotFound" text="Это действие недоступно."/>
+        <text name="ads_ws_error_actionRejected" text="Действие отклонено."/>
+        <text name="ads_ws_error_permissionDenied" text="У вас нет прав для этого действия."/>
+        <text name="ads_ws_error_invalidPayload" text="Данные запроса некорректны."/>
+        <text name="ads_ws_error_invalidStateUpdate" text="Некорректное обновление состояния мастерской."/>
+        <text name="ads_ws_error_stateDataInvalid" text="Данные состояния мастерской некорректны."/>
+        <text name="ads_ws_error_stateDataTooDeep" text="Данные состояния мастерской вложены слишком глубоко."/>
+        <text name="ads_ws_error_stateDataTooLarge" text="Данные состояния мастерской слишком велики."/>
+        <text name="ads_ws_error_unknownStateModule" text="Модуль состояния мастерской не зарегистрирован."/>
+        <text name="ads_ws_error_serverOnly" text="Это действие выполняется только на сервере."/>
         <text name="ads_ws_followup_added_notification" text="В заказ добавлены автоматические работы: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Автоматические работы отменены: недостаточно средств (требуется %s)"/>
         <text name="ads_log_header_title" text="Журнал ТО"/>

@@ -47,7 +47,7 @@ M.SYNC_EPSILON = {
     OPERATING_HOURS = 0.001
 }
 
-M.WORK_ORDER_VERSION = 3
+M.WORK_ORDER_VERSION = 4
 
 M.WORK_ORDER_STATUS = {
     DRAFT = "draft",
@@ -478,6 +478,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.INT, logKey .. "#workOrderId", "Work order identifier")
     schemaSavegame:register(XMLValueType.INT, logKey .. "#inspectionLevel", "Inspection data level")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#inspectionSnapshot", "Serialized inspection result")
+    schemaSavegame:register(XMLValueType.STRING, logKey .. "#priceLines", "Quote adjustment lines")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#lastInspectionSnapshot", "Last inspection snapshot")
 
     local conditionKey = logKey .. ".conditionData"
@@ -499,7 +500,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
 end
 
 local function serializeProcedure(procedure)
-    return table.concat({
+    local fields = {
         tostring(procedure.id or 0),
         ADS_Utils.encodeDelimitedString(procedure.type or ""),
         ADS_Utils.encodeDelimitedString(procedure.targetId or ""),
@@ -514,7 +515,15 @@ local function serializeProcedure(procedure)
         ADS_Utils.encodeDelimitedString(procedure.consumableQuality or ""),
         string.format("%.6f", tonumber(procedure.materialPrice) or 0),
         string.format("%.6f", tonumber(procedure.laborPrice) or 0)
-    }, ",")
+    }
+    -- The quote adjustment lines are the optional last field: procedures
+    -- without adjustments keep the previous 14 field layout.
+    if procedure.priceLines ~= nil and #procedure.priceLines > 0 then
+        fields[15] = ADS_Utils.encodeDelimitedString(
+            ADS_Utils.serializePriceLines(procedure.priceLines)
+        )
+    end
+    return table.concat(fields, ",")
 end
 
 local function deserializeProcedure(serialized)
@@ -522,7 +531,7 @@ local function deserializeProcedure(serialized)
     for field in string.gmatch(tostring(serialized or "") .. ",", "(.-),") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 11 and #fields ~= 14 then
+    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 then
         return nil
     end
     return {
@@ -540,7 +549,10 @@ local function deserializeProcedure(serialized)
         consumableQuality = #fields >= 12
             and ADS_Utils.decodeDelimitedString(fields[12]) or nil,
         materialPrice = #fields >= 13 and math.max(tonumber(fields[13]) or 0, 0) or 0,
-        laborPrice = #fields >= 14 and math.max(tonumber(fields[14]) or 0, 0) or 0
+        laborPrice = #fields >= 14 and math.max(tonumber(fields[14]) or 0, 0) or 0,
+        priceLines = #fields >= 15 and ADS_Utils.deserializePriceLines(
+            ADS_Utils.decodeDelimitedString(fields[15])
+        ) or nil
     }
 end
 
@@ -588,10 +600,12 @@ local function serializeWorkOrder(workOrder)
 end
 
 -- Version 2 orders predate the automatic follow-up plan and therefore carry
--- 10 to 12 fields; version 3 always writes all 14 fields.
+-- 10 to 12 fields; versions 3 and 4 always write all 14 fields (the optional
+-- quote adjustment lines live inside the procedures).
 local WORK_ORDER_SERIALIZATION_LAYOUTS = {
     [2] = {[10] = true, [11] = true, [12] = true},
-    [3] = {[14] = true}
+    [3] = {[14] = true},
+    [4] = {[14] = true}
 }
 
 local function deserializeWorkOrder(serialized)
@@ -934,6 +948,7 @@ function M.saveLog(vehicle, xmlFile, key)
         xmlFile:setValue(entryKey .. "#workOrderId", entry.workOrderId or 0)
         xmlFile:setValue(entryKey .. "#inspectionLevel", entry.inspectionLevel or 0)
         xmlFile:setValue(entryKey .. "#inspectionSnapshot", entry.inspectionSnapshot or "")
+        xmlFile:setValue(entryKey .. "#priceLines", ADS_Utils.serializePriceLines(entry.priceLines))
 
         if entry.conditionData ~= nil then
             local conditionKey = entryKey .. ".conditionData"
@@ -1027,6 +1042,9 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.workOrderId = xmlFile:getValue(entryKey .. "#workOrderId", 0)
             entry.inspectionLevel = xmlFile:getValue(entryKey .. "#inspectionLevel", 0)
             entry.inspectionSnapshot = xmlFile:getValue(entryKey .. "#inspectionSnapshot", "")
+            entry.priceLines = ADS_Utils.deserializePriceLines(
+                xmlFile:getValue(entryKey .. "#priceLines", "")
+            )
             entry.conditionData.year = xmlFile:getValue(conditionKey .. "#year", 0)
             entry.conditionData.operatingHours = xmlFile:getValue(conditionKey .. "#operatingHours", 0)
             entry.conditionData.age = xmlFile:getValue(conditionKey .. "#age", 0)
@@ -4191,7 +4209,8 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
             breakdownId = procedure.breakdownId,
             workOrderId = workOrder.id,
             inspectionLevel = procedure.inspectionLevel,
-            inspectionSnapshot = inspectionSnapshot
+            inspectionSnapshot = inspectionSnapshot,
+            priceLines = procedure.priceLines
         }
     )
     local entry = vehicle.spec_AdvancedDamageSystem.maintenanceLog[#vehicle.spec_AdvancedDamageSystem.maintenanceLog]
@@ -4327,8 +4346,26 @@ function M.getInspectionSnapshotFromLogEntry(vehicle, entry)
     return deserializeInspectionSnapshot(entry.inspectionSnapshot)
 end
 
+-- The quote adjustment lines of a procedure are copied on write, so a later
+-- quote can never reach into a stored procedure.
+local function copyPriceLines(lines)
+    if lines == nil or #lines == 0 then
+        return nil
+    end
+    local result = {}
+    for index, line in ipairs(lines) do
+        result[index] = {
+            id = line.id,
+            labelKey = line.labelKey,
+            kind = line.kind,
+            amount = tonumber(line.amount) or 0
+        }
+    end
+    return result
+end
+
 local function appendProcedure(workOrder, procedure, price, duration,
-    materialPrice, laborPrice, isPaid)
+    materialPrice, laborPrice, isPaid, priceLines)
     procedure.id = workOrder.nextProcedureId
     procedure.price = price
     procedure.materialPrice = materialPrice or 0
@@ -4337,6 +4374,7 @@ local function appendProcedure(workOrder, procedure, price, duration,
     procedure.remainingTime = duration
     procedure.status = M.PROCEDURE_STATUS.PENDING
     procedure.paid = isPaid == true
+    procedure.priceLines = copyPriceLines(priceLines)
     workOrder.nextProcedureId = workOrder.nextProcedureId + 1
     workOrder.procedures[#workOrder.procedures + 1] = procedure
     return procedure
@@ -4350,14 +4388,12 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT then
         return nil, "workOrderNotEditable"
     end
-    local valid, procedure, price, duration, materialPrice, laborPrice = M.validateWorkOrderProcedure(
-        vehicle,
-        descriptor,
-        workOrder.workshopType
-    )
-    if not valid then
-        return nil, procedure
-    elseif hasDuplicateProcedure(workOrder, procedure) then
+    local quote = M.quoteProcedure(vehicle, descriptor, workOrder.workshopType)
+    if not quote.allowed then
+        return nil, quote.reason
+    end
+    local procedure = quote.procedure
+    if hasDuplicateProcedure(workOrder, procedure) then
         return nil, "duplicateProcedure"
     elseif hasComponentReplacementConflict(workOrder, procedure) then
         return nil, "componentProcedureConflict"
@@ -4367,7 +4403,16 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
         return nil, "additionalWorkGroupConflict"
     end
 
-    appendProcedure(workOrder, procedure, price, duration, materialPrice, laborPrice, false)
+    appendProcedure(
+        workOrder,
+        procedure,
+        quote.price,
+        quote.duration,
+        quote.materialPrice,
+        quote.laborPrice,
+        false,
+        quote.lines
+    )
     updateWorkOrderTotals(workOrder)
     M.raiseDirty(vehicle)
     return procedure
@@ -4690,6 +4735,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         procedure.laborPrice = quote.laborPrice
         procedure.duration = quote.duration
         procedure.remainingTime = quote.duration
+        procedure.priceLines = copyPriceLines(quote.lines)
     end
     table.sort(workOrder.procedures, function(first, second)
         local firstPriority = M.PROCEDURE_PRIORITY[first.type] or 999
@@ -5522,6 +5568,7 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
         workOrderId = metadata.workOrderId,
         inspectionLevel = metadata.inspectionLevel,
         inspectionSnapshot = metadata.inspectionSnapshot,
+        priceLines = metadata.priceLines,
         conditionData = {
             year = spec.year,
             operatingHours = realHours,
