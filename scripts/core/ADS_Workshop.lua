@@ -67,8 +67,31 @@ local M = ADS_Workshop
 --     end})
 --
 -- Procedure types (inspection, component work, consumables, ...) live in
--- ADS_Maintenance.registerProcedureType and declare which work category,
--- equipment and features they need through getRequirements().
+-- ADS_Maintenance.registerProcedureType. A new procedure type and its
+-- position in the workshop window need no changes to the core modules:
+--
+--     ADS_Maintenance.registerProcedureType("quickFix", {
+--         priority = 25,
+--         getCategory = function(procedure) return ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK end,
+--         validate = function(vehicle, procedure, ctx) return true end,
+--         getRequirements = function(vehicle, procedure)
+--             return {category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK, features = {"quickFix"}}
+--         end,
+--         quote = function(vehicle, procedure, ctx) return {...} end,
+--         apply = function(vehicle, workOrder, procedure) return true end,
+--         getLogServiceType = function(procedure) return AdvancedDamageSystem.STATUS.MAINTENANCE end
+--     })
+--
+--     ADS_WorkshopDialog.registerOrderItemProvider("quickFix", {
+--         priority = 100,
+--         sectionId = nil,  -- an additional works section id, nil for the common one
+--         getItems = function(dialog, vehicle, ctx)
+--             return {
+--                 {type = "quickFix", targetId = "engine", name = "Quick fix",
+--                     icon = "workshop_additional_works.dds"}
+--             }
+--         end
+--     })
 --
 -- Lifecycle events are emitted by ADS_Maintenance on the server:
 --
@@ -226,6 +249,14 @@ function M.isValidType(workshopType)
     return M.getType(workshopType) ~= nil
 end
 
+--- Canonical workshop type id for a registry key or a type id; nil for
+--- unknown values. Everything that stores a workshop type writes this id, so
+--- a key like "DEALER" can never leak into a work order or a save.
+function M.normalizeType(value)
+    local definition = M.getType(value)
+    return definition ~= nil and definition.id or nil
+end
+
 --- All registered workshop types ordered by their "order" field.
 function M.getTypes()
     local result = {}
@@ -263,6 +294,9 @@ M.registerParameter("laborRatePerHour", {default = 0})
 M.registerParameter("durationMultiplier", {default = 1})
 M.registerParameter("equipmentLevel", {default = 0})
 M.registerParameter("minMaintainability", {default = 0})
+-- Calendar hours a vehicle waits before its work time starts counting (a
+-- workshop queue slot, a call-out trip). Zero everywhere for now.
+M.registerParameter("startDelayHours", {default = 0})
 
 -- ==========================================================
 --                 MODIFIERS AND CONTEXTS
@@ -523,6 +557,48 @@ function M.describeContext(ctx)
     return lines
 end
 
+--- Deterministic signature of a resolved context: the type id, the resolved
+--- parameter values (sorted keys, fixed point numbers), the enabled features
+--- and the applied modifier ids. The workshop dialog polls it to notice
+--- modifier changes (night rates, own workshop upgrades) while it is open.
+function M.getContextSignature(ctx)
+    if ctx == nil then
+        return ""
+    end
+    local parts = {"type=" .. tostring(ctx.type or "")}
+    local valueKeys = {}
+    for key in pairs(ctx.values or {}) do
+        valueKeys[#valueKeys + 1] = key
+    end
+    table.sort(valueKeys)
+    for _, key in ipairs(valueKeys) do
+        local value = ctx.values[key]
+        if type(value) == "number" then
+            value = string.format("%.6f", value)
+        else
+            value = tostring(value)
+        end
+        parts[#parts + 1] = "value:" .. key .. "=" .. value
+    end
+    local features = {}
+    for feature in pairs(ctx.features or {}) do
+        features[#features + 1] = feature
+    end
+    table.sort(features)
+    for _, feature in ipairs(features) do
+        parts[#parts + 1] = "feature:" .. feature
+    end
+    local modifierIds = {}
+    for _, modifier in ipairs(ctx.modifiers or {}) do
+        modifierIds[#modifierIds + 1] = tostring(modifier.id or "")
+    end
+    table.sort(modifierIds)
+    for _, modifierId in ipairs(modifierIds) do
+        parts[#parts + 1] = "modifier:" .. modifierId
+    end
+    return table.concat(parts, ";")
+end
+
 -- ==========================================================
 --                       ACCESS RULES
 -- ==========================================================
@@ -686,24 +762,32 @@ function M.isOpen(ctxOrType, dayTime)
     return hour >= openHour and hour < closeHour
 end
 
---- Calendar hours a work of workDurationMs takes, skipping the closed hours
---- of the workshop. This is the single implementation behind the legacy
---- service durations and the work order durations.
+--- Calendar hours a work of workDurationMs takes: the start delay first,
+--- then the closed hours of the workshop are skipped. This is the single
+--- implementation behind the legacy service durations and the work order
+--- durations.
 function M.getCalendarDurationHours(ctxOrType, workDurationMs)
     local workDurationHours = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
     if workDurationHours <= 0 then
         return 0
     end
+    local ctx = M.resolveContext(ctxOrType)
+    local startDelayHours = math.max(
+        tonumber(M.getValue(ctx, "startDelayHours")) or 0,
+        0
+    )
     if M.isAlwaysAvailable(ctxOrType) then
-        return workDurationHours
+        return startDelayHours + workDurationHours
     end
     local openHour, closeHour = M.getScheduleHours(ctxOrType)
     local currentHour = getCurrentHour()
     if currentHour == nil then
-        return workDurationHours
+        return startDelayHours + workDurationHours
     end
 
-    local totalElapsedHours = 0
+    -- The work time starts counting after the delay.
+    currentHour = (currentHour + startDelayHours) % 24
+    local totalElapsedHours = startDelayHours
     local timeRemaining = workDurationHours
     if currentHour >= closeHour then
         totalElapsedHours = totalElapsedHours + (24 - currentHour) + openHour
@@ -728,7 +812,8 @@ function M.getCalendarDurationHours(ctxOrType, workDurationMs)
     return totalElapsedHours
 end
 
---- Finish clock hour and days ahead for a work of workDurationMs.
+--- Finish clock hour and days ahead for a work of workDurationMs, counting
+--- the start delay in.
 function M.getFinishTime(ctxOrType, workDurationMs)
     local currentHour = getCurrentHour() or 0
     local calendarDuration = M.getCalendarDurationHours(ctxOrType, workDurationMs)
@@ -736,19 +821,46 @@ function M.getFinishTime(ctxOrType, workDurationMs)
     return absoluteFinish % 24, math.floor(absoluteFinish / 24)
 end
 
---- Whether a work order can make progress right now. Besides the schedule
---- this is the point where workshop queues will gate progress later.
+-- ==========================================================
+--                     PROGRESS RULES
+-- ==========================================================
+
+local progressRuleDefinitions = {}
+local progressRuleOrder = {}
+
+--- Registers a work order progress rule: check(ctx, vehicle, workOrder)
+--- returns ok, reasonCode. Progress rules run after the built-in schedule
+--- rule in priority order (then by id); the first violation is reported.
+--- Workshop queues will gate progress here.
+function M.registerProgressRule(id, definition)
+    definition = type(definition) == "table" and definition or {}
+    if progressRuleDefinitions[id] == nil then
+        insertByPriority(progressRuleDefinitions, progressRuleOrder, id, definition)
+    else
+        progressRuleDefinitions[id] = definition
+    end
+end
+
+--- Whether a work order can make progress right now: the built-in schedule
+--- rule plus every registered progress rule.
 --- The synchronized ADS_Main.isWorkshopOpen flag is honored while it exists,
 --- because it is the shared open/closed signal of the legacy paths (the
 --- forced completion temporarily opens it).
 function M.canProgressWorkOrder(ctx, vehicle, workOrder)
-    if ADS_Main ~= nil and ADS_Main.isWorkshopOpen == true then
-        return true
+    if ADS_Main == nil or ADS_Main.isWorkshopOpen ~= true then
+        if not M.isOpen(ctx) then
+            return false, "workshopClosed"
+        end
     end
-    if M.isOpen(ctx) then
-        return true
+    for _, rule in ipairs(sortedEntries(progressRuleDefinitions, progressRuleOrder)) do
+        if rule.check ~= nil then
+            local ok, reason = rule.check(ctx, vehicle, workOrder)
+            if ok ~= true then
+                return false, reason
+            end
+        end
     end
-    return false, "workshopClosed"
+    return true
 end
 
 -- ==========================================================
@@ -808,8 +920,9 @@ function M.detectWorkshopType(workshopScreen)
     return AdvancedDamageSystem.WORKSHOP.DEALER
 end
 
---- Server-side resolution of a client-requested workshop type. Only the
---- validity of the id is checked for now.
+--- Server-side resolution of a client-requested workshop type. Returns the
+--- canonical type id or nil with a reason code. Only the validity of the id
+--- is checked for now.
 --- TODO(workshop-trust): verify here that the vehicle really stands at a
 --- workshop of the requested kind (location based check) before the order
 --- is accepted.
@@ -817,10 +930,11 @@ function M.resolveRequestedType(vehicle, requestedType, connection)
     if requestedType == nil then
         return AdvancedDamageSystem.WORKSHOP.DEALER
     end
-    if not M.isValidType(requestedType) then
+    local canonicalType = M.normalizeType(requestedType)
+    if canonicalType == nil then
         return nil, "invalidWorkshopType"
     end
-    return requestedType
+    return canonicalType
 end
 
 -- ==========================================================
