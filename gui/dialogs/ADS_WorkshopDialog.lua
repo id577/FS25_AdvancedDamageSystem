@@ -4040,7 +4040,7 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.additionalWorksNavIcon, "workshop_additional_works.dds"},
         {self.additionalWorksTitleIcon, "badge_additional_works.dds"},
         {self.manageNavIcon, "workshop_manage.dds"},
-        {self.manageTitleIcon, "workshop_manage.dds"},
+        {self.manageTitleIcon, "badge_manage.dds"},
         {self.planTitleIcon, "own_plan.dds"},
         {self.clearPlanIcon, "workshop_cart.dds"},
         {self.planEmptyIcon, "own_plan_empty.dds"},
