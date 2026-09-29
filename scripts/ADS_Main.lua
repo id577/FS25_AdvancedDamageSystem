@@ -1008,10 +1008,16 @@ function M:loadMap()
     self.shopMenuPageInstalled = false
     self.shopMenuFrame = nil
     ADS_Config.loadFromXMLFile()
+    if ADS_Workshop ~= nil and ADS_Workshop.attachMessageCenter ~= nil then
+        ADS_Workshop.attachMessageCenter()
+    end
     self:tryRegisterShopMenuPage()
 end
 
 function M:deleteMap()
+    if ADS_Workshop ~= nil and ADS_Workshop.detachMessageCenter ~= nil then
+        ADS_Workshop.detachMessageCenter()
+    end
     if ADS_Audio ~= nil and ADS_Audio.releaseGlobalSamples ~= nil then
         ADS_Audio.releaseGlobalSamples()
         M.samples = nil

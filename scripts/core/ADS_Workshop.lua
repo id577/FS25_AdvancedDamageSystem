@@ -136,11 +136,17 @@ M.WORK_CATEGORIES = {
     ADDITIONAL_WORK = "additionalWork"
 }
 
---- Lifecycle events emitted by ADS_Maintenance on the server.
+--- Lifecycle events emitted by ADS_Maintenance on the server. The time
+--- events are emitted on the server from the environment messages (see
+--- attachMessageCenter); every event receives the current timeInfo table
+--- {dayTime, hour, day, period}.
 M.EVENTS = {
     WORK_ORDER_STARTED = "workOrderStarted",
     PROCEDURE_COMPLETED = "procedureCompleted",
-    WORK_ORDER_FINISHED = "workOrderFinished"
+    WORK_ORDER_FINISHED = "workOrderFinished",
+    HOUR_CHANGED = "hourChanged",
+    DAY_CHANGED = "dayChanged",
+    PERIOD_CHANGED = "periodChanged"
 }
 
 -- ==========================================================
@@ -1011,6 +1017,70 @@ function M.emit(eventId, ...)
 end
 
 -- ==========================================================
+--                        TIME EVENTS
+-- ==========================================================
+
+-- The environment messages drive the shared time events and the context
+-- cache: every hour change drops the cached contexts on both sides and emits
+-- the time event on the server. The subscription lives for one mission;
+-- ADS_Main calls attachMessageCenter from loadMap and detachMessageCenter
+-- from deleteMap.
+
+local attachedTimeSubscriptions = {}
+
+local function getTimeMessageSubscriptions()
+    if MessageType == nil then
+        return {}
+    end
+    return {
+        {messageType = MessageType.HOUR_CHANGED, eventId = M.EVENTS.HOUR_CHANGED},
+        {messageType = MessageType.DAY_CHANGED, eventId = M.EVENTS.DAY_CHANGED},
+        {messageType = MessageType.PERIOD_CHANGED, eventId = M.EVENTS.PERIOD_CHANGED}
+    }
+end
+
+local function onTimeMessage(subscription)
+    -- A new hour invalidates contexts on every side; the event itself is a
+    -- server notification for the later workshop mechanics (wages, warranty
+    -- and queue shifts).
+    M.invalidateContexts()
+    if g_currentMission == nil or g_currentMission.getIsServer == nil
+        or not g_currentMission:getIsServer() then
+        return
+    end
+    M.emit(subscription.eventId, getEnvironmentTime())
+end
+
+--- Subscribes to MessageType.HOUR_CHANGED / DAY_CHANGED / PERIOD_CHANGED.
+function M.attachMessageCenter()
+    if g_messageCenter == nil then
+        return false
+    end
+    M.detachMessageCenter()
+    for _, subscription in ipairs(getTimeMessageSubscriptions()) do
+        if subscription.messageType ~= nil then
+            g_messageCenter:subscribe(
+                subscription.messageType,
+                onTimeMessage,
+                subscription
+            )
+            attachedTimeSubscriptions[#attachedTimeSubscriptions + 1] = subscription
+        end
+    end
+    return #attachedTimeSubscriptions > 0
+end
+
+--- Removes the environment subscriptions of this mission.
+function M.detachMessageCenter()
+    if g_messageCenter ~= nil then
+        for _, subscription in ipairs(attachedTimeSubscriptions) do
+            g_messageCenter:unsubscribeAll(subscription)
+        end
+    end
+    attachedTimeSubscriptions = {}
+end
+
+-- ==========================================================
 --                 TYPE DETECTION AND TRUST
 -- ==========================================================
 
@@ -1060,3 +1130,67 @@ local function registerConfiguredTypes()
 end
 
 registerConfiguredTypes()
+
+-- ==========================================================
+--                           MONEY
+-- ==========================================================
+
+local registeredMoneyTypes = {}
+
+--- Registers an own mod money type (wages and other workshop expenses) via
+--- the vanilla MoneyType mechanism and returns its id; nil when no vanilla
+--- registration entry point is available. The vanilla money type list is
+--- fixed once a mission is running, so this must run at mod load time (the
+--- mod source block or the specialization registration), before any savegame
+--- is opened. This mod deliberately registers no money type of its own yet.
+function M.registerMoneyType(name, titleKey)
+    if name == nil then
+        return nil, "missingMoneyTypeName"
+    end
+    if registeredMoneyTypes[name] ~= nil then
+        return registeredMoneyTypes[name]
+    end
+    local moneyType = nil
+    if g_moneyTypeManager ~= nil and g_moneyTypeManager.registerMoneyType ~= nil then
+        moneyType = g_moneyTypeManager:registerMoneyType(name, titleKey)
+    elseif MoneyType ~= nil and MoneyType.register ~= nil then
+        moneyType = MoneyType.register(name)
+    elseif MoneyType ~= nil and MoneyType[name] ~= nil then
+        moneyType = MoneyType[name]
+    end
+    if moneyType == nil then
+        return nil, "moneyTypeRegistrationUnavailable"
+    end
+    registeredMoneyTypes[name] = moneyType
+    return moneyType
+end
+
+--- Moves money on a farm account. Server only; moneyType defaults to
+--- MoneyType.VEHICLE_RUNNING_COSTS and options is reserved for the expense
+--- metadata of the later workshop mechanics. This is the single money entry
+--- of the workshop paths (ADS_Maintenance.changeWorkOrderBalance delegates
+--- to it).
+function M.changeFarmBalance(farmId, amount, moneyType, options)
+    if g_currentMission == nil
+        or (g_currentMission.getIsServer ~= nil
+            and not g_currentMission:getIsServer()) then
+        return false, "serverOnly"
+    end
+    amount = tonumber(amount) or 0
+    if amount == 0 then
+        return true
+    end
+    local farm = g_farmManager ~= nil and g_farmManager.getFarmById ~= nil
+        and g_farmManager:getFarmById(tonumber(farmId) or -1) or nil
+    if farm == nil then
+        return false, "farmNotFound"
+    end
+    if moneyType == nil and MoneyType ~= nil then
+        moneyType = MoneyType.VEHICLE_RUNNING_COSTS
+    end
+    farm:changeBalance(amount, moneyType)
+    if g_currentMission.addMoneyChange ~= nil then
+        g_currentMission:addMoneyChange(amount, farmId, moneyType, true)
+    end
+    return true
+end

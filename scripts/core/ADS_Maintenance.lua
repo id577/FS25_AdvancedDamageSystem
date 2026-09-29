@@ -2848,20 +2848,14 @@ local function getFarmBalance(farm)
     return tonumber(farm.money) or 0
 end
 
+-- The single money entry of the workshop paths lives in ADS_Workshop
+-- .changeFarmBalance; this keeps the vehicle based call sites unchanged.
 local function changeWorkOrderBalance(vehicle, amount)
     if amount == 0 then
         return true
     end
-    local farm, farmId = getOwnerFarm(vehicle)
-    if farm == nil then
-        return false
-    end
-    local moneyType = MoneyType.VEHICLE_RUNNING_COSTS
-    farm:changeBalance(amount, moneyType)
-    if g_currentMission ~= nil and g_currentMission.addMoneyChange ~= nil then
-        g_currentMission:addMoneyChange(amount, farmId, moneyType, true)
-    end
-    return true
+    local _, farmId = getOwnerFarm(vehicle)
+    return ADS_Workshop.changeFarmBalance(farmId, amount) == true
 end
 
 local function setVehicleWorkshopLock(vehicle, isLocked)
