@@ -52,7 +52,7 @@ M.APPLICABILITY = {
     FRONT_DRIVEN_AXLE = "frontDrivenAxle"
 }
 
-M.STATE_VERSION = 4
+M.STATE_VERSION = 5
 
 local function toFailureId(componentId)
     return string.upper(
@@ -192,7 +192,8 @@ local function createComponentState(componentId)
         resource = 1.0,
         stress = 0.0,
         partType = getDefaultPartType(),
-        lastStressTime = 0.0
+        lastStressTime = 0.0,
+        defect = false
     }
 end
 
@@ -263,7 +264,8 @@ local function createComponentStateFromOperatingHours(definition, operatingHours
         resource = resource,
         stress = 0.0,
         partType = getDefaultPartType(),
-        lastStressTime = 0.0
+        lastStressTime = 0.0,
+        defect = false
     }
 end
 
@@ -311,6 +313,7 @@ local function normalizeComponentState(componentId, state)
     state.efficiency = nil
     state.partType = normalizePartType(state.partType)
     state.lastStressTime = sanitizeNumber(state.lastStressTime, 0.0, 0.0)
+    state.defect = state.defect == true
     return state
 end
 
@@ -2464,7 +2467,8 @@ local function serializeState(components)
             string.format("%.6f", state.resource),
             string.format("%.6f", state.stress),
             ADS_Utils.encodeDelimitedString(state.partType),
-            string.format("%.3f", state.lastStressTime)
+            string.format("%.3f", state.lastStressTime),
+            state.defect == true and "1" or "0"
         }, "|"))
     end
     return table.concat(entries, ";")
@@ -2484,7 +2488,9 @@ local function deserializeState(serialized, sourceVersion)
 
         local componentId = ADS_Utils.decodeDelimitedString(fields[1] or "")
         local version = tonumber(sourceVersion) or 0
-        local isCurrentVersion = version >= 4 and #fields == 5
+        -- Version 5 adds the defect flag after the version 4 fields.
+        local isDefectVersion = version >= 5 and #fields == 6
+        local isCurrentVersion = isDefectVersion or (version == 4 and #fields == 5)
         local isLegacyVersion = version >= 2 and version <= 3 and #fields == 7
         if (isCurrentVersion or isLegacyVersion) and M.COMPONENTS_BY_ID[componentId] ~= nil then
             local stressIndex = isCurrentVersion and 3 or 4
@@ -2494,7 +2500,8 @@ local function deserializeState(serialized, sourceVersion)
                 resource = fields[2],
                 stress = fields[stressIndex],
                 partType = ADS_Utils.decodeDelimitedString(fields[partTypeIndex] or ""),
-                lastStressTime = fields[lastStressTimeIndex]
+                lastStressTime = fields[lastStressTimeIndex],
+                defect = isDefectVersion and fields[6] == "1"
             })
         end
     end
@@ -2958,6 +2965,13 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local tierConfig = getPartTierConfig(state.partType)
     local wearRateMultiplier = math.max(tonumber(tierConfig.WEAR_RATE_MULTIPLIER) or 1.0, 0.0)
     local stressRateMultiplier = math.max(tonumber(tierConfig.STRESS_MULTIPLIER) or 1.0, 0.0)
+    if state.defect == true then
+        local defectConfig = ADS_Config.COMPONENTS.DEFECT or {}
+        wearRateMultiplier = wearRateMultiplier
+            * math.max(tonumber(defectConfig.WEAR_RATE_MULTIPLIER) or 1.0, 0.0)
+        stressRateMultiplier = stressRateMultiplier
+            * math.max(tonumber(defectConfig.STRESS_MULTIPLIER) or 1.0, 0.0)
+    end
     -- One per-component multiplier scales every wear source of this component.
     -- Active-failure progression is a separate mechanism and stays untouched.
     local wearRateScale = 1.0
@@ -3497,6 +3511,12 @@ function M.replaceComponent(vehicle, componentId, partType)
     end
 
     state.partType = normalizedType
+    -- Every newly installed part rolls its tier defect chance.
+    state.defect = math.random() < math.clamp(
+        tonumber(tierConfig.DEFECT_CHANCE) or 0.0,
+        0.0,
+        1.0
+    )
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
         0.0,
@@ -3512,6 +3532,25 @@ function M.replaceComponent(vehicle, componentId, partType)
         vehicle:reconcileEffectLifecycle()
     end
     M.recalculateSystemResources(vehicle)
+    M.raiseDirty(vehicle)
+    return true
+end
+
+--- Whether the installed part of a component is defective. The flag is part
+--- of the synchronized component state; the workshop only reveals it to the
+--- player through the complete inspection.
+function M.isComponentDefective(vehicle, componentId)
+    local state = M.getComponentState(vehicle, componentId)
+    return state ~= nil and state.defect == true
+end
+
+--- Server/debug helper: marks or clears the defect of an installed part.
+function M.setComponentDefect(vehicle, componentId, isDefective)
+    local state = M.getComponentState(vehicle, componentId)
+    if state == nil or vehicle == nil or not vehicle.isServer then
+        return false
+    end
+    state.defect = isDefective == true
     M.raiseDirty(vehicle)
     return true
 end

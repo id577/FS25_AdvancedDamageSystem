@@ -173,6 +173,15 @@
         <text name="ads_ws_error_orderOptionUnavailable" text="Выбранная опция заказа недоступна."/>
         <text name="ads_log_type_order_charges" text="Сборы заказа"/>
         <text name="ads_ws_hold_until" text="%s до %s"/>
+        <text name="ads_ws_component_status_defect" text="Брак детали"/>
+        <text name="ads_ws_component_description_defect" text="Полный осмотр выявил бракованную деталь. Она изнашивается намного быстрее; рекомендуется замена, у дилера она бесплатна, пока деталь на гарантии."/>
+        <text name="ads_ws_warranty_price" text="По гарантии"/>
+        <text name="ads_ws_warranty_line" text="Гарантия"/>
+        <text name="ads_ws_badge_warranty_factory" text="Гарантия: ещё %d мес. / %d ч"/>
+        <text name="ads_ws_badge_warranty_parts" text="Детали на гарантии: %d"/>
+        <text name="ads_ws_badge_warranty_dealer_only" text="Гарантийный ремонт — у дилера"/>
+        <text name="ads_ws_badge_warranty_voided" text="Гарантия снята: пропущено ТО"/>
+        <text name="ads_warranty_notification_voided" text="%s: гарантия аннулирована — превышен интервал ТО."/>
         <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_ws_error_actionNotFound" text="Это действие недоступно."/>

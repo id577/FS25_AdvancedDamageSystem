@@ -513,6 +513,36 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentStress(rawArgs, rawArg
     print(string.format("ADS: Set stress for component '%s' on '%s' to %.4f.", componentId, vehicle:getFullName(), value))
 end
 
+function AdvancedDamageSystem.ConsoleCommands:setComponentDefect(rawArgs, rawArgTwo)
+    if not g_currentMission:getIsServer() then
+        local vehicle = self:getTargetVehicle()
+        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setComponentDefect", rawArgs, rawArgTwo, vehicle) end
+        return
+    end
+
+    local args = parseArguments(rawArgs, rawArgTwo)
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local componentId, state = resolveInstalledComponent(spec, args[1])
+    if state == nil then
+        print(string.format("ADS Error: Unknown or missing component '%s'.", tostring(args[1])))
+        printAvailableComponents(spec)
+        return
+    end
+
+    local isDefective = args[2] == nil or tostring(args[2]):lower() ~= "false"
+    ADS_Components.setComponentDefect(vehicle, componentId, isDefective)
+    applyComponentConsoleChanges(vehicle, false)
+    print(string.format(
+        "ADS: Set defect of component '%s' on '%s' to %s.",
+        componentId,
+        vehicle:getFullName(),
+        tostring(isDefective)
+    ))
+end
+
 function AdvancedDamageSystem.ConsoleCommands:randomizeComponents()
     if not g_currentMission:getIsServer() then
         local vehicle = self:getTargetVehicle()
@@ -2000,6 +2030,65 @@ end
 
 -- Registered workshop state modules and the records of the current farm and
 -- vehicle scope, printed through the shared data codec.
+function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
+    if ADS_Warranty == nil then
+        print("ADS: ADS_Warranty is not loaded.")
+        return
+    end
+    local vehicle = self:getTargetVehicle()
+    if not vehicle then return end
+
+    local record = ADS_Warranty.getRecord(vehicle)
+    local status = ADS_Warranty.getVehicleStatus(vehicle)
+    local operatingHours = (tonumber(vehicle:getOperatingTime()) or 0) / 3600000
+    print(string.format(
+        "--- ADS Warranty: %s (age %s months, %.2f h, now %.2f) ---",
+        vehicle:getFullName(),
+        tostring(vehicle.age),
+        operatingHours,
+        ADS_Workshop.getAbsoluteHours()
+    ))
+    print(string.format(
+        "initialized=%s baselineOpHours=%s lastServiceOpHours=%s voided=%s",
+        tostring(record.initialized),
+        tostring(record.baselineOpHours),
+        tostring(record.lastServiceOpHours),
+        tostring(status.voided)
+    ))
+    local factory = record.factory
+    if type(factory) == "table" then
+        print(string.format(
+            "factory: active=%s voided=%s expiresAt=%.2f opHoursLimit=%.2f",
+            tostring(status.factoryActive),
+            tostring(factory.voided),
+            tonumber(factory.expiresAt) or 0,
+            tonumber(factory.opHoursLimit) or 0
+        ))
+    else
+        print("factory: none")
+    end
+    local ids = {}
+    for componentId in pairs(type(record.components) == "table" and record.components or {}) do
+        ids[#ids + 1] = componentId
+    end
+    table.sort(ids)
+    for _, componentId in ipairs(ids) do
+        local entry = record.components[componentId]
+        print(string.format(
+            "part %s: %s workshop=%s covered=%s voided=%s expiresAt=%s opHoursLimit=%s defectRevealed=%s defective=%s",
+            componentId,
+            tostring(entry.partType),
+            tostring(entry.workshop),
+            tostring(entry.covered),
+            tostring(entry.voided),
+            tostring(entry.expiresAt),
+            tostring(entry.opHoursLimit),
+            tostring(entry.defectRevealed),
+            tostring(ADS_Components.isComponentDefective(vehicle, componentId))
+        ))
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:workshopState()
     if ADS_WorkshopState == nil or ADS_WorkshopState.getModules == nil then
         print("ADS: ADS_WorkshopState is not loaded.")
@@ -2040,6 +2129,8 @@ end
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_setComponentDefect", "Marks the installed part of a component as defective. Usage: ads_setComponentDefect [componentId] [true|false]", "setComponentDefect", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current vehicle.", "warrantyInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_resetVehicle", "Resets vehicle state.", "resetVehicle", AdvancedDamageSystem.ConsoleCommands)

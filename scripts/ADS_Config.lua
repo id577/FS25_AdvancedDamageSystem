@@ -87,6 +87,8 @@ ADS_Config = {
         MIN_INITIAL_RESOURCE = 0.30,
         PART_TIERS = {
             USED = {
+                -- Chance that a newly installed part of this tier is defective.
+                DEFECT_CHANCE = 0.08,
                 PRICE_MULTIPLIER = 0.50,
                 WEAR_RATE_MULTIPLIER = 1.00,
                 STRESS_MULTIPLIER = 1.00,
@@ -97,6 +99,8 @@ ADS_Config = {
                 APPRAISAL_MULTIPLIER = 0.80,
             },
             AFTERMARKET = {
+                -- Chance that a newly installed part of this tier is defective.
+                DEFECT_CHANCE = 0.10,
                 PRICE_MULTIPLIER = 0.75,
                 WEAR_RATE_MULTIPLIER = 1.15,
                 STRESS_MULTIPLIER = 2.00,
@@ -105,6 +109,8 @@ ADS_Config = {
                 APPRAISAL_MULTIPLIER = 0.95,
             },
             OEM = {
+                -- Chance that a newly installed part of this tier is defective.
+                DEFECT_CHANCE = 0.03,
                 PRICE_MULTIPLIER = 1.00,
                 WEAR_RATE_MULTIPLIER = 1.00,
                 STRESS_MULTIPLIER = 1.00,
@@ -113,6 +119,8 @@ ADS_Config = {
                 APPRAISAL_MULTIPLIER = 1.00,
             },
             PREMIUM = {
+                -- Chance that a newly installed part of this tier is defective.
+                DEFECT_CHANCE = 0.01,
                 PRICE_MULTIPLIER = 1.50,
                 WEAR_RATE_MULTIPLIER = 0.75,
                 STRESS_MULTIPLIER = 0.60,
@@ -120,6 +128,13 @@ ADS_Config = {
                 INITIAL_STRESS = 0.00,
                 APPRAISAL_MULTIPLIER = 1.10,
             },
+        },
+        -- A defective part wears and accumulates stress this many times
+        -- faster than a sound part of the same tier; the factors multiply the
+        -- part tier factors.
+        DEFECT = {
+            WEAR_RATE_MULTIPLIER = 10.0,
+            STRESS_MULTIPLIER = 10.0
         },
         -- Event-wear reference for the starter. With nominalLife = 0.75 this gives
         -- about 300 ordinary starts at the default 100-hour vehicle lifespan.
@@ -1069,7 +1084,9 @@ ADS_Config = {
                     color = {0.482, 0.726, 0.098, 1},
                     schedule = {alwaysAvailableSetting = "DEALER_ALWAYS_AVAILABLE"},
                     equipmentLevel = 3,
-                    features = {vehicleCleaning = true},
+                    -- warrantyService: warranty claims are settled free of
+                    -- charge here (scripts/core/ADS_Warranty.lua).
+                    features = {vehicleCleaning = true, warrantyService = true},
                     pricing = {
                         priceMultiplier = 1.0,
                         laborRatePerHour = 120,
@@ -1234,6 +1251,32 @@ ADS_Config = {
         -- terminal: piecewise linear through (0, 1-DISCOUNT_AT_ZERO),
         -- (NEUTRAL_PROGRESS, 1), (1, 1+SURCHARGE_AT_FULL), clamped to
         -- [MIN_MULTIPLIER, MAX_MULTIPLIER]. Zero discount disables the bonus.
+        -- Warranty (scripts/core/ADS_Warranty.lua). Two kinds of coverage:
+        -- the factory warranty of a new vehicle and the warranty on a part the
+        -- dealer installed. Each lasts DURATION_MONTHS game months or a share
+        -- of the lifespan in operating hours, whichever ends first: the vehicle
+        -- lifespan for the factory warranty and the component lifespan
+        -- (lifespan x nominal life) for a part. Any failure of a covered
+        -- component within the coverage is repaired free of charge at the
+        -- dealer, and a defect revealed by the complete inspection entitles to
+        -- a free replacement. Coverage is voided when the vehicle ran more
+        -- than SERVICE_OVERDUE_FACTOR recommended service intervals without a
+        -- workshop service (engine oil and oil filter replaced in one order).
+        WARRANTY = {
+            ENABLED = true,
+            DURATION_MONTHS = 12,
+            LIFESPAN_SHARE = 0.2,
+            -- Coverage length multiplier per installed part tier; a tier
+            -- missing here or set to 0 gets no warranty on the work.
+            PART_TIER_COVERAGE = {
+                OEM = 1.0,
+                AFTERMARKET = 1.0,
+                PREMIUM = 1.5,
+                USED = 0.0
+            },
+            SERVICE_OVERDUE_FACTOR = 1.5
+        },
+
         EARLY_RESPONSE = {
             DISCOUNT_AT_ZERO = 0.20,
             SURCHARGE_AT_FULL = 0.20,

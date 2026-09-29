@@ -121,7 +121,10 @@ M.COMPONENT_STATUS = {
     REPLACEMENT = "replacement",
     PREVENTIVE_REPAIR = "preventiveRepair",
     FAULT = "fault",
-    DISMOUNTED = "dismounted"
+    DISMOUNTED = "dismounted",
+    -- A defective part revealed by the complete inspection
+    -- (scripts/core/ADS_Warranty.lua); an active fault still takes priority.
+    DEFECT = "defect"
 }
 
 -- One status can be caused by different findings: a monitored component is
@@ -195,7 +198,8 @@ end
 --- overview tables: "critical" work and "recommended" work.
 function M.getComponentRecommendation(statusId)
     if statusId == M.COMPONENT_STATUS.FAULT
-        or statusId == M.COMPONENT_STATUS.REPLACEMENT then
+        or statusId == M.COMPONENT_STATUS.REPLACEMENT
+        or statusId == M.COMPONENT_STATUS.DEFECT then
         return "critical"
     elseif statusId == M.COMPONENT_STATUS.PREVENTIVE_REPAIR
         or statusId == M.COMPONENT_STATUS.ATTENTION then

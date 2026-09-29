@@ -11,6 +11,7 @@ local COMMAND_RULES = {
     setCondition = {},
     setComponentResource = {},
     setComponentStress = {},
+    setComponentDefect = {},
     randomizeComponents = {},
     randomizeConsumables = {},
     resetVehicle = {},

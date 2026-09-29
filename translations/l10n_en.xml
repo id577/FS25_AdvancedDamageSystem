@@ -174,6 +174,15 @@
         <text name="ads_ws_error_orderOptionUnavailable" text="The selected order option is unavailable."/>
         <text name="ads_log_type_order_charges" text="Order charges"/>
         <text name="ads_ws_hold_until" text="%s until %s"/>
+        <text name="ads_ws_component_status_defect" text="Defective part"/>
+        <text name="ads_ws_component_description_defect" text="The complete inspection found a defective part. It wears out much faster; replacement is recommended and is free of charge at the dealer while the part is under warranty."/>
+        <text name="ads_ws_warranty_price" text="Warranty"/>
+        <text name="ads_ws_warranty_line" text="Warranty"/>
+        <text name="ads_ws_badge_warranty_factory" text="Warranty: %d mo. / %d h left"/>
+        <text name="ads_ws_badge_warranty_parts" text="Parts under warranty: %d"/>
+        <text name="ads_ws_badge_warranty_dealer_only" text="Warranty repairs at dealer only"/>
+        <text name="ads_ws_badge_warranty_voided" text="Warranty void: service missed"/>
+        <text name="ads_warranty_notification_voided" text="%s: the warranty is void because the service interval was exceeded."/>
         <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
         <text name="ads_ws_error_actionNotFound" text="This action is not available."/>

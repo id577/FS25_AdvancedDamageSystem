@@ -98,7 +98,8 @@ local COMPONENT_STATUS = {
     REPLACEMENT = "replacement",
     PREVENTIVE_REPAIR = "preventiveRepair",
     FAULT = "fault",
-    DISMOUNTED = "dismounted"
+    DISMOUNTED = "dismounted",
+    DEFECT = "defect"
 }
 
 local COMPONENT_STATUS_PRESENTATIONS = {
@@ -144,6 +145,12 @@ local COMPONENT_STATUS_PRESENTATIONS = {
         icon = "workshop_status_fault.dds",
         color = {0.9, 0.16, 0.12, 1}
     },
+    [COMPONENT_STATUS.DEFECT] = {
+        textKey = "ads_ws_component_status_defect",
+        fallback = "Defective part",
+        icon = "workshop_status_fault.dds",
+        color = {0.9, 0.16, 0.12, 1}
+    },
     [COMPONENT_STATUS.DISMOUNTED] = {
         textKey = "ads_ws_component_status_dismantled",
         fallback = "Dismantled",
@@ -180,6 +187,10 @@ local COMPONENT_STATUS_DESCRIPTIONS = {
     [COMPONENT_STATUS.FAULT] = {
         key = "ads_ws_component_description_fault",
         fallback = "The inspection detected an active fault in this component."
+    },
+    [COMPONENT_STATUS.DEFECT] = {
+        key = "ads_ws_component_description_defect",
+        fallback = "The complete inspection found a defective part. It wears out much faster; replacement is recommended and is free of charge at the dealer while the part is under warranty."
     }
 }
 
@@ -688,6 +699,18 @@ local function getOrderItemMaterialPrice(self, item, qualityOverride)
     return quote ~= nil and math.max(tonumber(quote.materialPrice) or 0, 0) or 0
 end
 
+-- Work settled by the warranty shows "Warranty" in place of its zero price.
+local function isOrderItemWarrantyCovered(self, item)
+    if ADS_Warranty == nil or item == nil then
+        return false
+    end
+    return ADS_Warranty.isQuoteCovered(
+        getOrderItemQuote(self, item, getOrderItemQuality(self, item))
+    )
+end
+
+local ACTION_PRICE_COLOR = {0.8513, 0.8513, 0.8513, 1}
+
 local function formatExpandedActionPrice(self, item)
     local priceText = g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
     local procedureTypes = ADS_Maintenance ~= nil and ADS_Maintenance.PROCEDURE_TYPES or nil
@@ -697,6 +720,9 @@ local function formatExpandedActionPrice(self, item)
     local quote = getOrderItemQuote(self, item, getOrderItemQuality(self, item))
     if quote == nil then
         return priceText
+    end
+    if ADS_Warranty ~= nil and ADS_Warranty.isQuoteCovered(quote) then
+        return getLocalizedText("ads_ws_warranty_price", "Warranty")
     end
     if quote.grade ~= nil then
         -- Fixed-size parts show the size grade the vehicle takes.
@@ -2330,6 +2356,13 @@ function ADS_WorkshopDialog:buildServiceData()
             inspectionReport,
             definition.id
         )
+        -- A defect revealed by the complete inspection is shown unless an
+        -- active fault already names the component.
+        if statusId ~= COMPONENT_STATUS.FAULT and ADS_Warranty ~= nil
+            and ADS_Warranty.isDefectRevealed(self.vehicle, definition.id) then
+            statusId = COMPONENT_STATUS.DEFECT
+            statusTrigger = nil
+        end
         local statusPresentation, statusText =
             getComponentStatusPresentation(statusId)
         local eliminationUnconfirmed = hasFault
@@ -2986,6 +3019,9 @@ local function populateServiceDetails(self, cell, row, masked)
                 action.prefix .. "ActionPrice",
                 formatExpandedActionPrice(self, action.item)
             )
+            setCellAttributeTextColor(cell, action.prefix .. "ActionPrice",
+                isOrderItemWarrantyCovered(self, action.item)
+                    and ADS_Utils.COLOR_GREEN or ACTION_PRICE_COLOR)
             setCellAttributeText(cell, action.prefix .. "ActionDuration", formatOrderItemHours(action.item))
             setCellAttributeText(cell, action.prefix .. "Action", self.orderSelection[action.actionId]
                 and getLocalizedText("ads_ws_additional_remove", "Remove from order")
