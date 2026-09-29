@@ -539,12 +539,12 @@ function W:populateManageCell(list, section, index, cell)
         -- the remove button of the other rows sits.
         helpers().setElementBoundsPx(cell:getAttribute("planRowSurface"), 0, 0,
             row.running and 320 or 270, 40)
-        -- The spinner gets its bounds at runtime like the overview spinner,
-        -- so the cloned row element rotates around its own center.
+        -- The spinner slot marks where draw() renders the spinner.
         local spinner = cell:getAttribute("planSpinner")
         if spinner ~= nil then
-            helpers().setElementBoundsPx(spinner, 284, 6, 28, 28)
             spinner:setVisible(row.running == true)
+            self.planSpinnerSlots = self.planSpinnerSlots or {}
+            self.planSpinnerSlots[spinner] = true
         end
         local remove = cell:getAttribute("planRemove")
         local removable = row.cartIndex ~= nil or row.planId ~= nil
@@ -666,4 +666,28 @@ function W:onClickStartPlan()
             end)
         end
     })
+end
+
+-- The spinner of a running plan row is drawn the way the HUD activity panel
+-- draws it (the overlay of the workshop status spinner profile, turned every
+-- frame), over the slots of the visible running rows. A cloned animation
+-- element in a list row would not turn around its own center.
+function W:draw()
+    W:superClass().draw(self)
+    if self.activePage ~= "manage" or self.planSpinnerSlots == nil
+        or ADS_Main == nil or ADS_Main.hud == nil
+        or ADS_Main.hud.drawActivitySpinner == nil or self.planList == nil then
+        return
+    end
+    local list = self.planList
+    local listBottom = list.absPosition[2]
+    local listTop = listBottom + list.absSize[2]
+    for slot in pairs(self.planSpinnerSlots) do
+        if slot:getIsVisible() and slot.absPosition ~= nil
+            and slot.absPosition[2] >= listBottom
+            and slot.absPosition[2] + slot.absSize[2] <= listTop then
+            ADS_Main.hud:drawActivitySpinner(slot.absPosition[1], slot.absPosition[2],
+                slot.absSize[1], slot.absSize[2])
+        end
+    end
 end

@@ -726,7 +726,7 @@
                         <Text profile="adsOwnPlanStatus" name="planStatus"/>
                         <Text profile="adsWsOrderPrice" name="planPrice"/>
                         <!-- A running item takes the whole row with a spinner at its end. -->
-                        <Animation profile="adsOwnPlanSpinner" name="planSpinner" visible="false"/>
+                        <GuiElement profile="adsOwnPlanSpinnerSlot" name="planSpinner" visible="false"/>
                         <Button profile="adsWsRemoveButton" name="planRemove" onClick="onClickRemovePlanItem">
                             <RoundCorner profile="adsWsRemoveButtonSurface"/>
                             <Bitmap profile="adsWsRemoveButtonIcon" name="planRemoveIcon"/>
@@ -1053,6 +1053,8 @@
         <Profile name="adsOwnPlanSectionTitle" extends="adsWsServiceSectionTitle"><position value="2px 3px"/><size value="300px 16px"/><textSize value="10px"/></Profile>
         <Profile name="adsOwnPlanName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="44px 20px"/><size value="158px 15px"/><textSize value="11px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
         <Profile name="adsOwnPlanStatus" extends="adsOwnPlanName"><position value="44px 5px"/><size value="158px 14px"/><textSize value="9px"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
-        <Profile name="adsOwnPlanSpinner" extends="fs25_dialogLoading"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="284px 6px"/><size value="28px 28px"/><animationRotationPivot value="0.5 0.5"/><imageColor value="$preset_fs25_colorMainHighlight"/><animationSpeed value="1000"/></Profile>
+        <!-- Placeholder of the running row spinner; the dialog draws the spinner
+             over it like the HUD activity spinner. -->
+        <Profile name="adsOwnPlanSpinnerSlot" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="284px 6px"/><size value="28px 28px"/><imageColor value="0 0 0 0"/></Profile>
     </GuiProfiles>
 </GUI>
