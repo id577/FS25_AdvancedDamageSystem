@@ -126,6 +126,11 @@ local M = ADS_WorkshopState
 -- version and one record per module + scope key, carrying the module version
 -- for migrations. Records of unregistered modules (a disabled mod) survive
 -- load and save untouched.
+--
+-- One record accepts at most 4096 data nodes, strings up to 256 bytes and a
+-- 60000-byte encoded payload. The payload limit stays below the FS25
+-- streamWriteString limit. Data that grows with the number of vehicles
+-- belongs in the vehicle scope; global state should contain only a summary.
 
 -- ==========================================================
 --                        CONSTANTS
@@ -144,9 +149,9 @@ local STATE_FILE_VERSION = 1
 -- Limits of the shared data codec and the validator. They keep a broken or
 -- hostile module from flooding the savegame and the network stream.
 local MAX_DATA_DEPTH = 6
-local MAX_DATA_NODES = 512
+local MAX_DATA_NODES = 4096
 local MAX_STRING_LENGTH = 256
-local MAX_PAYLOAD_LENGTH = 16384
+local MAX_PAYLOAD_LENGTH = 60000
 
 -- ==========================================================
 --                     SIMPLE DATA CODEC
@@ -430,8 +435,11 @@ local function createDefaultData(module, scopeKey)
         return {}
     end
     local ok, data = pcall(module.createDefault, scopeKey)
-    if ok and type(data) == "table" and M.validateData(data) then
-        return data
+    if ok and type(data) == "table" then
+        local payload = M.serializeData(data)
+        if payload ~= nil then
+            return data
+        end
     end
     local warningKey = tostring(module.id) .. "|" .. tostring(scopeKey)
     if defaultWarnings[warningKey] == nil then
@@ -445,12 +453,23 @@ local function createDefaultData(module, scopeKey)
     return {}
 end
 
-local function getEntryPayload(entry)
+local function getEntryPayload(moduleId, scopeKey, entry)
     if entry.payload ~= nil then
         return entry.payload
     end
-    local payload = M.serializeData(entry.data or {})
-    return payload or ""
+    local payload, reason = M.serializeData(entry.data or {})
+    if payload ~= nil then
+        entry.payload = payload
+        entry.savedPayload = payload
+        return payload
+    end
+    logError(
+        "ADS_WorkshopState: payload of '%s' (%s) could not be encoded: %s",
+        tostring(moduleId),
+        tostring(scopeKey),
+        tostring(reason or "stateDataInvalid")
+    )
+    return entry.savedPayload
 end
 
 local function sortedKeys(map)
@@ -501,10 +520,14 @@ local function migrateEntry(module, data, fromVersion)
     if not ok then
         return nil, "stateMigrationFailed"
     end
-    if type(migrated) ~= "table" or not M.validateData(migrated) then
+    if type(migrated) ~= "table" then
         return nil, "stateMigrationFailed"
     end
-    return migrated
+    local payload = M.serializeData(migrated)
+    if payload == nil then
+        return nil, "stateMigrationFailed"
+    end
+    return migrated, nil, payload
 end
 
 -- Applies one record of the store. keepRaw marks the savegame load path:
@@ -518,7 +541,8 @@ local function applyEntry(moduleId, scope, scopeKey, version, payload, keepRaw)
         scope = scope,
         version = math.max(math.floor(tonumber(version) or 1), 1),
         data = nil,
-        payload = nil
+        payload = nil,
+        savedPayload = payload
     }
 
     local data, decodeReason = M.decodeAndValidate(payload)
@@ -537,7 +561,7 @@ local function applyEntry(moduleId, scope, scopeKey, version, payload, keepRaw)
         entry.data = data
         entry.payload = payload
     else
-        local migrated, migrateReason = migrateEntry(module, data, entry.version)
+        local migrated, migrateReason, migratedPayload = migrateEntry(module, data, entry.version)
         if migrated == nil then
             logError(
                 "ADS_WorkshopState: migration of '%s' (%s) failed: %s",
@@ -552,6 +576,7 @@ local function applyEntry(moduleId, scope, scopeKey, version, payload, keepRaw)
         else
             entry.data = migrated
             entry.version = module.version
+            entry.payload = migratedPayload
         end
     end
 
@@ -565,12 +590,16 @@ local function applyEntry(moduleId, scope, scopeKey, version, payload, keepRaw)
 end
 
 local function queueSync(moduleId, entry, scopeKey)
+    local payload = getEntryPayload(moduleId, scopeKey, entry)
+    if payload == nil then
+        return
+    end
     pendingSync[moduleId .. "|" .. entry.scope .. "|" .. scopeKey] = {
         moduleId = moduleId,
         scope = entry.scope,
         key = scopeKey,
         version = entry.version,
-        payload = getEntryPayload(entry)
+        payload = payload
     }
 end
 
@@ -660,7 +689,7 @@ function M.getForContext(ctx, moduleId)
 end
 
 --- Changes module data. Server only: mutate(data) edits the stored table,
---- the result is validated and rolled back when it is invalid, onChanged
+--- the result is encoded and rolled back when it is invalid, onChanged
 --- runs, the workshop context revision grows and the clients are
 --- synchronized. Returns ok, reason.
 function M.update(moduleId, scopeKey, mutate)
@@ -701,13 +730,20 @@ function M.update(moduleId, scopeKey, mutate)
         )
         return false, "stateMutationFailed"
     end
-    local valid, reason = M.validateData(entry.data)
-    if not valid then
+    local payload, reason = M.serializeData(entry.data)
+    if payload == nil then
         entry.data = snapshot
+        logError(
+            "ADS_WorkshopState: mutation of '%s' (%s) produced invalid data: %s",
+            tostring(moduleId),
+            tostring(key),
+            tostring(reason or "stateDataInvalid")
+        )
         return false, reason or "stateDataInvalid"
     end
 
-    entry.payload = nil
+    entry.payload = payload
+    entry.savedPayload = payload
     entry.version = module.version
     runOnChanged(module, key, entry.data)
     ADS_Workshop.invalidateContexts()
@@ -763,13 +799,16 @@ function M.synchronize(connection)
         local moduleStore = store[moduleId]
         for _, key in ipairs(sortedKeys(moduleStore)) do
             local entry = moduleStore[key]
-            connection:sendEvent(ADS_WorkshopStateSyncEvent.new(
-                moduleId,
-                entry.scope,
-                key,
-                entry.version,
-                getEntryPayload(entry)
-            ))
+            local payload = getEntryPayload(moduleId, key, entry)
+            if payload ~= nil then
+                connection:sendEvent(ADS_WorkshopStateSyncEvent.new(
+                    moduleId,
+                    entry.scope,
+                    key,
+                    entry.version,
+                    payload
+                ))
+            end
         end
     end
 end
@@ -870,11 +909,14 @@ function M.saveToXMLFile()
             local entry = moduleStore[key]
             if getShouldKeepEntry(moduleId, entry, key, vehicleIds, vehicleCount) then
                 local entryKey = string.format("%s.entry(%d)", moduleKey, entryIndex)
-                xmlFile:setValue(entryKey .. "#key", key)
-                xmlFile:setValue(entryKey .. "#scope", entry.scope or M.SCOPES.GLOBAL)
-                xmlFile:setValue(entryKey .. "#version", entry.version or 1)
-                xmlFile:setValue(entryKey, getEntryPayload(entry))
-                entryIndex = entryIndex + 1
+                local payload = getEntryPayload(moduleId, key, entry)
+                if payload ~= nil then
+                    xmlFile:setValue(entryKey .. "#key", key)
+                    xmlFile:setValue(entryKey .. "#scope", entry.scope or M.SCOPES.GLOBAL)
+                    xmlFile:setValue(entryKey .. "#version", entry.version or 1)
+                    xmlFile:setValue(entryKey, payload)
+                    entryIndex = entryIndex + 1
+                end
             else
                 moduleStore[key] = nil
             end
