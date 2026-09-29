@@ -539,7 +539,13 @@ function W:populateManageCell(list, section, index, cell)
         -- the remove button of the other rows sits.
         helpers().setElementBoundsPx(cell:getAttribute("planRowSurface"), 0, 0,
             row.running and 320 or 270, 40)
-        setVisible(cell:getAttribute("planSpinner"), row.running == true)
+        -- The spinner gets its bounds at runtime like the overview spinner,
+        -- so the cloned row element rotates around its own center.
+        local spinner = cell:getAttribute("planSpinner")
+        if spinner ~= nil then
+            helpers().setElementBoundsPx(spinner, 284, 6, 28, 28)
+            spinner:setVisible(row.running == true)
+        end
         local remove = cell:getAttribute("planRemove")
         local removable = row.cartIndex ~= nil or row.planId ~= nil
         remove:setVisible(removable and not row.running)

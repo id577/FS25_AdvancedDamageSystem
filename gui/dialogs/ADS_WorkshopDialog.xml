@@ -734,9 +734,9 @@
                     </ListItem>
                 </SmoothList>
                 <GuiElement profile="adsWsOrderFooter">
-                    <RoundCorner profile="adsWsFooterSurface"/>
-                    <Bitmap profile="adsWsFooterDivider"/>
-                    <GuiElement profile="adsWsOrderSummary">
+                    <RoundCorner profile="adsOwnPlanFooterSurface"/>
+                    <Bitmap profile="adsOwnPlanFooterDivider"/>
+                    <GuiElement profile="adsOwnPlanSummary">
                         <GuiElement profile="adsWsSummaryBox" position="0px 48px">
                             <Bitmap profile="adsWsSummaryIcon" id="planTotalIcon" imageSize="512 512"/>
                             <Text profile="adsWsSummaryLabel" text="$l10n_ads_own_plan_total"/><Text profile="adsWsSummaryValue" id="planTotalText" text="-"/>
@@ -1043,7 +1043,12 @@
         <Profile name="adsOwnCardAction" extends="adsWsRepairAddButtonLeft"><position value="62px 8px"/><size value="138px 28px"/></Profile>
         <Profile name="adsOwnCardRemove" extends="adsWsRemoveButton"><position value="206px 8px"/><size value="28px 28px"/></Profile>
         <Profile name="adsOwnCardRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="5px 5px"/><size value="18px 18px"/></Profile>
-        <Profile name="adsOwnPlanList" extends="adsWsOrderList"><position value="20px 208px"/><size value="320px 316px"/></Profile>
+        <Profile name="adsOwnPlanList" extends="adsWsOrderList"><position value="20px 162px"/><size value="320px 362px"/></Profile>
+        <!-- The plan footer has no inspection button: the summary block sits
+             right above the start button. -->
+        <Profile name="adsOwnPlanFooterSurface" extends="adsWsFooterSurface"><position value="10px 56px"/></Profile>
+        <Profile name="adsOwnPlanFooterDivider" extends="adsWsFooterDivider"><position value="10px 146px"/></Profile>
+        <Profile name="adsOwnPlanSummary" extends="adsWsOrderSummary"><position value="20px 60px"/></Profile>
         <Profile name="adsOwnPlanSectionHeader" extends="adsWsServiceSectionHeader"><height value="22px"/></Profile>
         <Profile name="adsOwnPlanSectionTitle" extends="adsWsServiceSectionTitle"><position value="2px 3px"/><size value="300px 16px"/><textSize value="10px"/></Profile>
         <Profile name="adsOwnPlanName" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="44px 20px"/><size value="158px 15px"/><textSize value="11px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
