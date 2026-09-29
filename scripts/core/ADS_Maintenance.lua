@@ -6,14 +6,8 @@ local M = ADS_Maintenance
 --                        CONSTANTS
 -- ==========================================================
 
-AdvancedDamageSystem.WORKSHOP = {
-    DEALER = "ads_spec_workshop_dealer",
-    MOBILE = "ads_spec_workshop_mobile",
-    OWN = "ads_spec_workshop_own",
-    [1] = "ads_spec_workshop_dealer",
-    [2] = "ads_spec_workshop_mobile",
-    [3] = "ads_spec_workshop_own"
-}
+-- AdvancedDamageSystem.WORKSHOP and everything workshop-type specific lives
+-- in ADS_Workshop, which is loaded before this module.
 
 AdvancedDamageSystem.PART_TYPES = {
     OEM = "ads_spec_part_types_oem",
@@ -108,17 +102,9 @@ M.FOLLOW_UP = {
     }
 }
 
-M.PROCEDURE_PRIORITY = {
-    [M.PROCEDURE_TYPES.REPLACE_COMPONENT] = 10,
-    [M.PROCEDURE_TYPES.REPAIR_COMPONENT] = 20,
-    [M.PROCEDURE_TYPES.INSPECTION] = 30,
-    [M.PROCEDURE_TYPES.REPLACE_CONSUMABLE] = 31,
-    [M.PROCEDURE_TYPES.REPLACE_FLUID] = 32,
-    [M.PROCEDURE_TYPES.TOP_UP_FLUID] = 33,
-    [M.PROCEDURE_TYPES.LUBRICATE] = 34,
-    [M.PROCEDURE_TYPES.REPAINT] = 40,
-    [M.PROCEDURE_TYPES.ADDITIONAL_WORK] = 50
-}
+-- Derived table filled from the procedure type registry by
+-- registerProcedureType, kept so external references keep working.
+M.PROCEDURE_PRIORITY = {}
 
 -- ==========================================================
 --                   CONDITION STATUS RULES
@@ -1520,19 +1506,6 @@ function M.getConsumableQualityMultiplier(quality)
     )
 end
 
-local function getConsumableLaborRate(workshopType)
-    local rates = getConsumablePricingConfig().LABOR_RATES_PER_HOUR or {}
-    local workshopKey = ADS_Utils.getNameByValue(
-        AdvancedDamageSystem.WORKSHOP,
-        workshopType
-    ) or "DEALER"
-    return AdvancedDamageSystem.sanitizeNumber(
-        rates[workshopKey],
-        rates.DEALER or 0,
-        0
-    )
-end
-
 local function getConsumableVehiclePriceScale(vehicle, definition)
     local config = getConsumablePricingConfig()
     local referencePrice = AdvancedDamageSystem.sanitizeNumber(
@@ -1693,14 +1666,18 @@ end
 
 function M.calculateConsumableProcedure(vehicle, procedureType, targetId, quality, workshopType)
     local config = getConsumablePricingConfig()
+    local ctx = ADS_Workshop.resolveContext(workshopType, vehicle)
+    local categories = ADS_Workshop.WORK_CATEGORIES
     quality = M.normalizeConsumableQuality(quality)
     if quality == nil then
         return nil, "invalidConsumableQuality"
     end
 
     local materialPrice, laborHours, quantity, unitPrice, grade
+    local category = categories.CONSUMABLE
     local definition = config.FLUIDS[targetId]
     if definition ~= nil then
+        category = categories.FLUID
         materialPrice, laborHours, quantity, unitPrice = getFluidQuote(
             vehicle,
             procedureType,
@@ -1729,6 +1706,7 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         else
             definition = config.LUBRICATION[targetId]
             if definition ~= nil then
+                category = categories.LUBRICATION
                 materialPrice, laborHours, quantity, unitPrice = getLubricationQuote(
                     procedureType,
                     definition
@@ -1747,13 +1725,15 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         0.001
     )
     local adjustedLaborHours = laborHours / maintainability
-    local laborPrice = adjustedLaborHours * getConsumableLaborRate(workshopType)
+    local laborPrice = adjustedLaborHours * ADS_Workshop.getLaborRate(ctx, category)
     local globalMultiplier = AdvancedDamageSystem.sanitizeNumber(
         ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
         1,
         0
     )
-    materialPrice = materialPrice * globalMultiplier
+    materialPrice = materialPrice
+        * ADS_Workshop.getMaterialMultiplier(ctx, category)
+        * globalMultiplier
     laborPrice = laborPrice * globalMultiplier
 
     return {
@@ -1763,7 +1743,10 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
         totalPrice = materialPrice + laborPrice,
         baseLaborHours = laborHours,
         laborHours = adjustedLaborHours,
-        duration = math.max(adjustedLaborHours * 3600000, 1000),
+        duration = math.max(
+            adjustedLaborHours * 3600000 * ADS_Workshop.getDurationMultiplier(ctx, category),
+            1000
+        ),
         quantity = quantity,
         unitPrice = unitPrice,
         grade = grade
@@ -2008,16 +1991,17 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
     end
 
     local config = ADS_Config.MAINTENANCE
+    local categories = ADS_Workshop.WORK_CATEGORIES
     local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
         and ADS_Components.getConfiguredVehiclePrice(vehicle)
         or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
     newPrice = math.max(tonumber(newPrice) or 0, 0)
 
-    local workshopKey = ADS_Utils.getNameByValue(
-        AdvancedDamageSystem.WORKSHOP,
-        workshopType or vehicle.spec_AdvancedDamageSystem.workshopType
+    local ctx = ADS_Workshop.resolveContext(
+        workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
+        vehicle
     )
-    local workshopMultiplier = config.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
+    local workshopMultiplier = ADS_Workshop.getPriceMultiplier(ctx, categories.ADDITIONAL_WORK)
     local price
     if definition.vanillaRepaintPrice == true then
         price = getVanillaRepaintPrice(vehicle, definition)
@@ -2043,11 +2027,49 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
         * math.max(tonumber(config.GLOBAL_SERVICE_TIME_MULTIPLIER) or 1, 0)
     return {
         price = price,
-        duration = math.max(hours * 3600000, 1000),
+        duration = math.max(
+            hours * 3600000 * ADS_Workshop.getDurationMultiplier(ctx, categories.ADDITIONAL_WORK),
+            1000
+        ),
         hours = hours,
         materialPrice = 0,
         laborPrice = price
     }
+end
+
+-- Shared by the legacy getServicePrice() and the INSPECTION procedure quote,
+-- so both paths bill the inspection the same way.
+local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
+    local config = ADS_Config.MAINTENANCE
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, inspectionType)
+        or "STANDARD"
+    local price = vehicle:getPrice()
+    local workshopMultiplier = ADS_Workshop.getPriceMultiplier(
+        ctx,
+        ADS_Workshop.WORK_CATEGORIES.INSPECTION
+    )
+    local inspectionPrice = math.ceil(math.max(
+        (config.GLOBAL_SERVICE_PRICE_MULTIPLIER
+            * (config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
+            * price
+            * 0.001
+            * workshopMultiplier
+            / 10)
+            / spec.maintainability,
+        2
+    )) * 10
+    local limits = config.INSPECTION_PRICE_LIMITS ~= nil
+        and config.INSPECTION_PRICE_LIMITS[key]
+        or nil
+    if limits ~= nil then
+        inspectionPrice = math.clamp(
+            inspectionPrice,
+            limits.min or inspectionPrice,
+            limits.max or inspectionPrice
+        )
+    end
+    return inspectionPrice
 end
 
 function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
@@ -2061,34 +2083,11 @@ function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThr
         return 0
     end
 
-    local workshopType = workshopTypeOverride or spec.workshopType
-    local workshopKey = ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, workshopType)
-    local workshopMultiplier = ADS_Config.MAINTENANCE.WORKSHOP.PRICE_MULTIPLIERS[workshopKey] or 1
+    local ctx = ADS_Workshop.resolveContext(workshopTypeOverride or spec.workshopType, vehicle)
+    local workshopMultiplier = ADS_Workshop.getPriceMultiplier(ctx)
 
     if serviceType == AdvancedDamageSystem.STATUS.INSPECTION then
-        local key = ADS_Utils.getNameByValue(AdvancedDamageSystem.INSPECTION_TYPES, optionOne)
-            or "STANDARD"
-        local inspectionPrice = math.ceil(math.max(
-            (config.GLOBAL_SERVICE_PRICE_MULTIPLIER
-                * (config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
-                * price
-                * 0.001
-                * workshopMultiplier
-                / 10)
-                / spec.maintainability,
-            2
-        )) * 10
-        local limits = config.INSPECTION_PRICE_LIMITS ~= nil
-            and config.INSPECTION_PRICE_LIMITS[key]
-            or nil
-        if limits ~= nil then
-            inspectionPrice = math.clamp(
-                inspectionPrice,
-                limits.min or inspectionPrice,
-                limits.max or inspectionPrice
-            )
-        end
-        return inspectionPrice
+        return calculateInspectionServicePrice(vehicle, optionOne, ctx)
     end
 
     if serviceType == AdvancedDamageSystem.STATUS.MAINTENANCE then
@@ -2123,19 +2122,6 @@ local function getInspectionType(inspectionLevel)
     elseif inspectionLevel == M.INSPECTION_LEVELS.COMPONENTS then
         return AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE
     end
-end
-
--- The mobile workshop carries no defectoscopy equipment, so the complete
--- inspection is offered at the dealer and in the own workshop only. The
--- workshop dialog reads this rule for the inspection cards and
--- validateWorkOrderProcedure enforces it on the server.
-function M.isInspectionAllowed(workshopType, inspectionLevel)
-    local inspectionType = getInspectionType(inspectionLevel)
-    if inspectionType == nil then
-        return false
-    end
-    return workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE
-        or inspectionType ~= AdvancedDamageSystem.INSPECTION_TYPES.COMPLETE
 end
 
 local function getProcedureTotals(procedures)
@@ -2320,245 +2306,19 @@ function M.getComponentDamageScopeMultiplier(vehicle, componentId)
     )
 end
 
-local function calculateProcedurePriceAndDuration(vehicle, procedure, workshopType)
-    local config = ADS_Config.MAINTENANCE
-    local definition = ADS_Components.getComponentDefinition(procedure.targetId)
-    local workshopDefinition = definition ~= nil and definition.workshop or nil
-    local laborHours = workshopDefinition ~= nil and workshopDefinition.laborHours or nil
-    local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
-        and ADS_Components.getConfiguredVehiclePrice(vehicle)
-        or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
-    newPrice = math.max(tonumber(newPrice) or 0, 0)
-    local maintainability = math.max(
-        tonumber(vehicle.spec_AdvancedDamageSystem.maintainability) or 1,
-        0.001
-    )
-    local componentPriceRatio = math.max(tonumber(
-        workshopDefinition ~= nil and workshopDefinition.priceRatio
-    ) or 0, 0)
-    local componentBasePrice = newPrice * componentPriceRatio
-    local minimumComponentLaborHours = math.max(
-        tonumber(config.COMPONENT_MIN_LABOR_HOURS) or 0,
-        0
-    )
-    local laborPriceRatio = math.max(
-        tonumber(config.COMPONENT_LABOR_PRICE_RATIO_PER_HOUR) or 0,
-        0
-    )
-    local price = 0
-    local duration = 0
-    local materialPrice = 0
-    local laborPrice = 0
-
-    if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
-        local inspectionType = getInspectionType(procedure.inspectionLevel)
-        if inspectionType == nil then
-            return nil, nil, "invalidInspectionLevel"
-        end
-        price = M.getServicePrice(
-            vehicle,
-            AdvancedDamageSystem.STATUS.INSPECTION,
-            inspectionType,
-            nil,
-            false,
-            workshopType
-        )
-        local inspectionKey = ADS_Utils.getNameByValue(
-            AdvancedDamageSystem.INSPECTION_TYPES,
-            inspectionType
-        )
-        duration = config.INSTANT_INSPECTION
-            and 1000
-            or config.INSPECTION_TIME
-                * config.GLOBAL_SERVICE_TIME_MULTIPLIER
-                * (config.INSPECTION_TIME_MULTIPLIERS[inspectionKey] or 1)
-                / maintainability
-    elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
-        local repairLaborHours = math.max(tonumber(
-            laborHours ~= nil and laborHours.repair
-        ) or minimumComponentLaborHours, minimumComponentLaborHours)
-        price = componentBasePrice
-            * laborPriceRatio
-            * repairLaborHours
-            * M.getComponentDamageScopeMultiplier(vehicle, procedure.targetId)
-            / maintainability
-        duration = repairLaborHours
-            * 3600000
-            / maintainability
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
-        local partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
-        local replacementLaborHours = math.max(tonumber(
-            laborHours ~= nil and laborHours.replacement
-        ) or minimumComponentLaborHours, minimumComponentLaborHours)
-        price = (
-            componentBasePrice * getPartMultiplier(partType)
-            + componentBasePrice * laborPriceRatio * replacementLaborHours
-        ) / maintainability
-        duration = replacementLaborHours
-            * 3600000
-            / maintainability
-    elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
-        or procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
-        or procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
-        or procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
-        local quote, errorCode = M.calculateConsumableProcedure(
-            vehicle,
-            procedure.type,
-            procedure.targetId,
-            procedure.consumableQuality,
-            workshopType
-        )
-        if quote == nil then
-            return nil, nil, errorCode
-        end
-        price = quote.totalPrice
-        duration = quote.duration
-        materialPrice = quote.materialPrice
-        laborPrice = quote.laborPrice
-    elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
-        local quote, errorCode = M.getAdditionalWorkQuote(
-            vehicle,
-            procedure.targetId,
-            workshopType
-        )
-        if quote == nil then
-            return nil, nil, errorCode
-        end
-        price = quote.price
-        duration = quote.duration
-        laborPrice = quote.laborPrice
-    else
-        return nil, nil, "unsupportedProcedure"
-    end
-
-    return math.max(price, 0),
-        math.max(duration, 1000),
-        nil,
-        math.max(materialPrice, 0),
-        math.max(laborPrice, 0)
-end
-
+-- The single entry point for procedure quotes. This compatibility wrapper
+-- keeps the historical return shape; new code should read ADS_Maintenance
+-- .quoteProcedure, which also prices blocked positions.
 function M.validateWorkOrderProcedure(vehicle, procedure, workshopType)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return false, "invalidVehicle"
     end
 
-    procedure = normalizeProcedureDescriptor(procedure)
-    workshopType = workshopType or vehicle.spec_AdvancedDamageSystem.workshopType
-    if procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID
-        or procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
-        or procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
-        procedure.consumableQuality = M.normalizeConsumableQuality(
-            procedure.consumableQuality
-        )
-        if procedure.consumableQuality == nil then
-            return false, "invalidConsumableQuality"
-        end
+    local quote = M.quoteProcedure(vehicle, procedure, workshopType)
+    if not quote.allowed then
+        return false, quote.reason
     end
-    if procedure.type == M.PROCEDURE_TYPES.REPAINT then
-        return false, "unsupportedProcedure"
-    elseif procedure.type == M.PROCEDURE_TYPES.INSPECTION then
-        if getInspectionType(procedure.inspectionLevel) == nil then
-            return false, "invalidInspectionLevel"
-        elseif not M.isInspectionAllowed(workshopType, procedure.inspectionLevel) then
-            return false, "mobileInspectionNotAllowed"
-        end
-    elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
-        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
-        local state = ADS_Components.getComponentState(vehicle, procedure.targetId)
-        local hasBreakdown = false
-        for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-            if type(breakdown) == "table" and breakdown.componentId == procedure.targetId then
-                hasBreakdown = true
-                break
-            end
-        end
-        local minimumRepairResource = tonumber(
-            ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
-        ) or 0.30
-        if definition == nil or state == nil then
-            return false, "componentNotFound"
-        elseif definition.workshop == nil or definition.workshop.repairAllowed ~= true
-            or (tonumber(state.resource) or 0) < minimumRepairResource then
-            return false, "repairNotAllowed"
-        elseif M.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
-            return false, "repairNotAllowed"
-        elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
-            and definition.workshop.mobileRepairAllowed ~= true then
-            return false, "mobileRepairNotAllowed"
-        elseif not hasBreakdown
-            and not M.hasRevealedStressFinding(vehicle, procedure.targetId) then
-            return false, "componentAlreadyRepaired"
-        end
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
-        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
-        if definition == nil or ADS_Components.getComponentState(vehicle, procedure.targetId) == nil then
-            return false, "componentNotFound"
-        end
-        procedure.partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
-        if ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, procedure.partType) == nil then
-            return false, "invalidPartType"
-        elseif procedure.partType == AdvancedDamageSystem.PART_TYPES.USED
-            and definition.workshop.usedPartAllowed ~= true then
-            return false, "usedPartNotAllowed"
-        elseif workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
-            and definition.workshop.mobileRepairAllowed ~= true then
-            return false, "mobileRepairNotAllowed"
-        end
-    elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
-        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
-        if state == nil
-            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
-            or state.level == nil
-            or ADS_Consumables.FLUID_KEYS[procedure.targetId] ~= true then
-            return false, "fluidNotFound"
-        elseif not ADS_Consumables.canTopUpFluid(vehicle, procedure.targetId) then
-            return false, "fluidTopUpNotRequired"
-        end
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID then
-        if ADS_Consumables.getConsumableState(vehicle, procedure.targetId) == nil
-            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
-            or ADS_Consumables.FLUID_KEYS[procedure.targetId] ~= true then
-            return false, "fluidNotFound"
-        end
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
-        if ADS_Consumables.getConsumableState(vehicle, procedure.targetId) == nil
-            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
-            or ADS_Consumables.REPLACEABLE_KEYS[procedure.targetId] ~= true
-            or ADS_Consumables.FLUID_KEYS[procedure.targetId] == true then
-            return false, "consumableNotFound"
-        end
-    elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
-        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
-        if state == nil
-            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
-            or ADS_Consumables.LUBRICATION_KEYS[procedure.targetId] ~= true
-            or state.level == nil then
-            return false, "lubricationPointNotFound"
-        elseif (tonumber(state.level) or 1) >= 1 then
-            return false, "lubricationAlreadyFull"
-        end
-    elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
-        if M.getAdditionalWorkDefinition(procedure.targetId) == nil then
-            return false, "additionalWorkNotFound"
-        elseif not M.isAdditionalWorkApplicable(vehicle, procedure.targetId) then
-            return false, "additionalWorkNotApplicable"
-        elseif M.isAdditionalWorkActive(vehicle, procedure.targetId) then
-            return false, "additionalWorkAlreadyActive"
-        end
-    else
-        return false, "invalidProcedureType"
-    end
-
-    local price, duration, errorCode, materialPrice, laborPrice = calculateProcedurePriceAndDuration(
-        vehicle,
-        procedure,
-        workshopType
-    )
-    if price == nil or duration == nil then
-        return false, errorCode or "calculationFailed"
-    end
-    return true, procedure, price, duration, materialPrice, laborPrice
+    return true, quote.procedure, quote.price, quote.duration, quote.materialPrice, quote.laborPrice
 end
 
 -- ==========================================================
@@ -2934,42 +2694,12 @@ function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, option
         return 0
     end
 
-    if ADS_Main ~= nil
-        and ADS_Main.isWorkshopTypeAlwaysAvailable ~= nil
-        and ADS_Main:isWorkshopTypeAlwaysAvailable(workshopType) then
-        return workDurationHours
-    end
-
-    local workshopHours = ADS_Config.MAINTENANCE.WORKSHOP
-    local currentHour = (g_currentMission.environment.dayTime / 3600000) % 24
-    local totalElapsedHours = 0
-    local timeRemaining = workDurationHours
-    local workStartTimeToday = math.max(currentHour, workshopHours.OPEN_HOUR)
-
-    if workStartTimeToday >= workshopHours.CLOSE_HOUR then
-        totalElapsedHours = totalElapsedHours + (24 - currentHour) + workshopHours.OPEN_HOUR
-        currentHour = workshopHours.OPEN_HOUR
-    elseif currentHour < workshopHours.OPEN_HOUR then
-        totalElapsedHours = totalElapsedHours + workshopHours.OPEN_HOUR - currentHour
-        currentHour = workshopHours.OPEN_HOUR
-    end
-
-    while timeRemaining > 0 do
-        local remainingWorkHoursToday = workshopHours.CLOSE_HOUR - currentHour
-        if timeRemaining <= remainingWorkHoursToday then
-            totalElapsedHours = totalElapsedHours + timeRemaining
-            timeRemaining = 0
-        else
-            totalElapsedHours = totalElapsedHours + remainingWorkHoursToday
-            timeRemaining = timeRemaining - remainingWorkHoursToday
-            totalElapsedHours = totalElapsedHours
-                + (24 - workshopHours.CLOSE_HOUR)
-                + workshopHours.OPEN_HOUR
-            currentHour = workshopHours.OPEN_HOUR
-        end
-    end
-
-    return totalElapsedHours
+    -- The calendar expansion over the workshop working hours is shared with
+    -- the work order durations.
+    return ADS_Workshop.getCalendarDurationHours(
+        workshopType,
+        workDurationHours * 3600000
+    )
 end
 
 function M.getServiceFinishTime(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
@@ -3007,52 +2737,11 @@ function M.getServiceFinishTime(vehicle, serviceType, optionOne, optionTwo, opti
 end
 
 function M.getWorkOrderCalendarDuration(vehicle, workDurationMs, workshopType)
-    local workDurationHours = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
-    if workDurationHours <= 0 then
-        return 0
-    end
-    if ADS_Main ~= nil and ADS_Main.isWorkshopTypeAlwaysAvailable ~= nil
-        and ADS_Main:isWorkshopTypeAlwaysAvailable(workshopType) then
-        return workDurationHours
-    end
-
-    local workshopHours = ADS_Config.MAINTENANCE.WORKSHOP
-    local currentHour = (g_currentMission.environment.dayTime / 3600000) % 24
-    local totalElapsedHours = 0
-    local timeRemaining = workDurationHours
-    if currentHour >= workshopHours.CLOSE_HOUR then
-        totalElapsedHours = totalElapsedHours + (24 - currentHour) + workshopHours.OPEN_HOUR
-        currentHour = workshopHours.OPEN_HOUR
-    elseif currentHour < workshopHours.OPEN_HOUR then
-        totalElapsedHours = totalElapsedHours + workshopHours.OPEN_HOUR - currentHour
-        currentHour = workshopHours.OPEN_HOUR
-    end
-
-    while timeRemaining > 0 do
-        local availableToday = workshopHours.CLOSE_HOUR - currentHour
-        if timeRemaining <= availableToday then
-            totalElapsedHours = totalElapsedHours + timeRemaining
-            timeRemaining = 0
-        else
-            totalElapsedHours = totalElapsedHours + availableToday
-                + (24 - workshopHours.CLOSE_HOUR)
-                + workshopHours.OPEN_HOUR
-            timeRemaining = timeRemaining - availableToday
-            currentHour = workshopHours.OPEN_HOUR
-        end
-    end
-    return totalElapsedHours
+    return ADS_Workshop.getCalendarDurationHours(workshopType, workDurationMs)
 end
 
 function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType)
-    local currentHour = (g_currentMission.environment.dayTime / 3600000) % 24
-    local calendarDuration = M.getWorkOrderCalendarDuration(
-        vehicle,
-        workDurationMs,
-        workshopType
-    )
-    local absoluteFinish = currentHour + calendarDuration
-    return absoluteFinish % 24, math.floor(absoluteFinish / 24)
+    return ADS_Workshop.getFinishTime(workshopType, workDurationMs)
 end
 
 -- ==========================================================
@@ -3192,6 +2881,17 @@ local function finishWorkOrderLifecycle(vehicle, status)
     if ADS_VehicleChangeStatusEvent ~= nil then
         ADS_VehicleChangeStatusEvent.send(vehicle)
     end
+    if workOrder ~= nil
+        and (status == M.WORK_ORDER_STATUS.COMPLETED
+            or status == M.WORK_ORDER_STATUS.CANCELLED) then
+        ADS_Workshop.emit(
+            ADS_Workshop.EVENTS.WORK_ORDER_FINISHED,
+            ADS_Workshop.resolveContext(workOrder.workshopType, vehicle),
+            vehicle,
+            workOrder,
+            status
+        )
+    end
 end
 
 local function createInspectionResult(vehicle, inspectionLevel)
@@ -3234,6 +2934,652 @@ local function createInspectionResult(vehicle, inspectionLevel)
         snapshot.components = ADS_Components.createComponentSnapshot(vehicle)
     end
     return snapshot
+end
+
+-- ==========================================================
+--                 QUOTES AND PROCEDURE TYPES
+-- ==========================================================
+
+-- Every work order procedure type is described by a handler: its work
+-- category, intrinsic validation, workshop requirements, quote, apply step
+-- and log service type. M.quoteProcedure is the single entry point that
+-- normalizes a descriptor, runs the intrinsic checks and the ADS_Workshop
+-- rules and prices the procedure through the resolved workshop context.
+-- Workshop specific checks never live in the handlers; they are declared by
+-- getRequirements() and decided by ADS_Workshop rules.
+
+local procedureTypeHandlers = {}
+
+--- Registers a procedure type handler and derives M.PROCEDURE_PRIORITY from
+--- its priority, so external references keep working.
+function M.registerProcedureType(typeId, handler)
+    handler = type(handler) == "table" and handler or {}
+    procedureTypeHandlers[typeId] = handler
+    if handler.priority ~= nil then
+        M.PROCEDURE_PRIORITY[typeId] = handler.priority
+    end
+    return handler
+end
+
+function M.getProcedureTypeHandler(typeId)
+    return procedureTypeHandlers[typeId]
+end
+
+-- Shared pricing base of the component procedures: the component base price
+-- is a configured share of the new vehicle price.
+local function getComponentPricingData(vehicle, componentId)
+    local config = ADS_Config.MAINTENANCE
+    local definition = ADS_Components.getComponentDefinition(componentId)
+    local workshopDefinition = definition ~= nil and definition.workshop or nil
+    local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
+        and ADS_Components.getConfiguredVehiclePrice(vehicle)
+        or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
+    local componentPriceRatio = math.max(tonumber(
+        workshopDefinition ~= nil and workshopDefinition.priceRatio
+    ) or 0, 0)
+    return {
+        workshopDefinition = workshopDefinition,
+        laborHours = workshopDefinition ~= nil and workshopDefinition.laborHours or nil,
+        componentBasePrice = math.max(tonumber(newPrice) or 0, 0) * componentPriceRatio,
+        maintainability = math.max(
+            tonumber(vehicle.spec_AdvancedDamageSystem.maintainability) or 1,
+            0.001
+        ),
+        minimumLaborHours = math.max(tonumber(config.COMPONENT_MIN_LABOR_HOURS) or 0, 0),
+        laborPriceRatio = math.max(
+            tonumber(config.COMPONENT_LABOR_PRICE_RATIO_PER_HOUR) or 0,
+            0
+        )
+    }
+end
+
+--- Equipment level a component procedure needs. Definitions may carry an
+--- explicit requiredEquipmentLevel; the legacy mobileRepairAllowed flag keeps
+--- working for external definition edits (mobile capable work runs on the
+--- basic equipment level).
+local function getComponentRequiredEquipmentLevel(definition, operation)
+    local workshopDefinition = definition ~= nil and definition.workshop or nil
+    local levels = workshopDefinition ~= nil
+        and workshopDefinition.requiredEquipmentLevel or nil
+    local level = levels ~= nil and tonumber(levels[operation]) or nil
+    if level == nil and workshopDefinition ~= nil then
+        level = workshopDefinition.mobileRepairAllowed == true and 1 or 2
+    end
+    return level
+end
+
+--- Equipment level an inspection level needs (ADS_Workshop rules).
+local function getInspectionRequiredEquipmentLevel(inspectionLevel)
+    local config = ADS_Config.MAINTENANCE.WORKSHOP.INSPECTION_EQUIPMENT_LEVELS or {}
+    return tonumber(config[math.floor(tonumber(inspectionLevel) or 0)]) or 1
+end
+
+local function quoteConsumableProcedure(vehicle, procedure, ctx)
+    local quote, errorCode = M.calculateConsumableProcedure(
+        vehicle,
+        procedure.type,
+        procedure.targetId,
+        procedure.consumableQuality,
+        ctx
+    )
+    if quote == nil then
+        return nil, errorCode
+    end
+    return {
+        price = quote.totalPrice,
+        materialPrice = quote.materialPrice,
+        partPrice = 0,
+        laborPrice = quote.laborPrice,
+        laborHours = quote.laborHours,
+        duration = quote.duration,
+        quality = quote.quality,
+        quantity = quote.quantity,
+        unitPrice = quote.unitPrice,
+        grade = quote.grade
+    }
+end
+
+local function collectResolvedBreakdownIds(vehicle, procedure)
+    procedure.resolvedBreakdownIds = {}
+    for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+        if breakdown.componentId == procedure.targetId then
+            procedure.resolvedBreakdownIds[#procedure.resolvedBreakdownIds + 1] = breakdownId
+        end
+    end
+    table.sort(procedure.resolvedBreakdownIds)
+end
+
+M.registerProcedureType(M.PROCEDURE_TYPES.INSPECTION, {
+    priority = 30,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.INSPECTION
+    end,
+    validate = function(vehicle, procedure, ctx)
+        if getInspectionType(procedure.inspectionLevel) == nil then
+            return false, "invalidInspectionLevel"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.INSPECTION,
+            equipmentLevel = getInspectionRequiredEquipmentLevel(procedure.inspectionLevel),
+            features = {}
+        }
+    end,
+    quote = function(vehicle, procedure, ctx)
+        local inspectionType = getInspectionType(procedure.inspectionLevel)
+        if inspectionType == nil then
+            return nil, "invalidInspectionLevel"
+        end
+        local config = ADS_Config.MAINTENANCE
+        local maintainability = math.max(
+            tonumber(vehicle.spec_AdvancedDamageSystem.maintainability) or 1,
+            0.001
+        )
+        local inspectionKey = ADS_Utils.getNameByValue(
+            AdvancedDamageSystem.INSPECTION_TYPES,
+            inspectionType
+        )
+        local workDuration = config.INSTANT_INSPECTION
+            and 1000
+            or config.INSPECTION_TIME
+                * config.GLOBAL_SERVICE_TIME_MULTIPLIER
+                * (config.INSPECTION_TIME_MULTIPLIERS[inspectionKey] or 1)
+                / maintainability
+        return {
+            price = calculateInspectionServicePrice(vehicle, inspectionType, ctx),
+            materialPrice = 0,
+            partPrice = 0,
+            laborPrice = 0,
+            laborHours = workDuration / 3600000,
+            duration = math.max(
+                workDuration * ADS_Workshop.getDurationMultiplier(
+                    ctx,
+                    ADS_Workshop.WORK_CATEGORIES.INSPECTION
+                ),
+                1000
+            )
+        }
+    end,
+    apply = function(vehicle, workOrder, procedure)
+        local inspectionResult = createInspectionResult(vehicle, procedure.inspectionLevel)
+        vehicle.spec_AdvancedDamageSystem.lastInspectionSnapshot =
+            serializeInspectionSnapshot(inspectionResult)
+        return true, inspectionResult
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.INSPECTION
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
+    priority = 20,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
+    end,
+    validate = function(vehicle, procedure, ctx)
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        local state = ADS_Components.getComponentState(vehicle, procedure.targetId)
+        if definition == nil or state == nil then
+            return false, "componentNotFound"
+        end
+        local hasBreakdown = false
+        for _, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
+            if type(breakdown) == "table" and breakdown.componentId == procedure.targetId then
+                hasBreakdown = true
+                break
+            end
+        end
+        local minimumRepairResource = tonumber(
+            ADS_Config.MAINTENANCE.COMPONENT_MIN_REPAIR_RESOURCE
+        ) or 0.30
+        if definition.workshop == nil or definition.workshop.repairAllowed ~= true
+            or (tonumber(state.resource) or 0) < minimumRepairResource then
+            return false, "repairNotAllowed"
+        elseif M.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
+            return false, "repairNotAllowed"
+        elseif not hasBreakdown
+            and not M.hasRevealedStressFinding(vehicle, procedure.targetId) then
+            return false, "componentAlreadyRepaired"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR,
+            equipmentLevel = getComponentRequiredEquipmentLevel(definition, "repair"),
+            features = {}
+        }
+    end,
+    quote = function(vehicle, procedure, ctx)
+        local pricing = getComponentPricingData(vehicle, procedure.targetId)
+        local category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
+        local repairLaborHours = math.max(tonumber(
+            pricing.laborHours ~= nil and pricing.laborHours.repair
+        ) or pricing.minimumLaborHours, pricing.minimumLaborHours)
+        -- A repair bills labor only; the early-response multiplier prices how
+        -- early the player reacts to the breakdown.
+        local laborPrice = pricing.componentBasePrice
+            * pricing.laborPriceRatio
+            * repairLaborHours
+            * M.getComponentDamageScopeMultiplier(vehicle, procedure.targetId)
+            * ADS_Workshop.getLaborMultiplier(ctx, category)
+            / pricing.maintainability
+        return {
+            price = laborPrice,
+            materialPrice = 0,
+            partPrice = 0,
+            laborPrice = laborPrice,
+            laborHours = repairLaborHours / pricing.maintainability,
+            duration = math.max(
+                repairLaborHours * 3600000 / pricing.maintainability
+                    * ADS_Workshop.getDurationMultiplier(ctx, category),
+                1000
+            )
+        }
+    end,
+    apply = function(vehicle, workOrder, procedure)
+        collectResolvedBreakdownIds(vehicle, procedure)
+        return vehicle:repairADSComponent(procedure.targetId)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.REPAIR
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
+    priority = 10,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+    end,
+    normalize = function(procedure)
+        procedure.partType = procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM
+    end,
+    validate = function(vehicle, procedure, ctx)
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        if definition == nil
+            or ADS_Components.getComponentState(vehicle, procedure.targetId) == nil then
+            return false, "componentNotFound"
+        end
+        if ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, procedure.partType) == nil then
+            return false, "invalidPartType"
+        elseif procedure.partType == AdvancedDamageSystem.PART_TYPES.USED
+            and (definition.workshop == nil
+                or definition.workshop.usedPartAllowed ~= true) then
+            return false, "usedPartNotAllowed"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT,
+            equipmentLevel = getComponentRequiredEquipmentLevel(definition, "replacement"),
+            features = {}
+        }
+    end,
+    quote = function(vehicle, procedure, ctx)
+        local pricing = getComponentPricingData(vehicle, procedure.targetId)
+        local category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+        local replacementLaborHours = math.max(tonumber(
+            pricing.laborHours ~= nil and pricing.laborHours.replacement
+        ) or pricing.minimumLaborHours, pricing.minimumLaborHours)
+        -- The replacement splits into the part and the labor share; the part
+        -- quality multiplier follows the requested part type.
+        local partPrice = pricing.componentBasePrice
+            * getPartMultiplier(procedure.partType)
+            * ADS_Workshop.getPartMultiplier(ctx, category)
+            / pricing.maintainability
+        local laborPrice = pricing.componentBasePrice
+            * pricing.laborPriceRatio
+            * replacementLaborHours
+            * ADS_Workshop.getLaborMultiplier(ctx, category)
+            / pricing.maintainability
+        return {
+            price = partPrice + laborPrice,
+            materialPrice = 0,
+            partPrice = partPrice,
+            laborPrice = laborPrice,
+            laborHours = replacementLaborHours / pricing.maintainability,
+            duration = math.max(
+                replacementLaborHours * 3600000 / pricing.maintainability
+                    * ADS_Workshop.getDurationMultiplier(ctx, category),
+                1000
+            )
+        }
+    end,
+    apply = function(vehicle, workOrder, procedure)
+        collectResolvedBreakdownIds(vehicle, procedure)
+        return vehicle:replaceADSComponent(procedure.targetId, procedure.partType)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.REPAIR
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.TOP_UP_FLUID, {
+    priority = 33,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.FLUID
+    end,
+    normalize = function(procedure)
+        procedure.consumableQuality = M.normalizeConsumableQuality(
+            procedure.consumableQuality
+        )
+    end,
+    validate = function(vehicle, procedure, ctx)
+        if procedure.consumableQuality == nil then
+            return false, "invalidConsumableQuality"
+        end
+        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
+        if state == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or state.level == nil
+            or ADS_Consumables.FLUID_KEYS[procedure.targetId] ~= true then
+            return false, "fluidNotFound"
+        elseif not ADS_Consumables.canTopUpFluid(vehicle, procedure.targetId) then
+            return false, "fluidTopUpNotRequired"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.FLUID,
+            features = {}
+        }
+    end,
+    quote = quoteConsumableProcedure,
+    apply = function(vehicle, workOrder, procedure)
+        return vehicle:topUpFluid(procedure.targetId, procedure.consumableQuality)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.MAINTENANCE
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_FLUID, {
+    priority = 32,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.FLUID
+    end,
+    normalize = function(procedure)
+        procedure.consumableQuality = M.normalizeConsumableQuality(
+            procedure.consumableQuality
+        )
+    end,
+    validate = function(vehicle, procedure, ctx)
+        if procedure.consumableQuality == nil then
+            return false, "invalidConsumableQuality"
+        end
+        if ADS_Consumables.getConsumableState(vehicle, procedure.targetId) == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or ADS_Consumables.FLUID_KEYS[procedure.targetId] ~= true then
+            return false, "fluidNotFound"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.FLUID,
+            features = {}
+        }
+    end,
+    quote = quoteConsumableProcedure,
+    apply = function(vehicle, workOrder, procedure)
+        return vehicle:replaceFluid(procedure.targetId, procedure.consumableQuality)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.MAINTENANCE
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, {
+    priority = 31,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.CONSUMABLE
+    end,
+    normalize = function(procedure)
+        procedure.consumableQuality = M.normalizeConsumableQuality(
+            procedure.consumableQuality
+        )
+    end,
+    validate = function(vehicle, procedure, ctx)
+        if procedure.consumableQuality == nil then
+            return false, "invalidConsumableQuality"
+        end
+        if ADS_Consumables.getConsumableState(vehicle, procedure.targetId) == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or ADS_Consumables.REPLACEABLE_KEYS[procedure.targetId] ~= true
+            or ADS_Consumables.FLUID_KEYS[procedure.targetId] == true then
+            return false, "consumableNotFound"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.CONSUMABLE,
+            features = {}
+        }
+    end,
+    quote = quoteConsumableProcedure,
+    apply = function(vehicle, workOrder, procedure)
+        return vehicle:replaceADSConsumable(procedure.targetId, procedure.consumableQuality)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.MAINTENANCE
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
+    priority = 34,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.LUBRICATION
+    end,
+    validate = function(vehicle, procedure, ctx)
+        local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
+        if state == nil
+            or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
+            or ADS_Consumables.LUBRICATION_KEYS[procedure.targetId] ~= true
+            or state.level == nil then
+            return false, "lubricationPointNotFound"
+        elseif (tonumber(state.level) or 1) >= 1 then
+            return false, "lubricationAlreadyFull"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.LUBRICATION,
+            features = {}
+        }
+    end,
+    quote = quoteConsumableProcedure,
+    apply = function(vehicle, workOrder, procedure)
+        return vehicle:lubricateADSPoint(procedure.targetId)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.MAINTENANCE
+    end
+})
+
+M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
+    priority = 50,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK
+    end,
+    validate = function(vehicle, procedure, ctx)
+        if M.getAdditionalWorkDefinition(procedure.targetId) == nil then
+            return false, "additionalWorkNotFound"
+        elseif not M.isAdditionalWorkApplicable(vehicle, procedure.targetId) then
+            return false, "additionalWorkNotApplicable"
+        elseif M.isAdditionalWorkActive(vehicle, procedure.targetId) then
+            return false, "additionalWorkAlreadyActive"
+        end
+        return true
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
+            features = {}
+        }
+    end,
+    quote = function(vehicle, procedure, ctx)
+        local quote, errorCode = M.getAdditionalWorkQuote(vehicle, procedure.targetId, ctx)
+        if quote == nil then
+            return nil, errorCode
+        end
+        return {
+            price = quote.price,
+            materialPrice = quote.materialPrice,
+            partPrice = 0,
+            laborPrice = quote.laborPrice,
+            laborHours = quote.hours,
+            duration = quote.duration
+        }
+    end,
+    apply = function(vehicle, workOrder, procedure)
+        return M.applyAdditionalWork(vehicle, procedure.targetId)
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.MAINTENANCE
+    end
+})
+
+-- The vanilla repaint is not migrated into a work order procedure yet and
+-- keeps rejecting with the historical error code.
+M.registerProcedureType(M.PROCEDURE_TYPES.REPAINT, {
+    priority = 40,
+    getCategory = function(procedure)
+        return ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK
+    end,
+    validate = function(vehicle, procedure, ctx)
+        return false, "unsupportedProcedure"
+    end,
+    getRequirements = function(vehicle, procedure)
+        return {
+            category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
+            features = {}
+        }
+    end,
+    quote = function(vehicle, procedure, ctx)
+        return nil, "unsupportedProcedure"
+    end,
+    apply = function(vehicle, workOrder, procedure)
+        return false
+    end,
+    getLogServiceType = function(procedure)
+        return AdvancedDamageSystem.STATUS.MAINTENANCE
+    end
+})
+
+--- The single entry point for procedure quotes. Returns:
+---   {allowed, reason, procedure,          -- normalized copy
+---    category, requirements,
+---    price, materialPrice, partPrice, laborPrice, laborHours,
+---    duration,                            -- ms of work
+---    lines}                               -- quote adjuster lines
+--- The quote is priced whenever the price is computable, even for blocked
+--- positions, so the UI can show the price of unavailable work. The options
+--- parameter is reserved for quote overrides.
+function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
+    local quote = {
+        allowed = false,
+        reason = nil,
+        procedure = normalizeProcedureDescriptor(descriptor),
+        category = nil,
+        requirements = {},
+        price = nil,
+        materialPrice = 0,
+        partPrice = 0,
+        laborPrice = 0,
+        laborHours = 0,
+        duration = 0,
+        lines = {}
+    }
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        quote.reason = "invalidVehicle"
+        return quote
+    end
+
+    local handler = procedureTypeHandlers[quote.procedure.type]
+    if handler == nil then
+        quote.reason = "invalidProcedureType"
+        return quote
+    end
+    if handler.normalize ~= nil then
+        handler.normalize(quote.procedure)
+    end
+    local ctx = ADS_Workshop.resolveContext(workshopTypeOrCtx, vehicle)
+
+    quote.category = handler.getCategory ~= nil
+        and handler.getCategory(quote.procedure) or nil
+    quote.requirements = handler.getRequirements ~= nil
+        and handler.getRequirements(vehicle, quote.procedure) or {}
+    if quote.requirements.category == nil then
+        quote.requirements.category = quote.category
+    end
+
+    -- Intrinsic procedure checks first, then the workshop rules.
+    local valid, reason = true, nil
+    if handler.validate ~= nil then
+        valid, reason = handler.validate(vehicle, quote.procedure, ctx)
+    end
+    if valid == true then
+        local ruleOk, ruleReason = ADS_Workshop.checkProcedure(
+            ctx,
+            vehicle,
+            quote.procedure,
+            quote.requirements
+        )
+        if ruleOk ~= true then
+            valid, reason = false, ruleReason
+        end
+    end
+
+    local baseQuote, quoteReason = nil, nil
+    if handler.quote ~= nil then
+        baseQuote, quoteReason = handler.quote(vehicle, quote.procedure, ctx)
+    end
+    if baseQuote == nil then
+        if valid == true then
+            valid, reason = false, quoteReason or "calculationFailed"
+        end
+    else
+        quote.price = math.max(tonumber(baseQuote.price) or 0, 0)
+        quote.materialPrice = math.max(tonumber(baseQuote.materialPrice) or 0, 0)
+        quote.partPrice = math.max(tonumber(baseQuote.partPrice) or 0, 0)
+        quote.laborPrice = math.max(tonumber(baseQuote.laborPrice) or 0, 0)
+        quote.laborHours = math.max(tonumber(baseQuote.laborHours) or 0, 0)
+        quote.duration = math.max(tonumber(baseQuote.duration) or 0, 1000)
+        for key, value in pairs(baseQuote) do
+            if quote[key] == nil then
+                quote[key] = value
+            end
+        end
+    end
+
+    -- Adjuster lines are added after the category rounding; the price never
+    -- drops below zero.
+    if quote.price ~= nil then
+        local lines = ADS_Workshop.collectQuoteAdjustmentLines(
+            ctx,
+            vehicle,
+            quote.procedure,
+            quote
+        )
+        local adjustment = 0
+        for _, line in ipairs(lines) do
+            adjustment = adjustment + (tonumber(line.amount) or 0)
+        end
+        quote.lines = lines
+        quote.price = math.max(quote.price + adjustment, 0)
+    end
+
+    quote.allowed = valid == true
+    quote.reason = valid == true and nil or reason
+    return quote
 end
 
 -- ==========================================================
@@ -3815,11 +4161,9 @@ end
 
 local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot)
     local inspectionType = getInspectionType(procedure.inspectionLevel)
-    local serviceType = procedure.type == M.PROCEDURE_TYPES.INSPECTION
-        and AdvancedDamageSystem.STATUS.INSPECTION
-        or (procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT
-            or procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT)
-            and AdvancedDamageSystem.STATUS.REPAIR
+    local handler = M.getProcedureTypeHandler(procedure.type)
+    local serviceType = handler ~= nil and handler.getLogServiceType ~= nil
+        and handler.getLogServiceType(procedure)
         or AdvancedDamageSystem.STATUS.MAINTENANCE
 
     M.addEntryToMaintenanceLog(
@@ -3870,50 +4214,23 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
 end
 
 local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
-    local success = false
-    local inspectionSnapshot = nil
-    local inspectionResult = nil
-    if procedure.type == M.PROCEDURE_TYPES.INSPECTION then
-        inspectionResult = createInspectionResult(vehicle, procedure.inspectionLevel)
-        inspectionSnapshot = serializeInspectionSnapshot(inspectionResult)
-        vehicle.spec_AdvancedDamageSystem.lastInspectionSnapshot = inspectionSnapshot
-        success = true
-    elseif procedure.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
-        procedure.resolvedBreakdownIds = {}
-        for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-            if breakdown.componentId == procedure.targetId then
-                procedure.resolvedBreakdownIds[#procedure.resolvedBreakdownIds + 1] = breakdownId
-            end
-        end
-        table.sort(procedure.resolvedBreakdownIds)
-        success = vehicle:repairADSComponent(procedure.targetId)
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
-        procedure.resolvedBreakdownIds = {}
-        for breakdownId, breakdown in pairs(vehicle:getActiveBreakdowns() or {}) do
-            if breakdown.componentId == procedure.targetId then
-                procedure.resolvedBreakdownIds[#procedure.resolvedBreakdownIds + 1] = breakdownId
-            end
-        end
-        table.sort(procedure.resolvedBreakdownIds)
-        success = vehicle:replaceADSComponent(procedure.targetId, procedure.partType)
-    elseif procedure.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
-        success = vehicle:topUpFluid(procedure.targetId, procedure.consumableQuality)
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID then
-        success = vehicle:replaceFluid(procedure.targetId, procedure.consumableQuality)
-    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
-        success = vehicle:replaceADSConsumable(procedure.targetId, procedure.consumableQuality)
-    elseif procedure.type == M.PROCEDURE_TYPES.LUBRICATE then
-        success = vehicle:lubricateADSPoint(procedure.targetId)
-    elseif procedure.type == M.PROCEDURE_TYPES.ADDITIONAL_WORK then
-        success = M.applyAdditionalWork(vehicle, procedure.targetId)
+    local handler = M.getProcedureTypeHandler(procedure.type)
+    if handler == nil or handler.apply == nil then
+        return false
     end
 
+    local success, inspectionResult = handler.apply(vehicle, workOrder, procedure)
     if not success then
         return false
     end
     vehicle:updateConditionLevel()
     vehicle:reconcileEffectLifecycle()
-    addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSnapshot)
+    addProcedureLogEntry(
+        vehicle,
+        workOrder,
+        procedure,
+        inspectionResult ~= nil and serializeInspectionSnapshot(inspectionResult) or nil
+    )
     return true, inspectionResult
 end
 
@@ -3932,9 +4249,15 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
         return nil, "workOrderExists"
     end
     workshopType = workshopType or AdvancedDamageSystem.WORKSHOP.DEALER
-    if ADS_Utils.getNameByValue(AdvancedDamageSystem.WORKSHOP, workshopType) == nil then
-        return nil, "invalidWorkshopType"
+    local resolvedType, resolveError = ADS_Workshop.resolveRequestedType(
+        vehicle,
+        workshopType,
+        nil
+    )
+    if resolvedType == nil then
+        return nil, resolveError or "invalidWorkshopType"
     end
+    workshopType = resolvedType
 
     local workOrder = {
         version = M.WORK_ORDER_VERSION,
@@ -4336,9 +4659,12 @@ function M.startWorkOrder(vehicle)
     elseif spec.currentState ~= AdvancedDamageSystem.STATUS.READY
         or (spec.maintenanceTimer or 0) > 0 then
         return false, "vehicleAlreadyServiced"
-    elseif ADS_Main ~= nil and ADS_Main.isWorkshopTypeOpen ~= nil
-        and not ADS_Main:isWorkshopTypeOpen(workOrder.workshopType) then
-        return false, "workshopClosed"
+    end
+
+    local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
+    local canProgress, progressReason = ADS_Workshop.canProgressWorkOrder(ctx, vehicle, workOrder)
+    if not canProgress then
+        return false, progressReason or "workshopClosed"
     end
 
     for _, procedure in ipairs(workOrder.procedures) do
@@ -4389,6 +4715,7 @@ function M.startWorkOrder(vehicle)
     if ADS_VehicleChangeStatusEvent ~= nil then
         ADS_VehicleChangeStatusEvent.send(vehicle)
     end
+    ADS_Workshop.emit(ADS_Workshop.EVENTS.WORK_ORDER_STARTED, ctx, vehicle, workOrder)
     return true, workOrder
 end
 
@@ -4464,8 +4791,9 @@ function M.processWorkOrder(vehicle, dt)
     local workOrder = spec.workOrder
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING then
         return false
-    elseif ADS_Main ~= nil and ADS_Main.isWorkshopTypeOpen ~= nil
-        and not ADS_Main:isWorkshopTypeOpen(workOrder.workshopType) then
+    end
+    local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
+    if not ADS_Workshop.canProgressWorkOrder(ctx, vehicle, workOrder) then
         return true
     end
 
@@ -4500,6 +4828,13 @@ function M.processWorkOrder(vehicle, dt)
                 return false, "procedureFailed", procedure
             end
             procedure.status = M.PROCEDURE_STATUS.COMPLETED
+            ADS_Workshop.emit(
+                ADS_Workshop.EVENTS.PROCEDURE_COMPLETED,
+                ctx,
+                vehicle,
+                workOrder,
+                procedure
+            )
             table.remove(workOrder.procedures, 1)
             workOrder.completedProcedures[#workOrder.completedProcedures + 1] = procedure
             spec.pendingProgressStepIndex = #workOrder.completedProcedures
@@ -4840,7 +5175,6 @@ function M.completeService(vehicle)
     local optionOne = spec.serviceOptionOne
     local optionTwo = spec.serviceOptionTwo
     local optionThree = spec.serviceOptionThree
-    local isMobileWorkshop = spec.workshopType == AdvancedDamageSystem.WORKSHOP.MOBILE
     local selectedBreakdowns = ADS_Utils.shallowCopy(spec.pendingSelectedBreakdowns or {})
     local plannedRepairCandidateIds = {}
 
@@ -4896,7 +5230,10 @@ function M.completeService(vehicle)
     end
 
     if serviceType ~= states.INSPECTION then
-        if not isMobileWorkshop then
+        -- Dealer and own workshops wash the vehicle after the work; the
+        -- mobile workshop has no cleaning equipment.
+        local ctx = ADS_Workshop.getContext(spec.workshopType, vehicle)
+        if ADS_Workshop.hasFeature(ctx, "vehicleCleaning") then
             vehicle:setDirtAmount(0)
         end
     end

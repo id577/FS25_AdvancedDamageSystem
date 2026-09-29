@@ -106,6 +106,18 @@ local function component(data)
     )
     data.workshop.repairAllowed = data.workshop.repairAllowed ~= false
     data.workshop.usedPartAllowed = data.workshop.usedPartAllowed == true
+    -- Required workshop equipment level for the repair and the replacement of
+    -- this component. The legacy mobileRepairAllowed flag keeps working for
+    -- external definition edits: mobile capable work runs on the basic
+    -- equipment level, everything else needs a full workshop.
+    data.workshop.requiredEquipmentLevel = data.workshop.requiredEquipmentLevel or {}
+    local legacyEquipmentLevel = data.workshop.mobileRepairAllowed == true and 1 or 2
+    data.workshop.requiredEquipmentLevel.repair = tonumber(
+        data.workshop.requiredEquipmentLevel.repair
+    ) or legacyEquipmentLevel
+    data.workshop.requiredEquipmentLevel.replacement = tonumber(
+        data.workshop.requiredEquipmentLevel.replacement
+    ) or legacyEquipmentLevel
     data.wearFactors = data.wearFactors or {}
     return data
 end
@@ -634,7 +646,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.105,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -689,7 +704,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.065,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         }),
@@ -756,7 +774,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.032,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             }),
             component({
@@ -802,7 +823,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.018,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         }),
@@ -875,7 +899,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.028,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -959,7 +986,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.024,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         })
@@ -1005,7 +1035,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             }),
             component({
@@ -1042,7 +1075,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.010,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             }),
             component({
@@ -1107,7 +1143,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.003,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             }),
             component({
@@ -1149,7 +1188,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.009,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             })
         })
@@ -1193,7 +1235,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.009,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             }),
             component({
@@ -1245,7 +1290,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.007,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             })
         }),
@@ -1298,7 +1346,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.015,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1323,7 +1374,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.012,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             })
         })
@@ -1357,7 +1411,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.018,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1398,7 +1455,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.045,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1439,7 +1499,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.040,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1480,7 +1543,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.075,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         }),
@@ -1535,7 +1601,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.070,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1577,7 +1646,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.090,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1617,7 +1689,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.085,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1685,7 +1760,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.038,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         }),
@@ -1737,7 +1815,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.060,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1784,7 +1865,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.045,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         }),
@@ -1824,7 +1908,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             }),
             component({
@@ -1863,7 +1950,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.012,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             })
         })
@@ -1912,7 +2002,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.025,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             }),
             component({
@@ -1950,7 +2043,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         }),
@@ -1991,7 +2087,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.015,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             }),
             component({
@@ -2020,7 +2119,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             })
         })
@@ -2061,7 +2163,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.016,
                     usedPartAllowed = false,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             })
         }),
@@ -2100,7 +2205,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = true
+                    requiredEquipmentLevel = {
+                        repair = 1,
+                        replacement = 1
+                    }
                 }
             })
         }),
@@ -2142,7 +2250,10 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.070,
                     usedPartAllowed = true,
-                    mobileRepairAllowed = false
+                    requiredEquipmentLevel = {
+                        repair = 2,
+                        replacement = 2
+                    }
                 }
             })
         })
