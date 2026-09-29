@@ -375,7 +375,9 @@ local function buildServiceRow(vehicle)
 
     baseRow.procedure = currentState ~= nil and g_i18n:getText(currentState) or ""
     baseRow.remainingTime = ADS_Utils.formatDuration(duration)
-    baseRow.finishTime = ADS_Utils.formatFinishTime(finishTime, daysToAdd)
+    baseRow.finishTime = workOrder ~= nil and workOrder.hold ~= nil
+        and ADS_Workshop.formatHoldStatus(workOrder.hold)
+        or ADS_Utils.formatFinishTime(finishTime, daysToAdd)
     baseRow.serviceCost = g_i18n:formatMoney(pendingServicePrice or 0, 0, true)
     baseRow.serviceCostValue = pendingServicePrice or 0
 

@@ -1477,7 +1477,13 @@ function ADS_Hud:showInfoVehicle(box)
             tonumber(self:getServiceInterval()) or 0
         ))
         if spec.currentState ~= AdvancedDamageSystem.STATUS.READY and spec.currentState ~= AdvancedDamageSystem.STATUS.BROKEN then
-            local maintenanceStatusText = string.format(g_i18n:getText("ads_spec_last_maintenance_until_format"), g_i18n:getText(spec.currentState), ADS_Utils.formatFinishTime(self:getServiceFinishTime()))
+            local workOrder = spec.workOrder
+            local finishText = workOrder ~= nil and workOrder.hold ~= nil
+                and ADS_Workshop.formatHoldStatus(workOrder.hold)
+                or ADS_Utils.formatFinishTime(self:getServiceFinishTime())
+            local maintenanceStatusText = workOrder ~= nil and workOrder.hold ~= nil
+                and finishText
+                or string.format(g_i18n:getText("ads_spec_last_maintenance_until_format"), g_i18n:getText(spec.currentState), finishText)
             box:addLine(maintenanceStatusText)
         end
     end

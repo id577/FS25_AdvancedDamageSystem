@@ -111,9 +111,14 @@ function ADS_InspectionSetupDialog:updateContent()
         local available = quote.allowed
         self.typeAvailability[key] = available
         self[key .. "Card"]:setDisabled(not available)
-        self[key .. "Description"]:setText(available
+        local blockedReason = quote.blockedByWorkshop == true
+            and ADS_Workshop.formatReason(quote.reason, quote.reasonArgs) or nil
+        local description = self[key .. "Description"]
+        description:setText(available
             and g_i18n:getText("ads_inspection_setup_" .. key .. "_description")
-            or getUnavailableText(quote.reason))
+            or blockedReason or getUnavailableText(quote.reason))
+        local color = blockedReason ~= nil and ADS_Utils.COLOR_ORANGE or {1, 1, 1, 1}
+        description:setTextColor(color[1], color[2], color[3], color[4])
         -- A blocked card still shows what the work would cost and how long
         -- it takes whenever the quote computed it.
         if quote.price ~= nil then
@@ -186,25 +191,13 @@ end
 -- The follow-up work is decided by the inspection result, so the summary can
 -- only quote the work that is already known before the inspection runs.
 local function getFollowUpEstimate(self, inspectionLevel)
-    local quotes = ADS_Maintenance.getInspectionFollowUpQuotes(
+    return ADS_Maintenance.getInspectionFollowUpQuotes(
         self.vehicle,
         toFollowUpLevel(self.repairFollowupState),
         toFollowUpLevel(self.maintenanceFollowupState),
         self.workshopType,
         inspectionLevel
     )
-    local price = 0
-    local durationMs = 0
-    local materialPrice = 0
-    for _, quote in ipairs(quotes) do
-        price = price + math.max(tonumber(quote.price) or 0, 0)
-        durationMs = durationMs + math.max(tonumber(quote.duration) or 0, 0)
-        if quote.descriptor.type ~= ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE then
-            materialPrice = materialPrice
-                + math.max(tonumber(quote.materialPrice) or 0, 0)
-        end
-    end
-    return price + ADS_Maintenance.calculateShopSupplies(materialPrice), durationMs
 end
 
 local function formatFollowUpEstimate(hasFollowUp, text)
@@ -228,16 +221,15 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
 
     local definition = types[inspectionType]
     local quote = getInspectionQuote(self, definition)
-    local price = quote.price or 0
-    local durationHours = math.max(tonumber(ADS_Workshop.getCalendarDurationHours(
-        self.workshopType,
-        quote.duration,
-        self.vehicle
-    )) or 0, 0)
-    local followUpPrice, followUpDurationMs = getFollowUpEstimate(self, definition.level)
+    local quotes = {quote}
+    for _, followUpQuote in ipairs(getFollowUpEstimate(self, definition.level)) do
+        quotes[#quotes + 1] = followUpQuote
+    end
+    local totals = ADS_Maintenance.calculateOrderTotals(self.vehicle,
+        ADS_Workshop.getContext(self.workshopType, self.vehicle), quotes, {})
     local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
         or toFollowUpLevel(self.maintenanceFollowupState) > 0
-    local totalDurationMs = durationHours * 3600000 + followUpDurationMs
+    local totalDurationMs = totals.workHours * 3600000
     local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
         self.vehicle,
         totalDurationMs,
@@ -245,7 +237,7 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     )
     self.summaryTotalValue:setText(formatFollowUpEstimate(
         hasFollowUp,
-        g_i18n:formatMoney(price + followUpPrice, 0, true, false)
+        g_i18n:formatMoney(totals.totalPrice, 0, true, false)
     ))
     self.summaryDurationValue:setText(formatFollowUpEstimate(
         hasFollowUp,
@@ -276,13 +268,18 @@ function ADS_InspectionSetupDialog:onClickStart()
     local errorCode = nil
     local repairLevel = toFollowUpLevel(self.repairFollowupState)
     local maintenanceLevel = toFollowUpLevel(self.maintenanceFollowupState)
+    local baseQuote = getInspectionQuote(self, definition)
+    local baseTotal = ADS_Maintenance.calculateOrderTotals(self.vehicle,
+        ADS_Workshop.getContext(self.workshopType, self.vehicle), {baseQuote}, {})
     if g_server ~= nil then
         success, errorCode = self.vehicle:submitWorkOrder(
             self.workshopType,
             descriptors,
             false,
             repairLevel,
-            maintenanceLevel
+            maintenanceLevel,
+            baseTotal.totalPrice,
+            {}
         )
     else
         ADS_WorkOrderRequestEvent.send(
@@ -291,7 +288,9 @@ function ADS_InspectionSetupDialog:onClickStart()
             descriptors,
             false,
             repairLevel,
-            maintenanceLevel
+            maintenanceLevel,
+            baseTotal.totalPrice,
+            {}
         )
     end
     if not success then

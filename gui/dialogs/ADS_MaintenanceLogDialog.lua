@@ -29,6 +29,7 @@ local CONSUMABLE_NAMES = {
 }
 
 local PROCEDURE_NAME_KEYS = {
+    orderCharges = "ads_log_type_order_charges",
     repairComponent = "ads_ws_detail_repair",
     replaceComponent = "ads_ws_detail_replace",
     topUpFluid = "ads_ws_detail_top_up",
@@ -188,6 +189,13 @@ local function ensureLogCategories()
                 procedureTypes.TOP_UP_FLUID,
                 procedureTypes.LUBRICATE
             }
+        },
+        {
+            labelKey = "ads_log_type_order_charges",
+            fallback = "Order charges",
+            icon = "workshop_supplies_diagnostics.dds",
+            color = {0.85, 0.5, 0.15, 1},
+            procedureTypes = {"orderCharges"}
         },
         {
             labelKey = "ads_log_type_tuning",
@@ -464,6 +472,15 @@ end
 local function buildWorkRow(vehicle, entry)
     local workTypeKey = PROCEDURE_NAME_KEYS[entry.procedureType]
     if workTypeKey == nil then return nil end
+    if entry.procedureType == "orderCharges" then
+        return {
+            name = getText(workTypeKey, "Order charges"),
+            icon = WORKSHOP_ICON_DIRECTORY .. "workshop_supplies_diagnostics.dds",
+            workType = "",
+            price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
+            noExpand = true
+        }
+    end
     local component = ADS_Components.getComponentDefinition(entry.targetId)
     local consumableKey = component == nil and CONSUMABLE_NAMES[entry.targetId] or nil
     local additionalWork = component == nil and consumableKey == nil and ADS_Maintenance ~= nil

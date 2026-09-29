@@ -637,7 +637,7 @@ end
 -- selected part type or consumable quality, so the quoted price always
 -- matches the quality the player picked. Items without a quality selector
 -- quote with the part type their provider pinned.
-local function getOrderItemQuote(self, item, quality)
+local function getOrderItemQuote(self, item, quality, orderOptions)
     if item == nil or item.procedureType == nil or ADS_Maintenance == nil then
         return nil
     end
@@ -653,7 +653,15 @@ local function getOrderItemQuote(self, item, quality)
         descriptor.partType = item.partType
         descriptor.consumableQuality = item.consumableQuality
     end
-    return ADS_Maintenance.quoteProcedure(self.vehicle, descriptor, getWorkshopContext(self))
+    return ADS_Maintenance.quoteProcedure(self.vehicle, descriptor,
+        getWorkshopContext(self), {orderOptions = orderOptions or {}})
+end
+
+local function getWorkshopBlockReason(quote)
+    if quote ~= nil and quote.blockedByWorkshop == true then
+        return ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
+    end
+    return nil
 end
 
 -- The exact quote price of an item. Display code rounds through formatMoney
@@ -1083,18 +1091,15 @@ end
 -- The exact total the server bills: the unrounded quote prices plus the shop
 -- supplies, summed exactly like ADS_Maintenance.updateWorkOrderTotals. This
 -- sum is compared on the server; every displayed price is rounded at output.
-local function getSelectedOrderTotals(self)
-    local totalPrice = 0
-    local totalHours = 0
-    local materialTotal = 0
+local function getSelectedOrderTotals(self, orderOptions)
+    local quotes = {}
     for _, item in ipairs(getSelectedOrderItems(self)) do
-        totalPrice = totalPrice + math.max(getOrderItemPrice(self, item), 0)
-        materialTotal = materialTotal + getOrderItemMaterialPrice(self, item)
-        totalHours = totalHours + (tonumber(item.hours) or 0)
+        quotes[#quotes + 1] = getOrderItemQuote(self, item,
+            getOrderItemQuality(self, item), orderOptions)
     end
-    local suppliesPrice = ADS_Maintenance ~= nil
-        and ADS_Maintenance.calculateShopSupplies(materialTotal) or 0
-    return totalPrice + suppliesPrice, totalHours, suppliesPrice
+    local totals = ADS_Maintenance.calculateOrderTotals(self.vehicle,
+        getWorkshopContext(self), quotes, orderOptions)
+    return totals.totalPrice, totals.workHours, totals.suppliesPrice, totals, quotes
 end
 
 local function getSelectedProcedureDescriptors(self)
@@ -1775,7 +1780,10 @@ function ADS_WorkshopDialog:updateServiceProgressText()
                 math.floor(elapsed / total * 100 + 0.5)
             ))
         end
-        if getIsWorkshopOpen(self) then
+        if workOrder.hold ~= nil then
+            local holdText = ADS_Workshop.formatHoldStatus(workOrder.hold)
+            setWorkProgressStatus(self, holdText, holdText)
+        elseif getIsWorkshopOpen(self) then
             setWorkProgressStatus(
                 self,
                 getLocalizedText("ads_ws_work_status_active", "Work in progress..."),
@@ -2965,10 +2973,13 @@ local function populateServiceDetails(self, cell, row, masked)
                     descriptionText = "OEM part: 100% condition, factory standard reliability"
                 end
             end
-            setCellAttributeText(cell, action.prefix .. "ActionDescription", getLocalizedText(
-                descriptionKey,
-                descriptionText
-            ))
+            local quote = getOrderItemQuote(self, action.item,
+                getOrderItemQuality(self, action.item))
+            local blockedReason = getWorkshopBlockReason(quote)
+            setCellAttributeText(cell, action.prefix .. "ActionDescription",
+                blockedReason or getLocalizedText(descriptionKey, descriptionText))
+            setCellAttributeTextColor(cell, action.prefix .. "ActionDescription",
+                blockedReason ~= nil and ADS_Utils.COLOR_ORANGE or {1, 1, 1, 1})
             setCellAttributeText(
                 cell,
                 action.prefix .. "ActionPrice",
@@ -3105,9 +3116,13 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     end
     local description = cell:getAttribute(prefix .. "Description")
     if description ~= nil then
-        description:setText(definition ~= nil
+        local blockedReason = item ~= nil and getWorkshopBlockReason(
+            getOrderItemQuote(self, item, getOrderItemQuality(self, item))) or nil
+        description:setText(blockedReason or (definition ~= nil
             and getLocalizedText(definition.descriptionKey, definition.description)
-            or getLocalizedText(card.descriptionKey, card.description))
+            or getLocalizedText(card.descriptionKey, card.description)))
+        local color = blockedReason ~= nil and ADS_Utils.COLOR_ORANGE or {1, 1, 1, 1}
+        description:setTextColor(color[1], color[2], color[3], color[4])
     end
     local priceIcon = cell:getAttribute(prefix .. "PriceIcon")
     if priceIcon ~= nil then
@@ -3457,7 +3472,8 @@ function ADS_WorkshopDialog:updateHeaderTime()
     local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
         self.vehicle,
         durationMs,
-        runningWorkOrder ~= nil and runningWorkOrder.workshopType or self.workshopType
+        runningWorkOrder ~= nil and runningWorkOrder.workshopType or self.workshopType,
+        runningWorkOrder
     )
     local finishText = durationMs > 0
         and ADS_Utils.formatFinishTime(finishTime, finishDays) or "--:--"
@@ -4263,6 +4279,18 @@ function ADS_WorkshopDialog:syncOrderControls()
             end
         end
     end
+    if #getSelectedOrderItems(self) > 0 then
+        local _, _, _, totals = getSelectedOrderTotals(self)
+        for _, line in ipairs(totals.orderLines or {}) do
+            self.orderListItems[#self.orderListItems + 1] = {
+                isAdjustment = true,
+                name = getLocalizedText(line.labelKey, line.id or "-"),
+                price = ADS_Utils.formatSignedMoney(line.amount),
+                icon = "workshop_supplies_diagnostics.dds",
+                iconDirectory = WORKSHOP_ICON_DIRECTORY
+            }
+        end
+    end
 
     if self.orderList ~= nil then
         self.orderList:reloadData(true)
@@ -4319,6 +4347,26 @@ function ADS_WorkshopDialog:syncOrderControls()
     end
     self:updateServicePackageControls()
     self:updateAdditionalWorkControls()
+end
+
+function ADS_WorkshopDialog:getOrderOptionPresentations()
+    local options = {}
+    local ctx = getWorkshopContext(self)
+    for _, definition in ipairs(ADS_Workshop.getOrderOptions()) do
+        if #options >= 3 then
+            break
+        end
+        local available, reason, reasonArgs = ADS_Workshop.checkOrderOption(
+            ctx, self.vehicle, definition.id)
+        options[#options + 1] = {
+            id = definition.id,
+            label = getLocalizedText(definition.labelKey, definition.id),
+            description = getLocalizedText(definition.descriptionKey, ""),
+            available = available,
+            reason = not available and ADS_Workshop.formatReason(reason, reasonArgs) or nil
+        }
+    end
+    return options
 end
 
 function ADS_WorkshopDialog:clearOrderSelection()
@@ -4518,6 +4566,55 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
     self:setupServiceLists()
 end
 
+local function buildStartConfirmation(self, orderOptions)
+    local totalPrice, totalHours, suppliesPrice, totals =
+        getSelectedOrderTotals(self, orderOptions)
+    local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
+        self.vehicle, totalHours * 3600000, self.workshopType)
+    local procedures = {}
+    for _, item in ipairs(getSelectedOrderItems(self)) do
+        local quote = getOrderItemQuote(self, item,
+            getOrderItemQuality(self, item), orderOptions)
+        procedures[#procedures + 1] = {
+            name = item.name,
+            icon = item.icon ~= nil
+                and (item.iconDirectory or SERVICE_ICON_DIRECTORY) .. item.icon or nil,
+            duration = ADS_Utils.formatDuration(quote.workHours or 0),
+            price = g_i18n:formatMoney(quote.price or 0, 0, true, false)
+        }
+        for _, line in ipairs(quote.lines or {}) do
+            procedures[#procedures + 1] = {
+                name = getLocalizedText(line.labelKey, line.id or "-"),
+                duration = "",
+                price = ADS_Utils.formatSignedMoney(line.amount)
+            }
+        end
+    end
+    if suppliesPrice > 0 then
+        procedures[#procedures + 1] = {
+            name = getLocalizedText("ads_ws_shop_supplies", "Workshop supplies and diagnostics"),
+            icon = WORKSHOP_ICON_DIRECTORY .. "workshop_supplies_diagnostics.dds",
+            duration = "",
+            price = g_i18n:formatMoney(suppliesPrice, 0, true, false)
+        }
+    end
+    for _, line in ipairs(totals.orderLines or {}) do
+        procedures[#procedures + 1] = {
+            name = getLocalizedText(line.labelKey, line.id or "-"),
+            duration = "",
+            price = ADS_Utils.formatSignedMoney(line.amount)
+        }
+    end
+    return totalPrice, totalHours, {
+        procedures = procedures,
+        summary = {
+            total = g_i18n:formatMoney(totalPrice, 0, true, false),
+            duration = ADS_Utils.formatDuration(totalHours),
+            finish = ADS_Utils.formatFinishTime(finishTime, finishDays)
+        }
+    }
+end
+
 function ADS_WorkshopDialog:onClickStartWork()
     if self.vehicle == nil or not getIsWorkshopOpen(self)
         or self.workOrderRequestPending or self.inspectionInProgress then
@@ -4529,11 +4626,17 @@ function ADS_WorkshopDialog:onClickStartWork()
     if runningWorkOrder ~= nil then
         local completedItems = {}
         local remainingItems = {}
-        -- Shop supplies are charged once when work starts and are not refunded.
+        -- Shop supplies and nonrefundable order charges stay billed after start.
         local chargedForCompleted = math.max(
             tonumber(runningWorkOrder.suppliesPrice) or 0,
             0
         )
+        for _, line in ipairs(runningWorkOrder.orderLines or {}) do
+            if line.refundable ~= true then
+                chargedForCompleted = chargedForCompleted
+                    + (tonumber(line.amount) or 0)
+            end
+        end
         local refund = 0
 
         for _, procedure in ipairs(runningWorkOrder.completedProcedures or {}) do
@@ -4560,6 +4663,21 @@ function ADS_WorkshopDialog:onClickStartWork()
                 refund = g_i18n:formatMoney(refundablePrice, 0, true, false)
             }
         end
+        for _, line in ipairs(runningWorkOrder.orderLines or {}) do
+            if line.refundable == true then
+                refund = refund + (tonumber(line.amount) or 0)
+            end
+            remainingItems[#remainingItems + 1] = {
+                name = getLocalizedText(line.labelKey, line.id or "-"),
+                refund = g_i18n:formatMoney(
+                    line.refundable == true and (tonumber(line.amount) or 0) or 0,
+                    0, true, false)
+            }
+        end
+        chargedForCompleted = math.max(
+            (tonumber(runningWorkOrder.paidAmount) or chargedForCompleted) - refund,
+            0
+        )
 
         ADS_WorkOrderConfirmationDialog.show({
             mode = "cancel",
@@ -4612,45 +4730,7 @@ function ADS_WorkshopDialog:onClickStartWork()
             return
         end
     end
-    local totalPrice, totalHours, suppliesPrice = getSelectedOrderTotals(self)
-    local farm = g_farmManager ~= nil
-        and g_farmManager:getFarmById(self.vehicle:getOwnerFarmId()) or nil
-    local balance = farm ~= nil and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
-    if (tonumber(balance) or 0) < totalPrice then
-        InfoDialog.show(g_i18n:getText("shop_messageNotEnoughMoneyToBuy"))
-        return
-    end
-
-    local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
-        self.vehicle,
-        totalHours * 3600000,
-        self.workshopType
-    )
-    local confirmationItems = {}
-    for _, item in ipairs(self.orderListItems or {}) do
-        confirmationItems[#confirmationItems + 1] = {
-            name = item.name,
-            icon = item.icon ~= nil
-                and (item.iconDirectory or SERVICE_ICON_DIRECTORY) .. item.icon
-                or nil,
-            -- Adjustment caption rows keep their signed amount and carry no
-            -- duration of their own.
-            duration = item.isAdjustment == true
-                and "" or ADS_Utils.formatDuration(tonumber(item.hours) or 0),
-            price = item.isAdjustment == true
-                and item.price
-                or g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
-        }
-    end
-    if suppliesPrice > 0 then
-        confirmationItems[#confirmationItems + 1] = {
-            name = getLocalizedText("ads_ws_shop_supplies", "Workshop supplies and diagnostics"),
-            icon = WORKSHOP_ICON_DIRECTORY .. "workshop_supplies_diagnostics.dds",
-            duration = "",
-            price = g_i18n:formatMoney(suppliesPrice, 0, true, false)
-        }
-    end
-
+    local totalPrice, totalHours, confirmation = buildStartConfirmation(self, {})
     local resetServiceIntervalByDefault = false
     for _, descriptor in ipairs(descriptors) do
         if descriptor.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
@@ -4669,19 +4749,29 @@ function ADS_WorkshopDialog:onClickStartWork()
             "ads_ws_start_question",
             "Start the selected work? Payment will be charged immediately."
         ),
-        procedures = confirmationItems,
+        procedures = confirmation.procedures,
         confirmText = getLocalizedText("ads_ws_start_work", "Start work"),
-        summary = {
-            total = g_i18n:formatMoney(totalPrice, 0, true, false),
-            duration = ADS_Utils.formatDuration(totalHours),
-            finish = ADS_Utils.formatFinishTime(finishTime, finishDays)
-        },
-        callback = function(shouldResetServiceInterval)
+        summary = confirmation.summary,
+        options = self:getOrderOptionPresentations(),
+        requote = function(selectedOptions)
+            local newPrice, _, result = buildStartConfirmation(self, selectedOptions)
+            totalPrice = newPrice
+            return result
+        end,
+        callback = function(shouldResetServiceInterval, selectedOptions)
             local success = true
             local errorCode = nil
             -- The server charges exactly the total the confirmation window
             -- showed; a drifted quote is refused with "priceChanged".
             refreshWorkshopContext(self)
+            local farm = g_farmManager ~= nil
+                and g_farmManager:getFarmById(self.vehicle:getOwnerFarmId()) or nil
+            local balance = farm ~= nil
+                and (farm.getBalance ~= nil and farm:getBalance() or farm.money) or 0
+            if (tonumber(balance) or 0) < totalPrice then
+                InfoDialog.show(g_i18n:getText("shop_messageNotEnoughMoneyToBuy"))
+                return
+            end
             if g_server ~= nil then
                 success, errorCode = self.vehicle:submitWorkOrder(
                     self.workshopType,
@@ -4689,7 +4779,8 @@ function ADS_WorkshopDialog:onClickStartWork()
                     shouldResetServiceInterval,
                     nil,
                     nil,
-                    totalPrice
+                    totalPrice,
+                    selectedOptions
                 )
             else
                 ADS_WorkOrderRequestEvent.send(
@@ -4699,7 +4790,8 @@ function ADS_WorkshopDialog:onClickStartWork()
                     shouldResetServiceInterval,
                     nil,
                     nil,
-                    totalPrice
+                    totalPrice,
+                    selectedOptions
                 )
                 self.workOrderRequestPending = true
             end
