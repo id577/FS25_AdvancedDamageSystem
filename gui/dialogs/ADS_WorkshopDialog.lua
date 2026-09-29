@@ -1227,6 +1227,8 @@ end
 --- there; anything else lands in the shared common section, so connecting a
 --- provider never needs a change to this dialog or its XML layout. Order
 --- conflicts come from the ADS_Maintenance procedure conflicts, not the UI.
+--- unregisterOrderItemProvider removes a provider from both registries when
+--- an extension no longer offers its custom order positions.
 function ADS_WorkshopDialog.registerOrderItemProvider(id, definition)
     definition = type(definition) == "table" and definition or {}
     insertOrderItemProvider(id, {
@@ -1235,6 +1237,26 @@ function ADS_WorkshopDialog.registerOrderItemProvider(id, definition)
         sectionId = definition.sectionId,
         getItems = definition.getItems
     })
+    if ADS_Workshop ~= nil and ADS_Workshop.invalidateContexts ~= nil then
+        ADS_Workshop.invalidateContexts()
+    end
+end
+
+function ADS_WorkshopDialog.unregisterOrderItemProvider(id)
+    if orderItemProviders[id] == nil then
+        return false
+    end
+    orderItemProviders[id] = nil
+    for index, providerId in ipairs(orderItemProviderOrder) do
+        if providerId == id then
+            table.remove(orderItemProviderOrder, index)
+            break
+        end
+    end
+    if ADS_Workshop ~= nil and ADS_Workshop.invalidateContexts ~= nil then
+        ADS_Workshop.invalidateContexts()
+    end
+    return true
 end
 
 -- Provider positions are ordinary cart items; their cards are collected for

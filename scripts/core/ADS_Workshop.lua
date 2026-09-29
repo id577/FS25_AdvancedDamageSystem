@@ -108,6 +108,9 @@ local M = ADS_Workshop
 -- action and a modifier provider reading it. Contexts are cached per type
 -- and vehicle behind ADS_Workshop.getRevision() and must never be mutated;
 -- ADS_WorkshopState raises the revision on every state change.
+-- Registered modifier providers, access rules, quote adjusters and progress
+-- rules can be removed with matching unregister functions. A successful
+-- registration or removal invalidates contexts and quote epochs.
 --
 -- The time events arrive on the server and carry {dayTime, hour, day,
 -- period}; a daily cost cycle bills the farm account through the single
@@ -353,6 +356,7 @@ M.registerParameter("closeHour", {default = 19})
 -- on every state change, the registries on every registration and the
 -- settings on every apply.
 local contextCache = {}
+local vehicleOwnerFarms = {}
 local revision = 0
 
 --- Monotone revision of the resolved contexts. A consumer that rebuilds on
@@ -397,6 +401,10 @@ local function getVehicleFarmId(vehicle)
         and vehicle:getOwnerFarmId() or nil
 end
 
+local function getVehicleCacheIdentity(vehicle)
+    return vehicle ~= nil and tostring(vehicle.uniqueId or vehicle) or nil
+end
+
 -- The key carries the owner farm and the cache hit re-checks it, so a sold
 -- or transferred vehicle resolves against its new farm immediately instead
 -- of serving the context of the previous owner within the same hour. This is
@@ -405,7 +413,7 @@ end
 local function getContextCacheKey(workshopType, definition, vehicle)
     local typeId = definition ~= nil and definition.id or tostring(workshopType)
     if vehicle ~= nil then
-        return typeId .. "|vehicle:" .. tostring(vehicle.uniqueId or vehicle)
+        return typeId .. "|vehicle:" .. getVehicleCacheIdentity(vehicle)
             .. "|farm:" .. tostring(getVehicleFarmId(vehicle))
     end
     return typeId .. "|type"
@@ -419,6 +427,17 @@ end
 function M.registerModifierProvider(id, provider)
     modifierProviders[id] = provider
     M.invalidateContexts()
+end
+
+--- Removes a registered modifier provider and invalidates every resolved
+--- context when the provider existed.
+function M.unregisterModifierProvider(id)
+    if modifierProviders[id] == nil then
+        return false
+    end
+    modifierProviders[id] = nil
+    M.invalidateContexts()
+    return true
 end
 
 -- Definition values seed the base parameter values. A table value is
@@ -604,6 +623,14 @@ function M.getContext(workshopType, vehicle, options)
         cacheKey = getContextCacheKey(workshopType, definition, vehicle)
         cacheStamp = getContextCacheStamp()
         farmId = getVehicleFarmId(vehicle)
+        local vehicleIdentity = getVehicleCacheIdentity(vehicle)
+        if vehicleIdentity ~= nil then
+            local ownerEntry = vehicleOwnerFarms[vehicleIdentity]
+            if ownerEntry ~= nil and ownerEntry.farmId ~= farmId then
+                M.invalidateContexts()
+            end
+            vehicleOwnerFarms[vehicleIdentity] = {farmId = farmId}
+        end
         local cached = contextCache[cacheKey]
         if cached ~= nil
             and cached.revision == revision
@@ -740,15 +767,18 @@ function M.describeContext(ctx)
     return lines
 end
 
---- Deterministic signature of a resolved context: the type id, the resolved
---- parameter values (sorted keys, fixed point numbers), the enabled features
---- and the applied modifier ids. The workshop dialog polls it to notice
+--- Deterministic signature of a resolved context: the type id, owner farm,
+--- resolved parameter values (sorted keys, fixed point numbers), the enabled
+--- features and the applied modifier ids. The workshop dialog polls it to notice
 --- modifier changes (night rates, own workshop upgrades) while it is open.
 function M.getContextSignature(ctx)
     if ctx == nil then
         return ""
     end
-    local parts = {"type=" .. tostring(ctx.type or "")}
+    local parts = {
+        "type=" .. tostring(ctx.type or ""),
+        "farm=" .. tostring(ctx.farmId or "")
+    }
     local valueKeys = {}
     for key in pairs(ctx.values or {}) do
         valueKeys[#valueKeys + 1] = key
@@ -797,6 +827,22 @@ function M.registerRule(id, definition)
         ruleDefinitions[id] = definition
     end
     M.invalidateContexts()
+end
+
+--- Removes a registered access rule and invalidates contexts when it existed.
+function M.unregisterRule(id)
+    if ruleDefinitions[id] == nil then
+        return false
+    end
+    ruleDefinitions[id] = nil
+    for index, registeredId in ipairs(ruleOrder) do
+        if registeredId == id then
+            table.remove(ruleOrder, index)
+            break
+        end
+    end
+    M.invalidateContexts()
+    return true
 end
 
 --- Runs the registered rules for one procedure. Requirements come from the
@@ -862,6 +908,23 @@ function M.registerQuoteAdjuster(id, definition)
         quoteAdjusterDefinitions[id] = definition
     end
     M.invalidateContexts()
+end
+
+--- Removes a registered quote adjuster and invalidates quote contexts when it
+--- existed.
+function M.unregisterQuoteAdjuster(id)
+    if quoteAdjusterDefinitions[id] == nil then
+        return false
+    end
+    quoteAdjusterDefinitions[id] = nil
+    for index, registeredId in ipairs(quoteAdjusterOrder) do
+        if registeredId == id then
+            table.remove(quoteAdjusterOrder, index)
+            break
+        end
+    end
+    M.invalidateContexts()
+    return true
 end
 
 --- Collects the price lines of all quote adjusters in priority order.
@@ -1020,6 +1083,23 @@ function M.registerProgressRule(id, definition)
         progressRuleDefinitions[id] = definition
     end
     M.invalidateContexts()
+end
+
+--- Removes a registered work order progress rule and invalidates contexts
+--- when it existed.
+function M.unregisterProgressRule(id)
+    if progressRuleDefinitions[id] == nil then
+        return false
+    end
+    progressRuleDefinitions[id] = nil
+    for index, registeredId in ipairs(progressRuleOrder) do
+        if registeredId == id then
+            table.remove(progressRuleOrder, index)
+            break
+        end
+    end
+    M.invalidateContexts()
+    return true
 end
 
 --- Whether a work order can make progress right now: the schedule rule plus

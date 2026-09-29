@@ -103,7 +103,8 @@ M.FOLLOW_UP = {
 }
 
 -- Derived table filled from the procedure type registry by
--- registerProcedureType, kept so external references keep working.
+-- registerProcedureType, kept so external references keep working. Built-in
+-- handlers cannot be removed; external handlers can be unregistered.
 M.PROCEDURE_PRIORITY = {}
 
 -- ==========================================================
@@ -2972,6 +2973,16 @@ end
 -- getRequirements() and decided by ADS_Workshop rules.
 
 local procedureTypeHandlers = {}
+local builtInProcedureTypes = {}
+for _, typeId in pairs(M.PROCEDURE_TYPES) do
+    builtInProcedureTypes[typeId] = true
+end
+
+local function invalidateWorkshopContexts()
+    if ADS_Workshop ~= nil and ADS_Workshop.invalidateContexts ~= nil then
+        ADS_Workshop.invalidateContexts()
+    end
+end
 
 --- Registers a procedure type handler and derives M.PROCEDURE_PRIORITY from
 --- its priority, so external references keep working.
@@ -2981,7 +2992,24 @@ function M.registerProcedureType(typeId, handler)
     if handler.priority ~= nil then
         M.PROCEDURE_PRIORITY[typeId] = handler.priority
     end
+    invalidateWorkshopContexts()
     return handler
+end
+
+--- Removes an externally registered procedure type handler. Built-in handler
+--- ids remain reserved so existing work orders and the standard workshop UI
+--- keep their supported procedure types.
+function M.unregisterProcedureType(typeId)
+    if builtInProcedureTypes[typeId] then
+        return false, "builtInProcedureType"
+    end
+    if procedureTypeHandlers[typeId] == nil then
+        return false
+    end
+    procedureTypeHandlers[typeId] = nil
+    M.PROCEDURE_PRIORITY[typeId] = nil
+    invalidateWorkshopContexts()
+    return true
 end
 
 function M.getProcedureTypeHandler(typeId)
