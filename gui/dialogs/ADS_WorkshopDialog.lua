@@ -656,6 +656,9 @@ local function getOrderItemQuote(self, item, quality)
     return ADS_Maintenance.quoteProcedure(self.vehicle, descriptor, getWorkshopContext(self))
 end
 
+-- The exact quote price of an item. Display code rounds through formatMoney
+-- at output only: the order total travels to the server as
+-- expectedTotalPrice and must match its unrounded sum.
 local function getOrderItemPrice(self, item, qualityOverride)
     if item == nil then
         return 0
@@ -665,10 +668,7 @@ local function getOrderItemPrice(self, item, qualityOverride)
     if quote == nil or quote.price == nil then
         return 0
     end
-    if item.qualityType == QUALITY_TYPE_CONSUMABLE then
-        return quote.price
-    end
-    return math.floor(quote.price + 0.5)
+    return quote.price
 end
 
 local function getOrderItemMaterialPrice(self, item, qualityOverride)
@@ -1067,16 +1067,30 @@ local function ensureTrailingColon(text)
     return tostring(text or ""):gsub("%s*:%s*$", "") .. ":"
 end
 
+-- The order total and the order descriptors are built from the same set: the
+-- selected items that are not disabled. A disabled item is never sent to the
+-- server and must not move the compared total either.
+local function getSelectedOrderItems(self)
+    local items = {}
+    for _, item in ipairs(ORDER_ITEMS) do
+        if self.orderSelection[item.id] == true and item.disabled ~= true then
+            items[#items + 1] = item
+        end
+    end
+    return items
+end
+
+-- The exact total the server bills: the unrounded quote prices plus the shop
+-- supplies, summed exactly like ADS_Maintenance.updateWorkOrderTotals. This
+-- sum is compared on the server; every displayed price is rounded at output.
 local function getSelectedOrderTotals(self)
     local totalPrice = 0
     local totalHours = 0
     local materialTotal = 0
-    for _, item in ipairs(ORDER_ITEMS) do
-        if self.orderSelection[item.id] == true then
-            totalPrice = totalPrice + getOrderItemPrice(self, item)
-            materialTotal = materialTotal + getOrderItemMaterialPrice(self, item)
-            totalHours = totalHours + (tonumber(item.hours) or 0)
-        end
+    for _, item in ipairs(getSelectedOrderItems(self)) do
+        totalPrice = totalPrice + math.max(getOrderItemPrice(self, item), 0)
+        materialTotal = materialTotal + getOrderItemMaterialPrice(self, item)
+        totalHours = totalHours + (tonumber(item.hours) or 0)
     end
     local suppliesPrice = ADS_Maintenance ~= nil
         and ADS_Maintenance.calculateShopSupplies(materialTotal) or 0
@@ -1085,9 +1099,8 @@ end
 
 local function getSelectedProcedureDescriptors(self)
     local descriptors = {}
-    for _, item in ipairs(ORDER_ITEMS) do
-        if self.orderSelection[item.id] == true and item.procedureType ~= nil
-            and item.disabled ~= true then
+    for _, item in ipairs(getSelectedOrderItems(self)) do
+        if item.procedureType ~= nil then
             descriptors[#descriptors + 1] = {
                 type = item.procedureType,
                 targetId = item.targetId,
@@ -1559,6 +1572,7 @@ function ADS_WorkshopDialog:updateScreen()
     -- this update reuses it.
     refreshWorkshopContext(self)
     self.screenContextSignature = self.workshopContextSignature
+    self.screenQuoteEpoch = ADS_Workshop.getQuoteEpoch()
 
     self.lastObservedStatus = self.vehicle:getCurrentStatus()
     self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
@@ -3966,16 +3980,21 @@ function ADS_WorkshopDialog:update(dt)
     end
 
     -- The quote can change while the window is open (night rates, own
-    -- workshop upgrades). The dialog relies on the revision-backed context
-    -- cache: it polls the cached context signature once per second and
-    -- rebuilds the screen when a cache rebuild moved it.
+    -- workshop upgrades, time based quote adjusters). The dialog relies on
+    -- the revision-backed context cache: it polls the cached context
+    -- signature and the quote epoch once per second and rebuilds the screen
+    -- when either moved.
     self.contextSignatureElapsed = (self.contextSignatureElapsed or 0) + dt
     if self.contextSignatureElapsed >= 1000 and self.vehicle ~= nil then
         self.contextSignatureElapsed = 0
-        local freshSignature = ADS_Workshop.getContextSignature(
-            ADS_Workshop.getContext(getActiveWorkshopType(self), self.vehicle)
+        local freshContext = ADS_Workshop.getContext(
+            getActiveWorkshopType(self),
+            self.vehicle
         )
-        if freshSignature ~= self.screenContextSignature then
+        local freshSignature = ADS_Workshop.getContextSignature(freshContext)
+        local freshEpoch = ADS_Workshop.getQuoteEpoch()
+        if freshSignature ~= self.screenContextSignature
+            or freshEpoch ~= self.screenQuoteEpoch then
             self:updateScreen()
             self:buildServiceData()
             self:setupServiceLists()

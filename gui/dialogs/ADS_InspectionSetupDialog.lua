@@ -150,6 +150,31 @@ function ADS_InspectionSetupDialog:updateContent()
     self.maintenanceOption:setState(self.maintenanceFollowupState)
 
     self:setInspectionType(self.inspectionType)
+    self.quoteEpoch = ADS_Workshop.getQuoteEpoch()
+    self.contextSignature = ADS_Workshop.getContextSignature(
+        ADS_Workshop.getContext(self.workshopType, self.vehicle)
+    )
+end
+
+-- The card quotes move with time based quote adjusters and context
+-- modifiers, so a long-open window polls once per second and rebuilds when
+-- the context signature or the quote epoch moved.
+function ADS_InspectionSetupDialog:update(dt)
+    ADS_InspectionSetupDialog:superClass().update(self, dt)
+
+    self.quotePollElapsed = (self.quotePollElapsed or 0) + dt
+    if self.quotePollElapsed < 1000 then
+        return
+    end
+    self.quotePollElapsed = 0
+    local quoteEpoch = ADS_Workshop.getQuoteEpoch()
+    local contextSignature = ADS_Workshop.getContextSignature(
+        ADS_Workshop.getContext(self.workshopType, self.vehicle)
+    )
+    if quoteEpoch ~= self.quoteEpoch
+        or contextSignature ~= self.contextSignature then
+        self:updateContent()
+    end
 end
 
 -- MultiTextOption states are one-based; the work order follow-up levels start
