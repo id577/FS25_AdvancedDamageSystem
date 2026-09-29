@@ -29,6 +29,47 @@ local function getInfoValue(infoData, index)
     return row ~= nil and row.value or "-"
 end
 
+-- Pixel metrics of the start page (ADS_WorkOrderConfirmationDialog.xml): the
+-- procedure list is 231px high at full size, an option row is 28px high and
+-- rows are stacked 30px apart below the list with a 4px gap.
+local START_LIST_HEIGHT_PX = 231
+local OPTION_ROW_HEIGHT_PX = 28
+local OPTION_ROW_STEP_PX = 30
+local OPTION_BLOCK_GAP_PX = 4
+local MAX_ORDER_OPTIONS = 3
+
+local function getLocalizedOrFallback(key, fallback)
+    if key ~= nil and g_i18n ~= nil and g_i18n.hasText ~= nil and g_i18n:hasText(key) then
+        return g_i18n:getText(key)
+    end
+    return fallback
+end
+
+--- Option presentations for the start page, shared by every window that
+--- starts a work order: the registered order options with their
+--- availability for the given workshop context.
+function ADS_WorkOrderConfirmationDialog.buildOptionPresentations(ctx, vehicle)
+    local options = {}
+    if ADS_Workshop == nil or ADS_Workshop.getOrderOptions == nil then
+        return options
+    end
+    for _, definition in ipairs(ADS_Workshop.getOrderOptions()) do
+        if #options >= MAX_ORDER_OPTIONS then
+            break
+        end
+        local available, reason, reasonArgs = ADS_Workshop.checkOrderOption(
+            ctx, vehicle, definition.id)
+        options[#options + 1] = {
+            id = definition.id,
+            label = getLocalizedOrFallback(definition.labelKey, definition.id),
+            description = getLocalizedOrFallback(definition.descriptionKey, ""),
+            available = available,
+            reason = not available and ADS_Workshop.formatReason(reason, reasonArgs) or nil
+        }
+    end
+    return options
+end
+
 function ADS_WorkOrderConfirmationDialog.register()
     local dialog = ADS_WorkOrderConfirmationDialog.new()
     g_gui:loadGui(
@@ -37,6 +78,7 @@ function ADS_WorkOrderConfirmationDialog.register()
         dialog
     )
     dialog:loadIcons()
+    dialog:captureStartLayout()
     ADS_WorkOrderConfirmationDialog.INSTANCE = dialog
 end
 
@@ -66,6 +108,53 @@ function ADS_WorkOrderConfirmationDialog:loadIcons()
     setImageFilename(self.startFinishIcon, workshopIconDirectory .. "workshop_finish_time.dds")
     setImageFilename(self.chargedIcon, workshopIconDirectory .. "workshop_total_cost.dds")
     setImageFilename(self.refundIcon, workshopIconDirectory .. "workshop_cart.dds")
+end
+
+-- Remembers the loaded (full height) list geometry in screen units, so the
+-- option block can be laid out relative to it without pixel conversions.
+function ADS_WorkOrderConfirmationDialog:captureStartLayout()
+    local list = self.startProcedureList
+    local firstRow = self.orderOptionRow1
+    if list == nil or list.position == nil or list.size == nil then
+        return
+    end
+    self.startListLayout = {
+        x = list.position[1],
+        y = list.position[2],
+        width = list.size[1],
+        height = list.size[2],
+        unitY = list.size[2] / START_LIST_HEIGHT_PX,
+        rowX = firstRow ~= nil and firstRow.position ~= nil
+            and firstRow.position[1] or list.position[1]
+    }
+    self.appliedOptionCount = 0
+end
+
+-- Gives the option rows room below the procedure list: the list keeps its
+-- top edge and loses height from below. Without options the list keeps the
+-- geometry of the XML layout and is not touched at all.
+function ADS_WorkOrderConfirmationDialog:layoutOrderOptions(count)
+    local layout = self.startListLayout
+    local list = self.startProcedureList
+    if layout == nil or list == nil or count == self.appliedOptionCount then
+        return
+    end
+    local reservedPx = count > 0
+        and (count * OPTION_ROW_STEP_PX + OPTION_BLOCK_GAP_PX) or 0
+    list:setPosition(layout.x, layout.y + reservedPx * layout.unitY)
+    list:setSize(layout.width, layout.height - reservedPx * layout.unitY)
+    for index = 1, MAX_ORDER_OPTIONS do
+        local row = self["orderOptionRow" .. index]
+        if row ~= nil then
+            local rowTopPx = reservedPx - OPTION_BLOCK_GAP_PX
+                - (index - 1) * OPTION_ROW_STEP_PX
+            row:setPosition(
+                layout.rowX,
+                layout.y + (rowTopPx - OPTION_ROW_HEIGHT_PX) * layout.unitY
+            )
+        end
+    end
+    self.appliedOptionCount = count
 end
 
 function ADS_WorkOrderConfirmationDialog.show(data)
@@ -104,15 +193,30 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         dialog.startProcedureData = data.procedures or {}
         dialog.startTitleElement:setText(data.title or "")
         dialog.startQuestionText:setText(data.question or "")
-        dialog.resetServiceInterval = data.resetServiceInterval == true
+        -- Orders without a service (an inspection) hide the service interval
+        -- question.
+        local showResetServiceInterval = data.showResetServiceInterval ~= false
+        dialog.resetServiceInterval = showResetServiceInterval
+            and data.resetServiceInterval == true
         dialog.resetServiceIntervalOption:setIsChecked(
             dialog.resetServiceInterval,
             true,
             false
         )
-        dialog.orderOptions = data.options or {}
+        dialog.resetServiceIntervalOption:setVisible(showResetServiceInterval)
+        if dialog.resetServiceIntervalLabel ~= nil then
+            dialog.resetServiceIntervalLabel:setVisible(showResetServiceInterval)
+        end
+        dialog.orderOptions = {}
+        for index, option in ipairs(data.options or {}) do
+            if index > MAX_ORDER_OPTIONS then
+                break
+            end
+            dialog.orderOptions[index] = option
+        end
         dialog.selectedOrderOptions = {}
-        for index = 1, 3 do
+        dialog:layoutOrderOptions(#dialog.orderOptions)
+        for index = 1, MAX_ORDER_OPTIONS do
             local option = dialog.orderOptions[index]
             local row = dialog["orderOptionRow" .. index]
             local label = dialog["orderOptionLabel" .. index]

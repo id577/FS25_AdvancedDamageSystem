@@ -135,11 +135,25 @@
             </GuiElement>
 
             <!-- Workshop type plate in the lower left corner. The type glyph and
-                 the type word take the color of the active workshop type. -->
-            <RoundCorner profile="adsWsTypeBox">
+                 the type word take the color of the active workshop type. Up to
+                 three workshop badges (ADS_Workshop.registerBadge) list below the
+                 type; the plate grows upward only while badges are shown. -->
+            <RoundCorner profile="adsWsTypeBox" id="workshopTypeBox">
                 <Bitmap profile="adsWsTypeIcon" id="workshopTypeIcon"/>
                 <Text profile="adsWsTypeOverline" id="workshopTypeOverline" text="$l10n_ads_ws_workshop_type_overline"/>
                 <Text profile="adsWsTypeText" id="workshopTypeText" text="DEALER"/>
+                <GuiElement profile="adsWsTypeBadgeRow" id="workshopBadgeRow1" visible="false">
+                    <Bitmap profile="adsWsTypeBadgeDot" id="workshopBadgeDot1"/>
+                    <Text profile="adsWsTypeBadgeText" id="workshopBadgeText1"/>
+                </GuiElement>
+                <GuiElement profile="adsWsTypeBadgeRow" id="workshopBadgeRow2" visible="false">
+                    <Bitmap profile="adsWsTypeBadgeDot" id="workshopBadgeDot2"/>
+                    <Text profile="adsWsTypeBadgeText" id="workshopBadgeText2"/>
+                </GuiElement>
+                <GuiElement profile="adsWsTypeBadgeRow" id="workshopBadgeRow3" visible="false">
+                    <Bitmap profile="adsWsTypeBadgeDot" id="workshopBadgeDot3"/>
+                    <Text profile="adsWsTypeBadgeText" id="workshopBadgeText3"/>
+                </GuiElement>
             </RoundCorner>
 
             <!-- Overview table -->
@@ -608,6 +622,9 @@
         <Profile name="adsWsTypeIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 19px"/><size value="26px 26px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainHighlight"/></Profile>
         <Profile name="adsWsTypeOverline" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 35px"/><size value="142px 10px"/><textSize value="8px"/><textBold value="true"/><textUpperCase value="true"/><textLayoutMode value="resize"/><textColor value="0.557 0.553 0.533 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsTypeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="48px 19px"/><size value="142px 16px"/><textSize value="14px"/><textBold value="true"/><textLayoutMode value="resize"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsTypeBadgeRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 12px"/><size value="176px 18px"/></Profile>
+        <Profile name="adsWsTypeBadgeDot" extends="ads_divider"><position value="2px 6px"/><size value="6px 6px"/><imageColor value="0.7 0.7 0.68 1"/></Profile>
+        <Profile name="adsWsTypeBadgeText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 0px"/><size value="162px 18px"/><textSize value="11px"/><textLayoutMode value="resize"/><textColor value="0.85 0.85 0.82 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsNavigationContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="220px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsTableContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="220px 0px"/><size value="810px 580px"/><imageColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsOrderContainer" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="1040px 0px"/><size value="360px 580px"/><imageColor value="0 0 0 0"/></Profile>

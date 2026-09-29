@@ -610,6 +610,8 @@
         <text name="ads_inspection_setup_option_full" text="FULL"/>
         <text name="ads_inspection_setup_estimate_prefix" text="from %s"/>
         <text name="ads_inspection_setup_start" text="START INSPECTION"/>
+        <text name="ads_inspection_confirm_question" text="Start the inspection? The inspection is charged immediately; follow-up work is quoted and charged after the inspection."/>
+        <text name="ads_inspection_confirm_followup" text="Follow-up work after inspection"/>
         <text name="ads_inspection_section_fluids" text="Technical Fluids"/>
         <text name="ads_inspection_section_cooling_air" text="Cooling and Air Intake"/>
         <text name="ads_inspection_section_lubrication" text="Lubrication Points"/>

@@ -28,6 +28,9 @@
                     </ListItem>
                 </SmoothList>
 
+                <!-- Order option rows. The list keeps its full height while no option
+                     is offered; ADS_WorkOrderConfirmationDialog moves its lower edge up
+                     and places the rows below it when options exist. -->
                 <GuiElement profile="adsWorkOrderOptionRow" id="orderOptionRow1" position="20px 244px" visible="false">
                     <Text profile="adsWorkOrderOptionLabel" id="orderOptionLabel1"/>
                     <BinaryOption profile="adsWorkOrderOptionSwitch" id="orderOptionSwitch1" useYesNoTexts="true" onClick="onClickOrderOption1"/>
@@ -58,7 +61,7 @@
                         <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
                     </GuiElement>
                 </RoundCorner>
-                <Text profile="adsWorkOrderResetIntervalLabel" text="$l10n_ads_ws_reset_service_interval_question"/>
+                <Text profile="adsWorkOrderResetIntervalLabel" id="resetServiceIntervalLabel" text="$l10n_ads_ws_reset_service_interval_question"/>
                 <BinaryOption profile="adsWorkOrderResetIntervalOption" id="resetServiceIntervalOption" useYesNoTexts="true" onClick="onClickResetServiceIntervalOption"/>
             </GuiElement>
 
@@ -125,7 +128,7 @@
         <Profile name="adsWorkOrderCancelHeaderDivider" extends="adsWorkOrderHeaderDivider"><position value="20px 444px"/></Profile>
         <Profile name="adsWorkOrderSectionTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 426px"/><size value="540px 24px"/><textSize value="12px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
 
-        <Profile name="adsWorkOrderStartList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 278px"/><size value="540px 138px"/><listItemSpacing value="4px"/></Profile>
+        <Profile name="adsWorkOrderStartList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 185px"/><size value="540px 231px"/><listItemSpacing value="4px"/></Profile>
         <Profile name="adsWorkOrderOptionRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 28px"/></Profile>
         <Profile name="adsWorkOrderOptionLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="295px 28px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWorkOrderOptionSwitch" extends="fs25_settingsBinaryOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="305px 0px"/><size value="235px 28px"/></Profile>

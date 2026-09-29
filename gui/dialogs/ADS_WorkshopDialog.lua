@@ -1538,6 +1538,7 @@ function ADS_WorkshopDialog.register()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_WorkshopDialog.xml", "ADS_WorkshopDialog", dialog)
     dialog:loadPrototypeIcons()
     dialog:loadWorkshopIcons()
+    dialog:captureTypePlateLayout()
     ADS_WorkshopDialog.INSTANCE = dialog
 end
 
@@ -3519,6 +3520,7 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
         "Workshop"
     )))
     self.workshopTypeText:setTextColor(color[1], color[2], color[3], color[4])
+    self:updateWorkshopBadges()
     if self.workshopTypeIcon == nil or self.workshopTypeIcon.setImageFilename == nil then
         return
     end
@@ -3528,6 +3530,132 @@ function ADS_WorkshopDialog:setWorkshopTypePlate(workshopType)
         self.workshopTypeIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. icon)
     end
     self.workshopTypeIcon:setImageColor(nil, color[1], color[2], color[3], color[4])
+end
+
+-- Pixel metrics of the workshop type plate (ADS_WorkshopDialog.xml): the
+-- plate is 64px high without badges, each badge row takes 20px and the rows
+-- start 12px above the plate bottom.
+local TYPE_PLATE_HEIGHT_PX = 64
+local TYPE_BADGE_STEP_PX = 20
+local TYPE_BADGE_BOTTOM_PX = 12
+local TYPE_BADGE_BLOCK_GAP_PX = 2
+
+local BADGE_TONE_COLORS = nil
+
+local function getBadgeToneColor(tone)
+    if BADGE_TONE_COLORS == nil then
+        local tones = ADS_Workshop.BADGE_TONES
+        BADGE_TONE_COLORS = {
+            [tones.NEUTRAL] = {0.85, 0.85, 0.82, 1},
+            [tones.POSITIVE] = ADS_Utils.COLOR_GREEN,
+            [tones.NOTICE] = ADS_Utils.COLOR_YELLOW,
+            [tones.WARNING] = ADS_Utils.COLOR_ORANGE,
+            [tones.CRITICAL] = ADS_Utils.COLOR_RED
+        }
+    end
+    return BADGE_TONE_COLORS[tone] or BADGE_TONE_COLORS[ADS_Workshop.BADGE_TONES.NEUTRAL]
+end
+
+-- Remembers the loaded plate geometry in screen units; the plate grows
+-- upward from its bottom edge, so the type header moves up by the badge block
+-- and the badge rows fill the space below it.
+function ADS_WorkshopDialog:captureTypePlateLayout()
+    local box = self.workshopTypeBox
+    if box == nil or box.size == nil then
+        return
+    end
+    local unitY = box.size[2] / TYPE_PLATE_HEIGHT_PX
+    local header = {}
+    for _, element in ipairs({
+        self.workshopTypeIcon,
+        self.workshopTypeOverline,
+        self.workshopTypeText
+    }) do
+        if element ~= nil and element.position ~= nil then
+            header[#header + 1] = {
+                element = element,
+                x = element.position[1],
+                y = element.position[2]
+            }
+        end
+    end
+    local firstRow = self.workshopBadgeRow1
+    self.typePlateLayout = {
+        width = box.size[1],
+        height = box.size[2],
+        unitY = unitY,
+        header = header,
+        rowX = firstRow ~= nil and firstRow.position ~= nil
+            and firstRow.position[1] or 0,
+        rowY = firstRow ~= nil and firstRow.position ~= nil
+            and firstRow.position[2] or TYPE_BADGE_BOTTOM_PX * unitY
+    }
+    self.appliedBadgeCount = 0
+    self.appliedBadgeSignature = ""
+end
+
+function ADS_WorkshopDialog:layoutTypePlate(count)
+    local layout = self.typePlateLayout
+    if layout == nil or count == self.appliedBadgeCount then
+        return
+    end
+    local blockPx = count > 0
+        and (count * TYPE_BADGE_STEP_PX + TYPE_BADGE_BLOCK_GAP_PX) or 0
+    local offset = blockPx * layout.unitY
+    self.workshopTypeBox:setSize(layout.width, layout.height + offset)
+    for _, entry in ipairs(layout.header) do
+        entry.element:setPosition(entry.x, entry.y + offset)
+    end
+    for index = 1, ADS_Workshop.MAX_BADGES do
+        local row = self["workshopBadgeRow" .. index]
+        if row ~= nil then
+            row:setPosition(
+                layout.rowX,
+                layout.rowY + (count - index) * TYPE_BADGE_STEP_PX * layout.unitY
+            )
+        end
+    end
+    self.appliedBadgeCount = count
+end
+
+-- Refreshes the badges of the workshop type plate. The plate is only
+-- relaid out when the number of badges changes and the texts only when a
+-- badge text or tone changes.
+function ADS_WorkshopDialog:updateWorkshopBadges()
+    if self.typePlateLayout == nil or self.vehicle == nil then
+        return
+    end
+    local badges = ADS_Workshop.collectBadges(getWorkshopContext(self), self.vehicle)
+    local parts = {}
+    for _, badge in ipairs(badges) do
+        parts[#parts + 1] = tostring(badge.tone) .. ":" .. tostring(badge.text)
+    end
+    local signature = table.concat(parts, "|")
+    if signature == self.appliedBadgeSignature
+        and #badges == self.appliedBadgeCount then
+        return
+    end
+    self:layoutTypePlate(#badges)
+    for index = 1, ADS_Workshop.MAX_BADGES do
+        local row = self["workshopBadgeRow" .. index]
+        local badge = badges[index]
+        if row ~= nil then
+            row:setVisible(badge ~= nil)
+            if badge ~= nil then
+                local color = getBadgeToneColor(badge.tone)
+                local dot = self["workshopBadgeDot" .. index]
+                local text = self["workshopBadgeText" .. index]
+                if dot ~= nil then
+                    dot:setImageColor(nil, color[1], color[2], color[3], color[4])
+                end
+                if text ~= nil then
+                    text:setText(badge.text)
+                    text:setTextColor(color[1], color[2], color[3], color[4])
+                end
+            end
+        end
+    end
+    self.appliedBadgeSignature = signature
 end
 
 function ADS_WorkshopDialog:onOpen()
@@ -4350,23 +4478,10 @@ function ADS_WorkshopDialog:syncOrderControls()
 end
 
 function ADS_WorkshopDialog:getOrderOptionPresentations()
-    local options = {}
-    local ctx = getWorkshopContext(self)
-    for _, definition in ipairs(ADS_Workshop.getOrderOptions()) do
-        if #options >= 3 then
-            break
-        end
-        local available, reason, reasonArgs = ADS_Workshop.checkOrderOption(
-            ctx, self.vehicle, definition.id)
-        options[#options + 1] = {
-            id = definition.id,
-            label = getLocalizedText(definition.labelKey, definition.id),
-            description = getLocalizedText(definition.descriptionKey, ""),
-            available = available,
-            reason = not available and ADS_Workshop.formatReason(reason, reasonArgs) or nil
-        }
-    end
-    return options
+    return ADS_WorkOrderConfirmationDialog.buildOptionPresentations(
+        getWorkshopContext(self),
+        self.vehicle
+    )
 end
 
 function ADS_WorkshopDialog:clearOrderSelection()

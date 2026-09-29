@@ -571,6 +571,8 @@
         <text name="ads_inspection_setup_option_full" text="ПОЛНОЕ"/>
         <text name="ads_inspection_setup_estimate_prefix" text="от %s"/>
         <text name="ads_inspection_setup_start" text="НАЧАТЬ ОСМОТР"/>
+        <text name="ads_inspection_confirm_question" text="Начать осмотр? Осмотр оплачивается сразу, работы по его итогам рассчитываются и оплачиваются после осмотра."/>
+        <text name="ads_inspection_confirm_followup" text="Работы по итогам осмотра"/>
         <text name="ads_inspection_section_fluids" text="Технические жидкости"/>
         <text name="ads_inspection_section_cooling_air" text="Охлаждение и воздухозабор"/>
         <text name="ads_inspection_section_lubrication" text="Точки смазки"/>
