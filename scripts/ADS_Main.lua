@@ -866,13 +866,10 @@ function M:evaluateWorkshopState()
     if environment == nil then
         return self.isWorkshopOpen
     end
-    -- The notification state follows the dealer working hours only; the
-    -- 24/7 settings of a type are honored by ADS_Workshop.isOpen instead.
-    local openHour, closeHour = ADS_Workshop.getScheduleHours(
-        AdvancedDamageSystem.WORKSHOP.DEALER
-    )
-    local currentDayHour = environment.dayTime / (60 * 60 * 1000)
-    return currentDayHour >= openHour and currentDayHour < closeHour
+    -- The notification state follows the dealer working hours only; the 24/7
+    -- settings of a type are honored by ADS_Workshop.isOpen instead. The hours
+    -- come from the resolved DEALER context, so schedule modifiers apply.
+    return ADS_Workshop.isInWorkingHours(AdvancedDamageSystem.WORKSHOP.DEALER)
 end
 
 function M:isWorkshopTypeAlwaysAvailable(workshopType)
@@ -880,9 +877,9 @@ function M:isWorkshopTypeAlwaysAvailable(workshopType)
 end
 
 function M:isWorkshopTypeOpen(workshopType)
-    -- Thin compatibility delegate: the synchronized flag stays the shared
-    -- open/closed signal of the legacy paths.
-    return ADS_Workshop.isOpen(workshopType) or self.isWorkshopOpen == true
+    -- Thin compatibility delegate; the synchronized ADS_Main.isWorkshopOpen
+    -- flag only drives the dealer hours notification.
+    return ADS_Workshop.isOpen(workshopType)
 end
 
 function M:applyWorkshopState(isWorkshopOpen, forceNotify, synchronize)
@@ -963,7 +960,7 @@ function M:update(dt)
         end
 
         if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
-            vehicle:adsUpdate(ADS_Config.MAIN.UPDATE_DELAY, self.isWorkshopOpen)
+            vehicle:adsUpdate(ADS_Config.MAIN.UPDATE_DELAY)
 
             local spec = vehicle.spec_AdvancedDamageSystem
             spec.metaUpdateTimer = spec.metaUpdateTimer + ADS_Config.MAIN.UPDATE_DELAY

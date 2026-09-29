@@ -2708,7 +2708,8 @@ function M.getServiceDuration(vehicle, serviceType, optionOne, optionTwo, option
     -- the work order durations.
     return ADS_Workshop.getCalendarDurationHours(
         workshopType,
-        workDurationHours * 3600000
+        workDurationHours * 3600000,
+        vehicle
     )
 end
 
@@ -2747,11 +2748,11 @@ function M.getServiceFinishTime(vehicle, serviceType, optionOne, optionTwo, opti
 end
 
 function M.getWorkOrderCalendarDuration(vehicle, workDurationMs, workshopType)
-    return ADS_Workshop.getCalendarDurationHours(workshopType, workDurationMs)
+    return ADS_Workshop.getCalendarDurationHours(workshopType, workDurationMs, vehicle)
 end
 
 function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType)
-    return ADS_Workshop.getFinishTime(workshopType, workDurationMs)
+    return ADS_Workshop.getFinishTime(workshopType, workDurationMs, vehicle)
 end
 
 -- ==========================================================
@@ -3488,6 +3489,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAINT, {
 ---   {allowed, reason, procedure,          -- normalized copy
 ---    category, requirements,
 ---    price, materialPrice, partPrice, laborPrice, laborHours,
+---    workHours,                           -- ms of work in hours, for the UI
 ---    duration,                            -- ms of work
 ---    lines}                               -- quote adjuster lines
 --- The quote is priced whenever the price is computable, even for blocked
@@ -3505,6 +3507,7 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         partPrice = 0,
         laborPrice = 0,
         laborHours = 0,
+        workHours = 0,
         duration = 0,
         lines = {}
     }
@@ -3586,6 +3589,10 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         quote.lines = lines
         quote.price = math.max(quote.price + adjustment, 0)
     end
+
+    -- laborHours is the paid norm for the labor price; workHours is the real
+    -- work time the schedule and the UI countdown follow.
+    quote.workHours = math.max(tonumber(quote.duration) or 0, 0) / 3600000
 
     quote.allowed = valid == true
     quote.reason = valid == true and nil or reason
@@ -4805,7 +4812,10 @@ function M.cancelWorkOrder(vehicle)
     return true, refund
 end
 
-function M.processWorkOrder(vehicle, dt)
+--- Advances a running work order. options.ignoreSchedule skips the working
+--- hours check (the forced completion path); see
+--- ADS_Workshop.canProgressWorkOrder.
+function M.processWorkOrder(vehicle, dt, options)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false
     end
@@ -4815,7 +4825,7 @@ function M.processWorkOrder(vehicle, dt)
         return false
     end
     local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
-    if not ADS_Workshop.canProgressWorkOrder(ctx, vehicle, workOrder) then
+    if not ADS_Workshop.canProgressWorkOrder(ctx, vehicle, workOrder, options) then
         return true
     end
 
@@ -4923,20 +4933,16 @@ function M.forceFinishService(vehicle)
 
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
-        local previousWorkshopOpen = nil
-        if ADS_Main ~= nil then
-            previousWorkshopOpen = ADS_Main.isWorkshopOpen
-            ADS_Main.isWorkshopOpen = true
-        end
         local guard = #spec.workOrder.procedures + 1
         while spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING and guard > 0 do
             guard = guard - 1
             local current = spec.workOrder.procedures[1]
             local remaining = current ~= nil and current.remainingTime or 0
-            M.processWorkOrder(vehicle, math.max(remaining / getSafeMissionTimeScale() + 1, 1))
-        end
-        if ADS_Main ~= nil and previousWorkshopOpen ~= nil then
-            ADS_Main.isWorkshopOpen = previousWorkshopOpen
+            M.processWorkOrder(
+                vehicle,
+                math.max(remaining / getSafeMissionTimeScale() + 1, 1),
+                {ignoreSchedule = true}
+            )
         end
         return spec.workOrder.status == M.WORK_ORDER_STATUS.COMPLETED
     end
@@ -4946,20 +4952,10 @@ function M.forceFinishService(vehicle)
 
     local remainingMs = math.max(spec.maintenanceTimer or 0, 0)
     local forceDt = math.max(math.ceil(remainingMs / getSafeMissionTimeScale()) + 1, 1)
-    local previousWorkshopOpen = nil
-
-    if ADS_Main ~= nil then
-        previousWorkshopOpen = ADS_Main.isWorkshopOpen
-        ADS_Main.isWorkshopOpen = true
-    end
 
     local ok, err = pcall(function()
-        vehicle:processService(forceDt)
+        vehicle:processService(forceDt, {ignoreSchedule = true})
     end)
-
-    if ADS_Main ~= nil and previousWorkshopOpen ~= nil then
-        ADS_Main.isWorkshopOpen = previousWorkshopOpen
-    end
 
     if not ok then
         log_dbg(string.format(
@@ -5095,17 +5091,21 @@ end
 --                    SERVICE PROCESSING
 -- ----------------------------------------------------------
 
-function M.processService(vehicle, dt)
+--- Advances the legacy service path. options.ignoreSchedule skips the working
+--- hours check (the forced completion path), so no caller has to fake the
+--- global workshop state any more.
+function M.processService(vehicle, dt, options)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec.workOrder ~= nil and spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
-        return M.processWorkOrder(vehicle, dt)
+        return M.processWorkOrder(vehicle, dt, options)
     end
     local states = AdvancedDamageSystem.STATUS
     local vehicleState = vehicle:getCurrentStatus()
     local config = ADS_Config.MAINTENANCE
 
     if vehicleState == states.READY
-        or (ADS_Main ~= nil
+        or (not (type(options) == "table" and options.ignoreSchedule == true)
+            and ADS_Main ~= nil
             and ADS_Main.isWorkshopTypeOpen ~= nil
             and not ADS_Main:isWorkshopTypeOpen(spec.workshopType)) then
         return

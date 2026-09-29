@@ -1536,7 +1536,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     ADS_VehiclePerformance.updateActiveFunctions(self, updateDt)
 end
 
-function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
+function AdvancedDamageSystem:adsUpdate(dt, options)
     local spec = self.spec_AdvancedDamageSystem
     if self:getIsADSExcluded() then
         return
@@ -1548,7 +1548,7 @@ function AdvancedDamageSystem:adsUpdate(dt, isWorkshopOpen)
     self:updateBatterySystems(dt)
 
     if self:isUnderService() then
-        self:processService(dt)
+        self:processService(dt, options)
     else
         self:updateConsumableSystems(dt)
         self:updateBreakdownSystems(dt)

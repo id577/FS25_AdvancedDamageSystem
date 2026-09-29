@@ -297,6 +297,11 @@ M.registerParameter("minMaintainability", {default = 0})
 -- Calendar hours a vehicle waits before its work time starts counting (a
 -- workshop queue slot, a call-out trip). Zero everywhere for now.
 M.registerParameter("startDelayHours", {default = 0})
+-- Working hours of the shift. They are ordinary parameters, so a modifier can
+-- extend them (a hired night crew) or shorten them (a limited mobile service).
+-- closeHour <= openHour marks a shift running through the midnight.
+M.registerParameter("openHour", {default = 8})
+M.registerParameter("closeHour", {default = 19})
 
 -- ==========================================================
 --                 MODIFIERS AND CONTEXTS
@@ -335,6 +340,23 @@ local function seedDefinitionValues(definition, values)
     seedValues(values, "equipmentLevel", definition.equipmentLevel)
     for category, minimum in pairs(definition.maintainabilityLimits or {}) do
         values["minMaintainability:" .. category] = minimum
+    end
+end
+
+-- The working hours and the 24/7 flag seed the context the same way the
+-- definition values do, so schedule changes flow through the modifier
+-- pipeline. A definition may pin its own hours; the default follows the live
+-- configurable dealer hours.
+local function seedScheduleValues(definition, ctx)
+    local workshopConfig = getWorkshopConfig() or {}
+    local schedule = definition ~= nil and definition.schedule or nil
+    ctx.values.openHour = tonumber(schedule ~= nil and schedule.openHour or nil)
+        or tonumber(workshopConfig.OPEN_HOUR) or 8
+    ctx.values.closeHour = tonumber(schedule ~= nil and schedule.closeHour or nil)
+        or tonumber(workshopConfig.CLOSE_HOUR) or 19
+    local settingKey = schedule ~= nil and schedule.alwaysAvailableSetting or nil
+    if settingKey ~= nil and workshopConfig[settingKey] == true then
+        ctx.features.roundTheClock = true
     end
 end
 
@@ -444,6 +466,7 @@ function M.getContext(workshopType, vehicle, options)
         ctx.features[feature] = true
     end
     seedDefinitionValues(definition, ctx.values)
+    seedScheduleValues(definition, ctx)
     for _, modifier in ipairs(collectModifiers(ctx)) do
         applyModifier(ctx, modifier)
     end
@@ -455,7 +478,8 @@ end
 function M.resolveContext(workshopTypeOrCtx, vehicle)
     if type(workshopTypeOrCtx) == "table"
         and workshopTypeOrCtx.values ~= nil
-        and workshopTypeOrCtx.typeKey ~= nil then
+        and workshopTypeOrCtx.features ~= nil
+        and workshopTypeOrCtx.modifiers ~= nil then
         return workshopTypeOrCtx
     end
     return M.getContext(workshopTypeOrCtx, vehicle)
@@ -696,41 +720,19 @@ end
 --                        SCHEDULE
 -- ==========================================================
 
-local function getDefinitionFor(typeOrCtx)
-    if type(typeOrCtx) == "table" and typeOrCtx.definition ~= nil then
-        return typeOrCtx.definition
-    end
-    return M.getType(typeOrCtx)
-end
-
---- Whether this workshop type runs around the clock by its settings flag.
+--- Whether this workshop type runs around the clock. The flag is seeded from
+--- the "alwaysAvailableSetting" of the type and can be flipped by modifiers.
 function M.isAlwaysAvailable(typeOrCtx)
-    local definition = getDefinitionFor(typeOrCtx)
-    local settingKey = definition ~= nil
-        and definition.schedule ~= nil
-        and definition.schedule.alwaysAvailableSetting or nil
-    if settingKey == nil then
-        return false
-    end
-    local workshopConfig = getWorkshopConfig()
-    return workshopConfig ~= nil and workshopConfig[settingKey] == true
+    return M.hasFeature(M.resolveContext(typeOrCtx), "roundTheClock")
 end
 
---- Live working hours of the type: the definition may pin its own hours, the
---- default follows the configurable dealer hours.
+--- Working hours of the shift as resolved in the context: the definition may
+--- pin its own hours, the default follows the configurable dealer hours.
+--- Modifiers can move both ends of the shift.
 function M.getScheduleHours(typeOrCtx)
-    local definition = getDefinitionFor(typeOrCtx)
-    local workshopConfig = getWorkshopConfig() or {}
-    local schedule = definition ~= nil and definition.schedule or nil
-    local openHour = schedule ~= nil and schedule.openHour or nil
-    local closeHour = schedule ~= nil and schedule.closeHour or nil
-    if openHour == nil then
-        openHour = tonumber(workshopConfig.OPEN_HOUR) or 8
-    end
-    if closeHour == nil then
-        closeHour = tonumber(workshopConfig.CLOSE_HOUR) or 19
-    end
-    return tonumber(openHour) or 8, tonumber(closeHour) or 19
+    local ctx = M.resolveContext(typeOrCtx)
+    return tonumber(M.getValue(ctx, "openHour")) or 8,
+        tonumber(M.getValue(ctx, "closeHour")) or 19
 end
 
 local function getCurrentHour()
@@ -744,69 +746,82 @@ local function getCurrentHour()
     return (dayTime / 3600000) % 24
 end
 
---- Whether the workshop type accepts work right now: around the clock by its
---- settings flag, otherwise inside its working hours. dayTime is the
---- environment day time in milliseconds; without any clock the schedule is
+--- Whether the clock is inside the working hours of the shift. A shift with
+--- closeHour <= openHour runs through the midnight: it is open when
+--- hour >= openHour or hour < closeHour. Without any clock the schedule is
 --- not enforced.
-function M.isOpen(ctxOrType, dayTime)
-    if M.isAlwaysAvailable(ctxOrType) then
-        return true
-    end
+function M.isInWorkingHours(typeOrCtx, dayTime)
     local hour = dayTime ~= nil
         and ((tonumber(dayTime) or 0) / 3600000) % 24
         or getCurrentHour()
     if hour == nil then
         return true
     end
-    local openHour, closeHour = M.getScheduleHours(ctxOrType)
-    return hour >= openHour and hour < closeHour
+    local openHour, closeHour = M.getScheduleHours(typeOrCtx)
+    if closeHour > openHour then
+        return hour >= openHour and hour < closeHour
+    end
+    return hour >= openHour or hour < closeHour
 end
 
---- Calendar hours a work of workDurationMs takes: the start delay first,
---- then the closed hours of the workshop are skipped. This is the single
+--- Whether the workshop type accepts work right now: around the clock by its
+--- roundTheClock feature, otherwise inside its working hours. dayTime is the
+--- environment day time in milliseconds.
+function M.isOpen(ctxOrType, dayTime)
+    return M.isAlwaysAvailable(ctxOrType) or M.isInWorkingHours(ctxOrType, dayTime)
+end
+
+--- Calendar hours a work of workDurationMs takes: the start delay first, then
+--- the closed hours of the workshop are skipped. The vehicle is only used to
+--- resolve the context of a plain workshop type. This is the single
 --- implementation behind the legacy service durations and the work order
 --- durations.
-function M.getCalendarDurationHours(ctxOrType, workDurationMs)
+function M.getCalendarDurationHours(ctxOrType, workDurationMs, vehicle)
     local workDurationHours = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
     if workDurationHours <= 0 then
         return 0
     end
-    local ctx = M.resolveContext(ctxOrType)
+    local ctx = M.resolveContext(ctxOrType, vehicle)
     local startDelayHours = math.max(
         tonumber(M.getValue(ctx, "startDelayHours")) or 0,
         0
     )
-    if M.isAlwaysAvailable(ctxOrType) then
+    if M.isAlwaysAvailable(ctx) then
         return startDelayHours + workDurationHours
     end
-    local openHour, closeHour = M.getScheduleHours(ctxOrType)
     local currentHour = getCurrentHour()
     if currentHour == nil then
         return startDelayHours + workDurationHours
     end
 
+    local openHour, closeHour = M.getScheduleHours(ctx)
+    -- Counting the length of one working session instead of the clock window
+    -- keeps one loop for both a normal shift and one running through the
+    -- midnight (closeHour <= openHour).
+    local sessionLength = closeHour > openHour
+        and (closeHour - openHour)
+        or (closeHour + 24 - openHour)
+
     -- The work time starts counting after the delay.
-    currentHour = (currentHour + startDelayHours) % 24
     local totalElapsedHours = startDelayHours
-    local timeRemaining = workDurationHours
-    if currentHour >= closeHour then
-        totalElapsedHours = totalElapsedHours + (24 - currentHour) + openHour
-        currentHour = openHour
-    elseif currentHour < openHour then
-        totalElapsedHours = totalElapsedHours + openHour - currentHour
-        currentHour = openHour
+    local sessionOffset = (currentHour + startDelayHours - openHour) % 24
+    if sessionOffset >= sessionLength then
+        -- Closed right now: wait for the start of the next session.
+        totalElapsedHours = totalElapsedHours + 24 - sessionOffset
+        sessionOffset = 0
     end
 
+    local timeRemaining = workDurationHours
     while timeRemaining > 0 do
-        local availableToday = closeHour - currentHour
-        if timeRemaining <= availableToday then
+        local availableInSession = sessionLength - sessionOffset
+        if timeRemaining <= availableInSession then
             totalElapsedHours = totalElapsedHours + timeRemaining
             timeRemaining = 0
         else
-            totalElapsedHours = totalElapsedHours + availableToday
-                + (24 - closeHour) + openHour
-            timeRemaining = timeRemaining - availableToday
-            currentHour = openHour
+            totalElapsedHours = totalElapsedHours + availableInSession
+                + (24 - sessionLength)
+            timeRemaining = timeRemaining - availableInSession
+            sessionOffset = 0
         end
     end
     return totalElapsedHours
@@ -814,9 +829,13 @@ end
 
 --- Finish clock hour and days ahead for a work of workDurationMs, counting
 --- the start delay in.
-function M.getFinishTime(ctxOrType, workDurationMs)
+function M.getFinishTime(ctxOrType, workDurationMs, vehicle)
     local currentHour = getCurrentHour() or 0
-    local calendarDuration = M.getCalendarDurationHours(ctxOrType, workDurationMs)
+    local calendarDuration = M.getCalendarDurationHours(
+        ctxOrType,
+        workDurationMs,
+        vehicle
+    )
     local absoluteFinish = currentHour + calendarDuration
     return absoluteFinish % 24, math.floor(absoluteFinish / 24)
 end
@@ -841,20 +860,18 @@ function M.registerProgressRule(id, definition)
     end
 end
 
---- Whether a work order can make progress right now: the built-in schedule
---- rule plus every registered progress rule.
---- The synchronized ADS_Main.isWorkshopOpen flag is honored while it exists,
---- because it is the shared open/closed signal of the legacy paths (the
---- forced completion temporarily opens it).
-function M.canProgressWorkOrder(ctx, vehicle, workOrder)
-    if ADS_Main == nil or ADS_Main.isWorkshopOpen ~= true then
-        if not M.isOpen(ctx) then
-            return false, "workshopClosed"
-        end
+--- Whether a work order can make progress right now: the schedule rule plus
+--- every registered progress rule. The schedule is always enforced unless
+--- options.ignoreSchedule is set (the forced completion path); the progress
+--- rules run in that case as well and can inspect the options themselves.
+function M.canProgressWorkOrder(ctx, vehicle, workOrder, options)
+    if not (type(options) == "table" and options.ignoreSchedule == true)
+        and not M.isOpen(ctx) then
+        return false, "workshopClosed"
     end
     for _, rule in ipairs(sortedEntries(progressRuleDefinitions, progressRuleOrder)) do
         if rule.check ~= nil then
-            local ok, reason = rule.check(ctx, vehicle, workOrder)
+            local ok, reason = rule.check(ctx, vehicle, workOrder, options)
             if ok ~= true then
                 return false, reason
             end
@@ -908,13 +925,14 @@ end
 -- ==========================================================
 
 --- Resolves the workshop type from the vanilla workshop screen. This is the
---- only place that reads its isOwnWorkshop/isMobileWorkshop flags.
+--- only place that reads its isOwnWorkshop/isMobileWorkshop flags. The mobile
+--- screen sets both flags, so isMobileWorkshop has to be checked first.
 function M.detectWorkshopType(workshopScreen)
     if workshopScreen ~= nil then
-        if workshopScreen.isOwnWorkshop then
-            return AdvancedDamageSystem.WORKSHOP.OWN
-        elseif workshopScreen.isMobileWorkshop then
+        if workshopScreen.isMobileWorkshop then
             return AdvancedDamageSystem.WORKSHOP.MOBILE
+        elseif workshopScreen.isOwnWorkshop then
+            return AdvancedDamageSystem.WORKSHOP.OWN
         end
     end
     return AdvancedDamageSystem.WORKSHOP.DEALER

@@ -126,7 +126,8 @@ function ADS_InspectionSetupDialog:updateContent()
             local durationHours = quote.duration ~= nil
                 and ADS_Workshop.getCalendarDurationHours(
                     self.workshopType,
-                    quote.duration
+                    quote.duration,
+                    self.vehicle
                 ) or nil
             timeText:setText(durationHours ~= nil
                 and ADS_Utils.formatDurationShort(durationHours)
@@ -205,7 +206,8 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     local price = quote.price or 0
     local durationHours = math.max(tonumber(ADS_Workshop.getCalendarDurationHours(
         self.workshopType,
-        quote.duration
+        quote.duration,
+        self.vehicle
     )) or 0, 0)
     local followUpPrice, followUpDurationMs = getFollowUpEstimate(self, definition.level)
     local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
