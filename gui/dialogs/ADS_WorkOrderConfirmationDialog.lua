@@ -29,13 +29,39 @@ local function getInfoValue(infoData, index)
     return row ~= nil and row.value or "-"
 end
 
--- Pixel metrics of the start page (ADS_WorkOrderConfirmationDialog.xml): the
--- procedure list is 231px high at full size, an option row is 28px high and
--- rows are stacked 30px apart below the list with a 4px gap.
-local START_LIST_HEIGHT_PX = 231
-local OPTION_ROW_HEIGHT_PX = 28
-local OPTION_ROW_STEP_PX = 30
-local OPTION_BLOCK_GAP_PX = 4
+-- Pixel metrics of ADS_WorkOrderConfirmationDialog.xml. Both pages are laid
+-- out from the bottom up in code: the start page stacks the toggle rows, the
+-- summary, the procedure list, the section title, the divider, the question
+-- and the header; the cancel page stacks the finance summary, the pending
+-- list and the optional completed list the same way. Lists grow with their
+-- rows up to a maximum and scroll beyond it, and the dialog height follows
+-- the content.
+local LAYOUT = {
+    -- The XML height of the start list, the reference for the screen unit.
+    START_LIST_XML_HEIGHT = 231,
+    -- Everything above the content top: the dialog top and the button bar.
+    DIALOG_FRAME_HEIGHT = 94,
+    TOGGLE_BOTTOM = 13,
+    TOGGLE_STEP = 34,
+    TOGGLE_HEIGHT = 28,
+    TOGGLE_GAP = 8,
+    START_SUMMARY_BOTTOM = 20,
+    START_SUMMARY_HEIGHT = 120,
+    START_ROW_STEP = 45,
+    START_MAX_ROWS = 5,
+    CANCEL_FINANCE_BOTTOM = 20,
+    CANCEL_FINANCE_HEIGHT = 97,
+    CANCEL_ROW_STEP = 43,
+    CANCEL_PENDING_MAX_ROWS = 5,
+    CANCEL_COMPLETED_MAX_ROWS = 3,
+    LIST_SPACING = 4,
+    SECTION_GAP = 10,
+    SECTION_TITLE_HEIGHT = 24,
+    QUESTION_BELOW_DIVIDER = 20,
+    TITLE_ABOVE_DIVIDER = 58,
+    ICON_BELOW_TITLE = 4,
+    ICON_HEIGHT = 52
+}
 local MAX_ORDER_OPTIONS = 3
 
 local function getLocalizedOrFallback(key, fallback)
@@ -80,7 +106,7 @@ function ADS_WorkOrderConfirmationDialog.register()
         dialog
     )
     dialog:loadIcons()
-    dialog:captureStartLayout()
+    dialog:captureLayout()
     ADS_WorkOrderConfirmationDialog.INSTANCE = dialog
 end
 
@@ -112,51 +138,137 @@ function ADS_WorkOrderConfirmationDialog:loadIcons()
     setImageFilename(self.refundIcon, workshopIconDirectory .. "workshop_cart.dds")
 end
 
--- Remembers the loaded (full height) list geometry in screen units, so the
--- option block can be laid out relative to it without pixel conversions.
-function ADS_WorkOrderConfirmationDialog:captureStartLayout()
+-- Remembers the screen unit of one layout pixel and the dialog width; the
+-- XML start list is START_LIST_XML_HEIGHT pixels high.
+function ADS_WorkOrderConfirmationDialog:captureLayout()
     local list = self.startProcedureList
-    local firstRow = self.orderOptionRow1
-    if list == nil or list.position == nil or list.size == nil then
+    if list == nil or list.size == nil or self.dialogElement == nil then
         return
     end
-    self.startListLayout = {
-        x = list.position[1],
-        y = list.position[2],
-        width = list.size[1],
-        height = list.size[2],
-        unitY = list.size[2] / START_LIST_HEIGHT_PX,
-        rowX = firstRow ~= nil and firstRow.position ~= nil
-            and firstRow.position[1] or list.position[1]
-    }
-    self.appliedOptionCount = 0
+    self.pixelUnitY = list.size[2] / LAYOUT.START_LIST_XML_HEIGHT
 end
 
--- Gives the option rows room below the procedure list: the list keeps its
--- top edge and loses height from below. Without options the list keeps the
--- geometry of the XML layout and is not touched at all.
-function ADS_WorkOrderConfirmationDialog:layoutOrderOptions(count)
-    local layout = self.startListLayout
-    local list = self.startProcedureList
-    if layout == nil or list == nil or count == self.appliedOptionCount then
+local function setPixelY(dialog, element, y)
+    if element ~= nil and element.position ~= nil then
+        element:setPosition(element.position[1], y * dialog.pixelUnitY)
+    end
+end
+
+local function setPixelHeight(dialog, element, height)
+    if element ~= nil and element.size ~= nil then
+        element:setSize(element.size[1], height * dialog.pixelUnitY)
+    end
+end
+
+local function getListHeight(rowCount, maxRows, rowStep)
+    local visibleRows = math.clamp(rowCount, 1, maxRows)
+    return visibleRows * rowStep - LAYOUT.LIST_SPACING
+end
+
+-- The header block above a divider: the divider, the question under it and
+-- the title with its icon above it. Returns the content top.
+local function layoutHeader(dialog, divider, question, title, icon, dividerY)
+    setPixelY(dialog, divider, dividerY)
+    setPixelY(dialog, question, dividerY - LAYOUT.QUESTION_BELOW_DIVIDER)
+    local titleY = dividerY + LAYOUT.TITLE_ABOVE_DIVIDER
+    setPixelY(dialog, title, titleY)
+    setPixelY(dialog, icon, titleY - LAYOUT.ICON_BELOW_TITLE)
+    return titleY - LAYOUT.ICON_BELOW_TITLE + LAYOUT.ICON_HEIGHT
+end
+
+local function setDialogContentHeight(dialog, contentTop)
+    if dialog.dialogElement ~= nil and dialog.dialogElement.size ~= nil then
+        dialog.dialogElement:setSize(
+            dialog.dialogElement.size[1],
+            (contentTop + LAYOUT.DIALOG_FRAME_HEIGHT) * dialog.pixelUnitY
+        )
+    end
+end
+
+-- Start page: toggles (top to bottom) under the summary, the list as high as
+-- its rows, the header above it.
+function ADS_WorkOrderConfirmationDialog:layoutStartPage(toggleRows)
+    if self.pixelUnitY == nil then
         return
     end
-    local reservedPx = count > 0
-        and (count * OPTION_ROW_STEP_PX + OPTION_BLOCK_GAP_PX) or 0
-    list:setPosition(layout.x, layout.y + reservedPx * layout.unitY)
-    list:setSize(layout.width, layout.height - reservedPx * layout.unitY)
+    local toggleCount = #toggleRows
+    for index, row in ipairs(toggleRows) do
+        setPixelY(self, row, LAYOUT.TOGGLE_BOTTOM
+            + (toggleCount - index) * LAYOUT.TOGGLE_STEP)
+    end
+    local summaryY = toggleCount > 0
+        and (LAYOUT.TOGGLE_BOTTOM + toggleCount * LAYOUT.TOGGLE_STEP + LAYOUT.TOGGLE_GAP)
+        or LAYOUT.START_SUMMARY_BOTTOM
+    setPixelY(self, self.startSummarySurface, summaryY)
+
+    local listY = summaryY + LAYOUT.START_SUMMARY_HEIGHT + LAYOUT.SECTION_GAP
+    local listHeight = getListHeight(#self.startProcedureData,
+        LAYOUT.START_MAX_ROWS, LAYOUT.START_ROW_STEP)
+    setPixelY(self, self.startProcedureList, listY)
+    setPixelHeight(self, self.startProcedureList, listHeight)
+
+    local sectionTitleY = listY + listHeight + LAYOUT.SECTION_GAP
+    setPixelY(self, self.startSectionTitle, sectionTitleY)
+    local contentTop = layoutHeader(self, self.startHeaderDivider,
+        self.startQuestionText, self.startTitleElement, self.startHeaderIcon,
+        sectionTitleY + LAYOUT.SECTION_TITLE_HEIGHT + LAYOUT.SECTION_GAP)
+    setDialogContentHeight(self, contentTop)
+end
+
+-- Cancel page: the finance summary, the pending list and, only when work was
+-- completed, the completed list with its title.
+function ADS_WorkOrderConfirmationDialog:layoutCancelPage()
+    if self.pixelUnitY == nil then
+        return
+    end
+    setPixelY(self, self.cancelFinanceSurface, LAYOUT.CANCEL_FINANCE_BOTTOM)
+    local pendingY = LAYOUT.CANCEL_FINANCE_BOTTOM + LAYOUT.CANCEL_FINANCE_HEIGHT
+        + LAYOUT.SECTION_GAP
+    local pendingHeight = getListHeight(#self.pendingProcedureData,
+        LAYOUT.CANCEL_PENDING_MAX_ROWS, LAYOUT.CANCEL_ROW_STEP)
+    setPixelY(self, self.pendingProcedureList, pendingY)
+    setPixelHeight(self, self.pendingProcedureList, pendingHeight)
+    local pendingTitleY = pendingY + pendingHeight + LAYOUT.SECTION_GAP
+    setPixelY(self, self.cancelPendingTitle, pendingTitleY)
+    local topTitleY = pendingTitleY
+
+    local hasCompleted = #self.completedProcedureData > 0
+    self.completedProcedureList:setVisible(hasCompleted)
+    if self.cancelCompletedTitle ~= nil then
+        self.cancelCompletedTitle:setVisible(hasCompleted)
+    end
+    if self.completedEmptyText ~= nil then
+        self.completedEmptyText:setVisible(false)
+    end
+    if hasCompleted then
+        local completedY = pendingTitleY + LAYOUT.SECTION_TITLE_HEIGHT + LAYOUT.SECTION_GAP
+        local completedHeight = getListHeight(#self.completedProcedureData,
+            LAYOUT.CANCEL_COMPLETED_MAX_ROWS, LAYOUT.CANCEL_ROW_STEP)
+        setPixelY(self, self.completedProcedureList, completedY)
+        setPixelHeight(self, self.completedProcedureList, completedHeight)
+        topTitleY = completedY + completedHeight + LAYOUT.SECTION_GAP
+        setPixelY(self, self.cancelCompletedTitle, topTitleY)
+    end
+    local contentTop = layoutHeader(self, self.cancelHeaderDivider,
+        self.cancelQuestionText, self.cancelTitleElement, self.cancelHeaderIcon,
+        topTitleY + LAYOUT.SECTION_TITLE_HEIGHT + LAYOUT.SECTION_GAP)
+    setDialogContentHeight(self, contentTop)
+end
+
+-- The visible toggle rows of the start page from top to bottom: the service
+-- interval question, then the order options.
+function ADS_WorkOrderConfirmationDialog:getVisibleToggleRows()
+    local rows = {}
+    if self.resetServiceIntervalRow ~= nil and self.showResetServiceInterval == true then
+        rows[#rows + 1] = self.resetServiceIntervalRow
+    end
     for index = 1, MAX_ORDER_OPTIONS do
         local row = self["orderOptionRow" .. index]
-        if row ~= nil then
-            local rowTopPx = reservedPx - OPTION_BLOCK_GAP_PX
-                - (index - 1) * OPTION_ROW_STEP_PX
-            row:setPosition(
-                layout.rowX,
-                layout.y + (rowTopPx - OPTION_ROW_HEIGHT_PX) * layout.unitY
-            )
+        if row ~= nil and self.orderOptions[index] ~= nil then
+            rows[#rows + 1] = row
         end
     end
-    self.appliedOptionCount = count
+    return rows
 end
 
 function ADS_WorkOrderConfirmationDialog.show(data)
@@ -181,14 +293,11 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         dialog.pendingProcedureData = data.procedures or {}
         dialog.cancelTitleElement:setText(data.title or "")
         dialog.cancelQuestionText:setText(data.question or "")
-        local hasCompletedProcedures = #dialog.completedProcedureData > 0
-        dialog.completedProcedureList:setVisible(hasCompletedProcedures)
-        dialog.completedEmptyText:setVisible(not hasCompletedProcedures)
-
         local financial = data.financial or {}
         dialog.chargedValue:setText(financial.charged or getInfoValue(data.infoData, 1))
         dialog.refundValue:setText(financial.refund or getInfoValue(data.infoData, 2))
 
+        dialog:layoutCancelPage()
         setupList(dialog.completedProcedureList, dialog)
         setupList(dialog.pendingProcedureList, dialog)
     else
@@ -198,6 +307,7 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         -- Orders without a service (an inspection) hide the service interval
         -- question.
         local showResetServiceInterval = data.showResetServiceInterval ~= false
+        dialog.showResetServiceInterval = showResetServiceInterval
         dialog.resetServiceInterval = showResetServiceInterval
             and data.resetServiceInterval == true
         dialog.resetServiceIntervalOption:setIsChecked(
@@ -205,9 +315,8 @@ function ADS_WorkOrderConfirmationDialog.show(data)
             true,
             false
         )
-        dialog.resetServiceIntervalOption:setVisible(showResetServiceInterval)
-        if dialog.resetServiceIntervalLabel ~= nil then
-            dialog.resetServiceIntervalLabel:setVisible(showResetServiceInterval)
+        if dialog.resetServiceIntervalRow ~= nil then
+            dialog.resetServiceIntervalRow:setVisible(showResetServiceInterval)
         end
         dialog.orderOptions = {}
         for index, option in ipairs(data.options or {}) do
@@ -217,7 +326,6 @@ function ADS_WorkOrderConfirmationDialog.show(data)
             dialog.orderOptions[index] = option
         end
         dialog.selectedOrderOptions = {}
-        dialog:layoutOrderOptions(#dialog.orderOptions)
         for index = 1, MAX_ORDER_OPTIONS do
             local option = dialog.orderOptions[index]
             local row = dialog["orderOptionRow" .. index]
@@ -231,7 +339,7 @@ function ADS_WorkOrderConfirmationDialog.show(data)
                 end
                 label:setText(labelText)
                 local color = option.available == false
-                    and ADS_Utils.COLOR_ORANGE or {1, 1, 1, 1}
+                    and ADS_Utils.COLOR_ORANGE or {0.8513, 0.8513, 0.8513, 1}
                 label:setTextColor(color[1], color[2], color[3], color[4])
                 switch.adsOptionId = option.id
                 switch:setIsChecked(false, true, false)
@@ -244,6 +352,7 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         dialog.startDurationValue:setText(summary.duration or getInfoValue(data.infoData, 2))
         dialog.startFinishValue:setText(summary.finish or getInfoValue(data.infoData, 3))
 
+        dialog:layoutStartPage(dialog:getVisibleToggleRows())
         setupList(dialog.startProcedureList, dialog)
     end
 
@@ -274,6 +383,9 @@ function ADS_WorkOrderConfirmationDialog:onClickOrderOption(index)
             self.startTotalValue:setText(summary.total or "-")
             self.startDurationValue:setText(summary.duration or "-")
             self.startFinishValue:setText(summary.finish or "-")
+            -- A re-quote can add or remove rows (option surcharges), so the
+            -- page follows the new row count.
+            self:layoutStartPage(self:getVisibleToggleRows())
             setupList(self.startProcedureList, self)
         end
     end

@@ -14,9 +14,9 @@
                 <Bitmap profile="adsWorkOrderHeaderIcon" id="startHeaderIcon"/>
                 <Text profile="adsWorkOrderHeaderTitle" id="startTitleElement" text="$l10n_ads_ws_start_title"/>
                 <Text profile="adsWorkOrderQuestion" id="startQuestionText" text="$l10n_ads_ws_start_question"/>
-                <Bitmap profile="adsWorkOrderStartHeaderDivider"/>
+                <Bitmap profile="adsWorkOrderStartHeaderDivider" id="startHeaderDivider"/>
 
-                <Text profile="adsWorkOrderSectionTitle" text="$l10n_ads_ws_confirm_selected_work"/>
+                <Text profile="adsWorkOrderSectionTitle" id="startSectionTitle" text="$l10n_ads_ws_confirm_selected_work"/>
                 <SmoothList profile="adsWorkOrderStartList" id="startProcedureList">
                     <ListItem profile="adsWorkOrderStartListItem" name="startProcedureRowTemplate">
                         <RoundCorner profile="adsWorkOrderRowSurface"/>
@@ -28,9 +28,15 @@
                     </ListItem>
                 </SmoothList>
 
-                <!-- Order option rows. The list keeps its full height while no option
-                     is offered; ADS_WorkOrderConfirmationDialog moves its lower edge up
-                     and places the rows below it when options exist. -->
+                <!-- Toggle rows under the summary: the service interval question
+                     first, then the order options. ADS_WorkOrderConfirmationDialog
+                     lays the page out from the bottom up: hidden toggles take no
+                     space, the procedure list is as high as its rows (up to five,
+                     then it scrolls) and the dialog height follows the content. -->
+                <GuiElement profile="adsWorkOrderOptionRow" id="resetServiceIntervalRow" position="20px 13px">
+                    <Text profile="adsWorkOrderOptionLabel" id="resetServiceIntervalLabel" text="$l10n_ads_ws_reset_service_interval_question"/>
+                    <BinaryOption profile="adsWorkOrderOptionSwitch" id="resetServiceIntervalOption" useYesNoTexts="true" onClick="onClickResetServiceIntervalOption"/>
+                </GuiElement>
                 <GuiElement profile="adsWorkOrderOptionRow" id="orderOptionRow1" position="20px 244px" visible="false">
                     <Text profile="adsWorkOrderOptionLabel" id="orderOptionLabel1"/>
                     <BinaryOption profile="adsWorkOrderOptionSwitch" id="orderOptionSwitch1" useYesNoTexts="true" onClick="onClickOrderOption1"/>
@@ -44,7 +50,7 @@
                     <BinaryOption profile="adsWorkOrderOptionSwitch" id="orderOptionSwitch3" useYesNoTexts="true" onClick="onClickOrderOption3"/>
                 </GuiElement>
 
-                <RoundCorner profile="adsWorkOrderStartSummarySurface" position="20px 55px">
+                <RoundCorner profile="adsWorkOrderStartSummarySurface" id="startSummarySurface" position="20px 55px">
                     <GuiElement profile="adsWorkOrderSummaryRow" position="0px 81px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
                         <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_total"/>
@@ -61,8 +67,6 @@
                         <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
                     </GuiElement>
                 </RoundCorner>
-                <Text profile="adsWorkOrderResetIntervalLabel" id="resetServiceIntervalLabel" text="$l10n_ads_ws_reset_service_interval_question"/>
-                <BinaryOption profile="adsWorkOrderResetIntervalOption" id="resetServiceIntervalOption" useYesNoTexts="true" onClick="onClickResetServiceIntervalOption"/>
             </GuiElement>
 
             <!-- Running-work cancellation confirmation. -->
@@ -70,9 +74,9 @@
                 <Bitmap profile="adsWorkOrderHeaderIcon" id="cancelHeaderIcon"/>
                 <Text profile="adsWorkOrderHeaderTitle" id="cancelTitleElement" text="$l10n_ads_ws_cancel_title"/>
                 <Text profile="adsWorkOrderCancelQuestion" id="cancelQuestionText" text="$l10n_ads_ws_cancel_question"/>
-                <Bitmap profile="adsWorkOrderCancelHeaderDivider"/>
+                <Bitmap profile="adsWorkOrderCancelHeaderDivider" id="cancelHeaderDivider"/>
 
-                <Text profile="adsWorkOrderCancelCompletedTitle" text="$l10n_ads_ws_confirm_completed"/>
+                <Text profile="adsWorkOrderCancelCompletedTitle" id="cancelCompletedTitle" text="$l10n_ads_ws_confirm_completed"/>
                 <Text profile="adsWorkOrderCompletedEmptyText" id="completedEmptyText" text="$l10n_ads_ws_confirm_completed_empty" visible="false"/>
                 <SmoothList profile="adsWorkOrderCompletedList" id="completedProcedureList">
                     <ListItem profile="adsWorkOrderCancelListItem" name="completedProcedureRowTemplate">
@@ -83,7 +87,7 @@
                     </ListItem>
                 </SmoothList>
 
-                <Text profile="adsWorkOrderCancelPendingTitle" text="$l10n_ads_ws_confirm_not_completed"/>
+                <Text profile="adsWorkOrderCancelPendingTitle" id="cancelPendingTitle" text="$l10n_ads_ws_confirm_not_completed"/>
                 <SmoothList profile="adsWorkOrderPendingList" id="pendingProcedureList">
                     <ListItem profile="adsWorkOrderCancelListItem" name="pendingProcedureRowTemplate">
                         <RoundCorner profile="adsWorkOrderRowSurface"/>
@@ -94,7 +98,7 @@
                     </ListItem>
                 </SmoothList>
 
-                <RoundCorner profile="adsWorkOrderFinanceSurface" position="20px 20px">
+                <RoundCorner profile="adsWorkOrderFinanceSurface" id="cancelFinanceSurface" position="20px 20px">
                     <GuiElement profile="adsWorkOrderSummaryRow" position="0px 52px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="chargedIcon"/>
                         <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_confirm_charged_completed"/>
@@ -145,8 +149,6 @@
         <Profile name="adsWorkOrderSummaryIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="16px 3px"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsWorkOrderSummaryLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="50px 0px"/><size value="250px 31px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="false"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWorkOrderSummaryValue" extends="adsWorkOrderSummaryLabel"><position value="330px 0px"/><size value="200px 31px"/><textSize value="13px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="right"/></Profile>
-        <Profile name="adsWorkOrderResetIntervalLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 13px"/><size value="210px 28px"/><textSize value="15px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWorkOrderResetIntervalOption" extends="fs25_settingsBinaryOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="240px 13px"/><size value="320px 28px"/></Profile>
 
         <Profile name="adsWorkOrderCancelCompletedTitle" extends="adsWorkOrderSectionTitle"><position value="20px 410px"/><textColor value="0.46 0.62 0.12 1"/></Profile>
         <Profile name="adsWorkOrderCompletedList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 312px"/><size value="540px 88px"/><listItemSpacing value="4px"/></Profile>

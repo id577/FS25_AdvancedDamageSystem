@@ -1099,6 +1099,7 @@
         <text name="ads_ws_status_critical_title" text="Critical status"/>
         <text name="ads_ws_status_critical_description" text="Faults detected, urgent repair required"/>
         <text name="ads_ws_status_progress_title" text="Work in progress"/>
+        <text name="ads_ws_status_awaiting_title" text="Awaiting service"/>
         <text name="ads_ws_status_progress_inspection" text="Vehicle inspection"/>
         <text name="ads_ws_inspecting" text="Inspecting..."/>
         <text name="ads_ws_nav_additional" text="TUNING"/>

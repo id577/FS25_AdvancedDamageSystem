@@ -3866,6 +3866,17 @@ local STATUS_BLOCK_PRESENTATIONS = {
         descriptionKey = nil,
         descriptionFallback = nil
     },
+    -- A running order that waits (a dealer queue, a mobile workshop trip)
+    -- before its work continues.
+    awaiting = {
+        accent = {0.95, 0.78, 0.02, 1},
+        icon = nil,
+        spinner = true,
+        titleKey = "ads_ws_status_awaiting_title",
+        titleFallback = "Awaiting service",
+        descriptionKey = nil,
+        descriptionFallback = nil
+    },
     critical = {
         accent = {1.0, 0.158, 0.137, 1},
         icon = "workshop_status_fault.dds",
@@ -3945,7 +3956,10 @@ function ADS_WorkshopDialog:updateInspectionState()
     local statusPresentation = nil
     local criticalCount = tonumber(self.criticalRecommendationCount) or 0
     local recommendedCount = tonumber(self.recommendedRecommendationCount) or 0
-    if showProgress then
+    local waitingWorkOrder = getRunningWorkOrder(self.vehicle)
+    if showProgress and waitingWorkOrder ~= nil and waitingWorkOrder.hold ~= nil then
+        statusPresentation = STATUS_BLOCK_PRESENTATIONS.awaiting
+    elseif showProgress then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.progress
     elseif criticalCount > 0 then
         statusPresentation = STATUS_BLOCK_PRESENTATIONS.critical
@@ -4224,6 +4238,15 @@ function ADS_WorkshopDialog:update(dt)
     -- Follow-up work is appended to a running order, so the pending count has
     -- to refresh the summary even when no procedure has completed yet.
     local pendingCount = workOrder ~= nil and #(workOrder.procedures or {}) or 0
+    -- A hold that starts or ends switches the status card between awaiting
+    -- and work in progress.
+    local holdKey = workOrder ~= nil and workOrder.hold ~= nil
+        and (tostring(workOrder.hold.labelKey) .. ":" .. tostring(workOrder.hold.untilHours))
+        or ""
+    if holdKey ~= self.lastObservedHoldKey then
+        self.lastObservedHoldKey = holdKey
+        self:updateInspectionState()
+    end
     if workOrderStatus ~= self.lastObservedWorkOrderStatus
         or completedCount ~= self.lastObservedCompletedCount
         or pendingCount ~= self.lastObservedPendingCount

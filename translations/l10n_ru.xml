@@ -1045,6 +1045,7 @@
         <text name="ads_ws_status_critical_title" text="Критический статус"/>
         <text name="ads_ws_status_critical_description" text="Обнаружены неисправности, нужен срочный ремонт"/>
         <text name="ads_ws_status_progress_title" text="Работа в процессе"/>
+        <text name="ads_ws_status_awaiting_title" text="Ожидание обслуживания"/>
         <text name="ads_ws_status_progress_inspection" text="Осмотр техники"/>
         <text name="ads_ws_inspecting" text="Осмотр..."/>
         <text name="ads_ws_nav_additional" text="ТЮНИНГ"/>
