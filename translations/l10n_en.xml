@@ -782,7 +782,7 @@
         <text name="ads_ws_detail_repair_description" text="Restore serviceable condition"/>
         <text name="ads_ws_detail_replace_description" text="Install a new component - 100% condition"/>
         <text name="ads_ws_detail_quick_fix" text="Quick fix"/>
-        <text name="ads_ws_detail_quick_fix_description" text="-%d%% fault progress, once per fault"/>
+        <text name="ads_ws_detail_quick_fix_description" text="A quick temporary fix to reach a workshop under its own power"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Used part: 40–80% condition, 0–80% stress, reduces vehicle appraisal (-20%)"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Aftermarket part: 100% condition, +15% wear rate, 2.0x stress sensitivity, appraisal discount (-5%)"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="OEM part: 100% condition, factory standard wear rate and reliability"/>

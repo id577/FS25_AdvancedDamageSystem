@@ -743,7 +743,7 @@
         <text name="ads_ws_detail_repair_description" text="Восстановить рабочее состояние"/>
         <text name="ads_ws_detail_replace_description" text="Установить новый компонент — состояние 100%"/>
         <text name="ads_ws_detail_quick_fix" text="Быстрый ремонт"/>
-        <text name="ads_ws_detail_quick_fix_description" text="−%d%% к прогрессу поломки, один раз на поломку"/>
+        <text name="ads_ws_detail_quick_fix_description" text="Временное и быстрое решение: позволяет доехать до мастерской своим ходом"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Б/У деталь: ресурс 40–80%, накопленный стресс 0–80%, снижение оценки техники (-20%)"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Аналог: ресурс 100%, износ +15%, чувствительность к стрессу 2.0x, скидка на оценку (-5%)"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Оригинал: ресурс 100%, заводской стандарт износа и надежности"/>

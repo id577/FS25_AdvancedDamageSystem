@@ -2742,6 +2742,12 @@ end
 -- left of both. A single-action row and an ordered row both use the right
 -- slot, so the action, and later the cart button, stay in the same place.
 local ROW_ACTION_SLOT = {THIRD_X = 648, LEFT_X = 687, RIGHT_X = 726, Y = 1.5, SIZE = 34}
+-- A row with the third button moves the expand arrow left of it and narrows
+-- the status and freshness texts to make room.
+local ROW_HEADER_LAYOUTS = {
+    [false] = {statusWidth = 140, freshnessX = 576, freshnessWidth = 71, expandX = 650},
+    [true] = {statusWidth = 125, freshnessX = 558, freshnessWidth = 51, expandX = 613}
+}
 local ROW_ACTION_PREFIXES = {"primary", "secondary", "tertiary"}
 local CART_ICON_FILENAME = "workshop_cart.dds"
 
@@ -2759,6 +2765,11 @@ local function applyRowActionSlot(cell, row, orderedActionId)
         )
     end
     if tertiaryButton ~= nil then
+        local header = ROW_HEADER_LAYOUTS[hasTertiary]
+        setElementBoundsPx(cell:getAttribute("partStatus"), 430, 0, header.statusWidth, 37)
+        setElementBoundsPx(cell:getAttribute("partFreshness"), header.freshnessX, 0,
+            header.freshnessWidth, 37)
+        setElementBoundsPx(cell:getAttribute("expandButton"), header.expandX, 1.5, 32, 34)
         setElementBoundsPx(
             tertiaryButton, ROW_ACTION_SLOT.THIRD_X, ROW_ACTION_SLOT.Y,
             ROW_ACTION_SLOT.SIZE, ROW_ACTION_SLOT.SIZE
@@ -2988,7 +2999,7 @@ local ACTION_PRESENTATIONS = {
         titleKey = "ads_ws_detail_quick_fix",
         title = "Quick fix",
         descriptionKey = "ads_ws_detail_quick_fix_description",
-        description = "-%d%% fault progress, once per fault",
+        description = "A quick temporary fix to reach a workshop under its own power",
         icon = "workshop_quick_fix.dds"
     }
 }
@@ -3032,7 +3043,7 @@ local ACTION_CARD_LAYOUTS = {
         priceX = 31, priceWidth = 96, durationIconX = 131, durationX = 150,
         descriptionY = 86, descriptionHeight = 30, descriptionLines = 2},
     [3] = {order = {"tertiary", "primary", "secondary"}, dividerX = 292, leftWidth = 262,
-        headingWidth = 266, valueX = 227,
+        headingWidth = 266, valueX = 236,
         x = 302, width = 147, gap = 8, padding = 8, titleX = 30,
         priceX = 25, priceWidth = 60, durationIconX = 90, durationX = 107,
         descriptionY = 83, descriptionHeight = 33, descriptionLines = 3}
@@ -3147,6 +3158,14 @@ local function populateServiceDetails(self, cell, row, masked)
             setCellAttributeVisible(cell, attributes.value, metric ~= nil)
         end
     end
+    -- The narrow condition column of a three-card row has no room for the
+    -- "Inspecting..." text next to the bars; the hatched bars say enough.
+    if masked and row.tertiaryId ~= nil and ORDER_ITEM_BY_ID[row.tertiaryId] ~= nil
+        and cell:getAttribute("tertiaryActionSurface") ~= nil then
+        for _, attributes in ipairs(metricAttributes) do
+            setCellAttributeVisible(cell, attributes.value, false)
+        end
+    end
     local metricCount = math.min(row.detailMetrics ~= nil and #row.detailMetrics or 0, #metricAttributes)
     setCellAttributePositionPx(cell, "conditionDescription", 18, 37 + (3 - metricCount) * 22)
     setCellAttributeText(cell, "conditionDescription", row.detailDescription or "")
@@ -3211,14 +3230,8 @@ local function populateServiceDetails(self, cell, row, masked)
             local descriptionValue = getLocalizedText(descriptionKey, descriptionText)
             if row[action.prefix .. "ActionKind"] == "quickFix" then
                 -- The quick fix explains why it is unavailable (already
-                -- applied to this fault, a fault it cannot patch) and names
-                -- the configured progress reduction otherwise.
+                -- applied to this fault, a fault it cannot patch).
                 blockedReason = blockedReason or action.item.blockedReasonText
-                local quickFixConfig = ADS_Config.MAINTENANCE.MOBILE_WORKSHOP ~= nil
-                    and ADS_Config.MAINTENANCE.MOBILE_WORKSHOP.QUICK_FIX or {}
-                local ok, formatted = pcall(string.format, descriptionValue,
-                    math.floor((tonumber(quickFixConfig.PROGRESS_REDUCTION) or 0) * 100 + 0.5))
-                descriptionValue = ok and formatted or descriptionValue
             end
             setCellAttributeText(cell, action.prefix .. "ActionDescription",
                 blockedReason or descriptionValue)
