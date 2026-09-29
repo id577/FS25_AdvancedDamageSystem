@@ -64,6 +64,8 @@ source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_LogEntrySyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkshopStateSyncEvent.lua")
+source(modDirectory .. "scripts/events/ADS_WorkshopActionEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsoleCommandEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ReinitializeVehiclesEvent.lua")
 source(modDirectory .. "scripts/events/ADS_VehicleExclusionEvent.lua")
@@ -904,6 +906,11 @@ end
 -- ==========================================================
 
 function M:update(dt)
+    -- Workshop state changes of the previous frame travel as one batch.
+    if ADS_WorkshopState ~= nil then
+        ADS_WorkshopState.flushPendingSync()
+    end
+
     if not self.redTapeCompatibilityInstalled then
         self:tryInstallRedTapeCompatibility()
     end
@@ -1047,11 +1054,24 @@ local function installHooks()
         FSBaseMission.saveSavegame,
         ADS_Config.saveToXMLFile
     )
+    FSBaseMission.saveSavegame = Utils.appendedFunction(
+        FSBaseMission.saveSavegame,
+        function()
+            if ADS_WorkshopState ~= nil then
+                ADS_WorkshopState.saveToXMLFile()
+            end
+        end
+    )
     Mission00.loadMission00Finished = Utils.appendedFunction(
         Mission00.loadMission00Finished,
         function()
             log_dbg("Mission00.loadMission00Finished hook fired")
             ADS_Config.loadFromXMLFile()
+            -- The workshop state loads with the settings, before the first
+            -- update tick can resolve a workshop context.
+            if ADS_WorkshopState ~= nil then
+                ADS_WorkshopState.loadFromXMLFile()
+            end
         end
     )
     FSBaseMission.sendInitialClientState = Utils.appendedFunction(
@@ -1059,6 +1079,9 @@ local function installHooks()
         function(_, connection)
             if g_server ~= nil then
                 ADS_SettingsSyncEvent.synchronize(connection)
+                if ADS_WorkshopState ~= nil then
+                    ADS_WorkshopState.synchronize(connection)
+                end
             end
         end
     )

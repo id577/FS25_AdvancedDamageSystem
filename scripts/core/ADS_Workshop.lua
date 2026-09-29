@@ -516,6 +516,15 @@ local function buildContext(workshopType, vehicle, options)
     for _, modifier in ipairs(collectModifiers(ctx)) do
         applyModifier(ctx, modifier)
     end
+    -- Providers read mission state through the context, so the scope of the
+    -- module (global, farm, vehicle) resolves to the right record. The
+    -- returned data is shared state and must not be mutated.
+    ctx.getState = function(moduleId)
+        if ADS_WorkshopState == nil then
+            return nil
+        end
+        return ADS_WorkshopState.getForContext(ctx, moduleId)
+    end
     return ctx
 end
 

@@ -1,0 +1,958 @@
+ADS_WorkshopState = ADS_WorkshopState or {}
+
+local M = ADS_WorkshopState
+
+-- ==========================================================
+--                      WORKSHOP STATE
+-- ==========================================================
+--
+-- Mission level state of the workshops: everything the workshop types need
+-- that is not vehicle state (own workshop upgrades and staff, dealer
+-- warranty contracts and season queues, mobile service pricing). Each state
+-- module owns one concern and one scope:
+--
+--     global  - one record ("global"), e.g. a dealer queue
+--     farm    - one record per farmId, e.g. own workshop upgrades
+--     vehicle - one record per vehicle.uniqueId, e.g. a warranty contract
+--
+-- The data of a module is plain data only: nested tables with string or
+-- number keys and number / string / boolean values. Functions, userdata and
+-- references to game objects are rejected by the validator, so one shared
+-- serializer covers the savegame file and the network stream and modules
+-- never write their own serialization:
+--
+--     ADS_WorkshopState.registerModule("ownWorkshop", {
+--         scope = "farm",
+--         version = 1,
+--         createDefault = function(scopeKey) return {staffLevel = 0} end,
+--         onChanged = function(scopeKey, data)
+--             -- runs on the server and on every client
+--         end
+--     })
+--
+-- Reading works on the server and on the clients; mutating is server only
+-- and carries the change to the clients. The returned tables are shared
+-- state and must never be mutated by a reader:
+--
+--     local data = ADS_WorkshopState.get("ownWorkshop", farmId)
+--     ADS_WorkshopState.update("ownWorkshop", farmId, function(data)
+--         data.staffLevel = data.staffLevel + 1
+--     end)
+--
+-- Modifier providers must read state through the context, so a client and
+-- the server resolve the same quotes:
+--
+--     ADS_Workshop.registerModifierProvider("ownWorkshopUpgrades", function(ctx)
+--         local upgrades = ctx.getState("ownWorkshop")     -- or
+--         -- ADS_WorkshopState.getForContext(ctx, "ownWorkshop")
+--         local staffLevel = upgrades ~= nil and upgrades.staffLevel or 0
+--         if staffLevel <= 0 then
+--             return {}
+--         end
+--         return {{id = "ownWorkshopStaff", source = "ownWorkshop", priority = 10, effects = {
+--             {param = "laborRatePerHour", op = "mul", value = 1 - staffLevel * 0.05},
+--             {param = "durationMultiplier", op = "mul", value = 1 - staffLevel * 0.05}
+--         }}}
+--     end)
+--
+-- Player actions (hiring staff, changing a salary) are client requests that
+-- the server validates and applies. The reason codes of the result are shown
+-- through the ads_ws_error_<reason> translation keys:
+--
+--     ADS_WorkshopState.registerAction("hireStaff", {
+--         permission = "farmManager",
+--         validate = function(context, payload)
+--             local upgrades = ADS_WorkshopState.get("ownWorkshop", context.farmId)
+--             if (upgrades.staffLevel or 0) >= 3 then
+--                 return false, "staffLimitReached"
+--             end
+--             return true
+--         end,
+--         apply = function(context, payload)
+--             return ADS_WorkshopState.update("ownWorkshop", context.farmId, function(data)
+--                 data.staffLevel = (data.staffLevel or 0) + (payload.count or 1)
+--             end)
+--         end
+--     })
+--
+--     ADS_WorkshopState.requestAction("hireStaff", {count = 1},
+--         {vehicle = vehicle}, function(ok, reason)
+--             if not ok then
+--                 InfoDialog.show(ADS_WorkshopState.getErrorMessage(reason))
+--             end
+--         end)
+--
+-- Money leaves the farm account through ADS_Workshop.changeFarmBalance; a
+-- daily cost cycle listens to the time events of ADS_Workshop.EVENTS:
+--
+--     ADS_Workshop.addListener(ADS_Workshop.EVENTS.DAY_CHANGED, function(timeInfo)
+--         for _, farmId in ipairs(getFarmIdsWithStaff()) do
+--             ADS_Workshop.changeFarmBalance(farmId, -getWages(farmId))
+--         end
+--     end)
+--
+-- Progress rules and quote adjusters read state the same way. A dealer queue
+-- gates the progress of a work order and a warranty discount adds a price
+-- line that reaches the bill and the service log:
+--
+--     ADS_Workshop.registerProgressRule("dealerQueue", {priority = 20,
+--         check = function(ctx, vehicle, workOrder, options)
+--             local queue = ADS_WorkshopState.getForContext(ctx, "dealerQueue")
+--             if not isNextInQueue(queue, vehicle) then
+--                 return false, "workshopQueueFull"
+--             end
+--             return true
+--         end})
+--
+--     ADS_Workshop.registerQuoteAdjuster("warranty", {priority = 10,
+--         adjust = function(ctx, vehicle, procedure, quote)
+--             local warranty = ADS_WorkshopState.getForContext(ctx, "warranty")
+--             if warranty ~= nil and warranty.covers == procedure.type then
+--                 return {{id = "warranty", labelKey = "ads_ws_warranty_discount",
+--                     kind = "discount", amount = -quote.price}}
+--             end
+--             return {}
+--         end})
+--
+-- Persistence lives in <savegameDirectory>/ads_workshops.xml: the format
+-- version and one record per module + scope key, carrying the module version
+-- for migrations. Records of unregistered modules (a disabled mod) survive
+-- load and save untouched.
+
+-- ==========================================================
+--                        CONSTANTS
+-- ==========================================================
+
+M.SCOPES = {
+    GLOBAL = "global",
+    FARM = "farm",
+    VEHICLE = "vehicle"
+}
+
+local STATE_FILE_NAME = "ads_workshops.xml"
+local STATE_FILE_ROOT = "adsWorkshops"
+local STATE_FILE_VERSION = 1
+
+-- Limits of the shared data codec and the validator. They keep a broken or
+-- hostile module from flooding the savegame and the network stream.
+local MAX_DATA_DEPTH = 6
+local MAX_DATA_NODES = 512
+local MAX_STRING_LENGTH = 256
+local MAX_PAYLOAD_LENGTH = 16384
+
+-- ==========================================================
+--                     SIMPLE DATA CODEC
+-- ==========================================================
+
+-- One tagged, length-prefixed token stream for both the savegame and the
+-- network:  b0 / b1          boolean
+--           n<number>;       number
+--           s<length>:bytes  string
+--           m<count>:        table with count (key, value) pairs; a key is a
+--                            number or a string token
+-- Table keys are written in a deterministic order, so equal data always
+-- produces an equal payload.
+
+local function encodeDataValue(value, output)
+    local valueType = type(value)
+    if valueType == "boolean" then
+        output[#output + 1] = value and "b1" or "b0"
+    elseif valueType == "number" then
+        output[#output + 1] = "n" .. tostring(value) .. ";"
+    elseif valueType == "string" then
+        output[#output + 1] = "s" .. string.format("%d:", #value) .. value
+    else
+        local keys = {}
+        for key in pairs(value) do
+            keys[#keys + 1] = key
+        end
+        table.sort(keys, function(first, second)
+            if type(first) == type(second) then
+                return first < second
+            end
+            return tostring(first) < tostring(second)
+        end)
+        local entries = {}
+        for _, key in ipairs(keys) do
+            encodeDataValue(key, entries)
+            encodeDataValue(value[key], entries)
+        end
+        output[#output + 1] = "m" .. string.format("%d:", #keys)
+        output[#output + 1] = table.concat(entries)
+    end
+end
+
+local function decodeDataValue(payload, cursor)
+    local tag = string.sub(payload, cursor, cursor)
+    if tag == "b" then
+        local flag = string.sub(payload, cursor + 1, cursor + 1)
+        if flag ~= "0" and flag ~= "1" then
+            return nil
+        end
+        return flag == "1", cursor + 2
+    elseif tag == "n" then
+        local separator = string.find(payload, ";", cursor + 1, true)
+        if separator == nil then
+            return nil
+        end
+        local value = tonumber(string.sub(payload, cursor + 1, separator - 1))
+        if value == nil then
+            return nil
+        end
+        return value, separator + 1
+    elseif tag == "s" then
+        local separator = string.find(payload, ":", cursor + 1, true)
+        local length = separator ~= nil
+            and tonumber(string.sub(payload, cursor + 1, separator - 1)) or nil
+        if length == nil or length < 0 then
+            return nil
+        end
+        return string.sub(payload, separator + 1, separator + length),
+            separator + length + 1
+    elseif tag == "m" then
+        local separator = string.find(payload, ":", cursor + 1, true)
+        local count = separator ~= nil
+            and tonumber(string.sub(payload, cursor + 1, separator - 1)) or nil
+        if count == nil or count < 0 then
+            return nil
+        end
+        local result = {}
+        local nextCursor = separator + 1
+        for _ = 1, count do
+            local key
+            local value
+            key, nextCursor = decodeDataValue(payload, nextCursor)
+            if key == nil or (type(key) ~= "number" and type(key) ~= "string") then
+                return nil
+            end
+            value, nextCursor = decodeDataValue(payload, nextCursor)
+            if value == nil or nextCursor == nil then
+                return nil
+            end
+            result[key] = value
+        end
+        return result, nextCursor
+    end
+    return nil
+end
+
+local function validateDataValue(value, depth, state)
+    if depth > MAX_DATA_DEPTH then
+        return false, "stateDataTooDeep"
+    end
+    state.nodes = state.nodes + 1
+    if state.nodes > MAX_DATA_NODES then
+        return false, "stateDataTooLarge"
+    end
+    local valueType = type(value)
+    if valueType == "number" then
+        if value ~= value or value == math.huge or value == -math.huge then
+            return false, "stateDataInvalid"
+        end
+        return true
+    elseif valueType == "string" then
+        if #value > MAX_STRING_LENGTH or string.find(value, "%c") ~= nil then
+            return false, "stateDataInvalid"
+        end
+        return true
+    elseif valueType == "boolean" then
+        return true
+    elseif valueType == "table" then
+        -- Plain nested tables only: a metatable marks a game object, and
+        -- functions, userdata and threads never survive the serialization.
+        if getmetatable(value) ~= nil then
+            return false, "stateDataInvalid"
+        end
+        for key, entry in pairs(value) do
+            if type(key) ~= "string" and type(key) ~= "number" then
+                return false, "stateDataInvalid"
+            end
+            if type(key) == "string"
+                and (#key > MAX_STRING_LENGTH or string.find(key, "%c") ~= nil) then
+                return false, "stateDataInvalid"
+            end
+            local ok, reason = validateDataValue(entry, depth + 1, state)
+            if not ok then
+                return false, reason
+            end
+        end
+        return true
+    end
+    return false, "stateDataInvalid"
+end
+
+--- Serializes plain module data into the shared payload string, the same one
+--- the savegame and the network stream carry.
+function M.serializeData(data)
+    if data == nil then
+        return ""
+    end
+    local output = {}
+    encodeDataValue(data, output)
+    local payload = table.concat(output)
+    if #payload > MAX_PAYLOAD_LENGTH then
+        return nil, "stateDataTooLarge"
+    end
+    return payload
+end
+
+--- Parses a payload written by serializeData; nil for anything malformed.
+function M.deserializeData(payload)
+    if payload == nil or payload == "" or #payload > MAX_PAYLOAD_LENGTH then
+        return nil
+    end
+    local data, cursor = decodeDataValue(payload, 1)
+    if data == nil or cursor ~= #payload + 1 then
+        return nil
+    end
+    return data
+end
+
+--- Validates plain module data: types, depth and size. Returns ok, reason.
+function M.validateData(data)
+    return validateDataValue(data, 1, {nodes = 0})
+end
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local stateModules = {}
+local actions = {}
+local store = {}
+local pendingSync = {}
+local nextRequestId = 0
+local pendingActionCallbacks = {}
+
+local function getIsServer()
+    return g_currentMission ~= nil and g_currentMission.getIsServer ~= nil
+        and g_currentMission:getIsServer() == true
+end
+
+local function normalizeScopeKey(module, scopeKey)
+    if module == nil or module.scope == M.SCOPES.GLOBAL then
+        return "global"
+    elseif module.scope == M.SCOPES.FARM then
+        return tostring(math.floor(tonumber(scopeKey) or 0))
+    end
+    return tostring(scopeKey or "")
+end
+
+local function createDefaultData(module, scopeKey)
+    if module ~= nil and module.createDefault ~= nil then
+        local ok, data = pcall(module.createDefault, scopeKey)
+        if ok and type(data) == "table" then
+            return data
+        end
+    end
+    return {}
+end
+
+local function getEntryPayload(entry)
+    if entry.payload ~= nil then
+        return entry.payload
+    end
+    local payload = M.serializeData(entry.data or {})
+    return payload or ""
+end
+
+local function sortedKeys(map)
+    local keys = {}
+    for key in pairs(map) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys, function(first, second)
+        return tostring(first) < tostring(second)
+    end)
+    return keys
+end
+
+local function deliverResult(callback, ok, reason)
+    if type(callback) == "function" then
+        callback(ok == true, reason)
+    end
+end
+
+-- Data of an older module version moves forward here; the payload of an
+-- unknown module is kept as it is.
+local function migrateEntry(module, entry)
+    if module == nil or entry.data == nil then
+        return
+    end
+    if entry.version ~= module.version and module.migrate ~= nil then
+        local ok, migrated = pcall(module.migrate, entry.data, entry.version)
+        if ok and type(migrated) == "table" then
+            entry.data = migrated
+        end
+    end
+    entry.version = module.version
+end
+
+local function storeEntry(moduleId, scope, scopeKey, version, payload)
+    local moduleStore = store[moduleId] or {}
+    store[moduleId] = moduleStore
+    local entry = {
+        scope = scope,
+        version = math.max(math.floor(tonumber(version) or 1), 1),
+        data = M.deserializeData(payload),
+        payload = payload
+    }
+    moduleStore[scopeKey] = entry
+    local module = stateModules[moduleId]
+    if module ~= nil and entry.data ~= nil then
+        entry.payload = nil
+        migrateEntry(module, entry)
+        if module.onChanged ~= nil then
+            pcall(module.onChanged, scopeKey, entry.data)
+        end
+    end
+    return entry
+end
+
+local function queueSync(moduleId, entry, scopeKey)
+    pendingSync[moduleId .. "|" .. entry.scope .. "|" .. scopeKey] = {
+        moduleId = moduleId,
+        scope = entry.scope,
+        key = scopeKey,
+        version = entry.version,
+        payload = getEntryPayload(entry)
+    }
+end
+
+-- ==========================================================
+--                      MODULE REGISTRY
+-- ==========================================================
+
+--- Registers a state module: a mission level store of plain data in one of
+--- the scopes "global", "farm" (farmId) or "vehicle" (vehicle.uniqueId).
+--- createDefault(scopeKey) seeds an empty scope; migrate(data, fromVersion)
+--- moves old records forward; onChanged(scopeKey, data) runs after every
+--- change on the server and on the clients; shouldKeep(scopeKey, data) can
+--- keep records the default pruning would drop at save time.
+function M.registerModule(id, definition)
+    definition = type(definition) == "table" and definition or {}
+    if id == nil then
+        return nil, "missingStateModuleId"
+    end
+    local scope = definition.scope
+    if scope ~= M.SCOPES.GLOBAL and scope ~= M.SCOPES.FARM
+        and scope ~= M.SCOPES.VEHICLE then
+        scope = M.SCOPES.GLOBAL
+    end
+    stateModules[id] = {
+        id = id,
+        scope = scope,
+        version = math.max(math.floor(tonumber(definition.version) or 1), 1),
+        createDefault = definition.createDefault,
+        migrate = definition.migrate,
+        onChanged = definition.onChanged,
+        shouldKeep = definition.shouldKeep
+    }
+    return stateModules[id]
+end
+
+--- All registered state modules, ordered by id, for debug output.
+function M.getModules()
+    local result = {}
+    for _, module in pairs(stateModules) do
+        result[#result + 1] = module
+    end
+    table.sort(result, function(first, second)
+        return first.id < second.id
+    end)
+    return result
+end
+
+function M.getModule(id)
+    return stateModules[id]
+end
+
+-- ==========================================================
+--                        DATA ACCESS
+-- ==========================================================
+
+--- Module data for one scope key ("global" ignores the key). Works on the
+--- server and on the clients; the returned table is shared state and must
+--- never be mutated (use M.update on the server).
+function M.get(moduleId, scopeKey)
+    local module = stateModules[moduleId]
+    if module == nil then
+        return nil
+    end
+    local key = normalizeScopeKey(module, scopeKey)
+    local entry = store[moduleId] ~= nil and store[moduleId][key] or nil
+    if entry ~= nil and entry.data ~= nil then
+        return entry.data
+    end
+    return createDefaultData(module, key)
+end
+
+--- Module data for the scope of the module, resolved from a workshop
+--- context: "farm" reads the farm of the context vehicle, "vehicle" that
+--- vehicle and "global" the single global record. Modifier providers and
+--- rules read state only this way, never through globals.
+function M.getForContext(ctx, moduleId)
+    local module = stateModules[moduleId]
+    if module == nil or ctx == nil then
+        return nil
+    end
+    if module.scope == M.SCOPES.VEHICLE then
+        return M.get(moduleId, ctx.vehicle ~= nil and ctx.vehicle.uniqueId or nil)
+    elseif module.scope == M.SCOPES.FARM then
+        return M.get(moduleId, ctx.farmId)
+    end
+    return M.get(moduleId, "global")
+end
+
+--- Changes module data. Server only: mutate(data) edits the stored table,
+--- the result is validated and rolled back when it is invalid, onChanged
+--- runs, the workshop context revision grows and the clients are
+--- synchronized. Returns ok, reason.
+function M.update(moduleId, scopeKey, mutate)
+    if type(mutate) ~= "function" then
+        return false, "invalidStateUpdate"
+    end
+    if not getIsServer() then
+        return false, "serverOnly"
+    end
+    local module = stateModules[moduleId]
+    if module == nil then
+        return false, "unknownStateModule"
+    end
+    local key = normalizeScopeKey(module, scopeKey)
+    local moduleStore = store[moduleId] or {}
+    store[moduleId] = moduleStore
+    local entry = moduleStore[key]
+    if entry == nil then
+        entry = {
+            scope = module.scope,
+            version = module.version,
+            data = createDefaultData(module, key)
+        }
+        moduleStore[key] = entry
+    elseif entry.data == nil then
+        entry.data = createDefaultData(module, key)
+    end
+
+    local snapshot = ADS_Utils.deepCopy(entry.data)
+    mutate(entry.data)
+    local valid, reason = M.validateData(entry.data)
+    if not valid then
+        entry.data = snapshot
+        return false, reason or "stateDataInvalid"
+    end
+
+    entry.payload = nil
+    entry.version = module.version
+    if module.onChanged ~= nil then
+        pcall(module.onChanged, key, entry.data)
+    end
+    ADS_Workshop.invalidateContexts()
+    queueSync(moduleId, entry, key)
+    return true
+end
+
+-- ==========================================================
+--                        SYNCHRONIZATION
+-- ==========================================================
+
+--- Sends the state changes collected since the last flush, one event per
+--- changed module + scope + key. Called once per frame from ADS_Main:update,
+--- so several changes of one frame travel as one batch.
+function M.flushPendingSync()
+    if next(pendingSync) == nil then
+        return
+    end
+    local records = pendingSync
+    pendingSync = {}
+    if g_server == nil or not getIsServer() then
+        return
+    end
+    for _, key in ipairs(sortedKeys(records)) do
+        local record = records[key]
+        g_server:broadcastEvent(ADS_WorkshopStateSyncEvent.new(
+            record.moduleId,
+            record.scope,
+            record.key,
+            record.version,
+            record.payload
+        ), nil, nil, nil)
+    end
+end
+
+--- Applies one synchronized record on a client: the local record is replaced,
+--- onChanged runs and the cached workshop contexts are dropped.
+function M.applySync(moduleId, scope, scopeKey, version, payload)
+    storeEntry(moduleId, scope, scopeKey, version, payload)
+    ADS_Workshop.invalidateContexts()
+end
+
+--- Sends every stored record to one connecting client.
+function M.synchronize(connection)
+    if connection == nil or not getIsServer() then
+        return
+    end
+    for _, moduleId in ipairs(sortedKeys(store)) do
+        local moduleStore = store[moduleId]
+        for _, key in ipairs(sortedKeys(moduleStore)) do
+            local entry = moduleStore[key]
+            connection:sendEvent(ADS_WorkshopStateSyncEvent.new(
+                moduleId,
+                entry.scope,
+                key,
+                entry.version,
+                getEntryPayload(entry)
+            ))
+        end
+    end
+end
+
+-- ==========================================================
+--                         PERSISTENCE
+-- ==========================================================
+
+local function getStateFilePath()
+    local savegameFolderPath = g_currentMission.missionInfo.savegameDirectory
+    if savegameFolderPath == nil then
+        savegameFolderPath = ('%ssavegame%d'):format(
+            getUserProfileAppPath(),
+            g_currentMission.missionInfo.savegameIndex
+        )
+    end
+    return savegameFolderPath .. "/" .. STATE_FILE_NAME
+end
+
+-- The unique ids of every vehicle currently in the mission. The vehicle list
+-- lives in different places between game versions, so an empty scan keeps
+-- every record instead of dropping state on a save.
+local function getMissionVehicleIds()
+    local ids = {}
+    local count = 0
+    local function addVehicle(vehicle)
+        if type(vehicle) == "table" and vehicle.uniqueId ~= nil then
+            local key = tostring(vehicle.uniqueId)
+            if ids[key] == nil then
+                ids[key] = true
+                count = count + 1
+            end
+        end
+    end
+    if g_currentMission ~= nil then
+        local vehicleSystem = g_currentMission.vehicleSystem
+        if vehicleSystem ~= nil and vehicleSystem.getVehicles ~= nil then
+            for _, vehicle in pairs(vehicleSystem:getVehicles() or {}) do
+                addVehicle(vehicle)
+            end
+        end
+        for _, vehicle in pairs(g_currentMission.vehicles or {}) do
+            addVehicle(vehicle)
+        end
+    end
+    if ADS_Main ~= nil then
+        for _, vehicle in pairs(ADS_Main.vehicles or {}) do
+            addVehicle(vehicle)
+        end
+    end
+    return ids, count
+end
+
+-- Dead vehicle and farm records are dropped at save time; a module that
+-- knows better keeps its records through shouldKeep(scopeKey, data).
+local function getShouldKeepEntry(moduleId, entry, scopeKey, vehicleIds, vehicleCount)
+    local module = stateModules[moduleId]
+    if module ~= nil and module.shouldKeep ~= nil then
+        local ok, keep = pcall(module.shouldKeep, scopeKey, entry.data)
+        return ok and keep == true
+    end
+    if entry.scope == M.SCOPES.VEHICLE then
+        return vehicleCount == 0 or vehicleIds[scopeKey] == true
+    elseif entry.scope == M.SCOPES.FARM then
+        return g_farmManager == nil or g_farmManager.getFarmById == nil
+            or g_farmManager:getFarmById(tonumber(scopeKey)) ~= nil
+    end
+    return true
+end
+
+--- Writes every state record to <savegameDirectory>/ads_workshops.xml on the
+--- server (hooked into FSBaseMission.saveSavegame like ADS_Config
+--- .saveToXMLFile). Records of unregistered modules are written back as they
+--- were loaded.
+function M.saveToXMLFile()
+    if g_currentMission == nil or not getIsServer()
+        or g_currentMission.missionInfo == nil then
+        return false
+    end
+
+    local vehicleIds, vehicleCount = getMissionVehicleIds()
+    local xmlFile = XMLFile.create(
+        "adsWorkshops",
+        getStateFilePath(),
+        STATE_FILE_ROOT
+    )
+    if xmlFile == nil then
+        return false
+    end
+    xmlFile:setValue(STATE_FILE_ROOT .. "#version", STATE_FILE_VERSION)
+
+    local moduleIndex = 0
+    for _, moduleId in ipairs(sortedKeys(store)) do
+        local moduleStore = store[moduleId]
+        local moduleKey = string.format("%s.module(%d)", STATE_FILE_ROOT, moduleIndex)
+        local entryIndex = 0
+        for _, key in ipairs(sortedKeys(moduleStore)) do
+            local entry = moduleStore[key]
+            if getShouldKeepEntry(moduleId, entry, key, vehicleIds, vehicleCount) then
+                local entryKey = string.format("%s.entry(%d)", moduleKey, entryIndex)
+                xmlFile:setValue(entryKey .. "#key", key)
+                xmlFile:setValue(entryKey .. "#scope", entry.scope or M.SCOPES.GLOBAL)
+                xmlFile:setValue(entryKey .. "#version", entry.version or 1)
+                xmlFile:setValue(entryKey, getEntryPayload(entry))
+                entryIndex = entryIndex + 1
+            else
+                moduleStore[key] = nil
+            end
+        end
+        if entryIndex > 0 then
+            xmlFile:setValue(moduleKey .. "#id", moduleId)
+            moduleIndex = moduleIndex + 1
+        end
+    end
+
+    xmlFile:save()
+    xmlFile:delete()
+    return true
+end
+
+--- Loads the workshop state from <savegameDirectory>/ads_workshops.xml on the
+--- server. Runs from the Mission00.loadMission00Finished hook (the same one
+--- ADS_Config.loadFromXMLFile uses), so every record is in place before the
+--- first update tick asks for a workshop context. A missing file means empty
+--- state and old savegames load without errors.
+function M.loadFromXMLFile()
+    if g_currentMission == nil or not getIsServer()
+        or g_currentMission.missionInfo == nil then
+        return false
+    end
+
+    store = {}
+    pendingSync = {}
+    local path = getStateFilePath()
+    if not fileExists(path) then
+        return false
+    end
+    local xmlFile = XMLFile.loadIfExists("adsWorkshops", path)
+    if xmlFile == nil then
+        return false
+    end
+
+    local moduleIndex = 0
+    while true do
+        local moduleKey = string.format("%s.module(%d)", STATE_FILE_ROOT, moduleIndex)
+        if not xmlFile:hasProperty(moduleKey) then
+            break
+        end
+        local moduleId = xmlFile:getValue(moduleKey .. "#id", "")
+        local entryIndex = 0
+        while true do
+            local entryKey = string.format("%s.entry(%d)", moduleKey, entryIndex)
+            if not xmlFile:hasProperty(entryKey) then
+                break
+            end
+            storeEntry(
+                moduleId,
+                xmlFile:getValue(entryKey .. "#scope", M.SCOPES.GLOBAL),
+                xmlFile:getValue(entryKey .. "#key", "global"),
+                xmlFile:getValue(entryKey .. "#version", 1),
+                xmlFile:getValue(entryKey, "")
+            )
+            entryIndex = entryIndex + 1
+        end
+        moduleIndex = moduleIndex + 1
+    end
+
+    xmlFile:delete()
+    ADS_Workshop.invalidateContexts()
+    return true
+end
+
+-- ==========================================================
+--                      PLAYER ACTIONS
+-- ==========================================================
+
+-- The farm right checks follow ADS_WorkOrderRequestEvent.canManageVehicle
+-- and the farm manager probe of ADS_ConsoleCommandEvent: the farm of the
+-- sender must own the target, and "farmManager" additionally requires the
+-- FS25 farm manager flag of the sender. Host and single player run as the
+-- farm of the current player.
+local function getIsFarmManager(farm, userId)
+    if farm == nil or userId == nil then
+        return false
+    end
+    local ok, isManager = pcall(function()
+        local player = farm.userIdToPlayer ~= nil
+            and farm.userIdToPlayer[userId] or nil
+        return player ~= nil and player.isFarmManager == true
+    end)
+    return ok and isManager == true
+end
+
+local function checkPermission(permission, context)
+    if permission == "any" then
+        return true
+    end
+    if context.farmId == nil then
+        return false
+    end
+    local senderFarm = nil
+    if context.connection ~= nil and not context.connection:getIsServer() then
+        senderFarm = g_farmManager:getFarmByUserId(context.userId)
+        if senderFarm == nil or senderFarm.farmId ~= context.farmId then
+            return false
+        end
+    end
+    if permission == "vehicleOwner" then
+        return context.vehicle == nil
+            or context.vehicle:getOwnerFarmId() == context.farmId
+    end
+    if context.connection == nil or context.connection:getIsServer() then
+        return true
+    end
+    return getIsFarmManager(senderFarm, context.userId)
+end
+
+local function buildActionContext(connection, target)
+    target = type(target) == "table" and target or {}
+    local vehicle = target.vehicle
+    local farmId = target.farmId
+    if farmId == nil and vehicle ~= nil and vehicle.getOwnerFarmId ~= nil then
+        farmId = vehicle:getOwnerFarmId()
+    end
+    local userId = nil
+    if connection ~= nil and not connection:getIsServer() then
+        userId = g_currentMission.userManager:getUserIdByConnection(connection)
+        if farmId == nil then
+            local farm = g_farmManager:getFarmByUserId(userId)
+            farmId = farm ~= nil and farm.farmId or nil
+        end
+    else
+        userId = g_currentMission ~= nil and g_currentMission.playerUserId or nil
+    end
+    return {
+        farmId = farmId,
+        userId = userId,
+        connection = connection,
+        vehicle = vehicle
+    }
+end
+
+--- Registers a player action: a request that changes state on the server.
+--- validate(context, payload) and apply(context, payload) return ok, reason;
+--- apply runs on the server only. The permission is "farmManager" (default),
+--- "vehicleOwner" or "any".
+function M.registerAction(actionId, definition)
+    definition = type(definition) == "table" and definition or {}
+    if actionId == nil then
+        return nil, "missingStateActionId"
+    end
+    actions[actionId] = {
+        id = actionId,
+        permission = definition.permission,
+        validate = definition.validate,
+        apply = definition.apply
+    }
+    return actions[actionId]
+end
+
+--- Runs one action on the server: permission check, then validate and apply.
+--- Returns ok, reason.
+function M.executeAction(context, actionId, payload)
+    local action = actions[actionId]
+    if action == nil then
+        return false, "actionNotFound"
+    end
+    if not checkPermission(action.permission or "farmManager", context) then
+        return false, "permissionDenied"
+    end
+    if action.validate ~= nil then
+        local ok, reason = action.validate(context, payload)
+        if ok ~= true then
+            return false, reason or "actionRejected"
+        end
+    end
+    if action.apply == nil then
+        return true
+    end
+    local ok, reason = action.apply(context, payload)
+    if ok ~= true then
+        return false, reason or "actionRejected"
+    end
+    return true
+end
+
+--- Requests a state change from the target {vehicle = ..., farmId = ...}.
+--- On the host and in single player the action runs directly through the
+--- same permission check and validation; on a client it travels to the
+--- server and callback(ok, reason) reports the result. Reason codes reach
+--- the player as ads_ws_error_<reason> (see getErrorMessage).
+function M.requestAction(actionId, payload, target, callback)
+    local valid, reason = M.validateData(payload or {})
+    if not valid then
+        deliverResult(callback, false, reason or "invalidPayload")
+        return false, reason
+    end
+    if getIsServer() then
+        local ok, actionReason = M.executeAction(
+            buildActionContext(nil, target),
+            actionId,
+            payload or {}
+        )
+        deliverResult(callback, ok, actionReason)
+        return ok, actionReason
+    end
+    if g_client == nil then
+        deliverResult(callback, false, "serverOnly")
+        return false, "serverOnly"
+    end
+    nextRequestId = nextRequestId % 65535 + 1
+    pendingActionCallbacks[nextRequestId] = callback
+    g_client:getServerConnection():sendEvent(ADS_WorkshopActionEvent.newRequest(
+        actionId,
+        nextRequestId,
+        type(target) == "table" and target.vehicle or nil,
+        M.serializeData(payload or {}) or ""
+    ))
+    return true
+end
+
+--- Server side of ADS_WorkshopActionEvent: runs the requested action for the
+--- sending connection and returns requestId, ok, reason.
+function M.handleActionRequest(event, connection)
+    local payload = M.deserializeData(event.payload)
+    if payload == nil then
+        return event.requestId, false, "invalidPayload"
+    end
+    local ok, reason = M.executeAction(
+        buildActionContext(connection, {vehicle = event.vehicle}),
+        event.actionId,
+        payload
+    )
+    return event.requestId, ok, reason
+end
+
+--- Client side of ADS_WorkshopActionEvent: delivers the result to the
+--- callback of the matching requestAction call.
+function M.handleActionResult(event)
+    local callback = pendingActionCallbacks[event.requestId]
+    pendingActionCallbacks[event.requestId] = nil
+    deliverResult(callback, event.ok, event.reason)
+end
+
+--- Localized player text for an action reason code.
+function M.getErrorMessage(reason)
+    local key = "ads_ws_error_" .. tostring(reason or "")
+    local text = g_i18n ~= nil and g_i18n:getText(key) or nil
+    if text == nil or text == "" or text == key then
+        return tostring(reason or "")
+    end
+    return text
+end
