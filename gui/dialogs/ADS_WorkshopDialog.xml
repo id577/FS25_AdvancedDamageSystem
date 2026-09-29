@@ -214,6 +214,9 @@
                         <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
                         <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="primaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="primaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/><RoundCorner profile="adsWsRowActionCartSurface" name="primaryActionCartSurface" visible="false"/><Bitmap profile="adsWsRowActionCartIcon" name="primaryActionCartIcon" visible="false"/></Button>
                         <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="secondaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="secondaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/><RoundCorner profile="adsWsRowActionCartSurface" name="secondaryActionCartSurface" visible="false"/><Bitmap profile="adsWsRowActionCartIcon" name="secondaryActionCartIcon" visible="false"/></Button>
+                        <!-- Third action of the mobile workshop (quick fix); ADS_WorkshopDialog
+                             places it left of the other two actions. -->
+                        <Button profile="adsWsServiceRowActionButtonLeft" name="tertiaryAction" onClick="onClickOrderAction" visible="false"><RoundCorner profile="adsWsRowActionSurface" name="tertiaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="tertiaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="tertiaryActionIcon"/><RoundCorner profile="adsWsRowActionCartSurface" name="tertiaryActionCartSurface" visible="false"/><Bitmap profile="adsWsRowActionCartIcon" name="tertiaryActionCartIcon" visible="false"/></Button>
                         <Bitmap profile="adsWsServiceRowDivider"/>
                     </ListItem>
                     <ListItem profile="adsWsRepairServiceListItemExpanded" name="overviewExpandedRowTemplate">
@@ -228,7 +231,7 @@
                         <Text profile="adsWsRepairExpandedHeaderNotice" position="430px 188px" size="140px 37px" name="partStatus" textLayoutMode="scrolling"/>
                         <Text profile="adsWsFreshnessText" position="576px 188px" size="144px 37px" name="partFreshness" textLayoutMode="scrolling"/>
                         <Button profile="adsWsRepairExpandedCollapseButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
-                        <RoundCorner profile="adsWsRepairDetailSurface"/><Bitmap profile="adsWsRepairDetailDivider"/>
+                        <RoundCorner profile="adsWsRepairDetailSurface"/><Bitmap profile="adsWsRepairDetailDivider" name="detailDivider"/>
                         <Text profile="adsWsRepairDetailHeading" position="18px 153px" size="310px 18px" name="currentConditionTitle" text="$l10n_ads_ws_detail_current_condition"/>
                         <Text profile="adsWsRepairDetailLabel" position="18px 128px" name="metricOneLabel"/>
                         <RoundCorner profile="adsWsMetricBarTrack" position="108px 134px" name="metricOneBarTrack"><RoundCorner profile="adsWsMetricBarFill" name="metricOneBarFill"/><Bitmap profile="adsWsMetricNoDataPattern" name="metricOneNoDataPattern"/><Bitmap profile="adsWsMetricBarDivider" position="28px 0px"/><Bitmap profile="adsWsMetricBarDivider" position="60px 0px"/><Bitmap profile="adsWsMetricBarDivider" position="92px 0px"/><Bitmap profile="adsWsMetricBarDivider" position="124px 0px"/></RoundCorner>
@@ -403,6 +406,9 @@
                         <Button profile="adsWsExpandButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
                         <Button profile="adsWsServiceRowActionButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="primaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="primaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="primaryActionIcon"/><RoundCorner profile="adsWsRowActionCartSurface" name="primaryActionCartSurface" visible="false"/><Bitmap profile="adsWsRowActionCartIcon" name="primaryActionCartIcon" visible="false"/></Button>
                         <Button profile="adsWsServiceRowActionButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRowActionSurface" name="secondaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="secondaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="secondaryActionIcon"/><RoundCorner profile="adsWsRowActionCartSurface" name="secondaryActionCartSurface" visible="false"/><Bitmap profile="adsWsRowActionCartIcon" name="secondaryActionCartIcon" visible="false"/></Button>
+                        <!-- Third action of the mobile workshop (quick fix); ADS_WorkshopDialog
+                             places it left of the other two actions. -->
+                        <Button profile="adsWsServiceRowActionButtonLeft" name="tertiaryAction" onClick="onClickOrderAction" visible="false"><RoundCorner profile="adsWsRowActionSurface" name="tertiaryActionButtonSurface"/><RoundCorner profile="adsWsRowActionSelectedSurface" name="tertiaryActionSelectedSurface"/><Bitmap profile="adsWsRowActionIcon" name="tertiaryActionIcon"/><RoundCorner profile="adsWsRowActionCartSurface" name="tertiaryActionCartSurface" visible="false"/><Bitmap profile="adsWsRowActionCartIcon" name="tertiaryActionCartIcon" visible="false"/></Button>
                         <Bitmap profile="adsWsServiceRowDivider"/>
                     </ListItem>
                     <ListItem profile="adsWsRepairServiceListItemExpanded" name="repairExpandedRowTemplate">
@@ -417,7 +423,7 @@
                         <Button profile="adsWsRepairExpandedCollapseButton" name="expandButton" onClick="onClickExpandServiceRow"><Bitmap profile="adsWsExpandIcon" name="expandIcon"/></Button>
 
                         <RoundCorner profile="adsWsRepairDetailSurface"/>
-                        <Bitmap profile="adsWsRepairDetailDivider"/>
+                        <Bitmap profile="adsWsRepairDetailDivider" name="detailDivider"/>
                         <Text profile="adsWsRepairDetailHeading" position="18px 153px" size="310px 18px" name="currentConditionTitle" text="$l10n_ads_ws_detail_current_condition"/>
                         <Text profile="adsWsRepairDetailLabel" position="18px 128px" name="metricOneLabel"/>
                         <RoundCorner profile="adsWsMetricBarTrack" position="108px 134px" name="metricOneBarTrack"><RoundCorner profile="adsWsMetricBarFill" name="metricOneBarFill"/><Bitmap profile="adsWsMetricNoDataPattern" name="metricOneNoDataPattern"/><Bitmap profile="adsWsMetricBarDivider" position="28px 0px"/><Bitmap profile="adsWsMetricBarDivider" position="60px 0px"/><Bitmap profile="adsWsMetricBarDivider" position="92px 0px"/><Bitmap profile="adsWsMetricBarDivider" position="124px 0px"/></RoundCorner>

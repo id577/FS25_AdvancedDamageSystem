@@ -79,6 +79,10 @@ M.PROCEDURE_TYPES = {
 
 M.ORDER_CHARGE_LOG_PROCEDURE_TYPE = "orderCharges"
 
+-- Workshop type feature that offers the additional works (tuning and body
+-- works); the workshop window hides their tab without it.
+M.ADDITIONAL_WORKS_FEATURE = "additionalWorks"
+
 M.INSPECTION_LEVELS = {
     BREAKDOWNS = 1,
     CONSUMABLES = 2,
@@ -3793,7 +3797,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
             category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
             serviceClass = "additionalWork",
             operation = definition ~= nil and definition.section or "additionalWork",
-            features = {}
+            features = {M.ADDITIONAL_WORKS_FEATURE}
         }
     end,
     quote = function(vehicle, procedure, ctx)

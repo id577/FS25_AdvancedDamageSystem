@@ -101,6 +101,7 @@ local function registerOrderItem(item)
         existing.procedureType = item.procedureType
         existing.targetId = item.targetId
         existing.disabled = item.disabled
+        existing.blockedReasonText = item.blockedReasonText
         return existing
     end
     ORDER_ITEMS[#ORDER_ITEMS + 1] = item
@@ -2373,19 +2374,31 @@ function ADS_WorkshopDialog:buildServiceData()
             targetId = definition.id,
             disabled = not replaceQuote.allowed
         })
-        -- The mobile quick fix is offered next to the repair for the same
-        -- confirmed, active fault. Its card stays visible while it is
-        -- unavailable (already applied, terminal fault), with the reason.
+        -- A workshop with the quick fix offers it on every component row, first
+        -- in the row. It can be ordered for a confirmed, active fault only; a
+        -- component without one keeps the card with its plain description, so
+        -- a hidden fault is never revealed. A confirmed fault the quick fix
+        -- cannot take (already applied, terminal) shows the reason instead,
+        -- and so does a component whose faults never take a quick fix.
         local quickFixId = nil
         if ADS_MobileWorkshop ~= nil
-            and ADS_MobileWorkshop.isQuickFixOffered(workshopContext)
-            and componentsWithConfirmedFaults[definition.id] == true
-            and hasActiveComponentFault then
+            and ADS_MobileWorkshop.isQuickFixOffered(workshopContext) then
             quickFixId = "component_" .. definition.id .. "_quickFix"
             local quickFixQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT,
                 targetId = definition.id
             }, workshopContext)
+            local hasConfirmedFault = componentsWithConfirmedFaults[definition.id] == true
+                and hasActiveComponentFault
+            local quickFixReason = nil
+            if definition.workshop ~= nil and definition.workshop.quickFixAllowed == false then
+                quickFixReason = ADS_Workshop.formatReason("quickFixNotAllowed")
+            elseif hasConfirmedFault and not quickFixQuote.allowed then
+                quickFixReason = ADS_Workshop.formatReason(
+                    quickFixQuote.reason,
+                    quickFixQuote.reasonArgs
+                )
+            end
             registerOrderItem({
                 id = quickFixId,
                 name = formatOrderActionName(
@@ -2398,7 +2411,8 @@ function ADS_WorkshopDialog:buildServiceData()
                 icon = "components/" .. definition.id .. ".dds",
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT,
                 targetId = definition.id,
-                disabled = not quickFixQuote.allowed
+                disabled = not (hasConfirmedFault and quickFixQuote.allowed),
+                blockedReasonText = quickFixReason
             })
             setExclusiveActions({repairId, replaceId, quickFixId})
         else
@@ -2638,6 +2652,9 @@ function ADS_WorkshopDialog:buildServiceData()
     self.recommendedRecommendationCount = #recommendedItems
     self.hasOverviewRecommendations = #criticalItems > 0
         or #recommendedItems > 0
+
+    -- The workshop type decides whether the additional works tab exists.
+    self:updateNavigationAvailability()
 end
 
 function ADS_WorkshopDialog:setupServiceLists()
@@ -2721,21 +2738,32 @@ local function getSelectionRowColor(baseColor)
 end
 
 -- Action slots of the compact service rows: the primary button sits left of the
--- secondary one. A single-action row and an ordered row both use the right
+-- secondary one, and a row with a third action (the mobile quick fix) shows it
+-- left of both. A single-action row and an ordered row both use the right
 -- slot, so the action, and later the cart button, stay in the same place.
-local ROW_ACTION_SLOT = {LEFT_X = 687, RIGHT_X = 726, Y = 1.5, SIZE = 34}
+local ROW_ACTION_SLOT = {THIRD_X = 648, LEFT_X = 687, RIGHT_X = 726, Y = 1.5, SIZE = 34}
+local ROW_ACTION_PREFIXES = {"primary", "secondary", "tertiary"}
 local CART_ICON_FILENAME = "workshop_cart.dds"
 
 local function applyRowActionSlot(cell, row, orderedActionId)
     local primaryButton = cell:getAttribute("primaryAction")
     local secondaryButton = cell:getAttribute("secondaryAction")
+    local tertiaryButton = cell:getAttribute("tertiaryAction")
     local hasSecondary = row.secondaryId ~= nil and secondaryButton ~= nil
+    local hasTertiary = row.tertiaryId ~= nil and tertiaryButton ~= nil
     if primaryButton ~= nil then
         local slotX = hasSecondary and not orderedActionId and ROW_ACTION_SLOT.LEFT_X
             or ROW_ACTION_SLOT.RIGHT_X
         setElementBoundsPx(
             primaryButton, slotX, ROW_ACTION_SLOT.Y, ROW_ACTION_SLOT.SIZE, ROW_ACTION_SLOT.SIZE
         )
+    end
+    if tertiaryButton ~= nil then
+        setElementBoundsPx(
+            tertiaryButton, ROW_ACTION_SLOT.THIRD_X, ROW_ACTION_SLOT.Y,
+            ROW_ACTION_SLOT.SIZE, ROW_ACTION_SLOT.SIZE
+        )
+        tertiaryButton:setVisible(hasTertiary and not orderedActionId)
     end
 
     -- The cart look comes from its own plate and glyph elements, the same way
@@ -2745,7 +2773,7 @@ local function applyRowActionSlot(cell, row, orderedActionId)
     if orderedActionId ~= nil then
         cartPrefix = hasSecondary and "secondary" or "primary"
     end
-    for _, prefix in ipairs({"primary", "secondary"}) do
+    for _, prefix in ipairs(ROW_ACTION_PREFIXES) do
         local isCart = prefix == cartPrefix
         local cartSurface = cell:getAttribute(prefix .. "ActionCartSurface")
         if cartSurface ~= nil then
@@ -2993,16 +3021,20 @@ local function setActionCardVisible(cell, prefix, visible)
 end
 
 -- Action cards of the expanded rows. Two cards share the action area; a row
--- with a third action (the mobile quick fix) lays out three narrower cards
--- in the same area, whose descriptions take a third line instead of the
--- width. Offsets are relative to the card, in pixels.
-local ACTION_CARD_PREFIXES = {"primary", "secondary", "tertiary"}
+-- with a third action (the mobile quick fix) moves the divider left, narrows
+-- the condition column and lays out three cards with the third action first.
+-- Narrow cards give their description a third line instead of the width.
+-- Offsets are relative to the card, in pixels.
 local ACTION_CARD_LAYOUTS = {
-    [2] = {x = 350, width = 195, gap = 10, padding = 12, titleX = 40,
+    [2] = {order = {"primary", "secondary"}, dividerX = 338, leftWidth = 306,
+        headingWidth = 310, valueX = 271,
+        x = 350, width = 195, gap = 10, padding = 12, titleX = 40,
         priceX = 31, priceWidth = 96, durationIconX = 131, durationX = 150,
         descriptionY = 86, descriptionHeight = 30, descriptionLines = 2},
-    [3] = {x = 336, width = 136, gap = 8, padding = 8, titleX = 30,
-        priceX = 25, priceWidth = 54, durationIconX = 82, durationX = 99,
+    [3] = {order = {"tertiary", "primary", "secondary"}, dividerX = 292, leftWidth = 262,
+        headingWidth = 266, valueX = 227,
+        x = 302, width = 147, gap = 8, padding = 8, titleX = 30,
+        priceX = 25, priceWidth = 60, durationIconX = 90, durationX = 107,
         descriptionY = 83, descriptionHeight = 33, descriptionLines = 3}
 }
 local ACTION_CARD_Y = {surface = 14, icon = 118, title = 116,
@@ -3010,42 +3042,65 @@ local ACTION_CARD_Y = {surface = 14, icon = 118, title = 116,
 local ACTION_CARD_HEIGHT = 132
 local ACTION_DURATION_WIDTH = 33
 local ACTION_BUTTON_HEIGHT = 28
+local DETAIL_METRIC_VALUES = {
+    {name = "metricOneValue", y = 128},
+    {name = "metricTwoValue", y = 106},
+    {name = "metricThreeValue", y = 84}
+}
+
+local function setCellAttributeSizePx(cell, attributeName, width, height)
+    local element = cell ~= nil and cell:getAttribute(attributeName) or nil
+    if element ~= nil then
+        local size = GuiUtils.getNormalizedScreenValues(
+            string.format("%.2fpx %.2fpx", width, height)
+        )
+        element:setSize(size[1], size[2])
+    end
+end
 
 local function layoutActionCards(cell, cardCount)
     local layout = ACTION_CARD_LAYOUTS[cardCount] or ACTION_CARD_LAYOUTS[2]
     local y = ACTION_CARD_Y
     local inner = layout.width - 2 * layout.padding
-    for index, prefix in ipairs(ACTION_CARD_PREFIXES) do
-        if index <= cardCount then
-            local x = layout.x + (index - 1) * (layout.width + layout.gap)
-            local left = x + layout.padding
-            local function place(suffix, px, py, width, height)
-                setElementBoundsPx(cell:getAttribute(prefix .. suffix), px, py, width, height)
-            end
-            place("ActionSurface", x, y.surface, layout.width, ACTION_CARD_HEIGHT)
-            place("ActionIcon", left, y.icon, 20, 20)
-            place("ActionTitle", x + layout.titleX, y.title,
-                layout.width - layout.titleX - layout.padding, 24)
-            place("ActionDescription", left, layout.descriptionY, inner,
-                layout.descriptionHeight)
-            local description = cell:getAttribute(prefix .. "ActionDescription")
-            if description ~= nil then
-                description.textMaxNumLines = layout.descriptionLines
-            end
-            place("ActionDivider", left, y.divider, inner, 1)
-            place("ActionPriceIcon", left, y.metaIcon, 15, 15)
-            place("ActionPrice", x + layout.priceX, y.meta, layout.priceWidth, 20)
-            place("ActionDurationIcon", x + layout.durationIconX, y.metaIcon, 15, 15)
-            place("ActionDuration", x + layout.durationX, y.meta, ACTION_DURATION_WIDTH, 20)
-            local button = cell:getAttribute(prefix .. "Action")
-            setElementBoundsPx(button, left, y.button, inner, ACTION_BUTTON_HEIGHT)
-            -- The plate of the button follows the new button width.
-            for _, child in ipairs(button ~= nil and button.elements or {}) do
-                local size = GuiUtils.getNormalizedScreenValues(
-                    string.format("%.2fpx %.2fpx", inner, ACTION_BUTTON_HEIGHT)
-                )
-                child:setSize(size[1], size[2])
-            end
+
+    -- Condition column and divider.
+    setCellAttributePositionPx(cell, "detailDivider", layout.dividerX, 12)
+    setCellAttributeSizePx(cell, "currentConditionTitle", layout.headingWidth, 18)
+    setCellAttributeSizePx(cell, "conditionDescription", layout.leftWidth, 39)
+    setCellAttributeSizePx(cell, "detailFooterValue", layout.leftWidth, 22)
+    for _, value in ipairs(DETAIL_METRIC_VALUES) do
+        setCellAttributePositionPx(cell, value.name, layout.valueX, value.y)
+    end
+
+    for index, prefix in ipairs(layout.order) do
+        local x = layout.x + (index - 1) * (layout.width + layout.gap)
+        local left = x + layout.padding
+        local function place(suffix, px, py, width, height)
+            setElementBoundsPx(cell:getAttribute(prefix .. suffix), px, py, width, height)
+        end
+        place("ActionSurface", x, y.surface, layout.width, ACTION_CARD_HEIGHT)
+        place("ActionIcon", left, y.icon, 20, 20)
+        place("ActionTitle", x + layout.titleX, y.title,
+            layout.width - layout.titleX - layout.padding, 24)
+        place("ActionDescription", left, layout.descriptionY, inner,
+            layout.descriptionHeight)
+        local description = cell:getAttribute(prefix .. "ActionDescription")
+        if description ~= nil then
+            description.textMaxNumLines = layout.descriptionLines
+        end
+        place("ActionDivider", left, y.divider, inner, 1)
+        place("ActionPriceIcon", left, y.metaIcon, 15, 15)
+        place("ActionPrice", x + layout.priceX, y.meta, layout.priceWidth, 20)
+        place("ActionDurationIcon", x + layout.durationIconX, y.metaIcon, 15, 15)
+        place("ActionDuration", x + layout.durationX, y.meta, ACTION_DURATION_WIDTH, 20)
+        local button = cell:getAttribute(prefix .. "Action")
+        setElementBoundsPx(button, left, y.button, inner, ACTION_BUTTON_HEIGHT)
+        -- The plate of the button follows the new button width.
+        for _, child in ipairs(button ~= nil and button.elements or {}) do
+            local size = GuiUtils.getNormalizedScreenValues(
+                string.format("%.2fpx %.2fpx", inner, ACTION_BUTTON_HEIGHT)
+            )
+            child:setSize(size[1], size[2])
         end
     end
     setCellAttributePositionPx(cell, "availableActionsTitle", layout.x, 153)
@@ -3158,10 +3213,7 @@ local function populateServiceDetails(self, cell, row, masked)
                 -- The quick fix explains why it is unavailable (already
                 -- applied to this fault, a fault it cannot patch) and names
                 -- the configured progress reduction otherwise.
-                if blockedReason == nil and quote ~= nil and quote.allowed ~= true
-                    and quote.reason ~= nil then
-                    blockedReason = ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
-                end
+                blockedReason = blockedReason or action.item.blockedReasonText
                 local quickFixConfig = ADS_Config.MAINTENANCE.MOBILE_WORKSHOP ~= nil
                     and ADS_Config.MAINTENANCE.MOBILE_WORKSHOP.QUICK_FIX or {}
                 local ok, formatted = pcall(string.format, descriptionValue,
@@ -3587,9 +3639,9 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         self,
         cell:getAttribute("tertiaryAction"),
         cell:getAttribute("tertiaryActionIcon"),
-        nil,
-        nil,
-        self.expandedServiceRows[row] == true and row.tertiaryId or nil,
+        cell:getAttribute("tertiaryActionButtonSurface"),
+        cell:getAttribute("tertiaryActionSelectedSurface"),
+        row.tertiaryId,
         getActionIconFilename(row, "tertiary")
     )
 
@@ -3981,7 +4033,27 @@ function ADS_WorkshopDialog:onClose()
     ADS_WorkshopDialog:superClass().onClose(self)
 end
 
+-- The additional works tab is shown only by workshop types that offer them.
+local function isAdditionalWorksAvailable(self)
+    return ADS_Workshop.hasFeature(getWorkshopContext(self),
+        ADS_Maintenance.ADDITIONAL_WORKS_FEATURE)
+end
+
+function ADS_WorkshopDialog:updateNavigationAvailability()
+    if self.additionalWorksNavButton == nil then
+        return
+    end
+    local available = isAdditionalWorksAvailable(self)
+    self.additionalWorksNavButton:setVisible(available)
+    if not available and self.activePage == "additionalWorks" then
+        self:setActivePage("overview")
+    end
+end
+
 function ADS_WorkshopDialog:setActivePage(pageName)
+    if pageName == "additionalWorks" and not isAdditionalWorksAvailable(self) then
+        pageName = "overview"
+    end
     self.activePage = pageName
 
     self.overviewPage:setVisible(pageName == "overview")

@@ -1088,7 +1088,9 @@ ADS_Config = {
                     -- charge here (scripts/core/ADS_Warranty.lua).
                     -- seasonalQueue: new orders wait in the seasonal queue
                     -- (scripts/core/ADS_DealerQueue.lua).
-                    features = {vehicleCleaning = true, warrantyService = true, seasonalQueue = true},
+                    -- additionalWorks: the tuning and body works tab.
+                    features = {vehicleCleaning = true, warrantyService = true, seasonalQueue = true,
+                        additionalWorks = true},
                     pricing = {
                         priceMultiplier = 1.0,
                         laborRatePerHour = 120,
@@ -1138,14 +1140,14 @@ ADS_Config = {
                     -- operation (false: never). Maintainability tiers: low
                     -- below 1.0, average from 1.0, high from 1.1, workhorse
                     -- from 1.2. Classes without an entry are always served:
-                    -- basic service, top-ups, lubrication, the visual and
-                    -- standard inspection and the body works.
+                    -- basic service, top-ups, lubrication and the visual and
+                    -- standard inspection. The additional works need the
+                    -- "additionalWorks" feature the mobile workshop lacks.
                     serviceLimits = {
                         coolant = {replace = 1.0},
                         driveline = {replace = 1.1},
                         field = {repair = 1.0, replacement = 1.1},
-                        shop = {repair = 1.2, replacement = false},
-                        additionalWork = {engine = false, transmission = false}
+                        shop = {repair = 1.2, replacement = false}
                     }
                 },
                 OWN = {
@@ -1156,7 +1158,7 @@ ADS_Config = {
                     color = {1.000, 0.727, 0.028, 1},
                     schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE"},
                     equipmentLevel = 3,
-                    features = {vehicleCleaning = true, freeLabor = true},
+                    features = {vehicleCleaning = true, additionalWorks = true, freeLabor = true},
                     -- The farm does the work itself: labor is free, parts,
                     -- materials and shop supplies are paid. An inspection is
                     -- labor only and therefore free; an additional work keeps
@@ -1336,7 +1338,10 @@ ADS_Config = {
 
         -- Mobile workshop (scripts/core/ADS_MobileWorkshop.lua), for a
         -- workshop type with the "fieldService" and "quickFix" features:
-        --   - every order pays the non-refundable CALL_OUT_FEE;
+        --   - an order pays the non-refundable CALL_OUT_FEE and waits for the
+        --     mechanic to arrive, unless the mechanic is still on site: a
+        --     mobile work finished on the vehicle the same game day and the
+        --     vehicle ran at most ON_SITE_OPERATING_HOURS since;
         --   - outside the dealer working hours the labor price rises by
         --     OFF_HOURS_LABOR_SURCHARGE;
         --   - the mechanic arrives ARRIVAL_MINUTES after the order starts
@@ -1351,6 +1356,7 @@ ADS_Config = {
         MOBILE_WORKSHOP = {
             ENABLED = true,
             CALL_OUT_FEE = 150,
+            ON_SITE_OPERATING_HOURS = 0.1,
             OFF_HOURS_LABOR_SURCHARGE = 0.2,
             ARRIVAL_MINUTES = {30, 60},
             OFF_HOURS_ARRIVAL_MINUTES = {60, 90},

@@ -8,13 +8,18 @@ local M = ADS_MobileWorkshop
 --
 -- Built on the workshop API only (ADS_Config.MAINTENANCE.MOBILE_WORKSHOP).
 -- A workshop type with the "fieldService" feature:
---   - charges a non-refundable call-out fee on every order (order charge);
+--   - charges a non-refundable call-out fee on an order (order charge);
 --   - bills a labor surcharge outside the dealer working hours (quote
 --     adjuster, listed once per order);
 --   - starts the work after the mechanic arrived (start delay): the arrival
 --     time moves inside the configured range once per game hour and is
 --     longer at night;
 --   - tells the player all of this on the workshop type plate (badges).
+-- The call-out fee and the arrival apply to the first visit only: while the
+-- mechanic is still on site (a mobile work finished on the vehicle the same
+-- game day and the vehicle ran at most ON_SITE_OPERATING_HOURS since) the
+-- next order starts right away without a fee. A vehicle scoped state module
+-- remembers the last finished mobile work.
 -- A workshop type with the "quickFix" feature offers the quick fix of a
 -- component fault (procedure type QUICK_FIX_COMPONENT): every active fault of
 -- the component loses part of its breakdown progress, once per fault, for a
@@ -29,6 +34,7 @@ local M = ADS_MobileWorkshop
 M.FIELD_SERVICE_FEATURE = "fieldService"
 M.QUICK_FIX_FEATURE = "quickFix"
 M.STATE_MODULE = "mobileQuickFix"
+M.VISIT_STATE_MODULE = "mobileVisit"
 M.CALL_OUT_ID = "mobileCallOut"
 M.OFF_HOURS_ID = "mobileOffHours"
 M.ARRIVAL_ID = "mobileArrival"
@@ -93,9 +99,10 @@ local function getHourRandom(ctx)
 end
 
 --- Arrival time of the mechanic in game hours for a new order, rounded to
---- five minutes; 0 for a workshop without field service.
-function M.getArrivalHours(ctx)
-    if not hasFieldService(ctx) then
+--- five minutes; 0 for a workshop without field service or while the
+--- mechanic is still on site.
+function M.getArrivalHours(ctx, vehicle)
+    if not hasFieldService(ctx) or M.isMechanicOnSite(vehicle) then
         return 0
     end
     local config = getConfig()
@@ -108,6 +115,66 @@ function M.getArrivalHours(ctx)
 end
 
 -- ==========================================================
+--                        SITE VISIT
+-- ==========================================================
+
+ADS_WorkshopState.registerModule(M.VISIT_STATE_MODULE, {
+    scope = ADS_WorkshopState.SCOPES.VEHICLE,
+    version = 1,
+    createDefault = function()
+        return {}
+    end
+})
+
+local function getOperatingHours(vehicle)
+    if vehicle ~= nil and vehicle.getOperatingTime ~= nil then
+        return math.max((tonumber(vehicle:getOperatingTime()) or 0) / 3600000, 0)
+    end
+    return 0
+end
+
+local function getCurrentDay()
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    return environment ~= nil and tonumber(environment.currentDay) or nil
+end
+
+--- Whether the mobile mechanic is still at the vehicle: a mobile work
+--- finished on it the same game day and it ran at most
+--- ON_SITE_OPERATING_HOURS since.
+function M.isMechanicOnSite(vehicle)
+    if vehicle == nil or vehicle.uniqueId == nil then
+        return false
+    end
+    local visit = ADS_WorkshopState.get(M.VISIT_STATE_MODULE, vehicle.uniqueId) or {}
+    local day = getCurrentDay()
+    if visit.day == nil or day == nil or tonumber(visit.day) ~= day then
+        return false
+    end
+    local ranHours = getOperatingHours(vehicle) - (tonumber(visit.opHours) or 0)
+    return ranHours >= 0
+        and ranHours <= math.max(tonumber(getConfig().ON_SITE_OPERATING_HOURS) or 0, 0)
+end
+
+-- Every finished mobile procedure renews the visit.
+ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED,
+    function(ctx, vehicle, workOrder, procedure)
+        if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil
+            or not hasFieldService(ctx) then
+            return
+        end
+        local day = getCurrentDay()
+        local opHours = getOperatingHours(vehicle)
+        ADS_WorkshopState.update(M.VISIT_STATE_MODULE, vehicle.uniqueId, function(data)
+            data.day = day
+            data.opHours = opHours
+        end)
+    end)
+
+local function needsCallOut(ctx, vehicle)
+    return hasFieldService(ctx) and not M.isMechanicOnSite(vehicle)
+end
+
+-- ==========================================================
 --                  CALL-OUT, NIGHT RATE, ARRIVAL
 -- ==========================================================
 
@@ -117,7 +184,7 @@ ADS_Workshop.registerOrderCharge(M.CALL_OUT_ID, {
     priority = 10,
     refundable = false,
     getLines = function(ctx, vehicle, order)
-        if not hasFieldService(ctx) or #(order.quotes or {}) == 0 then
+        if not needsCallOut(ctx, vehicle) or #(order.quotes or {}) == 0 then
             return nil
         end
         local fee = M.getCallOutFee()
@@ -161,7 +228,7 @@ ADS_Workshop.registerQuoteAdjuster(M.OFF_HOURS_ID, {
 ADS_Workshop.registerStartDelay(M.ARRIVAL_ID, {
     priority = 20,
     getDelay = function(ctx, vehicle, order)
-        return M.getArrivalHours(ctx), M.HOLD_LABEL
+        return M.getArrivalHours(ctx, vehicle), M.HOLD_LABEL
     end
 })
 
@@ -239,7 +306,7 @@ ADS_Maintenance.registerProcedureType(QUICK_FIX, {
             return false, "componentNotFound"
         end
         if #getComponentBreakdowns(vehicle, procedure.targetId) == 0 then
-            return false, "componentAlreadyRepaired"
+            return false, "quickFixNoFault"
         end
         if definition.workshop == nil or definition.workshop.quickFixAllowed == false
             or ADS_Maintenance.hasTerminalComponentBreakdown(vehicle, procedure.targetId) then
@@ -348,6 +415,13 @@ ADS_Workshop.registerBadge(M.CALL_OUT_ID, {
         end
         local markup = getLaborMarkupPercent(ctx)
         local tones = ADS_Workshop.BADGE_TONES
+        if M.isMechanicOnSite(vehicle) then
+            return {
+                textKey = "ads_ws_badge_mobile_on_site",
+                args = {markup},
+                tone = tones.POSITIVE
+            }
+        end
         if markup > 0 then
             return {
                 textKey = "ads_ws_badge_mobile_rate",
@@ -381,7 +455,7 @@ ADS_Workshop.registerBadge(M.OFF_HOURS_ID, {
 ADS_Workshop.registerBadge(M.ARRIVAL_ID, {
     priority = 12,
     getBadge = function(ctx, vehicle)
-        local hours = M.getArrivalHours(ctx)
+        local hours = M.getArrivalHours(ctx, vehicle)
         if hours <= 0 then
             return nil
         end

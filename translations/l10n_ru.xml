@@ -178,26 +178,28 @@
         <text name="ads_ws_option_express" text="Экспресс без очереди (+30% к работам)"/>
         <text name="ads_ws_option_express_description" text="Заказ проходит без очереди дилера, работы дороже на 30%."/>
         <text name="ads_ws_express_line" text="Экспресс-обслуживание"/>
-        <text name="ads_ws_badge_queue_none" text="Очереди нет"/>
-        <text name="ads_ws_badge_queue_minutes" text="Очередь: ~%d мин"/>
-        <text name="ads_ws_badge_queue_hours" text="Очередь: ~%d ч"/>
+        <text name="ads_ws_badge_queue_none" text="очереди нет"/>
+        <text name="ads_ws_badge_queue_minutes" text="очередь: ~%d мин"/>
+        <text name="ads_ws_badge_queue_hours" text="очередь: ~%d ч"/>
         <text name="ads_ws_error_dealerQueueEmpty" text="Сейчас очереди нет"/>
         <text name="ads_ws_component_status_defect" text="Брак детали"/>
         <text name="ads_ws_component_description_defect" text="Полный осмотр выявил бракованную деталь. Она изнашивается намного быстрее; рекомендуется замена, у дилера она бесплатна, пока деталь на гарантии."/>
         <text name="ads_ws_warranty_price" text="По гарантии"/>
         <text name="ads_ws_warranty_line" text="Гарантия"/>
-        <text name="ads_ws_badge_warranty_factory" text="Гарантия: ещё %d мес. / %d ч"/>
-        <text name="ads_ws_badge_warranty_parts" text="Детали на гарантии: %d"/>
-        <text name="ads_ws_badge_warranty_dealer_only" text="Гарантийный ремонт — у дилера"/>
-        <text name="ads_ws_badge_warranty_voided" text="Гарантия снята: пропущено ТО"/>
+        <text name="ads_ws_badge_warranty_factory" text="гарантия: ещё %d мес. / %d ч"/>
+        <text name="ads_ws_badge_warranty_parts" text="детали на гарантии: %d"/>
+        <text name="ads_ws_badge_warranty_dealer_only" text="гарантийный ремонт — у дилера"/>
+        <text name="ads_ws_badge_warranty_voided" text="гарантия снята: пропущено ТО"/>
         <text name="ads_ws_hold_mobile_arrival" text="Мастер в пути"/>
         <text name="ads_ws_mobile_call_out_line" text="Выезд мастера"/>
         <text name="ads_ws_mobile_off_hours_line" text="Ночной тариф"/>
-        <text name="ads_ws_badge_mobile_rate" text="Выезд %s · работа +%d%%"/>
-        <text name="ads_ws_badge_mobile_call_out" text="Выезд %s"/>
-        <text name="ads_ws_badge_mobile_off_hours" text="Ночной тариф: работа +%d%%"/>
-        <text name="ads_ws_badge_mobile_arrival" text="Прибытие ~%d мин"/>
-        <text name="ads_ws_badge_own_free_labor" text="Работа бесплатно"/>
+        <text name="ads_ws_badge_mobile_rate" text="выезд %s · работа +%d%%"/>
+        <text name="ads_ws_badge_mobile_call_out" text="выезд %s"/>
+        <text name="ads_ws_badge_mobile_off_hours" text="ночной тариф: работа +%d%%"/>
+        <text name="ads_ws_badge_mobile_arrival" text="прибытие ~%d мин"/>
+        <text name="ads_ws_badge_own_free_labor" text="работа бесплатно"/>
+        <text name="ads_ws_badge_mobile_on_site" text="мастер на месте · работа +%d%%"/>
+        <text name="ads_ws_error_quickFixNoFault" text="Нет активной неисправности."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Эту неисправность не устранить в поле: нужен ремонт или замена в мастерской."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Быстрый ремонт этой неисправности уже выполнен."/>
         <text name="ads_warranty_notification_voided" text="%s: гарантия аннулирована — превышен интервал ТО."/>
