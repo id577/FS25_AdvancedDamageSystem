@@ -1982,7 +1982,9 @@ function M.getGradedConsumablePrice(targetId, grade, quality)
     return getGradedMaterialPrice(definition, grade, quality) * globalMultiplier
 end
 
-function M.calculateShopSupplies(materialTotal)
+--- Shop supplies charge of an order with the given material total. With a
+--- workshop context the charge follows its suppliesPriceMultiplier.
+function M.calculateShopSupplies(materialTotal, ctx)
     materialTotal = AdvancedDamageSystem.sanitizeNumber(materialTotal, 0, 0)
     if materialTotal <= 0 then
         return 0
@@ -1994,7 +1996,8 @@ function M.calculateShopSupplies(materialTotal)
         0,
         0
     )
-    return math.max(materialTotal * rate, minimum)
+    local multiplier = ctx ~= nil and ADS_Workshop.getSuppliesMultiplier(ctx) or 1
+    return math.max(materialTotal * rate, minimum) * multiplier
 end
 
 -- ==========================================================
@@ -2331,7 +2334,7 @@ function M.calculateOrderTotals(vehicle, ctx, quotes, orderOptions)
             )
         end
     end
-    local suppliesPrice = M.calculateShopSupplies(materialTotal)
+    local suppliesPrice = M.calculateShopSupplies(materialTotal, ctx)
     local order = {
         quotes = quotes or {},
         options = normalizeOrderOptions(orderOptions),
@@ -3364,6 +3367,23 @@ local function getConsumableServiceClass(targetId)
     return definition ~= nil and definition.SERVICE_CLASS or "basic"
 end
 
+-- Trade of a component work: the definition may name one, mechanical by
+-- default.
+local function getComponentTrade(definition)
+    local workshopDefinition = definition ~= nil and definition.workshop or nil
+    return workshopDefinition ~= nil and workshopDefinition.trade
+        or ADS_Workshop.TRADES.MECHANICAL
+end
+
+-- Body works belong to the body trade, firmware and gearbox tuning to the
+-- diagnostics trade.
+local function getAdditionalWorkTrade(definition)
+    if definition ~= nil and definition.section == "body" then
+        return ADS_Workshop.TRADES.BODY
+    end
+    return ADS_Workshop.TRADES.DIAGNOSTICS
+end
+
 --- Equipment level an inspection level needs (ADS_Workshop rules).
 local function getInspectionRequiredEquipmentLevel(inspectionLevel)
     local config = ADS_Config.MAINTENANCE.WORKSHOP.INSPECTION_EQUIPMENT_LEVELS or {}
@@ -3422,6 +3442,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSPECTION, {
             equipmentLevel = getInspectionRequiredEquipmentLevel(procedure.inspectionLevel),
             serviceClass = "inspection",
             operation = "inspection:" .. tostring(procedure.inspectionLevel),
+            trade = ADS_Workshop.TRADES.DIAGNOSTICS,
             features = {}
         }
     end,
@@ -3510,6 +3531,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
             equipmentLevel = getComponentRequiredEquipmentLevel(definition, "repair"),
             serviceClass = getComponentServiceClass(definition, "repair"),
             operation = "repair",
+            trade = getComponentTrade(definition),
             features = {}
         }
     end,
@@ -3540,9 +3562,14 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
             )
         }
     end,
-    apply = function(vehicle, workOrder, procedure)
+    apply = function(vehicle, workOrder, procedure, ctx)
         collectResolvedBreakdownIds(vehicle, procedure)
-        return vehicle:repairADSComponent(procedure.targetId)
+        return vehicle:repairADSComponent(procedure.targetId, {
+            remainingStress = ADS_Workshop.getRepairRemainingStress(
+                ctx,
+                ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
+            )
+        })
     end,
     getLogServiceType = function(procedure)
         return AdvancedDamageSystem.STATUS.REPAIR
@@ -3579,6 +3606,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
             equipmentLevel = getComponentRequiredEquipmentLevel(definition, "replacement"),
             serviceClass = getComponentServiceClass(definition, "replacement"),
             operation = "replacement",
+            trade = getComponentTrade(definition),
             features = {}
         }
     end,
@@ -3612,9 +3640,14 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
             )
         }
     end,
-    apply = function(vehicle, workOrder, procedure)
+    apply = function(vehicle, workOrder, procedure, ctx)
         collectResolvedBreakdownIds(vehicle, procedure)
-        return vehicle:replaceADSComponent(procedure.targetId, procedure.partType)
+        return vehicle:replaceADSComponent(procedure.targetId, procedure.partType, {
+            defectMultiplier = ADS_Workshop.getInstallDefectMultiplier(
+                ctx,
+                ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+            )
+        })
     end,
     getLogServiceType = function(procedure)
         return AdvancedDamageSystem.STATUS.REPAIR
@@ -3651,6 +3684,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.TOP_UP_FLUID, {
             category = ADS_Workshop.WORK_CATEGORIES.FLUID,
             serviceClass = "basic",
             operation = "topUp",
+            trade = ADS_Workshop.TRADES.MECHANICAL,
             features = {}
         }
     end,
@@ -3689,6 +3723,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_FLUID, {
             category = ADS_Workshop.WORK_CATEGORIES.FLUID,
             serviceClass = getConsumableServiceClass(procedure.targetId),
             operation = "replace",
+            trade = ADS_Workshop.TRADES.MECHANICAL,
             features = {}
         }
     end,
@@ -3728,6 +3763,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, {
             category = ADS_Workshop.WORK_CATEGORIES.CONSUMABLE,
             serviceClass = getConsumableServiceClass(procedure.targetId),
             operation = "replace",
+            trade = ADS_Workshop.TRADES.MECHANICAL,
             features = {}
         }
     end,
@@ -3762,6 +3798,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
             category = ADS_Workshop.WORK_CATEGORIES.LUBRICATION,
             serviceClass = getConsumableServiceClass(procedure.targetId),
             operation = "lubricate",
+            trade = ADS_Workshop.TRADES.MECHANICAL,
             features = {}
         }
     end,
@@ -3797,6 +3834,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
             category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
             serviceClass = "additionalWork",
             operation = definition ~= nil and definition.section or "additionalWork",
+            trade = getAdditionalWorkTrade(definition),
             features = {M.ADDITIONAL_WORKS_FEATURE}
         }
     end,
@@ -3837,6 +3875,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAINT, {
             category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
             serviceClass = "additionalWork",
             operation = "additionalWork",
+            trade = ADS_Workshop.TRADES.BODY,
             features = {}
         }
     end,
@@ -4244,12 +4283,17 @@ local function applyConfirmedWork(entry, procedureType, breakdowns,
             updateConfirmedRecord(record, source, state)
         end
     elseif procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT then
-        -- A repair removes the resolved faults and resets accumulated stress.
-        -- It does not create a new resource measurement, so the previous
-        -- confirmed resource keeps its own source and age.
+        -- A repair removes the resolved faults and reduces the accumulated
+        -- stress to what the workshop quality leaves (the recorded state after
+        -- the work). It does not create a new resource measurement, so the
+        -- previous confirmed resource keeps its own source and age.
+        local state = conditionData.components ~= nil
+            and conditionData.components[targetId] or nil
         local record = components[targetId] or createConfirmedRecord()
         components[targetId] = record
-        updateConfirmedRecord(record, source, { stress = 0.0 })
+        updateConfirmedRecord(record, source, {
+            stress = state ~= nil and tonumber(state.stress) or 0.0
+        })
     elseif procedureType == M.PROCEDURE_TYPES.TOP_UP_FLUID
         or procedureType == M.PROCEDURE_TYPES.LUBRICATE then
         -- The achieved level is confirmed; the quality assessment stays with
@@ -4713,7 +4757,13 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
         return false
     end
 
-    local success, inspectionResult = handler.apply(vehicle, workOrder, procedure)
+    -- The workshop context lets a handler apply workshop dependent work
+    -- quality (the stress a repair leaves, the defect chance of a part).
+    local ctx = ADS_Workshop.resolveContext(
+        workOrder.workshopType or vehicle.spec_AdvancedDamageSystem.workshopType,
+        vehicle
+    )
+    local success, inspectionResult = handler.apply(vehicle, workOrder, procedure, ctx)
     if not success then
         return false
     end

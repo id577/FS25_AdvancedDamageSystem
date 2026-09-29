@@ -1135,6 +1135,10 @@ ADS_Config = {
                     timing = {
                         durationMultiplier = 1.0
                     },
+                    -- Parts fitted in the field turn out defective more often.
+                    quality = {
+                        installDefectMultiplier = 1.5
+                    },
                     maintainabilityLimits = {},
                     -- Minimum vehicle maintainability per service class and
                     -- operation (false: never). Maintainability tiers: low

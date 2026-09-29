@@ -27,6 +27,7 @@ local M = ADS_Workshop
 --         features = {vehicleCleaning = true},
 --         pricing = {priceMultiplier = 0.9, laborRatePerHour = 100},
 --         timing = {durationMultiplier = 1.0},
+--         quality = {repairRemainingStress = 0, installDefectMultiplier = 1.0},
 --         maintainabilityLimits = {},
 --         serviceLimits = {
 --             driveline = {replace = 1.1, topUp = false}
@@ -194,6 +195,16 @@ AdvancedDamageSystem.WORKSHOP = {
 --                        CONSTANTS
 -- ==========================================================
 
+--- Trades of the work: the kind of specialist a procedure needs. Every
+--- procedure type handler names one in its requirements (trade); workshop
+--- rules can gate work by it.
+M.TRADES = {
+    MECHANICAL = "mechanical",
+    ELECTRICAL = "electrical",
+    DIAGNOSTICS = "diagnostics",
+    BODY = "body"
+}
+
 --- Work categories used by pricing/timing parameters and access rules. The
 --- category of a procedure is decided by its type handler.
 M.WORK_CATEGORIES = {
@@ -310,6 +321,7 @@ function M.registerType(key, definition)
         features = {},
         pricing = type(definition.pricing) == "table" and definition.pricing or {},
         timing = type(definition.timing) == "table" and definition.timing or {},
+        quality = type(definition.quality) == "table" and definition.quality or {},
         maintainabilityLimits = type(definition.maintainabilityLimits) == "table"
             and definition.maintainabilityLimits or {},
         serviceLimits = type(definition.serviceLimits) == "table"
@@ -388,6 +400,13 @@ M.registerParameter("materialPriceMultiplier", {default = 1})
 M.registerParameter("partPriceMultiplier", {default = 1})
 M.registerParameter("laborRatePerHour", {default = 0})
 M.registerParameter("durationMultiplier", {default = 1})
+-- Work quality: the share of the accumulated component stress a repair
+-- leaves behind (0 = the repair clears it) and the multiplier of the defect
+-- chance of an installed part.
+M.registerParameter("repairRemainingStress", {default = 0})
+M.registerParameter("installDefectMultiplier", {default = 1})
+-- Multiplier of the shop supplies charge of an order.
+M.registerParameter("suppliesPriceMultiplier", {default = 1})
 M.registerParameter("equipmentLevel", {default = 0})
 M.registerParameter("minMaintainability", {default = 0})
 -- Calendar hours a vehicle waits before its work time starts counting (a
@@ -518,6 +537,9 @@ local function seedDefinitionValues(definition, values)
         seedValues(values, name, value)
     end
     for name, value in pairs(definition.timing or {}) do
+        seedValues(values, name, value)
+    end
+    for name, value in pairs(definition.quality or {}) do
         seedValues(values, name, value)
     end
     seedValues(values, "equipmentLevel", definition.equipmentLevel)
@@ -781,6 +803,18 @@ function M.getDurationMultiplier(ctx, category)
     return tonumber(M.getValue(ctx, "durationMultiplier", category)) or 1
 end
 
+function M.getRepairRemainingStress(ctx, category)
+    return math.clamp(tonumber(M.getValue(ctx, "repairRemainingStress", category)) or 0, 0, 1)
+end
+
+function M.getInstallDefectMultiplier(ctx, category)
+    return math.max(tonumber(M.getValue(ctx, "installDefectMultiplier", category)) or 1, 0)
+end
+
+function M.getSuppliesMultiplier(ctx)
+    return math.max(tonumber(M.getValue(ctx, "suppliesPriceMultiplier")) or 1, 0)
+end
+
 function M.getEquipmentLevel(ctx)
     return tonumber(M.getValue(ctx, "equipmentLevel")) or 0
 end
@@ -927,7 +961,8 @@ function M.unregisterRule(id)
 end
 
 --- Runs the registered rules for one procedure. Requirements come from the
---- procedure type handler: {category, equipmentLevel, features = {...}}.
+--- procedure type handler: {category, equipmentLevel, serviceClass,
+--- operation, trade, features = {...}}.
 function M.checkProcedure(ctx, vehicle, procedure, requirements)
     for _, rule in ipairs(sortedEntries(ruleDefinitions, ruleOrder)) do
         if rule.check ~= nil then

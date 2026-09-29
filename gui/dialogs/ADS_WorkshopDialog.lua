@@ -4584,7 +4584,8 @@ function ADS_WorkshopDialog:updateServicePackageControls()
                 end
                 if ADS_Maintenance ~= nil then
                     totalPrice = totalPrice
-                        + ADS_Maintenance.calculateShopSupplies(materialTotal)
+                        + ADS_Maintenance.calculateShopSupplies(materialTotal,
+                            getWorkshopContext(self))
                 end
                 button:setSelected(false)
                 button:setDisabled(availableActionCount == 0

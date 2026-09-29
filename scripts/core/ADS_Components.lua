@@ -109,6 +109,9 @@ local function component(data)
     -- faults cannot be patched outside a workshop (engine internals, gear
     -- sets, final drives) set quickFixAllowed = false.
     data.workshop.quickFixAllowed = data.workshop.quickFixAllowed ~= false
+    -- Trade of the component work (ADS_Workshop.TRADES): mechanical unless
+    -- the definition names another one.
+    data.workshop.trade = data.workshop.trade or "mechanical"
     data.workshop.usedPartAllowed = data.workshop.usedPartAllowed == true
     -- Required workshop equipment level for the repair and the replacement of
     -- this component. The legacy mobileRepairAllowed flag keeps working for
@@ -1261,6 +1264,7 @@ M.REGISTRY = {
                     priceRatio = 0.009,
                     usedPartAllowed = true,
                     serviceClass = "field",
+                    trade = "electrical",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1317,6 +1321,7 @@ M.REGISTRY = {
                     priceRatio = 0.007,
                     usedPartAllowed = true,
                     serviceClass = "field",
+                    trade = "electrical",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1374,6 +1379,7 @@ M.REGISTRY = {
                     priceRatio = 0.015,
                     usedPartAllowed = true,
                     serviceClass = "shop",
+                    trade = "electrical",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1403,6 +1409,7 @@ M.REGISTRY = {
                     priceRatio = 0.012,
                     usedPartAllowed = false,
                     serviceClass = "field",
+                    trade = "electrical",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -3469,7 +3476,9 @@ local function getComponentBreakdownIds(vehicle, componentId)
     return result
 end
 
-function M.repairComponent(vehicle, componentId)
+--- Repairs a component. options.remainingStress is the share of the
+--- accumulated stress the repair leaves (0, the default, clears it).
+function M.repairComponent(vehicle, componentId, options)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
     local minimumRepairResource = tonumber(
@@ -3482,7 +3491,13 @@ function M.repairComponent(vehicle, componentId)
         return false
     end
 
-    state.stress = 0.0
+    local remainingStress = sanitizeNumber(
+        type(options) == "table" and options.remainingStress or nil,
+        0.0,
+        0.0,
+        1.0
+    )
+    state.stress = sanitizeNumber(state.stress, 0.0, 0.0) * remainingStress
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
         0.0,
@@ -3497,7 +3512,9 @@ function M.repairComponent(vehicle, componentId)
     return true
 end
 
-function M.replaceComponent(vehicle, componentId, partType)
+--- Installs a new part. options.defectMultiplier scales the defect chance
+--- of the part tier (workshop installation quality, 1 by default).
+function M.replaceComponent(vehicle, componentId, partType, options)
     local state = M.getComponentState(vehicle, componentId)
     local definition = M.getComponentDefinition(componentId)
     if state == nil or definition == nil or not vehicle.isServer then
@@ -3524,9 +3541,15 @@ function M.replaceComponent(vehicle, componentId, partType)
     end
 
     state.partType = normalizedType
-    -- Every newly installed part rolls its tier defect chance.
+    -- Every newly installed part rolls its tier defect chance, scaled by the
+    -- installation quality of the workshop.
+    local defectMultiplier = sanitizeNumber(
+        type(options) == "table" and options.defectMultiplier or nil,
+        1.0,
+        0.0
+    )
     state.defect = math.random() < math.clamp(
-        tonumber(tierConfig.DEFECT_CHANCE) or 0.0,
+        (tonumber(tierConfig.DEFECT_CHANCE) or 0.0) * defectMultiplier,
         0.0,
         1.0
     )

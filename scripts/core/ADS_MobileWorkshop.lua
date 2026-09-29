@@ -325,6 +325,7 @@ ADS_Maintenance.registerProcedureType(QUICK_FIX, {
             equipmentLevel = 1,
             serviceClass = "quickFix",
             operation = "repair",
+            trade = ADS_Workshop.TRADES.MECHANICAL,
             features = {M.QUICK_FIX_FEATURE}
         }
     end,
