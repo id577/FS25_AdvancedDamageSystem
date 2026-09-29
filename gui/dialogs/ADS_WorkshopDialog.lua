@@ -603,10 +603,11 @@ local function getIsWorkshopOpen(self)
         or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self))
 end
 
--- The workshop context is rebuilt at every screen refresh and before every
--- priced action, so modifier changes (night rates, own workshop upgrades)
--- never leave stale prices on screen. A running work order quotes with its
--- own workshop type.
+-- The workshop context of the screen comes from the revision-backed cache of
+-- ADS_Workshop, so every quote of the dialog resolves against the same state.
+-- The signature poll below notices when a rebuilt context moved (night rates,
+-- own workshop upgrades). A running work order quotes with its own workshop
+-- type.
 local function refreshWorkshopContext(self)
     local workshopType = getActiveWorkshopType(self)
     self.workshopContext = ADS_Workshop.getContext(workshopType, self.vehicle)
@@ -1554,7 +1555,8 @@ function ADS_WorkshopDialog:updateScreen()
         return
     end
 
-    -- Rebuilt at every screen refresh; every quote of this update reuses it.
+    -- Taken from the context cache at every screen refresh; every quote of
+    -- this update reuses it.
     refreshWorkshopContext(self)
     self.screenContextSignature = self.workshopContextSignature
 
@@ -3941,8 +3943,9 @@ function ADS_WorkshopDialog:update(dt)
     end
 
     -- The quote can change while the window is open (night rates, own
-    -- workshop upgrades): poll the context signature once per second and
-    -- rebuild the screen when it moves.
+    -- workshop upgrades). The dialog relies on the revision-backed context
+    -- cache: it polls the cached context signature once per second and
+    -- rebuilds the screen when a cache rebuild moved it.
     self.contextSignatureElapsed = (self.contextSignatureElapsed or 0) + dt
     if self.contextSignatureElapsed >= 1000 and self.vehicle ~= nil then
         self.contextSignatureElapsed = 0

@@ -307,12 +307,58 @@ M.registerParameter("closeHour", {default = 19})
 --                 MODIFIERS AND CONTEXTS
 -- ==========================================================
 
+-- Resolved contexts are cached per workshop type and vehicle and rebuilt when
+-- the revision grows or the game hour changes. The revision is the single
+-- "something that shapes contexts changed" signal: ADS_WorkshopState raises it
+-- on every state change, the registries on every registration and the
+-- settings on every apply.
+local contextCache = {}
+local revision = 0
+
+--- Monotone revision of the resolved contexts. A consumer that rebuilds on
+--- every revision never serves a context older than the state it was
+--- resolved from.
+function M.getRevision()
+    return revision
+end
+
+--- Drops every cached context and raises the revision, so every consumer
+--- resolves fresh values on its next call.
+function M.invalidateContexts()
+    contextCache = {}
+    revision = revision + 1
+end
+
+-- The cache follows the game hour (not minute): no built-in modifier reads
+-- anything finer, and one rebuild per hour keeps the polling cost trivial.
+local function getContextCacheStamp()
+    local environment = g_currentMission ~= nil
+        and g_currentMission.environment or nil
+    local dayTime = environment ~= nil
+        and tonumber(environment.dayTime) or nil
+    if dayTime == nil then
+        return 0
+    end
+    return (tonumber(environment.currentDay) or 0) * 24
+        + math.floor(dayTime / 3600000)
+end
+
+local function getContextCacheKey(workshopType, definition, vehicle)
+    local typeId = definition ~= nil and definition.id or tostring(workshopType)
+    if vehicle ~= nil then
+        return typeId .. "|vehicle:" .. tostring(vehicle.uniqueId or vehicle)
+    end
+    return typeId .. "|type"
+end
+
 --- Registers a modifier provider: a pure function of the synchronized state
 --- that returns additional modifiers for a context. Providers must never read
 --- unsynchronized state, otherwise a client and the server resolve different
---- quotes.
+--- quotes. They must not mutate the context either: a cached context is
+--- shared between every consumer of the same type and vehicle.
 function M.registerModifierProvider(id, provider)
     modifierProviders[id] = provider
+    M.invalidateContexts()
 end
 
 -- Definition values seed the base parameter values. A table value is
@@ -445,10 +491,10 @@ local function getEnvironmentTime()
     }
 end
 
---- Builds the resolved workshop context for a type and a vehicle: the type
---- definition, the owner farm, the current time, the resolved parameter
---- values, the resolved feature set and the applied modifiers.
-function M.getContext(workshopType, vehicle, options)
+--- Builds a fresh resolved workshop context: the type definition, the owner
+--- farm, the current time, the resolved parameter values, the resolved
+--- feature set and the applied modifiers.
+local function buildContext(workshopType, vehicle, options)
     local definition = M.getType(workshopType)
     local ctx = {
         type = definition ~= nil and definition.id or workshopType,
@@ -469,6 +515,38 @@ function M.getContext(workshopType, vehicle, options)
     seedScheduleValues(definition, ctx)
     for _, modifier in ipairs(collectModifiers(ctx)) do
         applyModifier(ctx, modifier)
+    end
+    return ctx
+end
+
+--- Resolved workshop context for a type and a vehicle, cached per type and
+--- vehicle identity. The cache is dropped when the revision grows or the game
+--- hour changes. The returned context is shared and must never be mutated;
+--- options.time (a fixed clock) and options.noCache request an uncached
+--- context instead.
+function M.getContext(workshopType, vehicle, options)
+    local uncached = options ~= nil
+        and (options.time ~= nil or options.noCache == true)
+    local cacheKey, cacheStamp = nil, nil
+    if not uncached then
+        local definition = M.getType(workshopType)
+        cacheKey = getContextCacheKey(workshopType, definition, vehicle)
+        cacheStamp = getContextCacheStamp()
+        local cached = contextCache[cacheKey]
+        if cached ~= nil
+            and cached.revision == revision
+            and cached.stamp == cacheStamp then
+            return cached.ctx
+        end
+    end
+
+    local ctx = buildContext(workshopType, vehicle, options)
+    if not uncached then
+        contextCache[cacheKey] = {
+            ctx = ctx,
+            revision = revision,
+            stamp = cacheStamp
+        }
     end
     return ctx
 end
@@ -637,6 +715,7 @@ function M.registerRule(id, definition)
     else
         ruleDefinitions[id] = definition
     end
+    M.invalidateContexts()
 end
 
 --- Runs the registered rules for one procedure. Requirements come from the
@@ -701,6 +780,7 @@ function M.registerQuoteAdjuster(id, definition)
     else
         quoteAdjusterDefinitions[id] = definition
     end
+    M.invalidateContexts()
 end
 
 --- Collects the price lines of all quote adjusters in priority order.
@@ -858,6 +938,7 @@ function M.registerProgressRule(id, definition)
     else
         progressRuleDefinitions[id] = definition
     end
+    M.invalidateContexts()
 end
 
 --- Whether a work order can make progress right now: the schedule rule plus

@@ -120,6 +120,12 @@ local function applyReceivedConfig(event)
         instantInspection = event.instantInspection
     })
 
+    -- Every settings change shapes the resolved contexts (working hours,
+    -- 24/7 flags, balance multipliers): drop the cached ones on both sides.
+    if ADS_Workshop ~= nil then
+        ADS_Workshop.invalidateContexts()
+    end
+
     if math.abs((oldBatteryCapacityFactor or 0) - (event.batteryUsableCapacityFactor or 0)) > 0.0001 then
         ADS_SettingsPage.rescaleVehicleBatteryCharge()
     end
