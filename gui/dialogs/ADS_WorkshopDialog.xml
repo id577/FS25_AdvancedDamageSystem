@@ -612,8 +612,10 @@
         </GuiElement>
 
         <!-- Standard black vanilla action bar. -->
-        <BoxLayout profile="fs25_dialogButtonBox">
+        <BoxLayout profile="fs25_dialogButtonBox" id="actionButtonBox">
             <Button profile="buttonExtra1" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
+            <!-- Mobile workshop only (fieldService feature). -->
+            <Button profile="buttonExtra2" text="$l10n_ads_ws_evacuation" onClick="onClickEvacuation" id="evacuationButton" visible="false"/>
             <Button profile="buttonActivate" text="LOG" onClick="onClickShowLog"/>
             <Button profile="buttonBack" text="$l10n_button_back" onClick="onClickBack" id="backButton"/>
         </BoxLayout>

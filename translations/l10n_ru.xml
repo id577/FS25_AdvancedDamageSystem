@@ -198,9 +198,11 @@
         <text name="ads_ws_badge_mobile_off_hours" text="ночной тариф: работа +%d%%"/>
         <text name="ads_ws_badge_mobile_arrival" text="прибытие ~%d мин"/>
         <text name="ads_ws_badge_own_free_labor" text="работа бесплатно"/>
+        <text name="ads_ws_evacuation" text="Эвакуация"/>
+        <text name="ads_ws_evacuation_in_development" text="Функция в разработке."/>
         <text name="ads_ws_badge_mobile_on_site" text="мастер на месте · работа +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Нет активной неисправности."/>
-        <text name="ads_ws_error_quickFixNotAllowed" text="Эту неисправность не устранить в поле: нужен ремонт или замена в мастерской."/>
+        <text name="ads_ws_error_quickFixNotAllowed" text="Этот узел нельзя быстро починить в поле: поможет только ремонт или замена."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Быстрый ремонт этой неисправности уже выполнен."/>
         <text name="ads_warranty_notification_voided" text="%s: гарантия аннулирована — превышен интервал ТО."/>
         <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
@@ -741,13 +743,13 @@
         <text name="ads_ws_detail_replace" text="Замена"/>
         <text name="ads_ws_detail_add" text="Добавить"/>
         <text name="ads_ws_detail_repair_description" text="Восстановить рабочее состояние"/>
-        <text name="ads_ws_detail_replace_description" text="Установить новый компонент — состояние 100%"/>
+        <text name="ads_ws_detail_replace_description" text="Полная замена детали на новую выбранного качества"/>
         <text name="ads_ws_detail_quick_fix" text="Быстрый ремонт"/>
         <text name="ads_ws_detail_quick_fix_description" text="Временное и быстрое решение: позволяет доехать до мастерской своим ходом"/>
-        <text name="ads_ws_detail_replace_component_used_description" text="Б/У деталь: ресурс 40–80%, накопленный стресс 0–80%, снижение оценки техники (-20%)"/>
-        <text name="ads_ws_detail_replace_component_aftermarket_description" text="Аналог: ресурс 100%, износ +15%, чувствительность к стрессу 2.0x, скидка на оценку (-5%)"/>
-        <text name="ads_ws_detail_replace_component_oem_description" text="Оригинал: ресурс 100%, заводской стандарт износа и надежности"/>
-        <text name="ads_ws_detail_replace_component_premium_description" text="Премиум: ресурс 100%, повышенный ресурс (+33%), устойчивость к стрессу (0.6x), бонус к оценке (+10%)"/>
+        <text name="ads_ws_detail_replace_component_used_description" text="Полная замена детали на новую выбранного качества"/>
+        <text name="ads_ws_detail_replace_component_aftermarket_description" text="Полная замена детали на новую выбранного качества"/>
+        <text name="ads_ws_detail_replace_component_oem_description" text="Полная замена детали на новую выбранного качества"/>
+        <text name="ads_ws_detail_replace_component_premium_description" text="Полная замена детали на новую выбранного качества"/>
         <text name="ads_ws_detail_top_up_and_replace" text="Доливка / Замена"/>
         <text name="ads_ws_detail_top_up" text="Долить"/>
         <text name="ads_ws_detail_lubricate" text="Смазать"/>

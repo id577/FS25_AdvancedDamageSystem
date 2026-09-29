@@ -4053,6 +4053,20 @@ local function isAdditionalWorksAvailable(self)
 end
 
 function ADS_WorkshopDialog:updateNavigationAvailability()
+    -- The evacuation is offered by the mobile workshop only.
+    if self.evacuationButton ~= nil then
+        local hasEvacuation = ADS_MobileWorkshop ~= nil
+            and ADS_Workshop.hasFeature(getWorkshopContext(self),
+                ADS_MobileWorkshop.FIELD_SERVICE_FEATURE)
+        -- getIsVisible also reads the parents, so the applied state is kept.
+        if self.evacuationButtonShown ~= hasEvacuation then
+            self.evacuationButtonShown = hasEvacuation
+            self.evacuationButton:setVisible(hasEvacuation)
+            if self.actionButtonBox ~= nil then
+                self.actionButtonBox:invalidateLayout()
+            end
+        end
+    end
     if self.additionalWorksNavButton == nil then
         return
     end
@@ -5286,6 +5300,11 @@ function ADS_WorkshopDialog:onClickShowLog()
     if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
         ADS_MaintenanceLogDialog.show(self.vehicle)
     end
+end
+
+-- Placeholder until the evacuation of a vehicle to a workshop exists.
+function ADS_WorkshopDialog:onClickEvacuation()
+    InfoDialog.show(getLocalizedText("ads_ws_evacuation_in_development", "This feature is in development"))
 end
 
 function ADS_WorkshopDialog:onClickBack()

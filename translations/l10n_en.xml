@@ -199,9 +199,11 @@
         <text name="ads_ws_badge_mobile_off_hours" text="off-hours: labor +%d%%"/>
         <text name="ads_ws_badge_mobile_arrival" text="arrival in ~%d min"/>
         <text name="ads_ws_badge_own_free_labor" text="labor free of charge"/>
+        <text name="ads_ws_evacuation" text="Evacuation"/>
+        <text name="ads_ws_evacuation_in_development" text="This feature is in development."/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanic on site · labor +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="No active fault to patch."/>
-        <text name="ads_ws_error_quickFixNotAllowed" text="This fault cannot be patched in the field: it needs a workshop repair or replacement."/>
+        <text name="ads_ws_error_quickFixNotAllowed" text="This component cannot be patched in the field: only a repair or a replacement helps."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="This fault has already had its quick fix."/>
         <text name="ads_warranty_notification_voided" text="%s: the warranty is void because the service interval was exceeded."/>
         <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
@@ -780,13 +782,13 @@
         <text name="ads_ws_detail_replace" text="Replace"/>
         <text name="ads_ws_detail_add" text="Add"/>
         <text name="ads_ws_detail_repair_description" text="Restore serviceable condition"/>
-        <text name="ads_ws_detail_replace_description" text="Install a new component - 100% condition"/>
+        <text name="ads_ws_detail_replace_description" text="Full replacement of the part with a new one of the selected quality"/>
         <text name="ads_ws_detail_quick_fix" text="Quick fix"/>
         <text name="ads_ws_detail_quick_fix_description" text="A quick temporary fix to reach a workshop under its own power"/>
-        <text name="ads_ws_detail_replace_component_used_description" text="Used part: 40–80% condition, 0–80% stress, reduces vehicle appraisal (-20%)"/>
-        <text name="ads_ws_detail_replace_component_aftermarket_description" text="Aftermarket part: 100% condition, +15% wear rate, 2.0x stress sensitivity, appraisal discount (-5%)"/>
-        <text name="ads_ws_detail_replace_component_oem_description" text="OEM part: 100% condition, factory standard wear rate and reliability"/>
-        <text name="ads_ws_detail_replace_component_premium_description" text="Premium part: 100% condition, extended lifespan (+33%), stress resistance (0.6x), appraisal bonus (+10%)"/>
+        <text name="ads_ws_detail_replace_component_used_description" text="Full replacement of the part with a new one of the selected quality"/>
+        <text name="ads_ws_detail_replace_component_aftermarket_description" text="Full replacement of the part with a new one of the selected quality"/>
+        <text name="ads_ws_detail_replace_component_oem_description" text="Full replacement of the part with a new one of the selected quality"/>
+        <text name="ads_ws_detail_replace_component_premium_description" text="Full replacement of the part with a new one of the selected quality"/>
         <text name="ads_ws_detail_top_up_and_replace" text="Top up / Replace"/>
         <text name="ads_ws_detail_top_up" text="Top up"/>
         <text name="ads_ws_detail_lubricate" text="Lubricate"/>
