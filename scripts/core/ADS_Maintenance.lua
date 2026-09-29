@@ -408,6 +408,12 @@ local function parseCsv(value)
     return result
 end
 
+-- Stored workshop types are canonical ids (ADS_Workshop definition ids); a
+-- recognized legacy value is normalized, an unknown one is kept as is.
+local function normalizeStoredWorkshopType(value)
+    return ADS_Workshop.normalizeType(value) or value
+end
+
 local function isBreakdownSelectedForPlayerRepair(breakdownId, breakdown, optionOne)
     local breakdownDef = ADS_VehiclePerformance.ConditionRegistry[breakdownId]
     if breakdownDef == nil
@@ -605,7 +611,9 @@ local function deserializeWorkOrder(serialized)
         version = M.WORK_ORDER_VERSION,
         id = math.max(math.floor(tonumber(fields[2]) or 0), 0),
         status = ADS_Utils.decodeDelimitedString(fields[3]),
-        workshopType = ADS_Utils.decodeDelimitedString(fields[4]),
+        workshopType = normalizeStoredWorkshopType(
+            ADS_Utils.decodeDelimitedString(fields[4])
+        ),
         nextProcedureId = math.max(math.floor(tonumber(fields[5]) or 1), 1),
         paidAmount = math.max(tonumber(fields[6]) or 0, 0),
         totalPrice = math.max(tonumber(fields[7]) or 0, 0),
@@ -709,7 +717,9 @@ function M.normalizeState(vehicle)
     if not SUPPORTED_SERVICE_STATES[spec.plannedState] then
         spec.plannedState = M.DEFAULTS.PLANNED_STATE
     end
-    spec.workshopType = spec.workshopType or M.DEFAULTS.WORKSHOP_TYPE
+    spec.workshopType = normalizeStoredWorkshopType(spec.workshopType)
+        or spec.workshopType
+        or M.DEFAULTS.WORKSHOP_TYPE
     if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
     if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
     if spec.serviceOptionThree == nil then spec.serviceOptionThree = false end
@@ -841,7 +851,7 @@ function M.loadState(vehicle, xmlFile, key)
     spec.serviceOptionThree = xmlFile:getValue(key .. "#serviceOptionThree", spec.serviceOptionThree)
     local loadedWorkshopType = xmlFile:getValue(key .. "#workshopType", "")
     if loadedWorkshopType ~= nil and loadedWorkshopType ~= "" then
-        spec.workshopType = loadedWorkshopType
+        spec.workshopType = normalizeStoredWorkshopType(loadedWorkshopType)
     end
     spec.pendingServicePrice = ADS_Utils.decodeOptionalFloat(
         xmlFile:getValue(key .. "#pendingServicePrice", spec.pendingServicePrice)
@@ -1260,7 +1270,7 @@ local function readContext(vehicle, streamId)
     spec.serviceOptionOne = streamReadString(streamId)
     spec.serviceOptionTwo = streamReadString(streamId)
     spec.serviceOptionThree = streamReadBool(streamId)
-    spec.workshopType = streamReadString(streamId)
+    spec.workshopType = normalizeStoredWorkshopType(streamReadString(streamId))
     if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
     if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
     if spec.workshopType == "" then spec.workshopType = nil end
@@ -4646,7 +4656,7 @@ local function workOrderHasNonInspectionWork(workOrder)
     return false
 end
 
-function M.startWorkOrder(vehicle)
+function M.startWorkOrder(vehicle, expectedTotalPrice)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     end
@@ -4667,15 +4677,18 @@ function M.startWorkOrder(vehicle)
         return false, progressReason or "workshopClosed"
     end
 
+    -- Re-quote every procedure against the fresh context: the stored prices
+    -- are only valid for the state they were quoted at.
     for _, procedure in ipairs(workOrder.procedures) do
-        local valid, errorCode = M.validateWorkOrderProcedure(
-            vehicle,
-            procedure,
-            workOrder.workshopType
-        )
-        if not valid then
-            return false, errorCode
+        local quote = M.quoteProcedure(vehicle, procedure, ctx)
+        if not quote.allowed then
+            return false, quote.reason
         end
+        procedure.price = quote.price
+        procedure.materialPrice = quote.materialPrice
+        procedure.laborPrice = quote.laborPrice
+        procedure.duration = quote.duration
+        procedure.remainingTime = quote.duration
     end
     table.sort(workOrder.procedures, function(first, second)
         local firstPriority = M.PROCEDURE_PRIORITY[first.type] or 999
@@ -4684,6 +4697,15 @@ function M.startWorkOrder(vehicle)
             or firstPriority < secondPriority
     end)
     updateWorkOrderTotals(workOrder)
+
+    -- The client pays exactly the sum it saw in the confirmation window; a
+    -- drifted price cancels the draft instead of charging a surprise amount.
+    -- Prices carry cents, so a tiny rounding difference is tolerated.
+    if expectedTotalPrice ~= nil and math.abs(
+        (tonumber(workOrder.totalPrice) or 0) - (tonumber(expectedTotalPrice) or 0)
+    ) > 1 then
+        return false, "priceChanged"
+    end
 
     local farm = getOwnerFarm(vehicle)
     if farm == nil then
@@ -4719,7 +4741,7 @@ function M.startWorkOrder(vehicle)
     return true, workOrder
 end
 
-function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance)
+function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     elseif type(descriptors) ~= "table" or #descriptors == 0 then
@@ -4746,7 +4768,7 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
         end
     end
 
-    local started, result = M.startWorkOrder(vehicle)
+    local started, result = M.startWorkOrder(vehicle, expectedTotalPrice)
     if not started then
         vehicle.spec_AdvancedDamageSystem.workOrder = nil
         M.raiseDirty(vehicle)
@@ -5000,7 +5022,7 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
 
     spec.currentState = serviceType
     spec.plannedState = states.READY
-    spec.workshopType = workshopType
+    spec.workshopType = normalizeStoredWorkshopType(workshopType)
     spec.serviceOptionOne = optionOne
     spec.serviceOptionTwo = optionTwo
     spec.serviceOptionThree = optionThree

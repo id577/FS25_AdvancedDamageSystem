@@ -41,6 +41,14 @@ function ADS_WorkOrderResultEvent:run(connection)
             end
         else
             dialog.workOrderRequestPending = false
+            if self.errorCode == "priceChanged" then
+                -- The quote drifted while the request was in flight: rebuild
+                -- the window so the player sees the current prices.
+                dialog:updateScreen()
+                dialog:buildServiceData()
+                dialog:setupServiceLists()
+                dialog:refreshOrderSummary()
+            end
         end
         dialog:syncOrderControls()
     end
@@ -58,7 +66,10 @@ function ADS_WorkOrderRequestEvent.emptyNew()
     return Event.new(ADS_WorkOrderRequestEvent_mt)
 end
 
-function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance)
+-- expectedTotalPrice is the order total the client showed in the confirmation
+-- window; the server refuses to charge a different sum. It is optional:
+-- internal callers skip the price comparison.
+function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice)
     local self = ADS_WorkOrderRequestEvent.emptyNew()
     self.vehicle = vehicle
     self.workshopType = workshopType
@@ -72,6 +83,7 @@ function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, reset
         math.floor(tonumber(followUpMaintenance) or 0),
         3
     ), 0)
+    self.expectedTotalPrice = tonumber(expectedTotalPrice)
     return self
 end
 
@@ -93,6 +105,8 @@ function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
     end
     streamWriteUInt8(streamId, self.followUpRepair)
     streamWriteUInt8(streamId, self.followUpMaintenance)
+    -- Prices are never negative, so -1 marks "no expected price sent".
+    streamWriteFloat32(streamId, self.expectedTotalPrice or -1)
 end
 
 function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
@@ -119,6 +133,8 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
     end
     self.followUpRepair = math.max(math.min(streamReadUInt8(streamId), 2), 0)
     self.followUpMaintenance = math.max(math.min(streamReadUInt8(streamId), 3), 0)
+    local expectedTotalPrice = streamReadFloat32(streamId)
+    self.expectedTotalPrice = expectedTotalPrice >= 0 and expectedTotalPrice or nil
     if self.workshopType == "" then
         self.workshopType = nil
     end
@@ -149,7 +165,8 @@ function ADS_WorkOrderRequestEvent:run(connection)
                 self.descriptors,
                 self.resetServiceInterval,
                 self.followUpRepair,
-                self.followUpMaintenance
+                self.followUpMaintenance,
+                self.expectedTotalPrice
             )
         end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
@@ -159,7 +176,7 @@ function ADS_WorkOrderRequestEvent:run(connection)
     end
 end
 
-function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance)
+function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice)
     if g_client ~= nil then
         g_client:getServerConnection():sendEvent(
             ADS_WorkOrderRequestEvent.new(
@@ -168,7 +185,8 @@ function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, rese
                 descriptors,
                 resetServiceInterval,
                 followUpRepair,
-                followUpMaintenance
+                followUpMaintenance,
+                expectedTotalPrice
             )
         )
     end
