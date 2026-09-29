@@ -15,9 +15,9 @@ local M = ADS_WorkshopState
 --     farm    - one record per farmId, e.g. own workshop upgrades
 --     vehicle - one record per vehicle.uniqueId, e.g. a warranty contract
 --
--- The data of a module is plain data only: nested tables with string or
--- number keys and number / string / boolean values. Functions, userdata and
--- references to game objects are rejected by the validator, so one shared
+-- The data of a module is plain data only: nested tables with string keys or
+-- positive integer array keys and number / string / boolean values. Functions,
+-- userdata and references to game objects are rejected by the validator, so one shared
 -- serializer covers the savegame file and the network stream and modules
 -- never write their own serialization:
 --
@@ -81,6 +81,14 @@ local M = ADS_WorkshopState
 --                 InfoDialog.show(ADS_WorkshopState.getErrorMessage(reason))
 --             end
 --         end)
+--
+-- Trusted server systems use executeServerAction instead. It still runs the
+-- action validator, but has no player identity and does not apply player
+-- permission rules:
+--
+--     ADS_WorkshopState.executeServerAction("hireStaff", {count = 1},
+--         {farmId = farmId})
+--     ADS_WorkshopState.unregisterAction("hireStaff")
 --
 -- Money leaves the farm account through ADS_Workshop.changeFarmBalance; a
 -- daily cost cycle listens to the time events of ADS_Workshop.EVENTS:
@@ -158,7 +166,7 @@ local function encodeDataValue(value, output)
     if valueType == "boolean" then
         output[#output + 1] = value and "b1" or "b0"
     elseif valueType == "number" then
-        output[#output + 1] = "n" .. tostring(value) .. ";"
+        output[#output + 1] = "n" .. string.format("%.17g", value) .. ";"
     elseif valueType == "string" then
         output[#output + 1] = "s" .. string.format("%d:", #value) .. value
     else
@@ -213,7 +221,9 @@ local function decodeDataValue(payload, cursor, depth, state)
         local separator = string.find(payload, ":", cursor + 1, true)
         local length = separator ~= nil
             and tonumber(string.sub(payload, cursor + 1, separator - 1)) or nil
-        if length == nil or length < 0 or length > MAX_STRING_LENGTH then
+        if length == nil or length < 0 or length % 1 ~= 0
+            or length > MAX_STRING_LENGTH
+            or separator + length > #payload then
             state.reason = "stateDataInvalid"
             return nil
         end
@@ -223,7 +233,7 @@ local function decodeDataValue(payload, cursor, depth, state)
         local separator = string.find(payload, ":", cursor + 1, true)
         local count = separator ~= nil
             and tonumber(string.sub(payload, cursor + 1, separator - 1)) or nil
-        if count == nil or count < 0 then
+        if count == nil or count < 0 or count % 1 ~= 0 then
             return nil
         end
         local result = {}
@@ -232,7 +242,12 @@ local function decodeDataValue(payload, cursor, depth, state)
             local key
             local value
             key, nextCursor = decodeDataValue(payload, nextCursor, depth + 1, state)
-            if key == nil or (type(key) ~= "number" and type(key) ~= "string") then
+            local keyType = type(key)
+            if key == nil or (keyType ~= "number" and keyType ~= "string")
+                or (keyType == "number" and (key ~= key or key == math.huge
+                    or key == -math.huge or key < 1 or key % 1 ~= 0))
+                or (keyType == "string" and string.find(key, "%c") ~= nil)
+                or result[key] ~= nil then
                 return nil
             end
             value, nextCursor = decodeDataValue(payload, nextCursor, depth + 1, state)
@@ -246,7 +261,33 @@ local function decodeDataValue(payload, cursor, depth, state)
     return nil
 end
 
-local function validateDataValue(value, depth, state)
+local validateDataValue
+
+local function validateDataKey(key, depth, state)
+    if depth > MAX_DATA_DEPTH then
+        return false, "stateDataTooDeep"
+    end
+    state.nodes = state.nodes + 1
+    if state.nodes > MAX_DATA_NODES then
+        return false, "stateDataTooLarge"
+    end
+    local keyType = type(key)
+    if keyType == "string" then
+        if #key > MAX_STRING_LENGTH or string.find(key, "%c") ~= nil then
+            return false, "stateDataInvalid"
+        end
+        return true
+    elseif keyType == "number" then
+        if key ~= key or key == math.huge or key == -math.huge
+            or key < 1 or key % 1 ~= 0 then
+            return false, "stateDataInvalid"
+        end
+        return true
+    end
+    return false, "stateDataInvalid"
+end
+
+validateDataValue = function(value, depth, state)
     if depth > MAX_DATA_DEPTH then
         return false, "stateDataTooDeep"
     end
@@ -274,15 +315,11 @@ local function validateDataValue(value, depth, state)
             return false, "stateDataInvalid"
         end
         for key, entry in pairs(value) do
-            if type(key) ~= "string"
-                and not (type(key) == "number" and key % 1 == 0) then
-                return false, "stateDataInvalid"
+            local ok, reason = validateDataKey(key, depth + 1, state)
+            if not ok then
+                return false, reason
             end
-            if type(key) == "string"
-                and (#key > MAX_STRING_LENGTH or string.find(key, "%c") ~= nil) then
-                return false, "stateDataInvalid"
-            end
-            local ok, reason = validateDataValue(entry, depth + 1, state)
+            ok, reason = validateDataValue(entry, depth + 1, state)
             if not ok then
                 return false, reason
             end
@@ -297,9 +334,6 @@ end
 --- userdata, cycles, non-string or non-integer keys and exceeded limits
 --- return nil with a reason.
 function M.serializeData(data)
-    if data == nil then
-        return ""
-    end
     local valid, reason = M.validateData(data)
     if not valid then
         return nil, reason or "stateDataInvalid"
@@ -316,13 +350,12 @@ function M.serializeData(data)
     return payload
 end
 
---- Parses a payload written by serializeData. The decoder enforces the same
---- limits as the validator (depth, node count, string length and payload
---- size) and returns nil with a reason for anything malformed instead of a
---- partially parsed structure.
-function M.deserializeData(payload)
-    if payload == nil or payload == "" then
-        return nil
+--- Parses a payload written by serializeData and validates the complete
+--- decoded table. Every savegame, synchronization and action input uses this
+--- function, so codec limits and accepted data stay identical on all paths.
+function M.decodeAndValidate(payload)
+    if type(payload) ~= "string" or payload == "" then
+        return nil, "stateDataInvalid"
     end
     if #payload > MAX_PAYLOAD_LENGTH then
         return nil, "stateDataTooLarge"
@@ -335,11 +368,23 @@ function M.deserializeData(payload)
     if data == nil or cursor ~= #payload + 1 then
         return nil, "stateDataInvalid"
     end
+    local valid, reason = M.validateData(data)
+    if not valid then
+        return nil, reason or "stateDataInvalid"
+    end
     return data
+end
+
+--- Backwards-compatible public name for the shared decoder and validator.
+function M.deserializeData(payload)
+    return M.decodeAndValidate(payload)
 end
 
 --- Validates plain module data: types, depth and size. Returns ok, reason.
 function M.validateData(data)
+    if type(data) ~= "table" then
+        return false, "stateDataInvalid"
+    end
     return validateDataValue(data, 1, {nodes = 0})
 end
 
@@ -476,16 +521,14 @@ local function applyEntry(moduleId, scope, scopeKey, version, payload, keepRaw)
         payload = nil
     }
 
-    local data, decodeReason = M.deserializeData(payload)
+    local data, decodeReason = M.decodeAndValidate(payload)
     if data == nil then
-        if payload ~= nil and payload ~= "" then
-            logError(
-                "ADS_WorkshopState: invalid payload of '%s' (%s): %s",
-                tostring(moduleId),
-                tostring(scopeKey),
-                tostring(decodeReason or "stateDataInvalid")
-            )
-        end
+        logError(
+            "ADS_WorkshopState: invalid payload of '%s' (%s): %s",
+            tostring(moduleId),
+            tostring(scopeKey),
+            tostring(decodeReason or "stateDataInvalid")
+        )
         if not keepRaw then
             return nil
         end
@@ -924,13 +967,10 @@ local function getSenderIdentity(connection)
     return userId, farmId, farm
 end
 
--- The FS25 farm role flag of the sender. An explicit "not a manager" is
--- always denied. A missing player entry means the game keeps no role flags
--- for this farm (single player, where the player owns its farm alone): such a
--- member counts as the manager of its own farm on the local path only. The
--- network path never falls back, so a farm member without the flag is always
--- denied there.
-local function getIsFarmManager(farm, userId, connection)
+-- The FS25 farm role flag of the sender. A missing player entry falls back
+-- only in a mission explicitly marked as single player. Multiplayer hosts
+-- and dedicated servers therefore require isFarmManager just like clients.
+local function getIsFarmManager(farm, userId)
     if farm == nil then
         return false
     end
@@ -943,7 +983,9 @@ local function getIsFarmManager(farm, userId, connection)
     if player ~= nil and player.isFarmManager ~= nil then
         return player.isFarmManager == true
     end
-    return connection == nil
+    local dynamicInfo = g_currentMission ~= nil
+        and g_currentMission.missionDynamicInfo or nil
+    return dynamicInfo ~= nil and dynamicInfo.isMultiplayer ~= true
 end
 
 -- One permission check for both paths. "any" skips the farm rules (the
@@ -951,6 +993,11 @@ end
 -- require the sender's farm to be the target farm, and "farmManager"
 -- additionally the farm manager flag of the sender.
 local function checkPermission(permission, context)
+    -- Player actions always need a real player identity. Trusted systems with
+    -- no player use executeServerAction and never enter this permission path.
+    if context.userId == nil then
+        return false
+    end
     if permission == "any" then
         return true
     end
@@ -966,13 +1013,12 @@ local function checkPermission(permission, context)
     if permission == "vehicleOwner" then
         return true
     end
-    return getIsFarmManager(context.senderFarm, context.userId, context.connection)
+    return getIsFarmManager(context.senderFarm, context.userId)
 end
 
-local function buildActionContext(connection, target)
+local function getActionTarget(target)
     target = type(target) == "table" and target or {}
     local vehicle = target.vehicle
-    local userId, senderFarmId, senderFarm = getSenderIdentity(connection)
     -- The target farm is the farm of the vehicle or an explicitly requested
     -- farm; the farm of the sender never defines the target.
     local targetFarmId = nil
@@ -982,6 +1028,12 @@ local function buildActionContext(connection, target)
     if targetFarmId == nil then
         targetFarmId = target.farmId
     end
+    return vehicle, targetFarmId
+end
+
+local function buildActionContext(connection, target)
+    local vehicle, targetFarmId = getActionTarget(target)
+    local userId, senderFarmId, senderFarm = getSenderIdentity(connection)
     return {
         farmId = targetFarmId,
         senderFarmId = senderFarmId,
@@ -989,6 +1041,19 @@ local function buildActionContext(connection, target)
         userId = userId,
         connection = connection,
         vehicle = vehicle
+    }
+end
+
+local function buildServerActionContext(target)
+    local vehicle, targetFarmId = getActionTarget(target)
+    return {
+        farmId = targetFarmId,
+        senderFarmId = nil,
+        senderFarm = nil,
+        userId = nil,
+        connection = nil,
+        vehicle = vehicle,
+        isServerAction = true
     }
 end
 
@@ -1010,16 +1075,16 @@ function M.registerAction(actionId, definition)
     return actions[actionId]
 end
 
---- Runs one action on the server: permission check, then validate and apply.
---- Returns ok, reason.
-function M.executeAction(context, actionId, payload)
-    local action = actions[actionId]
-    if action == nil then
-        return false, "actionNotFound"
+--- Removes a registered player action. Existing state is unaffected.
+function M.unregisterAction(actionId)
+    if actions[actionId] == nil then
+        return false
     end
-    if not checkPermission(action.permission or "farmManager", context) then
-        return false, "permissionDenied"
-    end
+    actions[actionId] = nil
+    return true
+end
+
+local function executeActionDefinition(action, context, payload)
     if action.validate ~= nil then
         local ok, reason = action.validate(context, payload)
         if ok ~= true then
@@ -1034,6 +1099,38 @@ function M.executeAction(context, actionId, payload)
         return false, reason or "actionRejected"
     end
     return true
+end
+
+--- Runs one action on the server: permission check, then validate and apply.
+--- Returns ok, reason.
+function M.executeAction(context, actionId, payload)
+    local action = actions[actionId]
+    if action == nil then
+        return false, "actionNotFound"
+    end
+    if not checkPermission(action.permission or "farmManager", context) then
+        return false, "permissionDenied"
+    end
+    return executeActionDefinition(action, context, payload)
+end
+
+--- Runs a trusted internal action without player permission checks. Server
+--- only; the action validator still runs, and context.isServerAction is true
+--- while context.userId is nil. Returns ok, reason.
+function M.executeServerAction(actionId, payload, target)
+    if not getIsServer() then
+        return false, "serverOnly"
+    end
+    payload = payload or {}
+    local valid, reason = M.validateData(payload)
+    if not valid then
+        return false, reason or "invalidPayload"
+    end
+    local action = actions[actionId]
+    if action == nil then
+        return false, "actionNotFound"
+    end
+    return executeActionDefinition(action, buildServerActionContext(target), payload)
 end
 
 --- Requests a state change from the target {vehicle = ..., farmId = ...}.
@@ -1071,7 +1168,8 @@ function M.requestAction(actionId, payload, target, callback)
         actionId,
         nextRequestId,
         type(target) == "table" and target.vehicle or nil,
-        payloadString
+        payloadString,
+        type(target) == "table" and target.farmId or nil
     ))
     return true
 end
@@ -1080,16 +1178,15 @@ end
 --- and runs the requested action for the sending connection; returns
 --- requestId, ok, reason. An invalid payload never reaches the action.
 function M.handleActionRequest(event, connection)
-    local payload = M.deserializeData(event.payload)
+    local payload = M.decodeAndValidate(event.payload)
     if payload == nil then
         return event.requestId, false, "invalidPayload"
     end
-    local valid = M.validateData(payload)
-    if not valid then
-        return event.requestId, false, "invalidPayload"
-    end
     local ok, reason = M.executeAction(
-        buildActionContext(connection, {vehicle = event.vehicle}),
+        buildActionContext(connection, {
+            vehicle = event.vehicle,
+            farmId = event.farmId
+        }),
         event.actionId,
         payload
     )

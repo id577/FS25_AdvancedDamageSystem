@@ -1,7 +1,7 @@
 -- ADS_WorkshopActionEvent
 -- Player actions on the workshop state (ADS_WorkshopState.registerAction):
--- a client sends a request, the server answers with the result. The payload
--- travels in the shared ADS_WorkshopState data encoding.
+-- a client sends a vehicle and/or target farm request, and the server answers
+-- with the result. The payload travels in the shared state data encoding.
 
 ADS_WorkshopActionEvent = {}
 local ADS_WorkshopActionEvent_mt = Class(ADS_WorkshopActionEvent, Event)
@@ -15,12 +15,20 @@ end
 
 
 function ADS_WorkshopActionEvent.new(isResult, actionId, requestId, vehicle,
-    payload, ok, reason)
+    payload, ok, reason, farmId)
     local self = ADS_WorkshopActionEvent.emptyNew()
     self.isResult = isResult == true
     self.actionId = actionId or ""
     self.requestId = math.floor(tonumber(requestId) or 0)
     self.vehicle = vehicle
+    local numericFarmId = tonumber(farmId)
+    if numericFarmId ~= nil and numericFarmId == numericFarmId
+        and numericFarmId ~= math.huge and numericFarmId ~= -math.huge
+        and numericFarmId % 1 == 0 then
+        self.farmId = numericFarmId
+    else
+        self.farmId = nil
+    end
     self.payload = payload or ""
     self.ok = ok == true
     self.reason = reason or ""
@@ -28,7 +36,7 @@ function ADS_WorkshopActionEvent.new(isResult, actionId, requestId, vehicle,
 end
 
 
-function ADS_WorkshopActionEvent.newRequest(actionId, requestId, vehicle, payload)
+function ADS_WorkshopActionEvent.newRequest(actionId, requestId, vehicle, payload, farmId)
     return ADS_WorkshopActionEvent.new(
         false,
         actionId,
@@ -36,13 +44,14 @@ function ADS_WorkshopActionEvent.newRequest(actionId, requestId, vehicle, payloa
         vehicle,
         payload,
         false,
-        ""
+        "",
+        farmId
     )
 end
 
 
 function ADS_WorkshopActionEvent.newResult(requestId, ok, reason)
-    return ADS_WorkshopActionEvent.new(true, "", requestId, nil, "", ok, reason)
+    return ADS_WorkshopActionEvent.new(true, "", requestId, nil, "", ok, reason, nil)
 end
 
 
@@ -51,6 +60,10 @@ function ADS_WorkshopActionEvent:writeStream(streamId, connection)
     streamWriteString(streamId, self.actionId)
     streamWriteInt32(streamId, self.requestId)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    streamWriteBool(streamId, self.farmId ~= nil)
+    if self.farmId ~= nil then
+        streamWriteInt32(streamId, self.farmId)
+    end
     streamWriteString(streamId, self.payload)
     streamWriteBool(streamId, self.ok)
     streamWriteString(streamId, self.reason)
@@ -62,6 +75,11 @@ function ADS_WorkshopActionEvent:readStream(streamId, connection)
     self.actionId = streamReadString(streamId)
     self.requestId = streamReadInt32(streamId)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
+    if streamReadBool(streamId) then
+        self.farmId = streamReadInt32(streamId)
+    else
+        self.farmId = nil
+    end
     self.payload = streamReadString(streamId)
     self.ok = streamReadBool(streamId)
     self.reason = streamReadString(streamId)
