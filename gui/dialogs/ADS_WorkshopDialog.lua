@@ -66,6 +66,8 @@ local function registerOrderItem(item)
         existing.icon = item.icon
         existing.iconDirectory = item.iconDirectory
         existing.qualityType = item.qualityType
+        existing.partType = item.partType
+        existing.consumableQuality = item.consumableQuality
         existing.procedureType = item.procedureType
         existing.targetId = item.targetId
         existing.disabled = item.disabled
@@ -601,17 +603,24 @@ local function getIsWorkshopOpen(self)
         or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self))
 end
 
--- The workshop context resolves the type parameters once per screen update
--- and is reused by every quote below. A running work order quotes with its
+-- The workshop context is rebuilt at every screen refresh and before every
+-- priced action, so modifier changes (night rates, own workshop upgrades)
+-- never leave stale prices on screen. A running work order quotes with its
 -- own workshop type.
-local function getWorkshopContext(self)
+local function refreshWorkshopContext(self)
     local workshopType = getActiveWorkshopType(self)
+    self.workshopContext = ADS_Workshop.getContext(workshopType, self.vehicle)
+    self.workshopContextType = workshopType
+    self.workshopContextVehicle = self.vehicle
+    self.workshopContextSignature = ADS_Workshop.getContextSignature(self.workshopContext)
+    return self.workshopContext
+end
+
+local function getWorkshopContext(self)
     if self.workshopContext == nil
-        or self.workshopContextType ~= workshopType
+        or self.workshopContextType ~= getActiveWorkshopType(self)
         or self.workshopContextVehicle ~= self.vehicle then
-        self.workshopContext = ADS_Workshop.getContext(workshopType, self.vehicle)
-        self.workshopContextType = workshopType
-        self.workshopContextVehicle = self.vehicle
+        return refreshWorkshopContext(self)
     end
     return self.workshopContext
 end
@@ -625,7 +634,8 @@ end
 
 -- One quote entry point for the order items: the descriptor carries the
 -- selected part type or consumable quality, so the quoted price always
--- matches the quality the player picked.
+-- matches the quality the player picked. Items without a quality selector
+-- quote with the part type their provider pinned.
 local function getOrderItemQuote(self, item, quality)
     if item == nil or item.procedureType == nil or ADS_Maintenance == nil then
         return nil
@@ -635,9 +645,12 @@ local function getOrderItemQuote(self, item, quality)
         targetId = item.targetId
     }
     if item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT then
-        descriptor.partType = quality
+        descriptor.partType = quality or item.partType
     elseif item.qualityType == QUALITY_TYPE_CONSUMABLE then
-        descriptor.consumableQuality = quality
+        descriptor.consumableQuality = quality or item.consumableQuality
+    else
+        descriptor.partType = item.partType
+        descriptor.consumableQuality = item.consumableQuality
     end
     return ADS_Maintenance.quoteProcedure(self.vehicle, descriptor, getWorkshopContext(self))
 end
@@ -1078,9 +1091,11 @@ local function getSelectedProcedureDescriptors(self)
                 type = item.procedureType,
                 targetId = item.targetId,
                 partType = item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
-                    and getOrderItemQuality(self, item) or nil,
+                    and (getOrderItemQuality(self, item) or item.partType)
+                    or item.partType,
                 consumableQuality = item.qualityType == QUALITY_TYPE_CONSUMABLE
-                    and getOrderItemQuality(self, item) or nil
+                    and (getOrderItemQuality(self, item) or item.consumableQuality)
+                    or item.consumableQuality
             }
         end
     end
@@ -1159,6 +1174,106 @@ local function registerAdditionalWorkOrderItems(self)
     end
 end
 
+-- ==========================================================
+--                      ORDER ITEM PROVIDERS
+-- ==========================================================
+
+local orderItemProviders = {}
+local orderItemProviderOrder = {}
+
+local function insertOrderItemProvider(id, provider)
+    if orderItemProviders[id] ~= nil then
+        orderItemProviders[id] = provider
+        return
+    end
+    orderItemProviders[id] = provider
+    local position = #orderItemProviderOrder + 1
+    for index, existingId in ipairs(orderItemProviderOrder) do
+        local existing = orderItemProviders[existingId]
+        if provider.priority < existing.priority
+            or (provider.priority == existing.priority
+                and tostring(id) < tostring(existingId)) then
+            position = index
+            break
+        end
+    end
+    table.insert(orderItemProviderOrder, position, id)
+end
+
+--- Registers an order item provider offering the positions of custom
+--- procedure types registered through ADS_Maintenance.registerProcedureType.
+--- getItems(dialog, vehicle, ctx) returns item tables:
+---   {type, targetId, partType?, consumableQuality?,        -- descriptor
+---    nameKey?, name?, icon?, iconDirectory?, qualityType?, -- presentation
+---    descriptionKey?, description?}
+--- The dialog prices, times and gates every item through
+--- ADS_Maintenance.quoteProcedure, so a provider never calculates prices,
+--- hours or availability. An item is identified by its provider id, type and
+--- targetId. A sectionId of a known additional works section places the item
+--- there; anything else lands in the shared common section, so connecting a
+--- provider never needs a change to this dialog or its XML layout. Order
+--- conflicts come from the ADS_Maintenance procedure conflicts, not the UI.
+function ADS_WorkshopDialog.registerOrderItemProvider(id, definition)
+    definition = type(definition) == "table" and definition or {}
+    insertOrderItemProvider(id, {
+        id = id,
+        priority = tonumber(definition.priority) or 0,
+        sectionId = definition.sectionId,
+        getItems = definition.getItems
+    })
+end
+
+-- Provider positions are ordinary cart items; their cards are collected for
+-- the additional works page while the items are registered below.
+local function registerProviderOrderItems(self)
+    self.providerCards = {}
+    if ADS_Maintenance == nil or ADS_Maintenance.quoteProcedure == nil then
+        return
+    end
+    local workshopContext = getWorkshopContext(self)
+    for _, providerId in ipairs(orderItemProviderOrder) do
+        local provider = orderItemProviders[providerId]
+        if provider.getItems ~= nil then
+            for _, item in ipairs(provider.getItems(self, self.vehicle, workshopContext) or {}) do
+                if item.type ~= nil then
+                    local itemId = "provider_" .. tostring(providerId)
+                        .. "_" .. tostring(item.type) .. "_" .. tostring(item.targetId or "")
+                    local quote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+                        type = item.type,
+                        targetId = item.targetId,
+                        partType = item.partType,
+                        consumableQuality = item.consumableQuality
+                    }, workshopContext)
+                    local name = getLocalizedText(item.nameKey, item.name)
+                    registerOrderItem({
+                        id = itemId,
+                        name = name,
+                        price = quote.price or 0,
+                        hours = quote.price ~= nil and quote.laborHours or 0,
+                        icon = item.icon,
+                        iconDirectory = item.iconDirectory,
+                        qualityType = item.qualityType,
+                        partType = item.partType,
+                        consumableQuality = item.consumableQuality,
+                        procedureType = item.type,
+                        targetId = item.targetId,
+                        disabled = not quote.allowed
+                    })
+                    self.providerCards[#self.providerCards + 1] = {
+                        itemId = itemId,
+                        sectionId = provider.sectionId,
+                        title = name,
+                        icon = item.icon,
+                        iconDirectory = item.iconDirectory,
+                        descriptionKey = item.descriptionKey,
+                        description = item.description or ""
+                    }
+                end
+            end
+        end
+    end
+end
+
 -- Additional works are grouped into themed sections; each list row holds up
 -- to three cards, so the whole page scrolls instead of squeezing the content.
 local ADDITIONAL_WORK_SECTIONS = {
@@ -1167,29 +1282,78 @@ local ADDITIONAL_WORK_SECTIONS = {
     {id = "body", titleKey = "ads_ws_additional_section_body", fallback = "Body works"}
 }
 
-local function buildAdditionalWorkSections()
-    local definitions = getAdditionalWorkDefinitions()
-    local sections = {}
-    for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
-        local rows = {}
-        local currentRow = nil
-        for _, definition in ipairs(definitions) do
+-- Provider items whose sectionId matches no dialog section share one common
+-- section at the end of the page, so a new procedure type never needs an XML
+-- change.
+local COMMON_PROVIDER_SECTION = {
+    id = "provider",
+    titleKey = "ads_ws_additional_section_other",
+    fallback = "Other work"
+}
+
+local function buildAdditionalWorkSections(self)
+    local cardsBySectionId = {}
+    local function getSectionCards(sectionId)
+        local cards = cardsBySectionId[sectionId]
+        if cards == nil then
+            cards = {}
+            cardsBySectionId[sectionId] = cards
+        end
+        return cards
+    end
+
+    for _, definition in ipairs(getAdditionalWorkDefinitions()) do
+        for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
             if definition.section == section.id then
-                if currentRow == nil or #currentRow.definitions >= 3 then
-                    currentRow = {definitions = {}}
-                    rows[#rows + 1] = currentRow
-                end
-                currentRow.definitions[#currentRow.definitions + 1] = definition
+                getSectionCards(section.id)[#getSectionCards(section.id) + 1] = {
+                    definition = definition,
+                    itemId = "additional_" .. definition.id
+                }
+                break
             end
         end
-        if #rows > 0 then
-            sections[#sections + 1] = {
-                id = section.id,
-                title = getLocalizedText(section.titleKey, section.fallback),
-                items = rows
-            }
+    end
+
+    local commonCards = {}
+    for _, card in ipairs(self.providerCards or {}) do
+        local matchedSection = nil
+        for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
+            if section.id == card.sectionId then
+                matchedSection = section
+                break
+            end
+        end
+        if matchedSection ~= nil then
+            getSectionCards(matchedSection.id)[#getSectionCards(matchedSection.id) + 1] = card
+        else
+            commonCards[#commonCards + 1] = card
         end
     end
+
+    local sections = {}
+    local function appendSection(definition, cards)
+        if #cards == 0 then
+            return
+        end
+        local rows = {}
+        for _, card in ipairs(cards) do
+            local currentRow = rows[#rows]
+            if currentRow == nil or #currentRow.cards >= 3 then
+                currentRow = {cards = {}}
+                rows[#rows + 1] = currentRow
+            end
+            currentRow.cards[#currentRow.cards + 1] = card
+        end
+        sections[#sections + 1] = {
+            id = definition.id,
+            title = getLocalizedText(definition.titleKey, definition.fallback),
+            items = rows
+        }
+    end
+    for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
+        appendSection(section, cardsBySectionId[section.id] or {})
+    end
+    appendSection(COMMON_PROVIDER_SECTION, commonCards)
     return sections
 end
 
@@ -1390,8 +1554,9 @@ function ADS_WorkshopDialog:updateScreen()
         return
     end
 
-    -- Resolved once per screen update; every quote of this update reuses it.
-    getWorkshopContext(self)
+    -- Rebuilt at every screen refresh; every quote of this update reuses it.
+    refreshWorkshopContext(self)
+    self.screenContextSignature = self.workshopContextSignature
 
     self.lastObservedStatus = self.vehicle:getCurrentStatus()
     self.vehicleImage:setImageFilename(self.vehicle:getImageFilename())
@@ -2230,7 +2395,8 @@ function ADS_WorkshopDialog:buildServiceData()
     end
 
     registerAdditionalWorkOrderItems(self)
-    self.additionalWorkSections = buildAdditionalWorkSections()
+    registerProviderOrderItems(self)
+    self.additionalWorkSections = buildAdditionalWorkSections(self)
 
     local criticalItems = {}
     local recommendedItems = {}
@@ -2822,30 +2988,38 @@ end
 
 -- One card of the additional works list row. The row always carries three
 -- slots; unused slots are hidden so the two-card rows stay left aligned.
+-- Cards come from the configured additional works and from order item
+-- providers; only configured cards carry a definition and the installed/
+-- exclusive state that goes with it.
 local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     local prefix = "card" .. slotIndex
     local button = cell:getAttribute(prefix)
     if button == nil then
         return
     end
-    local definition = row.definitions ~= nil and row.definitions[slotIndex] or nil
-    if definition == nil then
+    local card = row.cards ~= nil and row.cards[slotIndex] or nil
+    if card == nil then
         button:setVisible(false)
         return
     end
+    local definition = card.definition
+    local itemId = card.itemId
     button:setVisible(true)
-    button.adsAdditionalWorkId = definition.id
+    button.adsAdditionalWorkId = definition ~= nil and definition.id or nil
+    button.adsOrderId = itemId
 
-    local itemId = "additional_" .. definition.id
     local item = ORDER_ITEM_BY_ID[itemId]
     local selected = self.orderSelection[itemId] == true
-    local active = ADS_Maintenance ~= nil
+    local active = definition ~= nil
+        and ADS_Maintenance ~= nil
         and ADS_Maintenance.isAdditionalWorkActive ~= nil
         and ADS_Maintenance.isAdditionalWorkActive(self.vehicle, definition.id) == true
-    local applicable = ADS_Maintenance == nil
+    local applicable = definition == nil
+        or ADS_Maintenance == nil
         or ADS_Maintenance.isAdditionalWorkApplicable == nil
         or ADS_Maintenance.isAdditionalWorkApplicable(self.vehicle, definition.id) == true
-    local siblingSelected = isAdditionalWorkSiblingSelected(self, definition.id)
+    local siblingSelected = definition ~= nil
+        and isAdditionalWorkSiblingSelected(self, definition.id)
     local disabled = item == nil or item.disabled == true
         or not applicable
         or siblingSelected
@@ -2868,8 +3042,12 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     -- readable and says what the machine already carries.
     local installedOnly = active and not selected
     local icon = cell:getAttribute(prefix .. "Icon")
-    if icon ~= nil and definition.icon ~= nil then
-        icon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. definition.icon)
+    local iconFile = definition ~= nil and definition.icon or card.icon
+    if icon ~= nil and iconFile ~= nil then
+        local iconDirectory = definition ~= nil
+            and WORKSHOP_ICON_DIRECTORY
+            or (card.iconDirectory or WORKSHOP_ICON_DIRECTORY)
+        icon:setImageFilename(iconDirectory .. iconFile)
     end
 
     -- The installed frame and tint make the card look the way a selected card
@@ -2882,15 +3060,16 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     end
     local title = cell:getAttribute(prefix .. "Title")
     if title ~= nil then
-        title:setText(getLocalizedText(definition.nameKey, definition.name))
+        title:setText(definition ~= nil
+            and getLocalizedText(definition.nameKey, definition.name)
+            or card.title)
         setHoverlessTextColors(title, installedOnly)
     end
     local description = cell:getAttribute(prefix .. "Description")
     if description ~= nil then
-        description:setText(getLocalizedText(
-            definition.descriptionKey,
-            definition.description
-        ))
+        description:setText(definition ~= nil
+            and getLocalizedText(definition.descriptionKey, definition.description)
+            or getLocalizedText(card.descriptionKey, card.description))
     end
     local priceIcon = cell:getAttribute(prefix .. "PriceIcon")
     if priceIcon ~= nil then
@@ -3761,6 +3940,24 @@ function ADS_WorkshopDialog:update(dt)
         end
     end
 
+    -- The quote can change while the window is open (night rates, own
+    -- workshop upgrades): poll the context signature once per second and
+    -- rebuild the screen when it moves.
+    self.contextSignatureElapsed = (self.contextSignatureElapsed or 0) + dt
+    if self.contextSignatureElapsed >= 1000 and self.vehicle ~= nil then
+        self.contextSignatureElapsed = 0
+        local freshSignature = ADS_Workshop.getContextSignature(
+            ADS_Workshop.getContext(getActiveWorkshopType(self), self.vehicle)
+        )
+        if freshSignature ~= self.screenContextSignature then
+            self:updateScreen()
+            self:buildServiceData()
+            self:setupServiceLists()
+            self:syncOrderControls()
+            self:refreshOrderSummary()
+        end
+    end
+
     local workOrder = self.vehicle ~= nil and self.vehicle.getWorkOrder ~= nil
         and self.vehicle:getWorkOrder() or nil
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
@@ -3887,7 +4084,8 @@ end
 
 function ADS_WorkshopDialog:onClickAdditionalWork(button)
     local workId = button ~= nil and button.adsAdditionalWorkId or nil
-    local itemId = workId ~= nil and ("additional_" .. workId) or nil
+    local itemId = button ~= nil and button.adsOrderId or nil
+        or (workId ~= nil and ("additional_" .. workId) or nil)
     local item = itemId ~= nil and ORDER_ITEM_BY_ID[itemId] or nil
     if item == nil or not getIsWorkshopOpen(self) or self.inspectionInProgress
         or getRunningWorkOrder(self.vehicle) ~= nil
@@ -3895,6 +4093,7 @@ function ADS_WorkshopDialog:onClickAdditionalWork(button)
         or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
         return
     end
+    refreshWorkshopContext(self)
 
     local selected = not self.orderSelection[itemId]
     if selected and isAdditionalWorkSiblingSelected(self, workId) then
@@ -4063,6 +4262,7 @@ function ADS_WorkshopDialog:onClickOrderAction(button)
         or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
         return
     end
+    refreshWorkshopContext(self)
 
     local selected = not self.orderSelection[id]
     local exclusiveId = EXCLUSIVE_ACTIONS[id]
@@ -4090,6 +4290,7 @@ function ADS_WorkshopDialog:onClickServicePackage(button)
         or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
         return
     end
+    refreshWorkshopContext(self)
 
     local addedAny = false
     for _, actionId in ipairs(definition.actionIds or {}) do
@@ -4123,6 +4324,7 @@ function ADS_WorkshopDialog:onClickRemoveOrder(button)
         or getRunningWorkOrder(self.vehicle) ~= nil then
         return
     end
+    refreshWorkshopContext(self)
 
     self.orderSelection[id] = false
     self.orderQualityById[id] = nil
@@ -4144,6 +4346,7 @@ function ADS_WorkshopDialog:onClickGlobalConsumableQuality(state)
     if not getIsWorkshopOpen(self) then
         return
     end
+    refreshWorkshopContext(self)
     local option = self.globalConsumableQuality
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
     local definition = getQualityOptions(QUALITY_TYPE_CONSUMABLE)[index]
@@ -4163,6 +4366,7 @@ function ADS_WorkshopDialog:onClickGlobalComponentQuality(state)
     if not getIsWorkshopOpen(self) then
         return
     end
+    refreshWorkshopContext(self)
     local option = self.globalComponentQuality
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
     local definition = getQualityOptions(QUALITY_TYPE_COMPONENT)[index]
@@ -4182,6 +4386,7 @@ function ADS_WorkshopDialog:onClickApplyQuality()
     if not getIsWorkshopOpen(self) or getRunningWorkOrder(self.vehicle) ~= nil then
         return
     end
+    refreshWorkshopContext(self)
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] == true and item.qualityType ~= nil then
             self.orderQualityById[item.id] = getDefaultQualityForType(self, item.qualityType)
@@ -4196,6 +4401,7 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
     if not getIsWorkshopOpen(self) or getRunningWorkOrder(self.vehicle) ~= nil then
         return
     end
+    refreshWorkshopContext(self)
     local actionId = option ~= nil and option.adsOrderId or nil
     local qualityType = option ~= nil and option.adsQualityType or nil
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
@@ -4226,6 +4432,7 @@ function ADS_WorkshopDialog:onClickStartWork()
         or self.workOrderRequestPending or self.inspectionInProgress then
         return
     end
+    refreshWorkshopContext(self)
 
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
     if runningWorkOrder ~= nil then
@@ -4376,18 +4583,27 @@ function ADS_WorkshopDialog:onClickStartWork()
         callback = function(shouldResetServiceInterval)
             local success = true
             local errorCode = nil
+            -- The server charges exactly the total the confirmation window
+            -- showed; a drifted quote is refused with "priceChanged".
+            refreshWorkshopContext(self)
             if g_server ~= nil then
                 success, errorCode = self.vehicle:submitWorkOrder(
                     self.workshopType,
                     descriptors,
-                    shouldResetServiceInterval
+                    shouldResetServiceInterval,
+                    nil,
+                    nil,
+                    totalPrice
                 )
             else
                 ADS_WorkOrderRequestEvent.send(
                     self.vehicle,
                     self.workshopType,
                     descriptors,
-                    shouldResetServiceInterval
+                    shouldResetServiceInterval,
+                    nil,
+                    nil,
+                    totalPrice
                 )
                 self.workOrderRequestPending = true
             end
@@ -4396,6 +4612,14 @@ function ADS_WorkshopDialog:onClickStartWork()
                     "ads_ws_error_" .. tostring(errorCode),
                     tostring(errorCode or "Unable to start work")
                 ))
+                if errorCode == "priceChanged" then
+                    -- The quote drifted under the confirmation window:
+                    -- rebuild so the player sees the current prices.
+                    self:updateScreen()
+                    self:buildServiceData()
+                    self:setupServiceLists()
+                    self:refreshOrderSummary()
+                end
             else
                 if g_server ~= nil then
                     self:clearOrderSelection()

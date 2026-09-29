@@ -169,6 +169,7 @@
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="У этой мастерской нет оборудования для выбранной работы."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Эта мастерская не выполняет выбранную работу."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Ремонтопригодность техники слишком низка для выбранной работы в этой мастерской."/>
+        <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_ws_followup_added_notification" text="В заказ добавлены автоматические работы: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Автоматические работы отменены: недостаточно средств (требуется %s)"/>
@@ -1017,6 +1018,7 @@
         <text name="ads_ws_additional_section_engine" text="Тюнинг двигателя"/>
         <text name="ads_ws_additional_section_transmission" text="Настройка трансмиссии"/>
         <text name="ads_ws_additional_section_body" text="Кузовные работы"/>
+        <text name="ads_ws_additional_section_other" text="Прочие работы"/>
         <text name="ads_ws_additional_add" text="Добавить в заказ"/>
         <text name="ads_ws_additional_remove" text="Убрать из заказа"/>
         <text name="ads_ws_additional_installed" text="Установлено"/>

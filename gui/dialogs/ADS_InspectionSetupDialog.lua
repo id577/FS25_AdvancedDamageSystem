@@ -114,19 +114,23 @@ function ADS_InspectionSetupDialog:updateContent()
         self[key .. "Description"]:setText(available
             and g_i18n:getText("ads_inspection_setup_" .. key .. "_description")
             or getUnavailableText(quote.reason))
-        if not available then
-            self[key .. "PriceText"]:setText("-")
-            self[key .. "TimeText"]:setText("-")
-        else
+        -- A blocked card still shows what the work would cost and how long
+        -- it takes whenever the quote computed it.
+        if quote.price ~= nil then
             self[key .. "PriceText"]:setText(g_i18n:formatMoney(quote.price, 0, true, false))
-            local durationHours = ADS_Workshop.getCalendarDurationHours(
-                self.workshopType,
-                quote.duration
-            )
-            local timeText = self[key .. "TimeText"]
-            if timeText ~= nil then
-                timeText:setText(ADS_Utils.formatDurationShort(durationHours))
-            end
+        else
+            self[key .. "PriceText"]:setText("-")
+        end
+        local timeText = self[key .. "TimeText"]
+        if timeText ~= nil then
+            local durationHours = quote.duration ~= nil
+                and ADS_Workshop.getCalendarDurationHours(
+                    self.workshopType,
+                    quote.duration
+                ) or nil
+            timeText:setText(durationHours ~= nil
+                and ADS_Utils.formatDurationShort(durationHours)
+                or "-")
         end
     end
 

@@ -170,6 +170,7 @@
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="This workshop does not have the equipment for the selected work."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="This workshop does not offer the selected work."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="This vehicle's maintainability is too low for the selected work at this workshop."/>
+        <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
         <text name="ads_ws_followup_added_notification" text="Follow-up work added to the work order: %s"/>
         <text name="ads_ws_followup_cancelled_notification" text="Follow-up work cancelled: insufficient funds (%s required)"/>
@@ -1071,6 +1072,7 @@
         <text name="ads_ws_additional_section_engine" text="Engine tuning"/>
         <text name="ads_ws_additional_section_transmission" text="Transmission tuning"/>
         <text name="ads_ws_additional_section_body" text="Body works"/>
+        <text name="ads_ws_additional_section_other" text="Other work"/>
         <text name="ads_ws_additional_add" text="Add to order"/>
         <text name="ads_ws_additional_remove" text="Remove from order"/>
         <text name="ads_ws_additional_installed" text="Installed"/>
