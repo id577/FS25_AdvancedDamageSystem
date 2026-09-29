@@ -90,6 +90,8 @@ function ADS_SettingsSyncEvent.captureConfig()
 end
 
 
+--- The single apply point for config values: both ADS_SettingsPage and the
+--- sync event go through here, and it notifies the mod about the change.
 function ADS_SettingsSyncEvent.applyConfigValues(values)
     if values == nil then
         return
@@ -97,6 +99,9 @@ function ADS_SettingsSyncEvent.applyConfigValues(values)
 
     for _, definition in ipairs(SETTINGS_SCHEMA) do
         setConfigValue(definition[3], values[definition[1]])
+    end
+    if ADS_Config.notifyConfigValuesChanged ~= nil then
+        ADS_Config.notifyConfigValuesChanged()
     end
 end
 
@@ -119,12 +124,6 @@ local function applyReceivedConfig(event)
         parkVehicle = event.parkVehicle,
         instantInspection = event.instantInspection
     })
-
-    -- Every settings change shapes the resolved contexts (working hours,
-    -- 24/7 flags, balance multipliers): drop the cached ones on both sides.
-    if ADS_Workshop ~= nil then
-        ADS_Workshop.invalidateContexts()
-    end
 
     if math.abs((oldBatteryCapacityFactor or 0) - (event.batteryUsableCapacityFactor or 0)) > 0.0001 then
         ADS_SettingsPage.rescaleVehicleBatteryCharge()

@@ -1969,6 +1969,21 @@ local function loadPersistentConfigField(xmlFile, root, field)
 end
 
 -- ==========================================================
+--                    CHANGE NOTIFICATION
+-- ==========================================================
+
+--- Single notification point for changed config values. Every apply path
+--- ends here: ADS_SettingsPage and ADS_SettingsSyncEvent through
+--- ADS_SettingsSyncEvent.applyConfigValues, and the savegame load below.
+--- Dependent caches (the resolved workshop contexts) invalidate exactly once
+--- per change.
+function ADS_Config.notifyConfigValuesChanged()
+    if ADS_Workshop ~= nil and ADS_Workshop.invalidateContexts ~= nil then
+        ADS_Workshop.invalidateContexts()
+    end
+end
+
+-- ==========================================================
 --                    SAVEGAME WRITING
 -- ==========================================================
 
@@ -2119,5 +2134,6 @@ function ADS_Config.loadFromXMLFile()
 
     delete(xmlFile)
     ADS_Config._loaded = true
+    ADS_Config.notifyConfigValuesChanged()
     log_dbg("LOAD OK - CONSUMABLES_WEAR_MULTIPLIER=", tostring(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER))
 end
