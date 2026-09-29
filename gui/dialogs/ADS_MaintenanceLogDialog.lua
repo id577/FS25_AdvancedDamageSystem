@@ -31,6 +31,7 @@ local CONSUMABLE_NAMES = {
 local PROCEDURE_NAME_KEYS = {
     orderCharges = "ads_log_type_order_charges",
     repairComponent = "ads_ws_detail_repair",
+    quickFixComponent = "ads_ws_detail_quick_fix",
     replaceComponent = "ads_ws_detail_replace",
     topUpFluid = "ads_ws_detail_top_up",
     replaceFluid = "ads_ws_detail_replace",
@@ -166,7 +167,8 @@ local function ensureLogCategories()
             statusType = statusTypes.REPAIR,
             procedureTypes = {
                 procedureTypes.REPLACE_COMPONENT,
-                procedureTypes.REPAIR_COMPONENT
+                procedureTypes.REPAIR_COMPONENT,
+                procedureTypes.QUICK_FIX_COMPONENT
             }
         },
         {

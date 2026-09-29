@@ -191,6 +191,16 @@
         <text name="ads_ws_badge_warranty_parts" text="Parts under warranty: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="Warranty repairs at dealer only"/>
         <text name="ads_ws_badge_warranty_voided" text="Warranty void: service missed"/>
+        <text name="ads_ws_hold_mobile_arrival" text="Mechanic en route"/>
+        <text name="ads_ws_mobile_call_out_line" text="Call-out fee"/>
+        <text name="ads_ws_mobile_off_hours_line" text="Off-hours rate"/>
+        <text name="ads_ws_badge_mobile_rate" text="Call-out %s · labor +%d%%"/>
+        <text name="ads_ws_badge_mobile_call_out" text="Call-out %s"/>
+        <text name="ads_ws_badge_mobile_off_hours" text="Off-hours: labor +%d%%"/>
+        <text name="ads_ws_badge_mobile_arrival" text="Arrival in ~%d min"/>
+        <text name="ads_ws_badge_own_free_labor" text="Labor free of charge"/>
+        <text name="ads_ws_error_quickFixNotAllowed" text="This fault cannot be patched in the field: it needs a workshop repair or replacement."/>
+        <text name="ads_ws_error_quickFixAlreadyApplied" text="This fault has already had its quick fix."/>
         <text name="ads_warranty_notification_voided" text="%s: the warranty is void because the service interval was exceeded."/>
         <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
@@ -679,6 +689,7 @@
         <text name="ads_ws_progress_action_inspection" text="vehicle inspection"/>
         <text name="ads_ws_progress_action_repair" text="repair"/>
         <text name="ads_ws_progress_action_replace_component" text="component replacement"/>
+        <text name="ads_ws_progress_action_quick_fix" text="quick fix"/>
         <text name="ads_ws_progress_action_top_up_fluid" text="fluid top-up"/>
         <text name="ads_ws_progress_action_replace_fluid" text="fluid replacement"/>
         <text name="ads_ws_progress_action_replace_consumable" text="consumable replacement"/>
@@ -768,6 +779,8 @@
         <text name="ads_ws_detail_add" text="Add"/>
         <text name="ads_ws_detail_repair_description" text="Restore serviceable condition"/>
         <text name="ads_ws_detail_replace_description" text="Install a new component - 100% condition"/>
+        <text name="ads_ws_detail_quick_fix" text="Quick fix"/>
+        <text name="ads_ws_detail_quick_fix_description" text="-%d%% fault progress, once per fault"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Used part: 40–80% condition, 0–80% stress, reduces vehicle appraisal (-20%)"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Aftermarket part: 100% condition, +15% wear rate, 2.0x stress sensitivity, appraisal discount (-5%)"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="OEM part: 100% condition, factory standard wear rate and reliability"/>
@@ -1073,6 +1086,7 @@
         <text name="ads_ws_work_lubricated" text="Lubricated"/>
         <text name="ads_ws_work_component_repaired" text="Repaired"/>
         <text name="ads_ws_work_component_replaced" text="Replaced"/>
+        <text name="ads_ws_work_component_quick_fixed" text="Quick fixed"/>
         <text name="ads_ws_work_completed" text="Work completed"/>
         <text name="ads_ws_detail_source_live" text="Observed on the vehicle"/>
         <text name="ads_ws_detail_source_work" text="%s · %s after work"/>

@@ -105,6 +105,10 @@ local function component(data)
         maximumLaborHours
     )
     data.workshop.repairAllowed = data.workshop.repairAllowed ~= false
+    -- The mobile quick fix patches a fault in the field. Components whose
+    -- faults cannot be patched outside a workshop (engine internals, gear
+    -- sets, final drives) set quickFixAllowed = false.
+    data.workshop.quickFixAllowed = data.workshop.quickFixAllowed ~= false
     data.workshop.usedPartAllowed = data.workshop.usedPartAllowed == true
     -- Required workshop equipment level for the repair and the replacement of
     -- this component. The legacy mobileRepairAllowed flag keeps working for
@@ -648,6 +652,7 @@ M.REGISTRY = {
                 failureModes = { "CYLINDER_PISTON_CRANKTRAIN_FAILURE", "ENGINE_SEIZURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.70,
                     laborHours = {
                         repair = 4.0,
@@ -707,6 +712,7 @@ M.REGISTRY = {
                 failureModes = { "CYLINDER_HEAD_VALVE_TRAIN_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
                     laborHours = {
                         repair = 4.0,
@@ -1562,6 +1568,7 @@ M.REGISTRY = {
                 failureModes = { "CVT_VARIATOR_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.75,
                     laborHours = {
                         repair = 4.0,
@@ -1621,6 +1628,7 @@ M.REGISTRY = {
                 failureModes = { "MANUAL_GEAR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
                     laborHours = {
                         repair = 4.0,
@@ -1667,6 +1675,7 @@ M.REGISTRY = {
                 failureModes = { "POWERSHIFT_GEAR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.75,
                     laborHours = {
                         repair = 4.0,
@@ -1711,6 +1720,7 @@ M.REGISTRY = {
                 failureModes = { "AUTOMATIC_GEAR_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.75,
                     laborHours = {
                         repair = 4.0,
@@ -1839,6 +1849,7 @@ M.REGISTRY = {
                 failureModes = { "DIFFERENTIAL_FINAL_DRIVE_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.70,
                     laborHours = {
                         repair = 3.5,
@@ -1890,6 +1901,7 @@ M.REGISTRY = {
                 failureModes = { "FINAL_REDUCTION_SET_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
                     laborHours = {
                         repair = 3.0,
@@ -2284,6 +2296,7 @@ M.REGISTRY = {
                 failureModes = { "FRONT_DRIVE_AXLE_FAILURE" },
                 workshop = {
                     repairAllowed = true,
+                    quickFixAllowed = false,
                     diagnosticDifficulty = 0.65,
                     laborHours = {
                         repair = 3.5,

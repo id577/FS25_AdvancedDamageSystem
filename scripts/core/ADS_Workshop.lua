@@ -494,11 +494,16 @@ function M.unregisterModifierProvider(id)
 end
 
 -- Definition values seed the base parameter values. A table value is
--- category scoped ("name:CATEGORY"), a scalar value is shared.
+-- category scoped ("name:CATEGORY"), a scalar value is shared. The "default"
+-- entry of a table is the shared value of the categories it does not name.
 local function seedValues(values, name, value)
     if type(value) == "table" then
         for category, categoryValue in pairs(value) do
-            values[name .. ":" .. category] = categoryValue
+            if category == "default" then
+                values[name] = categoryValue
+            else
+                values[name .. ":" .. category] = categoryValue
+            end
         end
     elseif value ~= nil then
         values[name] = value
@@ -1060,6 +1065,23 @@ function M.unregisterQuoteAdjuster(id)
     end
     M.invalidateContexts()
     return true
+end
+
+--- Labor share of a quote, the base of labor surcharges: the labor price
+--- where the procedure bills it separately, otherwise the part of the price
+--- that is neither material nor part (an inspection or an additional work
+--- bills labor only).
+function M.getQuoteLaborBase(quote)
+    if quote == nil then
+        return 0
+    end
+    local labor = tonumber(quote.laborPrice) or 0
+    if labor > 0 then
+        return labor
+    end
+    return math.max((tonumber(quote.price) or 0)
+        - (tonumber(quote.materialPrice) or 0)
+        - (tonumber(quote.partPrice) or 0), 0)
 end
 
 --- Collects the price lines of all quote adjusters in priority order.

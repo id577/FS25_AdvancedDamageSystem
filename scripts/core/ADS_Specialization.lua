@@ -648,6 +648,8 @@ source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Warranty.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_DealerQueue.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_MobileWorkshop.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_OwnWorkshop.lua")
 source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
 
 -- ==========================================================

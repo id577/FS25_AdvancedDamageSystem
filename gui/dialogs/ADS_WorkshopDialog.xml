@@ -245,6 +245,18 @@
                         <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="primaryActionSurface"/><RoundCorner profile="adsWsRepairActionCardSurfaceRight" name="secondaryActionSurface"/>
                         <Bitmap profile="adsWsRepairActionIconLeft" name="primaryActionIcon"/><Text profile="adsWsRepairActionTitleLeft" name="primaryActionTitle"/><Text profile="adsWsRepairActionDescriptionLeft" name="primaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerLeft" name="primaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconLeft" name="primaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceLeft" name="primaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconLeft" name="primaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationLeft" name="primaryActionDuration"/><Button profile="adsWsRepairAddButtonLeft" name="primaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                         <Bitmap profile="adsWsRepairActionIconRight" name="secondaryActionIcon"/><Text profile="adsWsRepairActionTitleRight" name="secondaryActionTitle"/><Text profile="adsWsRepairActionDescriptionRight" name="secondaryActionDescription"/><Bitmap profile="adsWsRepairActionDividerRight" name="secondaryActionDivider"/><Bitmap profile="adsWsRepairActionPriceIconRight" name="secondaryActionPriceIcon"/><Text profile="adsWsRepairActionPriceRight" name="secondaryActionPrice"/><Bitmap profile="adsWsRepairActionDurationIconRight" name="secondaryActionDurationIcon"/><Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration"/>                        <Button profile="adsWsRepairAddButtonRight" name="secondaryAction" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <!-- Third action card (the mobile quick fix); ADS_WorkshopDialog lays
+                             the cards out for two or three actions. -->
+                        <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="tertiaryActionSurface" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="tertiaryActionIcon" visible="false"/>
+                        <Text profile="adsWsRepairActionTitleLeft" name="tertiaryActionTitle" textLayoutMode="scrolling" visible="false"/>
+                        <Text profile="adsWsRepairActionDescriptionLeft" name="tertiaryActionDescription" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionDividerLeft" name="tertiaryActionDivider" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionPriceIconLeft" name="tertiaryActionPriceIcon" visible="false"/>
+                        <Text profile="adsWsRepairActionPriceLeft" name="tertiaryActionPrice" text="-" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionDurationIconLeft" name="tertiaryActionDurationIcon" visible="false"/>
+                        <Text profile="adsWsRepairActionDurationLeft" name="tertiaryActionDuration" text="-" visible="false"/>
+                        <Button profile="adsWsRepairAddButtonLeft" name="tertiaryAction" text="$l10n_ads_ws_detail_add" onClick="onClickOrderAction" visible="false"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                         <Bitmap profile="adsWsServiceRowDivider"/>
                     </ListItem>
                 </SmoothList>
@@ -441,6 +453,18 @@
                         <Bitmap profile="adsWsRepairActionDurationIconRight" name="secondaryActionDurationIcon"/>
                         <Text profile="adsWsRepairActionDurationRight" name="secondaryActionDuration" text="-"/>
                         <Button profile="adsWsRepairAddButtonRight" name="secondaryAction" text="$l10n_ads_ws_detail_add" onClick="onClickOrderAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                        <!-- Third action card (the mobile quick fix); ADS_WorkshopDialog lays
+                             the cards out for two or three actions. -->
+                        <RoundCorner profile="adsWsRepairActionCardSurfaceLeft" name="tertiaryActionSurface" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionIconLeft" name="tertiaryActionIcon" visible="false"/>
+                        <Text profile="adsWsRepairActionTitleLeft" name="tertiaryActionTitle" textLayoutMode="scrolling" visible="false"/>
+                        <Text profile="adsWsRepairActionDescriptionLeft" name="tertiaryActionDescription" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionDividerLeft" name="tertiaryActionDivider" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionPriceIconLeft" name="tertiaryActionPriceIcon" visible="false"/>
+                        <Text profile="adsWsRepairActionPriceLeft" name="tertiaryActionPrice" text="-" visible="false"/>
+                        <Bitmap profile="adsWsRepairActionDurationIconLeft" name="tertiaryActionDurationIcon" visible="false"/>
+                        <Text profile="adsWsRepairActionDurationLeft" name="tertiaryActionDuration" text="-" visible="false"/>
+                        <Button profile="adsWsRepairAddButtonLeft" name="tertiaryAction" text="$l10n_ads_ws_detail_add" onClick="onClickOrderAction" visible="false"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                         <Bitmap profile="adsWsServiceRowDivider"/>
                     </ListItem>
                 </SmoothList>

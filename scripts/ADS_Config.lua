@@ -1109,20 +1109,44 @@ ADS_Config = {
                     icon = "workshop_type_mobile.dds",
                     color = {0.350, 0.620, 0.850, 1},
                     schedule = {alwaysAvailableSetting = "MOBILE_ALWAYS_AVAILABLE"},
-                    equipmentLevel = 1,
-                    features = {},
+                    -- Workshop tools (level 2) but no diagnostics bench: the
+                    -- complete inspection stays at the dealer and the own
+                    -- workshop. What the mobile workshop can repair or replace
+                    -- is decided by the vehicle maintainability through
+                    -- serviceLimits below.
+                    equipmentLevel = 2,
+                    -- fieldService: call-out fee, arrival delay and the
+                    -- off-hours labor rate; quickFix: the quick fix of a
+                    -- component fault (scripts/core/ADS_MobileWorkshop.lua).
+                    features = {fieldService = true, quickFix = true},
+                    -- Labor costs 20% more than at the dealer, parts and
+                    -- materials cost the same. Inspections and additional
+                    -- works bill labor only, so their price multiplier is the
+                    -- labor markup as well.
                     pricing = {
                         priceMultiplier = 1.2,
-                        laborRatePerHour = 150,
+                        laborRatePerHour = 144,
                         materialPriceMultiplier = 1.0,
                         partPriceMultiplier = 1.0,
-                        laborPriceMultiplier = 1.0
+                        laborPriceMultiplier = 1.2
                     },
                     timing = {
                         durationMultiplier = 1.0
                     },
                     maintainabilityLimits = {},
-                    serviceLimits = {}
+                    -- Minimum vehicle maintainability per service class and
+                    -- operation (false: never). Maintainability tiers: low
+                    -- below 1.0, average from 1.0, high from 1.1, workhorse
+                    -- from 1.2. Classes without an entry are always served:
+                    -- basic service, top-ups, lubrication, the visual and
+                    -- standard inspection and the body works.
+                    serviceLimits = {
+                        coolant = {replace = 1.0},
+                        driveline = {replace = 1.1},
+                        field = {repair = 1.0, replacement = 1.1},
+                        shop = {repair = 1.2, replacement = false},
+                        additionalWork = {engine = false, transmission = false}
+                    }
                 },
                 OWN = {
                     id = "ads_spec_workshop_own",
@@ -1132,13 +1156,18 @@ ADS_Config = {
                     color = {1.000, 0.727, 0.028, 1},
                     schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE"},
                     equipmentLevel = 3,
-                    features = {vehicleCleaning = true},
+                    features = {vehicleCleaning = true, freeLabor = true},
+                    -- The farm does the work itself: labor is free, parts,
+                    -- materials and shop supplies are paid. An inspection is
+                    -- labor only and therefore free; an additional work keeps
+                    -- the previous own workshop price for its materials and
+                    -- licences.
                     pricing = {
-                        priceMultiplier = 0.8,
-                        laborRatePerHour = 80,
+                        priceMultiplier = {default = 0.8, inspection = 0},
+                        laborRatePerHour = 0,
                         materialPriceMultiplier = 1.0,
                         partPriceMultiplier = 1.0,
-                        laborPriceMultiplier = 1.0
+                        laborPriceMultiplier = 0
                     },
                     timing = {
                         durationMultiplier = 1.0
@@ -1150,11 +1179,12 @@ ADS_Config = {
 
             -- Equipment level a workshop needs for an inspection level: the
             -- complete diagnostics measures component stress and therefore
-            -- needs defectoscopy equipment, the lower levels do not.
+            -- needs the diagnostics bench (level 3), the lower levels do not.
+            -- Levels: 1 field kit, 2 workshop tools, 3 diagnostics bench.
             INSPECTION_EQUIPMENT_LEVELS = {
                 [1] = 1, BREAKDOWNS = 1,
                 [2] = 1, CONSUMABLES = 1,
-                [3] = 2, COMPONENTS = 2
+                [3] = 3, COMPONENTS = 3
             },
 
             CRITICAL_CONDITION_THRESHOLD = 0.20,
@@ -1302,6 +1332,33 @@ ADS_Config = {
             -- reads as short, from LONG_HOURS on as long.
             SHORT_HOURS = 2,
             LONG_HOURS = 6
+        },
+
+        -- Mobile workshop (scripts/core/ADS_MobileWorkshop.lua), for a
+        -- workshop type with the "fieldService" and "quickFix" features:
+        --   - every order pays the non-refundable CALL_OUT_FEE;
+        --   - outside the dealer working hours the labor price rises by
+        --     OFF_HOURS_LABOR_SURCHARGE;
+        --   - the mechanic arrives ARRIVAL_MINUTES after the order starts
+        --     (the off-hours range at night). The value moves inside the
+        --     range once per game hour, the same on the server and clients;
+        --   - the quick fix pulls every active fault of a component back by
+        --     PROGRESS_REDUCTION of breakdown progress, once per fault, for
+        --     PRICE_SHARE of the repair price at the mobile rate and
+        --     LABOR_HOURS / maintainability of work. It is never available
+        --     for a terminal fault or a component with quickFixAllowed =
+        --     false (ADS_Components definitions).
+        MOBILE_WORKSHOP = {
+            ENABLED = true,
+            CALL_OUT_FEE = 150,
+            OFF_HOURS_LABOR_SURCHARGE = 0.2,
+            ARRIVAL_MINUTES = {30, 60},
+            OFF_HOURS_ARRIVAL_MINUTES = {60, 90},
+            QUICK_FIX = {
+                PROGRESS_REDUCTION = 0.25,
+                PRICE_SHARE = 0.25,
+                LABOR_HOURS = 0.5
+            }
         },
 
         EARLY_RESPONSE = {

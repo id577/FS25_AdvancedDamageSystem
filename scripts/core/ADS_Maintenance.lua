@@ -72,7 +72,9 @@ M.PROCEDURE_TYPES = {
     REPLACE_CONSUMABLE = "replaceConsumable",
     LUBRICATE = "lubricate",
     REPAINT = "repaint",
-    ADDITIONAL_WORK = "additionalWork"
+    ADDITIONAL_WORK = "additionalWork",
+    -- Registered by scripts/core/ADS_MobileWorkshop.lua.
+    QUICK_FIX_COMPONENT = "quickFixComponent"
 }
 
 M.ORDER_CHARGE_LOG_PROCEDURE_TYPE = "orderCharges"
@@ -2233,7 +2235,6 @@ local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
             * (config.INSPECTION_PRICE_MULTIPLIERS[key] or 1)
             * price
             * 0.001
-            * workshopMultiplier
             / 10)
             / spec.maintainability,
         2
@@ -2248,7 +2249,10 @@ local function calculateInspectionServicePrice(vehicle, inspectionType, ctx)
             limits.max or inspectionPrice
         )
     end
-    return inspectionPrice
+    -- The workshop multiplier applies to the clamped price, so a workshop
+    -- markup or a free own workshop also holds at the price limits. Rounding
+    -- to whole units keeps a small markup proportional on cheap inspections.
+    return math.ceil(inspectionPrice * math.max(workshopMultiplier, 0) - 0.0001)
 end
 
 function M.getServicePrice(vehicle, serviceType, optionOne, optionTwo, optionThree, workshopTypeOverride)
@@ -2418,16 +2422,25 @@ local function hasDuplicateProcedure(workOrder, procedure)
     return false
 end
 
+-- A component takes one kind of work per order: a replacement or a quick
+-- fix excludes every other work on the same component.
+local function isExclusiveComponentWork(procedureType)
+    return procedureType == M.PROCEDURE_TYPES.REPLACE_COMPONENT
+        or procedureType == M.PROCEDURE_TYPES.QUICK_FIX_COMPONENT
+end
+
 local function hasComponentReplacementConflict(workOrder, procedure)
     if procedure.type ~= M.PROCEDURE_TYPES.REPAIR_COMPONENT
-        and procedure.type ~= M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        and not isExclusiveComponentWork(procedure.type) then
         return false
     end
 
     for _, existing in ipairs(workOrder.procedures or {}) do
         if existing.targetId == procedure.targetId
-            and (existing.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT
-                or procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT) then
+            and (existing.type == M.PROCEDURE_TYPES.REPAIR_COMPONENT
+                or isExclusiveComponentWork(existing.type))
+            and (isExclusiveComponentWork(existing.type)
+                or isExclusiveComponentWork(procedure.type)) then
             return true
         end
     end
@@ -3773,10 +3786,13 @@ M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
         return true
     end,
     getRequirements = function(vehicle, procedure)
+        -- The operation is the section of the work (body, engine,
+        -- transmission), so a workshop type can limit whole sections.
+        local definition = M.getAdditionalWorkDefinition(procedure.targetId)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
             serviceClass = "additionalWork",
-            operation = "additionalWork",
+            operation = definition ~= nil and definition.section or "additionalWork",
             features = {}
         }
     end,

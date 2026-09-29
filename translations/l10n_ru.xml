@@ -190,6 +190,16 @@
         <text name="ads_ws_badge_warranty_parts" text="Детали на гарантии: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="Гарантийный ремонт — у дилера"/>
         <text name="ads_ws_badge_warranty_voided" text="Гарантия снята: пропущено ТО"/>
+        <text name="ads_ws_hold_mobile_arrival" text="Мастер в пути"/>
+        <text name="ads_ws_mobile_call_out_line" text="Выезд мастера"/>
+        <text name="ads_ws_mobile_off_hours_line" text="Ночной тариф"/>
+        <text name="ads_ws_badge_mobile_rate" text="Выезд %s · работа +%d%%"/>
+        <text name="ads_ws_badge_mobile_call_out" text="Выезд %s"/>
+        <text name="ads_ws_badge_mobile_off_hours" text="Ночной тариф: работа +%d%%"/>
+        <text name="ads_ws_badge_mobile_arrival" text="Прибытие ~%d мин"/>
+        <text name="ads_ws_badge_own_free_labor" text="Работа бесплатно"/>
+        <text name="ads_ws_error_quickFixNotAllowed" text="Эту неисправность не устранить в поле: нужен ремонт или замена в мастерской."/>
+        <text name="ads_ws_error_quickFixAlreadyApplied" text="Быстрый ремонт этой неисправности уже выполнен."/>
         <text name="ads_warranty_notification_voided" text="%s: гарантия аннулирована — превышен интервал ТО."/>
         <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
@@ -640,6 +650,7 @@
         <text name="ads_ws_progress_action_inspection" text="осмотр техники"/>
         <text name="ads_ws_progress_action_repair" text="ремонт"/>
         <text name="ads_ws_progress_action_replace_component" text="замена компонента"/>
+        <text name="ads_ws_progress_action_quick_fix" text="быстрый ремонт"/>
         <text name="ads_ws_progress_action_top_up_fluid" text="доливка жидкости"/>
         <text name="ads_ws_progress_action_replace_fluid" text="замена жидкости"/>
         <text name="ads_ws_progress_action_replace_consumable" text="замена расходника"/>
@@ -729,6 +740,8 @@
         <text name="ads_ws_detail_add" text="Добавить"/>
         <text name="ads_ws_detail_repair_description" text="Восстановить рабочее состояние"/>
         <text name="ads_ws_detail_replace_description" text="Установить новый компонент — состояние 100%"/>
+        <text name="ads_ws_detail_quick_fix" text="Быстрый ремонт"/>
+        <text name="ads_ws_detail_quick_fix_description" text="−%d%% к прогрессу поломки, один раз на поломку"/>
         <text name="ads_ws_detail_replace_component_used_description" text="Б/У деталь: ресурс 40–80%, накопленный стресс 0–80%, снижение оценки техники (-20%)"/>
         <text name="ads_ws_detail_replace_component_aftermarket_description" text="Аналог: ресурс 100%, износ +15%, чувствительность к стрессу 2.0x, скидка на оценку (-5%)"/>
         <text name="ads_ws_detail_replace_component_oem_description" text="Оригинал: ресурс 100%, заводской стандарт износа и надежности"/>
@@ -1019,6 +1032,7 @@
         <text name="ads_ws_work_lubricated" text="Смазано"/>
         <text name="ads_ws_work_component_repaired" text="Отремонтировано"/>
         <text name="ads_ws_work_component_replaced" text="Заменено"/>
+        <text name="ads_ws_work_component_quick_fixed" text="Быстрый ремонт"/>
         <text name="ads_ws_work_completed" text="Работа завершена"/>
         <text name="ads_ws_detail_source_live" text="Наблюдается на технике"/>
         <text name="ads_ws_detail_source_work" text="%s · %s после работы"/>

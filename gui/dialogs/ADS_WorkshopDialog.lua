@@ -9,7 +9,37 @@ local ORDER_ITEMS = {}
 local SERVICE_ICON_DIRECTORY = modDirectory .. "images/icons/service/"
 local WORKSHOP_ICON_DIRECTORY = modDirectory .. "images/icons/workshop/"
 
+-- Actions of one row that exclude each other ({[actionId] = {otherIds}}):
+-- selecting one of them drops the others from the order.
 local EXCLUSIVE_ACTIONS = {}
+
+local function setExclusiveActions(actionIds)
+    for _, actionId in ipairs(actionIds) do
+        local others = {}
+        for _, otherId in ipairs(actionIds) do
+            if otherId ~= actionId then
+                others[#others + 1] = otherId
+            end
+        end
+        EXCLUSIVE_ACTIONS[actionId] = others
+    end
+end
+
+local function isExclusiveActionSelected(self, actionId)
+    for _, exclusiveId in ipairs(EXCLUSIVE_ACTIONS[actionId] or {}) do
+        if self.orderSelection[exclusiveId] == true then
+            return true
+        end
+    end
+    return false
+end
+
+local function clearExclusiveActions(self, actionId)
+    for _, exclusiveId in ipairs(EXCLUSIVE_ACTIONS[actionId] or {}) do
+        self.orderSelection[exclusiveId] = false
+        self.orderQualityById[exclusiveId] = nil
+    end
+end
 
 local MAX_SERVICE_PACKAGES = 3
 local QUALITY_TYPE_CONSUMABLE = "consumable"
@@ -234,6 +264,8 @@ local function getWorkSourceLabel(procedureType)
         return getLocalizedText("ads_ws_work_component_repaired", "Repaired")
     elseif procedureType == procedureTypes.REPLACE_COMPONENT then
         return getLocalizedText("ads_ws_work_component_replaced", "Replaced")
+    elseif procedureType == procedureTypes.QUICK_FIX_COMPONENT then
+        return getLocalizedText("ads_ws_work_component_quick_fixed", "Quick fixed")
     elseif procedureType == procedureTypes.ADDITIONAL_WORK then
         return getLocalizedText("ads_ws_work_additional", "Additional work")
     end
@@ -1445,6 +1477,10 @@ local function getProcedureStatusPresentation(procedureType)
                 key = "ads_ws_progress_action_replace_component",
                 fallback = "component replacement"
             },
+            [procedureTypes.QUICK_FIX_COMPONENT] = {
+                key = "ads_ws_progress_action_quick_fix",
+                fallback = "quick fix"
+            },
             [procedureTypes.TOP_UP_FLUID] = {
                 key = "ads_ws_progress_action_top_up_fluid",
                 fallback = "fluid top-up"
@@ -2022,8 +2058,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 targetId = definition.id,
                 disabled = not topUpQuote.allowed
             })
-            EXCLUSIVE_ACTIONS[topUpId] = replaceId
-            EXCLUSIVE_ACTIONS[replaceId] = topUpId
+            setExclusiveActions({topUpId, replaceId})
         end
         local lubricationId = "consumable_" .. definition.id .. "_lubricate"
         if isLubrication then
@@ -2338,8 +2373,37 @@ function ADS_WorkshopDialog:buildServiceData()
             targetId = definition.id,
             disabled = not replaceQuote.allowed
         })
-        EXCLUSIVE_ACTIONS[repairId] = replaceId
-        EXCLUSIVE_ACTIONS[replaceId] = repairId
+        -- The mobile quick fix is offered next to the repair for the same
+        -- confirmed, active fault. Its card stays visible while it is
+        -- unavailable (already applied, terminal fault), with the reason.
+        local quickFixId = nil
+        if ADS_MobileWorkshop ~= nil
+            and ADS_MobileWorkshop.isQuickFixOffered(workshopContext)
+            and componentsWithConfirmedFaults[definition.id] == true
+            and hasActiveComponentFault then
+            quickFixId = "component_" .. definition.id .. "_quickFix"
+            local quickFixQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+                type = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT,
+                targetId = definition.id
+            }, workshopContext)
+            registerOrderItem({
+                id = quickFixId,
+                name = formatOrderActionName(
+                    getLocalizedText(definition.name, definition.id),
+                    "ads_ws_detail_quick_fix",
+                    "Quick fix"
+                ),
+                price = quickFixQuote.price or 0,
+                hours = quickFixQuote.workHours or 0,
+                icon = "components/" .. definition.id .. ".dds",
+                procedureType = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT,
+                targetId = definition.id,
+                disabled = not quickFixQuote.allowed
+            })
+            setExclusiveActions({repairId, replaceId, quickFixId})
+        else
+            setExclusiveActions({repairId, replaceId})
+        end
 
         local systemDefinition = ADS_Components.SYSTEMS_BY_ID ~= nil
             and ADS_Components.SYSTEMS_BY_ID[definition.systemId] or nil
@@ -2385,8 +2449,10 @@ function ADS_WorkshopDialog:buildServiceData()
             lubrication = false,
             primaryId = repairId,
             secondaryId = replaceId,
+            tertiaryId = quickFixId,
             primaryActionKind = "repair",
             secondaryActionKind = "replaceComponent",
+            tertiaryActionKind = quickFixId ~= nil and "quickFix" or nil,
             componentId = definition.id,
             resource = resource,
             condition = resource,
@@ -2731,6 +2797,9 @@ local function getSelectedRowActionId(self, row)
     if row.secondaryId ~= nil and self.orderSelection[row.secondaryId] == true then
         return row.secondaryId
     end
+    if row.tertiaryId ~= nil and self.orderSelection[row.tertiaryId] == true then
+        return row.tertiaryId
+    end
     return nil
 end
 
@@ -2819,12 +2888,11 @@ local function configureDynamicAction(self, button, icon, surface, selectedSurfa
     end
     button.adsOrderId = actionId
     local selected = self.orderSelection[actionId] == true
-    local exclusiveId = EXCLUSIVE_ACTIONS[actionId]
     local item = ORDER_ITEM_BY_ID[actionId]
     local disabled = not getIsWorkshopOpen(self)
         or getRunningWorkOrder(self.vehicle) ~= nil
         or (item ~= nil and item.disabled == true)
-        or (not selected and exclusiveId ~= nil and self.orderSelection[exclusiveId] == true)
+        or (not selected and isExclusiveActionSelected(self, actionId))
     button:setDisabled(disabled)
     button:setSelected(selected)
     if surface ~= nil and surface.setSelected ~= nil then
@@ -2887,6 +2955,13 @@ local ACTION_PRESENTATIONS = {
         descriptionKey = "ads_ws_detail_lubricate_description",
         description = "Restore the lubrication level and reduce component wear",
         icon = "workshop_lubrication.dds"
+    },
+    quickFix = {
+        titleKey = "ads_ws_detail_quick_fix",
+        title = "Quick fix",
+        descriptionKey = "ads_ws_detail_quick_fix_description",
+        description = "-%d%% fault progress, once per fault",
+        icon = "workshop_quick_fix.dds"
     }
 }
 
@@ -2915,6 +2990,65 @@ local function setActionCardVisible(cell, prefix, visible)
     }) do
         setCellAttributeVisible(cell, prefix .. suffix, visible)
     end
+end
+
+-- Action cards of the expanded rows. Two cards share the action area; a row
+-- with a third action (the mobile quick fix) lays out three narrower cards
+-- in the same area, whose descriptions take a third line instead of the
+-- width. Offsets are relative to the card, in pixels.
+local ACTION_CARD_PREFIXES = {"primary", "secondary", "tertiary"}
+local ACTION_CARD_LAYOUTS = {
+    [2] = {x = 350, width = 195, gap = 10, padding = 12, titleX = 40,
+        priceX = 31, priceWidth = 96, durationIconX = 131, durationX = 150,
+        descriptionY = 86, descriptionHeight = 30, descriptionLines = 2},
+    [3] = {x = 336, width = 136, gap = 8, padding = 8, titleX = 30,
+        priceX = 25, priceWidth = 54, durationIconX = 82, durationX = 99,
+        descriptionY = 83, descriptionHeight = 33, descriptionLines = 3}
+}
+local ACTION_CARD_Y = {surface = 14, icon = 118, title = 116,
+    divider = 81, metaIcon = 61.5, meta = 59, button = 23}
+local ACTION_CARD_HEIGHT = 132
+local ACTION_DURATION_WIDTH = 33
+local ACTION_BUTTON_HEIGHT = 28
+
+local function layoutActionCards(cell, cardCount)
+    local layout = ACTION_CARD_LAYOUTS[cardCount] or ACTION_CARD_LAYOUTS[2]
+    local y = ACTION_CARD_Y
+    local inner = layout.width - 2 * layout.padding
+    for index, prefix in ipairs(ACTION_CARD_PREFIXES) do
+        if index <= cardCount then
+            local x = layout.x + (index - 1) * (layout.width + layout.gap)
+            local left = x + layout.padding
+            local function place(suffix, px, py, width, height)
+                setElementBoundsPx(cell:getAttribute(prefix .. suffix), px, py, width, height)
+            end
+            place("ActionSurface", x, y.surface, layout.width, ACTION_CARD_HEIGHT)
+            place("ActionIcon", left, y.icon, 20, 20)
+            place("ActionTitle", x + layout.titleX, y.title,
+                layout.width - layout.titleX - layout.padding, 24)
+            place("ActionDescription", left, layout.descriptionY, inner,
+                layout.descriptionHeight)
+            local description = cell:getAttribute(prefix .. "ActionDescription")
+            if description ~= nil then
+                description.textMaxNumLines = layout.descriptionLines
+            end
+            place("ActionDivider", left, y.divider, inner, 1)
+            place("ActionPriceIcon", left, y.metaIcon, 15, 15)
+            place("ActionPrice", x + layout.priceX, y.meta, layout.priceWidth, 20)
+            place("ActionDurationIcon", x + layout.durationIconX, y.metaIcon, 15, 15)
+            place("ActionDuration", x + layout.durationX, y.meta, ACTION_DURATION_WIDTH, 20)
+            local button = cell:getAttribute(prefix .. "Action")
+            setElementBoundsPx(button, left, y.button, inner, ACTION_BUTTON_HEIGHT)
+            -- The plate of the button follows the new button width.
+            for _, child in ipairs(button ~= nil and button.elements or {}) do
+                local size = GuiUtils.getNormalizedScreenValues(
+                    string.format("%.2fpx %.2fpx", inner, ACTION_BUTTON_HEIGHT)
+                )
+                child:setSize(size[1], size[2])
+            end
+        end
+    end
+    setCellAttributePositionPx(cell, "availableActionsTitle", layout.x, 153)
 end
 
 local function populateServiceDetails(self, cell, row, masked)
@@ -2966,14 +3100,23 @@ local function populateServiceDetails(self, cell, row, masked)
 
     local primaryItem = row.primaryId ~= nil and ORDER_ITEM_BY_ID[row.primaryId] or nil
     local secondaryItem = row.secondaryId ~= nil and ORDER_ITEM_BY_ID[row.secondaryId] or nil
+    local tertiaryItem = row.tertiaryId ~= nil and ORDER_ITEM_BY_ID[row.tertiaryId] or nil
     local actionCards = {
         {prefix = "primary", item = primaryItem, actionId = row.primaryId},
-        {prefix = "secondary", item = secondaryItem, actionId = row.secondaryId}
+        {prefix = "secondary", item = secondaryItem, actionId = row.secondaryId},
+        {prefix = "tertiary", item = tertiaryItem, actionId = row.tertiaryId}
     }
+    -- Only templates that carry the third card can show it.
+    local hasTertiaryCard = tertiaryItem ~= nil
+        and cell:getAttribute("tertiaryActionSurface") ~= nil
+    if cell:getAttribute("tertiaryActionSurface") ~= nil then
+        layoutActionCards(cell, hasTertiaryCard and 3 or 2)
+    end
 
     for _, action in ipairs(actionCards) do
         local presentation = getActionPresentation(row, action.prefix)
         local visible = action.item ~= nil and presentation ~= nil
+            and (action.prefix ~= "tertiary" or hasTertiaryCard)
         setActionCardVisible(cell, action.prefix, visible)
         if visible then
             local priceIcon = cell:getAttribute(action.prefix .. "ActionPriceIcon")
@@ -3010,8 +3153,23 @@ local function populateServiceDetails(self, cell, row, masked)
             local quote = getOrderItemQuote(self, action.item,
                 getOrderItemQuality(self, action.item))
             local blockedReason = getWorkshopBlockReason(quote)
+            local descriptionValue = getLocalizedText(descriptionKey, descriptionText)
+            if row[action.prefix .. "ActionKind"] == "quickFix" then
+                -- The quick fix explains why it is unavailable (already
+                -- applied to this fault, a fault it cannot patch) and names
+                -- the configured progress reduction otherwise.
+                if blockedReason == nil and quote ~= nil and quote.allowed ~= true
+                    and quote.reason ~= nil then
+                    blockedReason = ADS_Workshop.formatReason(quote.reason, quote.reasonArgs)
+                end
+                local quickFixConfig = ADS_Config.MAINTENANCE.MOBILE_WORKSHOP ~= nil
+                    and ADS_Config.MAINTENANCE.MOBILE_WORKSHOP.QUICK_FIX or {}
+                local ok, formatted = pcall(string.format, descriptionValue,
+                    math.floor((tonumber(quickFixConfig.PROGRESS_REDUCTION) or 0) * 100 + 0.5))
+                descriptionValue = ok and formatted or descriptionValue
+            end
             setCellAttributeText(cell, action.prefix .. "ActionDescription",
-                blockedReason or getLocalizedText(descriptionKey, descriptionText))
+                blockedReason or descriptionValue)
             setCellAttributeTextColor(cell, action.prefix .. "ActionDescription",
                 blockedReason ~= nil and ADS_Utils.COLOR_ORANGE or {1, 1, 1, 1})
             setCellAttributeText(
@@ -3424,6 +3582,15 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         cell:getAttribute("secondaryActionSelectedSurface"),
         row.secondaryId,
         getActionIconFilename(row, "secondary")
+    )
+    configureDynamicAction(
+        self,
+        cell:getAttribute("tertiaryAction"),
+        cell:getAttribute("tertiaryActionIcon"),
+        nil,
+        nil,
+        self.expandedServiceRows[row] == true and row.tertiaryId or nil,
+        getActionIconFilename(row, "tertiary")
     )
 
     -- Compact rows offer their actions in two slots. A row that offers only one
@@ -4504,10 +4671,8 @@ function ADS_WorkshopDialog:syncOrderControls()
     for _, button in ipairs(self:getActionButtons()) do
         if button ~= nil and button.name ~= nil then
             local selected = self.orderSelection[button.name] == true
-            local exclusiveId = EXCLUSIVE_ACTIONS[button.name]
             local disabled = not selected
-                and exclusiveId ~= nil
-                and self.orderSelection[exclusiveId] == true
+                and isExclusiveActionSelected(self, button.name)
             button:setSelected(selected)
             button:setDisabled(disabled)
         end
@@ -4596,10 +4761,8 @@ function ADS_WorkshopDialog:onClickOrderAction(button)
     refreshWorkshopContext(self)
 
     local selected = not self.orderSelection[id]
-    local exclusiveId = EXCLUSIVE_ACTIONS[id]
-    if selected and exclusiveId ~= nil then
-        self.orderSelection[exclusiveId] = false
-        self.orderQualityById[exclusiveId] = nil
+    if selected then
+        clearExclusiveActions(self, id)
     end
     self.orderSelection[id] = selected
     if selected and item ~= nil and item.qualityType ~= nil then
@@ -4626,11 +4789,7 @@ function ADS_WorkshopDialog:onClickServicePackage(button)
     local addedAny = false
     for _, actionId in ipairs(definition.actionIds or {}) do
         if ORDER_ITEM_BY_ID[actionId] ~= nil and ORDER_ITEM_BY_ID[actionId].disabled ~= true then
-            local exclusiveId = EXCLUSIVE_ACTIONS[actionId]
-            if exclusiveId ~= nil then
-                self.orderSelection[exclusiveId] = false
-                self.orderQualityById[exclusiveId] = nil
-            end
+            clearExclusiveActions(self, actionId)
             self.orderSelection[actionId] = true
             local item = ORDER_ITEM_BY_ID[actionId]
             if item.qualityType ~= nil then

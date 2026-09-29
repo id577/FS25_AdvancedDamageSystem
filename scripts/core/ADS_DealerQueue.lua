@@ -178,19 +178,6 @@ ADS_Workshop.registerOrderOption(M.EXPRESS_OPTION_ID, {
     end
 })
 
--- Labor share of a quote: the labor price where the procedure bills it
--- separately, otherwise the part of the price that is neither material nor
--- part (an inspection or an additional work bills labor only).
-local function getLaborBase(quote)
-    local labor = tonumber(quote.laborPrice) or 0
-    if labor > 0 then
-        return labor
-    end
-    return math.max((tonumber(quote.price) or 0)
-        - (tonumber(quote.materialPrice) or 0)
-        - (tonumber(quote.partPrice) or 0), 0)
-end
-
 -- Express service is one surcharge on the whole order, listed once.
 ADS_Workshop.registerPriceLine(M.EXPRESS_OPTION_ID, {
     icon = "workshop_express.dds",
@@ -204,7 +191,7 @@ ADS_Workshop.registerQuoteAdjuster(M.EXPRESS_OPTION_ID, {
             or not hasExpress(options ~= nil and options.orderOptions or nil) then
             return nil
         end
-        local surcharge = getLaborBase(quote)
+        local surcharge = ADS_Workshop.getQuoteLaborBase(quote)
             * math.max(tonumber(getConfig().EXPRESS_LABOR_SURCHARGE) or 0, 0)
         if surcharge <= 0 then
             return nil
