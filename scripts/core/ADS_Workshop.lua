@@ -99,6 +99,36 @@ local M = ADS_Workshop
 --         ...
 --     end)
 --
+-- Mission state (workshop upgrades, warranty contracts, dealer queues) lives
+-- in ADS_WorkshopState; its header documents a state module with a player
+-- action and a modifier provider reading it. Contexts are cached per type
+-- and vehicle behind ADS_Workshop.getRevision() and must never be mutated;
+-- ADS_WorkshopState raises the revision on every state change.
+--
+-- The time events arrive on the server and carry {dayTime, hour, day,
+-- period}; a daily cost cycle bills the farm account through the single
+-- money entry:
+--
+--     ADS_Workshop.addListener(ADS_Workshop.EVENTS.DAY_CHANGED, function(timeInfo)
+--         ADS_Workshop.changeFarmBalance(farmId, -getWages(farmId))
+--     end)
+--
+-- Progress rules and quote adjusters read the mission state through the
+-- context, so a dealer queue can gate the work and a warranty discount adds
+-- a price line that reaches the bill and the service log:
+--
+--     ADS_Workshop.registerProgressRule("dealerQueue", {priority = 20, check = function(ctx, vehicle, workOrder, options)
+--         if not isNextInQueue(ctx.getState("dealerQueue"), vehicle) then
+--             return false, "workshopQueueFull"
+--         end
+--         return true
+--     end})
+--
+--     ADS_Workshop.registerQuoteAdjuster("warranty", {priority = 10, adjust = function(ctx, vehicle, procedure, quote)
+--         return {{id = "warranty", labelKey = "ads_ws_warranty_discount",
+--             kind = "discount", amount = -quote.price}}
+--     end})
+--
 -- Supported modifier effect operations:
 --   mul  - multiply the current value
 --   add  - add to the current value
@@ -639,6 +669,13 @@ function M.describeContext(ctx)
         "workshop: %s (%s)",
         tostring(ctx.typeKey or "-"),
         tostring(ctx.type or "-")
+    )
+    lines[#lines + 1] = string.format("revision: %d", revision)
+    lines[#lines + 1] = string.format(
+        "schedule: open=%s close=%s roundTheClock=%s",
+        tostring(M.getValue(ctx, "openHour")),
+        tostring(M.getValue(ctx, "closeHour")),
+        tostring(M.hasFeature(ctx, "roundTheClock"))
     )
     lines[#lines + 1] = string.format(
         "time: dayTime=%d hour=%.2f day=%s period=%s",

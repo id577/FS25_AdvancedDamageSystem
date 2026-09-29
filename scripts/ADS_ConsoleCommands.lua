@@ -1998,6 +1998,45 @@ function AdvancedDamageSystem.ConsoleCommands:workshopContext(rawArgs)
     end
 end
 
+-- Registered workshop state modules and the records of the current farm and
+-- vehicle scope, printed through the shared data codec.
+function AdvancedDamageSystem.ConsoleCommands:workshopState()
+    if ADS_WorkshopState == nil or ADS_WorkshopState.getModules == nil then
+        print("ADS: ADS_WorkshopState is not loaded.")
+        return
+    end
+
+    local vehicle = self:getTargetVehicle()
+    local farmId = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
+        and vehicle:getOwnerFarmId() or nil
+    print(string.format(
+        "--- ADS Workshop State (revision %s) ---",
+        tostring(ADS_Workshop ~= nil and ADS_Workshop.getRevision() or 0)
+    ))
+    local modules = ADS_WorkshopState.getModules()
+    if #modules == 0 then
+        print("no state modules registered")
+    end
+    for _, module in ipairs(modules) do
+        local scopeKey = "global"
+        if module.scope == ADS_WorkshopState.SCOPES.VEHICLE then
+            scopeKey = vehicle ~= nil and vehicle.uniqueId or nil
+        elseif module.scope == ADS_WorkshopState.SCOPES.FARM then
+            scopeKey = farmId
+        end
+        local data = ADS_WorkshopState.get(module.id, scopeKey)
+        local payload = ADS_WorkshopState.serializeData(data) or "-"
+        print(string.format(
+            "module %s: scope=%s version=%d key=%s data=%s",
+            module.id,
+            module.scope,
+            module.version,
+            tostring(scopeKey),
+            payload
+        ))
+    end
+end
+
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
@@ -2028,3 +2067,4 @@ addConsoleCommand("ads_finishService", "Instantly finishes current service.", "f
 addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_showServiceLog", "Shows service log. Usage: ads_showServiceLog [index]", "showServiceLog", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_workshopContext", "Prints the resolved workshop context for the current vehicle. Usage: ads_workshopContext [type]", "workshopContext", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_workshopState", "Prints the registered workshop state modules and the records of the current farm and vehicle.", "workshopState", AdvancedDamageSystem.ConsoleCommands)
