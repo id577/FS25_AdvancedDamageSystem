@@ -132,6 +132,15 @@
                     <Bitmap profile="adsWsNavIcon" id="additionalWorksNavIcon"/>
                     <Text profile="adsWsNavText" id="additionalWorksNavText" text="$l10n_ads_ws_nav_additional"/>
                 </Button>
+                <!-- Own workshop management (workshopUpgrades feature only). -->
+                <Button profile="adsWsNavButton" id="manageNavButton" name="manage" onClick="onClickNavigation" position="10px 170px" visible="false">
+                    <RoundCorner profile="adsWsNavButtonBorder">
+                        <RoundCorner profile="adsWsNavButtonSurface"/>
+                        <RoundCorner profile="adsWsNavButtonSelected" id="manageNavSelection" visible="false"/>
+                    </RoundCorner>
+                    <Bitmap profile="adsWsNavIcon" id="manageNavIcon"/>
+                    <Text profile="adsWsNavText" id="manageNavText" text="$l10n_ads_ws_nav_manage"/>
+                </Button>
             </GuiElement>
 
             <!-- Workshop type plate in the lower left corner. The type glyph and
@@ -545,8 +554,84 @@
                 </SmoothList>
             </GuiElement>
 
+            <!-- Own workshop management: summary block, staff and equipment
+                 cards. The upgrade plan replaces the work order on the right
+                 while this page is open (ADS_WorkshopManagePage.lua). -->
+            <GuiElement profile="adsWsTableContainer" id="managePage" visible="false">
+                <RoundCorner profile="adsWsMainPanelBorder">
+                    <RoundCorner profile="adsWsMainPanelSurface"/>
+                </RoundCorner>
+                <Bitmap profile="adsWsPanelTitleIcon" id="manageTitleIcon" imageSize="64 64"/>
+                <Text profile="adsWsPanelTitle" text="$l10n_ads_ws_manage_title"/>
+                <Bitmap profile="adsWsListHeader"/>
+                <RoundCorner profile="adsOwnInfoBlock">
+                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon1" position="14px 24px"/>
+                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel1" position="42px 36px"/>
+                    <Text profile="adsOwnInfoValue" id="ownInfoValue1" position="42px 12px" text="-"/>
+                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon2" position="165px 24px"/>
+                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel2" position="193px 36px"/>
+                    <Text profile="adsOwnInfoValue" id="ownInfoValue2" position="193px 12px" text="-"/>
+                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon3" position="316px 24px"/>
+                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel3" position="344px 36px"/>
+                    <Text profile="adsOwnInfoValue" id="ownInfoValue3" position="344px 12px" text="-"/>
+                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon4" position="467px 24px"/>
+                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel4" position="495px 36px"/>
+                    <Text profile="adsOwnInfoValue" id="ownInfoValue4" position="495px 12px" text="-"/>
+                    <Bitmap profile="adsOwnInfoIcon" id="ownInfoIcon5" position="618px 24px"/>
+                    <Text profile="adsOwnInfoLabel" id="ownInfoLabel5" position="646px 36px"/>
+                    <Text profile="adsOwnInfoValue" id="ownInfoValue5" position="646px 12px" text="-"/>
+                </RoundCorner>
+                <SmoothList profile="adsOwnManageList" id="manageList" listSectionHeader="manageSectionHeader">
+                    <ListItem profile="adsWsServiceSectionHeader" name="manageSectionHeader">
+                        <Text profile="adsWsServiceSectionTitle" name="sectionTitle"/>
+                        <Bitmap profile="adsWsServiceSectionDivider"/>
+                    </ListItem>
+                    <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
+                        <GuiElement profile="adsOwnCard" name="card1" position="0px 2px">
+                            <RoundCorner profile="adsWsServicePackageCardBorder"/>
+                            <RoundCorner profile="adsWsServicePackageCardSurface"/>
+                            <Bitmap profile="adsWsServicePackageIcon" name="card1Icon"/>
+                            <Text profile="adsOwnCardTitle" name="card1Title"/>
+                            <Bitmap profile="adsOwnCardPip" name="card1Pip1" position="192px 91px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card1Pip2" position="206px 91px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card1Pip3" position="220px 91px"/>
+                            <Text profile="adsOwnCardStatus" name="card1Status"/>
+                            <Text profile="adsOwnCardDescription" name="card1Description"/>
+                            <Button profile="adsOwnCardAction" name="card1Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                            <Button profile="adsOwnCardRemove" name="card1Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card1RemoveIcon"/></Button>
+                        </GuiElement>
+                        <GuiElement profile="adsOwnCard" name="card2" position="261px 2px">
+                            <RoundCorner profile="adsWsServicePackageCardBorder"/>
+                            <RoundCorner profile="adsWsServicePackageCardSurface"/>
+                            <Bitmap profile="adsWsServicePackageIcon" name="card2Icon"/>
+                            <Text profile="adsOwnCardTitle" name="card2Title"/>
+                            <Bitmap profile="adsOwnCardPip" name="card2Pip1" position="192px 91px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card2Pip2" position="206px 91px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card2Pip3" position="220px 91px"/>
+                            <Text profile="adsOwnCardStatus" name="card2Status"/>
+                            <Text profile="adsOwnCardDescription" name="card2Description"/>
+                            <Button profile="adsOwnCardAction" name="card2Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                            <Button profile="adsOwnCardRemove" name="card2Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card2RemoveIcon"/></Button>
+                        </GuiElement>
+                        <GuiElement profile="adsOwnCard" name="card3" position="522px 2px">
+                            <RoundCorner profile="adsWsServicePackageCardBorder"/>
+                            <RoundCorner profile="adsWsServicePackageCardSurface"/>
+                            <Bitmap profile="adsWsServicePackageIcon" name="card3Icon"/>
+                            <Text profile="adsOwnCardTitle" name="card3Title"/>
+                            <Bitmap profile="adsOwnCardPip" name="card3Pip1" position="192px 91px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card3Pip2" position="206px 91px"/>
+                            <Bitmap profile="adsOwnCardPip" name="card3Pip3" position="220px 91px"/>
+                            <Text profile="adsOwnCardStatus" name="card3Status"/>
+                            <Text profile="adsOwnCardDescription" name="card3Description"/>
+                            <Button profile="adsOwnCardAction" name="card3Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                            <Button profile="adsOwnCardRemove" name="card3Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card3RemoveIcon"/></Button>
+                        </GuiElement>
+                    </ListItem>
+                </SmoothList>
+            </GuiElement>
+
             <!-- Work order -->
-            <GuiElement profile="adsWsOrderContainer">
+            <GuiElement profile="adsWsOrderContainer" id="orderContainer">
                 <RoundCorner profile="adsWsOrderBorder" id="orderFrame">
                     <RoundCorner profile="adsWsOrderSurface"/>
                 </RoundCorner>
@@ -606,6 +691,55 @@
                     </GuiElement>
                     <Button profile="adsWsInspectionButton" id="inspectionButton" text="INSPECT" onClick="onClickInspection"><ThreePartBitmap profile="adsWsInspectionButtonBg"/><Bitmap profile="adsWsFooterInspectionIcon" id="footerInspectionIcon"/></Button>
                     <Button profile="adsWsStartWorkButton" id="startWorkButton" text="START WORK" onClick="onClickStartWork"><ThreePartBitmap profile="adsWsPrimaryButtonBg" id="startWorkButtonBg"/><ThreePartBitmap profile="adsWsCancelButtonBg" id="cancelWorkButtonBg" visible="false"/><Bitmap profile="adsWsStartWorkIcon" id="startWorkIcon"/></Button>
+                </GuiElement>
+            </GuiElement>
+
+            <!-- Own workshop upgrade plan: shown instead of the work order while
+                 the management page is open. -->
+            <GuiElement profile="adsWsOrderContainer" id="planContainer" visible="false">
+                <RoundCorner profile="adsWsOrderBorder">
+                    <RoundCorner profile="adsWsOrderSurface"/>
+                </RoundCorner>
+                <Bitmap profile="adsWsOrderTitleIcon" id="planTitleIcon" imageSize="64 64"/>
+                <Text profile="adsWsOrderTitle" text="$l10n_ads_own_plan_title"/>
+                <Button profile="adsWsClearButton" id="clearPlanButton" onClick="onClickClearPlan"><RoundCorner profile="adsWsClearButtonSurface"/><Bitmap profile="adsWsClearButtonIcon" id="clearPlanIcon"/></Button>
+                <Bitmap profile="adsWsOrderHeader"/>
+                <Bitmap profile="adsWsOrderEmptyIcon" id="planEmptyIcon" visible="false"/>
+                <Text profile="adsWsOrderEmptyText" id="planEmptyText" text="$l10n_ads_own_plan_empty" visible="false"/>
+                <SmoothList profile="adsOwnPlanList" id="planList" listSectionHeader="planSectionHeader">
+                    <ListItem profile="adsOwnPlanSectionHeader" name="planSectionHeader">
+                        <Text profile="adsOwnPlanSectionTitle" name="sectionTitle"/>
+                    </ListItem>
+                    <ListItem profile="adsWsOrderListItem" name="planRowTemplate">
+                        <RoundCorner profile="adsWsOrderRowSurface"/>
+                        <Bitmap profile="adsWsOrderPartIcon" name="planIcon"/>
+                        <Text profile="adsOwnPlanName" name="planName"/>
+                        <Text profile="adsOwnPlanStatus" name="planStatus"/>
+                        <Text profile="adsWsOrderPrice" name="planPrice"/>
+                        <Button profile="adsWsRemoveButton" name="planRemove" onClick="onClickRemovePlanItem">
+                            <RoundCorner profile="adsWsRemoveButtonSurface"/>
+                            <Bitmap profile="adsWsRemoveButtonIcon" name="planRemoveIcon"/>
+                        </Button>
+                    </ListItem>
+                </SmoothList>
+                <GuiElement profile="adsWsOrderFooter">
+                    <RoundCorner profile="adsWsFooterSurface"/>
+                    <Bitmap profile="adsWsFooterDivider"/>
+                    <GuiElement profile="adsWsOrderSummary">
+                        <GuiElement profile="adsWsSummaryBox" position="0px 48px">
+                            <Bitmap profile="adsWsSummaryIcon" id="planTotalIcon" imageSize="512 512"/>
+                            <Text profile="adsWsSummaryLabel" text="$l10n_ads_own_plan_total"/><Text profile="adsWsSummaryValue" id="planTotalText" text="-"/>
+                        </GuiElement>
+                        <GuiElement profile="adsWsSummaryBox" position="0px 24px">
+                            <Bitmap profile="adsWsSummaryIcon" id="planSalaryIcon" imageSize="512 512"/>
+                            <Text profile="adsWsSummaryLabel" text="$l10n_ads_own_plan_salary"/><Text profile="adsWsSummaryValue" id="planSalaryText" text="-"/>
+                        </GuiElement>
+                        <GuiElement profile="adsWsSummaryBox" position="0px 0px">
+                            <Bitmap profile="adsWsSummaryIcon" id="planReadyIcon" imageSize="512 512"/>
+                            <Text profile="adsWsSummaryLabel" text="$l10n_ads_own_plan_ready"/><Text profile="adsWsSummaryValue" id="planReadyText" text="-"/>
+                        </GuiElement>
+                    </GuiElement>
+                    <Button profile="adsWsStartWorkButton" id="startPlanButton" text="$l10n_ads_own_plan_start" onClick="onClickStartPlan"><ThreePartBitmap profile="adsWsPrimaryButtonBg"/><Bitmap profile="adsWsStartWorkIcon" id="startPlanIcon"/></Button>
                 </GuiElement>
             </GuiElement>
             </GuiElement>
@@ -881,5 +1015,25 @@
         <Profile name="adsWsRowSurfaceAlt" extends="adsWsRowSurface"/>
         <Profile name="adsWsPrimaryButtonBg" extends="adsWsButtonBg"><imageColor value="$preset_fs25_colorMainHighlight"/><imageFocusedColor value="0.66 0.82 0.16 1"/><imageHighlightedColor value="0.66 0.82 0.16 1"/><imagePressedColor value="0.30 0.38 0.07 1"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.12 0.12 0.11 1"/><startImageColor value="$preset_fs25_colorMainHighlight"/><startImageFocusedColor value="0.66 0.82 0.16 1"/><startImageHighlightedColor value="0.66 0.82 0.16 1"/><startImagePressedColor value="0.30 0.38 0.07 1"/><startImageSelectedColor value="$preset_fs25_colorMainHighlight"/><startImageDisabledColor value="0.12 0.12 0.11 1"/><endImageColor value="$preset_fs25_colorMainHighlight"/><endImageFocusedColor value="0.66 0.82 0.16 1"/><endImageHighlightedColor value="0.66 0.82 0.16 1"/><endImagePressedColor value="0.30 0.38 0.07 1"/><endImageSelectedColor value="$preset_fs25_colorMainHighlight"/><endImageDisabledColor value="0.12 0.12 0.11 1"/></Profile>
         <Profile name="adsWsCancelButtonBg" extends="adsWsButtonBg"><imageColor value="0.75 0.08 0.05 1"/><imageFocusedColor value="0.96 0.18 0.12 1"/><imageHighlightedColor value="0.96 0.18 0.12 1"/><imagePressedColor value="0.48 0.035 0.025 1"/><imageSelectedColor value="0.75 0.08 0.05 1"/><imageDisabledColor value="0.22 0.055 0.045 1"/><startImageColor value="0.75 0.08 0.05 1"/><startImageFocusedColor value="0.96 0.18 0.12 1"/><startImageHighlightedColor value="0.96 0.18 0.12 1"/><startImagePressedColor value="0.48 0.035 0.025 1"/><startImageSelectedColor value="0.75 0.08 0.05 1"/><startImageDisabledColor value="0.22 0.055 0.045 1"/><endImageColor value="0.75 0.08 0.05 1"/><endImageFocusedColor value="0.96 0.18 0.12 1"/><endImageHighlightedColor value="0.96 0.18 0.12 1"/><endImagePressedColor value="0.48 0.035 0.025 1"/><endImageSelectedColor value="0.75 0.08 0.05 1"/><endImageDisabledColor value="0.22 0.055 0.045 1"/></Profile>
+        <!-- Own workshop management page and upgrade plan. -->
+        <Profile name="adsOwnInfoBlock" extends="adsWsFooterSurface"><position value="20px 452px"/><size value="770px 68px"/></Profile>
+        <Profile name="adsOwnInfoIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="22px 22px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnInfoLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 16px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsOwnInfoValue" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="118px 22px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsOwnManageList" extends="adsWsServiceList"><position value="20px 20px"/><size value="770px 424px"/></Profile>
+        <Profile name="adsOwnCardRow" extends="adsWsAdditionalRow"><height value="116px"/></Profile>
+        <Profile name="adsOwnCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="248px 112px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsOwnCardTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 88px"/><size value="126px 18px"/><textSize value="10px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsOwnCardPip" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="12px 12px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnCardStatus" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="62px 68px"/><size value="176px 16px"/><textSize value="9px"/><textBold value="true"/><textColor value="$preset_adsInspectionMutedText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsOwnCardDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 38px"/><size value="222px 24px"/><textSize value="9px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="top"/><textMaxNumLines value="2"/></Profile>
+        <Profile name="adsOwnCardAction" extends="adsWsRepairAddButtonLeft"><position value="14px 8px"/><size value="188px 26px"/></Profile>
+        <Profile name="adsOwnCardRemove" extends="adsWsRemoveButton"><position value="208px 8px"/><size value="28px 26px"/></Profile>
+        <Profile name="adsOwnCardRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="5px 4px"/><size value="18px 18px"/></Profile>
+        <Profile name="adsOwnPlanList" extends="adsWsOrderList"><position value="20px 208px"/><size value="320px 316px"/></Profile>
+        <Profile name="adsOwnPlanSectionHeader" extends="adsWsServiceSectionHeader"><height value="22px"/></Profile>
+        <Profile name="adsOwnPlanSectionTitle" extends="adsWsServiceSectionTitle"><position value="2px 3px"/><size value="300px 16px"/><textSize value="10px"/></Profile>
+        <Profile name="adsOwnPlanName" extends="adsWsOrderName"><position value="44px 20px"/><size value="158px 15px"/></Profile>
+        <Profile name="adsOwnPlanStatus" extends="adsWsOrderName"><position value="44px 4px"/><size value="158px 14px"/><textSize value="9px"/><textColor value="$preset_adsInspectionMutedText"/></Profile>
     </GuiProfiles>
 </GUI>

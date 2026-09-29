@@ -228,6 +228,73 @@
         <text name="ads_ws_badge_own_garage" text="garage: no staff"/>
         <text name="ads_ws_badge_own_staff" text="staff: %d · %s/month"/>
         <text name="ads_ws_badge_own_bays" text="bays: %d/%d"/>
+        <text name="ads_ws_nav_manage" text="WORKSHOP"/>
+        <text name="ads_ws_manage_title" text="Workshop management"/>
+        <text name="ads_own_info_hours" text="Hours"/>
+        <text name="ads_own_info_bays" text="Bays"/>
+        <text name="ads_own_info_staff" text="Staff"/>
+        <text name="ads_own_info_salary" text="Salary"/>
+        <text name="ads_own_info_payday" text="Payday"/>
+        <text name="ads_own_info_hours_always" text="around the clock"/>
+        <text name="ads_own_info_salary_value" text="%s/month"/>
+        <text name="ads_own_info_payday_value" text="in %d d"/>
+        <text name="ads_own_section_staff" text="Staff"/>
+        <text name="ads_own_section_equipment" text="Equipment"/>
+        <text name="ads_own_level_prefix" text="Level %d: %s"/>
+        <text name="ads_own_staff_mechanic_level1" text="work ×1.5, field repairs of any vehicle, defects ×2"/>
+        <text name="ads_own_staff_mechanic_level2" text="work ×1.2, field replacement (lift), shop repairs"/>
+        <text name="ads_own_staff_mechanic_level3" text="work ×1.0, shop replacement (crane), no stress left"/>
+        <text name="ads_own_staff_diagnostician_level1" text="inspections ×1.5, electrical repairs"/>
+        <text name="ads_own_staff_diagnostician_level2" text="×1.2, electrical replacement, complete inspection (bench)"/>
+        <text name="ads_own_staff_diagnostician_level3" text="×1.0, engine and gearbox tuning (bench)"/>
+        <text name="ads_own_staff_receptionist_level1" text="hours 7:00–19:00, 2 bays"/>
+        <text name="ads_own_staff_receptionist_level2" text="hours 6:00–22:00, 3 bays"/>
+        <text name="ads_own_staff_receptionist_level3" text="around the clock, 4 bays"/>
+        <text name="ads_own_staff_storekeeper_level1" text="parts and consumables -5% (parts storage)"/>
+        <text name="ads_own_staff_storekeeper_level2" text="-10%, shop supplies -25% (parts storage)"/>
+        <text name="ads_own_staff_storekeeper_level3" text="-15%, shop supplies free (parts storage)"/>
+        <text name="ads_own_staff_bodyworker_level1" text="body work ×1.5, protective treatment"/>
+        <text name="ads_own_staff_bodyworker_level2" text="body work ×1.2, repaint (paint booth)"/>
+        <text name="ads_own_staff_bodyworker_level3" text="body work ×0.7"/>
+        <text name="ads_own_equipment_lift_description" text="Field component replacement, replacement ×0.8"/>
+        <text name="ads_own_equipment_crane_description" text="Shop component replacement: engine, gearbox, axles"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Complete inspection and tuning"/>
+        <text name="ads_own_equipment_partsStorage_description" text="Storekeeper discounts on parts and consumables"/>
+        <text name="ads_own_equipment_paintBooth_description" text="Vehicle repaint"/>
+        <text name="ads_own_status_hiring" text="hiring: %s"/>
+        <text name="ads_own_status_training" text="training to level %d: %s"/>
+        <text name="ads_own_status_waiting" text="training to level %d: waiting"/>
+        <text name="ads_own_status_not_hired" text="not hired"/>
+        <text name="ads_own_status_level" text="level %d · %s/month"/>
+        <text name="ads_own_status_installing" text="installing: %s"/>
+        <text name="ads_own_status_owned" text="installed"/>
+        <text name="ads_own_status_not_owned" text="not owned"/>
+        <text name="ads_own_action_planned" text="In plan"/>
+        <text name="ads_own_action_hire" text="Hire"/>
+        <text name="ads_own_action_train" text="Train · %s"/>
+        <text name="ads_own_action_max" text="Max level"/>
+        <text name="ads_own_action_installing" text="Installing"/>
+        <text name="ads_own_action_owned" text="Owned"/>
+        <text name="ads_own_action_buy" text="Buy · %s"/>
+        <text name="ads_own_plan_title" text="Upgrade plan"/>
+        <text name="ads_own_plan_empty" text="The plan is empty"/>
+        <text name="ads_own_plan_section_new" text="New"/>
+        <text name="ads_own_plan_section_active" text="In progress"/>
+        <text name="ads_own_plan_hire" text="Hire: %s"/>
+        <text name="ads_own_plan_train" text="Training: %s (level %d)"/>
+        <text name="ads_own_plan_fire" text="Dismissal: %s"/>
+        <text name="ads_own_plan_buy" text="Purchase: %s"/>
+        <text name="ads_own_plan_sell" text="Sale: %s"/>
+        <text name="ads_own_plan_immediate" text="at once"/>
+        <text name="ads_own_plan_takes" text="takes %s"/>
+        <text name="ads_own_plan_left" text="%s left"/>
+        <text name="ads_own_plan_waiting" text="waiting"/>
+        <text name="ads_own_plan_total" text="To pay"/>
+        <text name="ads_own_plan_salary" text="Salary"/>
+        <text name="ads_own_plan_ready" text="Ready in"/>
+        <text name="ads_own_plan_start" text="Start plan"/>
+        <text name="ads_own_plan_confirm_title" text="Start the upgrade plan"/>
+        <text name="ads_own_plan_confirm_question" text="The cost is paid at once, the upgrades take their time. A dismissal pays one month of salary."/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanic on site · labor +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="No active fault to patch."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="This component cannot be patched in the field: only a repair or a replacement helps."/>

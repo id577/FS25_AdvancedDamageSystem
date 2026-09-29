@@ -2694,6 +2694,9 @@ local function getServiceListSections(self, list)
 end
 
 function ADS_WorkshopDialog:getNumberOfSections(list)
+    if self:isManageList(list) then
+        return self:getManageSectionCount(list)
+    end
     if list == self.orderList then
         return 1
     end
@@ -2702,6 +2705,9 @@ function ADS_WorkshopDialog:getNumberOfSections(list)
 end
 
 function ADS_WorkshopDialog:getTitleForSectionHeader(list, section)
+    if self:isManageList(list) then
+        return self:getManageSectionTitle(list, section)
+    end
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     return sectionData ~= nil and sectionData.title or nil
@@ -2845,6 +2851,13 @@ local function getSelectedRowActionId(self, row)
 end
 
 function ADS_WorkshopDialog:populateSectionHeader(list, section, cell)
+    if self:isManageList(list) then
+        local title = cell ~= nil and cell:getAttribute("sectionTitle") or nil
+        if title ~= nil then
+            title:setText(self:getManageSectionTitle(list, section) or "")
+        end
+        return
+    end
     local sections = getServiceListSections(self, list)
     local sectionData = sections ~= nil and sections[section] or nil
     local title = cell ~= nil and cell:getAttribute("sectionTitle") or nil
@@ -2864,6 +2877,9 @@ function ADS_WorkshopDialog:populateSectionHeader(list, section, cell)
 end
 
 function ADS_WorkshopDialog:getNumberOfItemsInSection(list, section)
+    if self:isManageList(list) then
+        return self:getManageItemCount(list, section)
+    end
     if list == self.orderList then
         return #(self.orderListItems or {})
     end
@@ -2873,6 +2889,9 @@ function ADS_WorkshopDialog:getNumberOfItemsInSection(list, section)
 end
 
 function ADS_WorkshopDialog:getCellTypeForItemInSection(list, section, index)
+    if self:isManageList(list) then
+        return list == self.planList and "planRowTemplate" or "manageRowTemplate"
+    end
     if list == self.orderList then
         return "orderRowTemplate"
     end
@@ -3444,6 +3463,9 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
 end
 
 function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, cell)
+    if self:isManageList(list) then
+        return self:populateManageCell(list, section, index, cell)
+    end
     if list == self.orderList then
         local item = self.orderListItems ~= nil and self.orderListItems[index] or nil
         if item == nil then
@@ -3949,6 +3971,7 @@ function ADS_WorkshopDialog:onOpen()
     self.defaultConsumableQuality = "ORIGINAL"
     self.defaultComponentQuality = AdvancedDamageSystem.PART_TYPES.OEM
     self.expandedServiceRows = {}
+    self.planCart = {}
     self.inspectionComplete = false
     self.inspectionInProgress = false
     self.inspectionElapsed = 0
@@ -4015,7 +4038,16 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.headerStatusIcon, "workshop_status_normal.dds"},
         {self.workshopTypeIcon, "workshop_type_dealer.dds"},
         {self.additionalWorksNavIcon, "workshop_additional_works.dds"},
-        {self.additionalWorksTitleIcon, "badge_additional_works.dds"}
+        {self.additionalWorksTitleIcon, "badge_additional_works.dds"},
+        {self.manageNavIcon, "workshop_manage.dds"},
+        {self.manageTitleIcon, "workshop_manage.dds"},
+        {self.planTitleIcon, "own_plan.dds"},
+        {self.clearPlanIcon, "workshop_cart.dds"},
+        {self.planEmptyIcon, "own_plan_empty.dds"},
+        {self.startPlanIcon, "workshop_start_work.dds"},
+        {self.planTotalIcon, "workshop_total_cost.dds"},
+        {self.planSalaryIcon, "own_info_salary.dds"},
+        {self.planReadyIcon, "workshop_finish_time.dds"}
     }
 
     local servicePackages = getServicePackageDefinitions()
@@ -4057,7 +4089,20 @@ local function isAdditionalWorksAvailable(self)
         ADS_Maintenance.ADDITIONAL_WORKS_FEATURE)
 end
 
+function ADS_WorkshopDialog:isManageAvailable()
+    return ADS_OwnWorkshop ~= nil
+        and ADS_Workshop.hasFeature(getWorkshopContext(self), ADS_OwnWorkshop.UPGRADES_FEATURE)
+end
+
 function ADS_WorkshopDialog:updateNavigationAvailability()
+    -- The own workshop management page exists with the upgrades feature.
+    if self.manageNavButton ~= nil then
+        local hasManage = self:isManageAvailable()
+        self.manageNavButton:setVisible(hasManage)
+        if not hasManage and self.activePage == "manage" then
+            self:setActivePage("overview")
+        end
+    end
     -- The evacuation is offered by the mobile workshop only.
     if self.evacuationButton ~= nil then
         local hasEvacuation = ADS_MobileWorkshop ~= nil
@@ -4086,7 +4131,23 @@ function ADS_WorkshopDialog:setActivePage(pageName)
     if pageName == "additionalWorks" and not isAdditionalWorksAvailable(self) then
         pageName = "overview"
     end
+    if pageName == "manage" and not self:isManageAvailable() then
+        pageName = "overview"
+    end
     self.activePage = pageName
+    if self.managePage ~= nil then
+        self.managePage:setVisible(pageName == "manage")
+        self.manageNavSelection:setVisible(pageName == "manage")
+    end
+    -- The upgrade plan replaces the work order while the management page is
+    -- open; the work order selection stays as it is.
+    if self.planContainer ~= nil and self.orderContainer ~= nil then
+        self.planContainer:setVisible(pageName == "manage")
+        self.orderContainer:setVisible(pageName ~= "manage")
+    end
+    if pageName == "manage" then
+        self:refreshManagePage(true)
+    end
 
     self.overviewPage:setVisible(pageName == "overview")
     self.maintenancePage:setVisible(pageName == "maintenance")
@@ -4106,7 +4167,8 @@ function ADS_WorkshopDialog:setActivePage(pageName)
         {self.overviewNavButton, self.overviewNavText, self.overviewNavIcon, "overview"},
         {self.maintenanceNavButton, self.maintenanceNavText, self.maintenanceNavIcon, "maintenance"},
         {self.repairNavButton, self.repairNavText, self.repairNavIcon, "repair"},
-        {self.additionalWorksNavButton, self.additionalWorksNavText, self.additionalWorksNavIcon, "additionalWorks"}
+        {self.additionalWorksNavButton, self.additionalWorksNavText, self.additionalWorksNavIcon, "additionalWorks"},
+        {self.manageNavButton, self.manageNavText, self.manageNavIcon, "manage"}
     }
 
     for _, entry in ipairs(navigationButtons) do
@@ -4455,6 +4517,16 @@ end
 
 function ADS_WorkshopDialog:update(dt)
     ADS_WorkshopDialog:superClass().update(self, dt)
+
+    -- The management page follows the plan timers and the synchronized
+    -- upgrade state; it only reloads its lists when a shown value changed.
+    if self.activePage == "manage" then
+        self.manageRefreshElapsed = (self.manageRefreshElapsed or 0) + dt
+        if self.manageRefreshElapsed >= 1000 then
+            self.manageRefreshElapsed = 0
+            self:refreshManagePage(false)
+        end
+    end
 
     self.headerTimeElapsed = (self.headerTimeElapsed or 0) + dt
     if self.headerTimeElapsed >= 250 then
@@ -5316,3 +5388,13 @@ end
 function ADS_WorkshopDialog:onClickBack()
     self:close()
 end
+
+-- Local helpers shared with the page modules of this window
+-- (gui/dialogs/ADS_WorkshopManagePage.lua).
+ADS_WorkshopDialog.helpers = {
+    getLocalizedText = getLocalizedText,
+    getWorkshopContext = getWorkshopContext,
+    setElementBoundsPx = setElementBoundsPx,
+    alignIconToCenteredText = alignIconToCenteredText,
+    workshopIconDirectory = WORKSHOP_ICON_DIRECTORY
+}

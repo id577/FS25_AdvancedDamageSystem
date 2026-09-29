@@ -404,10 +404,12 @@ local function getProjection(record)
 end
 
 --- Checks plan items against the farm record and prices them. Returns ok,
---- reason, reasonArgs, priced items {kind, target, level, cost} and the
---- total cost (negative for a sale).
-function M.priceItems(record, items)
-    if type(items) ~= "table" or #items == 0 then
+--- reason, reasonArgs, priced items {kind, target, level, cost}, the total
+--- cost (negative for a sale) and the projected staff and equipment once
+--- the plan and the items are done. allowEmpty accepts an empty item list
+--- (the window prices its plan cart with it).
+function M.priceItems(record, items, allowEmpty)
+    if type(items) ~= "table" or (#items == 0 and allowEmpty ~= true) then
         return false, "ownPlanEmpty"
     end
     local projection = getProjection(record)
@@ -477,7 +479,7 @@ function M.priceItems(record, items)
         priced[#priced + 1] = entry
         total = total + entry.cost
     end
-    return true, nil, nil, priced, total
+    return true, nil, nil, priced, total, projection
 end
 
 local function getFarmMoney(farmId)
@@ -486,7 +488,8 @@ local function getFarmMoney(farmId)
     return farm ~= nil and tonumber(farm.money) or nil
 end
 
-local function getItemHours(item)
+--- Time a plan item takes in game hours.
+function M.getItemHours(item)
     local config = getConfig()
     if item.kind == M.PLAN_KINDS.HIRE then
         return math.max(tonumber(config.HIRE_HOURS) or 0, 0)
@@ -516,7 +519,7 @@ end
 
 local function startItem(item, now)
     item.status = M.PLAN_STATUS.RUNNING
-    item.untilHours = now + getItemHours(item)
+    item.untilHours = now + M.getItemHours(item)
 end
 
 ADS_WorkshopState.registerAction(M.ACTION_START_PLAN, {

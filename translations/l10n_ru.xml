@@ -227,6 +227,73 @@
         <text name="ads_ws_badge_own_garage" text="гараж: без персонала"/>
         <text name="ads_ws_badge_own_staff" text="персонал: %d · %s/мес"/>
         <text name="ads_ws_badge_own_bays" text="посты: %d/%d"/>
+        <text name="ads_ws_nav_manage" text="МАСТЕРСКАЯ"/>
+        <text name="ads_ws_manage_title" text="Управление мастерской"/>
+        <text name="ads_own_info_hours" text="Часы работы"/>
+        <text name="ads_own_info_bays" text="Посты"/>
+        <text name="ads_own_info_staff" text="Персонал"/>
+        <text name="ads_own_info_salary" text="Зарплата"/>
+        <text name="ads_own_info_payday" text="Выплата"/>
+        <text name="ads_own_info_hours_always" text="круглосуточно"/>
+        <text name="ads_own_info_salary_value" text="%s/мес"/>
+        <text name="ads_own_info_payday_value" text="через %d дн."/>
+        <text name="ads_own_section_staff" text="Персонал"/>
+        <text name="ads_own_section_equipment" text="Оборудование"/>
+        <text name="ads_own_level_prefix" text="Ур. %d: %s"/>
+        <text name="ads_own_staff_mechanic_level1" text="работы ×1.5, ремонт полевых узлов любой техники, брак ×2"/>
+        <text name="ads_own_staff_mechanic_level2" text="работы ×1.2, замена полевых (подъёмник), ремонт цеховых"/>
+        <text name="ads_own_staff_mechanic_level3" text="работы ×1.0, замена цеховых (кран-балка), без остаточной нагрузки"/>
+        <text name="ads_own_staff_diagnostician_level1" text="осмотры ×1.5, ремонт электрики"/>
+        <text name="ads_own_staff_diagnostician_level2" text="×1.2, замена электрики, полный осмотр (стенд)"/>
+        <text name="ads_own_staff_diagnostician_level3" text="×1.0, тюнинг двигателя и КПП (стенд)"/>
+        <text name="ads_own_staff_receptionist_level1" text="часы 7:00–19:00, 2 поста"/>
+        <text name="ads_own_staff_receptionist_level2" text="часы 6:00–22:00, 3 поста"/>
+        <text name="ads_own_staff_receptionist_level3" text="круглосуточно, 4 поста"/>
+        <text name="ads_own_staff_storekeeper_level1" text="детали и расходники −5% (склад запчастей)"/>
+        <text name="ads_own_staff_storekeeper_level2" text="−10%, расходные материалы мастерской −25% (склад)"/>
+        <text name="ads_own_staff_storekeeper_level3" text="−15%, расходные материалы мастерской бесплатно (склад)"/>
+        <text name="ads_own_staff_bodyworker_level1" text="кузовные работы ×1.5, защитная обработка"/>
+        <text name="ads_own_staff_bodyworker_level2" text="кузовные работы ×1.2, покраска (покрасочная камера)"/>
+        <text name="ads_own_staff_bodyworker_level3" text="кузовные работы ×0.7"/>
+        <text name="ads_own_equipment_lift_description" text="Замена полевых узлов, замена ×0.8"/>
+        <text name="ads_own_equipment_crane_description" text="Замена цеховых узлов: двигатель, КПП, мосты"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Полный осмотр и тюнинг"/>
+        <text name="ads_own_equipment_partsStorage_description" text="Скидки кладовщика на детали и расходники"/>
+        <text name="ads_own_equipment_paintBooth_description" text="Покраска техники"/>
+        <text name="ads_own_status_hiring" text="найм: %s"/>
+        <text name="ads_own_status_training" text="обучение до ур. %d: %s"/>
+        <text name="ads_own_status_waiting" text="обучение до ур. %d: ожидает"/>
+        <text name="ads_own_status_not_hired" text="не нанят"/>
+        <text name="ads_own_status_level" text="ур. %d · %s/мес"/>
+        <text name="ads_own_status_installing" text="установка: %s"/>
+        <text name="ads_own_status_owned" text="установлено"/>
+        <text name="ads_own_status_not_owned" text="нет"/>
+        <text name="ads_own_action_planned" text="В плане"/>
+        <text name="ads_own_action_hire" text="Нанять"/>
+        <text name="ads_own_action_train" text="Обучить · %s"/>
+        <text name="ads_own_action_max" text="Макс. уровень"/>
+        <text name="ads_own_action_installing" text="Установка"/>
+        <text name="ads_own_action_owned" text="Есть"/>
+        <text name="ads_own_action_buy" text="Купить · %s"/>
+        <text name="ads_own_plan_title" text="План модернизации"/>
+        <text name="ads_own_plan_empty" text="План пуст"/>
+        <text name="ads_own_plan_section_new" text="Новое"/>
+        <text name="ads_own_plan_section_active" text="Выполняется"/>
+        <text name="ads_own_plan_hire" text="Найм: %s"/>
+        <text name="ads_own_plan_train" text="Обучение: %s (ур. %d)"/>
+        <text name="ads_own_plan_fire" text="Увольнение: %s"/>
+        <text name="ads_own_plan_buy" text="Покупка: %s"/>
+        <text name="ads_own_plan_sell" text="Продажа: %s"/>
+        <text name="ads_own_plan_immediate" text="сразу"/>
+        <text name="ads_own_plan_takes" text="займёт %s"/>
+        <text name="ads_own_plan_left" text="осталось %s"/>
+        <text name="ads_own_plan_waiting" text="ожидает"/>
+        <text name="ads_own_plan_total" text="К оплате"/>
+        <text name="ads_own_plan_salary" text="Зарплата"/>
+        <text name="ads_own_plan_ready" text="Готово через"/>
+        <text name="ads_own_plan_start" text="Запустить план"/>
+        <text name="ads_own_plan_confirm_title" text="Запуск плана модернизации"/>
+        <text name="ads_own_plan_confirm_question" text="Стоимость списывается сразу, модернизация займёт время. Увольнение — с выплатой месячной зарплаты."/>
         <text name="ads_ws_badge_mobile_on_site" text="мастер на месте · работа +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Нет активной неисправности."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Этот узел нельзя быстро починить в поле: поможет только ремонт или замена."/>

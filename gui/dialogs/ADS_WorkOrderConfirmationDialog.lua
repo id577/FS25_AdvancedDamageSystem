@@ -368,6 +368,23 @@ function ADS_WorkOrderConfirmationDialog.show(data)
             end
         end
 
+        -- Other confirmations (the own workshop upgrade plan) relabel the
+        -- summary rows and the header; the work order defaults come back on
+        -- every show.
+        local labels = data.summaryLabels or {}
+        local icons = data.summaryIcons or {}
+        dialog.startTotalLabel:setText(labels.total or g_i18n:getText("ads_ws_order_total"))
+        dialog.startDurationLabel:setText(labels.duration or g_i18n:getText("ads_ws_order_duration"))
+        dialog.startFinishLabel:setText(labels.finish or g_i18n:getText("ads_ws_order_finish"))
+        setImageFilename(dialog.startTotalIcon,
+            workshopIconDirectory .. (icons.total or "workshop_total_cost.dds"))
+        setImageFilename(dialog.startDurationIcon,
+            workshopIconDirectory .. (icons.duration or "workshop_work_time.dds"))
+        setImageFilename(dialog.startFinishIcon,
+            workshopIconDirectory .. (icons.finish or "workshop_finish_time.dds"))
+        setImageFilename(dialog.startHeaderIcon,
+            workshopIconDirectory .. (data.headerIcon or "workshop_work_order_start_confirm.dds"))
+
         local summary = data.summary or {}
         dialog.startTotalValue:setText(summary.total or getInfoValue(data.infoData, 1))
         dialog.startDurationValue:setText(summary.duration or getInfoValue(data.infoData, 2))

@@ -53,12 +53,12 @@
                 <RoundCorner profile="adsWorkOrderStartSummarySurface" id="startSummarySurface" position="20px 55px">
                     <GuiElement profile="adsWorkOrderSummaryRow" id="startTotalRow" position="0px 81px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
-                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_total"/>
+                        <Text profile="adsWorkOrderSummaryLabel" id="startTotalLabel" text="$l10n_ads_ws_order_total"/>
                         <Text profile="adsWorkOrderSummaryValue" id="startTotalValue" text="-"/>
                     </GuiElement>
                     <GuiElement profile="adsWorkOrderSummaryRow" id="startDurationRow" position="0px 45px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startDurationIcon"/>
-                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_duration"/>
+                        <Text profile="adsWorkOrderSummaryLabel" id="startDurationLabel" text="$l10n_ads_ws_order_duration"/>
                         <Text profile="adsWorkOrderSummaryValue" id="startDurationValue" text="-"/>
                     </GuiElement>
                     <!-- Wait before the work starts (a dealer queue); shown only
@@ -70,7 +70,7 @@
                     </GuiElement>
                     <GuiElement profile="adsWorkOrderSummaryRow" id="startFinishRow" position="0px 9px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startFinishIcon"/>
-                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_finish"/>
+                        <Text profile="adsWorkOrderSummaryLabel" id="startFinishLabel" text="$l10n_ads_ws_order_finish"/>
                         <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
                     </GuiElement>
                 </RoundCorner>
