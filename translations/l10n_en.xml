@@ -155,7 +155,8 @@
         <text name="ads_ws_liters_unit" text="L"/>
         <text name="ads_ws_consumable_grade" text="Size %s"/>
         <text name="ads_ws_order_total" text="TOTAL"/>
-        <text name="ads_ws_order_duration" text="DURATION"/>
+        <text name="ads_ws_order_duration" text="WORK TIME"/>
+        <text name="ads_ws_order_wait" text="WAIT BEFORE START"/>
         <text name="ads_ws_order_finish" text="FINISH TIME"/>
         <text name="ads_ws_remaining_work" text="Not completed"/>
         <text name="ads_ws_refund" text="Refund"/>

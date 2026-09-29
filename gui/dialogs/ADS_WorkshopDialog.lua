@@ -4445,19 +4445,26 @@ end
 -- their own inert rows under the position they belong to: the label where
 -- the name sits and the signed amount where the price sits, so the existing
 -- row layout carries them without new XML.
-local function getPriceLineRows(self, item)
+local function createPriceLineRow(line, itemId)
+    return {
+        id = itemId,
+        isAdjustment = true,
+        name = getLocalizedText(line.labelKey, line.id or line.kind or "-"),
+        price = ADS_Utils.formatSignedMoney(line.amount),
+        hours = 0,
+        icon = ADS_Workshop.getPriceLineIcon(line),
+        iconDirectory = WORKSHOP_ICON_DIRECTORY
+    }
+end
+
+-- Lines of one position; aggregated lines (express service) go to the
+-- collector and are listed once after all positions.
+local function getPriceLineRows(self, item, aggregate)
     local quote = getOrderItemQuote(self, item, getOrderItemQuality(self, item))
     local rows = {}
-    for _, line in ipairs(quote ~= nil and quote.lines or {}) do
-        rows[#rows + 1] = {
-            id = item.id,
-            isAdjustment = true,
-            name = getLocalizedText(line.labelKey, line.id or line.kind or "-"),
-            price = ADS_Utils.formatSignedMoney(line.amount),
-            hours = 0,
-            icon = ADS_Workshop.getPriceLineIcon(line),
-            iconDirectory = WORKSHOP_ICON_DIRECTORY
-        }
+    for _, line in ipairs(ADS_Workshop.splitPriceLines(
+        quote ~= nil and quote.lines or {}, aggregate)) do
+        rows[#rows + 1] = createPriceLineRow(line, item.id)
     end
     return rows
 end
@@ -4465,13 +4472,17 @@ end
 function ADS_WorkshopDialog:syncOrderControls()
     self.orderListItems = {}
 
+    local aggregate = {}
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] == true then
             table.insert(self.orderListItems, item)
-            for _, row in ipairs(getPriceLineRows(self, item)) do
+            for _, row in ipairs(getPriceLineRows(self, item, aggregate)) do
                 table.insert(self.orderListItems, row)
             end
         end
+    end
+    for _, line in ipairs(ADS_Workshop.getAggregatedPriceLines(aggregate)) do
+        table.insert(self.orderListItems, createPriceLineRow(line, nil))
     end
     if #getSelectedOrderItems(self) > 0 then
         local _, _, _, totals = getSelectedOrderTotals(self)
@@ -4754,6 +4765,7 @@ local function buildStartConfirmation(self, orderOptions)
         self.vehicle, totalHours * 3600000, self.workshopType, nil,
         totals.startDelayHours)
     local procedures = {}
+    local aggregate = {}
     for _, item in ipairs(getSelectedOrderItems(self)) do
         local quote = getOrderItemQuote(self, item,
             getOrderItemQuality(self, item), orderOptions)
@@ -4764,7 +4776,7 @@ local function buildStartConfirmation(self, orderOptions)
             duration = ADS_Utils.formatDuration(quote.workHours or 0),
             price = g_i18n:formatMoney(quote.price or 0, 0, true, false)
         }
-        for _, line in ipairs(quote.lines or {}) do
+        for _, line in ipairs(ADS_Workshop.splitPriceLines(quote.lines, aggregate)) do
             procedures[#procedures + 1] = {
                 name = getLocalizedText(line.labelKey, line.id or "-"),
                 icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
@@ -4772,6 +4784,14 @@ local function buildStartConfirmation(self, orderOptions)
                 price = ADS_Utils.formatSignedMoney(line.amount)
             }
         end
+    end
+    for _, line in ipairs(ADS_Workshop.getAggregatedPriceLines(aggregate)) do
+        procedures[#procedures + 1] = {
+            name = getLocalizedText(line.labelKey, line.id or "-"),
+            icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
+            duration = "",
+            price = ADS_Utils.formatSignedMoney(line.amount)
+        }
     end
     if suppliesPrice > 0 then
         procedures[#procedures + 1] = {
@@ -4789,21 +4809,15 @@ local function buildStartConfirmation(self, orderOptions)
             price = ADS_Utils.formatSignedMoney(line.amount)
         }
     end
-    -- The start delay (a dealer queue) is a row of its own: it adds to the
-    -- finish time but not to the work time or the price.
-    if (tonumber(totals.startDelayHours) or 0) > 0 then
-        procedures[#procedures + 1] = {
-            name = getLocalizedText(totals.startDelayLabel, "In queue"),
-            icon = WORKSHOP_ICON_DIRECTORY .. "workshop_queue.dds",
-            duration = ADS_Utils.formatDuration(totals.startDelayHours),
-            price = ""
-        }
-    end
+    -- The start delay (a dealer queue) is its own summary row: the duration
+    -- stays the pure work time and the finish time counts both.
+    local startDelayHours = tonumber(totals.startDelayHours) or 0
     return totalPrice, totalHours, {
         procedures = procedures,
         summary = {
             total = g_i18n:formatMoney(totalPrice, 0, true, false),
             duration = ADS_Utils.formatDuration(totalHours),
+            wait = startDelayHours > 0 and ADS_Utils.formatDuration(startDelayHours) or nil,
             finish = ADS_Utils.formatFinishTime(finishTime, finishDays)
         }
     }

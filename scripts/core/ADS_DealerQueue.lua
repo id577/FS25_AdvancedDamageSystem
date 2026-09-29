@@ -191,7 +191,11 @@ local function getLaborBase(quote)
         - (tonumber(quote.partPrice) or 0), 0)
 end
 
-ADS_Workshop.registerPriceLineIcon(M.EXPRESS_OPTION_ID, "workshop_express.dds")
+-- Express service is one surcharge on the whole order, listed once.
+ADS_Workshop.registerPriceLine(M.EXPRESS_OPTION_ID, {
+    icon = "workshop_express.dds",
+    aggregate = true
+})
 
 ADS_Workshop.registerQuoteAdjuster(M.EXPRESS_OPTION_ID, {
     priority = 20,

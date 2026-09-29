@@ -526,6 +526,16 @@ local function buildWorkSections(vehicle, entry)
     local entries = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
         and vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
     local items, totalCost = {}, 0
+    local aggregate = {}
+    local function addLineRow(line)
+        items[#items + 1] = {
+            name = getText(line.labelKey, line.id or line.kind or "-"),
+            workType = "",
+            price = ADS_Utils.formatSignedMoney(line.amount),
+            icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
+            noExpand = true
+        }
+    end
     for _, candidate in ipairs(entries) do
         local sameEntry = entryId ~= nil and tonumber(candidate.id) == entryId
         local sameWorkOrder = workOrderId > 0
@@ -536,18 +546,17 @@ local function buildWorkSections(vehicle, entry)
                 items[#items + 1] = row
                 totalCost = totalCost + (tonumber(candidate.price) or 0)
                 -- The quote adjustment lines of the procedure show as their
-                -- own rows right under the work they belong to.
-                for _, line in ipairs(candidate.priceLines or {}) do
-                    items[#items + 1] = {
-                        name = getText(line.labelKey, line.id or line.kind or "-"),
-                        workType = "",
-                        price = ADS_Utils.formatSignedMoney(line.amount),
-                        icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
-                        noExpand = true
-                    }
+                -- own rows right under the work they belong to; aggregated
+                -- lines (express service) follow all works as one row.
+                for _, line in ipairs(ADS_Workshop.splitPriceLines(
+                    candidate.priceLines, aggregate)) do
+                    addLineRow(line)
                 end
             end
         end
+    end
+    for _, line in ipairs(ADS_Workshop.getAggregatedPriceLines(aggregate)) do
+        addLineRow(line)
     end
     if #items == 0 then return {} end
     -- The total closes the list as its last row, so it always follows the works.

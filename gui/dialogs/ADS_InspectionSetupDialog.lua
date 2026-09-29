@@ -309,14 +309,6 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
         }
     end
 
-    if (tonumber(totals.startDelayHours) or 0) > 0 then
-        procedures[#procedures + 1] = {
-            name = g_i18n:getText(totals.startDelayLabel or "ads_ws_hold_dealer_queue"),
-            icon = workshopIconDirectory .. "workshop_queue.dds",
-            duration = ADS_Utils.formatDuration(totals.startDelayHours),
-            price = ""
-        }
-    end
     local totalHours = totals.workHours
     if hasFollowUp then
         -- The whole-order charges are already part of the inspection order,
@@ -351,6 +343,8 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
             total = g_i18n:formatMoney(totals.totalPrice, 0, true, false),
             duration = formatFollowUpEstimate(hasFollowUp,
                 ADS_Utils.formatDuration(totalHours)),
+            wait = (tonumber(totals.startDelayHours) or 0) > 0
+                and ADS_Utils.formatDuration(totals.startDelayHours) or nil,
             finish = formatFollowUpEstimate(hasFollowUp,
                 ADS_Utils.formatFinishTime(finishTime, finishDays))
         }

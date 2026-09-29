@@ -154,7 +154,8 @@
         <text name="ads_ws_liters_unit" text="л"/>
         <text name="ads_ws_consumable_grade" text="Типоразмер %s"/>
         <text name="ads_ws_order_total" text="ИТОГО"/>
-        <text name="ads_ws_order_duration" text="ДЛИТЕЛЬНОСТЬ"/>
+        <text name="ads_ws_order_duration" text="ДЛИТЕЛЬНОСТЬ РАБОТ"/>
+        <text name="ads_ws_order_wait" text="ОЖИДАНИЕ НАЧАЛА"/>
         <text name="ads_ws_order_finish" text="ВРЕМЯ ЗАВЕРШЕНИЯ"/>
         <text name="ads_ws_remaining_work" text="Не выполнено"/>
         <text name="ads_ws_refund" text="К возврату"/>

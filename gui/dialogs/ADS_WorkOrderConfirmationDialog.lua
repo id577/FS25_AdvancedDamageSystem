@@ -46,7 +46,9 @@ local LAYOUT = {
     TOGGLE_HEIGHT = 28,
     TOGGLE_GAP = 8,
     START_SUMMARY_BOTTOM = 20,
-    START_SUMMARY_HEIGHT = 120,
+    SUMMARY_ROW_BOTTOM = 9,
+    SUMMARY_ROW_STEP = 36,
+    SUMMARY_PADDING = 12,
     START_ROW_STEP = 45,
     START_MAX_ROWS = 5,
     CANCEL_FINANCE_BOTTOM = 20,
@@ -134,6 +136,7 @@ function ADS_WorkOrderConfirmationDialog:loadIcons()
     setImageFilename(self.startTotalIcon, workshopIconDirectory .. "workshop_total_cost.dds")
     setImageFilename(self.startDurationIcon, workshopIconDirectory .. "workshop_work_time.dds")
     setImageFilename(self.startFinishIcon, workshopIconDirectory .. "workshop_finish_time.dds")
+    setImageFilename(self.startWaitIcon, workshopIconDirectory .. "workshop_queue.dds")
     setImageFilename(self.chargedIcon, workshopIconDirectory .. "workshop_total_cost.dds")
     setImageFilename(self.refundIcon, workshopIconDirectory .. "workshop_cart.dds")
 end
@@ -201,7 +204,25 @@ function ADS_WorkOrderConfirmationDialog:layoutStartPage(toggleRows)
         or LAYOUT.START_SUMMARY_BOTTOM
     setPixelY(self, self.startSummarySurface, summaryY)
 
-    local listY = summaryY + LAYOUT.START_SUMMARY_HEIGHT + LAYOUT.SECTION_GAP
+    -- Summary rows from the bottom: finish time, the optional wait, duration,
+    -- total.
+    local summaryRows = {self.startFinishRow}
+    if self.showWaitRow == true then
+        summaryRows[#summaryRows + 1] = self.startWaitRow
+    end
+    summaryRows[#summaryRows + 1] = self.startDurationRow
+    summaryRows[#summaryRows + 1] = self.startTotalRow
+    for index, row in ipairs(summaryRows) do
+        setPixelY(self, row, LAYOUT.SUMMARY_ROW_BOTTOM
+            + (index - 1) * LAYOUT.SUMMARY_ROW_STEP)
+    end
+    if self.startWaitRow ~= nil then
+        self.startWaitRow:setVisible(self.showWaitRow == true)
+    end
+    local summaryHeight = #summaryRows * LAYOUT.SUMMARY_ROW_STEP + LAYOUT.SUMMARY_PADDING
+    setPixelHeight(self, self.startSummarySurface, summaryHeight)
+
+    local listY = summaryY + summaryHeight + LAYOUT.SECTION_GAP
     local listHeight = getListHeight(#self.startProcedureData,
         LAYOUT.START_MAX_ROWS, LAYOUT.START_ROW_STEP)
     setPixelY(self, self.startProcedureList, listY)
@@ -351,6 +372,10 @@ function ADS_WorkOrderConfirmationDialog.show(data)
         dialog.startTotalValue:setText(summary.total or getInfoValue(data.infoData, 1))
         dialog.startDurationValue:setText(summary.duration or getInfoValue(data.infoData, 2))
         dialog.startFinishValue:setText(summary.finish or getInfoValue(data.infoData, 3))
+        dialog.showWaitRow = summary.wait ~= nil
+        if dialog.startWaitValue ~= nil then
+            dialog.startWaitValue:setText(summary.wait or "-")
+        end
 
         dialog:layoutStartPage(dialog:getVisibleToggleRows())
         setupList(dialog.startProcedureList, dialog)
@@ -383,6 +408,10 @@ function ADS_WorkOrderConfirmationDialog:onClickOrderOption(index)
             self.startTotalValue:setText(summary.total or "-")
             self.startDurationValue:setText(summary.duration or "-")
             self.startFinishValue:setText(summary.finish or "-")
+            self.showWaitRow = summary.wait ~= nil
+            if self.startWaitValue ~= nil then
+                self.startWaitValue:setText(summary.wait or "-")
+            end
             -- A re-quote can add or remove rows (option surcharges), so the
             -- page follows the new row count.
             self:layoutStartPage(self:getVisibleToggleRows())

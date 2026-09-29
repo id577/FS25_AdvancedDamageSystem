@@ -1531,25 +1531,84 @@ end
 -- ==========================================================
 
 -- Quote adjustment lines and order charge lines show with an icon wherever
--- they are listed (work order, confirmation, service log). The icon is
--- resolved from the line id, because stored lines keep only id, label, kind
--- and amount. Icon files live in images/icons/workshop/.
+-- they are listed (work order, confirmation, service log). The icon and the
+-- presentation are resolved from the line id, because stored lines keep only
+-- id, label, kind and amount. Icon files live in images/icons/workshop/.
+-- An aggregated line (an order wide surcharge such as express service) is
+-- listed once with the sum of all procedures instead of under every
+-- procedure; other lines (a warranty discount) stay with their procedure.
 M.DEFAULT_PRICE_LINE_ICON = "workshop_total_cost.dds"
 
-local priceLineIcons = {}
+local priceLineDefinitions = {}
 
-function M.registerPriceLineIcon(lineId, iconFilename)
+function M.registerPriceLine(lineId, definition)
     if lineId == nil then
         return false
     end
-    priceLineIcons[lineId] = iconFilename
+    definition = type(definition) == "table" and definition or {}
+    priceLineDefinitions[lineId] = {
+        icon = definition.icon,
+        aggregate = definition.aggregate == true
+    }
     return true
+end
+
+--- Shorthand for a line that only needs an icon.
+function M.registerPriceLineIcon(lineId, iconFilename)
+    local current = priceLineDefinitions[lineId] or {}
+    return M.registerPriceLine(lineId, {
+        icon = iconFilename,
+        aggregate = current.aggregate
+    })
+end
+
+local function getPriceLineDefinition(line)
+    local lineId = type(line) == "table" and line.id or nil
+    return lineId ~= nil and priceLineDefinitions[lineId] or nil
 end
 
 --- Icon file name (in images/icons/workshop/) of a price line.
 function M.getPriceLineIcon(line)
-    local lineId = type(line) == "table" and line.id or nil
-    return (lineId ~= nil and priceLineIcons[lineId]) or M.DEFAULT_PRICE_LINE_ICON
+    local definition = getPriceLineDefinition(line)
+    return definition ~= nil and definition.icon or M.DEFAULT_PRICE_LINE_ICON
+end
+
+function M.isPriceLineAggregated(line)
+    local definition = getPriceLineDefinition(line)
+    return definition ~= nil and definition.aggregate == true
+end
+
+--- Splits the lines of one procedure: returns the lines listed with the
+--- procedure and adds the aggregated ones to the aggregate collector (create
+--- it with an empty table and read it with getAggregatedPriceLines).
+function M.splitPriceLines(lines, aggregate)
+    local ownLines = {}
+    for _, line in ipairs(lines or {}) do
+        if aggregate ~= nil and M.isPriceLineAggregated(line) then
+            aggregate.byId = aggregate.byId or {}
+            aggregate.order = aggregate.order or {}
+            local entry = aggregate.byId[line.id]
+            if entry == nil then
+                entry = {
+                    id = line.id,
+                    labelKey = line.labelKey,
+                    kind = line.kind,
+                    amount = 0
+                }
+                aggregate.byId[line.id] = entry
+                aggregate.order[#aggregate.order + 1] = entry
+            end
+            entry.amount = entry.amount + (tonumber(line.amount) or 0)
+        else
+            ownLines[#ownLines + 1] = line
+        end
+    end
+    return ownLines
+end
+
+--- The aggregated lines collected by splitPriceLines, in first-seen order.
+function M.getAggregatedPriceLines(aggregate)
+    return aggregate ~= nil and aggregate.order or {}
 end
 
 -- ==========================================================

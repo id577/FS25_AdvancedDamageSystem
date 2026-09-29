@@ -51,17 +51,24 @@
                 </GuiElement>
 
                 <RoundCorner profile="adsWorkOrderStartSummarySurface" id="startSummarySurface" position="20px 55px">
-                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 81px">
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startTotalRow" position="0px 81px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startTotalIcon"/>
                         <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_total"/>
                         <Text profile="adsWorkOrderSummaryValue" id="startTotalValue" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 45px">
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startDurationRow" position="0px 45px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startDurationIcon"/>
                         <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_duration"/>
                         <Text profile="adsWorkOrderSummaryValue" id="startDurationValue" text="-"/>
                     </GuiElement>
-                    <GuiElement profile="adsWorkOrderSummaryRow" position="0px 9px">
+                    <!-- Wait before the work starts (a dealer queue); shown only
+                         when the order waits. The finish time counts it in. -->
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startWaitRow" position="0px 45px" visible="false">
+                        <Bitmap profile="adsWorkOrderSummaryIcon" id="startWaitIcon"/>
+                        <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_wait"/>
+                        <Text profile="adsWorkOrderSummaryValue" id="startWaitValue" text="-"/>
+                    </GuiElement>
+                    <GuiElement profile="adsWorkOrderSummaryRow" id="startFinishRow" position="0px 9px">
                         <Bitmap profile="adsWorkOrderSummaryIcon" id="startFinishIcon"/>
                         <Text profile="adsWorkOrderSummaryLabel" text="$l10n_ads_ws_order_finish"/>
                         <Text profile="adsWorkOrderSummaryValue" id="startFinishValue" text="-"/>
