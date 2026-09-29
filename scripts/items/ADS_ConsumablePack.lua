@@ -12,7 +12,7 @@
 --  this specialization only shows the configured ones, switches the matching
 --  colliders on and sets the component mass. The price is set by ADS_Canisters.
 --  A single part can be picked up with the hands and taken into a firm grip
---  (G) like a canister: ADS_Canisters parks it and hands out the visual proxy
+--  (R) like a canister: ADS_Canisters parks it and hands out the visual proxy
 --  <part>Hand.xml, whose grade and label follow this part (applyHandVisuals).
 --  A single part carries its own state (battery: condition and charge, air
 --  filter: clogging); grade and quality come from the shop configurations

@@ -1148,9 +1148,28 @@ local function evaluateCoolingFactors(frame, context)
     end
 end
 
-local function evaluateElectricalFactors(frame, context, runtime)
+local function evaluateElectricalFactors(frame, context, runtime, spec)
     setFactor(frame, "alternatorLoad", context.alternatorLoad)
     setFactor(frame, "weatherExposure", context.weatherIntensity)
+
+    local isAlternatorLoadTutorialPending = ADS_Config.TUTORIAL.MESSAGES.ALTERNATOR_LOAD ~= true
+    if isAlternatorLoadTutorialPending then
+        local deepSocThreshold = sanitizeNumber(
+            ADS_Config.ELECTRICAL.CHARGE_ACCEPT_DEEP_SOC,
+            0.20,
+            0,
+            1
+        )
+        if context.isMotorStarted
+            and not context.isElectric
+            and frame.values.alternatorLoad > 0.5
+            and sanitizeNumber(spec.batterySoc, 1.0, 0, 1) <= deepSocThreshold then
+            spec.alternatorLoadTutorialTimer = sanitizeNumber(spec.alternatorLoadTutorialTimer, 0, 0)
+                + context.dtSeconds * 1000
+        else
+            spec.alternatorLoadTutorialTimer = 0
+        end
+    end
 
     if context.isCranking then
         local safeDuration = sanitizeNumber(
@@ -1407,7 +1426,7 @@ function M.update(vehicle, dt)
     evaluateTransmissionFactors(frame, context, runtime, spec)
     evaluateHydraulicFactors(frame, context, runtime)
     evaluateCoolingFactors(frame, context)
-    evaluateElectricalFactors(frame, context, runtime)
+    evaluateElectricalFactors(frame, context, runtime, spec)
     evaluateChassisFactors(frame, context)
     evaluateFuelFactors(frame, context)
     evaluateWorkProcessFactors(frame, context)

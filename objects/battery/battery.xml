@@ -3,7 +3,7 @@
     <!-- ADS: 12 V starter battery: S 110 Ah 353x177x191 mm, M 150 Ah 424x212x229 mm, L 225 Ah 494x248x267 mm.
          Configurations: design = size grade (S/M/L), design2 = quality tier, multipleItemPurchaseAmount = number of parts.
          1 part = loose part on the ground, 2+ parts = stacked on a EUR pallet (ADS_ConsumablePack).
-         A single part can be picked up with the hands and taken into a firm grip (G) like a canister.
+         A single part can be picked up with the hands and taken into a firm grip (R) like a canister.
          Shop price = ADS_Maintenance.getGradedConsumablePrice(grade, quality) x amount (ADS_Canisters);
          the static price below is only a fallback. -->
     <storeData>

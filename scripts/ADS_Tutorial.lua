@@ -150,7 +150,8 @@ function M:update(dt)
             local coolingSystemEnabled = hasComponentSystem("cooling")
             local electricalSystemEnabled = hasComponentSystem("electrical")
             local chassisSystemEnabled = hasComponentSystem("chassis")
-            local fuelSystemEnabled = hasComponentSystem("fuel")
+            -- Fuel injection components belong to the engine system.
+            local fuelSystemEnabled = engineSystemEnabled
             local workprocessSystemEnabled = hasComponentSystem("workprocess")
             local crankingTimer = spec.factorRuntime ~= nil
                 and (tonumber(spec.factorRuntime.crankingTimer) or 0)
@@ -177,6 +178,12 @@ function M:update(dt)
             local vehicleMass = vehicle.getTotalMass ~= nil and (vehicle:getTotalMass(true) or 0) or 0
             local heavyLiftMassRatio = vehicleMass > 0 and (spec.liftedMass / vehicleMass) or 0
             local heavyLiftThreshold = ADS_Config.FACTORS.HEAVY_LIFT.MASS_RATIO_THRESHOLD or 0
+            local hydraulicMotionLoadConfig = ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD or {}
+            local operatingMass = tonumber(spec.operatingMass) or 0
+            local operatingMassRatio = vehicleMass > 0 and (operatingMass / vehicleMass) or 0
+            local hydraulicMotionLoadTimer = spec.factorRuntime ~= nil
+                and (tonumber(spec.factorRuntime.hydraulicMotionLoadTimer) or 0)
+                or 0
             local ptoAngleDeg = tonumber(spec.maxConnectedPtoAngleDeg or 0) or 0
             local hasConnectedPto = spec.hasConnectedPto == true
             local sharpAngleThreshold = ADS_Config.FACTORS.PTO_SHARP_ANGLE.ANGLE_THRESHOLD_DEGREES or 30
@@ -449,7 +456,7 @@ function M:update(dt)
                 and electricalSystemEnabled
                 and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
                 -- TODO(component tutorial migration): Tune this threshold against the final cranking factor curve.
-                and crankingTimer >= 9
+                and crankingTimer >= 12
                 and not vehicle:hasEffect("ENGINE_HARD_START_MODIFIER") then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_cranking_message"),
@@ -458,6 +465,21 @@ function M:update(dt)
                     true
                 )
                 messagedData.CRANKING = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.ALTERNATOR_LOAD
+                and electricalSystemEnabled
+                and isMotorStarted
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and spec.alternatorLoadTutorialTimer ~= nil
+                and spec.alternatorLoadTutorialTimer >= 10000 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_alternator_load_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_alternator_load_title"),
+                    true
+                )
+                messagedData.ALTERNATOR_LOAD = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.BATTERY_LOW
@@ -501,6 +523,225 @@ function M:update(dt)
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             -- ----------------------------------------------------------
+            --                         CONSUMABLES
+            -- ----------------------------------------------------------
+            -- ----------------------------------------------------------
+            --                         URGENT FLUID CONDITIONS
+            -- ----------------------------------------------------------
+            -- ----------------------------------------------------------
+            --                         MOTOR OIL
+            -- ----------------------------------------------------------
+            elseif not messagedData.MOTOR_OIL_LEVEL
+                and engineSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+                and spec.consumables ~= nil
+                and spec.consumables.motorOil ~= nil
+                and (tonumber(spec.consumables.motorOil.level) or 1) < 0.80 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_motor_oil_level_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_motor_oil_level_urgent_title"),
+                    true
+                )
+                messagedData.MOTOR_OIL_LEVEL = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.MOTOR_OIL_QUALITY
+                and engineSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+                and spec.consumables ~= nil
+                and spec.consumables.motorOil ~= nil
+                and (tonumber(spec.consumables.motorOil.quality) or 1) < 0.50 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_motor_oil_quality_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_motor_oil_quality_urgent_title"),
+                    true
+                )
+                messagedData.MOTOR_OIL_QUALITY = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
+            --                         UTTO OIL
+            -- ----------------------------------------------------------
+            elseif not messagedData.TRANSMISSION_HYDRAULIC_OIL_LEVEL
+                and (transmissionSystemEnabled or hydraulicsSystemEnabled)
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
+                and spec.consumables ~= nil
+                and spec.consumables.transmissionHydraulicOil ~= nil
+                and (tonumber(spec.consumables.transmissionHydraulicOil.level) or 1) < 0.80 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_level_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_level_urgent_title"),
+                    true
+                )
+                messagedData.TRANSMISSION_HYDRAULIC_OIL_LEVEL = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.TRANSMISSION_HYDRAULIC_OIL_QUALITY
+                and (transmissionSystemEnabled or hydraulicsSystemEnabled)
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
+                and spec.consumables ~= nil
+                and spec.consumables.transmissionHydraulicOil ~= nil
+                and (tonumber(spec.consumables.transmissionHydraulicOil.quality) or 1) < 0.50 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_quality_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_quality_urgent_title"),
+                    true
+                )
+                messagedData.TRANSMISSION_HYDRAULIC_OIL_QUALITY = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
+            --                         COOLANT
+            -- ----------------------------------------------------------
+            elseif not messagedData.COOLANT_LEVEL
+                and coolingSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "coolant")
+                and spec.consumables ~= nil
+                and spec.consumables.coolant ~= nil
+                and (tonumber(spec.consumables.coolant.level) or 1) < 0.80 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_coolant_level_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_coolant_level_urgent_title"),
+                    true
+                )
+                messagedData.COOLANT_LEVEL = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.COOLANT_QUALITY
+                and coolingSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "coolant")
+                and spec.consumables ~= nil
+                and spec.consumables.coolant ~= nil
+                and (tonumber(spec.consumables.coolant.quality) or 1) < 0.50 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_coolant_quality_urgent_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_coolant_quality_urgent_title"),
+                    true
+                )
+                messagedData.COOLANT_QUALITY = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
+            --                         FLUID SERVICE REMINDERS
+            -- ----------------------------------------------------------
+            -- ----------------------------------------------------------
+            --                         MOTOR OIL
+            -- ----------------------------------------------------------
+            elseif not messagedData.MOTOR_OIL_LEVEL
+                and engineSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+                and spec.consumables ~= nil
+                and spec.consumables.motorOil ~= nil
+                and (tonumber(spec.consumables.motorOil.level) or 1) < 0.85 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_motor_oil_level_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_motor_oil_level_title"),
+                    true
+                )
+                messagedData.MOTOR_OIL_LEVEL = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.MOTOR_OIL_QUALITY
+                and engineSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "motorOil")
+                and spec.consumables ~= nil
+                and spec.consumables.motorOil ~= nil
+                and (tonumber(spec.consumables.motorOil.quality) or 1) < 0.65 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_motor_oil_quality_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_motor_oil_quality_title"),
+                    true
+                )
+                messagedData.MOTOR_OIL_QUALITY = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
+            --                         UTTO OIL
+            -- ----------------------------------------------------------
+            elseif not messagedData.TRANSMISSION_HYDRAULIC_OIL_LEVEL
+                and (transmissionSystemEnabled or hydraulicsSystemEnabled)
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
+                and spec.consumables ~= nil
+                and spec.consumables.transmissionHydraulicOil ~= nil
+                and (tonumber(spec.consumables.transmissionHydraulicOil.level) or 1) < 0.85 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_level_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_level_title"),
+                    true
+                )
+                messagedData.TRANSMISSION_HYDRAULIC_OIL_LEVEL = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.TRANSMISSION_HYDRAULIC_OIL_QUALITY
+                and (transmissionSystemEnabled or hydraulicsSystemEnabled)
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "transmissionHydraulicOil")
+                and spec.consumables ~= nil
+                and spec.consumables.transmissionHydraulicOil ~= nil
+                and (tonumber(spec.consumables.transmissionHydraulicOil.quality) or 1) < 0.65 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_quality_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_transmission_hydraulic_oil_quality_title"),
+                    true
+                )
+                messagedData.TRANSMISSION_HYDRAULIC_OIL_QUALITY = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
+            --                         COOLANT
+            -- ----------------------------------------------------------
+            elseif not messagedData.COOLANT_LEVEL
+                and coolingSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "coolant")
+                and spec.consumables ~= nil
+                and spec.consumables.coolant ~= nil
+                and (tonumber(spec.consumables.coolant.level) or 1) < 0.85 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_coolant_level_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_coolant_level_title"),
+                    true
+                )
+                messagedData.COOLANT_LEVEL = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.COOLANT_QUALITY
+                and coolingSystemEnabled
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "coolant")
+                and spec.consumables ~= nil
+                and spec.consumables.coolant ~= nil
+                and (tonumber(spec.consumables.coolant.quality) or 1) < 0.65 then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_coolant_quality_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_coolant_quality_title"),
+                    true
+                )
+                messagedData.COOLANT_QUALITY = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
             --                         FUEL
             -- ----------------------------------------------------------
             elseif not messagedData.LOW_FUEL
@@ -517,6 +758,24 @@ function M:update(dt)
                     true
                 )
                 messagedData.LOW_FUEL = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.FUEL_FILTER_RESTRICTION
+                and fuelSystemEnabled
+                and isMotorStarted
+                and not AdvancedDamageSystem.getIsElectricVehicle(vehicle)
+                and ADS_Consumables.isConsumableApplicable(vehicle, "fuelFilter")
+                and spec.consumables ~= nil
+                and spec.consumables.fuelFilter ~= nil
+                and (tonumber(spec.consumables.fuelFilter.clogging) or 0)
+                    > (tonumber(ADS_Config.FACTORS.FUEL_FILTER_RESTRICTION.TUTORIAL_WARNING_CLOGGING_THRESHOLD) or 0.65) then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_fuel_filter_restriction_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_fuel_filter_restriction_title"),
+                    true
+                )
+                messagedData.FUEL_FILTER_RESTRICTION = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.IDLE_DEPOSIT
@@ -537,6 +796,23 @@ function M:update(dt)
             -- ----------------------------------------------------------
             --                         HYDRAULICS
             -- ----------------------------------------------------------
+            elseif not messagedData.HYDRAULIC_MOTION_LOAD
+                and hydraulicsSystemEnabled
+                and isMotorStarted
+                and spec.isImplementOperating == true
+                and operatingMassRatio
+                    > (tonumber(hydraulicMotionLoadConfig.MASS_RATIO_THRESHOLD) or 0.3)
+                and hydraulicMotionLoadTimer
+                    >= (tonumber(hydraulicMotionLoadConfig.DURATION_FULL_EFFECT_SECONDS) or 10.0) then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_hydraulic_motion_load_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_hydraulic_motion_load_title"),
+                    true
+                )
+                messagedData.HYDRAULIC_MOTION_LOAD = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
             elseif not messagedData.HEAVY_LIFT and hydraulicsSystemEnabled and isMotorStarted and heavyLiftMassRatio > heavyLiftThreshold then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_heavy_lift_message"), vehicle:getFullName()),
@@ -562,6 +838,15 @@ function M:update(dt)
                 )
                 messagedData.PTO_SHARP_ANGLE = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            -- ----------------------------------------------------------
+            --                         WORK PROCESS
+            -- ----------------------------------------------------------
+            -- TODO(work-process tutorial — wetCrop): Add a hint for harvesting wet crops
+            -- once work-unit components actually consume the wetCrop wear factor.
+            -- TODO(work-process tutorial — workUnitLubricationDeficit): Add a
+            -- work-unit-specific hint once components consume this wear factor;
+            -- coordinate its trigger with the existing grease warning.
             end
         end
     end

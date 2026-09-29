@@ -201,6 +201,11 @@ local function adsUpdateCanisterAction(player)
         return
     end
 
+    if adsActiveInspectionVehicle ~= nil then
+        g_inputBinding:setActionEventActive(adsCanisterActionId, false)
+        return
+    end
+
     local text = nil
     if player.isControlled and not player:getIsInVehicle() then
         local heldHandTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
@@ -221,8 +226,8 @@ local function adsUpdateCanisterAction(player)
     end
 end
 
--- Ctrl + G destroys the held item (ADS_ITEM_DESTROY); the plain G action
--- must not put the item down at the same time.
+-- Ctrl + G destroys the held item (ADS_ITEM_DESTROY); Ctrl + R must not
+-- put it down when the grip action is bound to R.
 local function adsIsCtrlPressed()
     return Input ~= nil and Input.isKeyPressed ~= nil
         and (Input.isKeyPressed(Input.KEY_lctrl) or Input.isKeyPressed(Input.KEY_rctrl))
@@ -330,7 +335,8 @@ local function adsOnPlayerInputComponentUpdate(inputComponent, superFunc, dt)
         adsResetInspectionHoldState()
     end
 
-    local isActive = adsInspectionVehicle ~= nil or adsInspectionConsumeUntilRelease
+    local isActive = (adsInspectionVehicle ~= nil and adsCanisterTarget == nil)
+        or adsInspectionConsumeUntilRelease
     g_inputBinding:setActionEventActive(adsInspectionActionId, isActive)
 
     if isActive then
