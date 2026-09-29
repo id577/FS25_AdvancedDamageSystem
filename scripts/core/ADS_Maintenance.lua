@@ -3497,6 +3497,31 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAINT, {
     end
 })
 
+-- The quote price never drops below zero, so a discount larger than the base
+-- price is only applied up to the floor. The line sum always matches the
+-- actually applied adjustment: the discount lines are shrunk from the last
+-- one backwards and each trimmed line keeps its requestedAmount for display.
+local function reconcilePriceLines(lines, appliedAdjustment)
+    local total = 0
+    for _, line in ipairs(lines) do
+        total = total + (tonumber(line.amount) or 0)
+    end
+    local shortfall = (tonumber(appliedAdjustment) or 0) - total
+    for index = #lines, 1, -1 do
+        if shortfall <= 0 then
+            break
+        end
+        local line = lines[index]
+        local amount = tonumber(line.amount) or 0
+        if amount < 0 then
+            local take = math.min(-amount, shortfall)
+            line.requestedAmount = line.requestedAmount or amount
+            line.amount = amount + take
+            shortfall = shortfall - take
+        end
+    end
+end
+
 --- The single entry point for procedure quotes. Returns:
 ---   {allowed, reason, procedure,          -- normalized copy
 ---    category, requirements,
@@ -3586,7 +3611,8 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     end
 
     -- Adjuster lines are added after the category rounding; the price never
-    -- drops below zero.
+    -- drops below zero. When the price floor cuts into the adjustment, the
+    -- lines are reconciled with the actually applied amount.
     if quote.price ~= nil then
         local lines = ADS_Workshop.collectQuoteAdjustmentLines(
             ctx,
@@ -3594,12 +3620,14 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
             quote.procedure,
             quote
         )
+        local basePrice = quote.price
         local adjustment = 0
         for _, line in ipairs(lines) do
             adjustment = adjustment + (tonumber(line.amount) or 0)
         end
+        quote.price = math.max(basePrice + adjustment, 0)
+        reconcilePriceLines(lines, quote.price - basePrice)
         quote.lines = lines
-        quote.price = math.max(quote.price + adjustment, 0)
     end
 
     -- laborHours is the paid norm for the labor price; workHours is the real
@@ -4358,7 +4386,9 @@ local function copyPriceLines(lines)
             id = line.id,
             labelKey = line.labelKey,
             kind = line.kind,
-            amount = tonumber(line.amount) or 0
+            amount = tonumber(line.amount) or 0,
+            requestedAmount = line.requestedAmount ~= nil
+                and tonumber(line.requestedAmount) or nil
         }
     end
     return result
@@ -4489,7 +4519,8 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
                 quote.duration,
                 quote.materialPrice,
                 quote.laborPrice,
-                true
+                true,
+                quote.lines
             )
         end
     end
