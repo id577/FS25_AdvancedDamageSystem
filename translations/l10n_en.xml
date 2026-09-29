@@ -201,6 +201,33 @@
         <text name="ads_ws_badge_own_free_labor" text="labor free of charge"/>
         <text name="ads_ws_evacuation" text="Evacuation"/>
         <text name="ads_ws_evacuation_in_development" text="This feature is in development."/>
+        <text name="ads_own_staff_mechanic" text="mechanic"/>
+        <text name="ads_own_staff_diagnostician" text="diagnostician-electrician"/>
+        <text name="ads_own_staff_receptionist" text="service advisor"/>
+        <text name="ads_own_staff_storekeeper" text="storekeeper"/>
+        <text name="ads_own_staff_bodyworker" text="body and paint worker"/>
+        <text name="ads_own_equipment_lift" text="vehicle lift"/>
+        <text name="ads_own_equipment_crane" text="overhead crane"/>
+        <text name="ads_own_equipment_diagnosticBench" text="diagnostic bench"/>
+        <text name="ads_own_equipment_partsStorage" text="parts storage"/>
+        <text name="ads_own_equipment_paintBooth" text="paint booth"/>
+        <text name="ads_ws_error_ownNeedsStaff" text="Needs a %s (level %d)."/>
+        <text name="ads_ws_error_ownNeedsEquipment" text="Needs equipment: %s."/>
+        <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Needs a %s (level %d) and a %s."/>
+        <text name="ads_ws_error_ownPlanEmpty" text="The upgrade plan is empty."/>
+        <text name="ads_ws_error_ownPlanInvalid" text="This upgrade is not available."/>
+        <text name="ads_ws_error_ownPlanAlreadyHired" text="This profession is already hired or being hired."/>
+        <text name="ads_ws_error_ownPlanNotHired" text="No one of this profession is hired."/>
+        <text name="ads_ws_error_ownPlanMaxLevel" text="The employee already has the highest level."/>
+        <text name="ads_ws_error_ownPlanRoleBusy" text="The employee is still in hiring or training."/>
+        <text name="ads_ws_error_ownPlanAlreadyOwned" text="This equipment is already owned or being installed."/>
+        <text name="ads_ws_error_ownPlanNotOwned" text="This equipment is not owned or is still being installed."/>
+        <text name="ads_ws_error_ownPlanItemStarted" text="This upgrade has already started and cannot be cancelled."/>
+        <text name="ads_ws_error_ownPlanItemNotFound" text="This upgrade is no longer planned."/>
+        <text name="ads_ws_hold_own_bay" text="Waiting for a free bay"/>
+        <text name="ads_ws_badge_own_garage" text="garage: no staff"/>
+        <text name="ads_ws_badge_own_staff" text="staff: %d · %s/month"/>
+        <text name="ads_ws_badge_own_bays" text="bays: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanic on site · labor +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="No active fault to patch."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="This component cannot be patched in the field: only a repair or a replacement helps."/>

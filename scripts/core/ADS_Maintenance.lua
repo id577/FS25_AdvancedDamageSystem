@@ -3999,7 +3999,14 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         quote.partPrice = math.max(tonumber(baseQuote.partPrice) or 0, 0)
         quote.laborPrice = math.max(tonumber(baseQuote.laborPrice) or 0, 0)
         quote.laborHours = math.max(tonumber(baseQuote.laborHours) or 0, 0)
-        quote.duration = math.max(tonumber(baseQuote.duration) or 0, 1000)
+        -- The trade specialist of the workshop scales the work time.
+        quote.duration = math.max(
+            (tonumber(baseQuote.duration) or 0) * ADS_Workshop.getTradeDurationMultiplier(
+                ctx,
+                quote.requirements.trade
+            ),
+            1000
+        )
         for key, value in pairs(baseQuote) do
             if quote[key] == nil then
                 quote[key] = value
@@ -5328,7 +5335,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     local startDelayHours, startDelayLabel = ADS_Workshop.collectStartDelay(ctx, vehicle, {
         quotes = startDelayQuotes,
         options = workOrder.options or {}
-    })
+    }, {holdOnly = true})
     if startDelayHours > 0 and startDelayLabel ~= nil then
         local untilHours = ADS_Workshop.getAbsoluteHours() + startDelayHours
         local currentUntil = workOrder.hold ~= nil
@@ -5692,7 +5699,7 @@ function M.initService(vehicle, serviceType, workshopType, optionOne, optionTwo,
 
     if ADS_Main ~= nil
         and ADS_Main.isWorkshopTypeOpen ~= nil
-        and not ADS_Main:isWorkshopTypeOpen(workshopType) then
+        and not ADS_Main:isWorkshopTypeOpen(workshopType, vehicle) then
         return
     end
 
@@ -5801,7 +5808,7 @@ function M.processService(vehicle, dt, options)
         or (not (type(options) == "table" and options.ignoreSchedule == true)
             and ADS_Main ~= nil
             and ADS_Main.isWorkshopTypeOpen ~= nil
-            and not ADS_Main:isWorkshopTypeOpen(spec.workshopType)) then
+            and not ADS_Main:isWorkshopTypeOpen(spec.workshopType, vehicle)) then
         return
     end
 

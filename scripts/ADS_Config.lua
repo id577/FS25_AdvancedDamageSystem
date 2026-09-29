@@ -1056,15 +1056,15 @@ ADS_Config = {
 
         WORKSHOP = {
             DEALER_ALWAYS_AVAILABLE = false,
-            -- TODO(workshop-differentiation): Mobile and owned workshops run
-            -- around the clock until the workshop types get distinct service
-            -- rules. Their 24/7 toggles are commented out in ADS_SettingsPage,
-            -- ADS_SettingsSyncEvent and CONFIG_PERSISTENCE_FIELDS below;
-            -- restore those together with the settings rows once the workshop
-            -- types differ. Keep both flags pinned to true until then. The
-            -- schedule itself is resolved through the ADS_Workshop API.
+            -- The mobile workshop runs around the clock (at a night rate). The
+            -- own workshop follows the hours of its staff (OWN_WORKSHOP
+            -- below); the flag only forces it around the clock. Their 24/7
+            -- toggles are commented out in ADS_SettingsPage,
+            -- ADS_SettingsSyncEvent and CONFIG_PERSISTENCE_FIELDS below, to
+            -- be restored with the planned mechanics settings. The schedule
+            -- itself is resolved through the ADS_Workshop API.
             MOBILE_ALWAYS_AVAILABLE = true,
-            OWN_ALWAYS_AVAILABLE = true,
+            OWN_ALWAYS_AVAILABLE = false,
             -- Dealer working hours; only the dealer workshop follows them.
             OPEN_HOUR = 8,
             CLOSE_HOUR = 19,
@@ -1160,9 +1160,16 @@ ADS_Config = {
                     titleKey = "ads_spec_workshop_own",
                     icon = "workshop_type_owned.dds",
                     color = {1.000, 0.727, 0.028, 1},
-                    schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE"},
+                    -- The garage hours; the reception staff extends them
+                    -- (scripts/core/ADS_OwnWorkshop.lua).
+                    schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE",
+                        openHour = 8, closeHour = 17},
+                    -- The equipment level stays at the top: the own workshop
+                    -- gates its work by its staff and equipment instead
+                    -- (workshopUpgrades, scripts/core/ADS_OwnWorkshop.lua).
                     equipmentLevel = 3,
-                    features = {vehicleCleaning = true, additionalWorks = true, freeLabor = true},
+                    features = {vehicleCleaning = true, additionalWorks = true, freeLabor = true,
+                        workshopUpgrades = true},
                     -- The farm does the work itself: labor is free, parts,
                     -- materials and shop supplies are paid. An inspection is
                     -- labor only and therefore free; an additional work keeps
@@ -1368,6 +1375,79 @@ ADS_Config = {
                 PROGRESS_REDUCTION = 0.25,
                 PRICE_SHARE = 0.25,
                 LABOR_HOURS = 0.5
+            }
+        },
+
+        -- Own workshop upgrades (scripts/core/ADS_OwnWorkshop.lua). Without
+        -- staff and equipment the own workshop is a garage: the farmer works
+        -- slowly and by day, one vehicle at a time, and can do the basic work
+        -- only. Staff (one per profession, level 1-3) and equipment unlock
+        -- work, speed it up and raise its quality. Staff costs a monthly
+        -- salary at every change of the month; firing pays SEVERANCE_MONTHS of
+        -- salary. Every plan item takes its time: hiring HIRE_HOURS, a
+        -- training level TRAINING_HOURS, the installation of equipment
+        -- INSTALL_HOURS; items run in parallel, a training waits for its hire
+        -- or the previous training. Sold equipment returns
+        -- EQUIPMENT_SELL_REFUND of its price.
+        -- Tables indexed by level hold the values for level 0 (no one hired)
+        -- to level 3 in this order.
+        OWN_WORKSHOP = {
+            ENABLED = true,
+            HIRE_HOURS = 24,
+            TRAINING_HOURS = 48,
+            INSTALL_HOURS = 24,
+            EQUIPMENT_SELL_REFUND = 0.5,
+            SEVERANCE_MONTHS = 1,
+            -- The garage takes the field repairs of vehicles from this
+            -- maintainability on; a mechanic takes every vehicle.
+            GARAGE_FIELD_REPAIR_MAINTAINABILITY = 1.0,
+            STAFF = {
+                mechanic = {
+                    order = 1,
+                    SALARY = {1500, 2500, 4000},
+                    TRAINING_COST = {3000, 6000},
+                    -- Mechanical work (components, service, fluids).
+                    DURATION = {3.0, 1.5, 1.2, 1.0},
+                    REPAIR_REMAINING_STRESS = {0.75, 0.5, 0.25, 0.0},
+                    INSTALL_DEFECT_MULTIPLIER = {3.0, 2.0, 1.0, 0.5}
+                },
+                diagnostician = {
+                    order = 2,
+                    SALARY = {2000, 3200, 5000},
+                    TRAINING_COST = {4000, 8000},
+                    -- Inspections, electrical components and tuning.
+                    DURATION = {3.0, 1.5, 1.2, 1.0}
+                },
+                receptionist = {
+                    order = 3,
+                    SALARY = {1200, 2000, 3000},
+                    TRAINING_COST = {2500, 5000},
+                    -- Working hours {open, close}; false: around the clock.
+                    HOURS = {{8, 17}, {7, 19}, {6, 22}, false},
+                    -- Vehicles in work at the same time.
+                    BAYS = {1, 2, 3, 4}
+                },
+                storekeeper = {
+                    order = 4,
+                    SALARY = {1000, 1800, 2800},
+                    TRAINING_COST = {2000, 4000},
+                    -- Needs the parts storage for any effect.
+                    PART_DISCOUNT = {0.0, 0.05, 0.10, 0.15},
+                    SUPPLIES_MULTIPLIER = {1.0, 1.0, 0.75, 0.0}
+                },
+                bodyworker = {
+                    order = 5,
+                    SALARY = {1400, 2300, 3600},
+                    TRAINING_COST = {3000, 6000},
+                    DURATION = {3.0, 1.5, 1.2, 0.7}
+                }
+            },
+            EQUIPMENT = {
+                lift = {order = 1, PRICE = 15000, REPLACEMENT_DURATION = 0.8},
+                crane = {order = 2, PRICE = 20000},
+                diagnosticBench = {order = 3, PRICE = 25000},
+                partsStorage = {order = 4, PRICE = 12000},
+                paintBooth = {order = 5, PRICE = 30000}
             }
         },
 

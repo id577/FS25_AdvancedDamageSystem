@@ -407,6 +407,10 @@ M.registerParameter("repairRemainingStress", {default = 0})
 M.registerParameter("installDefectMultiplier", {default = 1})
 -- Multiplier of the shop supplies charge of an order.
 M.registerParameter("suppliesPriceMultiplier", {default = 1})
+-- Work time multiplier per trade ("tradeDurationMultiplier:<trade>"), on top
+-- of the category durationMultiplier: a specialist speeds up the work of
+-- their trade whatever its category.
+M.registerParameter("tradeDurationMultiplier", {default = 1})
 M.registerParameter("equipmentLevel", {default = 0})
 M.registerParameter("minMaintainability", {default = 0})
 -- Calendar hours a vehicle waits before its work time starts counting (a
@@ -809,6 +813,10 @@ end
 
 function M.getInstallDefectMultiplier(ctx, category)
     return math.max(tonumber(M.getValue(ctx, "installDefectMultiplier", category)) or 1, 0)
+end
+
+function M.getTradeDurationMultiplier(ctx, trade)
+    return math.max(tonumber(M.getValue(ctx, "tradeDurationMultiplier", trade)) or 1, 0)
 end
 
 function M.getSuppliesMultiplier(ctx)
@@ -1546,6 +1554,7 @@ function M.registerStartDelay(id, definition)
     insertByPriority(startDelayDefinitions, startDelayOrder, id, {
         id = id,
         priority = tonumber(definition.priority) or 0,
+        forecastOnly = definition.forecastOnly == true,
         getDelay = definition.getDelay
     })
     M.invalidateContexts()
@@ -1561,13 +1570,18 @@ function M.unregisterStartDelay(id)
 end
 
 --- Total start delay of an order in hours, the hold label of the longest
---- delay and the individual entries {id, hours, labelKey}.
-function M.collectStartDelay(ctx, vehicle, order)
+--- delay and the individual entries {id, hours, labelKey}. A registration
+--- with forecastOnly only estimates a wait that a progress rule enforces
+--- (a free workshop bay): it counts in the forecasts, and options.holdOnly
+--- (the explicit hold of a started order) leaves it out.
+function M.collectStartDelay(ctx, vehicle, order, options)
+    local holdOnly = type(options) == "table" and options.holdOnly == true
     local total = 0
     local longest = nil
     local entries = {}
     for _, definition in ipairs(sortedEntries(startDelayDefinitions, startDelayOrder)) do
-        if type(definition.getDelay) == "function" then
+        if type(definition.getDelay) == "function"
+            and not (holdOnly and definition.forecastOnly) then
             local hours, labelKey = definition.getDelay(ctx, vehicle, order or {})
             hours = math.max(tonumber(hours) or 0, 0)
             if hours > 0 then

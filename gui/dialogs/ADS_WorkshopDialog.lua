@@ -644,7 +644,7 @@ end
 
 local function getIsWorkshopOpen(self)
     return ADS_Main == nil or ADS_Main.isWorkshopTypeOpen == nil
-        or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self))
+        or ADS_Main:isWorkshopTypeOpen(getActiveWorkshopType(self), self.vehicle)
 end
 
 -- The workshop context of the screen comes from the revision-backed cache of
@@ -1548,8 +1548,10 @@ local function getProcedureOperationText(procedure)
     return target ~= nil and string.format("%s — %s", action, target) or action
 end
 
-local function getWorkshopPausedStatusTexts()
-    local openHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR) or 8
+local function getWorkshopPausedStatusTexts(self)
+    local openHour = ADS_Workshop.getScheduleHours(
+        ADS_Workshop.resolveContext(getActiveWorkshopType(self), self.vehicle)
+    )
     return getLocalizedText(
         "ads_ws_work_status_paused",
         "All work is paused because the workshop is closed."
@@ -1862,7 +1864,7 @@ function ADS_WorkshopDialog:updateServiceProgressText()
                 )
             )
         else
-            setWorkProgressStatus(self, getWorkshopPausedStatusTexts())
+            setWorkProgressStatus(self, getWorkshopPausedStatusTexts(self))
         end
     elseif self.inspectionInProgress then
         if getIsWorkshopOpen(self) then
@@ -1878,7 +1880,7 @@ function ADS_WorkshopDialog:updateServiceProgressText()
                 )
             )
         else
-            setWorkProgressStatus(self, getWorkshopPausedStatusTexts())
+            setWorkProgressStatus(self, getWorkshopPausedStatusTexts(self))
         end
     else
         setWorkProgressStatus(self, "", "")
@@ -3693,13 +3695,16 @@ function ADS_WorkshopDialog:updateHeaderTime()
         return
     end
     local currentHour = (tonumber(g_currentMission.environment.dayTime) or 0) / 3600000 % 24
-    local openHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.OPEN_HOUR) or 8
-    local closeHour = tonumber(ADS_Config.MAINTENANCE.WORKSHOP.CLOSE_HOUR) or 18
     local activeWorkshopType = getActiveWorkshopType(self)
+    -- The working hours of the active workshop as resolved for this vehicle:
+    -- the own workshop staff moves them.
+    local openHour, closeHour = ADS_Workshop.getScheduleHours(
+        ADS_Workshop.resolveContext(activeWorkshopType, self.vehicle)
+    )
     local isOpen = getIsWorkshopOpen(self)
     local alwaysAvailable = ADS_Main ~= nil
         and ADS_Main.isWorkshopTypeAlwaysAvailable ~= nil
-        and ADS_Main:isWorkshopTypeAlwaysAvailable(activeWorkshopType) == true
+        and ADS_Main:isWorkshopTypeAlwaysAvailable(activeWorkshopType, self.vehicle) == true
     local workshopStateChanged = self.lastWorkshopOpen ~= nil
         and self.lastWorkshopOpen ~= isOpen
     self.lastWorkshopOpen = isOpen

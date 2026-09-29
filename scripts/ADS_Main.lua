@@ -874,14 +874,16 @@ function M:evaluateWorkshopState()
     return ADS_Workshop.isInWorkingHours(AdvancedDamageSystem.WORKSHOP.DEALER)
 end
 
-function M:isWorkshopTypeAlwaysAvailable(workshopType)
-    return ADS_Workshop.isAlwaysAvailable(workshopType)
+-- The vehicle is optional; with it the schedule follows the context of its
+-- farm (own workshop staff moves the working hours).
+function M:isWorkshopTypeAlwaysAvailable(workshopType, vehicle)
+    return ADS_Workshop.isAlwaysAvailable(ADS_Workshop.resolveContext(workshopType, vehicle))
 end
 
-function M:isWorkshopTypeOpen(workshopType)
+function M:isWorkshopTypeOpen(workshopType, vehicle)
     -- Thin compatibility delegate; the synchronized ADS_Main.isWorkshopOpen
     -- flag only drives the dealer hours notification.
-    return ADS_Workshop.isOpen(workshopType)
+    return ADS_Workshop.isOpen(ADS_Workshop.resolveContext(workshopType, vehicle))
 end
 
 function M:applyWorkshopState(isWorkshopOpen, forceNotify, synchronize)

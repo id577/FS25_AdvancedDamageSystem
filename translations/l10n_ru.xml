@@ -200,6 +200,33 @@
         <text name="ads_ws_badge_own_free_labor" text="работа бесплатно"/>
         <text name="ads_ws_evacuation" text="Эвакуация"/>
         <text name="ads_ws_evacuation_in_development" text="Функция в разработке."/>
+        <text name="ads_own_staff_mechanic" text="механик"/>
+        <text name="ads_own_staff_diagnostician" text="диагност-электрик"/>
+        <text name="ads_own_staff_receptionist" text="мастер-приёмщик"/>
+        <text name="ads_own_staff_storekeeper" text="кладовщик"/>
+        <text name="ads_own_staff_bodyworker" text="кузовщик-маляр"/>
+        <text name="ads_own_equipment_lift" text="подъёмник"/>
+        <text name="ads_own_equipment_crane" text="кран-балка"/>
+        <text name="ads_own_equipment_diagnosticBench" text="диагностический стенд"/>
+        <text name="ads_own_equipment_partsStorage" text="склад запчастей"/>
+        <text name="ads_own_equipment_paintBooth" text="покрасочная камера"/>
+        <text name="ads_ws_error_ownNeedsStaff" text="Нужен %s (ур. %d)."/>
+        <text name="ads_ws_error_ownNeedsEquipment" text="Нужно оборудование: %s."/>
+        <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Нужен %s (ур. %d) и %s."/>
+        <text name="ads_ws_error_ownPlanEmpty" text="План модернизации пуст."/>
+        <text name="ads_ws_error_ownPlanInvalid" text="Эта модернизация недоступна."/>
+        <text name="ads_ws_error_ownPlanAlreadyHired" text="Сотрудник этой профессии уже нанят или нанимается."/>
+        <text name="ads_ws_error_ownPlanNotHired" text="Сотрудник этой профессии не нанят."/>
+        <text name="ads_ws_error_ownPlanMaxLevel" text="У сотрудника уже высший уровень."/>
+        <text name="ads_ws_error_ownPlanRoleBusy" text="Сотрудник ещё проходит найм или обучение."/>
+        <text name="ads_ws_error_ownPlanAlreadyOwned" text="Это оборудование уже есть или устанавливается."/>
+        <text name="ads_ws_error_ownPlanNotOwned" text="Этого оборудования нет или оно ещё устанавливается."/>
+        <text name="ads_ws_error_ownPlanItemStarted" text="Эта модернизация уже началась, отменить её нельзя."/>
+        <text name="ads_ws_error_ownPlanItemNotFound" text="Этой модернизации уже нет в плане."/>
+        <text name="ads_ws_hold_own_bay" text="Ожидание свободного поста"/>
+        <text name="ads_ws_badge_own_garage" text="гараж: без персонала"/>
+        <text name="ads_ws_badge_own_staff" text="персонал: %d · %s/мес"/>
+        <text name="ads_ws_badge_own_bays" text="посты: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="мастер на месте · работа +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Нет активной неисправности."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Этот узел нельзя быстро починить в поле: поможет только ремонт или замена."/>

@@ -2104,6 +2104,74 @@ function AdvancedDamageSystem.ConsoleCommands:dealerQueueInfo()
     ))
 end
 
+-- Own workshop upgrades without the window: prints the farm record or puts
+-- one item on the upgrade plan of the farm of the current vehicle. "finish"
+-- ends the running plan items and "pay" runs the salary of one month, both on
+-- the server only.
+function AdvancedDamageSystem.ConsoleCommands:ownWorkshop(command, target)
+    local O = ADS_OwnWorkshop
+    if O == nil then
+        print("ADS: ADS_OwnWorkshop is not loaded.")
+        return
+    end
+    local vehicle = self:getTargetVehicle()
+    local farmId = vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
+        and vehicle:getOwnerFarmId() or nil
+    if vehicle == nil or farmId == nil then
+        print("ADS: enter or target a vehicle of your farm first.")
+        return
+    end
+    command = command ~= nil and string.lower(command) or "info"
+    local isServer = g_currentMission ~= nil and g_currentMission:getIsServer()
+    local function printResult(ok, reason)
+        print(string.format("ADS own workshop: %s %s", ok and "ok" or "rejected",
+            ok and "" or ADS_Workshop.formatReason(reason)))
+    end
+    if command == "info" then
+        local record = O.getRecord(farmId)
+        print(string.format("--- ADS own workshop of farm %s ---", tostring(farmId)))
+        for _, role in ipairs(O.getRoles()) do
+            local level = O.getStaffLevel(record, role)
+            print(string.format("staff %-14s level %d salary %d", role, level, O.getSalary(role, level)))
+        end
+        for _, equipmentId in ipairs(O.getEquipmentIds()) do
+            print(string.format("equipment %-16s %s", equipmentId,
+                O.hasEquipment(record, equipmentId) and "owned" or "-"))
+        end
+        local now = ADS_Workshop.getAbsoluteHours()
+        for _, item in ipairs(record.plan or {}) do
+            print(string.format("plan #%d %s %s level=%s cost=%d %s%s", item.id, item.kind,
+                item.target, tostring(item.level), math.floor(tonumber(item.cost) or 0), item.status,
+                item.untilHours ~= nil and string.format(" %.1f h left", item.untilHours - now) or ""))
+        end
+        print(string.format("monthly salary %d, paid month %s (now %s), bays %d/%d: %s",
+            O.getMonthlySalary(record), tostring(record.paidMonth), tostring(O.getMonthIndex()),
+            #(record.bays or {}), O.getBayCount(record), table.concat(record.bays or {}, ", ")))
+    elseif command == "cancel" then
+        O.requestCancelPlanItem(vehicle, tonumber(target), printResult)
+    elseif command == "finish" or command == "pay" then
+        if not isServer then
+            print("ADS: this command runs on the server only.")
+            return
+        end
+        ADS_WorkshopState.update(O.STATE_MODULE, farmId, function(data)
+            if command == "finish" then
+                for _, item in ipairs(data.plan or {}) do
+                    if item.status == O.PLAN_STATUS.RUNNING then
+                        item.untilHours = ADS_Workshop.getAbsoluteHours()
+                    end
+                end
+            elseif O.getMonthIndex() ~= nil then
+                data.paidMonth = O.getMonthIndex() - 1
+            end
+        end)
+        O.processServer()
+        print("ADS own workshop: done")
+    else
+        O.requestPlan(vehicle, {{kind = command, target = target}}, printResult)
+    end
+end
+
 function AdvancedDamageSystem.ConsoleCommands:workshopState()
     if ADS_WorkshopState == nil or ADS_WorkshopState.getModules == nil then
         print("ADS: ADS_WorkshopState is not loaded.")
@@ -2146,6 +2214,7 @@ addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: a
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentDefect", "Marks the installed part of a component as defective. Usage: ads_setComponentDefect [componentId] [true|false]", "setComponentDefect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_dealerQueueInfo", "Prints the current dealer queue for work and inspections.", "dealerQueueInfo", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_ownWorkshop", "Own workshop upgrades of the farm of the current vehicle. Usage: ads_ownWorkshop [info | hire|train|fire <mechanic|diagnostician|receptionist|storekeeper|bodyworker> | buy|sell <lift|crane|diagnosticBench|partsStorage|paintBooth> | cancel <planId> | finish | pay]", "ownWorkshop", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current vehicle.", "warrantyInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)
