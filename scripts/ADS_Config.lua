@@ -1080,7 +1080,8 @@ ADS_Config = {
                     timing = {
                         durationMultiplier = 1.0
                     },
-                    maintainabilityLimits = {}
+                    maintainabilityLimits = {},
+                    serviceLimits = {}
                 },
                 MOBILE = {
                     id = "ads_spec_workshop_mobile",
@@ -1101,7 +1102,8 @@ ADS_Config = {
                     timing = {
                         durationMultiplier = 1.0
                     },
-                    maintainabilityLimits = {}
+                    maintainabilityLimits = {},
+                    serviceLimits = {}
                 },
                 OWN = {
                     id = "ads_spec_workshop_own",
@@ -1122,7 +1124,8 @@ ADS_Config = {
                     timing = {
                         durationMultiplier = 1.0
                     },
-                    maintainabilityLimits = {}
+                    maintainabilityLimits = {},
+                    serviceLimits = {}
                 }
             },
 
@@ -1267,14 +1270,17 @@ ADS_Config = {
             -- of these (the canister is the retail reference price).
             FLUIDS = {
                 motorOil = {
+                    SERVICE_CLASS = "basic",
                     PRICE_PER_LITER = {LIZARD = 5.0, ORIGINAL = 7.5, PREMIUM = 10.5},
                     LABOR_HOURS = {TOP_UP = 0.40, REPLACE = 0.40}
                 },
                 transmissionHydraulicOil = {
+                    SERVICE_CLASS = "driveline",
                     PRICE_PER_LITER = {LIZARD = 6.5, ORIGINAL = 8.5, PREMIUM = 11.5},
                     LABOR_HOURS = {TOP_UP = 1.20, REPLACE = 1.20}
                 },
                 coolant = {
+                    SERVICE_CLASS = "coolant",
                     PRICE_PER_LITER = {LIZARD = 4.0, ORIGINAL = 6.5, PREMIUM = 9.0},
                     LABOR_HOURS = {TOP_UP = 0.80, REPLACE = 0.80}
                 }
@@ -1291,6 +1297,7 @@ ADS_Config = {
 
             FILTERS = {
                 oilFilter = {
+                    SERVICE_CLASS = "basic",
                     BASE_PRICE = 70,
                     VEHICLE_PRICE_EXPONENT = 0.25,
                     SCALE_MIN = 0.75,
@@ -1298,6 +1305,7 @@ ADS_Config = {
                     LABOR_HOURS = 0.20
                 },
                 fuelFilter = {
+                    SERVICE_CLASS = "basic",
                     BASE_PRICE = 90,
                     VEHICLE_PRICE_EXPONENT = 0.25,
                     SCALE_MIN = 0.75,
@@ -1305,6 +1313,7 @@ ADS_Config = {
                     LABOR_HOURS = 0.35
                 },
                 transmissionHydraulicOilFilter = {
+                    SERVICE_CLASS = "driveline",
                     BASE_PRICE = 180,
                     VEHICLE_PRICE_EXPONENT = 0.40,
                     SCALE_MIN = 0.70,
@@ -1319,6 +1328,7 @@ ADS_Config = {
             -- costs. Labor grows with the part size.
             GRADED_CONSUMABLES = {
                 airFilter = {
+                    SERVICE_CLASS = "basic",
                     PRICES = {
                         S = {LIZARD = 55, ORIGINAL = 80, PREMIUM = 105},
                         M = {LIZARD = 100, ORIGINAL = 140, PREMIUM = 180},
@@ -1327,6 +1337,7 @@ ADS_Config = {
                     LABOR_HOURS = {S = 0.20, M = 0.25, L = 0.35}
                 },
                 battery = {
+                    SERVICE_CLASS = "basic",
                     PRICES = {
                         S = {LIZARD = 140, ORIGINAL = 190, PREMIUM = 240},
                         M = {LIZARD = 185, ORIGINAL = 250, PREMIUM = 315},
@@ -1341,18 +1352,22 @@ ADS_Config = {
             -- is excluded from the minimum workshop-supplies charge.
             LUBRICATION = {
                 hitchLubrication = {
+                    SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 1,
                     LABOR_HOURS = 0.10
                 },
                 chassisLubrication = {
+                    SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 2,
                     LABOR_HOURS = 0.20
                 },
                 loaderLubrication = {
+                    SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 3,
                     LABOR_HOURS = 0.25
                 },
                 workUnitLubrication = {
+                    SERVICE_CLASS = "basic",
                     MATERIAL_PRICE = 5,
                     LABOR_HOURS = 0.40
                 }

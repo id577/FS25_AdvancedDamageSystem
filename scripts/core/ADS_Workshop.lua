@@ -27,7 +27,10 @@ local M = ADS_Workshop
 --         features = {vehicleCleaning = true},
 --         pricing = {priceMultiplier = 0.9, laborRatePerHour = 100},
 --         timing = {durationMultiplier = 1.0},
---         maintainabilityLimits = {}
+--         maintainabilityLimits = {},
+--         serviceLimits = {
+--             driveline = {replace = 1.1, topUp = false}
+--         }
 --     })
 --
 -- Runtime changes (an upgraded own workshop, a night surcharge, a season
@@ -56,7 +59,8 @@ local M = ADS_Workshop
 --     ADS_Workshop.registerRule("partnerTrucks", {priority = 50, check = function(ctx, vehicle, procedure, requirements)
 --         if requirements.category == ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
 --             and not canServe(ctx, vehicle) then
---             return false, "workshopFeatureMissing"
+--             return false, "workshopMaintainabilityTooLow",
+--                 {"$l10n_ads_spec_state_high"}
 --         end
 --         return true
 --     end})
@@ -65,10 +69,22 @@ local M = ADS_Workshop
 -- discount, a night urgency surcharge) come from quote adjusters. Their
 -- lines are added to the quote price after the category rounding:
 --
---     ADS_Workshop.registerQuoteAdjuster("warranty", {priority = 10, adjust = function(ctx, vehicle, procedure, quote)
+--     ADS_Workshop.registerQuoteAdjuster("warranty", {priority = 10, adjust = function(ctx, vehicle, procedure, quote, options)
 --         return {{id = "warranty", labelKey = "ads_ws_warranty_discount",
 --             kind = "discount", amount = -quote.price}}
 --     end})
+--
+-- Whole-order charges and selectable options use their own ordered registries:
+--
+--     ADS_Workshop.registerOrderCharge("callOut", {priority = 10,
+--         refundable = false, getLines = function(ctx, vehicle, order)
+--             return {{id = "callOut", labelKey = "ads_ws_call_out",
+--                 kind = "surcharge", amount = 75}}
+--         end})
+--
+--     ADS_Workshop.registerOrderOption("express", {priority = 10,
+--         labelKey = "ads_ws_express", descriptionKey = "ads_ws_express_desc",
+--         isAvailable = function(ctx, vehicle) return true end})
 --
 -- Procedure types (inspection, component work, consumables, ...) live in
 -- ADS_Maintenance.registerProcedureType. A new procedure type and its
@@ -126,7 +142,10 @@ local M = ADS_Workshop
 --
 --     ADS_Workshop.registerProgressRule("dealerQueue", {priority = 20, check = function(ctx, vehicle, workOrder, options)
 --         if not isNextInQueue(ctx.getState("dealerQueue"), vehicle) then
---             return false, "workshopQueueFull"
+--             return false, "workshopQueueFull", {
+--                 labelKey = "ads_ws_hold_dealer_queue",
+--                 untilHours = getNextSlotHours(ctx)
+--             }
 --         end
 --         return true
 --     end})
@@ -147,6 +166,9 @@ local M = ADS_Workshop
 -- A parameter can be addressed as "name" (all categories) or
 -- "name:CATEGORY"; reading "name:CATEGORY" falls back to "name" and then
 -- to the registered default.
+-- Service limits use the exact dynamic parameter name
+-- "serviceLimit:<class>:<operation>"; a modifier set effect can replace its
+-- numeric threshold or set it to false.
 
 AdvancedDamageSystem.WORKSHOP = {
     DEALER = "ads_spec_workshop_dealer",
@@ -198,6 +220,10 @@ local ruleDefinitions = {}
 local ruleOrder = {}
 local quoteAdjusterDefinitions = {}
 local quoteAdjusterOrder = {}
+local orderChargeDefinitions = {}
+local orderChargeOrder = {}
+local orderOptionDefinitions = {}
+local orderOptionOrder = {}
 local listeners = {}
 
 local function getWorkshopConfig()
@@ -226,6 +252,20 @@ local function insertByPriority(definitions, order, id, definition)
         end
     end
     table.insert(order, position, id)
+end
+
+local function removeOrderedEntry(definitions, order, id)
+    if definitions[id] == nil then
+        return false
+    end
+    definitions[id] = nil
+    for index, registeredId in ipairs(order) do
+        if registeredId == id then
+            table.remove(order, index)
+            break
+        end
+    end
+    return true
 end
 
 -- ==========================================================
@@ -260,7 +300,9 @@ function M.registerType(key, definition)
         pricing = type(definition.pricing) == "table" and definition.pricing or {},
         timing = type(definition.timing) == "table" and definition.timing or {},
         maintainabilityLimits = type(definition.maintainabilityLimits) == "table"
-            and definition.maintainabilityLimits or {}
+            and definition.maintainabilityLimits or {},
+        serviceLimits = type(definition.serviceLimits) == "table"
+            and definition.serviceLimits or {}
     }
     for feature, enabled in pairs(definition.features or {}) do
         if enabled then
@@ -466,6 +508,12 @@ local function seedDefinitionValues(definition, values)
     for category, minimum in pairs(definition.maintainabilityLimits or {}) do
         values["minMaintainability:" .. category] = minimum
     end
+    for serviceClass, operations in pairs(definition.serviceLimits or {}) do
+        for operation, limit in pairs(operations or {}) do
+            values["serviceLimit:" .. tostring(serviceClass) .. ":"
+                .. tostring(operation)] = limit
+        end
+    end
 end
 
 -- The working hours and the 24/7 flag seed the context the same way the
@@ -503,22 +551,28 @@ local function applyEffect(values, effect)
     if current == nil then
         current = parameter ~= nil and parameter.default or nil
     end
-    current = tonumber(current) or 0
-    local value = tonumber(effect.value) or 0
     if effect.op == "mul" then
+        current = tonumber(current) or 0
+        local value = tonumber(effect.value) or 0
         values[key] = current * value
     elseif effect.op == "add" then
+        current = tonumber(current) or 0
+        local value = tonumber(effect.value) or 0
         values[key] = current + value
     elseif effect.op == "set" then
         local combine = parameter ~= nil and parameter.combine or nil
         if values[key] ~= nil and combine ~= nil then
-            values[key] = combine(values[key], value)
+            values[key] = combine(values[key], effect.value)
         else
-            values[key] = value
+            values[key] = effect.value
         end
     elseif effect.op == "min" then
+        current = tonumber(current) or 0
+        local value = tonumber(effect.value) or 0
         values[key] = math.max(current, value)
     elseif effect.op == "max" then
+        current = tonumber(current) or 0
+        local value = tonumber(effect.value) or 0
         values[key] = math.min(current, value)
     end
 end
@@ -715,6 +769,17 @@ function M.getEquipmentLevel(ctx)
     return tonumber(M.getValue(ctx, "equipmentLevel")) or 0
 end
 
+--- Resolved limit for one service class and operation: number, false or nil.
+function M.getServiceLimit(ctx, serviceClass, operation)
+    if serviceClass == nil or operation == nil then
+        return nil
+    end
+    return M.getValue(
+        ctx,
+        "serviceLimit:" .. tostring(serviceClass) .. ":" .. tostring(operation)
+    )
+end
+
 --- Debug lines describing a context: parameters, features and modifiers.
 function M.describeContext(ctx)
     local lines = {}
@@ -817,7 +882,7 @@ end
 -- ==========================================================
 
 --- Registers an access rule; check(ctx, vehicle, procedure, requirements)
---- returns ok, reasonCode. The rules run in priority order (then by id) and
+--- returns ok, reasonCode, reasonArgs. The rules run in priority order (then by id) and
 --- the first violation is reported.
 function M.registerRule(id, definition)
     definition = type(definition) == "table" and definition or {}
@@ -850,9 +915,9 @@ end
 function M.checkProcedure(ctx, vehicle, procedure, requirements)
     for _, rule in ipairs(sortedEntries(ruleDefinitions, ruleOrder)) do
         if rule.check ~= nil then
-            local ok, reason = rule.check(ctx, vehicle, procedure, requirements)
+            local ok, reason, reasonArgs = rule.check(ctx, vehicle, procedure, requirements)
             if ok ~= true then
-                return false, reason
+                return false, reason, reasonArgs
             end
         end
     end
@@ -886,11 +951,70 @@ M.registerRule("maintainability", {priority = 30, check = function(ctx, vehicle,
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
         local maintainability = tonumber(spec ~= nil and spec.maintainability) or 1
         if maintainability < minimum then
-            return false, "workshopMaintainabilityTooLow"
+            local levelKey = ADS_Utils ~= nil
+                and ADS_Utils.getMaintainabilityLocalizationKey ~= nil
+                and ADS_Utils.getMaintainabilityLocalizationKey(minimum) or nil
+            return false, "workshopMaintainabilityTooLow",
+                levelKey ~= nil and {"$l10n_" .. levelKey} or nil
         end
     end
     return true
 end})
+
+-- serviceLimits are seeded into the resolved value map as
+-- serviceLimit:<class>:<operation>. Modifier providers can therefore change a
+-- single limit with an ordinary set effect without mutating the type definition.
+M.registerRule("serviceLimits", {priority = 40, check = function(ctx, vehicle, procedure, requirements)
+    local serviceClass = requirements ~= nil and requirements.serviceClass or nil
+    local operation = requirements ~= nil and requirements.operation or nil
+    if serviceClass == nil or operation == nil then
+        return true
+    end
+    local limit = M.getServiceLimit(ctx, serviceClass, operation)
+    if limit == false then
+        return false, "workshopServiceUnavailable"
+    end
+    local minimum = tonumber(limit)
+    if minimum ~= nil then
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local maintainability = tonumber(spec ~= nil and spec.maintainability) or 1
+        if maintainability < minimum then
+            local levelKey = ADS_Utils ~= nil
+                and ADS_Utils.getMaintainabilityLocalizationKey ~= nil
+                and ADS_Utils.getMaintainabilityLocalizationKey(minimum) or nil
+            return false, "workshopMaintainabilityTooLow",
+                levelKey ~= nil and {"$l10n_" .. levelKey} or nil
+        end
+    end
+    return true
+end})
+
+--- Localizes an access error and formats its simple arguments. An argument
+--- prefixed with "$l10n_" is itself resolved as a localization key first.
+function M.formatReason(reasonCode, reasonArgs)
+    if reasonCode == nil or reasonCode == "" then
+        return ""
+    end
+    local key = "ads_ws_error_" .. tostring(reasonCode)
+    local text = g_i18n ~= nil and g_i18n:getText(key) or key
+    local arguments = {}
+    for index, value in ipairs(reasonArgs or {}) do
+        if type(value) == "string" then
+            arguments[index] = string.gsub(value, "%$l10n_([%w_]+)", function(textKey)
+                return g_i18n ~= nil and g_i18n:getText(textKey) or textKey
+            end)
+        elseif type(value) == "number" then
+            arguments[index] = value
+        else
+            arguments[index] = tostring(value)
+        end
+    end
+    if #arguments == 0 then
+        return text
+    end
+    local ok, formatted = pcall(string.format, text, unpack(arguments))
+    return ok and formatted or text
+end
 
 -- ==========================================================
 --                     QUOTE ADJUSTERS
@@ -928,16 +1052,146 @@ function M.unregisterQuoteAdjuster(id)
 end
 
 --- Collects the price lines of all quote adjusters in priority order.
-function M.collectQuoteAdjustmentLines(ctx, vehicle, procedure, quote)
+function M.collectQuoteAdjustmentLines(ctx, vehicle, procedure, quote, options)
     local lines = {}
     for _, adjuster in ipairs(sortedEntries(quoteAdjusterDefinitions, quoteAdjusterOrder)) do
         if adjuster.adjust ~= nil then
-            for _, line in ipairs(adjuster.adjust(ctx, vehicle, procedure, quote) or {}) do
+            for _, line in ipairs(adjuster.adjust(
+                ctx,
+                vehicle,
+                procedure,
+                quote,
+                options
+            ) or {}) do
                 lines[#lines + 1] = line
             end
         end
     end
     return lines
+end
+
+-- ==========================================================
+--                  WHOLE-ORDER EXTENSIONS
+-- ==========================================================
+
+--- Registers a whole-order charge provider. getLines(ctx, vehicle, order)
+--- returns ordinary invoice lines; refundable defaults to false.
+function M.registerOrderCharge(id, definition)
+    if id == nil then
+        return false
+    end
+    definition = type(definition) == "table" and definition or {}
+    if orderChargeDefinitions[id] ~= nil then
+        removeOrderedEntry(orderChargeDefinitions, orderChargeOrder, id)
+    end
+    insertByPriority(orderChargeDefinitions, orderChargeOrder, id, {
+        id = id,
+        priority = tonumber(definition.priority) or 0,
+        refundable = definition.refundable == true,
+        getLines = definition.getLines
+    })
+    M.invalidateContexts()
+    return true
+end
+
+function M.unregisterOrderCharge(id)
+    if not removeOrderedEntry(orderChargeDefinitions, orderChargeOrder, id) then
+        return false
+    end
+    M.invalidateContexts()
+    return true
+end
+
+--- Collects fresh copies of all whole-order invoice lines in priority order.
+--- chargeId and refundable identify the provider and cancellation behavior.
+function M.collectOrderChargeLines(ctx, vehicle, order)
+    local lines = {}
+    for _, charge in ipairs(sortedEntries(orderChargeDefinitions, orderChargeOrder)) do
+        if type(charge.getLines) == "function" then
+            for _, source in ipairs(charge.getLines(ctx, vehicle, order) or {}) do
+                if type(source) == "table" then
+                    local line = {}
+                    for key, value in pairs(source) do
+                        line[key] = value
+                    end
+                    line.chargeId = charge.id
+                    line.refundable = charge.refundable
+                    lines[#lines + 1] = line
+                end
+            end
+        end
+    end
+    return lines
+end
+
+--- Registers an order option shown by confirmation UIs. isAvailable returns
+--- ok, reasonCode, reasonArgs for the current context and vehicle.
+function M.registerOrderOption(id, definition)
+    if id == nil then
+        return false
+    end
+    definition = type(definition) == "table" and definition or {}
+    if orderOptionDefinitions[id] ~= nil then
+        removeOrderedEntry(orderOptionDefinitions, orderOptionOrder, id)
+    end
+    insertByPriority(orderOptionDefinitions, orderOptionOrder, id, {
+        id = id,
+        priority = tonumber(definition.priority) or 0,
+        labelKey = definition.labelKey,
+        descriptionKey = definition.descriptionKey,
+        isAvailable = definition.isAvailable
+    })
+    M.invalidateContexts()
+    return true
+end
+
+function M.unregisterOrderOption(id)
+    if not removeOrderedEntry(orderOptionDefinitions, orderOptionOrder, id) then
+        return false
+    end
+    M.invalidateContexts()
+    return true
+end
+
+--- Priority-ordered registered option definitions. Callers must treat the
+--- returned definitions as read-only.
+function M.getOrderOptions()
+    return sortedEntries(orderOptionDefinitions, orderOptionOrder)
+end
+
+function M.checkOrderOption(ctx, vehicle, id)
+    local definition = orderOptionDefinitions[id]
+    if definition == nil then
+        return false, "orderOptionUnavailable", {tostring(id or "")}
+    end
+    if type(definition.isAvailable) == "function" then
+        local ok, reason, reasonArgs = definition.isAvailable(ctx, vehicle)
+        if ok ~= true then
+            return false, reason or "orderOptionUnavailable", reasonArgs
+        end
+    end
+    return true
+end
+
+--- Validates the selected option id list and rejects duplicates. The public
+--- failure code deliberately stays stable while the UI can use
+--- checkOrderOption to present a provider's more specific reason.
+function M.validateOrderOptions(ctx, vehicle, ids)
+    local seen = {}
+    for _, id in ipairs(ids or {}) do
+        if type(id) ~= "string" or id == "" or seen[id] then
+            return false, "orderOptionUnavailable", {tostring(id or "")}
+        end
+        seen[id] = true
+        local ok = M.checkOrderOption(ctx, vehicle, id)
+        if not ok then
+            local definition = orderOptionDefinitions[id]
+            local labelKey = definition ~= nil and definition.labelKey or nil
+            local label = labelKey ~= nil and ("$l10n_" .. labelKey) or id
+            return false, "orderOptionUnavailable", {label}
+        end
+    end
+    return true
 end
 
 -- ==========================================================
@@ -968,6 +1222,41 @@ local function getCurrentHour()
         return nil
     end
     return (dayTime / 3600000) % 24
+end
+
+--- Monotone game time in hours. currentDay does not reset at a season or year
+--- boundary, while dayTime provides the fraction of the current day.
+function M.getAbsoluteHours()
+    local environment = g_currentMission ~= nil
+        and g_currentMission.environment or nil
+    if environment == nil then
+        return 0
+    end
+    return (tonumber(environment.currentDay) or 0) * 24
+        + (tonumber(environment.dayTime) or 0) / 3600000
+end
+
+--- Localized hold label, optionally followed by its absolute release time.
+function M.formatHoldStatus(hold)
+    if type(hold) ~= "table" or hold.labelKey == nil then
+        return ""
+    end
+    local label = g_i18n ~= nil and g_i18n:getText(hold.labelKey)
+        or tostring(hold.labelKey)
+    local untilHours = tonumber(hold.untilHours)
+    if untilHours == nil then
+        return label
+    end
+    local dayOffset = math.floor(untilHours / 24)
+        - math.floor(M.getAbsoluteHours() / 24)
+    local timeText = ADS_Utils ~= nil and ADS_Utils.formatFinishTime ~= nil
+        and ADS_Utils.formatFinishTime(untilHours % 24, math.max(dayOffset, 0))
+        or string.format("%02d:%02d", math.floor(untilHours % 24),
+            math.floor((untilHours * 60) % 60))
+    local format = g_i18n ~= nil and g_i18n:getText("ads_ws_hold_until")
+        or "%s until %s"
+    local ok, result = pcall(string.format, format, label, timeText)
+    return ok and result or label
 end
 
 --- Whether the clock is inside the working hours of the shift. A shift with
@@ -1072,7 +1361,7 @@ local progressRuleDefinitions = {}
 local progressRuleOrder = {}
 
 --- Registers a work order progress rule: check(ctx, vehicle, workOrder)
---- returns ok, reasonCode. Progress rules run after the built-in schedule
+--- returns ok, reasonCode, holdInfo. Progress rules run after the built-in schedule
 --- rule in priority order (then by id); the first violation is reported.
 --- Workshop queues will gate progress here.
 function M.registerProgressRule(id, definition)
@@ -1113,9 +1402,9 @@ function M.canProgressWorkOrder(ctx, vehicle, workOrder, options)
     end
     for _, rule in ipairs(sortedEntries(progressRuleDefinitions, progressRuleOrder)) do
         if rule.check ~= nil then
-            local ok, reason = rule.check(ctx, vehicle, workOrder, options)
+            local ok, reason, holdInfo = rule.check(ctx, vehicle, workOrder, options)
             if ok ~= true then
-                return false, reason
+                return false, reason, holdInfo
             end
         end
     end

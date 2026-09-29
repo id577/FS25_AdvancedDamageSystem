@@ -149,7 +149,7 @@
         <text name="ads_ws_confirm_completed" text="COMPLETED"/>
         <text name="ads_ws_confirm_completed_empty" text="No work has been completed yet"/>
         <text name="ads_ws_confirm_not_completed" text="NOT COMPLETED"/>
-        <text name="ads_ws_confirm_charged_completed" text="CHARGED FOR COMPLETED WORK"/>
+        <text name="ads_ws_confirm_charged_completed" text="KEPT AFTER CANCELLATION"/>
         <text name="ads_ws_confirm_refund" text="REFUND"/>
         <text name="ads_ws_shop_supplies" text="Workshop supplies and diagnostics"/>
         <text name="ads_ws_liters_unit" text="L"/>
@@ -169,7 +169,11 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="A complete inspection cannot be performed by a mobile workshop."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="This workshop does not have the equipment for the selected work."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="This workshop does not offer the selected work."/>
-        <text name="ads_ws_error_workshopMaintainabilityTooLow" text="This vehicle's maintainability is too low for the selected work at this workshop."/>
+        <text name="ads_ws_error_workshopMaintainabilityTooLow" text="This work requires %s maintainability at this workshop."/>
+        <text name="ads_ws_error_workshopServiceUnavailable" text="This workshop does not offer the selected service class or operation."/>
+        <text name="ads_ws_error_orderOptionUnavailable" text="The selected order option is unavailable."/>
+        <text name="ads_log_type_order_charges" text="Order charges"/>
+        <text name="ads_ws_hold_until" text="%s until %s"/>
         <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
         <text name="ads_ws_error_actionNotFound" text="This action is not available."/>

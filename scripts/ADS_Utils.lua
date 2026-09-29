@@ -451,10 +451,17 @@ end
 
 
 function ADS_Utils.formatMaintainability(value)
-    if value < 1.0 then return g_i18n:getText('ads_spec_state_low')
-    elseif value < 1.1 then return g_i18n:getText('ads_spec_state_average')
-    elseif value < 1.2 then return g_i18n:getText('ads_spec_state_high')
-    else return g_i18n:getText('ads_spec_state_workhorse') end        
+    return g_i18n:getText(ADS_Utils.getMaintainabilityLocalizationKey(value))
+end
+
+--- Localization key for a maintainability value or minimum threshold. Rules
+--- pass this key through reasonArgs so every UI formats the same level name.
+function ADS_Utils.getMaintainabilityLocalizationKey(value)
+    value = tonumber(value) or 1
+    if value < 1.0 then return 'ads_spec_state_low'
+    elseif value < 1.1 then return 'ads_spec_state_average'
+    elseif value < 1.2 then return 'ads_spec_state_high'
+    else return 'ads_spec_state_workhorse' end
 end
 
 -- ==========================================================
@@ -466,6 +473,10 @@ local COLOR_GREEN  = {0.3, 0.7, 0.0, 1.0}    -- green
 local COLOR_YELLOW = {0.85, 0.78, 0.2, 1.0}  -- yellow
 local COLOR_ORANGE = {0.85, 0.5, 0.15, 1.0}  -- orange
 local COLOR_RED    = {0.8, 0.2, 0.2, 1.0}    -- red
+
+-- Shared warning orange for GUI rows and cards that need to distinguish a
+-- workshop rule block from an ordinary unavailable procedure.
+ADS_Utils.COLOR_ORANGE = COLOR_ORANGE
 
 local DEFAULT_COLOR_LEVELS = {0.8, 0.6, 0.4, 0.2}
 

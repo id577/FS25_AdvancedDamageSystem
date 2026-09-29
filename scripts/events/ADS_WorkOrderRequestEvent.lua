@@ -69,7 +69,7 @@ end
 -- expectedTotalPrice is the order total the client showed in the confirmation
 -- window; the server refuses to charge a different sum. It is optional:
 -- internal callers skip the price comparison.
-function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice)
+function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions)
     local self = ADS_WorkOrderRequestEvent.emptyNew()
     self.vehicle = vehicle
     self.workshopType = workshopType
@@ -84,6 +84,7 @@ function ADS_WorkOrderRequestEvent.new(vehicle, workshopType, descriptors, reset
         3
     ), 0)
     self.expectedTotalPrice = tonumber(expectedTotalPrice)
+    self.orderOptions = orderOptions or {}
     return self
 end
 
@@ -107,6 +108,10 @@ function ADS_WorkOrderRequestEvent:writeStream(streamId, connection)
     streamWriteUInt8(streamId, self.followUpMaintenance)
     -- Prices are never negative, so -1 marks "no expected price sent".
     streamWriteFloat32(streamId, self.expectedTotalPrice or -1)
+    streamWriteUInt8(streamId, math.min(#self.orderOptions, 16))
+    for index = 1, math.min(#self.orderOptions, 16) do
+        streamWriteString(streamId, tostring(self.orderOptions[index] or ""))
+    end
 end
 
 function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
@@ -135,6 +140,14 @@ function ADS_WorkOrderRequestEvent:readStream(streamId, connection)
     self.followUpMaintenance = math.max(math.min(streamReadUInt8(streamId), 3), 0)
     local expectedTotalPrice = streamReadFloat32(streamId)
     self.expectedTotalPrice = expectedTotalPrice >= 0 and expectedTotalPrice or nil
+    self.orderOptions = {}
+    local optionCount = math.min(streamReadUInt8(streamId), 16)
+    for _ = 1, optionCount do
+        local optionId = streamReadString(streamId)
+        if optionId ~= "" then
+            self.orderOptions[#self.orderOptions + 1] = optionId
+        end
+    end
     if self.workshopType == "" then
         self.workshopType = nil
     end
@@ -166,7 +179,8 @@ function ADS_WorkOrderRequestEvent:run(connection)
                 self.resetServiceInterval,
                 self.followUpRepair,
                 self.followUpMaintenance,
-                self.expectedTotalPrice
+                self.expectedTotalPrice,
+                self.orderOptions
             )
         end
         connection:sendEvent(ADS_WorkOrderResultEvent.new(
@@ -176,7 +190,7 @@ function ADS_WorkOrderRequestEvent:run(connection)
     end
 end
 
-function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice)
+function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions)
     if g_client ~= nil then
         g_client:getServerConnection():sendEvent(
             ADS_WorkOrderRequestEvent.new(
@@ -186,7 +200,8 @@ function ADS_WorkOrderRequestEvent.send(vehicle, workshopType, descriptors, rese
                 resetServiceInterval,
                 followUpRepair,
                 followUpMaintenance,
-                expectedTotalPrice
+                expectedTotalPrice,
+                orderOptions
             )
         )
     end

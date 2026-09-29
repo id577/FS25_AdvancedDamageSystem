@@ -118,6 +118,12 @@ local function component(data)
     data.workshop.requiredEquipmentLevel.replacement = tonumber(
         data.workshop.requiredEquipmentLevel.replacement
     ) or legacyEquipmentLevel
+    if data.workshop.serviceClass == nil or data.workshop.serviceClass == "" then
+        data.workshop.serviceClass = math.max(
+            data.workshop.requiredEquipmentLevel.repair,
+            data.workshop.requiredEquipmentLevel.replacement
+        ) <= 1 and "field" or "shop"
+    end
     data.wearFactors = data.wearFactors or {}
     return data
 end
@@ -646,6 +652,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.105,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -704,6 +711,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.065,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -774,6 +782,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.032,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -823,6 +832,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.018,
                     usedPartAllowed = false,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -899,6 +909,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.028,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -986,6 +997,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.024,
                     usedPartAllowed = false,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1035,6 +1047,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1075,6 +1088,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.010,
                     usedPartAllowed = false,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1143,6 +1157,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.003,
                     usedPartAllowed = false,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1188,6 +1203,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.009,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1235,6 +1251,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.009,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1290,6 +1307,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.007,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1346,6 +1364,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.015,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1374,6 +1393,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.012,
                     usedPartAllowed = false,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -1411,6 +1431,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.018,
                     usedPartAllowed = false,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1455,6 +1476,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.045,
                     usedPartAllowed = false,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1499,6 +1521,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.040,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1543,6 +1566,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.075,
                     usedPartAllowed = false,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1601,6 +1625,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.070,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1646,6 +1671,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.090,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1689,6 +1715,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.085,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1760,6 +1787,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.038,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1815,6 +1843,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.060,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1865,6 +1894,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.045,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1908,6 +1938,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = false,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -1950,6 +1981,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.012,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -2002,6 +2034,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.025,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -2043,6 +2076,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
@@ -2087,6 +2121,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.015,
                     usedPartAllowed = false,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -2119,6 +2154,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -2163,6 +2199,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.016,
                     usedPartAllowed = false,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -2205,6 +2242,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.020,
                     usedPartAllowed = true,
+                    serviceClass = "field",
                     requiredEquipmentLevel = {
                         repair = 1,
                         replacement = 1
@@ -2250,6 +2288,7 @@ M.REGISTRY = {
                     },
                     priceRatio = 0.070,
                     usedPartAllowed = true,
+                    serviceClass = "shop",
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2

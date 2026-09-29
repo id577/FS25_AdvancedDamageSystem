@@ -47,7 +47,7 @@ M.SYNC_EPSILON = {
     OPERATING_HOURS = 0.001
 }
 
-M.WORK_ORDER_VERSION = 4
+M.WORK_ORDER_VERSION = 5
 
 M.WORK_ORDER_STATUS = {
     DRAFT = "draft",
@@ -74,6 +74,8 @@ M.PROCEDURE_TYPES = {
     REPAINT = "repaint",
     ADDITIONAL_WORK = "additionalWork"
 }
+
+M.ORDER_CHARGE_LOG_PROCEDURE_TYPE = "orderCharges"
 
 M.INSPECTION_LEVELS = {
     BREAKDOWNS = 1,
@@ -578,11 +580,101 @@ local function deserializeProcedureList(serialized)
     return result
 end
 
+local function normalizeOrderOptions(options)
+    local result = {}
+    local seen = {}
+    for _, optionId in ipairs(type(options) == "table" and options or {}) do
+        optionId = tostring(optionId or "")
+        if optionId ~= "" and not seen[optionId] then
+            seen[optionId] = true
+            result[#result + 1] = optionId
+        end
+    end
+    return result
+end
+
+local function serializeOrderOptions(options)
+    local entries = {}
+    for _, optionId in ipairs(normalizeOrderOptions(options)) do
+        entries[#entries + 1] = ADS_Utils.encodeDelimitedString(optionId)
+    end
+    return table.concat(entries, ";")
+end
+
+local function deserializeOrderOptions(serialized)
+    local result = {}
+    for entry in string.gmatch(tostring(serialized or ""), "([^;]+)") do
+        result[#result + 1] = ADS_Utils.decodeDelimitedString(entry)
+    end
+    return normalizeOrderOptions(result)
+end
+
+local function serializeOrderLines(lines)
+    local entries = {}
+    for _, line in ipairs(lines or {}) do
+        entries[#entries + 1] = table.concat({
+            ADS_Utils.encodeDelimitedString(line.id or ""),
+            ADS_Utils.encodeDelimitedString(line.labelKey or ""),
+            ADS_Utils.encodeDelimitedString(line.kind or ""),
+            string.format("%.6f", tonumber(line.amount) or 0),
+            ADS_Utils.encodeDelimitedString(line.chargeId or ""),
+            line.refundable == false and "0" or "1"
+        }, ",")
+    end
+    return table.concat(entries, ";")
+end
+
+local function deserializeOrderLines(serialized)
+    local result = {}
+    for entry in string.gmatch(tostring(serialized or ""), "([^;]+)") do
+        local fields = {}
+        for field in string.gmatch(entry .. ",", "(.-),") do
+            fields[#fields + 1] = field
+        end
+        if #fields == 6 then
+            result[#result + 1] = {
+                id = ADS_Utils.decodeDelimitedString(fields[1]),
+                labelKey = ADS_Utils.decodeDelimitedString(fields[2]),
+                kind = ADS_Utils.decodeDelimitedString(fields[3]),
+                amount = tonumber(fields[4]) or 0,
+                chargeId = ADS_Utils.decodeDelimitedString(fields[5]),
+                refundable = fields[6] ~= "0"
+            }
+        end
+    end
+    return result
+end
+
+local function serializeWorkOrderHold(hold)
+    if type(hold) ~= "table" or hold.labelKey == nil then
+        return ""
+    end
+    return table.concat({
+        ADS_Utils.encodeDelimitedString(hold.labelKey),
+        hold.untilHours ~= nil and string.format("%.6f", tonumber(hold.untilHours) or 0) or ""
+    }, ",")
+end
+
+local function deserializeWorkOrderHold(serialized)
+    if serialized == nil or serialized == "" then
+        return nil
+    end
+    local labelKey, untilHours = string.match(serialized, "^(.-),(.*)$")
+    labelKey = ADS_Utils.decodeDelimitedString(labelKey or "")
+    if labelKey == "" then
+        return nil
+    end
+    return {
+        labelKey = labelKey,
+        untilHours = untilHours ~= nil and untilHours ~= "" and tonumber(untilHours) or nil
+    }
+end
+
 local function serializeWorkOrder(workOrder)
     if workOrder == nil then
         return ""
     end
-    return table.concat({
+    local fields = {
         tostring(workOrder.version or M.WORK_ORDER_VERSION),
         tostring(workOrder.id or 0),
         ADS_Utils.encodeDelimitedString(workOrder.status or M.WORK_ORDER_STATUS.DRAFT),
@@ -596,8 +688,18 @@ local function serializeWorkOrder(workOrder)
         string.format("%.6f", tonumber(workOrder.suppliesPrice) or 0),
         workOrder.resetServiceInterval == true and "1" or "0",
         tostring(workOrder.followUpRepair or 0),
-        tostring(workOrder.followUpMaintenance or 0)
-    }, "|")
+        tostring(workOrder.followUpMaintenance or 0),
+        ADS_Utils.encodeDelimitedString(serializeOrderOptions(workOrder.options)),
+        ADS_Utils.encodeDelimitedString(serializeOrderLines(workOrder.orderLines)),
+        ADS_Utils.encodeDelimitedString(serializeWorkOrderHold(workOrder.hold))
+    }
+    local version = math.floor(tonumber(workOrder.version) or M.WORK_ORDER_VERSION)
+    if version == 2 then
+        fields[17], fields[16], fields[15], fields[14], fields[13] = nil, nil, nil, nil, nil
+    elseif version == 3 or version == 4 then
+        fields[17], fields[16], fields[15] = nil, nil, nil
+    end
+    return table.concat(fields, "|")
 end
 
 -- Version 2 orders predate the automatic follow-up plan and therefore carry
@@ -606,7 +708,8 @@ end
 local WORK_ORDER_SERIALIZATION_LAYOUTS = {
     [2] = {[10] = true, [11] = true, [12] = true},
     [3] = {[14] = true},
-    [4] = {[14] = true}
+    [4] = {[14] = true},
+    [5] = {[17] = true}
 }
 
 local function deserializeWorkOrder(serialized)
@@ -640,7 +743,16 @@ local function deserializeWorkOrder(serialized)
         followUpRepair = #fields >= 14
             and math.floor(tonumber(fields[13]) or 0) or 0,
         followUpMaintenance = #fields >= 14
-            and math.floor(tonumber(fields[14]) or 0) or 0
+            and math.floor(tonumber(fields[14]) or 0) or 0,
+        options = #fields >= 15 and deserializeOrderOptions(
+            ADS_Utils.decodeDelimitedString(fields[15])
+        ) or {},
+        orderLines = #fields >= 16 and deserializeOrderLines(
+            ADS_Utils.decodeDelimitedString(fields[16])
+        ) or {},
+        hold = #fields >= 17 and deserializeWorkOrderHold(
+            ADS_Utils.decodeDelimitedString(fields[17])
+        ) or nil
     }
 end
 
@@ -657,7 +769,10 @@ local function getWorkOrderDirtySignature(workOrder)
         tostring(workOrder.status or ""),
         tostring(workOrder.paidAmount or 0),
         tostring(#(workOrder.procedures or {})),
-        tostring(#(workOrder.completedProcedures or {}))
+        tostring(#(workOrder.completedProcedures or {})),
+        serializeOrderOptions(workOrder.options),
+        serializeOrderLines(workOrder.orderLines),
+        serializeWorkOrderHold(workOrder.hold)
     }
     for _, procedure in ipairs(workOrder.procedures or {}) do
         parts[#parts + 1] = table.concat({
@@ -763,6 +878,8 @@ function M.normalizeState(vehicle)
         spec.workOrder.version = M.WORK_ORDER_VERSION
         spec.workOrder.procedures = spec.workOrder.procedures or {}
         spec.workOrder.completedProcedures = spec.workOrder.completedProcedures or {}
+        spec.workOrder.options = normalizeOrderOptions(spec.workOrder.options)
+        spec.workOrder.orderLines = spec.workOrder.orderLines or {}
         spec.workOrder.resetServiceInterval = spec.workOrder.resetServiceInterval == true
         spec.workOrder.nextProcedureId = math.max(
             math.floor(tonumber(spec.workOrder.nextProcedureId) or 1),
@@ -785,7 +902,14 @@ function M.normalizeState(vehicle)
             tonumber(spec.workOrder.suppliesPrice) or 0,
             0
         )
-        spec.workOrder.totalPrice = totalPrice + spec.workOrder.suppliesPrice
+        local orderChargeTotal = 0
+        for _, line in ipairs(spec.workOrder.orderLines) do
+            orderChargeTotal = orderChargeTotal + (tonumber(line.amount) or 0)
+        end
+        spec.workOrder.totalPrice = math.max(
+            totalPrice + spec.workOrder.suppliesPrice + orderChargeTotal,
+            0
+        )
         spec.workOrder.totalDuration = totalDuration
         if spec.workOrder.status == M.WORK_ORDER_STATUS.RUNNING then
             setRunningWorkOrderState(vehicle)
@@ -2153,33 +2277,85 @@ local function getInspectionType(inspectionLevel)
     end
 end
 
-local function getProcedureTotals(procedures)
-    local price = 0
-    local duration = 0
-    for _, procedure in ipairs(procedures or {}) do
-        price = price + math.max(tonumber(procedure.price) or 0, 0)
-        duration = duration + math.max(tonumber(procedure.duration) or 0, 0)
-    end
-    return price, duration
-end
-
-local function updateWorkOrderTotals(workOrder)
-    local pendingPrice, pendingDuration = getProcedureTotals(workOrder.procedures)
-    local completedPrice, completedDuration = getProcedureTotals(workOrder.completedProcedures)
+function M.calculateOrderTotals(vehicle, ctx, quotes, orderOptions)
+    ctx = ADS_Workshop.resolveContext(ctx, vehicle)
+    local proceduresPrice = 0
+    local workHours = 0
     local materialTotal = 0
-    for _, procedures in ipairs({workOrder.procedures, workOrder.completedProcedures}) do
-        for _, procedure in ipairs(procedures or {}) do
-            if procedure.type ~= M.PROCEDURE_TYPES.LUBRICATE then
-                materialTotal = materialTotal + math.max(
-                    tonumber(procedure.materialPrice) or 0,
-                    0
-                )
-            end
+    for _, quote in ipairs(quotes or {}) do
+        local procedure = quote.procedure or quote.descriptor or quote
+        proceduresPrice = proceduresPrice + math.max(tonumber(quote.price) or 0, 0)
+        workHours = workHours + math.max(
+            tonumber(quote.workHours)
+                or ((tonumber(quote.duration) or 0) / 3600000),
+            0
+        )
+        if procedure.type ~= M.PROCEDURE_TYPES.LUBRICATE then
+            materialTotal = materialTotal + math.max(
+                tonumber(quote.materialPrice) or 0,
+                0
+            )
         end
     end
-    workOrder.suppliesPrice = M.calculateShopSupplies(materialTotal)
-    workOrder.totalPrice = pendingPrice + completedPrice + workOrder.suppliesPrice
-    workOrder.totalDuration = pendingDuration + completedDuration
+    local suppliesPrice = M.calculateShopSupplies(materialTotal)
+    local order = {
+        quotes = quotes or {},
+        options = normalizeOrderOptions(orderOptions),
+        isStarted = type(orderOptions) == "table" and orderOptions.isStarted == true
+    }
+    -- Stored order options are an array. Callers that need to provide the
+    -- lifecycle flag pass a shallow wrapper with ids/isStarted.
+    if type(orderOptions) == "table" and orderOptions.ids ~= nil then
+        order.options = normalizeOrderOptions(orderOptions.ids)
+    end
+    -- Once an order has started, its charged whole-order lines are financial
+    -- history. Reuse the persisted snapshot so later context changes or
+    -- follow-up work cannot silently alter the paid invoice or its refund.
+    local persistedOrderLines = type(orderOptions) == "table"
+        and orderOptions.orderLines or nil
+    local orderLines = order.isStarted and persistedOrderLines ~= nil
+        and persistedOrderLines
+        or (ADS_Workshop.collectOrderChargeLines ~= nil
+            and ADS_Workshop.collectOrderChargeLines(ctx, vehicle, order) or {})
+    local orderChargeTotal = 0
+    for _, line in ipairs(orderLines) do
+        orderChargeTotal = orderChargeTotal + (tonumber(line.amount) or 0)
+    end
+    return {
+        proceduresPrice = proceduresPrice,
+        suppliesPrice = suppliesPrice,
+        orderLines = orderLines,
+        totalPrice = math.max(proceduresPrice + suppliesPrice + orderChargeTotal, 0),
+        workHours = workHours,
+        materialPrice = materialTotal
+    }
+end
+
+local function updateWorkOrderTotals(vehicle, workOrder, ctx)
+    if workOrder == nil then
+        return
+    end
+    local quotes = {}
+    for _, procedures in ipairs({workOrder.procedures, workOrder.completedProcedures}) do
+        for _, procedure in ipairs(procedures or {}) do
+            quotes[#quotes + 1] = procedure
+        end
+    end
+    local totals = M.calculateOrderTotals(
+        vehicle,
+        ctx or workOrder.workshopType,
+        quotes,
+        {
+            ids = workOrder.options,
+            isStarted = workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT,
+            orderLines = workOrder.orderLines
+        }
+    )
+    workOrder.suppliesPrice = totals.suppliesPrice
+    workOrder.orderLines = totals.orderLines
+    workOrder.totalPrice = totals.totalPrice
+    workOrder.totalDuration = totals.workHours * 3600000
+    return totals
 end
 
 local function normalizeProcedureDescriptor(descriptor)
@@ -2483,7 +2659,7 @@ local function getConsumableFollowUpDescriptor(vehicle, consumableId, state,
     return nil
 end
 
-local function appendFollowUpQuote(quotes, vehicle, workshopType, descriptor)
+local function appendFollowUpQuote(quotes, vehicle, workshopType, descriptor, orderOptions)
     if descriptor == nil or descriptor.type == nil then
         return
     end
@@ -2492,11 +2668,13 @@ local function appendFollowUpQuote(quotes, vehicle, workshopType, descriptor)
     for _, quote in ipairs(quotes) do
         pending[#pending + 1] = quote.descriptor
     end
-    local valid, procedure, price, duration, materialPrice, laborPrice =
-        M.validateWorkOrderProcedure(vehicle, descriptor, workshopType)
-    if not valid then
+    local procedureQuote = M.quoteProcedure(vehicle, descriptor, workshopType, {
+        orderOptions = normalizeOrderOptions(orderOptions)
+    })
+    if not procedureQuote.allowed then
         return
     end
+    local procedure = procedureQuote.procedure
 
     local workOrder = {procedures = pending}
     if hasDuplicateProcedure(workOrder, procedure)
@@ -2516,10 +2694,12 @@ local function appendFollowUpQuote(quotes, vehicle, workshopType, descriptor)
                 and quote.descriptor.type == M.PROCEDURE_TYPES.TOP_UP_FLUID then
                 quotes[index] = {
                     descriptor = procedure,
-                    price = price,
-                    duration = duration,
-                    materialPrice = materialPrice or 0,
-                    laborPrice = laborPrice or 0
+                    price = procedureQuote.price,
+                    duration = procedureQuote.duration,
+                    workHours = procedureQuote.workHours,
+                    materialPrice = procedureQuote.materialPrice or 0,
+                    laborPrice = procedureQuote.laborPrice or 0,
+                    lines = procedureQuote.lines
                 }
                 return
             end
@@ -2529,10 +2709,12 @@ local function appendFollowUpQuote(quotes, vehicle, workshopType, descriptor)
 
     quotes[#quotes + 1] = {
         descriptor = procedure,
-        price = price,
-        duration = duration,
-        materialPrice = materialPrice or 0,
-        laborPrice = laborPrice or 0
+        price = procedureQuote.price,
+        duration = procedureQuote.duration,
+        workHours = procedureQuote.workHours,
+        materialPrice = procedureQuote.materialPrice or 0,
+        laborPrice = procedureQuote.laborPrice or 0,
+        lines = procedureQuote.lines
     }
 end
 
@@ -2549,7 +2731,7 @@ end
 -- component below the repair floor falls back to replacement, because that is
 -- the only work that removes the fault.
 local function appendComponentFollowUpQuote(quotes, vehicle, workshopType,
-    componentId, statusId)
+    componentId, statusId, orderOptions)
     local procedureType = FOLLOW_UP_COMPONENT_PROCEDURES[statusId]
     if procedureType == nil then
         return
@@ -2557,13 +2739,13 @@ local function appendComponentFollowUpQuote(quotes, vehicle, workshopType,
     appendFollowUpQuote(quotes, vehicle, workshopType, {
         type = procedureType,
         targetId = componentId
-    })
+    }, orderOptions)
     if procedureType == M.PROCEDURE_TYPES.REPAIR_COMPONENT
         and not hasQuoteForTarget(quotes, componentId) then
         appendFollowUpQuote(quotes, vehicle, workshopType, {
             type = M.PROCEDURE_TYPES.REPLACE_COMPONENT,
             targetId = componentId
-        })
+        }, orderOptions)
     end
 end
 
@@ -2577,7 +2759,7 @@ end
 --- that index of ADS_Config WORKSHOP.SERVICE_PACKAGES. Invalid candidates are
 --- silently dropped, because the inspection result is only known at runtime.
 function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
-    workshopType, inspectionLevel)
+    workshopType, inspectionLevel, orderOptions)
     local quotes = {}
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return quotes
@@ -2613,7 +2795,8 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
                         vehicle,
                         workshopType,
                         definition.id,
-                        statusId
+                        statusId,
+                        orderOptions
                     )
                 end
             end
@@ -2647,7 +2830,7 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
                             state,
                             recommendation,
                             statusKind
-                        ))
+                        ), orderOptions)
                 end
             end
         end
@@ -2658,7 +2841,13 @@ function M.getInspectionFollowUpQuotes(vehicle, repairOption, maintenanceOption,
         if packageDefinition ~= nil then
             for _, descriptor in ipairs(M.getServicePackageDescriptors(
                 packageDefinition.id)) do
-                appendFollowUpQuote(quotes, vehicle, workshopType, descriptor)
+                appendFollowUpQuote(
+                    quotes,
+                    vehicle,
+                    workshopType,
+                    descriptor,
+                    orderOptions
+                )
             end
         end
     end
@@ -2770,7 +2959,45 @@ function M.getWorkOrderCalendarDuration(vehicle, workDurationMs, workshopType)
     return ADS_Workshop.getCalendarDurationHours(workshopType, workDurationMs, vehicle)
 end
 
-function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType)
+function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType, workOrder)
+    if type(workOrder) == "table"
+        and workOrder.status == M.WORK_ORDER_STATUS.RUNNING
+        and ADS_Workshop.getAbsoluteHours ~= nil then
+        local currentHours = ADS_Workshop.getAbsoluteHours()
+        local startHours = currentHours
+        if workOrder.hold ~= nil and workOrder.hold.untilHours ~= nil then
+            startHours = math.max(startHours, tonumber(workOrder.hold.untilHours) or startHours)
+        end
+        local remaining = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
+        local ctx = ADS_Workshop.resolveContext(workshopType, vehicle)
+        if ADS_Workshop.isAlwaysAvailable(ctx) then
+            local finishHours = startHours + remaining
+            return finishHours % 24,
+                math.floor(finishHours / 24) - math.floor(currentHours / 24)
+        end
+        local openHour, closeHour = ADS_Workshop.getScheduleHours(ctx)
+        local sessionLength = closeHour > openHour
+            and closeHour - openHour or closeHour + 24 - openHour
+        local finishHours = startHours
+        local sessionOffset = (finishHours - openHour) % 24
+        if sessionOffset >= sessionLength then
+            finishHours = finishHours + 24 - sessionOffset
+            sessionOffset = 0
+        end
+        while remaining > 0 do
+            local available = sessionLength - sessionOffset
+            if remaining <= available then
+                finishHours = finishHours + remaining
+                remaining = 0
+            else
+                finishHours = finishHours + available + 24 - sessionLength
+                remaining = remaining - available
+                sessionOffset = 0
+            end
+        end
+        return finishHours % 24,
+            math.floor(finishHours / 24) - math.floor(currentHours / 24)
+    end
     return ADS_Workshop.getFinishTime(workshopType, workDurationMs, vehicle)
 end
 
@@ -2891,7 +3118,7 @@ local function finishWorkOrderLifecycle(vehicle, status)
     local workOrder = spec.workOrder
     if workOrder ~= nil then
         workOrder.status = status
-        updateWorkOrderTotals(workOrder)
+        updateWorkOrderTotals(vehicle, workOrder)
     end
     spec.maintenanceTimer = 0
     spec.pendingProgressStepIndex = #(workOrder ~= nil and workOrder.completedProcedures or {})
@@ -3059,6 +3286,28 @@ local function getComponentRequiredEquipmentLevel(definition, operation)
     return level
 end
 
+local function getComponentServiceClass(definition, operation)
+    local workshopDefinition = definition ~= nil and definition.workshop or nil
+    local serviceClass = workshopDefinition ~= nil and workshopDefinition.serviceClass or nil
+    if type(serviceClass) == "table" then
+        serviceClass = serviceClass[operation]
+    end
+    if serviceClass ~= nil then
+        return serviceClass
+    end
+    local equipmentLevel = getComponentRequiredEquipmentLevel(definition, operation)
+    return equipmentLevel ~= nil and equipmentLevel <= 1 and "field" or "shop"
+end
+
+local function getConsumableServiceClass(targetId)
+    local config = getConsumablePricingConfig()
+    local definition = config.FLUIDS[targetId]
+        or config.FILTERS[targetId]
+        or config.LUBRICATION[targetId]
+        or getGradedConsumableDefinition(targetId)
+    return definition ~= nil and definition.SERVICE_CLASS or "basic"
+end
+
 --- Equipment level an inspection level needs (ADS_Workshop rules).
 local function getInspectionRequiredEquipmentLevel(inspectionLevel)
     local config = ADS_Config.MAINTENANCE.WORKSHOP.INSPECTION_EQUIPMENT_LEVELS or {}
@@ -3115,6 +3364,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.INSPECTION, {
         return {
             category = ADS_Workshop.WORK_CATEGORIES.INSPECTION,
             equipmentLevel = getInspectionRequiredEquipmentLevel(procedure.inspectionLevel),
+            serviceClass = "inspection",
+            operation = "inspection:" .. tostring(procedure.inspectionLevel),
             features = {}
         }
     end,
@@ -3201,6 +3452,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
         return {
             category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR,
             equipmentLevel = getComponentRequiredEquipmentLevel(definition, "repair"),
+            serviceClass = getComponentServiceClass(definition, "repair"),
+            operation = "repair",
             features = {}
         }
     end,
@@ -3268,6 +3521,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
         return {
             category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT,
             equipmentLevel = getComponentRequiredEquipmentLevel(definition, "replacement"),
+            serviceClass = getComponentServiceClass(definition, "replacement"),
+            operation = "replacement",
             features = {}
         }
     end,
@@ -3338,6 +3593,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.TOP_UP_FLUID, {
     getRequirements = function(vehicle, procedure)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.FLUID,
+            serviceClass = "basic",
+            operation = "topUp",
             features = {}
         }
     end,
@@ -3374,6 +3631,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_FLUID, {
     getRequirements = function(vehicle, procedure)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.FLUID,
+            serviceClass = getConsumableServiceClass(procedure.targetId),
+            operation = "replace",
             features = {}
         }
     end,
@@ -3411,6 +3670,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, {
     getRequirements = function(vehicle, procedure)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.CONSUMABLE,
+            serviceClass = getConsumableServiceClass(procedure.targetId),
+            operation = "replace",
             features = {}
         }
     end,
@@ -3443,6 +3704,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
     getRequirements = function(vehicle, procedure)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.LUBRICATION,
+            serviceClass = getConsumableServiceClass(procedure.targetId),
+            operation = "lubricate",
             features = {}
         }
     end,
@@ -3473,6 +3736,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.ADDITIONAL_WORK, {
     getRequirements = function(vehicle, procedure)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
+            serviceClass = "additionalWork",
+            operation = "additionalWork",
             features = {}
         }
     end,
@@ -3511,6 +3776,8 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAINT, {
     getRequirements = function(vehicle, procedure)
         return {
             category = ADS_Workshop.WORK_CATEGORIES.ADDITIONAL_WORK,
+            serviceClass = "additionalWork",
+            operation = "additionalWork",
             features = {}
         }
     end,
@@ -3559,11 +3826,13 @@ end
 ---    lines}                               -- quote adjuster lines
 --- The quote is priced whenever the price is computable, even for blocked
 --- positions, so the UI can show the price of unavailable work. The options
---- parameter is reserved for quote overrides.
+--- table carries selected order options to quote adjusters.
 function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     local quote = {
         allowed = false,
         reason = nil,
+        reasonArgs = nil,
+        blockedByWorkshop = false,
         procedure = normalizeProcedureDescriptor(descriptor),
         category = nil,
         requirements = {},
@@ -3574,7 +3843,8 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
         laborHours = 0,
         workHours = 0,
         duration = 0,
-        lines = {}
+        lines = {},
+        options = type(options) == "table" and options or {}
     }
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         quote.reason = "invalidVehicle"
@@ -3600,19 +3870,20 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
     end
 
     -- Intrinsic procedure checks first, then the workshop rules.
-    local valid, reason = true, nil
+    local valid, reason, reasonArgs = true, nil, nil
     if handler.validate ~= nil then
-        valid, reason = handler.validate(vehicle, quote.procedure, ctx)
+        valid, reason, reasonArgs = handler.validate(vehicle, quote.procedure, ctx)
     end
     if valid == true then
-        local ruleOk, ruleReason = ADS_Workshop.checkProcedure(
+        local ruleOk, ruleReason, ruleReasonArgs = ADS_Workshop.checkProcedure(
             ctx,
             vehicle,
             quote.procedure,
             quote.requirements
         )
         if ruleOk ~= true then
-            valid, reason = false, ruleReason
+            valid, reason, reasonArgs = false, ruleReason, ruleReasonArgs
+            quote.blockedByWorkshop = true
         end
     end
 
@@ -3646,7 +3917,8 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
             ctx,
             vehicle,
             quote.procedure,
-            quote
+            quote,
+            options
         )
         local basePrice = quote.price
         local adjustment = 0
@@ -3664,6 +3936,7 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
 
     quote.allowed = valid == true
     quote.reason = valid == true and nil or reason
+    quote.reasonArgs = valid == true and nil or reasonArgs
     return quote
 end
 
@@ -4299,6 +4572,82 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
     end
 end
 
+local function copyOrderChargeLogLines(lines, nonRefundableOnly)
+    local result = {}
+    local total = 0
+    for _, line in ipairs(lines or {}) do
+        if not nonRefundableOnly or line.refundable == false then
+            result[#result + 1] = {
+                id = line.id,
+                labelKey = line.labelKey,
+                kind = line.kind,
+                amount = tonumber(line.amount) or 0,
+                requestedAmount = line.requestedAmount ~= nil
+                    and tonumber(line.requestedAmount) or nil
+            }
+            total = total + (tonumber(line.amount) or 0)
+        end
+    end
+    return result, total
+end
+
+local function findOrderChargeLogEntry(vehicle, workOrderId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    for index = #(spec ~= nil and spec.maintenanceLog or {}), 1, -1 do
+        local entry = spec.maintenanceLog[index]
+        if entry.workOrderId == workOrderId
+            and entry.procedureType == M.ORDER_CHARGE_LOG_PROCEDURE_TYPE then
+            return entry
+        end
+    end
+    return nil
+end
+
+local function addOrderChargeLogEntry(vehicle, workOrder)
+    local lines, total = copyOrderChargeLogLines(workOrder.orderLines, false)
+    if #lines == 0 then
+        return nil
+    end
+    M.addEntryToMaintenanceLog(
+        vehicle,
+        AdvancedDamageSystem.STATUS.MAINTENANCE,
+        M.ORDER_CHARGE_LOG_PROCEDURE_TYPE,
+        "NONE",
+        false,
+        total,
+        false,
+        {
+            procedureType = M.ORDER_CHARGE_LOG_PROCEDURE_TYPE,
+            workOrderId = workOrder.id,
+            priceLines = lines
+        }
+    )
+    local entry = vehicle.spec_AdvancedDamageSystem.lastLogEntry
+    if entry ~= nil then
+        entry.isVisible = true
+        if vehicle.isServer and ADS_LogEntrySyncEvent ~= nil
+            and ADS_LogEntrySyncEvent.sendToClients ~= nil then
+            ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
+        end
+    end
+    return entry
+end
+
+local function settleCancelledOrderChargeLogEntry(vehicle, workOrder)
+    local entry = findOrderChargeLogEntry(vehicle, workOrder.id)
+    if entry == nil then
+        return
+    end
+    local lines, total = copyOrderChargeLogLines(workOrder.orderLines, true)
+    entry.priceLines = #lines > 0 and lines or nil
+    entry.price = total
+    entry.isVisible = #lines > 0
+    if vehicle.isServer and ADS_LogEntrySyncEvent ~= nil
+        and ADS_LogEntrySyncEvent.updateOnClients ~= nil then
+        ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+    end
+end
+
 local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     local handler = M.getProcedureTypeHandler(procedure.type)
     if handler == nil or handler.apply == nil then
@@ -4320,7 +4669,7 @@ local function applyWorkOrderProcedure(vehicle, workOrder, procedure)
     return true, inspectionResult
 end
 
-function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance)
+function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMaintenance, orderOptions)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return nil, "serverOnly"
     end
@@ -4345,6 +4694,16 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
     end
     workshopType = resolvedType
 
+    local ctx = ADS_Workshop.resolveContext(workshopType, vehicle)
+    local validOptions, optionError = ADS_Workshop.validateOrderOptions(
+        ctx,
+        vehicle,
+        normalizeOrderOptions(orderOptions)
+    )
+    if validOptions ~= true then
+        return nil, optionError or "orderOptionUnavailable"
+    end
+
     local workOrder = {
         version = M.WORK_ORDER_VERSION,
         id = spec.nextWorkOrderId,
@@ -4355,6 +4714,9 @@ function M.createWorkOrder(vehicle, workshopType, followUpRepair, followUpMainte
         totalPrice = 0,
         totalDuration = 0,
         suppliesPrice = 0,
+        options = normalizeOrderOptions(orderOptions),
+        orderLines = {},
+        hold = nil,
         resetServiceInterval = false,
         followUpRepair = normalizeFollowUpOption(
             followUpRepair,
@@ -4446,7 +4808,9 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
     if workOrder == nil or workOrder.status ~= M.WORK_ORDER_STATUS.DRAFT then
         return nil, "workOrderNotEditable"
     end
-    local quote = M.quoteProcedure(vehicle, descriptor, workOrder.workshopType)
+    local quote = M.quoteProcedure(vehicle, descriptor, workOrder.workshopType, {
+        orderOptions = workOrder.options
+    })
     if not quote.allowed then
         return nil, quote.reason
     end
@@ -4471,7 +4835,7 @@ function M.addWorkOrderProcedure(vehicle, descriptor)
         false,
         quote.lines
     )
-    updateWorkOrderTotals(workOrder)
+    updateWorkOrderTotals(vehicle, workOrder)
     M.raiseDirty(vehicle)
     return procedure
 end
@@ -4488,7 +4852,7 @@ function M.removeWorkOrderProcedure(vehicle, procedureId)
     for index, procedure in ipairs(workOrder.procedures) do
         if procedure.id == procedureId then
             table.remove(workOrder.procedures, index)
-            updateWorkOrderTotals(workOrder)
+            updateWorkOrderTotals(vehicle, workOrder)
             M.raiseDirty(vehicle)
             return true, procedure
         end
@@ -4527,7 +4891,8 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         workOrder.followUpRepair,
         workOrder.followUpMaintenance,
         workOrder.workshopType,
-        inspectionLevel
+        inspectionLevel,
+        workOrder.options
     )
     if #quotes == 0 then
         return {}
@@ -4556,7 +4921,7 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         return {}
     end
 
-    updateWorkOrderTotals(workOrder)
+    updateWorkOrderTotals(vehicle, workOrder)
     local charge = math.max(
         (tonumber(workOrder.totalPrice) or 0) - (tonumber(workOrder.paidAmount) or 0),
         0
@@ -4568,7 +4933,7 @@ local function appendFollowUpProcedures(vehicle, workOrder, inspectionLevel)
         for index = #workOrder.procedures, #workOrder.procedures - #appended + 1, -1 do
             table.remove(workOrder.procedures, index)
         end
-        updateWorkOrderTotals(workOrder)
+        updateWorkOrderTotals(vehicle, workOrder)
         notifyFollowUpCancelled(charge)
         return {}
     end
@@ -4777,15 +5142,29 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     end
 
     local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
-    local canProgress, progressReason = ADS_Workshop.canProgressWorkOrder(ctx, vehicle, workOrder)
-    if not canProgress then
+    local validOptions, optionReason = ADS_Workshop.validateOrderOptions(
+        ctx,
+        vehicle,
+        workOrder.options
+    )
+    if validOptions ~= true then
+        return false, optionReason or "orderOptionUnavailable"
+    end
+    local canProgress, progressReason, initialHold = ADS_Workshop.canProgressWorkOrder(
+        ctx,
+        vehicle,
+        workOrder
+    )
+    if not canProgress and initialHold == nil then
         return false, progressReason or "workshopClosed"
     end
 
     -- Re-quote every procedure against the fresh context: the stored prices
     -- are only valid for the state they were quoted at.
     for _, procedure in ipairs(workOrder.procedures) do
-        local quote = M.quoteProcedure(vehicle, procedure, ctx)
+        local quote = M.quoteProcedure(vehicle, procedure, ctx, {
+            orderOptions = workOrder.options
+        })
         if not quote.allowed then
             return false, quote.reason
         end
@@ -4802,7 +5181,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         return firstPriority == secondPriority and first.id < second.id
             or firstPriority < secondPriority
     end)
-    updateWorkOrderTotals(workOrder)
+    updateWorkOrderTotals(vehicle, workOrder, ctx)
 
     -- The client pays exactly the sum it saw in the confirmation window; a
     -- drifted price cancels the draft instead of charging a surprise amount.
@@ -4829,8 +5208,13 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     end
     workOrder.paidAmount = workOrder.totalPrice
     workOrder.status = M.WORK_ORDER_STATUS.RUNNING
+    workOrder.hold = initialHold ~= nil and {
+        labelKey = initialHold.labelKey,
+        untilHours = tonumber(initialHold.untilHours)
+    } or nil
     workOrder.procedures[1].status = M.PROCEDURE_STATUS.RUNNING
     setRunningWorkOrderState(vehicle)
+    addOrderChargeLogEntry(vehicle, workOrder)
     spec.maintenanceTimer = workOrder.totalDuration
     spec.pendingProgressStepIndex = 0
     spec.pendingProgressTotalTime = workOrder.totalDuration
@@ -4847,7 +5231,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     return true, workOrder
 end
 
-function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice)
+function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInterval, followUpRepair, followUpMaintenance, expectedTotalPrice, orderOptions)
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil or not vehicle.isServer then
         return false, "serverOnly"
     elseif type(descriptors) ~= "table" or #descriptors == 0 then
@@ -4858,7 +5242,8 @@ function M.submitWorkOrder(vehicle, workshopType, descriptors, resetServiceInter
         vehicle,
         workshopType,
         followUpRepair,
-        followUpMaintenance
+        followUpMaintenance,
+        orderOptions
     )
     if workOrder == nil then
         return false, errorCode
@@ -4902,13 +5287,66 @@ function M.cancelWorkOrder(vehicle)
                 procedure.paid = false
             end
         end
+        for _, line in ipairs(workOrder.orderLines or {}) do
+            if line.refundable ~= false then
+                refund = refund + (tonumber(line.amount) or 0)
+            end
+        end
+        refund = math.max(refund, 0)
         if refund > 0 and not changeWorkOrderBalance(vehicle, refund) then
             return false, "refundFailed"
         end
         workOrder.paidAmount = math.max(workOrder.paidAmount - refund, 0)
+        settleCancelledOrderChargeLogEntry(vehicle, workOrder)
     end
     finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.CANCELLED)
     return true, refund
+end
+
+local function workOrderHoldEquals(first, second)
+    if first == nil or second == nil then
+        return first == second
+    end
+    return first.labelKey == second.labelKey
+        and tonumber(first.untilHours) == tonumber(second.untilHours)
+end
+
+function M.setWorkOrderHold(vehicle, labelKey, untilHours)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then
+        return false, "serverOnly"
+    elseif spec.workOrder == nil
+        or spec.workOrder.status ~= M.WORK_ORDER_STATUS.RUNNING then
+        return false, "workOrderNotRunning"
+    end
+    labelKey = tostring(labelKey or "")
+    if labelKey == "" then
+        return false, "invalidHold"
+    end
+    local hold = {
+        labelKey = labelKey,
+        untilHours = untilHours ~= nil and tonumber(untilHours) or nil
+    }
+    if workOrderHoldEquals(spec.workOrder.hold, hold) then
+        return true, false
+    end
+    spec.workOrder.hold = hold
+    M.raiseDirty(vehicle)
+    return true, true
+end
+
+function M.clearWorkOrderHold(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then
+        return false, "serverOnly"
+    elseif spec.workOrder == nil then
+        return false, "workOrderNotFound"
+    elseif spec.workOrder.hold == nil then
+        return true, false
+    end
+    spec.workOrder.hold = nil
+    M.raiseDirty(vehicle)
+    return true, true
 end
 
 --- Advances a running work order. options.ignoreSchedule skips the working
@@ -4924,8 +5362,33 @@ function M.processWorkOrder(vehicle, dt, options)
         return false
     end
     local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
-    if not ADS_Workshop.canProgressWorkOrder(ctx, vehicle, workOrder, options) then
+    local canProgress, progressReason, holdInfo = ADS_Workshop.canProgressWorkOrder(
+        ctx,
+        vehicle,
+        workOrder,
+        options
+    )
+    if not canProgress then
+        if progressReason == "workshopClosed" then
+            -- The schedule has priority over extension rules. Probe the rules
+            -- during closed hours so a queue/arrival hold remains current.
+            local _, _, scheduledHold = ADS_Workshop.canProgressWorkOrder(
+                ctx, vehicle, workOrder, {ignoreSchedule = true})
+            holdInfo = scheduledHold
+        end
+        if not workOrderHoldEquals(workOrder.hold, holdInfo) then
+            workOrder.hold = holdInfo ~= nil and {
+                labelKey = holdInfo.labelKey,
+                untilHours = holdInfo.untilHours ~= nil
+                    and tonumber(holdInfo.untilHours) or nil
+            } or nil
+            M.raiseDirty(vehicle)
+        end
         return true
+    end
+    if workOrder.hold ~= nil then
+        workOrder.hold = nil
+        M.raiseDirty(vehicle)
     end
 
     local elapsed = math.max(tonumber(dt) or 0, 0) * getSafeMissionTimeScale()
@@ -5907,8 +6370,13 @@ function M.getLastServiceOptions(vehicle)
     end
 
     local maintenanceLog = spec.maintenanceLog
-    local lastEntry = maintenanceLog[#maintenanceLog]
-    return lastEntry.optionOne, lastEntry.optionTwo, lastEntry.optionThree
+    for index = #maintenanceLog, 1, -1 do
+        local entry = maintenanceLog[index]
+        if entry.isCompleted ~= false then
+            return entry.optionOne, entry.optionTwo, entry.optionThree
+        end
+    end
+    return AdvancedDamageSystem.INSPECTION_TYPES.STANDARD, "NONE", false
 end
 
 -- ==========================================================
@@ -5932,6 +6400,8 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "submitWorkOrder", M.submitWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "processWorkOrder", M.processWorkOrder)
     SpecializationUtil.registerFunction(vehicleType, "cancelWorkOrder", M.cancelWorkOrder)
+    SpecializationUtil.registerFunction(vehicleType, "setWorkOrderHold", M.setWorkOrderHold)
+    SpecializationUtil.registerFunction(vehicleType, "clearWorkOrderHold", M.clearWorkOrderHold)
     SpecializationUtil.registerFunction(vehicleType, "initService", M.initService)
     SpecializationUtil.registerFunction(vehicleType, "processService", M.processService)
     SpecializationUtil.registerFunction(vehicleType, "completeService", M.completeService)
@@ -5974,6 +6444,8 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.submitWorkOrder = M.submitWorkOrder
     AdvancedDamageSystem.processWorkOrder = M.processWorkOrder
     AdvancedDamageSystem.cancelWorkOrder = M.cancelWorkOrder
+    AdvancedDamageSystem.setWorkOrderHold = M.setWorkOrderHold
+    AdvancedDamageSystem.clearWorkOrderHold = M.clearWorkOrderHold
     AdvancedDamageSystem.initService = M.initService
     AdvancedDamageSystem.processService = M.processService
     AdvancedDamageSystem.completeService = M.completeService

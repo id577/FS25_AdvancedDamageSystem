@@ -148,7 +148,7 @@
         <text name="ads_ws_confirm_completed" text="ВЫПОЛНЕНО"/>
         <text name="ads_ws_confirm_completed_empty" text="Ни одна работа еще не завершена"/>
         <text name="ads_ws_confirm_not_completed" text="НЕ ВЫПОЛНЕНО"/>
-        <text name="ads_ws_confirm_charged_completed" text="СПИСАНО ЗА ВЫПОЛНЕННЫЕ РАБОТЫ"/>
+        <text name="ads_ws_confirm_charged_completed" text="УДЕРЖАНО ПРИ ОТМЕНЕ"/>
         <text name="ads_ws_confirm_refund" text="К ВОЗВРАТУ"/>
         <text name="ads_ws_shop_supplies" text="Материалы мастерской и диагностика"/>
         <text name="ads_ws_liters_unit" text="л"/>
@@ -168,7 +168,11 @@
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Полную дефектоскопию нельзя выполнить в мобильной мастерской."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="У этой мастерской нет оборудования для выбранной работы."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Эта мастерская не выполняет выбранную работу."/>
-        <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Ремонтопригодность техники слишком низка для выбранной работы в этой мастерской."/>
+        <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Для этой работы требуется ремонтопригодность не ниже «%s»."/>
+        <text name="ads_ws_error_workshopServiceUnavailable" text="Эта мастерская не обслуживает выбранный класс или операцию."/>
+        <text name="ads_ws_error_orderOptionUnavailable" text="Выбранная опция заказа недоступна."/>
+        <text name="ads_log_type_order_charges" text="Сборы заказа"/>
+        <text name="ads_ws_hold_until" text="%s до %s"/>
         <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_ws_error_actionNotFound" text="Это действие недоступно."/>

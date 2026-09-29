@@ -20,7 +20,7 @@ local function refreshWorkshop(vehicle)
 end
 
 
-local function appendEntry(vehicle, serializedEntry, replaceLog)
+local function applyEntry(vehicle, serializedEntry, replaceLog, updateEntry)
     local spec = vehicle.spec_AdvancedDamageSystem
     if replaceLog then
         spec.maintenanceLog = {}
@@ -29,19 +29,40 @@ local function appendEntry(vehicle, serializedEntry, replaceLog)
 
     local entry = ADS_Utils.deserializeMaintenanceLogEntry(serializedEntry)
     if entry ~= nil then
-        spec.maintenanceLog[#spec.maintenanceLog + 1] = entry
-        spec.lastLogEntry = entry
+        local updated = false
+        local updatedIndex = nil
+        if updateEntry then
+            for index, existing in ipairs(spec.maintenanceLog) do
+                if existing.id == entry.id then
+                    spec.maintenanceLog[index] = entry
+                    updated = true
+                    updatedIndex = index
+                    break
+                end
+            end
+        end
+        if not updated then
+            spec.maintenanceLog[#spec.maintenanceLog + 1] = entry
+            spec.lastLogEntry = entry
+        elseif updatedIndex == #spec.maintenanceLog then
+            spec.lastLogEntry = entry
+        end
     end
 end
 
 
-local function broadcast(vehicle, entry, replaceLog)
+local function broadcast(vehicle, entry, replaceLog, updateEntry)
     if g_server == nil or vehicle == nil or entry == nil then
         return
     end
 
     local payload = ADS_Utils.serializeMaintenanceLogEntry(entry)
-    g_server:broadcastEvent(ADS_LogEntrySyncEvent.new(vehicle, payload, replaceLog), nil, nil, vehicle)
+    g_server:broadcastEvent(
+        ADS_LogEntrySyncEvent.new(vehicle, payload, replaceLog, updateEntry),
+        nil,
+        nil,
+        vehicle
+    )
 end
 
 
@@ -50,11 +71,12 @@ function ADS_LogEntrySyncEvent.emptyNew()
 end
 
 
-function ADS_LogEntrySyncEvent.new(vehicle, serializedEntry, replaceLog)
+function ADS_LogEntrySyncEvent.new(vehicle, serializedEntry, replaceLog, updateEntry)
     local self = ADS_LogEntrySyncEvent.emptyNew()
     self.vehicle = vehicle
     self.serializedEntry = serializedEntry or ""
     self.replaceLog = replaceLog == true
+    self.updateEntry = updateEntry == true
     return self
 end
 
@@ -62,6 +84,7 @@ end
 function ADS_LogEntrySyncEvent:writeStream(streamId, connection)
     NetworkUtil.writeNodeObject(streamId, self.vehicle)
     streamWriteBool(streamId, self.replaceLog)
+    streamWriteBool(streamId, self.updateEntry)
     streamWriteString(streamId, self.serializedEntry)
 end
 
@@ -69,6 +92,7 @@ end
 function ADS_LogEntrySyncEvent:readStream(streamId, connection)
     self.vehicle = NetworkUtil.readNodeObject(streamId)
     self.replaceLog = streamReadBool(streamId)
+    self.updateEntry = streamReadBool(streamId)
     self.serializedEntry = streamReadString(streamId)
     self:run(connection)
 end
@@ -84,16 +108,21 @@ function ADS_LogEntrySyncEvent:run(connection)
         return
     end
 
-    appendEntry(vehicle, self.serializedEntry, self.replaceLog)
+    applyEntry(vehicle, self.serializedEntry, self.replaceLog, self.updateEntry)
     refreshWorkshop(vehicle)
 end
 
 
 function ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
-    broadcast(vehicle, entry, false)
+    broadcast(vehicle, entry, false, false)
 end
 
 
 function ADS_LogEntrySyncEvent.replaceOnClients(vehicle, entry)
-    broadcast(vehicle, entry, true)
+    broadcast(vehicle, entry, true, false)
+end
+
+
+function ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+    broadcast(vehicle, entry, false, true)
 end
