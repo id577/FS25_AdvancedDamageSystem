@@ -173,6 +173,14 @@
         <text name="ads_ws_error_orderOptionUnavailable" text="Выбранная опция заказа недоступна."/>
         <text name="ads_log_type_order_charges" text="Сборы заказа"/>
         <text name="ads_ws_hold_until" text="%s до %s"/>
+        <text name="ads_ws_hold_dealer_queue" text="В очереди"/>
+        <text name="ads_ws_option_express" text="Экспресс без очереди (+30% к работам)"/>
+        <text name="ads_ws_option_express_description" text="Заказ проходит без очереди дилера, работы дороже на 30%."/>
+        <text name="ads_ws_express_line" text="Экспресс-обслуживание"/>
+        <text name="ads_ws_badge_queue_none" text="Очереди нет"/>
+        <text name="ads_ws_badge_queue_minutes" text="Очередь: ~%d мин"/>
+        <text name="ads_ws_badge_queue_hours" text="Очередь: ~%d ч"/>
+        <text name="ads_ws_error_dealerQueueEmpty" text="Сейчас очереди нет"/>
         <text name="ads_ws_component_status_defect" text="Брак детали"/>
         <text name="ads_ws_component_description_defect" text="Полный осмотр выявил бракованную деталь. Она изнашивается намного быстрее; рекомендуется замена, у дилера она бесплатна, пока деталь на гарантии."/>
         <text name="ads_ws_warranty_price" text="По гарантии"/>

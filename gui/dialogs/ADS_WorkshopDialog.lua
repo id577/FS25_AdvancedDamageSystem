@@ -3507,7 +3507,7 @@ function ADS_WorkshopDialog:updateHeaderTime()
     )
 
     local runningWorkOrder = getRunningWorkOrder(self.vehicle)
-    local _, selectedHours = getSelectedOrderTotals(self)
+    local _, selectedHours, _, selectedTotals = getSelectedOrderTotals(self)
     local durationMs = runningWorkOrder ~= nil
         and math.max(tonumber(self.vehicle.spec_AdvancedDamageSystem.maintenanceTimer) or 0, 0)
         or selectedHours * 3600000
@@ -3515,7 +3515,9 @@ function ADS_WorkshopDialog:updateHeaderTime()
         self.vehicle,
         durationMs,
         runningWorkOrder ~= nil and runningWorkOrder.workshopType or self.workshopType,
-        runningWorkOrder
+        runningWorkOrder,
+        runningWorkOrder == nil and selectedTotals ~= nil
+            and selectedTotals.startDelayHours or nil
     )
     local finishText = durationMs > 0
         and ADS_Utils.formatFinishTime(finishTime, finishDays) or "--:--"
@@ -4726,7 +4728,8 @@ local function buildStartConfirmation(self, orderOptions)
     local totalPrice, totalHours, suppliesPrice, totals =
         getSelectedOrderTotals(self, orderOptions)
     local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
-        self.vehicle, totalHours * 3600000, self.workshopType)
+        self.vehicle, totalHours * 3600000, self.workshopType, nil,
+        totals.startDelayHours)
     local procedures = {}
     for _, item in ipairs(getSelectedOrderItems(self)) do
         local quote = getOrderItemQuote(self, item,
@@ -4761,6 +4764,16 @@ local function buildStartConfirmation(self, orderOptions)
             icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
             duration = "",
             price = ADS_Utils.formatSignedMoney(line.amount)
+        }
+    end
+    -- The start delay (a dealer queue) is a row of its own: it adds to the
+    -- finish time but not to the work time or the price.
+    if (tonumber(totals.startDelayHours) or 0) > 0 then
+        procedures[#procedures + 1] = {
+            name = getLocalizedText(totals.startDelayLabel, "In queue"),
+            icon = WORKSHOP_ICON_DIRECTORY .. "workshop_queue.dds",
+            duration = ADS_Utils.formatDuration(totals.startDelayHours),
+            price = ""
         }
     end
     return totalPrice, totalHours, {

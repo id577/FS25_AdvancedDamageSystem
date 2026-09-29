@@ -2089,6 +2089,21 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
     end
 end
 
+function AdvancedDamageSystem.ConsoleCommands:dealerQueueInfo()
+    if ADS_DealerQueue == nil then
+        print("ADS: ADS_DealerQueue is not loaded.")
+        return
+    end
+    local environment = g_currentMission ~= nil and g_currentMission.environment or nil
+    print(string.format(
+        "ADS dealer queue: period=%s day=%s work=%.2f h inspection=%.2f h",
+        tostring(environment ~= nil and environment.currentPeriod or "-"),
+        tostring(environment ~= nil and environment.currentDay or "-"),
+        ADS_DealerQueue.getQueueHours(ADS_DealerQueue.KIND_WORK),
+        ADS_DealerQueue.getQueueHours(ADS_DealerQueue.KIND_INSPECTION)
+    ))
+end
+
 function AdvancedDamageSystem.ConsoleCommands:workshopState()
     if ADS_WorkshopState == nil or ADS_WorkshopState.getModules == nil then
         print("ADS: ADS_WorkshopState is not loaded.")
@@ -2130,6 +2145,7 @@ addConsoleCommand("ads_setCondition", "Sets resource for all installed component
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentDefect", "Marks the installed part of a component as defective. Usage: ads_setComponentDefect [componentId] [true|false]", "setComponentDefect", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_dealerQueueInfo", "Prints the current dealer queue for work and inspections.", "dealerQueueInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_warrantyInfo", "Prints the warranty record of the current vehicle.", "warrantyInfo", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeComponents", "Randomizes resource and stress for all installed components.", "randomizeComponents", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_randomizeConsumables", "Randomizes all consumable state values.", "randomizeConsumables", AdvancedDamageSystem.ConsoleCommands)

@@ -1150,6 +1150,7 @@ function M.registerOrderOption(id, definition)
         priority = tonumber(definition.priority) or 0,
         labelKey = definition.labelKey,
         descriptionKey = definition.descriptionKey,
+        isVisible = definition.isVisible,
         isAvailable = definition.isAvailable
     })
     M.invalidateContexts()
@@ -1170,9 +1171,23 @@ function M.getOrderOptions()
     return sortedEntries(orderOptionDefinitions, orderOptionOrder)
 end
 
-function M.checkOrderOption(ctx, vehicle, id)
+--- Whether an order option is offered at all for this workshop context. An
+--- option without isVisible is always offered; an invisible option is not
+--- listed in the confirmation window and cannot be selected.
+function M.isOrderOptionVisible(ctx, vehicle, id)
     local definition = orderOptionDefinitions[id]
     if definition == nil then
+        return false
+    end
+    if type(definition.isVisible) == "function" then
+        return definition.isVisible(ctx, vehicle) == true
+    end
+    return true
+end
+
+function M.checkOrderOption(ctx, vehicle, id)
+    local definition = orderOptionDefinitions[id]
+    if definition == nil or not M.isOrderOptionVisible(ctx, vehicle, id) then
         return false, "orderOptionUnavailable", {tostring(id or "")}
     end
     if type(definition.isAvailable) == "function" then
@@ -1300,16 +1315,19 @@ end
 --- resolve the context of a plain workshop type. This is the single
 --- implementation behind the legacy service durations and the work order
 --- durations.
-function M.getCalendarDurationHours(ctxOrType, workDurationMs, vehicle)
+function M.getCalendarDurationHours(ctxOrType, workDurationMs, vehicle, extraDelayHours)
     local workDurationHours = math.max(tonumber(workDurationMs) or 0, 0) / 3600000
     if workDurationHours <= 0 then
         return 0
     end
     local ctx = M.resolveContext(ctxOrType, vehicle)
+    -- The context delay applies to every order of the workshop; the order
+    -- delay (M.collectStartDelay) depends on the order and comes as
+    -- extraDelayHours.
     local startDelayHours = math.max(
         tonumber(M.getValue(ctx, "startDelayHours")) or 0,
         0
-    )
+    ) + math.max(tonumber(extraDelayHours) or 0, 0)
     if M.isAlwaysAvailable(ctx) then
         return startDelayHours + workDurationHours
     end
@@ -1353,12 +1371,13 @@ end
 
 --- Finish clock hour and days ahead for a work of workDurationMs, counting
 --- the start delay in.
-function M.getFinishTime(ctxOrType, workDurationMs, vehicle)
+function M.getFinishTime(ctxOrType, workDurationMs, vehicle, extraDelayHours)
     local currentHour = getCurrentHour() or 0
     local calendarDuration = M.getCalendarDurationHours(
         ctxOrType,
         workDurationMs,
-        vehicle
+        vehicle,
+        extraDelayHours
     )
     local absoluteFinish = currentHour + calendarDuration
     return absoluteFinish % 24, math.floor(absoluteFinish / 24)
@@ -1441,6 +1460,71 @@ M.registerProgressRule("explicitHold", {priority = -1000, check = function(ctx, 
     end
     return false, "workOrderOnHold", hold
 end})
+
+-- ==========================================================
+--                       START DELAYS
+-- ==========================================================
+
+-- A start delay keeps a new work order waiting before its work begins (a
+-- dealer queue, the trip of a mobile workshop). Unlike the context parameter
+-- startDelayHours it depends on the order: getDelay(ctx, vehicle, order)
+-- returns hours and the hold label shown while the order waits, where order
+-- carries the procedure quotes (quotes), the selected option ids (options)
+-- and followUpPlanned for a forecast that includes the work planned after an
+-- inspection. The delays of all registrations add up. When a work order
+-- starts, ADS_Maintenance holds it for the total delay with the label of
+-- the longest delay, and the finish forecasts count the delay in.
+
+local startDelayDefinitions = {}
+local startDelayOrder = {}
+
+function M.registerStartDelay(id, definition)
+    if id == nil then
+        return false
+    end
+    definition = type(definition) == "table" and definition or {}
+    if startDelayDefinitions[id] ~= nil then
+        removeOrderedEntry(startDelayDefinitions, startDelayOrder, id)
+    end
+    insertByPriority(startDelayDefinitions, startDelayOrder, id, {
+        id = id,
+        priority = tonumber(definition.priority) or 0,
+        getDelay = definition.getDelay
+    })
+    M.invalidateContexts()
+    return true
+end
+
+function M.unregisterStartDelay(id)
+    if not removeOrderedEntry(startDelayDefinitions, startDelayOrder, id) then
+        return false
+    end
+    M.invalidateContexts()
+    return true
+end
+
+--- Total start delay of an order in hours, the hold label of the longest
+--- delay and the individual entries {id, hours, labelKey}.
+function M.collectStartDelay(ctx, vehicle, order)
+    local total = 0
+    local longest = nil
+    local entries = {}
+    for _, definition in ipairs(sortedEntries(startDelayDefinitions, startDelayOrder)) do
+        if type(definition.getDelay) == "function" then
+            local hours, labelKey = definition.getDelay(ctx, vehicle, order or {})
+            hours = math.max(tonumber(hours) or 0, 0)
+            if hours > 0 then
+                local entry = {id = definition.id, hours = hours, labelKey = labelKey}
+                entries[#entries + 1] = entry
+                total = total + hours
+                if longest == nil or hours > longest.hours then
+                    longest = entry
+                end
+            end
+        end
+    end
+    return total, longest ~= nil and longest.labelKey or nil, entries
+end
 
 -- ==========================================================
 --                     PRICE LINE ICONS

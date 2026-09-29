@@ -1086,7 +1086,9 @@ ADS_Config = {
                     equipmentLevel = 3,
                     -- warrantyService: warranty claims are settled free of
                     -- charge here (scripts/core/ADS_Warranty.lua).
-                    features = {vehicleCleaning = true, warrantyService = true},
+                    -- seasonalQueue: new orders wait in the seasonal queue
+                    -- (scripts/core/ADS_DealerQueue.lua).
+                    features = {vehicleCleaning = true, warrantyService = true, seasonalQueue = true},
                     pricing = {
                         priceMultiplier = 1.0,
                         laborRatePerHour = 120,
@@ -1275,6 +1277,31 @@ ADS_Config = {
                 USED = 0.0
             },
             SERVICE_OVERDUE_FACTOR = 1.5
+        },
+
+        -- Seasonal dealer queue (scripts/core/ADS_DealerQueue.lua). A new
+        -- order waits before its work starts: WORK_HOURS for an order with
+        -- repair or service work, INSPECTION_HOURS for an inspection only.
+        -- The values are game hours per period of the year (1 = March, 12 =
+        -- February): long queues in the sowing and harvest seasons, almost
+        -- none in winter. Every game day moves them by up to
+        -- +/-DAILY_VARIATION. When an inspection with follow-up work finds
+        -- work to do, the order waits the rest of the work queue before that
+        -- work starts. Express service skips the queue for a surcharge of
+        -- EXPRESS_LABOR_SURCHARGE on the labor price.
+        DEALER_QUEUE = {
+            ENABLED = true,
+            WORK_HOURS = {4, 8, 6, 3, 8, 12, 10, 6, 2, 0.33, 0.33, 1},
+            INSPECTION_HOURS = {0.25, 0.42, 0.33, 0.17, 0.42, 0.5, 0.5, 0.33, 0.08, 0, 0, 0.08},
+            DAILY_VARIATION = 0.3,
+            -- The day variation never leaves these ranges (game hours).
+            WORK_HOURS_RANGE = {0.33, 12},
+            INSPECTION_HOURS_RANGE = {0, 0.5},
+            EXPRESS_LABOR_SURCHARGE = 0.3,
+            -- Badge levels of the work queue: below SHORT_HOURS the queue
+            -- reads as short, from LONG_HOURS on as long.
+            SHORT_HOURS = 2,
+            LONG_HOURS = 6
         },
 
         EARLY_RESPONSE = {

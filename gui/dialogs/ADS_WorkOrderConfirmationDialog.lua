@@ -57,15 +57,17 @@ function ADS_WorkOrderConfirmationDialog.buildOptionPresentations(ctx, vehicle)
         if #options >= MAX_ORDER_OPTIONS then
             break
         end
-        local available, reason, reasonArgs = ADS_Workshop.checkOrderOption(
-            ctx, vehicle, definition.id)
-        options[#options + 1] = {
-            id = definition.id,
-            label = getLocalizedOrFallback(definition.labelKey, definition.id),
-            description = getLocalizedOrFallback(definition.descriptionKey, ""),
-            available = available,
-            reason = not available and ADS_Workshop.formatReason(reason, reasonArgs) or nil
-        }
+        if ADS_Workshop.isOrderOptionVisible(ctx, vehicle, definition.id) then
+            local available, reason, reasonArgs = ADS_Workshop.checkOrderOption(
+                ctx, vehicle, definition.id)
+            options[#options + 1] = {
+                id = definition.id,
+                label = getLocalizedOrFallback(definition.labelKey, definition.id),
+                description = getLocalizedOrFallback(definition.descriptionKey, ""),
+                available = available,
+                reason = not available and ADS_Workshop.formatReason(reason, reasonArgs) or nil
+            }
+        end
     end
     return options
 end

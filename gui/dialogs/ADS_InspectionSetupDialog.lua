@@ -226,15 +226,18 @@ function ADS_InspectionSetupDialog:setInspectionType(inspectionType)
     for _, followUpQuote in ipairs(getFollowUpEstimate(self, definition.level)) do
         quotes[#quotes + 1] = followUpQuote
     end
-    local totals = ADS_Maintenance.calculateOrderTotals(self.vehicle,
-        ADS_Workshop.getContext(self.workshopType, self.vehicle), quotes, {})
     local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
         or toFollowUpLevel(self.maintenanceFollowupState) > 0
+    local totals = ADS_Maintenance.calculateOrderTotals(self.vehicle,
+        ADS_Workshop.getContext(self.workshopType, self.vehicle), quotes,
+        {ids = {}, followUpPlanned = hasFollowUp})
     local totalDurationMs = totals.workHours * 3600000
     local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
         self.vehicle,
         totalDurationMs,
-        self.workshopType
+        self.workshopType,
+        nil,
+        totals.startDelayHours
     )
     self.summaryTotalValue:setText(formatFollowUpEstimate(
         hasFollowUp,
@@ -270,8 +273,11 @@ local INSPECTION_ICONS = {
 local function buildInspectionConfirmation(self, definition, orderOptions)
     local ctx = ADS_Workshop.getContext(self.workshopType, self.vehicle)
     local quote = getInspectionQuote(self, definition, orderOptions)
+    local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
+        or toFollowUpLevel(self.maintenanceFollowupState) > 0
     local totals = ADS_Maintenance.calculateOrderTotals(
-        self.vehicle, ctx, {quote}, orderOptions or {})
+        self.vehicle, ctx, {quote},
+        {ids = orderOptions or {}, followUpPlanned = hasFollowUp})
     local procedures = {{
         name = g_i18n:getText("ads_inspection_setup_" .. self.inspectionType .. "_title"),
         icon = inspectionIconDirectory .. INSPECTION_ICONS[self.inspectionType],
@@ -303,8 +309,14 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
         }
     end
 
-    local hasFollowUp = toFollowUpLevel(self.repairFollowupState) > 0
-        or toFollowUpLevel(self.maintenanceFollowupState) > 0
+    if (tonumber(totals.startDelayHours) or 0) > 0 then
+        procedures[#procedures + 1] = {
+            name = g_i18n:getText(totals.startDelayLabel or "ads_ws_hold_dealer_queue"),
+            icon = workshopIconDirectory .. "workshop_queue.dds",
+            duration = ADS_Utils.formatDuration(totals.startDelayHours),
+            price = ""
+        }
+    end
     local totalHours = totals.workHours
     if hasFollowUp then
         -- The whole-order charges are already part of the inspection order,
@@ -329,7 +341,9 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
     local finishTime, finishDays = ADS_Maintenance.getWorkOrderFinishTime(
         self.vehicle,
         totalHours * 3600000,
-        ctx
+        ctx,
+        nil,
+        totals.startDelayHours
     )
     return totals.totalPrice, {
         procedures = procedures,

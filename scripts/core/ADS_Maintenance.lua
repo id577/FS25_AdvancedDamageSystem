@@ -2327,7 +2327,9 @@ function M.calculateOrderTotals(vehicle, ctx, quotes, orderOptions)
     local order = {
         quotes = quotes or {},
         options = normalizeOrderOptions(orderOptions),
-        isStarted = type(orderOptions) == "table" and orderOptions.isStarted == true
+        isStarted = type(orderOptions) == "table" and orderOptions.isStarted == true,
+        followUpPlanned = type(orderOptions) == "table"
+            and orderOptions.followUpPlanned == true
     }
     -- Stored order options are an array. Callers that need to provide the
     -- lifecycle flag pass a shallow wrapper with ids/isStarted.
@@ -2347,7 +2349,15 @@ function M.calculateOrderTotals(vehicle, ctx, quotes, orderOptions)
     for _, line in ipairs(orderLines) do
         orderChargeTotal = orderChargeTotal + (tonumber(line.amount) or 0)
     end
+    -- A started order already waits through its hold; only a new order
+    -- forecasts its start delay.
+    local startDelayHours, startDelayLabel = 0, nil
+    if not order.isStarted and ADS_Workshop.collectStartDelay ~= nil then
+        startDelayHours, startDelayLabel = ADS_Workshop.collectStartDelay(ctx, vehicle, order)
+    end
     return {
+        startDelayHours = startDelayHours,
+        startDelayLabel = startDelayLabel,
         proceduresPrice = proceduresPrice,
         suppliesPrice = suppliesPrice,
         orderLines = orderLines,
@@ -2985,7 +2995,10 @@ function M.getWorkOrderCalendarDuration(vehicle, workDurationMs, workshopType)
     return ADS_Workshop.getCalendarDurationHours(workshopType, workDurationMs, vehicle)
 end
 
-function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType, workOrder)
+--- Finish clock hour and days ahead. A running workOrder continues after its
+--- hold; a new order counts extraDelayHours (its start delay, see
+--- calculateOrderTotals) before the work.
+function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType, workOrder, extraDelayHours)
     if type(workOrder) == "table"
         and workOrder.status == M.WORK_ORDER_STATUS.RUNNING
         and ADS_Workshop.getAbsoluteHours ~= nil then
@@ -3024,7 +3037,7 @@ function M.getWorkOrderFinishTime(vehicle, workDurationMs, workshopType, workOrd
         return finishHours % 24,
             math.floor(finishHours / 24) - math.floor(currentHours / 24)
     end
-    return ADS_Workshop.getFinishTime(workshopType, workDurationMs, vehicle)
+    return ADS_Workshop.getFinishTime(workshopType, workDurationMs, vehicle, extraDelayHours)
 end
 
 -- ==========================================================
@@ -5235,6 +5248,29 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     workOrder.paidAmount = workOrder.totalPrice
     workOrder.status = M.WORK_ORDER_STATUS.RUNNING
     workOrder.hold = copyWorkOrderHold(initialHold)
+    -- The start delay of the order (a dealer queue, a mobile workshop trip)
+    -- becomes an explicit hold, unless a progress rule already holds the
+    -- order longer.
+    local startDelayQuotes = {}
+    for _, procedure in ipairs(workOrder.procedures) do
+        startDelayQuotes[#startDelayQuotes + 1] = {procedure = procedure}
+    end
+    local startDelayHours, startDelayLabel = ADS_Workshop.collectStartDelay(ctx, vehicle, {
+        quotes = startDelayQuotes,
+        options = workOrder.options or {}
+    })
+    if startDelayHours > 0 and startDelayLabel ~= nil then
+        local untilHours = ADS_Workshop.getAbsoluteHours() + startDelayHours
+        local currentUntil = workOrder.hold ~= nil
+            and tonumber(workOrder.hold.untilHours) or nil
+        if workOrder.hold == nil or (currentUntil ~= nil and currentUntil < untilHours) then
+            workOrder.hold = {
+                labelKey = startDelayLabel,
+                untilHours = untilHours,
+                explicit = true
+            }
+        end
+    end
     workOrder.procedures[1].status = M.PROCEDURE_STATUS.RUNNING
     setRunningWorkOrderState(vehicle)
     addOrderChargeLogEntry(vehicle, workOrder)
