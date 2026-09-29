@@ -33,7 +33,11 @@ local M = ADS_Workshop
 -- Runtime changes (an upgraded own workshop, a night surcharge, a season
 -- modifier) are contributed by modifier providers. Providers must be pure
 -- functions of synchronized state only, so a client and the server resolve
--- the same quotes:
+-- the same quotes. Provider and adjuster contract: they may depend only on
+-- ADS_WorkshopState, synchronized vehicle data and the game time down to the
+-- hour. Anything that changes more often (a minute clock, a market price)
+-- must call ADS_Workshop.invalidateContexts() explicitly when it changes, so
+-- the cached contexts and the open windows rebuild.
 --
 --     ADS_Workshop.registerModifierProvider("ownWorkshopUpgrades", function(ctx)
 --         return {
@@ -379,10 +383,30 @@ local function getContextCacheStamp()
         + math.floor(dayTime / 3600000)
 end
 
+--- Quote epoch: the revision and the cache hour stamp in one value. A window
+--- that rebuilds when its context signature or this epoch moves never shows
+--- quotes older than the state, the game hour or the modifiers behind them
+--- (a time based quote adjuster changes prices without changing the context
+--- signature).
+function M.getQuoteEpoch()
+    return revision .. ":" .. getContextCacheStamp()
+end
+
+local function getVehicleFarmId(vehicle)
+    return vehicle ~= nil and vehicle.getOwnerFarmId ~= nil
+        and vehicle:getOwnerFarmId() or nil
+end
+
+-- The key carries the owner farm and the cache hit re-checks it, so a sold
+-- or transferred vehicle resolves against its new farm immediately instead
+-- of serving the context of the previous owner within the same hour. This is
+-- the owner change detection: no game hook is needed, the change is noticed
+-- at every cache access.
 local function getContextCacheKey(workshopType, definition, vehicle)
     local typeId = definition ~= nil and definition.id or tostring(workshopType)
     if vehicle ~= nil then
         return typeId .. "|vehicle:" .. tostring(vehicle.uniqueId or vehicle)
+            .. "|farm:" .. tostring(getVehicleFarmId(vehicle))
     end
     return typeId .. "|type"
 end
@@ -549,17 +573,19 @@ local function buildContext(workshopType, vehicle, options)
     end
     seedDefinitionValues(definition, ctx.values)
     seedScheduleValues(definition, ctx)
-    for _, modifier in ipairs(collectModifiers(ctx)) do
-        applyModifier(ctx, modifier)
-    end
     -- Providers read mission state through the context, so the scope of the
     -- module (global, farm, vehicle) resolves to the right record. The
-    -- returned data is shared state and must not be mutated.
+    -- accessor exists before the modifiers are collected: providers are
+    -- documented to call ctx.getState. The returned data is shared state and
+    -- must not be mutated.
     ctx.getState = function(moduleId)
         if ADS_WorkshopState == nil then
             return nil
         end
         return ADS_WorkshopState.getForContext(ctx, moduleId)
+    end
+    for _, modifier in ipairs(collectModifiers(ctx)) do
+        applyModifier(ctx, modifier)
     end
     return ctx
 end
@@ -572,15 +598,17 @@ end
 function M.getContext(workshopType, vehicle, options)
     local uncached = options ~= nil
         and (options.time ~= nil or options.noCache == true)
-    local cacheKey, cacheStamp = nil, nil
+    local cacheKey, cacheStamp, farmId = nil, nil, nil
     if not uncached then
         local definition = M.getType(workshopType)
         cacheKey = getContextCacheKey(workshopType, definition, vehicle)
         cacheStamp = getContextCacheStamp()
+        farmId = getVehicleFarmId(vehicle)
         local cached = contextCache[cacheKey]
         if cached ~= nil
             and cached.revision == revision
-            and cached.stamp == cacheStamp then
+            and cached.stamp == cacheStamp
+            and cached.farmId == farmId then
             return cached.ctx
         end
     end
@@ -590,7 +618,8 @@ function M.getContext(workshopType, vehicle, options)
         contextCache[cacheKey] = {
             ctx = ctx,
             revision = revision,
-            stamp = cacheStamp
+            stamp = cacheStamp,
+            farmId = farmId
         }
     end
     return ctx
