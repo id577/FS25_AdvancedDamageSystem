@@ -480,6 +480,8 @@ function M.isProcedureCovered(ctx, vehicle, procedure)
     return hasActiveBreakdown(vehicle, componentId)
 end
 
+ADS_Workshop.registerPriceLineIcon(M.PRICE_LINE_ID, "workshop_warranty.dds")
+
 ADS_Workshop.registerQuoteAdjuster(M.PRICE_LINE_ID, {
     priority = 10,
     adjust = function(ctx, vehicle, procedure, quote)

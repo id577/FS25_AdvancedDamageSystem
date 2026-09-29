@@ -281,6 +281,7 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
     for _, line in ipairs(quote.lines or {}) do
         procedures[#procedures + 1] = {
             name = g_i18n:getText(line.labelKey),
+            icon = workshopIconDirectory .. ADS_Workshop.getPriceLineIcon(line),
             duration = "",
             price = ADS_Utils.formatSignedMoney(line.amount)
         }
@@ -296,6 +297,7 @@ local function buildInspectionConfirmation(self, definition, orderOptions)
     for _, line in ipairs(totals.orderLines or {}) do
         procedures[#procedures + 1] = {
             name = g_i18n:getText(line.labelKey),
+            icon = workshopIconDirectory .. ADS_Workshop.getPriceLineIcon(line),
             duration = "",
             price = ADS_Utils.formatSignedMoney(line.amount)
         }

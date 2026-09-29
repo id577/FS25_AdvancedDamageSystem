@@ -307,7 +307,13 @@ function ADS_WorkOrderConfirmationDialog:populateCellForItemInSection(list, sect
             return
         end
 
-        setImageFilename(cell:getAttribute("procedureIcon"), procedure.icon)
+        -- Cells are reused, so a row without an icon hides the element
+        -- instead of showing the icon of a previous row.
+        local procedureIcon = cell:getAttribute("procedureIcon")
+        if procedureIcon ~= nil then
+            procedureIcon:setVisible(procedure.icon ~= nil)
+        end
+        setImageFilename(procedureIcon, procedure.icon)
         cell:getAttribute("procedureName"):setText(procedure.name or "-")
         cell:getAttribute("procedureDuration"):setText(procedure.duration or "-")
         cell:getAttribute("procedurePrice"):setText(procedure.price or "-")

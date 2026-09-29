@@ -478,6 +478,9 @@ local COLOR_RED    = {0.8, 0.2, 0.2, 1.0}    -- red
 -- workshop rule block from an ordinary unavailable procedure.
 ADS_Utils.COLOR_ORANGE = COLOR_ORANGE
 ADS_Utils.COLOR_GREEN = COLOR_GREEN
+-- The green of the dealer workshop type; positive workshop messages (the
+-- warranty) use it so they match the workshop window.
+ADS_Utils.COLOR_WORKSHOP_POSITIVE = {0.482, 0.726, 0.098, 1}
 ADS_Utils.COLOR_YELLOW = COLOR_YELLOW
 ADS_Utils.COLOR_RED = COLOR_RED
 

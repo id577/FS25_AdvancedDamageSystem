@@ -542,7 +542,7 @@ local function buildWorkSections(vehicle, entry)
                         name = getText(line.labelKey, line.id or line.kind or "-"),
                         workType = "",
                         price = ADS_Utils.formatSignedMoney(line.amount),
-                        icon = row.icon,
+                        icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
                         noExpand = true
                     }
                 end

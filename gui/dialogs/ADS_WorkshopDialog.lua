@@ -3021,7 +3021,7 @@ local function populateServiceDetails(self, cell, row, masked)
             )
             setCellAttributeTextColor(cell, action.prefix .. "ActionPrice",
                 isOrderItemWarrantyCovered(self, action.item)
-                    and ADS_Utils.COLOR_GREEN or ACTION_PRICE_COLOR)
+                    and ADS_Utils.COLOR_WORKSHOP_POSITIVE or ACTION_PRICE_COLOR)
             setCellAttributeText(cell, action.prefix .. "ActionDuration", formatOrderItemHours(action.item))
             setCellAttributeText(cell, action.prefix .. "Action", self.orderSelection[action.actionId]
                 and getLocalizedText("ads_ws_additional_remove", "Remove from order")
@@ -3247,10 +3247,15 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
             if qualityOption ~= nil then
                 qualityOption:setVisible(false)
             end
+            -- The row keeps the red remove button of the list, inactive:
+            -- a price line leaves the order only with its position.
             if removeButton ~= nil then
                 removeButton.adsOrderId = nil
                 removeButton.name = nil
                 removeButton:setDisabled(true)
+            end
+            if removeIcon ~= nil then
+                removeIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_cart.dds")
             end
             return
         end
@@ -3583,7 +3588,7 @@ local function getBadgeToneColor(tone)
         local tones = ADS_Workshop.BADGE_TONES
         BADGE_TONE_COLORS = {
             [tones.NEUTRAL] = {0.85, 0.85, 0.82, 1},
-            [tones.POSITIVE] = ADS_Utils.COLOR_GREEN,
+            [tones.POSITIVE] = ADS_Utils.COLOR_WORKSHOP_POSITIVE,
             [tones.NOTICE] = ADS_Utils.COLOR_YELLOW,
             [tones.WARNING] = ADS_Utils.COLOR_ORANGE,
             [tones.CRITICAL] = ADS_Utils.COLOR_RED
@@ -4425,8 +4430,8 @@ local function getPriceLineRows(self, item)
             name = getLocalizedText(line.labelKey, line.id or line.kind or "-"),
             price = ADS_Utils.formatSignedMoney(line.amount),
             hours = 0,
-            icon = item.icon,
-            iconDirectory = item.iconDirectory
+            icon = ADS_Workshop.getPriceLineIcon(line),
+            iconDirectory = WORKSHOP_ICON_DIRECTORY
         }
     end
     return rows
@@ -4450,7 +4455,7 @@ function ADS_WorkshopDialog:syncOrderControls()
                 isAdjustment = true,
                 name = getLocalizedText(line.labelKey, line.id or "-"),
                 price = ADS_Utils.formatSignedMoney(line.amount),
-                icon = "workshop_supplies_diagnostics.dds",
+                icon = ADS_Workshop.getPriceLineIcon(line),
                 iconDirectory = WORKSHOP_ICON_DIRECTORY
             }
         end
@@ -4736,6 +4741,7 @@ local function buildStartConfirmation(self, orderOptions)
         for _, line in ipairs(quote.lines or {}) do
             procedures[#procedures + 1] = {
                 name = getLocalizedText(line.labelKey, line.id or "-"),
+                icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
                 duration = "",
                 price = ADS_Utils.formatSignedMoney(line.amount)
             }
@@ -4752,6 +4758,7 @@ local function buildStartConfirmation(self, orderOptions)
     for _, line in ipairs(totals.orderLines or {}) do
         procedures[#procedures + 1] = {
             name = getLocalizedText(line.labelKey, line.id or "-"),
+            icon = WORKSHOP_ICON_DIRECTORY .. ADS_Workshop.getPriceLineIcon(line),
             duration = "",
             price = ADS_Utils.formatSignedMoney(line.amount)
         }

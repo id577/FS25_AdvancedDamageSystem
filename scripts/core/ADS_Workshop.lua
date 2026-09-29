@@ -1443,6 +1443,32 @@ M.registerProgressRule("explicitHold", {priority = -1000, check = function(ctx, 
 end})
 
 -- ==========================================================
+--                     PRICE LINE ICONS
+-- ==========================================================
+
+-- Quote adjustment lines and order charge lines show with an icon wherever
+-- they are listed (work order, confirmation, service log). The icon is
+-- resolved from the line id, because stored lines keep only id, label, kind
+-- and amount. Icon files live in images/icons/workshop/.
+M.DEFAULT_PRICE_LINE_ICON = "workshop_total_cost.dds"
+
+local priceLineIcons = {}
+
+function M.registerPriceLineIcon(lineId, iconFilename)
+    if lineId == nil then
+        return false
+    end
+    priceLineIcons[lineId] = iconFilename
+    return true
+end
+
+--- Icon file name (in images/icons/workshop/) of a price line.
+function M.getPriceLineIcon(line)
+    local lineId = type(line) == "table" and line.id or nil
+    return (lineId ~= nil and priceLineIcons[lineId]) or M.DEFAULT_PRICE_LINE_ICON
+end
+
+-- ==========================================================
 --                      WORKSHOP BADGES
 -- ==========================================================
 
