@@ -651,7 +651,8 @@ local function serializeWorkOrderHold(hold)
     end
     return table.concat({
         ADS_Utils.encodeDelimitedString(hold.labelKey),
-        hold.untilHours ~= nil and string.format("%.6f", tonumber(hold.untilHours) or 0) or ""
+        hold.untilHours ~= nil and string.format("%.6f", tonumber(hold.untilHours) or 0) or "",
+        hold.explicit == true and "1" or "0"
     }, ",")
 end
 
@@ -659,14 +660,35 @@ local function deserializeWorkOrderHold(serialized)
     if serialized == nil or serialized == "" then
         return nil
     end
-    local labelKey, untilHours = string.match(serialized, "^(.-),(.*)$")
-    labelKey = ADS_Utils.decodeDelimitedString(labelKey or "")
+    -- The explicit flag was added after the first version 5 layout, so a
+    -- hold of two fields is read as a rule hold.
+    local fields = {}
+    for field in string.gmatch(serialized .. ",", "(.-),") do
+        fields[#fields + 1] = field
+    end
+    local labelKey = ADS_Utils.decodeDelimitedString(fields[1] or "")
     if labelKey == "" then
         return nil
     end
+    local untilHours = fields[2]
     return {
         labelKey = labelKey,
-        untilHours = untilHours ~= nil and untilHours ~= "" and tonumber(untilHours) or nil
+        untilHours = untilHours ~= nil and untilHours ~= "" and tonumber(untilHours) or nil,
+        explicit = fields[3] == "1"
+    }
+end
+
+-- Copies a hold reported by a progress rule into the work order record.
+-- The explicit flag marks holds set through M.setWorkOrderHold; the built-in
+-- "explicitHold" progress rule keeps those until they expire or are cleared.
+local function copyWorkOrderHold(hold)
+    if type(hold) ~= "table" or hold.labelKey == nil then
+        return nil
+    end
+    return {
+        labelKey = hold.labelKey,
+        untilHours = hold.untilHours ~= nil and tonumber(hold.untilHours) or nil,
+        explicit = hold.explicit == true
     }
 end
 
@@ -5208,10 +5230,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     end
     workOrder.paidAmount = workOrder.totalPrice
     workOrder.status = M.WORK_ORDER_STATUS.RUNNING
-    workOrder.hold = initialHold ~= nil and {
-        labelKey = initialHold.labelKey,
-        untilHours = tonumber(initialHold.untilHours)
-    } or nil
+    workOrder.hold = copyWorkOrderHold(initialHold)
     workOrder.procedures[1].status = M.PROCEDURE_STATUS.RUNNING
     setRunningWorkOrderState(vehicle)
     addOrderChargeLogEntry(vehicle, workOrder)
@@ -5309,8 +5328,14 @@ local function workOrderHoldEquals(first, second)
     end
     return first.labelKey == second.labelKey
         and tonumber(first.untilHours) == tonumber(second.untilHours)
+        and (first.explicit == true) == (second.explicit == true)
 end
 
+--- Server only: keeps a running work order waiting with a player visible
+--- status (labelKey) until the absolute game hour untilHours, or until
+--- clearWorkOrderHold when untilHours is nil. The built-in "explicitHold"
+--- progress rule of ADS_Workshop enforces the hold, so mechanics can set it
+--- from event listeners (e.g. after an inspection) without their own rule.
 function M.setWorkOrderHold(vehicle, labelKey, untilHours)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer then
@@ -5325,7 +5350,8 @@ function M.setWorkOrderHold(vehicle, labelKey, untilHours)
     end
     local hold = {
         labelKey = labelKey,
-        untilHours = untilHours ~= nil and tonumber(untilHours) or nil
+        untilHours = untilHours ~= nil and tonumber(untilHours) or nil,
+        explicit = true
     }
     if workOrderHoldEquals(spec.workOrder.hold, hold) then
         return true, false
@@ -5377,11 +5403,7 @@ function M.processWorkOrder(vehicle, dt, options)
             holdInfo = scheduledHold
         end
         if not workOrderHoldEquals(workOrder.hold, holdInfo) then
-            workOrder.hold = holdInfo ~= nil and {
-                labelKey = holdInfo.labelKey,
-                untilHours = holdInfo.untilHours ~= nil
-                    and tonumber(holdInfo.untilHours) or nil
-            } or nil
+            workOrder.hold = copyWorkOrderHold(holdInfo)
             M.raiseDirty(vehicle)
         end
         return true

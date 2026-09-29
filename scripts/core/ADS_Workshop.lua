@@ -155,6 +155,17 @@ local M = ADS_Workshop
 --             kind = "discount", amount = -quote.price}}
 --     end})
 --
+-- The lower left plate of the workshop window lists what makes the current
+-- workshop different right now. A badge returns nil to stay hidden:
+--
+--     ADS_Workshop.registerBadge("dealerQueue", {priority = 10, getBadge = function(ctx, vehicle)
+--         if ctx.typeKey ~= "DEALER" then
+--             return nil
+--         end
+--         return {textKey = "ads_ws_badge_queue", args = {"$l10n_ads_ws_queue_long", 8},
+--             tone = ADS_Workshop.BADGE_TONES.WARNING}
+--     end})
+--
 -- Supported modifier effect operations:
 --   mul  - multiply the current value
 --   add  - add to the current value
@@ -1409,6 +1420,127 @@ function M.canProgressWorkOrder(ctx, vehicle, workOrder, options)
         end
     end
     return true
+end
+
+-- Holds set through ADS_Maintenance.setWorkOrderHold carry the explicit flag
+-- and keep the order waiting until their untilHours passes (or until they are
+-- cleared when they have no end time). The forced completion path
+-- (options.ignoreSchedule) is never held. Rule holds are recomputed on every
+-- tick by their own progress rules, so they need no entry here.
+M.registerProgressRule("explicitHold", {priority = -1000, check = function(ctx, vehicle, workOrder, options)
+    if type(options) == "table" and options.ignoreSchedule == true then
+        return true
+    end
+    local hold = workOrder ~= nil and workOrder.hold or nil
+    if type(hold) ~= "table" or hold.explicit ~= true then
+        return true
+    end
+    local untilHours = tonumber(hold.untilHours)
+    if untilHours ~= nil and M.getAbsoluteHours() >= untilHours then
+        return true
+    end
+    return false, "workOrderOnHold", hold
+end})
+
+-- ==========================================================
+--                      WORKSHOP BADGES
+-- ==========================================================
+
+-- Badges tell the player what makes the current workshop different right
+-- now (a long dealer queue, a night rate, an active warranty). They are
+-- shown under the workshop type in the lower left corner of the workshop
+-- window, at most MAX_BADGES of them in priority order (lower first, then
+-- by id). getBadge(ctx, vehicle) returns nil to stay hidden or
+-- {textKey, args, tone}, where args are formatted like reason arguments
+-- ("$l10n_" strings are resolved) and tone is one of M.BADGE_TONES.
+-- Badges follow the same purity rule as modifier providers: they may only
+-- read synchronized state and the context time.
+
+M.MAX_BADGES = 3
+
+M.BADGE_TONES = {
+    NEUTRAL = "neutral",
+    POSITIVE = "positive",
+    NOTICE = "notice",
+    WARNING = "warning",
+    CRITICAL = "critical"
+}
+
+local badgeDefinitions = {}
+local badgeOrder = {}
+
+function M.registerBadge(id, definition)
+    if id == nil then
+        return false
+    end
+    definition = type(definition) == "table" and definition or {}
+    if badgeDefinitions[id] ~= nil then
+        removeOrderedEntry(badgeDefinitions, badgeOrder, id)
+    end
+    insertByPriority(badgeDefinitions, badgeOrder, id, {
+        id = id,
+        priority = tonumber(definition.priority) or 0,
+        getBadge = definition.getBadge
+    })
+    M.invalidateContexts()
+    return true
+end
+
+function M.unregisterBadge(id)
+    if not removeOrderedEntry(badgeDefinitions, badgeOrder, id) then
+        return false
+    end
+    M.invalidateContexts()
+    return true
+end
+
+local function formatBadgeText(textKey, args)
+    local text = g_i18n ~= nil and g_i18n:getText(textKey) or tostring(textKey)
+    local arguments = {}
+    for index, value in ipairs(args or {}) do
+        if type(value) == "string" then
+            arguments[index] = string.gsub(value, "%$l10n_([%w_]+)", function(key)
+                return g_i18n ~= nil and g_i18n:getText(key) or key
+            end)
+        else
+            arguments[index] = value
+        end
+    end
+    if #arguments == 0 then
+        return text
+    end
+    local ok, formatted = pcall(string.format, text, unpack(arguments))
+    return ok and formatted or text
+end
+
+--- Visible badges for a context: {id, text, tone} in display order, at most
+--- limit (default M.MAX_BADGES). A failing badge is skipped with a log line
+--- instead of breaking the workshop window.
+function M.collectBadges(ctx, vehicle, limit)
+    limit = tonumber(limit) or M.MAX_BADGES
+    local badges = {}
+    for _, definition in ipairs(sortedEntries(badgeDefinitions, badgeOrder)) do
+        if #badges >= limit then
+            break
+        end
+        if type(definition.getBadge) == "function" then
+            local ok, badge = pcall(definition.getBadge, ctx, vehicle)
+            if not ok then
+                print(string.format(
+                    "ADS_Workshop: badge '%s' failed: %s",
+                    tostring(definition.id),
+                    tostring(badge)
+                ))
+            elseif type(badge) == "table" and badge.textKey ~= nil then
+                badges[#badges + 1] = {
+                    id = definition.id,
+                    text = formatBadgeText(badge.textKey, badge.args),
+                    tone = badge.tone or M.BADGE_TONES.NEUTRAL
+                }
+            end
+        end
+    end
+    return badges
 end
 
 -- ==========================================================

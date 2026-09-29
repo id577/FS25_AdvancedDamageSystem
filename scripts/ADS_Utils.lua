@@ -477,6 +477,9 @@ local COLOR_RED    = {0.8, 0.2, 0.2, 1.0}    -- red
 -- Shared warning orange for GUI rows and cards that need to distinguish a
 -- workshop rule block from an ordinary unavailable procedure.
 ADS_Utils.COLOR_ORANGE = COLOR_ORANGE
+ADS_Utils.COLOR_GREEN = COLOR_GREEN
+ADS_Utils.COLOR_YELLOW = COLOR_YELLOW
+ADS_Utils.COLOR_RED = COLOR_RED
 
 local DEFAULT_COLOR_LEVELS = {0.8, 0.6, 0.4, 0.2}
 
