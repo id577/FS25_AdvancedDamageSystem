@@ -4,7 +4,6 @@
         <name>ADS UTTO Oil Premium</name>
         <specs>
             <capacity>10</capacity>
-            <fillTypes>ADS_UTTO_OIL_PREMIUM</fillTypes>
             <weight ignore="true"/>
         </specs>
         <functions>

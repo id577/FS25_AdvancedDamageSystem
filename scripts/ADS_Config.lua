@@ -1698,6 +1698,9 @@ ADS_Config = {
             M = 150,
             L = 225
         },
+        DISPLAY_VOLTAGE_MULTIPLIER_BY_GRADE = {
+            L = 2
+        },
         BATTERY_USABLE_CAPACITY_FACTOR = 0.3,
         AMBIENT_DEFAULT_C = 15,
         BATTERY_THERMAL_TAU_S = 600,

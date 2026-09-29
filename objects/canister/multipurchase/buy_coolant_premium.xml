@@ -4,7 +4,6 @@
         <name>ADS Coolant Premium</name>
         <specs>
             <capacity>10</capacity>
-            <fillTypes>ADS_COOLANT_PREMIUM</fillTypes>
             <weight ignore="true"/>
         </specs>
         <functions>

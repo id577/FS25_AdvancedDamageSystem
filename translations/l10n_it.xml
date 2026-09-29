@@ -872,10 +872,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Reimposta la cronologia dei suggerimenti tutorial e li mostra tutti di nuovo. Disponibile solo in giocatore singolo."/>
         <text name="ads_tutorialResetConfirm_title" text="Reimpostare i suggerimenti tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="Reimpostare la cronologia dei suggerimenti tutorial e mostrarli di nuovo tutti?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Benvenuto in Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Rinnovamento completo dei sistemi di usura e manutenzione dei veicoli"/>
         <text name="ads_tutorial_welcome_disable_button" text="Disattiva suggerimenti"/>
         <text name="ads_tutorial_welcome_enable_button" text="Attiva suggerimenti"/>
-        <text name="ads_tutorial_welcome_message" text="Questa mod rinnova completamente i sistemi di danni e manutenzione dei veicoli nel gioco. Ci sono molti cambiamenti, quindi di tanto in tanto compariranno suggerimenti tutorial. Ti aiuteranno a capire più rapidamente le nuove meccaniche, evitare gli errori più comuni e impedire che le tue macchine si guastino.&#10;&#10;Se vuoi, puoi disattivare subito i suggerimenti tutorial. Potrai sempre riattivarli più tardi nelle impostazioni della mod, nella sezione Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="Benvenuto in ADS! Questa mod rinnova completamente il sistema danni originale del gioco e aggiunge un proprio sistema di manutenzione, guasti e altre meccaniche interessanti.&#10;&#10;La mod è piuttosto complessa, quindi ti consigliamo di non disattivare i suggerimenti. Puoi farlo nelle impostazioni (o ripristinarli e rivederli).&#10;&#10;Se riscontri errori o hai suggerimenti, scrivici sul GitHub del progetto (https://github.com/id577/FS25_AdvancedDamageSystem). Buon divertimento!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiatore e prese d'aria ostruiti"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Il radiatore e le prese d'aria del tuo veicolo sembrano essere fortemente ostruiti.&#10;&#10;Un radiatore sporco non riesce a dissipare il calore in modo efficiente, e prese d'aria ostruite possono limitare il flusso d'aria verso il motore. Questo riduce la potenza e aumenta il consumo di carburante.&#10;&#10;Puoi pulirli in una stazione di lavaggio o con l'Air Blower del negozio.&#10;&#10;Puoi controllare lo stato del radiatore e delle prese d'aria tramite l'ispezione: tieni premuto il tasto R mentre guardi il veicolo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificazione necessaria"/>
@@ -1109,7 +1109,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Originale)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

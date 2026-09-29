@@ -65,6 +65,24 @@ end
 M.getAlternatorOutputScale = getAlternatorOutputScale
 M.getEffectiveAlternatorOutputScale = getEffectiveAlternatorOutputScale
 
+function M.getDisplayVoltageMultiplier(vehicle)
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+    local grade = ADS_VehicleProfile ~= nil
+        and ADS_VehicleProfile.getConsumableGrade ~= nil
+        and ADS_VehicleProfile.getConsumableGrade(vehicle, "battery")
+        or nil
+    local multipliers = electricalConfig.DISPLAY_VOLTAGE_MULTIPLIER_BY_GRADE or {}
+    local multiplier = tonumber(multipliers[grade])
+    if multiplier == nil or multiplier <= 0 then
+        return 1
+    end
+    return sanitizeNumber(multiplier, 1, 0.000001)
+end
+
+function M.toDisplayVoltage(vehicle, voltageV)
+    return sanitizeNumber(voltageV, 0) * M.getDisplayVoltageMultiplier(vehicle)
+end
+
 -- Capacity of the installed battery grade relative to the reference battery
 -- (ELECTRICAL.BATTERY_NOMINAL_CAPACITY). Crank current and thermal capacity
 -- grow with it and internal resistance falls with it, so a larger battery
@@ -169,8 +187,9 @@ function M.getDebugDisplayEntry(vehicle)
     local batteryTargetTempC = sanitizeNumber(dbg.battTempTargetC, batteryTempC, -80, 120)
     local acceptK = math.clamp(tonumber(dbg.acceptK) or 1, 0, 1)
 
-    local terminalMinV = tonumber(C.BATTERY_TERMINAL_MIN_V) or 8.5
-    local terminalMaxV = tonumber(C.BATTERY_TERMINAL_MAX_V) or 14.8
+    local voltageMultiplier = M.getDisplayVoltageMultiplier(vehicle)
+    local terminalMinV = (tonumber(C.BATTERY_TERMINAL_MIN_V) or 8.5) * voltageMultiplier
+    local terminalMaxV = (tonumber(C.BATTERY_TERMINAL_MAX_V) or 14.8) * voltageMultiplier
     local ocvV = sanitizeNumber(dbg.ocvV or spec.batteryOpenCircuitVoltageV, 0, 0, 30)
     local terminalV = sanitizeNumber(
         spec.batteryTerminalVoltageV or dbg.batteryTerminalVoltageV or dbg.batteryTerminalV,
@@ -190,6 +209,10 @@ function M.getDebugDisplayEntry(vehicle)
         0,
         30
     )
+    ocvV = M.toDisplayVoltage(vehicle, ocvV)
+    terminalV = M.toDisplayVoltage(vehicle, terminalV)
+    systemV = M.toDisplayVoltage(vehicle, systemV)
+    regulatedV = M.toDisplayVoltage(vehicle, regulatedV)
 
     local alternatorMaxA = math.max(tonumber(C.ALT_MAX_OUTPUT) or 100, 1)
     local alternatorA = math.max(tonumber(dbg.iAltAvail or spec.iAltAvail) or 0, 0)
@@ -261,11 +284,11 @@ function M.getDebugDisplayEntry(vehicle)
         },
         diagnostics = string.format(
             "drop %.2f V | deficit %.1f A | sag %.2f V | resistance %.4f Ohm | charge rise %.2f V | Joule %.1f W",
-            tonumber(dbg.termLoadDropV) or 0,
+            M.toDisplayVoltage(vehicle, dbg.termLoadDropV),
             tonumber(dbg.altDeficitA) or 0,
-            tonumber(dbg.altSagV) or 0,
+            M.toDisplayVoltage(vehicle, dbg.altSagV),
             tonumber(dbg.rIntOhm) or 0,
-            tonumber(dbg.termChargeRiseV) or 0,
+            M.toDisplayVoltage(vehicle, dbg.termChargeRiseV),
             tonumber(dbg.pJouleW) or 0
         )
     }

@@ -8,6 +8,49 @@ local M = ADS_Tutorial
 
 M.INITIAL_MESSAGE_DOWNTIME = 3000
 M.DOWNTIME_AFTER_MESSAGE = 60000
+local function formatConsumablesWearIntervalHours()
+    local hours = tonumber(ADS_Config.getConsumablesWearIntervalHours()) or 0
+    hours = math.floor(hours * 10 + 0.5) / 10
+
+    if hours == math.floor(hours) then
+        return string.format("%d", hours)
+    end
+
+    return string.format("%.1f", hours)
+end
+
+-- Add entries as { messageId = "...", messageKey = "...", titleKey = "...",
+-- getMessageArgs = function() return {...} end } when their l10n keys exist.
+M.BY_THE_WAY_TIPS = {
+    {
+        messageId = "IDLE_AND_DOWNTIME",
+        messageKey = "ads_tutorial_idle_and_downtime_message",
+        titleKey = "ads_tutorial_idle_and_downtime_title"
+    },
+    {
+        messageId = "SERVICE_INTERVAL",
+        messageKey = "ads_tutorial_service_interval_message",
+        titleKey = "ads_tutorial_service_interval_title",
+        getMessageArgs = function()
+            return {formatConsumablesWearIntervalHours()}
+        end
+    },
+    {
+        messageId = "SELF_SERVICE",
+        messageKey = "ads_tutorial_self_service_message",
+        titleKey = "ads_tutorial_self_service_title"
+    },
+    {
+        messageId = "CONSUMABLES_WEAR",
+        messageKey = "ads_tutorial_consumables_wear_message",
+        titleKey = "ads_tutorial_consumables_wear_title"
+    },
+    {
+        messageId = "RELIABILITY_AND_MAINTAINABILITY",
+        messageKey = "ads_tutorial_reliability_and_maintainability_message",
+        titleKey = "ads_tutorial_reliability_and_maintainability_title"
+    }
+}
 
 -- ==========================================================
 --                         STATE INITIALIZATION
@@ -17,13 +60,15 @@ local function initializeState()
     M.vehicle = nil
     M.timer = 0
     M.messageDowntime = M.INITIAL_MESSAGE_DOWNTIME
+    M.byTheWayTimer = 0
+    M.byTheWayPending = false
 end
 
 -- ==========================================================
 --                         MESSAGE DISPLAY
 -- ==========================================================
 
-function M:showMessage(text, doPause, downtime)
+function M:showWelcome(doPause, downtime)
     local mission = g_currentMission
     if mission == nil then
         return
@@ -37,7 +82,7 @@ function M:showMessage(text, doPause, downtime)
         end
     end
 
-    ADS_WelcomeDialog.show(text, function(_, disableTutorial)
+    ADS_WelcomeDialog.show(function(_, disableTutorial)
         if g_currentMission == nil then
             return
         end
@@ -55,6 +100,73 @@ function M:showMessage(text, doPause, downtime)
         end
     end, self)
     self.messageDowntime = downtime
+end
+
+local function isByTheWayTip(tip)
+    return type(tip) == "table"
+        and type(tip.messageId) == "string"
+        and type(tip.messageKey) == "string"
+        and type(tip.titleKey) == "string"
+        and (tip.getMessageArgs == nil or type(tip.getMessageArgs) == "function")
+end
+
+local function getUnshownByTheWayTips()
+    local unshownTips = {}
+    local messages = ADS_Config.TUTORIAL.MESSAGES or {}
+    local tips = M.BY_THE_WAY_TIPS
+
+    if type(tips) ~= "table" then
+        return unshownTips
+    end
+
+    for _, tip in ipairs(tips) do
+        if isByTheWayTip(tip) and messages[tip.messageId] == false then
+            table.insert(unshownTips, tip)
+        end
+    end
+
+    return unshownTips
+end
+
+local function hasUnshownByTheWayTip()
+    local messages = ADS_Config.TUTORIAL.MESSAGES or {}
+    local tips = M.BY_THE_WAY_TIPS
+
+    if type(tips) ~= "table" then
+        return false
+    end
+
+    for _, tip in ipairs(tips) do
+        if isByTheWayTip(tip) and messages[tip.messageId] == false then
+            return true
+        end
+    end
+
+    return false
+end
+
+function M:showByTheWayTip()
+    local unshownTips = getUnshownByTheWayTips()
+    if #unshownTips == 0 then
+        return false
+    end
+
+    local selectedTip = unshownTips[math.random(1, #unshownTips)]
+    local message = g_i18n:getText(selectedTip.messageKey)
+
+    if selectedTip.getMessageArgs ~= nil then
+        message = string.format(message, unpack(selectedTip.getMessageArgs()))
+    end
+
+    ADS_Hud.showNotification(
+        message,
+        0,
+        g_i18n:getText(selectedTip.titleKey),
+        true
+    )
+    ADS_Config.TUTORIAL.MESSAGES[selectedTip.messageId] = true
+    self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+    return true
 end
 
 -- ==========================================================
@@ -98,11 +210,25 @@ function M:update(dt)
     if not ADS_Config.TUTORIAL.MODE or not isSingleplayer or g_localPlayer == nil then
         self.vehicle = nil
         self.timer = 0
+        self.byTheWayTimer = 0
+        self.byTheWayPending = false
         return
     end
 
     self.timer = self.timer + dt
     self.messageDowntime = math.max(self.messageDowntime - dt, 0)
+
+    local byTheWayInterval = tonumber(ADS_Config.TUTORIAL.BY_THE_WAY_INTERVAL) or 0
+    if hasUnshownByTheWayTip() and byTheWayInterval > 0 then
+        self.byTheWayTimer = self.byTheWayTimer + dt
+        if self.byTheWayTimer >= byTheWayInterval then
+            self.byTheWayTimer = self.byTheWayTimer % byTheWayInterval
+            self.byTheWayPending = true
+        end
+    else
+        self.byTheWayTimer = 0
+        self.byTheWayPending = false
+    end
 
     if self.timer < ADS_Config.TUTORIAL.UPDATE_DELAY then
         return
@@ -113,6 +239,10 @@ function M:update(dt)
     self:getADSVehicle()
 
     if self.isCurrentVehicleUEYItem then
+        if self.byTheWayPending and self.messageDowntime <= 0 then
+            self:showByTheWayTip()
+            self.byTheWayPending = false
+        end
         return
     end
 
@@ -126,7 +256,7 @@ function M:update(dt)
         --                         GLOBAL MESSAGES
         -- ----------------------------------------------------------
         if not messagedData.WELCOME then
-            self:showMessage(g_i18n:getText("ads_tutorial_welcome_message"), false, 5000)
+            self:showWelcome(false, 5000)
             messagedData.WELCOME = true
         end
 
@@ -225,19 +355,6 @@ function M:update(dt)
                     true
                 )
                 messagedData.NEEDS_REPAIR = true
-                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
-
-            elseif not messagedData.IDLE_AND_DOWNTIME
-                and isMotorStarted
-                and engineDepositEquivalentIdleSeconds
-                    > (tonumber(engineDepositsConfig.TUTORIAL_IDLE_WARNING_SECONDS) or 30) then
-                ADS_Hud.showNotification(
-                    g_i18n:getText("ads_tutorial_idle_and_downtime_message"),
-                    0,
-                    g_i18n:getText("ads_tutorial_idle_and_downtime_title"),
-                    true
-                )
-                messagedData.IDLE_AND_DOWNTIME = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.HOT_WEATHER
@@ -849,6 +966,11 @@ function M:update(dt)
             -- coordinate its trigger with the existing grease warning.
             end
         end
+    end
+
+    if self.byTheWayPending and self.messageDowntime <= 0 then
+        self:showByTheWayTip()
+        self.byTheWayPending = false
     end
 
 end

@@ -629,10 +629,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Restablece el historial de consejos del tutorial y vuelve a mostrar todos los consejos. Disponible solo en un jugador."/>
         <text name="ads_tutorialResetConfirm_title" text="¿Restablecer consejos del tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="¿Restablecer el historial de consejos del tutorial y volver a mostrarlos todos?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Bienvenido a Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Renovación completa de los sistemas de desgaste y mantenimiento de vehículos"/>
         <text name="ads_tutorial_welcome_disable_button" text="Desactivar consejos"/>
         <text name="ads_tutorial_welcome_enable_button" text="Activar consejos"/>
-        <text name="ads_tutorial_welcome_message" text="Este mod rehace por completo los sistemas de daños y mantenimiento de los vehículos del juego. Hay muchos cambios, por eso aparecerán consejos del tutorial de vez en cuando. Te ayudarán a entender más rápido las nuevas mecánicas, evitar errores comunes y mantener tus máquinas lejos de las averías.&#10;&#10;Si quieres, puedes desactivar ahora mismo los consejos del tutorial. Siempre podrás volver a activarlos más tarde en la configuración del mod, dentro de la sección Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="¡Bienvenido a ADS! Este mod cambia por completo el sistema de daños original del juego y añade su propio sistema de mantenimiento, averías y otras mecánicas interesantes.&#10;&#10;El mod es bastante complejo, así que te recomendamos no desactivar los consejos. Puedes hacerlo en los ajustes (o restablecerlos y volver a verlos).&#10;&#10;Si encuentras errores o tienes sugerencias, escríbenos en el GitHub del proyecto (https://github.com/id577/FS25_AdvancedDamageSystem). ¡Que disfrutes el juego!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador y tomas de aire obstruidos"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="El radiador y las tomas de aire de tu vehículo parecen estar muy obstruidos.&#10;&#10;Un radiador sucio no puede disipar el calor con eficacia, y unas tomas de aire obstruidas pueden restringir el flujo de aire al motor. Esto reduce la potencia y aumenta el consumo de combustible.&#10;&#10;Puedes limpiarlos en una estación de lavado o con el Soplador de Aire de la tienda.&#10;&#10;Puedes comprobar el estado del radiador y de las tomas de aire mediante la inspección: mantén pulsada la tecla R mientras miras al vehículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubricación necesaria"/>
@@ -867,7 +867,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

@@ -622,10 +622,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Redefine o histórico das dicas do tutorial e mostra todas novamente. Disponível apenas no modo solo."/>
         <text name="ads_tutorialResetConfirm_title" text="Redefinir dicas do tutorial?"/>
         <text name="ads_tutorialResetConfirm_message" text="Redefinir o histórico das dicas do tutorial e mostrar todas novamente?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Bem-vindo ao Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Reforma completa dos sistemas de desgaste e manutenção de veículos"/>
         <text name="ads_tutorial_welcome_disable_button" text="Desativar dicas"/>
         <text name="ads_tutorial_welcome_enable_button" text="Ativar dicas"/>
-        <text name="ads_tutorial_welcome_message" text="Este mod reformula completamente os sistemas de danos e manutenção dos veículos no jogo. Há muitas mudanças, por isso dicas de tutorial aparecerão de tempos em tempos. Elas vão ajudar você a entender as novas mecânicas mais rápido, evitar erros comuns e impedir que suas máquinas quebrem.&#10;&#10;Se quiser, você pode desativar as dicas de tutorial agora mesmo. Depois, poderá ativá-las novamente nas configurações do mod, na seção Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="Bem-vindo ao ADS! Este mod muda por completo o sistema de danos do jogo e traz seu próprio sistema de manutenção, falhas e outras mecânicas interessantes.&#10;&#10;O mod é bastante complexo, por isso recomendamos não desativar as dicas. Você pode fazê-lo nas configurações (ou redefini-las e vê-las novamente).&#10;&#10;Se você encontrar erros ou tiver sugestões, escreva no GitHub do projeto (https://github.com/id577/FS25_AdvancedDamageSystem). Bom jogo!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador e entradas de ar obstruídos"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isso reduz a potência e aumenta o consumo de combustível.&#10;&#10;Você pode limpá-los em uma estação de lavagem ou com o Air Blower da loja.&#10;&#10;Você pode verificar o estado do radiador e das entradas de ar pela inspeção: segure a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária"/>
@@ -860,7 +860,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

@@ -628,10 +628,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Скинути історію підказок і показати їх знову. Доступно тільки в одиночній грі."/>
         <text name="ads_tutorialResetConfirm_title" text="Скинути підказки навчання?"/>
         <text name="ads_tutorialResetConfirm_message" text="Скинути історію підказок і показати їх всі знову?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Ласкаво просимо до Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Повна переробка системи зношування та обслуговування техніки"/>
         <text name="ads_tutorial_welcome_disable_button" text="Вимкнути підказки"/>
         <text name="ads_tutorial_welcome_enable_button" text="Увімкнути підказки"/>
-        <text name="ads_tutorial_welcome_message" text="Цей мод повністю переробляє системи пошкоджень та обслуговування техніки в грі. Змін багато, тому час від часу з’являтимуться підказки. Вони допоможуть швидше розібратися в механіках, уникнути помилок та вберегти вашу техніку від поломок.&#10;&#10;Якщо бажаєте, ви можете вимкнути їх прямо зараз. Ви завжди зможете увімкнути їх пізніше в налаштуваннях моду в розділі Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="Ласкаво просимо до ADS! Цей мод повністю переробляє ванільну систему пошкоджень у грі й додає власну систему обслуговування, різні поломки та інші механіки.&#10;&#10;Мод досить складний, тому рекомендуємо не вимикати підказки. Їх можна вимкнути в налаштуваннях (або скинути й переглянути знову).&#10;&#10;Якщо ви зіткнулися з помилками або у вас є пропозиції — пишіть на GitHub проєкту (https://github.com/id577/FS25_AdvancedDamageSystem). Приємної гри!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Засмічення радіатора та впуску"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Схоже, радіатор та повітрозабірники вашої техніки сильно забиті.&#10;&#10;Брудний радіатор не може ефективно відводити тепло, а засмічений впуск обмежує потік повітря до двигуна. Це знижує потужність та підвищує витрату палива.&#10;&#10;Ви можете очистити їх на мийці або за допомогою повітродувки з магазину.&#10;&#10;Перевірити стан радіатора можна через огляд: утримуйте клавішу R, дивлячись на техніку."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Необхідне змащування"/>
@@ -866,7 +866,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Бочка антифризу (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Бочка антифризу (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Бочка антифризу (Преміум)"/>
-        <text name="ads_battery_name" text="Акумулятор 12 В 100 А·год"/>
+        <text name="ads_battery_name" text="Акумулятор"/>
         <text name="ads_battery_function" text="Запасна стартерна акумуляторна батарея"/>
         <text name="ads_air_filter_box_name" text="Повітряний фільтр"/>
         <text name="ads_air_filter_box_function" text="Змінний елемент повітряного фільтра двигуна в упаковці"/>

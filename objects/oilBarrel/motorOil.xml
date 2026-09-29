@@ -11,9 +11,6 @@
         <functions>
             <function>$l10n_ads_barrel_pallet_function</function>
         </functions>
-        <specs>
-            <fillTypes>ADS_MOTOR_OIL_LIZARD ADS_MOTOR_OIL_ORIGINAL ADS_MOTOR_OIL_PREMIUM</fillTypes>
-        </specs>
         <image>images/pictures/store/barrelPallet_motorOil.dds</image>
         <price>1300</price>
         <allowLeasing>false</allowLeasing>

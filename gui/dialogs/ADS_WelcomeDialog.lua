@@ -4,9 +4,14 @@ ADS_WelcomeDialog.INSTANCE = nil
 local ADS_WelcomeDialog_mt = Class(ADS_WelcomeDialog, MessageDialog)
 local modDirectory = g_currentModDirectory
 
+local HEADER_ICON = "images/icons/mod/badge_ads_logo.dds"
+
 function ADS_WelcomeDialog.register()
     local dialog = ADS_WelcomeDialog.new()
     g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.xml", "ADS_WelcomeDialog", dialog)
+    if dialog.headerIcon ~= nil then
+        dialog.headerIcon:setImageFilename(modDirectory .. HEADER_ICON)
+    end
     ADS_WelcomeDialog.INSTANCE = dialog
 end
 
@@ -18,7 +23,7 @@ function ADS_WelcomeDialog.new(target, customMt)
     return dialog
 end
 
-function ADS_WelcomeDialog.show(text, callback, callbackTarget)
+function ADS_WelcomeDialog.show(callback, callbackTarget)
     if ADS_WelcomeDialog.INSTANCE == nil then
         ADS_WelcomeDialog.register()
     end
@@ -27,9 +32,6 @@ function ADS_WelcomeDialog.show(text, callback, callbackTarget)
     dialog.callback = callback
     dialog.callbackTarget = callbackTarget
     dialog.disableTutorial = false
-
-    dialog.dialogTitleElement:setText(g_i18n:getText("ads_tutorial_welcome_dialog_title"))
-    dialog.messageTextElement:setText(text or "")
 
     g_gui:showDialog("ADS_WelcomeDialog")
 end

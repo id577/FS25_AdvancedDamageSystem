@@ -1357,7 +1357,10 @@ function ADS_Hud:drawDashboard()
         tempText = string.format("%.1f%s", engineTemp, tempSign)
     end
 
-    local batteryVoltageText = string.format("%.1f%s", systemVoltageV, voltageSing)
+    local displaySystemVoltageV = ADS_Electrical ~= nil and ADS_Electrical.toDisplayVoltage ~= nil
+        and ADS_Electrical.toDisplayVoltage(vehicle, systemVoltageV)
+        or systemVoltageV
+    local batteryVoltageText = string.format("%.1f%s", displaySystemVoltageV, voltageSing)
     local motorText = string.format("%.0f%%", math.max(motorLoad * 100, 0))
 
     local batteryVoltageTextColor = {1, 1, 1, 1}

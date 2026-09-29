@@ -1202,7 +1202,7 @@ local function populateBar(cell, prefix, value, badWhenHigh, noData, visible,
     if pattern ~= nil then
         pattern:setVisible(not available)
         if not available then
-            pattern:setImageFilename(modDirectory .. "images/textures/workshop_metric_no_data.png")
+            pattern:setImageFilename(modDirectory .. "images/textures/workshop_metric_no_data.dds")
         end
     end
     return color

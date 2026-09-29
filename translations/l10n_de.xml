@@ -622,10 +622,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Setzt den Verlauf der Tutorial-Hinweise zurueck und zeigt alle Hinweise erneut an. Nur im Einzelspielermodus verfuegbar."/>
         <text name="ads_tutorialResetConfirm_title" text="Tutorial-Hinweise zurücksetzen?"/>
         <text name="ads_tutorialResetConfirm_message" text="Verlauf der Tutorial-Hinweise zurücksetzen und alle Hinweise erneut anzeigen?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Willkommen bei Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Komplette Überarbeitung von Verschleiß- und Wartungssystemen"/>
         <text name="ads_tutorial_welcome_disable_button" text="Hinweise aus"/>
         <text name="ads_tutorial_welcome_enable_button" text="Hinweise an"/>
-        <text name="ads_tutorial_welcome_message" text="Dieses Mod überarbeitet das Schadens- und Wartungssystem für Fahrzeuge im Spiel grundlegend. Es gibt viele Änderungen, deshalb werden von Zeit zu Zeit Tutorial-Hinweise eingeblendet. Sie helfen Ihnen, die neuen Mechaniken schneller zu verstehen, typische Fehler zu vermeiden und Ihre Maschinen vor Ausfällen zu bewahren.&#10;&#10;Wenn Sie möchten, können Sie die Tutorial-Hinweise jetzt direkt deaktivieren. Später lassen sie sich in den Mod-Einstellungen im Bereich Advanced Damage System jederzeit wieder einschalten."/>
+        <text name="ads_tutorial_welcome_message" text="Willkommen bei ADS! Dieses Mod überarbeitet das Standard-Schadenssystem im Spiel komplett und bringt ein eigenes Wartungssystem, verschiedene Ausfälle und andere Mechaniken mit.&#10;&#10;Das Mod ist recht komplex, daher empfehlen wir, die Hinweise nicht zu deaktivieren. Im Spiel lassen sie sich in den Einstellungen abschalten (oder zurücksetzen und erneut ansehen).&#10;&#10;Falls Sie auf Fehler stoßen oder Anregungen haben, schreiben Sie uns auf GitHub (https://github.com/id577/FS25_AdvancedDamageSystem). Viel Spaß!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Kühler und Lufteinlässe verschmutzt"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Der Kühler und die Lufteinlässe Ihres Fahrzeugs scheinen stark verschmutzt zu sein.&#10;&#10;Ein verschmutzter Kühler kann Wärme schlechter abführen, und zugesetzte Lufteinlässe können die Luftzufuhr zum Motor einschränken. Das reduziert die Leistung und erhöht den Kraftstoffverbrauch.&#10;&#10;Reinigen können Sie beides an einer Waschstation oder mit dem Air Blower aus dem Shop.&#10;&#10;Den Zustand von Kühler und Lufteinlässen können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Schmierung erforderlich"/>
@@ -863,7 +863,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Kühlmittel-Fass (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Kühlmittel-Fass (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Kühlmittel-Fass (Premium)"/>
-        <text name="ads_battery_name" text="Batterie 12 V 100 Ah"/>
+        <text name="ads_battery_name" text="Batterie"/>
         <text name="ads_battery_function" text="Ersatz-Starterbatterie"/>
         <text name="ads_air_filter_box_name" text="Luftfilterelement"/>
         <text name="ads_air_filter_box_function" text="Ersatz-Luftfilterelement für den Motor, verpackt"/>

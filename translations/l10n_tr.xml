@@ -630,10 +630,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Öğretici ipucu geçmişini sıfırla ve tüm ipuçlarını yeniden göster. Yalnızca tek oyunculu modda kullanılabilir."/>
         <text name="ads_tutorialResetConfirm_title" text="Öğretici ipuçlarını sıfırla?"/>
         <text name="ads_tutorialResetConfirm_message" text="Öğretici ipucu geçmişini sıfırlayıp tüm ipuçlarını yeniden göstermek ister misiniz?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Gelişmiş Hasar Sistemine Hoş Geldiniz"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Araç aşınma ve bakım sistemlerinin baştan sona yenilenmesi"/>
         <text name="ads_tutorial_welcome_disable_button" text="İpuçlarını Devre Dışı Bırak"/>
         <text name="ads_tutorial_welcome_enable_button" text="İpuçlarını Etkinleştir"/>
-        <text name="ads_tutorial_welcome_message" text="Bu mod, oyundaki araç hasar ve bakım sistemlerini tamamen yeniliyor. Çok sayıda değişiklik olduğu için zaman zaman öğretici ipuçları görünecektir. Bu ipuçları, yeni mekanikleri daha hızlı anlamanıza, sık yapılan hatalardan kaçınmanıza ve araçlarınızın arızalanmasını önlemenize yardımcı olacaktır.&#10;&#10;İsterseniz, öğretici ipuçlarını hemen devre dışı bırakabilirsiniz. Daha sonra mod ayarlarında, “Gelişmiş Hasar Sistemi” bölümü altında bu ipuçlarını istediğiniz zaman tekrar etkinleştirebilirsiniz."/>
+        <text name="ads_tutorial_welcome_message" text="ADS'ye hoş geldiniz! Bu mod, oyundaki hasar sistemini baştan sona değiştirir; kendi bakım sistemini, çeşitli arızaları ve diğer mekanikleri ekler.&#10;&#10;Mod oldukça karmaşıktır, bu yüzden ipuçlarını kapatmamanızı öneririz. Ayarlardan kapatabilir (veya sıfırlayıp yeniden görebilirsiniz).&#10;&#10;Karşılaştığınız hatalar ve önerileriniz için projenin GitHub'ına yazın (https://github.com/id577/FS25_AdvancedDamageSystem). İyi oyunlar!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radyatör ve Hava Girişinde Kirlenme"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri oldukça tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli bir şekilde dağıtamaz ve tıkanmış hava girişleri motora giden hava akışını kısıtlayabilir. Bu durum, gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir yıkama istasyonunda veya mağazadan alacağınız Hava Üfleyici ile temizleyebilirsiniz.&#10;&#10;R tuşunu basılı tutarken araca bakarak radyatör ve hava girişlerinin durumunu kontrol edebilirsiniz."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Yağlama Gerekiyor"/>
@@ -868,7 +868,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

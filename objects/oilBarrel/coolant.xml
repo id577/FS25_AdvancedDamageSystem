@@ -11,9 +11,6 @@
         <functions>
             <function>$l10n_ads_barrel_pallet_function</function>
         </functions>
-        <specs>
-            <fillTypes>ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM</fillTypes>
-        </specs>
         <image>images/pictures/store/barrelPallet_coolant.dds</image>
         <price>1100</price>
         <allowLeasing>false</allowLeasing>

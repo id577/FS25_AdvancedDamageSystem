@@ -629,10 +629,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="튜토리얼 팁 기록을 초기화하고 모든 팁을 다시 표시합니다. 싱글플레이에서만 사용할 수 있습니다."/>
         <text name="ads_tutorialResetConfirm_title" text="튜토리얼 팁을 초기화할까요?"/>
         <text name="ads_tutorialResetConfirm_message" text="튜토리얼 팁 기록을 초기화하고 모든 팁을 다시 표시할까요?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Advanced Damage System에 오신 것을 환영합니다"/>
+        <text name="ads_tutorial_welcome_subtitle" text="차량 마모 및 정비 시스템의 완전한 개편"/>
         <text name="ads_tutorial_welcome_disable_button" text="팁 끄기"/>
         <text name="ads_tutorial_welcome_enable_button" text="팁 켜기"/>
-        <text name="ads_tutorial_welcome_message" text="이 모드는 게임의 차량 손상 및 정비 시스템을 완전히 새롭게 바꿉니다. 변경 사항이 많기 때문에 튜토리얼 팁이 수시로 표시됩니다. 이 팁들은 새로운 메커니즘을 더 빨리 이해하고, 흔한 실수를 피하며, 기계가 고장 나지 않도록 도와줍니다.&#10;&#10;원하시면 지금 바로 튜토리얼 팁을 끌 수 있습니다. 이후에는 모드 설정의 Advanced Damage System 항목에서 언제든 다시 켤 수 있습니다."/>
+        <text name="ads_tutorial_welcome_message" text="ADS에 오신 것을 환영합니다! 이 모드는 게임의 기본 손상 시스템을 새로 만들고, 자체 정비 시스템과 다양한 고장, 흥미로운 요소를 추가합니다.&#10;&#10;모드가 꽤 복잡하므로 팁 알림은 끄지 않는 것을 권장합니다. 설정에서 끌 수 있으며, 초기화해서 다시 볼 수 있습니다.&#10;&#10;버그나 제안 사항은 프로젝트 GitHub에 남겨 주세요 (https://github.com/id577/FS25_AdvancedDamageSystem). 즐거운 게임 되세요!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 Air Blower로 청소할 수 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_title" text="윤활 필요"/>
@@ -867,7 +867,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

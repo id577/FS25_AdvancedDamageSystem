@@ -32,9 +32,6 @@
     <Profile name="ads_dialogBgSmall" extends="fs25_dialogBg">
         <size value="600px 550px"/>
     </Profile>
-    <Profile name="ads_welcomeDialogBg" extends="fs25_dialogBg">
-        <size value="680px 430px"/>
-    </Profile>
     <Profile name="ads_dialogBgLarge" extends="fs25_dialogBg">
         <size value="600px 670px"/>
     </Profile>
@@ -109,16 +106,6 @@
         <textFocusedColor value="1 1 1 1"/>
         <textHighlightedColor value="1 1 1 1"/>
         <textDisabledColor value="1 1 1 1"/>
-        <textAlignment value="center"/>
-        <textVerticalAlignment value="middle"/>
-    </Profile>
-    <Profile name="ads_welcomeDialogTitle" extends="fs25_dialogTitle">
-        <textBold value="true"/>
-        <textColor value="$preset_fs25_colorGreen"/>
-        <textAlignment value="center"/>
-        <textUpperCase value="false"/>
-    </Profile>
-    <Profile name="ads_welcomeDialogText" extends="fs25_dialogText">
         <textAlignment value="center"/>
         <textVerticalAlignment value="middle"/>
     </Profile>

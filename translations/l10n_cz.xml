@@ -630,10 +630,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Vymaže historii zobrazených tipů a začne je ukazovat znovu. Dostupné pouze v režimu jednoho hráče."/>
         <text name="ads_tutorialResetConfirm_title" text="Resetovat tipy tutoriálu?"/>
         <text name="ads_tutorialResetConfirm_message" text="Přejete si resetovat historii tipů a začít je zobrazovat znovu?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Vítejte v Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Kompletní přepracování systémů opotřebení a údržby vozidel"/>
         <text name="ads_tutorial_welcome_disable_button" text="Zakázat tipy"/>
         <text name="ads_tutorial_welcome_enable_button" text="Povolit tipy"/>
-        <text name="ads_tutorial_welcome_message" text="Tento mód kompletně přepracovává systém poškození a údržby vozidel ve hře. Změn je mnoho, proto se čas od času objeví tipy tutoriálu. Pomohou vám rychleji pochopit nové mechaniky, vyvarovat se běžných chyb a ochránit vaše stroje před poruchami.&#10;&#10;Pokud si přejete, můžete tipy tutoriálu hned vypnout. Později je můžete kdykoliv znovu zapnout v nastavení módu v sekci Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="Vítejte v ADS! Tento mod kompletně přepracovává původní systém poškození ve hře a přidává vlastní systém údržby, poruchy a další zajímavé mechaniky.&#10;&#10;Mod je poměrně složitý, proto doporučujeme nevypínat vyskakující tipy. Během hry je můžete vypnout v nastavení (nebo je resetovat a prohlédnout znovu).&#10;&#10;Pokud narazíte na chyby nebo máte návrhy, napište na GitHub projektu (https://github.com/id577/FS25_AdvancedDamageSystem). Příjemnou hru!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo pomocí vzduchového dmychadla zakoupeného v obchodě.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Vyžadováno promazání"/>
@@ -868,7 +868,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

@@ -629,10 +629,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Resetuje historię wskazówek samouczka i ponownie pokazuje wszystkie wskazówki. Dostępne tylko w trybie jednoosobowym."/>
         <text name="ads_tutorialResetConfirm_title" text="Zresetować wskazówki samouczka?"/>
         <text name="ads_tutorialResetConfirm_message" text="Zresetować historię wskazówek samouczka i pokazać wszystkie ponownie?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Witamy w Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Całkowita przebudowa systemów zużycia i obsługi pojazdów"/>
         <text name="ads_tutorial_welcome_disable_button" text="Wyłącz wskazówki"/>
         <text name="ads_tutorial_welcome_enable_button" text="Włącz wskazówki"/>
-        <text name="ads_tutorial_welcome_message" text="Ta modyfikacja całkowicie przebudowuje system uszkodzeń i obsługi pojazdów w grze. Zmian jest bardzo dużo, dlatego od czasu do czasu będą pojawiać się wskazówki samouczka. Pomogą Ci szybciej zrozumieć nowe mechaniki, unikać typowych błędów i nie doprowadzać maszyn do awarii.&#10;&#10;Jeśli chcesz, możesz wyłączyć wskazówki samouczka już teraz. Zawsze możesz włączyć je ponownie później w ustawieniach moda, w sekcji Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="Witamy w ADS! Ten mod całkowicie przebudowuje fabryczny system uszkodzeń w grze i dodaje własny system obsługi, awarie oraz inne ciekawe mechaniki.&#10;&#10;Mod jest dość złożony, dlatego zalecamy nie wyłączać wyskakujących wskazówek. Możesz to zrobić w ustawieniach (albo je zresetować i obejrzeć ponownie).&#10;&#10;Jeśli napotkasz błędy albo masz sugestie, napisz na GitHubie projektu (https://github.com/id577/FS25_AdvancedDamageSystem). Miłej gry!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Zanieczyszczona chłodnica i dolot powietrza"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica i wloty powietrza w Twoim pojeździe są mocno zabrudzone.&#10;&#10;Brudna chłodnica gorzej odprowadza ciepło, a zapchane wloty powietrza mogą ograniczać dopływ powietrza do silnika. To obniża moc i zwiększa zużycie paliwa.&#10;&#10;Możesz je wyczyścić na myjni lub za pomocą Air Blowera ze sklepu.&#10;&#10;Stan chłodnicy i wlotów powietrza sprawdzisz przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Wymagane smarowanie"/>
@@ -867,7 +867,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="Akumulator 12 V 100 Ah"/>
+        <text name="ads_battery_name" text="Akumulator"/>
         <text name="ads_battery_function" text="Zapasowy akumulator rozruchowy"/>
         <text name="ads_air_filter_box_name" text="Wkład filtra powietrza"/>
         <text name="ads_air_filter_box_function" text="Zapasowy wkład filtra powietrza silnika w pudełku"/>

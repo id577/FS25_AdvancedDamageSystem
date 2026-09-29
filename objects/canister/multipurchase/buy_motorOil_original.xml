@@ -4,7 +4,6 @@
         <name>ADS Motor Oil Original</name>
         <specs>
             <capacity>10</capacity>
-            <fillTypes>ADS_MOTOR_OIL_ORIGINAL</fillTypes>
             <weight ignore="true"/>
         </specs>
         <functions>

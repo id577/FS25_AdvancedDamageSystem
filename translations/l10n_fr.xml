@@ -622,10 +622,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Reinitialise l'historique des conseils du didacticiel et les affiche tous de nouveau. Disponible uniquement en solo."/>
         <text name="ads_tutorialResetConfirm_title" text="Réinitialiser les conseils tutoriels ?"/>
         <text name="ads_tutorialResetConfirm_message" text="Réinitialiser l'historique des conseils tutoriels et tous les réafficher ?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Bienvenue dans Advanced Damage System"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Refonte complète des systèmes d'usure et d'entretien des véhicules"/>
         <text name="ads_tutorial_welcome_disable_button" text="Désactiver les conseils"/>
         <text name="ads_tutorial_welcome_enable_button" text="Activer les conseils"/>
-        <text name="ads_tutorial_welcome_message" text="Ce mod revoit entièrement les systèmes de dégâts et d'entretien des véhicules du jeu. Il apporte de nombreux changements, c'est pourquoi des conseils tutoriels apparaîtront de temps en temps. Ils vous aideront à comprendre plus vite les nouvelles mécaniques, à éviter les erreurs courantes et à empêcher vos machines de tomber en panne.&#10;&#10;Si vous le souhaitez, vous pouvez désactiver les conseils tutoriels dès maintenant. Vous pourrez toujours les réactiver plus tard dans les paramètres du mod, dans la section Advanced Damage System."/>
+        <text name="ads_tutorial_welcome_message" text="Bienvenue dans ADS ! Ce mod refait entièrement le système de dégâts standard du jeu et ajoute son propre système d'entretien, des pannes et d'autres mécaniques intéressantes.&#10;&#10;Le mod est assez complexe, aussi nous vous déconseillons de désactiver les conseils. Vous pouvez le faire dans les paramètres (ou les réinitialiser et les revoir).&#10;&#10;En cas de bug ou de suggestion, écrivez sur le GitHub du projet (https://github.com/id577/FS25_AdvancedDamageSystem). Bon jeu !"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiateur et prises d'air encrassés"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Le radiateur et les prises d'air de votre véhicule semblent fortement encrassés.&#10;&#10;Un radiateur sale dissipe moins bien la chaleur, et des prises d'air bouchées peuvent limiter l'arrivée d'air au moteur. Cela réduit la puissance et augmente la consommation de carburant.&#10;&#10;Vous pouvez les nettoyer à la station de lavage ou avec l'Air Blower du magasin.&#10;&#10;Vous pouvez vérifier l'état du radiateur et des prises d'air via l'inspection : maintenez la touche R en regardant le véhicule."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrification nécessaire"/>
@@ -860,7 +860,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

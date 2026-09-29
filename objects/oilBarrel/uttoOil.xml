@@ -11,9 +11,6 @@
         <functions>
             <function>$l10n_ads_barrel_pallet_function</function>
         </functions>
-        <specs>
-            <fillTypes>ADS_UTTO_OIL_LIZARD ADS_UTTO_OIL_ORIGINAL ADS_UTTO_OIL_PREMIUM</fillTypes>
-        </specs>
         <image>images/pictures/store/barrelPallet_uttoOil.dds</image>
         <price>1450</price>
         <allowLeasing>false</allowLeasing>

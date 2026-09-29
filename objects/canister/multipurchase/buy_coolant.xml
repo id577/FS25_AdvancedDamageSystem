@@ -10,7 +10,6 @@
         <specs>
             <!-- No <capacity> here: it would replace the per-quality fillUnit
                  configurations in the shop spec, so only the first one showed it. -->
-            <fillTypes>ADS_COOLANT_LIZARD ADS_COOLANT_ORIGINAL ADS_COOLANT_PREMIUM</fillTypes>
             <weight ignore="true"/>
         </specs>
         <functions>

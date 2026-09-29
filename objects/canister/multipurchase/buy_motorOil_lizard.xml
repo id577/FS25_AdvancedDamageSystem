@@ -4,7 +4,6 @@
         <name>ADS Motor Oil Lizard</name>
         <specs>
             <capacity>10</capacity>
-            <fillTypes>ADS_MOTOR_OIL_LIZARD</fillTypes>
             <weight ignore="true"/>
         </specs>
         <functions>

@@ -622,10 +622,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Visszaállítja az oktató tippek előzményeit, és újra megjeleníti az összes tippet. Csak egyjátékos módban érhető el." />
         <text name="ads_tutorialResetConfirm_title" text="Oktató tippek visszaállítása?" />
         <text name="ads_tutorialResetConfirm_message" text="Visszaállítod az oktató tippek előzményeit, és újra megjeleníted az összes tippet?" />
-        <text name="ads_tutorial_welcome_dialog_title" text="Üdvözöl az Advanced Damage System" />
+        <text name="ads_tutorial_welcome_subtitle" text="A járművek kopás- és karbantartási rendszerének teljes átdolgozása" />
         <text name="ads_tutorial_welcome_disable_button" text="Tippek kikapcsolása" />
         <text name="ads_tutorial_welcome_enable_button" text="Tippek bekapcsolása" />
-        <text name="ads_tutorial_welcome_message" text="Ez a mod teljesen átdolgozza a játék járműsérülési és karbantartási rendszerét. Sok változás van, ezért időnként oktató tippek jelennek meg. Ezek segítenek gyorsabban megérteni az új mechanikákat, elkerülni a gyakori hibákat, és megóvni a gépeidet a meghibásodástól.&#10;&#10;Ha szeretnéd, most azonnal kikapcsolhatod az oktató tippeket. Később bármikor újra bekapcsolhatod őket a mod beállításaiban, az Advanced Damage System szekció alatt." />
+        <text name="ads_tutorial_welcome_message" text="Üdvözöl az ADS! Ez a mod teljesen átdolgozza a játék sérülésrendszerét, és saját karbantartási rendszert, meghibásodásokat és más mechanikákat ad hozzá.&#10;&#10;A mod meglehetősen összetett, ezért javasoljuk, hogy ne kapcsold ki a tippeket. Játék közben kikapcsolhatod őket a beállításokban (vagy visszaállíthatod és megnézheted újra).&#10;&#10;Ha hibába ütközöl vagy ötleted van, írj a projekt GitHub-oldalára (https://github.com/id577/FS25_AdvancedDamageSystem). Jó játékot!" />
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Hűtő és levegőbeömlő szennyeződése" />
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, a jármű hűtője és levegőbeömlői erősen eltömődtek.&#10;&#10;A koszos hűtő nem tud hatékonyan hőt leadni, az eltömődött levegőbeömlők pedig korlátozhatják a motor légellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket egy mosóállomáson vagy a boltban vásárolható Légfúvóval.&#10;&#10;A hűtő és a levegőbeömlők állapotát átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt." />
         <text name="ads_tutorial_needs_lubrication_title" text="Kenés szükséges" />
@@ -860,7 +860,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

@@ -630,10 +630,10 @@
         <text name="ads_tutorialResetTips_tooltip" text="Nollaa opetusvihjehistoria ja näytä kaikki vihjeet uudelleen. Saatavilla vain yksinpelissä."/>
         <text name="ads_tutorialResetConfirm_title" text="Nollataanko opetusvihj eet?"/>
         <text name="ads_tutorialResetConfirm_message" text="Nollataanko opetusvihjehistoria ja näytetäänkö kaikki vihjeet uudelleen?"/>
-        <text name="ads_tutorial_welcome_dialog_title" text="Tervetuloa edistykselliseen vauriojärjestelmään"/>
+        <text name="ads_tutorial_welcome_subtitle" text="Ajoneuvojen kulu- ja huoltojärjestelmien täydellinen uudistaminen"/>
         <text name="ads_tutorial_welcome_disable_button" text="Poista vihjeet käytöstä"/>
         <text name="ads_tutorial_welcome_enable_button" text="Ota vihjeet käyttöön"/>
-        <text name="ads_tutorial_welcome_message" text="Tämä modi uudistaa täysin pelin ajoneuvovauriot ja huoltojärjestelmät. Muutoksia on paljon, joten opetusvihjeitä ilmestyy ajoittain. Ne auttavat sinua ymmärtämään uudet mekaniikat nopeammin, välttämään yleisiä virheitä ja pitämään koneet toimintakunnossa.&#10;&#10;Halutessasi voit poistaa opetusvihjeet käytöstä nyt. Voit aina ottaa ne uudelleen käyttöön modin asetuksissa Edistyksellinen vauriojärjestelmä -osiossa."/>
+        <text name="ads_tutorial_welcome_message" text="Tervetuloa ADS:ään! Tämä muokkaus uudistaa kokonaan pelin vauriojärjestelmän ja lisää siihen oman huoltojärjestelmän, vikoja ja muita mekaniikkoja.&#10;&#10;Muokkaus on melko monimutkainen, joten suosittelemme, ettet poista vihjeitä käytöstä. Voit poistaa ne asetuksista (tai nollata ja katsoa ne uudelleen).&#10;&#10;Jos törmäät vikoihin tai sinulla on ehdotuksia, kirjoita projektin GitHub-sivulle (https://github.com/id577/FS25_AdvancedDamageSystem). Hauskaa peliä!"/>
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Jäähdyttimen ja ilmanottosuodattimen saastuminen"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Ajoneuvosi jäähdytin ja ilmanotot näyttävät olevan pahasti tukossa.&#10;&#10;Likainen jäähdytin ei voi luovuttaa lämpöä tehokkaasti, ja tukossa olevat ilmanotot voivat rajoittaa ilmavirtausta moottoriin. Tämä vähentää tehoa ja lisää polttoaineen kulutusta.&#10;&#10;Voit puhdistaa ne pesuasemalla tai kaupasta saatavalla paineilmapuhaltimella.&#10;&#10;Voit tarkistaa jäähdyttimen ja ilmanottojen kunnon tarkastuksen kautta: pidä R-näppäintä pohjassa ajoneuvoa katsoessasi."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Voitelu tarpeen"/>
@@ -868,7 +868,7 @@
         <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
         <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
         <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="12V 100Ah Battery"/>
+        <text name="ads_battery_name" text="Battery"/>
         <text name="ads_battery_function" text="Spare starter battery"/>
         <text name="ads_air_filter_box_name" text="Air Filter Element"/>
         <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>

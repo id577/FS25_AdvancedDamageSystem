@@ -4,7 +4,6 @@
         <name>ADS Coolant Lizard</name>
         <specs>
             <capacity>10</capacity>
-            <fillTypes>ADS_COOLANT_LIZARD</fillTypes>
             <weight ignore="true"/>
         </specs>
         <functions>
