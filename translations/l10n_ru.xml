@@ -177,6 +177,7 @@
         <text name="ads_ws_error_invalidPayload" text="Данные запроса некорректны."/>
         <text name="ads_ws_error_invalidStateUpdate" text="Некорректное обновление состояния мастерской."/>
         <text name="ads_ws_error_stateDataInvalid" text="Данные состояния мастерской некорректны."/>
+        <text name="ads_ws_error_stateMutationFailed" text="Состояние мастерской не удалось изменить."/>
         <text name="ads_ws_error_stateDataTooDeep" text="Данные состояния мастерской вложены слишком глубоко."/>
         <text name="ads_ws_error_stateDataTooLarge" text="Данные состояния мастерской слишком велики."/>
         <text name="ads_ws_error_unknownStateModule" text="Модуль состояния мастерской не зарегистрирован."/>

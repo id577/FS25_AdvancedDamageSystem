@@ -182,7 +182,16 @@ local function encodeDataValue(value, output)
     end
 end
 
-local function decodeDataValue(payload, cursor)
+local function decodeDataValue(payload, cursor, depth, state)
+    if depth > MAX_DATA_DEPTH then
+        state.reason = "stateDataTooDeep"
+        return nil
+    end
+    state.nodes = state.nodes + 1
+    if state.nodes > MAX_DATA_NODES then
+        state.reason = "stateDataTooLarge"
+        return nil
+    end
     local tag = string.sub(payload, cursor, cursor)
     if tag == "b" then
         local flag = string.sub(payload, cursor + 1, cursor + 1)
@@ -204,7 +213,8 @@ local function decodeDataValue(payload, cursor)
         local separator = string.find(payload, ":", cursor + 1, true)
         local length = separator ~= nil
             and tonumber(string.sub(payload, cursor + 1, separator - 1)) or nil
-        if length == nil or length < 0 then
+        if length == nil or length < 0 or length > MAX_STRING_LENGTH then
+            state.reason = "stateDataInvalid"
             return nil
         end
         return string.sub(payload, separator + 1, separator + length),
@@ -221,11 +231,11 @@ local function decodeDataValue(payload, cursor)
         for _ = 1, count do
             local key
             local value
-            key, nextCursor = decodeDataValue(payload, nextCursor)
+            key, nextCursor = decodeDataValue(payload, nextCursor, depth + 1, state)
             if key == nil or (type(key) ~= "number" and type(key) ~= "string") then
                 return nil
             end
-            value, nextCursor = decodeDataValue(payload, nextCursor)
+            value, nextCursor = decodeDataValue(payload, nextCursor, depth + 1, state)
             if value == nil or nextCursor == nil then
                 return nil
             end
@@ -264,7 +274,8 @@ local function validateDataValue(value, depth, state)
             return false, "stateDataInvalid"
         end
         for key, entry in pairs(value) do
-            if type(key) ~= "string" and type(key) ~= "number" then
+            if type(key) ~= "string"
+                and not (type(key) == "number" and key % 1 == 0) then
                 return false, "stateDataInvalid"
             end
             if type(key) == "string"
@@ -282,13 +293,22 @@ local function validateDataValue(value, depth, state)
 end
 
 --- Serializes plain module data into the shared payload string, the same one
---- the savegame and the network stream carry.
+--- the savegame and the network stream carry. Never throws: functions,
+--- userdata, cycles, non-string or non-integer keys and exceeded limits
+--- return nil with a reason.
 function M.serializeData(data)
     if data == nil then
         return ""
     end
+    local valid, reason = M.validateData(data)
+    if not valid then
+        return nil, reason or "stateDataInvalid"
+    end
     local output = {}
-    encodeDataValue(data, output)
+    local ok, err = pcall(encodeDataValue, data, output)
+    if not ok then
+        return nil, "stateDataInvalid"
+    end
     local payload = table.concat(output)
     if #payload > MAX_PAYLOAD_LENGTH then
         return nil, "stateDataTooLarge"
@@ -296,14 +316,24 @@ function M.serializeData(data)
     return payload
 end
 
---- Parses a payload written by serializeData; nil for anything malformed.
+--- Parses a payload written by serializeData. The decoder enforces the same
+--- limits as the validator (depth, node count, string length and payload
+--- size) and returns nil with a reason for anything malformed instead of a
+--- partially parsed structure.
 function M.deserializeData(payload)
-    if payload == nil or payload == "" or #payload > MAX_PAYLOAD_LENGTH then
+    if payload == nil or payload == "" then
         return nil
     end
-    local data, cursor = decodeDataValue(payload, 1)
+    if #payload > MAX_PAYLOAD_LENGTH then
+        return nil, "stateDataTooLarge"
+    end
+    local state = {nodes = 0, reason = nil}
+    local data, cursor = decodeDataValue(payload, 1, 1, state)
+    if state.reason ~= nil then
+        return nil, state.reason
+    end
     if data == nil or cursor ~= #payload + 1 then
-        return nil
+        return nil, "stateDataInvalid"
     end
     return data
 end
@@ -329,6 +359,16 @@ local function getIsServer()
         and g_currentMission:getIsServer() == true
 end
 
+-- Errors of state modules (broken defaults, failed migrations and mutations)
+-- are reported here instead of being swallowed.
+local function logError(message, ...)
+    if Logging ~= nil and Logging.error ~= nil then
+        Logging.error(message, ...)
+    else
+        print("Error: " .. string.format(message, ...))
+    end
+end
+
 local function normalizeScopeKey(module, scopeKey)
     if module == nil or module.scope == M.SCOPES.GLOBAL then
         return "global"
@@ -338,12 +378,24 @@ local function normalizeScopeKey(module, scopeKey)
     return tostring(scopeKey or "")
 end
 
+local defaultWarnings = {}
+
 local function createDefaultData(module, scopeKey)
-    if module ~= nil and module.createDefault ~= nil then
-        local ok, data = pcall(module.createDefault, scopeKey)
-        if ok and type(data) == "table" then
-            return data
-        end
+    if module == nil or module.createDefault == nil then
+        return {}
+    end
+    local ok, data = pcall(module.createDefault, scopeKey)
+    if ok and type(data) == "table" and M.validateData(data) then
+        return data
+    end
+    local warningKey = tostring(module.id) .. "|" .. tostring(scopeKey)
+    if defaultWarnings[warningKey] == nil then
+        defaultWarnings[warningKey] = true
+        logError(
+            "ADS_WorkshopState: createDefault of '%s' (%s) returned invalid data, using an empty record",
+            tostring(module.id),
+            tostring(scopeKey)
+        )
     end
     return {}
 end
@@ -373,38 +425,98 @@ local function deliverResult(callback, ok, reason)
     end
 end
 
--- Data of an older module version moves forward here; the payload of an
--- unknown module is kept as it is.
-local function migrateEntry(module, entry)
-    if module == nil or entry.data == nil then
+local function runOnChanged(module, scopeKey, data)
+    if module == nil or module.onChanged == nil then
         return
     end
-    if entry.version ~= module.version and module.migrate ~= nil then
-        local ok, migrated = pcall(module.migrate, entry.data, entry.version)
-        if ok and type(migrated) == "table" then
-            entry.data = migrated
-        end
+    local ok, err = pcall(module.onChanged, scopeKey, data)
+    if not ok then
+        logError(
+            "ADS_WorkshopState: onChanged of '%s' (%s) failed: %s",
+            tostring(module.id),
+            tostring(scopeKey),
+            tostring(err)
+        )
     end
-    entry.version = module.version
 end
 
-local function storeEntry(moduleId, scope, scopeKey, version, payload)
-    local moduleStore = store[moduleId] or {}
-    store[moduleId] = moduleStore
+-- Data of an older module version moves forward here; a module without a
+-- migrate hook accepts stored data as the current version. A failed or
+-- invalid migration returns a reason instead of data: the caller keeps the
+-- original payload untouched and the module falls back to its defaults, so a
+-- broken migration can never destroy saved data.
+local function migrateEntry(module, data, fromVersion)
+    if module == nil then
+        return data
+    end
+    if fromVersion == module.version or module.migrate == nil then
+        return data
+    end
+    local ok, migrated = pcall(module.migrate, data, fromVersion)
+    if not ok then
+        return nil, "stateMigrationFailed"
+    end
+    if type(migrated) ~= "table" or not M.validateData(migrated) then
+        return nil, "stateMigrationFailed"
+    end
+    return migrated
+end
+
+-- Applies one record of the store. keepRaw marks the savegame load path:
+-- undecodable payloads and failed migrations are preserved there exactly as
+-- loaded (written back like records of unregistered modules), while the
+-- network path ignores such payloads with an error in the log. Records of
+-- unregistered modules always keep their payload untouched.
+local function applyEntry(moduleId, scope, scopeKey, version, payload, keepRaw)
+    local module = stateModules[moduleId]
     local entry = {
         scope = scope,
         version = math.max(math.floor(tonumber(version) or 1), 1),
-        data = M.deserializeData(payload),
-        payload = payload
+        data = nil,
+        payload = nil
     }
-    moduleStore[scopeKey] = entry
-    local module = stateModules[moduleId]
-    if module ~= nil and entry.data ~= nil then
-        entry.payload = nil
-        migrateEntry(module, entry)
-        if module.onChanged ~= nil then
-            pcall(module.onChanged, scopeKey, entry.data)
+
+    local data, decodeReason = M.deserializeData(payload)
+    if data == nil then
+        if payload ~= nil and payload ~= "" then
+            logError(
+                "ADS_WorkshopState: invalid payload of '%s' (%s): %s",
+                tostring(moduleId),
+                tostring(scopeKey),
+                tostring(decodeReason or "stateDataInvalid")
+            )
         end
+        if not keepRaw then
+            return nil
+        end
+        entry.payload = payload
+    elseif module == nil then
+        entry.data = data
+        entry.payload = payload
+    else
+        local migrated, migrateReason = migrateEntry(module, data, entry.version)
+        if migrated == nil then
+            logError(
+                "ADS_WorkshopState: migration of '%s' (%s) failed: %s",
+                tostring(moduleId),
+                tostring(scopeKey),
+                tostring(migrateReason or "stateMigrationFailed")
+            )
+            if not keepRaw then
+                return nil
+            end
+            entry.payload = payload
+        else
+            entry.data = migrated
+            entry.version = module.version
+        end
+    end
+
+    local moduleStore = store[moduleId] or {}
+    store[moduleId] = moduleStore
+    moduleStore[scopeKey] = entry
+    if module ~= nil and entry.data ~= nil then
+        runOnChanged(module, scopeKey, entry.data)
     end
     return entry
 end
@@ -535,7 +647,17 @@ function M.update(moduleId, scopeKey, mutate)
     end
 
     local snapshot = ADS_Utils.deepCopy(entry.data)
-    mutate(entry.data)
+    local mutateOk, mutateError = pcall(mutate, entry.data)
+    if not mutateOk then
+        entry.data = snapshot
+        logError(
+            "ADS_WorkshopState: mutation of '%s' (%s) failed: %s",
+            tostring(moduleId),
+            tostring(key),
+            tostring(mutateError)
+        )
+        return false, "stateMutationFailed"
+    end
     local valid, reason = M.validateData(entry.data)
     if not valid then
         entry.data = snapshot
@@ -544,9 +666,7 @@ function M.update(moduleId, scopeKey, mutate)
 
     entry.payload = nil
     entry.version = module.version
-    if module.onChanged ~= nil then
-        pcall(module.onChanged, key, entry.data)
-    end
+    runOnChanged(module, key, entry.data)
     ADS_Workshop.invalidateContexts()
     queueSync(moduleId, entry, key)
     return true
@@ -581,10 +701,14 @@ function M.flushPendingSync()
 end
 
 --- Applies one synchronized record on a client: the local record is replaced,
---- onChanged runs and the cached workshop contexts are dropped.
+--- onChanged runs and the cached workshop contexts are dropped. Invalid
+--- payloads are ignored with an error in the log.
 function M.applySync(moduleId, scope, scopeKey, version, payload)
-    storeEntry(moduleId, scope, scopeKey, version, payload)
+    if applyEntry(moduleId, scope, scopeKey, version, payload, false) == nil then
+        return false
+    end
     ADS_Workshop.invalidateContexts()
+    return true
 end
 
 --- Sends every stored record to one connecting client.
@@ -758,12 +882,13 @@ function M.loadFromXMLFile()
             if not xmlFile:hasProperty(entryKey) then
                 break
             end
-            storeEntry(
+            applyEntry(
                 moduleId,
                 xmlFile:getValue(entryKey .. "#scope", M.SCOPES.GLOBAL),
                 xmlFile:getValue(entryKey .. "#key", "global"),
                 xmlFile:getValue(entryKey .. "#version", 1),
-                xmlFile:getValue(entryKey, "")
+                xmlFile:getValue(entryKey, ""),
+                true
             )
             entryIndex = entryIndex + 1
         end
@@ -779,66 +904,88 @@ end
 --                      PLAYER ACTIONS
 -- ==========================================================
 
--- The farm right checks follow ADS_WorkOrderRequestEvent.canManageVehicle
--- and the farm manager probe of ADS_ConsoleCommandEvent: the farm of the
--- sender must own the target, and "farmManager" additionally requires the
--- FS25 farm manager flag of the sender. Host and single player run as the
--- farm of the current player.
-local function getIsFarmManager(farm, userId)
-    if farm == nil or userId == nil then
-        return false
+-- Sender and permission checks are identical on the local and the network
+-- path (the rules of ADS_WorkOrderRequestEvent.canManageVehicle and the farm
+-- manager probe of ADS_ConsoleCommandEvent): the sender is always a real
+-- player and its farm is resolved from the player identity, never taken from
+-- the request target.
+local function getSenderIdentity(connection)
+    if connection ~= nil and not connection:getIsServer() then
+        local userId = g_currentMission.userManager:getUserIdByConnection(connection)
+        local farm = g_farmManager:getFarmByUserId(userId)
+        return userId, farm ~= nil and farm.farmId or nil, farm
     end
-    local ok, isManager = pcall(function()
-        local player = farm.userIdToPlayer ~= nil
-            and farm.userIdToPlayer[userId] or nil
-        return player ~= nil and player.isFarmManager == true
-    end)
-    return ok and isManager == true
+    -- Host and single player run as the current player of this machine.
+    local userId = g_currentMission ~= nil and g_currentMission.playerUserId or nil
+    local farmId = g_currentMission ~= nil and g_currentMission.getFarmId ~= nil
+        and g_currentMission:getFarmId() or nil
+    local farm = g_farmManager ~= nil and g_farmManager.getFarmById ~= nil
+        and farmId ~= nil and g_farmManager:getFarmById(farmId) or nil
+    return userId, farmId, farm
 end
 
+-- The FS25 farm role flag of the sender. An explicit "not a manager" is
+-- always denied. A missing player entry means the game keeps no role flags
+-- for this farm (single player, where the player owns its farm alone): such a
+-- member counts as the manager of its own farm on the local path only. The
+-- network path never falls back, so a farm member without the flag is always
+-- denied there.
+local function getIsFarmManager(farm, userId, connection)
+    if farm == nil then
+        return false
+    end
+    local ok, player = pcall(function()
+        return farm.userIdToPlayer ~= nil and farm.userIdToPlayer[userId] or nil
+    end)
+    if not ok then
+        return false
+    end
+    if player ~= nil and player.isFarmManager ~= nil then
+        return player.isFarmManager == true
+    end
+    return connection == nil
+end
+
+-- One permission check for both paths. "any" skips the farm rules (the
+-- sender is still resolved and passed on); "vehicleOwner" and "farmManager"
+-- require the sender's farm to be the target farm, and "farmManager"
+-- additionally the farm manager flag of the sender.
 local function checkPermission(permission, context)
     if permission == "any" then
         return true
     end
-    if context.farmId == nil then
+    if permission == "vehicleOwner" and context.vehicle == nil then
         return false
     end
-    local senderFarm = nil
-    if context.connection ~= nil and not context.connection:getIsServer() then
-        senderFarm = g_farmManager:getFarmByUserId(context.userId)
-        if senderFarm == nil or senderFarm.farmId ~= context.farmId then
-            return false
-        end
+    if context.farmId == nil or context.senderFarmId == nil then
+        return false
+    end
+    if context.senderFarmId ~= context.farmId then
+        return false
     end
     if permission == "vehicleOwner" then
-        return context.vehicle == nil
-            or context.vehicle:getOwnerFarmId() == context.farmId
-    end
-    if context.connection == nil or context.connection:getIsServer() then
         return true
     end
-    return getIsFarmManager(senderFarm, context.userId)
+    return getIsFarmManager(context.senderFarm, context.userId, context.connection)
 end
 
 local function buildActionContext(connection, target)
     target = type(target) == "table" and target or {}
     local vehicle = target.vehicle
-    local farmId = target.farmId
-    if farmId == nil and vehicle ~= nil and vehicle.getOwnerFarmId ~= nil then
-        farmId = vehicle:getOwnerFarmId()
+    local userId, senderFarmId, senderFarm = getSenderIdentity(connection)
+    -- The target farm is the farm of the vehicle or an explicitly requested
+    -- farm; the farm of the sender never defines the target.
+    local targetFarmId = nil
+    if vehicle ~= nil and vehicle.getOwnerFarmId ~= nil then
+        targetFarmId = vehicle:getOwnerFarmId()
     end
-    local userId = nil
-    if connection ~= nil and not connection:getIsServer() then
-        userId = g_currentMission.userManager:getUserIdByConnection(connection)
-        if farmId == nil then
-            local farm = g_farmManager:getFarmByUserId(userId)
-            farmId = farm ~= nil and farm.farmId or nil
-        end
-    else
-        userId = g_currentMission ~= nil and g_currentMission.playerUserId or nil
+    if targetFarmId == nil then
+        targetFarmId = target.farmId
     end
     return {
-        farmId = farmId,
+        farmId = targetFarmId,
+        senderFarmId = senderFarmId,
+        senderFarm = senderFarm,
         userId = userId,
         connection = connection,
         vehicle = vehicle
@@ -914,21 +1061,31 @@ function M.requestAction(actionId, payload, target, callback)
         return false, "serverOnly"
     end
     nextRequestId = nextRequestId % 65535 + 1
+    local payloadString, serializeReason = M.serializeData(payload or {})
+    if payloadString == nil then
+        deliverResult(callback, false, serializeReason or "invalidPayload")
+        return false, serializeReason
+    end
     pendingActionCallbacks[nextRequestId] = callback
     g_client:getServerConnection():sendEvent(ADS_WorkshopActionEvent.newRequest(
         actionId,
         nextRequestId,
         type(target) == "table" and target.vehicle or nil,
-        M.serializeData(payload or {}) or ""
+        payloadString
     ))
     return true
 end
 
---- Server side of ADS_WorkshopActionEvent: runs the requested action for the
---- sending connection and returns requestId, ok, reason.
+--- Server side of ADS_WorkshopActionEvent: decodes and validates the payload
+--- and runs the requested action for the sending connection; returns
+--- requestId, ok, reason. An invalid payload never reaches the action.
 function M.handleActionRequest(event, connection)
     local payload = M.deserializeData(event.payload)
     if payload == nil then
+        return event.requestId, false, "invalidPayload"
+    end
+    local valid = M.validateData(payload)
+    if not valid then
         return event.requestId, false, "invalidPayload"
     end
     local ok, reason = M.executeAction(

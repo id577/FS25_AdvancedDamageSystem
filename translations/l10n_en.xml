@@ -178,6 +178,7 @@
         <text name="ads_ws_error_invalidPayload" text="The request data is invalid."/>
         <text name="ads_ws_error_invalidStateUpdate" text="The workshop state update is invalid."/>
         <text name="ads_ws_error_stateDataInvalid" text="The workshop state data is invalid."/>
+        <text name="ads_ws_error_stateMutationFailed" text="The workshop state could not be changed."/>
         <text name="ads_ws_error_stateDataTooDeep" text="The workshop state data is nested too deeply."/>
         <text name="ads_ws_error_stateDataTooLarge" text="The workshop state data is too large."/>
         <text name="ads_ws_error_unknownStateModule" text="This workshop state module is not registered."/>
