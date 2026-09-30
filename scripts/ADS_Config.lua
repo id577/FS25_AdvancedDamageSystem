@@ -1085,9 +1085,9 @@ ADS_Config = {
                     schedule = {alwaysAvailableSetting = "DEALER_ALWAYS_AVAILABLE"},
                     equipmentLevel = 3,
                     -- warrantyService: warranty claims are settled free of
-                    -- charge here (scripts/core/ADS_Warranty.lua).
+                    -- charge here (scripts/core/workshop/ADS_DealerWorkshop.lua).
                     -- seasonalQueue: new orders wait in the seasonal queue
-                    -- (scripts/core/ADS_DealerQueue.lua).
+                    -- (scripts/core/workshop/ADS_DealerWorkshop.lua).
                     -- additionalWorks: the tuning and body works tab.
                     features = {vehicleCleaning = true, warrantyService = true, seasonalQueue = true,
                         additionalWorks = true},
@@ -1119,7 +1119,7 @@ ADS_Config = {
                     equipmentLevel = 2,
                     -- fieldService: call-out fee, arrival delay and the
                     -- off-hours labor rate; quickFix: the quick fix of a
-                    -- component fault (scripts/core/ADS_MobileWorkshop.lua).
+                    -- component fault (scripts/core/workshop/ADS_MobileWorkshop.lua).
                     features = {fieldService = true, quickFix = true},
                     -- Labor costs 20% more than at the dealer, parts and
                     -- materials cost the same. Inspections and additional
@@ -1161,12 +1161,12 @@ ADS_Config = {
                     icon = "workshop_type_owned.dds",
                     color = {1.000, 0.727, 0.028, 1},
                     -- The garage hours; the reception staff extends them
-                    -- (scripts/core/ADS_OwnWorkshop.lua).
+                    -- (scripts/core/workshop/ADS_OwnWorkshop.lua).
                     schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE",
                         openHour = 8, closeHour = 17},
                     -- The equipment level stays at the top: the own workshop
                     -- gates its work by its staff and equipment instead
-                    -- (workshopUpgrades, scripts/core/ADS_OwnWorkshop.lua).
+                    -- (workshopUpgrades, scripts/core/workshop/ADS_OwnWorkshop.lua).
                     equipmentLevel = 3,
                     features = {vehicleCleaning = true, additionalWorks = true, freeLabor = true,
                         workshopUpgrades = true},
@@ -1296,7 +1296,7 @@ ADS_Config = {
         -- terminal: piecewise linear through (0, 1-DISCOUNT_AT_ZERO),
         -- (NEUTRAL_PROGRESS, 1), (1, 1+SURCHARGE_AT_FULL), clamped to
         -- [MIN_MULTIPLIER, MAX_MULTIPLIER]. Zero discount disables the bonus.
-        -- Warranty (scripts/core/ADS_Warranty.lua). Two kinds of coverage:
+        -- Warranty (scripts/core/workshop/ADS_DealerWorkshop.lua). Two kinds of coverage:
         -- the factory warranty of a new vehicle and the warranty on a part the
         -- dealer installed. Each lasts DURATION_MONTHS game months or a share
         -- of the lifespan in operating hours, whichever ends first: the vehicle
@@ -1322,7 +1322,7 @@ ADS_Config = {
             SERVICE_OVERDUE_FACTOR = 1.5
         },
 
-        -- Seasonal dealer queue (scripts/core/ADS_DealerQueue.lua). A new
+        -- Seasonal dealer queue (scripts/core/workshop/ADS_DealerWorkshop.lua). A new
         -- order waits before its work starts: WORK_HOURS for an order with
         -- repair or service work, INSPECTION_HOURS for an inspection only.
         -- The values are game hours per period of the year (1 = March, 12 =
@@ -1347,7 +1347,7 @@ ADS_Config = {
             LONG_HOURS = 6
         },
 
-        -- Mobile workshop (scripts/core/ADS_MobileWorkshop.lua), for a
+        -- Mobile workshop (scripts/core/workshop/ADS_MobileWorkshop.lua), for a
         -- workshop type with the "fieldService" and "quickFix" features:
         --   - an order pays the non-refundable CALL_OUT_FEE and waits for the
         --     mechanic to arrive, unless the mechanic is still on site: a
@@ -1378,7 +1378,7 @@ ADS_Config = {
             }
         },
 
-        -- Own workshop upgrades (scripts/core/ADS_OwnWorkshop.lua). Without
+        -- Own workshop upgrades (scripts/core/workshop/ADS_OwnWorkshop.lua). Without
         -- staff and equipment the own workshop is a garage: the farmer works
         -- slowly and by day, one vehicle at a time, and can do the basic work
         -- only. Staff (one per profession, level 1-3) and equipment unlock

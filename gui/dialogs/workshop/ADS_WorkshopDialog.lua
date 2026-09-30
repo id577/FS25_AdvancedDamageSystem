@@ -1600,7 +1600,7 @@ end
 
 function ADS_WorkshopDialog.register()
     local dialog = ADS_WorkshopDialog.new()
-    g_gui:loadGui(modDirectory .. "gui/dialogs/ADS_WorkshopDialog.xml", "ADS_WorkshopDialog", dialog)
+    g_gui:loadGui(modDirectory .. "gui/dialogs/workshop/ADS_WorkshopDialog.xml", "ADS_WorkshopDialog", dialog)
     dialog:loadPrototypeIcons()
     dialog:loadWorkshopIcons()
     dialog:captureTypePlateLayout()
@@ -5390,7 +5390,7 @@ function ADS_WorkshopDialog:onClickBack()
 end
 
 -- Local helpers shared with the page modules of this window
--- (gui/dialogs/ADS_WorkshopManagePage.lua).
+-- (gui/dialogs/workshop/ADS_WorkshopManagePage.lua).
 ADS_WorkshopDialog.helpers = {
     getLocalizedText = getLocalizedText,
     getWorkshopContext = getWorkshopContext,

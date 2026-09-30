@@ -103,7 +103,7 @@ end
 function ADS_WorkOrderConfirmationDialog.register()
     local dialog = ADS_WorkOrderConfirmationDialog.new()
     g_gui:loadGui(
-        modDirectory .. "gui/dialogs/ADS_WorkOrderConfirmationDialog.xml",
+        modDirectory .. "gui/dialogs/workshop/ADS_WorkOrderConfirmationDialog.xml",
         "ADS_WorkOrderConfirmationDialog",
         dialog
     )

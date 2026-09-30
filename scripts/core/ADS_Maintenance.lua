@@ -73,7 +73,7 @@ M.PROCEDURE_TYPES = {
     LUBRICATE = "lubricate",
     REPAINT = "repaint",
     ADDITIONAL_WORK = "additionalWork",
-    -- Registered by scripts/core/ADS_MobileWorkshop.lua.
+    -- Registered by scripts/core/workshop/ADS_MobileWorkshop.lua.
     QUICK_FIX_COMPONENT = "quickFixComponent"
 }
 
@@ -129,7 +129,7 @@ M.COMPONENT_STATUS = {
     FAULT = "fault",
     DISMOUNTED = "dismounted",
     -- A defective part revealed by the complete inspection
-    -- (scripts/core/ADS_Warranty.lua); an active fault still takes priority.
+    -- (scripts/core/workshop/ADS_DealerWorkshop.lua); an active fault still takes priority.
     DEFECT = "defect"
 }
 

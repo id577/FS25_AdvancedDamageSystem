@@ -32,7 +32,7 @@ end
 function ADS_InspectionSetupDialog.register()
     local dialog = ADS_InspectionSetupDialog.new()
     g_gui:loadGui(
-        modDirectory .. "gui/dialogs/ADS_InspectionSetupDialog.xml",
+        modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.xml",
         "ADS_InspectionSetupDialog",
         dialog
     )
