@@ -15,6 +15,11 @@
         <type name="adsPartHand" parent="base" xmlFile="objects/battery/batteryHand.xml">
             <specialization name="adsCanisterHandTool"/>
         </type>
+        <!-- physical grease gun in a firm grip: carried like a canister, lubricates like the legacy tool -->
+        <type name="adsGreaseGunHand" parent="base" xmlFile="objects/greaseGun/greaseGunHand.xml">
+            <specialization name="adsCanisterHandTool"/>
+            <specialization name="adsHandTools"/>
+        </type>
         <type name="adsOilGun" parent="base" xmlFile="objects/oilDispenser/oilGun.xml">
             <specialization name="tethered"/>
             <specialization name="adsOilGunHandTool"/>

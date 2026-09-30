@@ -6,7 +6,8 @@ local M = adsHandTools
 --                         CONSTANTS
 -- ==========================================================
 
-local SPEC_NAME = "spec_" .. g_currentModName .. ".adsHandTools"
+local MOD_NAME = g_currentModName
+local SPEC_NAME = "spec_" .. MOD_NAME .. ".adsHandTools"
 
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
@@ -348,12 +349,15 @@ local function formatHint(textKey, vehicle)
     return string.format(g_i18n:getText(textKey), getVehicleName(vehicle))
 end
 
-local function getGreaseGunHint(vehicle)
-    if AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
-        and ADS_Consumables.getIsVehicleNeedLubrication(vehicle) then
-        return formatHint("ads_hint_lubricate", vehicle)
+-- The grease gun names the point it reaches on the side under the crosshair.
+local function getGreaseGunHint(spec, vehicle)
+    local _, _, keys, reason = ADS_Consumables.findLubricationTarget(
+        vehicle, spec.raycastHitX, spec.raycastHitY, spec.raycastHitZ)
+    local pointName = reason == nil and ADS_Consumables.getLubricationPointsName(keys) or nil
+    if pointName == nil then
+        return nil
     end
-    return nil
+    return g_i18n:getText("ads_hint_lubricate_" .. pointName)
 end
 
 local function getAirBlowerHint(vehicle)
@@ -396,15 +400,24 @@ local function getJumperCablesHint(spec, vehicle)
     return nil
 end
 
+local getReloadHint
+
 local function getActionHintText(handTool)
     local spec = ensureSpec(handTool)
+    if spec.toolKind == "greaseGun" then
+        local reloadHint = getReloadHint(handTool)
+        if reloadHint ~= nil then
+            return reloadHint
+        end
+    end
+
     local vehicle = getRaycastVehicle(handTool, getRaycastDistance())
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
         return nil
     end
 
     if spec.toolKind == "greaseGun" then
-        return getGreaseGunHint(vehicle)
+        return getGreaseGunHint(spec, vehicle)
     elseif spec.toolKind == "airBlower" then
         return getAirBlowerHint(vehicle)
     elseif spec.toolKind == "jumperCables" then
@@ -469,6 +482,22 @@ local function initializeToolState(handTool, spec)
     spec.actionHintText = nil
     spec.actionHintIcon = nil
     spec.samples = spec.samples or {}
+
+    -- Grease gun, server-owned and streamed: a counter of pump strokes and
+    -- the level of the greased point(s) after the last one.
+    spec.greaseStrokeCount = 0
+    spec.greaseLevel = 0
+    -- Grease in the physical gun as streamed to clients, and a counter of
+    -- reloads from cartridges.
+    spec.gunGrams = 0
+    spec.gunTierIndex = 0
+    spec.gunGreaseKnown = false
+    spec.greaseReloadCount = 0
+
+    -- Grease gun, owner client: the point of the last click and how long its
+    -- activity bar stays up.
+    spec.greasePointName = nil
+    spec.greaseDisplayUntil = 0
 end
 
 -- ----------------------------------------------------------
@@ -538,7 +567,8 @@ end
 -- ----------------------------------------------------------
 
 function M:onLoad(savegame)
-    ensureSpec(self)
+    local spec = ensureSpec(self)
+    spec.dirtyFlag = self:getNextDirtyFlag()
 end
 
 function M:onPostLoad(savegame)
@@ -661,44 +691,591 @@ end
 --                         GREASE GUN
 -- ----------------------------------------------------------
 
-function M:tryUseGreaseGunServer(targetVehicle, connection)
+-- One click is one pump stroke: the server pumps GREASE_STROKE_GRAMS from the
+-- gun into the point(s) on the requested side of the vehicle and streams the
+-- new level. Rules come from ADS_Consumables (findLubricationTarget,
+-- addGrease). The physical gun (greaseGunItem.xml) holds its grease as a
+-- fill unit in grams, one grease fill type per quality tier; it is bought
+-- empty and loaded from a cartridge (greaseCartridge.xml) or from a box of
+-- cartridges (greaseCartridgeBox.xml / greaseCartridgeBox5.xml, any vehicle
+-- with the ADS_GreaseBox specialization). The legacy hand
+-- tool has no item behind it and keeps unlimited Original grease.
+
+local GREASE_FILL_UNIT = 1
+local GREASE_CARTRIDGE_XML = "objects/greasecartridge/greasecartridge.xml"
+local GREASE_TIER_INDEX = { LIZARD = 1, ORIGINAL = 2, PREMIUM = 3 }
+local GREASE_TIER_BY_INDEX = { "LIZARD", "ORIGINAL", "PREMIUM" }
+local GREASE_ACTIVITY_ICON = "workshop_lubrication.dds"
+
+local function getGreaseSetting(name, default)
+    local handTools = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
+    return handTools ~= nil and tonumber(handTools[name]) or default
+end
+
+local function getPlayerWorldPosition(player)
+    if player == nil then
+        return nil
+    end
+    if player.getPosition ~= nil then
+        local x, y, z = player:getPosition()
+        if x ~= nil then
+            return x, y, z
+        end
+    end
+    if player.rootNode ~= nil and player.rootNode ~= 0 then
+        return getWorldTranslation(player.rootNode)
+    end
+    return nil
+end
+
+local function isGreaseVehicleInReach(vehicle, player)
+    return vehicle ~= nil and not vehicle.isDeleted and player ~= nil and player.rootNode ~= nil
+        and vehicle.getDistanceToNode ~= nil
+        and vehicle:getDistanceToNode(player.rootNode) <= getGreaseSetting("GREASE_MAX_VEHICLE_DISTANCE", 6.0)
+end
+
+--- Server: the player behind a request, or nil when it does not carry the tool.
+local function getRequestingPlayer(handTool, connection)
+    local player = handTool.getCarryingPlayer ~= nil and handTool:getCarryingPlayer() or nil
+    if connection ~= nil then
+        local connectionPlayer = g_currentMission ~= nil and g_currentMission.connectionsToPlayer ~= nil
+            and g_currentMission.connectionsToPlayer[connection] or nil
+        if connectionPlayer == nil or connectionPlayer ~= player then
+            return nil
+        end
+    end
+    return player
+end
+
+-- ----------------------------------------------------------
+--                    GREASE IN THE GUN
+-- ----------------------------------------------------------
+
+--- The physical gun behind a firm-grip proxy, or nil (legacy hand tool).
+local function getGunItem(handTool)
+    if handTool.getCanisterVehicle == nil then
+        return nil
+    end
+    local item = handTool:getCanisterVehicle()
+    if item == nil or item.isDeleted or item.getFillUnitFillLevel == nil then
+        return nil
+    end
+    return item
+end
+
+local function getItemGrease(item)
+    local grams = item:getFillUnitFillLevel(GREASE_FILL_UNIT) or 0
+    local capacity = item:getFillUnitCapacity(GREASE_FILL_UNIT) or 0
+    local fillTypeIndex = item:getFillUnitFillType(GREASE_FILL_UNIT)
+    local tier = ADS_Consumables.getGreaseTierByFillType(fillTypeIndex)
+    if tier == nil then
+        grams = 0
+    end
+    return grams, capacity, tier, fillTypeIndex
+end
+
+--- Grease in the gun: grams, capacity, tier, fill type, isLimited. The legacy
+--- hand tool is unlimited Original grease. Clients prefer the values the
+--- tool streams, the parked item may lag behind.
+function M.getGunGrease(handTool)
+    local spec = ensureSpec(handTool)
+    local item = getGunItem(handTool)
+    if item == nil then
+        return math.huge, 0, "ORIGINAL", nil, false
+    end
+
+    local grams, capacity, tier, fillTypeIndex = getItemGrease(item)
+    if not handTool.isServer and spec.gunGreaseKnown then
+        grams = spec.gunGrams or 0
+        tier = GREASE_TIER_BY_INDEX[spec.gunTierIndex or 0]
+        if tier == nil then
+            grams = 0
+        end
+    end
+    return grams, capacity, tier, fillTypeIndex, true
+end
+
+local function refreshGunStreamState(handTool)
+    local spec = ensureSpec(handTool)
+    local item = getGunItem(handTool)
+    if item == nil then
+        return
+    end
+    local grams, _, tier = getItemGrease(item)
+    spec.gunGrams = grams
+    spec.gunTierIndex = GREASE_TIER_INDEX[tier or ""] or 0
+    spec.gunGreaseKnown = true
+    handTool:raiseDirtyFlags(spec.dirtyFlag)
+end
+
+-- ----------------------------------------------------------
+--                       CARTRIDGES
+-- ----------------------------------------------------------
+
+local function endsWith(text, suffix)
+    return string.sub(text, -#suffix) == suffix
+end
+
+--- A grease cartridge or a box of cartridges of this mod lying in the world
+--- (not held by anyone).
+function M.isGreaseCartridge(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.customEnvironment ~= MOD_NAME
+        or vehicle.configFileName == nil or vehicle.getFillUnitFillLevel == nil then
+        return false
+    end
+    local isBox = ADS_GreaseBox ~= nil and ADS_GreaseBox.getGramsPerCartridge ~= nil
+        and ADS_GreaseBox.getGramsPerCartridge(vehicle) ~= nil
+    local fileName = string.lower(string.gsub(vehicle.configFileName, "\\", "/"))
+    if not isBox and not endsWith(fileName, GREASE_CARTRIDGE_XML) then
+        return false
+    end
+    return ADS_Canisters == nil or not ADS_Canisters.isParked(vehicle)
+end
+
+--- Grease one reload takes from a cartridge source: a whole single cartridge,
+--- or one cartridge of a box.
+local function getCartridgeUnitGrams(source, grams)
+    local perCartridge = ADS_GreaseBox ~= nil and ADS_GreaseBox.getGramsPerCartridge ~= nil
+        and ADS_GreaseBox.getGramsPerCartridge(source) or nil
+    if perCartridge == nil then
+        return grams
+    end
+    return math.min(grams, perCartridge)
+end
+
+--- Cartridges left in a box, or nil for a single cartridge.
+local function getBoxCartridgeCount(source)
+    if ADS_GreaseBox == nil or ADS_GreaseBox.getGramsPerCartridge == nil
+        or ADS_GreaseBox.getGramsPerCartridge(source) == nil then
+        return nil
+    end
+    return ADS_GreaseBox.getCartridgeCount(source)
+end
+
+local cartridgeRaycast = { object = nil, distance = math.huge }
+
+function cartridgeRaycast:onRaycast(hitActorId, x, y, z, distance, nx, ny, nz, subShapeIndex, hitShapeId)
+    local mission = g_currentMission
+    local object = mission.nodeToObject[hitActorId] or mission:getNodeObject(hitActorId)
+    if object == nil and hitShapeId ~= nil and hitShapeId ~= 0 then
+        local parentId = hitShapeId
+        while parentId ~= 0 do
+            object = mission.nodeToObject[parentId] or mission:getNodeObject(parentId)
+            if object ~= nil then
+                break
+            end
+            parentId = getParent(parentId)
+        end
+    end
+
+    -- Hits do not come sorted by distance: keep the nearest cartridge.
+    if M.isGreaseCartridge(object) and distance < self.distance then
+        self.object = object
+        self.distance = distance
+    end
+    return true
+end
+
+--- Client: the cartridge under the crosshair within reach, or nil.
+local function findCartridgeTarget(handTool)
+    local player = handTool.getCarryingPlayer ~= nil and handTool:getCarryingPlayer() or nil
+    if player == nil or player.targeter == nil or getGunItem(handTool) == nil then
+        return nil
+    end
+
+    local x, y, z, dx, dy, dz = player.targeter:getLastLookRay()
+    if x == nil then
+        return nil
+    end
+
+    cartridgeRaycast.object = nil
+    cartridgeRaycast.distance = math.huge
+    raycastAll(x, y, z, dx, dy, dz, getGreaseSetting("GREASE_CARTRIDGE_REACH", 2.5), "onRaycast", cartridgeRaycast, nil, false, true)
+    return cartridgeRaycast.object
+end
+
+local function getCartridgeTier(cartridge)
+    local _, _, tier = getItemGrease(cartridge)
+    return tier
+end
+
+--- The gun is already full of the cartridge's grease: a reload would only
+--- throw grease away.
+local function isGunFullOf(handTool, cartridge)
+    local grams, capacity, tier = M.getGunGrease(handTool)
+    return tier ~= nil and capacity > 0 and grams >= capacity - 0.5 and tier == getCartridgeTier(cartridge)
+end
+
+local function getTierName(tier)
+    return g_i18n:getText("ads_ws_quality_" .. string.lower(tier or "original"))
+end
+
+local onGreaseStroke
+local onGreaseReload
+
+--- Server: reloads the gun from a cartridge. The grease left in the gun goes
+--- out with the old tube; the cartridge is used up.
+function M:reloadGreaseServer(cartridge, connection)
     if not self.isServer then
         return false
     end
 
     local spec = ensureSpec(self)
-    if spec.toolKind ~= "greaseGun" then
+    local player = getRequestingPlayer(self, connection)
+    local item = getGunItem(self)
+    if spec.toolKind ~= "greaseGun" or player == nil or item == nil or not M.isGreaseCartridge(cartridge) then
         return false
     end
 
-    if connection ~= nil then
-        local player = g_currentMission ~= nil and g_currentMission.connectionsToPlayer ~= nil and g_currentMission.connectionsToPlayer[connection] or nil
-        if player == nil or self.getCarryingPlayer == nil or self:getCarryingPlayer() ~= player then
-            return false
+    local px, py, pz = getPlayerWorldPosition(player)
+    local cx, cy, cz = getWorldTranslation(cartridge.rootNode)
+    local reach = getGreaseSetting("GREASE_CARTRIDGE_REACH", 2.5) + 1.5
+    if px == nil or MathUtil.vector3Length(cx - px, cy - py, cz - pz) > reach then
+        return false
+    end
+
+    local mission = g_currentMission
+    if mission ~= nil and mission.accessHandler ~= nil and mission.accessHandler.canPlayerAccess ~= nil
+        and not mission.accessHandler:canPlayerAccess(cartridge, player) then
+        return false
+    end
+
+    local cartridgeGrams, _, cartridgeTier, cartridgeFillType = getItemGrease(cartridge)
+    if cartridgeTier == nil or cartridgeGrams <= 0 or isGunFullOf(self, cartridge) then
+        return false
+    end
+
+    local farmId = item:getOwnerFarmId()
+    local gunGrams, capacity, _, gunFillType = getItemGrease(item)
+    if gunGrams > 0 then
+        item:addFillUnitFillLevel(farmId, GREASE_FILL_UNIT, -gunGrams, gunFillType, ToolType.UNDEFINED, nil)
+    end
+
+    -- A single cartridge is used up whole, a box gives one cartridge.
+    local takenGrams = getCartridgeUnitGrams(cartridge, cartridgeGrams)
+    item:addFillUnitFillLevel(farmId, GREASE_FILL_UNIT, math.min(takenGrams, capacity), cartridgeFillType,
+        ToolType.UNDEFINED, nil)
+    if cartridgeGrams - takenGrams <= 0.5 then
+        cartridge:delete()
+    else
+        cartridge:addFillUnitFillLevel(cartridge:getOwnerFarmId(), GREASE_FILL_UNIT, -takenGrams, cartridgeFillType,
+            ToolType.UNDEFINED, nil)
+    end
+
+    spec.greaseReloadCount = ((spec.greaseReloadCount or 0) + 1) % 256
+    refreshGunStreamState(self)
+    if self.isClient then
+        onGreaseReload(self)
+    end
+    return true
+end
+
+-- ----------------------------------------------------------
+--                      SERVER: STROKE
+-- ----------------------------------------------------------
+
+--- Server: one pump stroke into the given side of the vehicle.
+function M:applyGreaseServer(targetVehicle, side, connection)
+    if not self.isServer then
+        return false
+    end
+
+    local spec = ensureSpec(self)
+    local player = getRequestingPlayer(self, connection)
+    if spec.toolKind ~= "greaseGun" or player == nil then
+        return false
+    end
+
+    local vehicle = targetVehicle
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then
+        return false
+    end
+
+    local mission = g_currentMission
+    if mission ~= nil and mission.accessHandler ~= nil and mission.accessHandler.canPlayerAccess ~= nil
+        and not mission.accessHandler:canPlayerAccess(vehicle, player) then
+        return false
+    end
+
+    local px, py, pz = getPlayerWorldPosition(player)
+    if not isGreaseVehicleInReach(vehicle, player) or px == nil
+        or not ADS_Consumables.isPositionNearLubricationSide(vehicle, side, px, py, pz) then
+        return false
+    end
+
+    -- The points are taken from the side, never from the client.
+    local keys = ADS_Consumables.getLubricationKeysForSide(vehicle, side)
+    if #keys == 0 or ADS_Consumables.getLubricationLevel(vehicle, keys) >= ADS_Consumables.LUBRICATION_LEVEL_FULL then
+        return false
+    end
+
+    local gunGrams, _, tier, fillTypeIndex, isLimited = M.getGunGrease(self)
+    if tier == nil or gunGrams <= 0 then
+        return false
+    end
+
+    local strokeGrams = math.min(math.max(getGreaseSetting("GREASE_STROKE_GRAMS", 8), 0), gunGrams)
+    local usedGrams, level = ADS_Consumables.addGrease(vehicle, keys, strokeGrams, tier)
+    if usedGrams <= 0 then
+        return false
+    end
+
+    if isLimited then
+        local item = getGunItem(self)
+        item:addFillUnitFillLevel(item:getOwnerFarmId(), GREASE_FILL_UNIT, -usedGrams, fillTypeIndex,
+            ToolType.UNDEFINED, nil)
+        refreshGunStreamState(self)
+    end
+
+    spec.greaseLevel = level
+    spec.greaseStrokeCount = ((spec.greaseStrokeCount or 0) + 1) % 256
+    ADS_Consumables.raiseDirty(vehicle)
+    self:raiseDirtyFlags(spec.dirtyFlag)
+
+    -- The host has no stream to read: it reacts to its own stroke here.
+    if self.isClient then
+        onGreaseStroke(self)
+    end
+    return true
+end
+
+-- ----------------------------------------------------------
+--                   GREASE GUN: CLIENT SIDE
+-- ----------------------------------------------------------
+
+-- The owner's bar stays up this long after a stroke (the HUD keeps it a
+-- little longer on its own).
+local GREASE_DISPLAY_MS = 100
+-- How often a running reload checks that the cartridge is still in view.
+local RELOAD_TARGET_CHECK_MS = 200
+
+local function isLocalOwner(handTool)
+    return g_localPlayer ~= nil and handTool.getCarryingPlayer ~= nil
+        and handTool:getCarryingPlayer() == g_localPlayer
+end
+
+local function showWarning(text)
+    if text ~= nil and g_currentMission ~= nil then
+        g_currentMission:showBlinkingWarning(text, 2200)
+    end
+end
+
+local function showGreaseBlockReason(reason, vehicle, keys)
+    local reasons = ADS_Consumables.GREASE_BLOCK_REASONS
+    if reason == reasons.NO_VEHICLE then
+        showWarning(g_i18n:getText("ads_grease_gun_no_vehicle"))
+    elseif reason == reasons.NOT_REQUIRED then
+        showWarning(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), getVehicleName(vehicle)))
+    elseif reason == reasons.NO_POINT then
+        showWarning(g_i18n:getText("ads_grease_gun_no_point"))
+    elseif reason == reasons.ALREADY_FULL then
+        local pointName = ADS_Consumables.getLubricationPointsName(keys)
+        showWarning(string.format(g_i18n:getText("ads_grease_gun_point_full"),
+            g_i18n:getText("ads_lubrication_point_" .. (pointName or "work_unit"))))
+    end
+end
+
+--- Every client, once per stroke the server confirmed: the pump sound, and
+--- for the owner the activity bar and the message when the point is full.
+onGreaseStroke = function(handTool)
+    local spec = ensureSpec(handTool)
+    if ADS_Audio ~= nil and spec.samples ~= nil and spec.samples.greaseGun ~= nil then
+        ADS_Audio.play(handTool, "tool.greaseGun")
+    end
+
+    if not isLocalOwner(handTool) or spec.greasePointName == nil then
+        return
+    end
+
+    spec.greaseDisplayUntil = (g_time or 0) + GREASE_DISPLAY_MS
+    if (spec.greaseLevel or 0) >= ADS_Consumables.LUBRICATION_LEVEL_FULL then
+        showWarning(string.format(g_i18n:getText("ads_grease_gun_point_done"),
+            g_i18n:getText("ads_lubrication_point_" .. spec.greasePointName)))
+    end
+end
+
+--- Owner client, once per reload the server confirmed.
+onGreaseReload = function(handTool)
+    if not isLocalOwner(handTool) then
+        return
+    end
+    local grams, _, tier = M.getGunGrease(handTool)
+    showWarning(string.format(g_i18n:getText("ads_grease_gun_reloaded"), getTierName(tier), math.floor(grams + 0.5)))
+end
+
+-- The reload takes time like a part install: the local player keeps the
+-- cartridge in view while the bottom activity panel fills, then the request
+-- goes out. The server checks the finished request.
+local activeReload = nil
+
+local function clearReload()
+    activeReload = nil
+    if ADS_Hud ~= nil and ADS_Hud.clearHandActivity ~= nil then
+        ADS_Hud.clearHandActivity()
+    end
+end
+
+local function cancelReload(handTool, showMessage)
+    if activeReload == nil or (handTool ~= nil and activeReload.handTool ~= handTool) then
+        return
+    end
+    clearReload()
+    if showMessage then
+        showWarning(g_i18n:getText("ads_grease_gun_reload_cancelled"))
+    end
+end
+
+local function startReload(handTool, cartridge)
+    activeReload = {
+        handTool = handTool,
+        cartridge = cartridge,
+        title = string.format(g_i18n:getText("ads_grease_gun_reload_in_progress"), getTierName(getCartridgeTier(cartridge))),
+        elapsed = 0,
+        duration = math.max(getGreaseSetting("GREASE_RELOAD_DURATION_MS", 4000), 0),
+        checkTimer = RELOAD_TARGET_CHECK_MS
+    }
+    handTool:raiseActive()
+end
+
+local function updateReloadClient(handTool, dt)
+    local reload = activeReload
+    if reload == nil or reload.handTool ~= handTool then
+        return
+    end
+
+    if handTool.isDeleted or not handTool:getIsHeld() or reload.cartridge.isDeleted then
+        cancelReload(handTool, true)
+        return
+    end
+
+    reload.checkTimer = reload.checkTimer - dt
+    if reload.checkTimer <= 0 then
+        reload.checkTimer = RELOAD_TARGET_CHECK_MS
+        if findCartridgeTarget(handTool) ~= reload.cartridge then
+            cancelReload(handTool, true)
+            return
         end
     end
 
-    local vehicle = normalizeConnectedVehicle(targetVehicle)
-    if vehicle == nil then
-        vehicle = getRaycastVehicle(self, getRaycastDistance())
+    reload.elapsed = reload.elapsed + dt
+    local progress = reload.duration > 0 and math.min(reload.elapsed / reload.duration, 1) or 1
+    if ADS_Hud ~= nil and ADS_Hud.setHandActivity ~= nil then
+        ADS_Hud.setHandActivity(reload.title, progress, GREASE_ACTIVITY_ICON)
     end
 
-    if vehicle == nil then
-        return false
+    if progress < 1 then
+        handTool:raiseActive()
+        return
     end
 
-    local vehicleSpec = vehicle.spec_AdvancedDamageSystem
-    if vehicleSpec == nil
-        or not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") then
-        return false
+    local cartridge = reload.cartridge
+    clearReload()
+    if handTool.isServer then
+        handTool:reloadGreaseServer(cartridge, nil)
+    else
+        ADS_HandToolSyncEvent.send(handTool, "reload", cartridge)
+    end
+end
+
+--- Owner client, on click: reloads from a cartridge under the crosshair, or
+--- asks the server for one stroke into the point under the crosshair.
+local function requestGreaseStroke(handTool)
+    local spec = ensureSpec(handTool)
+
+    -- A click during a reload stops it.
+    if activeReload ~= nil and activeReload.handTool == handTool then
+        cancelReload(handTool, true)
+        return
     end
 
-    if not ADS_Consumables.getIsVehicleNeedLubrication(vehicle) then
-        return false
+    local cartridge = findCartridgeTarget(handTool)
+    if cartridge ~= nil then
+        if isGunFullOf(handTool, cartridge) then
+            showWarning(g_i18n:getText("ads_grease_gun_full"))
+        else
+            startReload(handTool, cartridge)
+        end
+        return
     end
 
-    vehicle:lubricateVehicle()
-    return true
+    local vehicle = getRaycastVehicle(handTool, getRaycastDistance())
+    local target, side, keys, reason = ADS_Consumables.findLubricationTarget(
+        vehicle, spec.raycastHitX, spec.raycastHitY, spec.raycastHitZ)
+    if reason ~= nil then
+        showGreaseBlockReason(reason, target, keys)
+        return
+    end
+
+    local grams, _, tier = M.getGunGrease(handTool)
+    if tier == nil or grams <= 0 then
+        showWarning(g_i18n:getText("ads_grease_gun_empty"))
+        return
+    end
+
+    spec.greasePointName = ADS_Consumables.getLubricationPointsName(keys)
+    if handTool.isServer then
+        handTool:applyGreaseServer(target, side, nil)
+    else
+        ADS_HandToolSyncEvent.send(handTool, "grease:" .. tostring(side), target)
+    end
+end
+
+--- Owner client: bottom hint for a cartridge under the crosshair, or nil.
+getReloadHint = function(handTool)
+    local cartridge = findCartridgeTarget(handTool)
+    if cartridge == nil then
+        return nil
+    end
+
+    if isGunFullOf(handTool, cartridge) then
+        return g_i18n:getText("ads_grease_gun_full")
+    end
+
+    local text = string.format(g_i18n:getText("ads_hint_grease_reload"), getTierName(getCartridgeTier(cartridge)))
+    local boxCount = getBoxCartridgeCount(cartridge)
+    if boxCount ~= nil then
+        text = text .. " " .. string.format(g_i18n:getText("ads_hint_grease_reload_box"), boxCount)
+    end
+    local grams, _, tier = M.getGunGrease(handTool)
+    if tier ~= nil and grams > 0 then
+        text = text .. " " .. string.format(g_i18n:getText("ads_hint_grease_reload_discard"), math.floor(grams + 0.5))
+    end
+    return text
+end
+
+--- Owner client: line above the hand with the grease left in the gun.
+local function drawGunGreaseLine(handTool)
+    if getGunItem(handTool) == nil or g_currentMission == nil or g_currentMission.addExtraPrintText == nil then
+        return
+    end
+
+    local grams, capacity, tier = M.getGunGrease(handTool)
+    if tier == nil or grams <= 0 then
+        g_currentMission:addExtraPrintText(g_i18n:getText("ads_grease_gun_empty"))
+        return
+    end
+    g_currentMission:addExtraPrintText(string.format(g_i18n:getText("ads_grease_gun_hud_level"),
+        math.floor(grams + 0.5), math.floor(capacity + 0.5), getTierName(tier)))
+end
+
+--- Client HUD data for the local player's last stroke, or nil.
+function M.getLocalGreaseDisplay()
+    local player = g_localPlayer
+    if player == nil then
+        return nil
+    end
+
+    local handTool = player.getHeldHandTool ~= nil and player:getHeldHandTool() or player.currentHandTool
+    local spec = handTool ~= nil and handTool[SPEC_NAME] or nil
+    if spec == nil or spec.toolKind ~= "greaseGun" or spec.greasePointName == nil
+        or (g_time or 0) >= (spec.greaseDisplayUntil or 0) then
+        return nil
+    end
+
+    return {
+        title = g_i18n:getText("ads_grease_activity_" .. spec.greasePointName),
+        level = spec.greaseLevel or 0
+    }
 end
 
 -- ----------------------------------------------------------
@@ -917,6 +1494,10 @@ function M:onHeldEnd()
         sendHandToolStateToServer(self, "stop", true)
     end
 
+    if spec.toolKind == "greaseGun" then
+        cancelReload(self, spec.isActive)
+    end
+
     spec.isActive = false
     spec.activatePressed = false
     spec.serverUseActive = false
@@ -976,6 +1557,14 @@ function M:onActionCallback(actionName, inputValue)
 
     spec.activatePressed = isPressed
 
+    -- The grease gun: one click, one pump stroke.
+    if spec.toolKind == "greaseGun" then
+        if isPressed then
+            requestGreaseStroke(self)
+        end
+        return
+    end
+
     if not isPressed then
         if spec.toolKind == "airBlower" then
             if self.isServer then
@@ -1003,32 +1592,6 @@ function M:onActionCallback(actionName, inputValue)
     end
 
     local vehicle = getRaycastVehicle(self, getRaycastDistance())
-
-    if vehicle ~= nil and spec.toolKind == "greaseGun" then
-        local vehicleSpec = vehicle.spec_AdvancedDamageSystem
-        if vehicleSpec ~= nil
-            and AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication")
-            and ADS_Consumables.getIsVehicleNeedLubrication(vehicle) then
-            if self.isServer then
-                self:tryUseGreaseGunServer(vehicle)
-            else
-                sendHandToolStateToServer(self, "use", true, vehicle)
-            end
-
-            if self.isClient and spec.samples ~= nil and spec.samples.greaseGun ~= nil then
-                if ADS_Audio ~= nil then ADS_Audio.play(self, "tool.greaseGun") end
-            end
-        elseif vehicleSpec ~= nil
-            and not AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") then
-            if self.isClient then
-                g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_grease_gun_lubrication_not_require"), vehicle:getFullName()), 2200)
-            end
-        else
-            if self.isClient then
-                g_currentMission:showBlinkingWarning(string.format(g_i18n:getText("ads_grease_gun_already_lubricated"), vehicle:getFullName()), 2200)
-            end
-        end
-    end
 
     if vehicle ~= nil and spec.toolKind == "jumperCables" then
         local vehicleSpec = vehicle.spec_AdvancedDamageSystem
@@ -1061,8 +1624,6 @@ function M:onActionCallback(actionName, inputValue)
     if vehicle == nil then
         if spec.toolKind == "airBlower" and self.isClient then
             g_currentMission:showBlinkingWarning(g_i18n:getText("ads_air_blower_no_vehicle"), 2200)
-        elseif spec.toolKind == "greaseGun" and self.isClient then
-            g_currentMission:showBlinkingWarning(g_i18n:getText("ads_grease_gun_no_vehicle"), 2200)
         end
     end
 end
@@ -1142,6 +1703,14 @@ function M:onUpdate(dt)
     -- spec.isActive is only set for the local owner (onHeldStart).
     if spec.isActive and self.isClient then
         updateActionHint(self, dt)
+    end
+
+    -- The rest of the update belongs to the air blower.
+    if spec.toolKind == "greaseGun" then
+        if spec.isActive then
+            updateReloadClient(self, dt)
+        end
+        return
     end
 
     if not isOperational then
@@ -1256,6 +1825,56 @@ function M:onUpdate(dt)
 end
 
 -- ==========================================================
+--                     GREASE GUN STREAMS
+-- ==========================================================
+
+-- Server -> clients: the stroke counter and the level after the last
+-- stroke. A new count is one stroke: everyone hears it, the owner shows it.
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then
+        return
+    end
+
+    local spec = ensureSpec(self)
+    if streamWriteBool(streamId, spec.dirtyFlag ~= nil and bit32.btest(dirtyMask, spec.dirtyFlag)) then
+        streamWriteUIntN(streamId, spec.greaseStrokeCount or 0, 8)
+        streamWriteFloat32(streamId, spec.greaseLevel or 0)
+        streamWriteUIntN(streamId, spec.greaseReloadCount or 0, 8)
+        if streamWriteBool(streamId, spec.gunGreaseKnown == true) then
+            streamWriteFloat32(streamId, spec.gunGrams or 0)
+            streamWriteUIntN(streamId, spec.gunTierIndex or 0, 2)
+        end
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then
+        return
+    end
+
+    if streamReadBool(streamId) then
+        local spec = ensureSpec(self)
+        local strokeCount = streamReadUIntN(streamId, 8)
+        spec.greaseLevel = streamReadFloat32(streamId)
+        local reloadCount = streamReadUIntN(streamId, 8)
+        if streamReadBool(streamId) then
+            spec.gunGrams = streamReadFloat32(streamId)
+            spec.gunTierIndex = streamReadUIntN(streamId, 2)
+            spec.gunGreaseKnown = true
+        end
+        if strokeCount ~= spec.greaseStrokeCount then
+            spec.greaseStrokeCount = strokeCount
+            onGreaseStroke(self)
+        end
+        if reloadCount ~= spec.greaseReloadCount then
+            spec.greaseReloadCount = reloadCount
+            onGreaseReload(self)
+        end
+    end
+end
+
+-- ==========================================================
 --                            DRAW
 -- ==========================================================
 
@@ -1267,6 +1886,10 @@ function M:onDraw()
 
     if ADS_Hud ~= nil and ADS_Hud.setHandActionHint ~= nil then
         ADS_Hud.setHandActionHint(spec.actionHintText, spec.actionHintIcon)
+    end
+
+    if spec.toolKind == "greaseGun" then
+        drawGunGreaseLine(self)
     end
 end
 
@@ -1308,7 +1931,8 @@ function M.registerFunctions(handTool)
     SpecializationUtil.registerFunction(handTool, "handToolRaycastCallback", M.handToolRaycastCallback)
     SpecializationUtil.registerFunction(handTool, "setAirBlowerActiveServer", M.setAirBlowerActiveServer)
     SpecializationUtil.registerFunction(handTool, "setAirBlowerTargetServer", M.setAirBlowerTargetServer)
-    SpecializationUtil.registerFunction(handTool, "tryUseGreaseGunServer", M.tryUseGreaseGunServer)
+    SpecializationUtil.registerFunction(handTool, "applyGreaseServer", M.applyGreaseServer)
+    SpecializationUtil.registerFunction(handTool, "reloadGreaseServer", M.reloadGreaseServer)
     SpecializationUtil.registerFunction(handTool, "handleJumperCablesActionServer", M.handleJumperCablesActionServer)
     SpecializationUtil.registerFunction(handTool, "applyJumperCablesState", M.applyJumperCablesState)
 end
@@ -1322,4 +1946,6 @@ function M.registerEventListeners(handTool)
     SpecializationUtil.registerEventListener(handTool, "onHeldStart", M)
     SpecializationUtil.registerEventListener(handTool, "onHeldEnd", M)
     SpecializationUtil.registerEventListener(handTool, "onRegisterActionEvents", M)
+    SpecializationUtil.registerEventListener(handTool, "onWriteUpdateStream", M)
+    SpecializationUtil.registerEventListener(handTool, "onReadUpdateStream", M)
 end

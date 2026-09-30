@@ -186,9 +186,9 @@
         <text name="ads_breakdowns_valve_train_malfunction_stage3_description" text="Schwere Fehlfunktion des Ventiltriebs. Das Motordrehmoment ist stark reduziert, der Kraftstoffverbrauch hoch, das mechanische Geräusch stark ausgeprägt und Motorabsteller sind möglich."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_description" text="Kritischer Ventiltriebschaden. Der Motor kann nicht mehr zuverlässig betrieben werden und Start oder weiterer Betrieb sind nicht möglich."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_message" text="Ventiltriebsausfall"/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Früher Verschleiß der Kraftstoffpumpe. Leicht reduzierte Motorleistung und erhöhter Kraftstoffverbrauch."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Kraftstoffdruck fällt ab. Spürbarer Leistungsverlust, höherer Kraftstoffverbrauch und gelegentliches Abwürgen des Motors."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Kritischer Kraftstoffdruck. Starker Leistungsverlust, sehr hoher Kraftstoffverbrauch und häufiges Abwürgen des Motors."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Früher Verschleiß der Kraftstoffpumpe. Leicht reduzierte Motorleistung."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Kraftstoffdruck fällt ab. Spürbarer Leistungsverlust und gelegentliches Abwürgen des Motors."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Kritischer Kraftstoffdruck. Starker Leistungsverlust und häufiges Abwürgen des Motors."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_description" text="Totalausfall der Kraftstoffpumpe. Es wird kein Kraftstoff zum Motor gefördert."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_message" text="Motorstart unmöglich"/>
         <text name="ads_breakdowns_fuel_injector_malfunction_stage1_description" text="Eine oder mehrere Einspritzdüsen haben leicht verstopfte Düsen. Der Motor läuft möglicherweise etwas unrund, mit einem geringen Leistungsverlust."/>
@@ -424,6 +424,24 @@
         <text name="ads_report_system_condition_cooling" text="Kühlleistung"/>
         <text name="ads_report_system_condition_consumption" text="Kraftstoffverbrauch"/>
         <text name="ads_report_system_condition_hydraulic" text="Hydraulikeffizienz"/>
+        <text name="ads_report_system_condition_max_speed" text="Höchstgeschwindigkeit"/>
+        <text name="ads_report_system_condition_pto" text="Zapfwellen-Momentübertragung"/>
+        <text name="ads_report_system_condition_unloading" text="Entladegeschwindigkeit"/>
+        <text name="ads_report_system_condition_transmission_losses" text="Getriebeverluste"/>
+        <text name="ads_report_system_condition_engine_stability" text="Motorstabilität"/>
+        <text name="ads_report_system_condition_starting" text="Startzuverlässigkeit"/>
+        <text name="ads_report_system_condition_fluid_losses" text="Leckagen und Flüssigkeitsverbrauch"/>
+        <text name="ads_report_system_condition_available_gears" text="Verfügbare Gänge"/>
+        <text name="ads_report_engine_seizure" text="Risiko eines Motorklemmers"/>
+        <text name="ads_report_engine_stalls" text="Motoraussetzer"/>
+        <text name="ads_report_engine_hesitation" text="Aussetzer"/>
+        <text name="ads_report_engine_idle_hunting" text="Instabiler Leerlauf"/>
+        <text name="ads_report_starting_hard" text="Schwieriger Start"/>
+        <text name="ads_report_starting_starter_fault" text="Starterdefekt"/>
+        <text name="ads_report_starting_failed" text="Start nicht möglich"/>
+        <text name="ads_report_fluid_coolant_leak" text="Kühlmittelverlust"/>
+        <text name="ads_report_fluid_hydraulic_consumption" text="Hydraulikölverbrauch"/>
+        <text name="ads_report_fluid_oil_consumption" text="Motorölverbrauch"/>
         <text name="ads_report_transmission_slipping" text="Schlupf"/>
         <text name="ads_report_transmission_shifting_impaired" text="Schaltvorgänge beeinträchtigt"/>
         <text name="ads_report_transmission_gear_rejection" text="Gangspringen"/>
@@ -444,7 +462,43 @@
         <text name="ads_grease_gun_action" text="Fett auftragen"/>
         <text name="ads_grease_gun_no_vehicle" text="Kein Fahrzeug in Schmierreichweite"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s benötigt keine Schmierung"/>
-        <text name="ads_grease_gun_already_lubricated" text="%s ist bereits geschmiert"/>
+        <text name="ads_hint_lubricate_front_axle" text="Vorderachse und Lenkung abschmieren"/>
+        <text name="ads_hint_lubricate_hitch" text="Dreipunkt und Gelenkwelle abschmieren"/>
+        <text name="ads_hint_lubricate_loader" text="Ausleger abschmieren"/>
+        <text name="ads_hint_lubricate_work_unit" text="Arbeitsaggregat abschmieren"/>
+        <text name="ads_hint_lubricate_loader_work_unit" text="Ausleger und Arbeitsaggregat abschmieren"/>
+        <text name="ads_grease_activity_front_axle" text="Abschmieren: Vorderachse und Lenkung"/>
+        <text name="ads_grease_activity_hitch" text="Abschmieren: Dreipunkt und Gelenkwelle"/>
+        <text name="ads_grease_activity_loader" text="Abschmieren: Ausleger"/>
+        <text name="ads_grease_activity_work_unit" text="Abschmieren: Arbeitsaggregat"/>
+        <text name="ads_grease_activity_loader_work_unit" text="Abschmieren: Ausleger und Arbeitsaggregat"/>
+        <text name="ads_lubrication_point_front_axle" text="Vorderachse und Lenkung"/>
+        <text name="ads_lubrication_point_hitch" text="Dreipunkt und Gelenkwelle"/>
+        <text name="ads_lubrication_point_loader" text="Ausleger"/>
+        <text name="ads_lubrication_point_work_unit" text="Arbeitsaggregat"/>
+        <text name="ads_lubrication_point_loader_work_unit" text="Ausleger und Arbeitsaggregat"/>
+        <text name="ads_grease_gun_no_point" text="Auf dieser Seite gibt es keine Schmierstelle"/>
+        <text name="ads_grease_gun_point_full" text="%s: vollständig abgeschmiert"/>
+        <text name="ads_grease_gun_point_done" text="%s: Abschmieren abgeschlossen"/>
+        <text name="ads_unit_gram_short" text="g"/>
+        <text name="ads_grease_cartridge_name" text="Fettkartusche 400 g"/>
+        <text name="ads_grease_cartridge_function" text="Nachfüllung für die Hebelfettpresse"/>
+        <text name="ads_grease_gun_function_refill" text="Wird leer verkauft, mit Fettkartuschen befüllt"/>
+        <text name="ads_grease_gun_empty" text="Fettpresse ist leer: Kartusche einsetzen"/>
+        <text name="ads_grease_gun_hud_level" text="Fett in der Presse: %d / %d g (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Kartusche eingesetzt: %s, %d g"/>
+        <text name="ads_grease_gun_reload_in_progress" text="Kartusche wird gewechselt: %s"/>
+        <text name="ads_grease_gun_reload_cancelled" text="Kartuschenwechsel abgebrochen"/>
+        <text name="ads_hint_grease_reload" text="Kartusche einsetzen: %s"/>
+        <text name="ads_hint_grease_reload_discard" text="(%d g Restfett in der Presse gehen verloren)"/>
+        <text name="ads_grease_box_name" text="Fettkartuschen, Karton 10 × 400 g"/>
+        <text name="ads_grease_box_function" text="10 Kartuschen für die Hebelfettpresse. Die Presse wird direkt aus dem Karton geladen"/>
+        <text name="ads_grease_box_cartridges" text="Kartuschen"/>
+        <text name="ads_hint_grease_reload_box" text="(im Karton: %d)"/>
+        <text name="ads_grease_gun_full" text="Die Fettpresse ist bereits voll"/>
+        <text name="ads_grease_cartridge_shop_name" text="Fettkartuschen 400 g"/>
+        <text name="ads_grease_box5_name" text="Fettkartuschen, Karton 5 × 400 g"/>
+        <text name="ads_grease_box5_function" text="5 Kartuschen für die Hebelfettpresse. Die Presse wird direkt aus dem Karton geladen"/>
         <text name="ads_air_blower_name" text="Druckluftgebläse"/>
         <text name="ads_air_blower_function" text="Wird zum Reinigen von Kühlern und Lufteinlässen verwendet"/>
         <text name="ads_air_blower_action" text="Kühler und Lufteinlass reinigen"/>
@@ -723,6 +777,14 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
+        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
+        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Geschätzte maximale Verluste anhand der aufgezeichneten Effekte"/>
+        <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
+        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_freshness_stale" text="Veraltet"/>
         <text name="ads_ws_freshness_recheck" text="Erneut prüfen"/>
         <text name="ads_ws_work_replaced" text="Ersetzt"/>
@@ -887,6 +949,8 @@
         <text name="ads_part_install_failed" text="Das Bauteil kann nicht eingebaut werden"/>
         <text name="ads_part_unavailable" text="Dieses Bauteil kann gerade nicht aufgenommen werden"/>
         <text name="ads_part_hands_full" text="Sie tragen zu viel, um das Bauteil aufzunehmen"/>
+        <text name="ads_tool_unavailable" text="Dieses Werkzeug kann gerade nicht genommen werden"/>
+        <text name="ads_tool_hands_full" text="Sie tragen zu viel, um das Werkzeug aufzunehmen"/>
         <text name="ads_item_destroy" text="Gegenstand zerstören"/>
         <text name="ads_item_destroy_confirm_title" text="Gegenstand zerstören"/>
         <text name="ads_item_destroy_confirm_message" text="%s zerstören? Der Gegenstand geht endgültig verloren."/>

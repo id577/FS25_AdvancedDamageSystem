@@ -296,9 +296,29 @@ local function createBatteryState()
     }
 end
 
+-- Grease in a lubrication point: greaseScore runs from 1 (Lizard) to 3
+-- (Premium) and mixes by the share of fresh grease; tier is the nearest
+-- tier, kept for the tier badges.
+local GREASE_DEFAULT_SCORE = 2
+
+-- Lubrication points in savegame and stream order of their grease score.
+local GREASE_SCORE_KEYS = {
+    "workUnitLubrication",
+    "chassisLubrication",
+    "loaderLubrication",
+    "hitchLubrication"
+}
+
+local function getGreaseTierForScore(score)
+    local rank = math.floor(sanitizeNumber(score, GREASE_DEFAULT_SCORE, 1, 3) + 0.5)
+    return M.OIL_TIERS[rank] or "ORIGINAL"
+end
+
 local function createLubricationState()
     return {
         level = M.DEFAULTS.LEVEL,
+        greaseScore = GREASE_DEFAULT_SCORE,
+        tier = "ORIGINAL",
         lastReplacementDate = nil,
         lastReplacementOperatingHours = nil
     }
@@ -322,26 +342,40 @@ local function createConsumablesState()
     }
 end
 
+-- Side of the vehicle a lubrication point is greased from (grease gun).
+M.LUBRICATION_SIDES = {
+    FRONT = 1,
+    REAR = 2,
+    SIDE = 3
+}
+
+-- side: where the grease gun reaches the point. The loader boom and the work
+-- unit share the left and right sides; on forestry machines that have both,
+-- one side greases both of them.
 local LUBRICATION_POINTS = {
     {
         capability = "workUnitLubricationEnabled",
         consumableKey = "workUnitLubrication",
-        debugKey = "workUnit"
+        debugKey = "workUnit",
+        side = M.LUBRICATION_SIDES.SIDE
     },
     {
         capability = "frontAxleSteeringLubricationEnabled",
         consumableKey = "chassisLubrication",
-        debugKey = "chassis"
+        debugKey = "chassis",
+        side = M.LUBRICATION_SIDES.FRONT
     },
     {
         capability = "loaderEquipmentLubricationEnabled",
         consumableKey = "loaderLubrication",
-        debugKey = "loader"
+        debugKey = "loader",
+        side = M.LUBRICATION_SIDES.SIDE
     },
     {
         capability = "hitchLubricationEnabled",
         consumableKey = "hitchLubrication",
-        debugKey = "hitch"
+        debugKey = "hitch",
+        side = M.LUBRICATION_SIDES.REAR
     }
 }
 
@@ -677,6 +711,13 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.chassisLubrication#level", "Front axle and steering lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.loaderLubrication#level", "Loader equipment lubrication level")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. ".consumables.hitchLubrication#level", "Hitch lubrication level")
+    for _, consumableKey in ipairs(GREASE_SCORE_KEYS) do
+        schemaSavegame:register(
+            XMLValueType.FLOAT,
+            baseKey .. ".consumables." .. consumableKey .. "#greaseScore",
+            "Grease quality in the point: 1 Lizard .. 3 Premium"
+        )
+    end
 
     for _, consumableKey in ipairs(REPLACEMENT_HOURS_KEYS) do
         schemaSavegame:register(
@@ -885,6 +926,10 @@ function M.normalizeState(vehicle)
         end
         if defaultState.installed ~= nil then
             state.installed = state.installed ~= false
+        end
+        if defaultState.greaseScore ~= nil then
+            state.greaseScore = sanitizeNumber(state.greaseScore, defaultState.greaseScore, 1, 3)
+            state.tier = getGreaseTierForScore(state.greaseScore)
         end
     end
     spec.airIntakeClogging = sanitizeNumber(spec.airIntakeClogging, M.DEFAULTS.CLOGGING, 0)
@@ -1438,7 +1483,9 @@ function M.removePartToState(vehicle, consumableKey, player)
     return partState
 end
 
-function M.lubricatePoint(vehicle, consumableKey)
+--- Workshop service: the old grease is pushed out and the point is filled
+--- with fresh grease of the given quality tier (default Original).
+function M.lubricatePoint(vehicle, consumableKey, quality)
     local state = M.getConsumableState(vehicle, consumableKey)
     if state == nil or state.level == nil
         or M.LUBRICATION_KEYS[consumableKey] ~= true
@@ -1446,7 +1493,12 @@ function M.lubricatePoint(vehicle, consumableKey)
         return false
     end
 
+    local tier = quality ~= nil and string.upper(tostring(quality)) or "ORIGINAL"
+    local score = tonumber(M.OIL_TIERS[tier]) or GREASE_DEFAULT_SCORE
+
     state.level = 1.0
+    state.greaseScore = score
+    state.tier = getGreaseTierForScore(state.greaseScore)
     M.raiseDirty(vehicle)
     return true
 end
@@ -1618,6 +1670,12 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(consumablesKey .. ".chassisLubrication#level", sanitizeNumber(consumables.chassisLubrication.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".loaderLubrication#level", sanitizeNumber(consumables.loaderLubrication.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".hitchLubrication#level", sanitizeNumber(consumables.hitchLubrication.level, 1.0, 0.0, 1.0))
+    for _, consumableKey in ipairs(GREASE_SCORE_KEYS) do
+        xmlFile:setValue(
+            consumablesKey .. "." .. consumableKey .. "#greaseScore",
+            sanitizeNumber(consumables[consumableKey].greaseScore, GREASE_DEFAULT_SCORE, 1, 3)
+        )
+    end
     xmlFile:setValue(consumablesKey .. ".motorOil#level", sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".motorOil#quality", sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
     xmlFile:setValue(consumablesKey .. ".motorOil#tier", motorOil.tier or "ORIGINAL")
@@ -1718,6 +1776,17 @@ function M.loadState(vehicle, xmlFile, key)
         0.0,
         1.0
     )
+    -- Savegames from before grease qualities hold Original grease.
+    for _, consumableKey in ipairs(GREASE_SCORE_KEYS) do
+        local state = consumables[consumableKey]
+        state.greaseScore = sanitizeNumber(
+            xmlFile:getValue(consumablesKey .. "." .. consumableKey .. "#greaseScore", GREASE_DEFAULT_SCORE),
+            GREASE_DEFAULT_SCORE,
+            1,
+            3
+        )
+        state.tier = getGreaseTierForScore(state.greaseScore)
+    end
     consumables.motorOil.level = sanitizeNumber(
         xmlFile:getValue(consumablesKey .. ".motorOil#level", consumables.motorOil.level),
         1.0,
@@ -1877,6 +1946,9 @@ function M.writeStream(vehicle, streamId)
     streamWriteFloat32(streamId, sanitizeNumber(consumables.chassisLubrication.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.loaderLubrication.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(consumables.hitchLubrication.level, 1.0, 0.0, 1.0))
+    for _, consumableKey in ipairs(GREASE_SCORE_KEYS) do
+        streamWriteFloat32(streamId, sanitizeNumber(consumables[consumableKey].greaseScore, GREASE_DEFAULT_SCORE, 1, 3))
+    end
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.level, 1.0, 0.0, 1.0))
     streamWriteFloat32(streamId, sanitizeNumber(motorOil.quality, 1.0, 0.0, 1.0))
     streamWriteUInt8(streamId, M.OIL_TIERS[motorOil.tier or "ORIGINAL"] or 2)
@@ -1917,6 +1989,11 @@ function M.readStream(vehicle, streamId)
     consumables.chassisLubrication.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.loaderLubrication.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.hitchLubrication.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
+    for _, consumableKey in ipairs(GREASE_SCORE_KEYS) do
+        local state = consumables[consumableKey]
+        state.greaseScore = sanitizeNumber(streamReadFloat32(streamId), GREASE_DEFAULT_SCORE, 1, 3)
+        state.tier = getGreaseTierForScore(state.greaseScore)
+    end
     consumables.motorOil.level = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     consumables.motorOil.quality = sanitizeNumber(streamReadFloat32(streamId), 1.0, 0.0, 1.0)
     local tierIndex = streamReadUInt8(streamId)
@@ -1996,6 +2073,9 @@ function M.initializeSyncState(vehicle)
     syncState.chassisLubricationLevel = consumables.chassisLubrication.level
     syncState.loaderLubricationLevel = consumables.loaderLubrication.level
     syncState.hitchLubricationLevel = consumables.hitchLubrication.level
+    for _, consumableKey in ipairs(GREASE_SCORE_KEYS) do
+        syncState[consumableKey .. "GreaseScore"] = consumables[consumableKey].greaseScore
+    end
     syncState.motorOilLevel = motorOil.level
     syncState.motorOilQuality = motorOil.quality
     syncState.motorOilTier = motorOil.tier or "ORIGINAL"
@@ -2036,6 +2116,19 @@ function M.raiseDirty(vehicle)
     return true
 end
 
+local function greaseScoresChanged(syncState, consumables)
+    for _, consumableKey in ipairs(GREASE_SCORE_KEYS) do
+        if syncFloatChanged(
+            syncState[consumableKey .. "GreaseScore"],
+            consumables[consumableKey].greaseScore,
+            M.SYNC_EPSILON
+        ) then
+            return true
+        end
+    end
+    return false
+end
+
 function M.markDirty(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if not canRaiseDirtyFlag(vehicle, spec) then
@@ -2048,6 +2141,7 @@ function M.markDirty(vehicle)
     local coolant = consumables.coolant
     local syncState = consumables._lastSync or {}
     if syncFloatChanged(syncState.radiatorClogging, spec.radiatorClogging, M.SYNC_EPSILON)
+        or greaseScoresChanged(syncState, consumables)
         or syncFloatChanged(
             syncState.airIntakeClogging,
             spec.airIntakeClogging,
@@ -3009,11 +3103,39 @@ local function calculateLubricationMultipliers(vehicle, spec, isOpenUnit, isActi
     return envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet
 end
 
+-- Wear factors of the grease in a point, interpolated over its score between
+-- the tier values of CONSUMABLES.GREASE_TIERS: REDUCE scales how fast the
+-- point loses grease, RAIN how much of the rain multiplier applies.
+local function getGreaseQualityFactors(lubrication)
+    local tiers = ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.GREASE_TIERS or nil
+    if tiers == nil then
+        return 1.0, 1.0
+    end
+
+    local score = sanitizeNumber(lubrication.greaseScore, GREASE_DEFAULT_SCORE, 1, 3)
+    local lowerRank = math.min(math.floor(score), 2)
+    local t = score - lowerRank
+    local lower = tiers[M.OIL_TIERS[lowerRank]] or {}
+    local upper = tiers[M.OIL_TIERS[lowerRank + 1]] or {}
+    local function blend(field)
+        local a = tonumber(lower[field]) or 1.0
+        local b = tonumber(upper[field]) or 1.0
+        return a + (b - a) * t
+    end
+    return math.max(blend("REDUCE"), 0), math.max(blend("RAIN"), 0)
+end
+
 local function applyLubricationReduction(spec, consumableKey, baseRate, envMultiplier, activeMultiplier, totalMultiplier, isUnderRoof, isWet, isActive, dtMultiplier, dbg)
-    local rate = math.max(tonumber(baseRate) or 0, 0)
+    local lubrication = spec.consumables[consumableKey]
+    local reduceFactor, rainFactor = getGreaseQualityFactors(lubrication)
+    if isWet then
+        -- Better grease resists washout: only part of the rain multiplier applies.
+        envMultiplier = 1 + (envMultiplier - 1) * rainFactor
+        totalMultiplier = envMultiplier * activeMultiplier
+    end
+    local rate = math.max(tonumber(baseRate) or 0, 0) * reduceFactor
     local mult = math.max(tonumber(totalMultiplier) or 1.0, 0.0)
     local levelToReduce = rate * mult * dtMultiplier
-    local lubrication = spec.consumables[consumableKey]
     lubrication.level = math.max(
         sanitizeNumber(lubrication.level, M.DEFAULTS.LEVEL, 0.0, 1.0) - levelToReduce,
         0.0
@@ -3188,30 +3310,300 @@ function M.getIsVehicleNeedLubrication(vehicle)
     return hasLubricationPoint and lowestLevel < 1.0
 end
 
-function M.lubricateVehicle(self)
-    local spec = self.spec_AdvancedDamageSystem
-    if spec == nil then
-        return
+-- ==========================================================
+--                  GREASING BY VEHICLE SIDE
+-- ==========================================================
+
+-- The grease gun reaches one side of the vehicle at a time (LUBRICATION_POINTS
+-- side). The side follows the angle of a point around the centre of the
+-- vehicle body: front and rear sectors of +-GREASE_SECTOR_HALF_ANGLE around the
+-- length axis, the rest is left or right. Client hints and server validation
+-- use these same rules.
+
+-- Why the grease gun cannot start (client messages, server refusal).
+M.GREASE_BLOCK_REASONS = {
+    NO_VEHICLE = 1,
+    NOT_REQUIRED = 2,
+    NO_POINT = 3,
+    ALREADY_FULL = 4
+}
+
+-- l10n key suffixes of the points reached from one side. Two points on one
+-- side (forestry machines) have their own combined name.
+local LUBRICATION_POINT_NAMES = {
+    chassisLubrication = "front_axle",
+    hitchLubrication = "hitch",
+    loaderLubrication = "loader",
+    workUnitLubrication = "work_unit"
+}
+local COMBINED_SIDE_POINT_NAME = "loader_work_unit"
+
+-- Below this level a point still takes grease.
+M.LUBRICATION_LEVEL_FULL = 0.999
+
+local function getHandToolSetting(name, default)
+    local handTools = ADS_Config ~= nil and ADS_Config.HAND_TOOLS or nil
+    return handTools ~= nil and tonumber(handTools[name]) or default
+end
+
+--- Side of a point given relative to the body centre in vehicle space
+--- (dx to the left, dz forward), or nil at the centre itself. Pure geometry.
+function M.classifyLubricationSide(dx, dz, halfAngle)
+    dx = tonumber(dx) or 0
+    dz = tonumber(dz) or 0
+    if math.abs(dx) < 0.0001 and math.abs(dz) < 0.0001 then
+        return nil, nil
     end
 
-    local capabilities = spec.adsVehicleCapabilities or {}
+    halfAngle = tonumber(halfAngle) or getHandToolSetting("GREASE_SECTOR_HALF_ANGLE", 45)
+    -- 0 degrees straight ahead, 180 straight behind; left and right mirror.
+    local angle = math.deg(math.atan2(math.abs(dx), dz))
+    if angle <= halfAngle then
+        return M.LUBRICATION_SIDES.FRONT, angle
+    elseif angle >= 180 - halfAngle then
+        return M.LUBRICATION_SIDES.REAR, angle
+    end
+    return M.LUBRICATION_SIDES.SIDE, angle
+end
+
+--- World position relative to the centre of the vehicle body, in vehicle
+--- space. The root node is often not the centre (size offsets).
+local function getBodyRelativePosition(vehicle, x, y, z)
+    local rootNode = vehicle ~= nil and vehicle.rootNode or nil
+    if rootNode == nil or x == nil or z == nil then
+        return nil
+    end
+
+    local lx, _, lz = worldToLocal(rootNode, x, y or 0, z)
+    local size = vehicle.size or {}
+    return lx - (tonumber(size.widthOffset) or 0), lz - (tonumber(size.lengthOffset) or 0)
+end
+
+function M.getLubricationSideAt(vehicle, x, y, z)
+    local dx, dz = getBodyRelativePosition(vehicle, x, y, z)
+    if dx == nil then
+        return nil
+    end
+    return (M.classifyLubricationSide(dx, dz))
+end
+
+--- Enabled lubrication points of the vehicle reached from a side.
+function M.getLubricationKeysForSide(vehicle, side)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
+    local keys = {}
+    if capabilities == nil or side == nil then
+        return keys
+    end
+
     for _, point in ipairs(LUBRICATION_POINTS) do
-        if capabilities[point.capability] == true then
-            local lubrication = spec.consumables[point.consumableKey]
-            lubrication.level = math.min(
-                sanitizeNumber(lubrication.level, M.DEFAULTS.LEVEL, 0.0, 1.0) + 0.2,
-                1.0
-            )
+        if point.side == side and capabilities[point.capability] == true then
+            table.insert(keys, point.consumableKey)
+        end
+    end
+    return keys
+end
+
+--- Lowest level of the given points (1 when none).
+function M.getLubricationLevel(vehicle, keys)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local lowestLevel = 1.0
+    if spec == nil or spec.consumables == nil then
+        return lowestLevel
+    end
+
+    for _, consumableKey in ipairs(keys or {}) do
+        local state = spec.consumables[consumableKey]
+        if state ~= nil then
+            lowestLevel = math.min(lowestLevel, sanitizeNumber(state.level, 1.0, 0.0, 1.0))
+        end
+    end
+    return lowestLevel
+end
+
+--- l10n key suffix naming the points of one side ("front_axle", ...).
+function M.getLubricationPointsName(keys)
+    if keys == nil or #keys == 0 then
+        return nil
+    end
+    if #keys > 1 then
+        return COMBINED_SIDE_POINT_NAME
+    end
+    return LUBRICATION_POINT_NAMES[keys[1]]
+end
+
+local function isGreasableVehicle(vehicle)
+    return vehicle ~= nil and not vehicle.isDeleted
+        and vehicle.spec_AdvancedDamageSystem ~= nil
+        and (vehicle.getIsADSExcluded == nil or not vehicle:getIsADSExcluded())
+end
+
+local function requiresLubrication(vehicle)
+    return AdvancedDamageSystem.getVehicleCapability(vehicle, "requiresLubrication") == true
+end
+
+--- What the grease gun reaches at a world point on a vehicle. A point on an
+--- attached implement that has nothing to grease there falls back to the
+--- root vehicle (the tractor's hitch behind a mounted plough).
+--- Returns target vehicle, side, keys, block reason (nil when greasable).
+function M.findLubricationTarget(vehicle, x, y, z)
+    if not isGreasableVehicle(vehicle) then
+        return nil, nil, nil, M.GREASE_BLOCK_REASONS.NO_VEHICLE
+    end
+
+    local candidates = { vehicle }
+    local rootVehicle = vehicle.getRootVehicle ~= nil and vehicle:getRootVehicle() or nil
+    if rootVehicle ~= nil and rootVehicle ~= vehicle and isGreasableVehicle(rootVehicle) then
+        table.insert(candidates, rootVehicle)
+    end
+
+    local anyRequires = false
+    for _, candidate in ipairs(candidates) do
+        if requiresLubrication(candidate) then
+            anyRequires = true
+            local side = M.getLubricationSideAt(candidate, x, y, z)
+            local keys = M.getLubricationKeysForSide(candidate, side)
+            if #keys > 0 then
+                if M.getLubricationLevel(candidate, keys) >= M.LUBRICATION_LEVEL_FULL then
+                    return candidate, side, keys, M.GREASE_BLOCK_REASONS.ALREADY_FULL
+                end
+                return candidate, side, keys, nil
+            end
         end
     end
 
-    if ADS_Config.TUTORIAL.MESSAGES ~= nil and ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION ~= nil and not ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION then
+    if not anyRequires then
+        return vehicle, nil, nil, M.GREASE_BLOCK_REASONS.NOT_REQUIRED
+    end
+    return vehicle, nil, nil, M.GREASE_BLOCK_REASONS.NO_POINT
+end
+
+--- Server: whether a world position (the player) is on the requested side,
+--- with GREASE_SECTOR_SERVER_TOLERANCE of slack past the sector edges.
+function M.isPositionNearLubricationSide(vehicle, side, x, y, z)
+    local dx, dz = getBodyRelativePosition(vehicle, x, y, z)
+    if dx == nil then
+        return false
+    end
+
+    local halfAngle = getHandToolSetting("GREASE_SECTOR_HALF_ANGLE", 45)
+    local tolerance = getHandToolSetting("GREASE_SECTOR_SERVER_TOLERANCE", 20)
+    local _, angle = M.classifyLubricationSide(dx, dz, halfAngle)
+    if angle == nil then
+        -- Standing at the very centre (under a large machine) fits any side.
+        return true
+    end
+
+    if side == M.LUBRICATION_SIDES.FRONT then
+        return angle <= halfAngle + tolerance
+    elseif side == M.LUBRICATION_SIDES.REAR then
+        return angle >= 180 - halfAngle - tolerance
+    elseif side == M.LUBRICATION_SIDES.SIDE then
+        return angle >= halfAngle - tolerance and angle <= 180 - halfAngle + tolerance
+    end
+    return false
+end
+
+-- ----------------------------------------------------------
+--                   GREASE AMOUNT AND QUALITY
+-- ----------------------------------------------------------
+
+-- The grease gun and its cartridges carry grease as a fill type per tier.
+M.GREASE_FILL_TYPES = {
+    ADS_GREASE_LIZARD = "LIZARD",
+    ADS_GREASE_ORIGINAL = "ORIGINAL",
+    ADS_GREASE_PREMIUM = "PREMIUM"
+}
+
+--- Tier of a grease fill type index, or nil for anything else.
+function M.getGreaseTierByFillType(fillTypeIndex)
+    if fillTypeIndex == nil or g_fillTypeManager == nil then
+        return nil
+    end
+    return M.GREASE_FILL_TYPES[g_fillTypeManager:getFillTypeNameByIndex(fillTypeIndex) or ""]
+end
+
+--- Tier shown for the grease in a point (nearest to its mixed score).
+function M.getGreaseTier(vehicle, consumableKey)
+    local state = M.getConsumableState(vehicle, consumableKey)
+    return state ~= nil and getGreaseTierForScore(state.greaseScore) or nil
+end
+
+local function getConsumableSetting(name, default)
+    local consumables = ADS_Config ~= nil and ADS_Config.CONSUMABLES or nil
+    local value = consumables ~= nil and consumables[name] or nil
+    if value == nil then
+        return default
+    end
+    return value
+end
+
+--- Grams of grease that fill an empty point: a base amount per point scaled
+--- by the size of the machine (square root of its own mass against a
+--- reference); the work unit of a harvesting machine takes several times more.
+function M.getLubricationPointGrams(vehicle, consumableKey)
+    local baseGrams = getConsumableSetting("GREASE_POINT_GRAMS", {})
+    local grams = tonumber(baseGrams[consumableKey]) or 40
+
+    local massTons = ADS_VehicleProfile ~= nil and ADS_VehicleProfile.getOwnMassTons ~= nil
+        and ADS_VehicleProfile.getOwnMassTons(vehicle) or nil
+    local referenceTons = math.max(tonumber(getConsumableSetting("GREASE_REFERENCE_MASS_TONS", 8)) or 8, 0.1)
+    local sizeFactor = math.sqrt(math.max(tonumber(massTons) or referenceTons, 0.1) / referenceTons)
+    sizeFactor = math.clamp(
+        sizeFactor,
+        tonumber(getConsumableSetting("GREASE_SIZE_FACTOR_MIN", 0.6)) or 0.6,
+        tonumber(getConsumableSetting("GREASE_SIZE_FACTOR_MAX", 2.0)) or 2.0
+    )
+
+    if consumableKey == "workUnitLubrication"
+        and AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") == true then
+        grams = grams * (tonumber(getConsumableSetting("GREASE_HARVEST_WORK_UNIT_MULTIPLIER", 3)) or 3)
+    end
+
+    return math.max(grams * sizeFactor, 1)
+end
+
+--- Server: pumps up to grams of grease of a tier into the given points (one
+--- stroke of the gun). The stroke is shared by the points in proportion to
+--- their size; a point takes no more than fits. The grease quality of a
+--- point mixes by the share of fresh grease. Returns the grams actually used
+--- and the new lowest level of the points.
+function M.addGrease(vehicle, keys, grams, tier)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or spec.consumables == nil or not vehicle.isServer or keys == nil or #keys == 0 then
+        return 0, M.getLubricationLevel(vehicle, keys)
+    end
+
+    local totalGrams = 0
+    for _, consumableKey in ipairs(keys) do
+        totalGrams = totalGrams + M.getLubricationPointGrams(vehicle, consumableKey)
+    end
+
+    local addedScore = getOilTierRank(tier)
+    local levelStep = math.max(tonumber(grams) or 0, 0) / math.max(totalGrams, 1)
+    local usedGrams = 0
+    for _, consumableKey in ipairs(keys) do
+        local state = spec.consumables[consumableKey]
+        if state ~= nil and M.LUBRICATION_KEYS[consumableKey] == true then
+            local oldLevel = sanitizeNumber(state.level, M.DEFAULTS.LEVEL, 0.0, 1.0)
+            local newLevel = math.min(oldLevel + levelStep, 1.0)
+            local addedLevel = newLevel - oldLevel
+            if addedLevel > 0 then
+                local oldScore = sanitizeNumber(state.greaseScore, GREASE_DEFAULT_SCORE, 1, 3)
+                state.greaseScore = (oldScore * oldLevel + addedScore * addedLevel) / newLevel
+                state.tier = getGreaseTierForScore(state.greaseScore)
+                state.level = newLevel
+                usedGrams = usedGrams + addedLevel * M.getLubricationPointGrams(vehicle, consumableKey)
+            end
+        end
+    end
+
+    if usedGrams > 0 and ADS_Config.TUTORIAL ~= nil and ADS_Config.TUTORIAL.MESSAGES ~= nil
+        and ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION == false then
         ADS_Config.TUTORIAL.MESSAGES.NEEDS_LUBRICATION = true
     end
 
-    if self.isServer then
-        M.raiseDirty(self)
-    end
+    return usedGrams, M.getLubricationLevel(vehicle, keys)
 end
 
 -- ==========================================================
@@ -3504,7 +3896,6 @@ function M.registerFunctions(vehicleType)
     SpecializationUtil.registerFunction(vehicleType, "updateChassisLubrication", M.updateChassisLubrication)
     SpecializationUtil.registerFunction(vehicleType, "updateLoaderLubrication", M.updateLoaderLubrication)
     SpecializationUtil.registerFunction(vehicleType, "updateHitchLubrication", M.updateHitchLubrication)
-    SpecializationUtil.registerFunction(vehicleType, "lubricateVehicle", M.lubricateVehicle)
     SpecializationUtil.registerFunction(
         vehicleType,
         "startFieldVisualInspectionProcess",

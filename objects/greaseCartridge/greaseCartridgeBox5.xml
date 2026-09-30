@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsGreaseBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: open cardboard tray with 5 grease cartridges of 400 g, one quality per box (fillUnit
+         configuration 1 = Lizard, 2 = Original, 3 = Premium). The fill unit holds the grease of all
+         cartridges in grams; ADS_GreaseBox shows one tube per 400 g left. With the grease gun in hand,
+         a click on the box loads one cartridge into the gun (ADS_HandTools); the empty box is removed.
+         Sold through buy_greaseCartridge.xml (amount 5; greaseCartridgeBox.xml is the full box of 10).
+         The price comes from ADS_Config.MAINTENANCE.CONSUMABLE_PRICING (GREASE_CARTRIDGES x 5 x
+         GREASE_BOX_PRICE_MULTIPLIER, see ADS_Canisters). -->
+    <storeData>
+        <name>$l10n_ads_grease_box5_name</name>
+        <functions>
+            <function>$l10n_ads_grease_box5_function</function>
+        </functions>
+        <specs>
+            <fillTypes>ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM</fillTypes>
+        </specs>
+        <image>images/pictures/store/greaseCartridgeSet.dds</image>
+        <price>63</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>pallets</category>
+        <showInStore>false</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.1</shopHeight>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_grease_box5_name</typeDesc>
+        <filename>objects/greaseCartridge/greaseCartridgeBox5.i3d</filename>
+        <size width="0.26" length="0.3" height="0.06"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.03 0" solverIterationCount="10" mass="0.2"/>
+        </components>
+    </base>
+
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0">
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_LIZARD" capacity="2000" startFillType="ADS_GREASE_LIZARD" startFillLevel="2000" updateMass="true">
+                        <fillRootNode node="greaseCartridgeBox5"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="0" isDefault="true">
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_ORIGINAL" capacity="2000" startFillType="ADS_GREASE_ORIGINAL" startFillLevel="2000" updateMass="true">
+                        <fillRootNode node="greaseCartridgeBox5"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="0">
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_PREMIUM" capacity="2000" startFillType="ADS_GREASE_PREMIUM" startFillLevel="2000" updateMass="true">
+                        <fillRootNode node="greaseCartridgeBox5"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <adsGreaseBox gramsPerCartridge="400" caps="caps">
+        <tubes tier="LIZARD" node="tubesLizard"/>
+        <tubes tier="ORIGINAL" node="tubesOriginal"/>
+        <tubes tier="PREMIUM" node="tubesPremium"/>
+    </adsGreaseBox>
+
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.1" jointTransY="0.03"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="tray"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="greaseCartridgeBox5" node="0&gt;"/>
+        <i3dMapping id="triggers" node="0&gt;0"/>
+        <i3dMapping id="dynamicMountTrigger" node="0&gt;0|0"/>
+        <i3dMapping id="visual" node="0&gt;1"/>
+        <i3dMapping id="tray" node="0&gt;1|0"/>
+        <i3dMapping id="tubesLizard" node="0&gt;1|1"/>
+        <i3dMapping id="tubesOriginal" node="0&gt;1|2"/>
+        <i3dMapping id="tubesPremium" node="0&gt;1|3"/>
+        <i3dMapping id="caps" node="0&gt;1|4"/>
+    </i3dMappings>
+</vehicle>

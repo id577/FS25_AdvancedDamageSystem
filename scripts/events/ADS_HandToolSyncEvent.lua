@@ -82,8 +82,16 @@ function ADS_HandToolSyncEvent:run(connection)
             elseif self.state == "use" then
                 tool:setAirBlowerTargetServer(self.targetVehicle, connection)
             end
-        elseif spec.toolKind == "greaseGun" and self.state == "use" then
-            tool:tryUseGreaseGunServer(self.targetVehicle, connection)
+        elseif spec.toolKind == "greaseGun" then
+            -- "grease:<side>": one pump stroke into that side of the target
+            -- (ADS_Consumables.LUBRICATION_SIDES); "reload": load the gun
+            -- from the cartridge sent as the target.
+            local side = tonumber(string.match(self.state, "^grease:(%d+)$"))
+            if side ~= nil then
+                tool:applyGreaseServer(self.targetVehicle, side, connection)
+            elseif self.state == "reload" then
+                tool:reloadGreaseServer(self.targetVehicle, connection)
+            end
         end
 
         return

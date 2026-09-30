@@ -46,5 +46,20 @@
             <economy pricePerLiter="8" />
             <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
         </fillType>
+        <fillType name="ADS_GREASE_LIZARD" title="ADS Grease Lizard" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_ads_unit_gram_short">
+            <physics massPerLiter="0.001" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.02" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_GREASE_ORIGINAL" title="ADS Grease Original" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_ads_unit_gram_short">
+            <physics massPerLiter="0.001" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.035" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
+        <fillType name="ADS_GREASE_PREMIUM" title="ADS Grease Premium" showOnPriceTable="false" isPalletType="true" unitShort="$l10n_ads_unit_gram_short">
+            <physics massPerLiter="0.001" maxPhysicalSurfaceAngle="0" />
+            <economy pricePerLiter="0.06" />
+            <image hud="$dataS/menu/hud/fillTypes/hud_fill_oil_canola.png" />
+        </fillType>
     </fillTypes>
 </map>

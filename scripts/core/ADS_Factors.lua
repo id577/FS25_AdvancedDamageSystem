@@ -1244,7 +1244,9 @@ local function evaluateChassisFactors(frame, context)
 
     local steeringLoadC = F.STEERING_LOAD
     local steeringSpeedThreshold = sanitizeNumber(steeringLoadC.SPEED_THRESHOLD, 4, 0)
-    if steeringSpeedThreshold > 0 and context.steeringLowSpeedActive
+    -- Crawler-tracked vehicles skid-steer: no steered wheels, so no in-place steering load.
+    if steeringSpeedThreshold > 0 and context.capabilities.hasCrawlerTracks ~= true
+        and context.steeringLowSpeedActive
         and context.steeringGroundContact > 0 and context.steeringMoving then
         local steeringSpeedFullEffect = sanitizeNumber(
             steeringLoadC.SPEED_FULL_EFFECT,

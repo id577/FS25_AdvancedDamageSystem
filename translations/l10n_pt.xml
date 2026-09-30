@@ -186,9 +186,9 @@
         <text name="ads_breakdowns_valve_train_malfunction_stage3_description" text="Mau funcionamento severo do comando de válvulas. O torque do motor é bastante reduzido, o consumo de combustível é alto, o ruído mecânico é significativo e falhas ou engasgos são possíveis."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_description" text="Falha crítica do comando de válvulas. O motor não pode mais funcionar de forma confiável e a partida ou uso contínuo não são mais possíveis."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_message" text="Falha no comando de válvulas"/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Desgaste prematuro da bomba de combustível. Ligeira diminuição da potência do motor e aumento do consumo de combustível."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Queda na pressão do combustível. Perda notável de potência, maior consumo de combustível e engasgos ocasionais do motor."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Pressão crítica do combustível. Perda significativa de potência, consumo de combustível muito alto e engasgos frequentes do motor."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Desgaste prematuro da bomba de combustível. Ligeira diminuição da potência do motor."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Queda na pressão do combustível. Perda notável de potência e engasgos ocasionais do motor."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Pressão crítica do combustível. Perda significativa de potência e engasgos frequentes do motor."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_description" text="Falha total da bomba de combustível. O combustível não é mais enviado ao motor."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_message" text="Impossível ligar o motor."/>
         <text name="ads_breakdowns_fuel_injector_malfunction_stage1_description" text="Um ou mais bicos injetores estão ligeiramente obstruídos. O motor pode funcionar de forma um pouco irregular, com uma ligeira perda de potência."/>
@@ -424,6 +424,24 @@
         <text name="ads_report_system_condition_cooling" text="Eficiência de arrefecimento"/>
         <text name="ads_report_system_condition_consumption" text="Consumo de combustível"/>
         <text name="ads_report_system_condition_hydraulic" text="Eficiência hidráulica"/>
+        <text name="ads_report_system_condition_max_speed" text="Velocidade máxima"/>
+        <text name="ads_report_system_condition_pto" text="Transferência de torque da TDF"/>
+        <text name="ads_report_system_condition_unloading" text="Velocidade de descarregamento"/>
+        <text name="ads_report_system_condition_transmission_losses" text="Perdas na transmissão"/>
+        <text name="ads_report_system_condition_engine_stability" text="Estabilidade do motor"/>
+        <text name="ads_report_system_condition_starting" text="Confiabilidade da partida"/>
+        <text name="ads_report_system_condition_fluid_losses" text="Vazamentos e consumo de fluidos"/>
+        <text name="ads_report_system_condition_available_gears" text="Marchas disponíveis"/>
+        <text name="ads_report_engine_seizure" text="Risco de agarrotamento"/>
+        <text name="ads_report_engine_stalls" text="Paragens do motor"/>
+        <text name="ads_report_engine_hesitation" text="Hesitações"/>
+        <text name="ads_report_engine_idle_hunting" text="Marcha lenta instável"/>
+        <text name="ads_report_starting_hard" text="Partida difícil"/>
+        <text name="ads_report_starting_starter_fault" text="Avaria do motor de arranque"/>
+        <text name="ads_report_starting_failed" text="Partida impossível"/>
+        <text name="ads_report_fluid_coolant_leak" text="Fuga de líquido refrigerante"/>
+        <text name="ads_report_fluid_hydraulic_consumption" text="Consumo de óleo hidráulico"/>
+        <text name="ads_report_fluid_oil_consumption" text="Consumo de óleo do motor"/>
         <text name="ads_report_transmission_slipping" text="Deslizamento"/>
         <text name="ads_report_transmission_shifting_impaired" text="Troca de mudanças degradada"/>
         <text name="ads_report_transmission_gear_rejection" text="Saída de mudança"/>
@@ -444,7 +462,43 @@
         <text name="ads_grease_gun_action" text="Aplicar graxa"/>
         <text name="ads_grease_gun_no_vehicle" text="Nenhum veículo ao alcance da lubrificação"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s não requer lubrificação"/>
-        <text name="ads_grease_gun_already_lubricated" text="%s já está lubrificado"/>
+        <text name="ads_hint_lubricate_front_axle" text="Grease front axle and steering"/>
+        <text name="ads_hint_lubricate_hitch" text="Grease hitch and PTO shaft"/>
+        <text name="ads_hint_lubricate_loader" text="Grease boom"/>
+        <text name="ads_hint_lubricate_work_unit" text="Grease work unit"/>
+        <text name="ads_hint_lubricate_loader_work_unit" text="Grease boom and work unit"/>
+        <text name="ads_grease_activity_front_axle" text="Greasing front axle and steering"/>
+        <text name="ads_grease_activity_hitch" text="Greasing hitch and PTO shaft"/>
+        <text name="ads_grease_activity_loader" text="Greasing boom"/>
+        <text name="ads_grease_activity_work_unit" text="Greasing work unit"/>
+        <text name="ads_grease_activity_loader_work_unit" text="Greasing boom and work unit"/>
+        <text name="ads_lubrication_point_front_axle" text="Front axle and steering"/>
+        <text name="ads_lubrication_point_hitch" text="Hitch and PTO shaft"/>
+        <text name="ads_lubrication_point_loader" text="Boom"/>
+        <text name="ads_lubrication_point_work_unit" text="Work unit"/>
+        <text name="ads_lubrication_point_loader_work_unit" text="Boom and work unit"/>
+        <text name="ads_grease_gun_no_point" text="No lubrication point on this side"/>
+        <text name="ads_grease_gun_point_full" text="%s: fully greased"/>
+        <text name="ads_grease_gun_point_done" text="%s: greasing complete"/>
+        <text name="ads_unit_gram_short" text="g"/>
+        <text name="ads_grease_cartridge_name" text="Grease Cartridge 400 g"/>
+        <text name="ads_grease_cartridge_function" text="Refill for the lever grease gun"/>
+        <text name="ads_grease_gun_function_refill" text="Sold empty, loaded from grease cartridges"/>
+        <text name="ads_grease_gun_empty" text="Grease gun is empty: load a cartridge"/>
+        <text name="ads_grease_gun_hud_level" text="Grease in gun: %d / %d g (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Cartridge loaded: %s, %d g"/>
+        <text name="ads_grease_gun_reload_in_progress" text="Loading cartridge: %s"/>
+        <text name="ads_grease_gun_reload_cancelled" text="Cartridge loading cancelled"/>
+        <text name="ads_hint_grease_reload" text="Load cartridge: %s"/>
+        <text name="ads_hint_grease_reload_discard" text="(%d g left in the gun will be lost)"/>
+        <text name="ads_grease_box_name" text="Grease Cartridges, box of 10 × 400 g"/>
+        <text name="ads_grease_box_function" text="10 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
+        <text name="ads_grease_box_cartridges" text="Cartridges"/>
+        <text name="ads_hint_grease_reload_box" text="(in box: %d)"/>
+        <text name="ads_grease_gun_full" text="The grease gun is already full"/>
+        <text name="ads_grease_cartridge_shop_name" text="Grease Cartridges 400 g"/>
+        <text name="ads_grease_box5_name" text="Grease Cartridges, box of 5 × 400 g"/>
+        <text name="ads_grease_box5_function" text="5 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
         <text name="ads_air_blower_name" text="Soprador de ar comprimido"/>
         <text name="ads_air_blower_function" text="Usado para limpar radiadores e entradas de ar"/>
         <text name="ads_air_blower_action" text="Limpar o radiador e a entrada de ar"/>
@@ -723,6 +777,14 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
+        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
+        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
+        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_freshness_stale" text="Desatualizado"/>
         <text name="ads_ws_freshness_recheck" text="Verificar novamente"/>
         <text name="ads_ws_work_replaced" text="Substituído"/>
@@ -884,6 +946,8 @@
         <text name="ads_part_install_failed" text="The part cannot be installed"/>
         <text name="ads_part_unavailable" text="This part can&apos;t be taken right now"/>
         <text name="ads_part_hands_full" text="You are carrying too much to take the part"/>
+        <text name="ads_tool_unavailable" text="This tool can&apos;t be taken right now"/>
+        <text name="ads_tool_hands_full" text="You are carrying too much to take the tool"/>
         <text name="ads_item_destroy" text="Destroy item"/>
         <text name="ads_item_destroy_confirm_title" text="Destroy item"/>
         <text name="ads_item_destroy_confirm_message" text="Destroy %s? It will be lost for good."/>

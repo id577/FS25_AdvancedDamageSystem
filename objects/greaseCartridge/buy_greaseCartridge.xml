@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8" standalone="no" ?>
+<vehicle type="adsGreasePurchase" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Shop entry for grease cartridges: quality (fillUnit configuration, same order as in the
+         item files) and amount. ADS_GreasePurchase spawns one item per purchase, chosen by the amount:
+         1 = loose cartridge (greaseCartridge.xml), 5 = half box (greaseCartridgeBox5.xml),
+         10 = full box (greaseCartridgeBox.xml). Price = cartridge price(quality) x amount, boxes with
+         GREASE_BOX_PRICE_MULTIPLIER, set by ADS_Canisters; the static prices below are only a fallback. -->
+    <storeData>
+        <name>$l10n_ads_grease_cartridge_shop_name</name>
+        <specs>
+            <weight ignore="true"/>
+        </specs>
+        <functions>
+            <function>$l10n_ads_grease_cartridge_function</function>
+        </functions>
+        <image>images/pictures/store/greaseCartridgeSet.dds</image>
+        <price>14</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>false</canBeSold>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>pallets</category>
+        <showInStore>true</showInStore>
+        <financeCategory>OTHER</financeCategory>
+        <shopLoadingDelay initial="0.2" config="0.2"/>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35" />
+        </storeIconRendering>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_grease_cartridge_shop_name</typeDesc>
+        <filename>$data/objects/multiPurchaseItem/multiPurchaseItem.i3d</filename>
+        <size width="0.6" length="0.5" height="0.1"/>
+        <supportsPickUp>true</supportsPickUp>
+        <components>
+            <component centerOfMass="0 0 0" solverIterationCount="10" mass="5"/>
+        </components>
+    </base>
+    <fillUnit>
+        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_LIZARD" capacity="400"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="0" isDefault="true">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_ORIGINAL" capacity="400"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="0">
+                <fillUnits>
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_PREMIUM" capacity="400"/>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+    <multipleItemPurchase filename="objects/greaseCartridge/greaseCartridge.xml" isVehicle="true">
+        <itemPositions>
+            <itemPosition position="0 0 0" rotation="0 0 0"/>
+        </itemPositions>
+    </multipleItemPurchase>
+    <!-- One item per amount, in the order of the amount configurations. -->
+    <adsGreasePurchase>
+        <item filename="objects/greaseCartridge/greaseCartridge.xml"/>
+        <item filename="objects/greaseCartridge/greaseCartridgeBox5.xml"/>
+        <item filename="objects/greaseCartridge/greaseCartridgeBox.xml"/>
+    </adsGreasePurchase>
+    <multipleItemPurchaseAmountConfigurations>
+        <multipleItemPurchaseAmountConfiguration name="1" price="0" isDefault="true"/>
+        <multipleItemPurchaseAmountConfiguration name="5" price="0"/>
+        <multipleItemPurchaseAmountConfiguration name="10" price="0"/>
+    </multipleItemPurchaseAmountConfigurations>
+</vehicle>

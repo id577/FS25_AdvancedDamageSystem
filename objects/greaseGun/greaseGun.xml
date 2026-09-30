@@ -1,4 +1,6 @@
 <handTool type="greaseGun" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- Legacy grease gun hand tool: no longer sold. The shop item is the physical grease gun
+         greaseGunItem.xml; this one only keeps loading and working in old savegames. -->
     <storeData>
         <name>$l10n_ads_grease_gun_name</name>
         <functions>
@@ -12,6 +14,7 @@
         <brand>LIZARD</brand>
         <species>HANDTOOL</species>
         <category>handtoolsMisc</category>
+        <showInStore>false</showInStore>
     </storeData>
 
     <base canBeDropped="true" canBeSaved="true">

@@ -589,7 +589,8 @@ M.APPLICABILITY_RULES = {
         return hasWheels(vehicle) and vehicle ~= nil and vehicle.getMotor ~= nil
     end,
     [M.APPLICABILITY.STEERING] = function(vehicle)
-        return hasWheels(vehicle)
+        -- Crawler-tracked vehicles steer by track speed difference, not a steering linkage.
+        return hasWheels(vehicle) and getCapabilities(vehicle).hasCrawlerTracks ~= true
     end,
     [M.APPLICABILITY.FRONT_DRIVEN_AXLE] = function(vehicle)
         local override = getApplicabilityOverride(vehicle, M.APPLICABILITY.FRONT_DRIVEN_AXLE)
@@ -2747,6 +2748,28 @@ function M.getComponentStressRatio(state)
     return math.clamp((tonumber(state.stress) or 0) / effectiveResource, 0, 1)
 end
 
+-- A component that stopped being applicable (e.g. steering on a crawler loaded
+-- from an older save) must not leave its failure behind: nothing could repair it.
+local function pruneOrphanedComponentFailures(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local registry = ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.ConditionRegistry or nil
+    if spec == nil or registry == nil or type(spec.activeBreakdowns) ~= "table" then
+        return
+    end
+
+    local orphanedIds = {}
+    for breakdownId, _ in pairs(spec.activeBreakdowns) do
+        local definition = registry[breakdownId]
+        local componentId = definition ~= nil and definition.componentId or nil
+        if componentId ~= nil and not M.hasComponent(vehicle, componentId) then
+            table.insert(orphanedIds, breakdownId)
+        end
+    end
+    for _, breakdownId in ipairs(orphanedIds) do
+        spec.activeBreakdowns[breakdownId] = nil
+    end
+end
+
 function M.finalizeLoadedState(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -2756,6 +2779,9 @@ function M.finalizeLoadedState(vehicle)
         M.initializeFromOperatingHours(vehicle)
     else
         spec.components = reconcileApplicableState(vehicle, spec.components)
+    end
+    if vehicle.isServer then
+        pruneOrphanedComponentFailures(vehicle)
     end
     spec.componentStateVersion = M.STATE_VERSION
     M.recalculateSystemResources(vehicle)

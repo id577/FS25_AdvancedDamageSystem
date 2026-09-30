@@ -1022,6 +1022,28 @@ ADS_Config = {
         LUBRICATION_RAIN_MULTIPLIER = 2.0,
         LUBRICATION_ACTIVE_MULTIPLIER = 2.0,
 
+        -- Grease quality of a lubrication point (grease gun cartridges):
+        -- REDUCE scales how fast the point loses grease, RAIN how much of
+        -- LUBRICATION_RAIN_MULTIPLIER applies (washout resistance).
+        GREASE_TIERS = {
+            LIZARD = { REDUCE = 1.15, RAIN = 1.5 },
+            ORIGINAL = { REDUCE = 1.0, RAIN = 1.0 },
+            PREMIUM = { REDUCE = 0.8, RAIN = 0.4 }
+        },
+        -- Grams that fill an empty point on a machine of the reference own
+        -- mass; scaled by sqrt(mass / reference) within the factor limits.
+        -- The work unit of a harvesting machine has many more grease nipples.
+        GREASE_POINT_GRAMS = {
+            chassisLubrication = 40,
+            hitchLubrication = 30,
+            loaderLubrication = 50,
+            workUnitLubrication = 60
+        },
+        GREASE_REFERENCE_MASS_TONS = 8,
+        GREASE_SIZE_FACTOR_MIN = 0.6,
+        GREASE_SIZE_FACTOR_MAX = 2.0,
+        GREASE_HARVEST_WORK_UNIT_MULTIPLIER = 3,
+
         CLOGGING_SPEED = 1.0,
         CLEANING_SPEED = 0.05,
         VISUAL_INSPECTION_DURATION = 6000,
@@ -1512,6 +1534,17 @@ ADS_Config = {
                 DRUM_PRICE_STEP = 50
             },
 
+            -- One 400 g grease cartridge per quality tier.
+            GREASE_CARTRIDGES = {
+                LIZARD = 8,
+                ORIGINAL = 14,
+                PREMIUM = 24
+            },
+            -- Grease in one cartridge [g]: the workshop price per gram of grease.
+            GREASE_CARTRIDGE_GRAMS = 400,
+            -- Boxes of 5 and 10 cartridges: count x cartridge price x multiplier.
+            GREASE_BOX_PRICE_MULTIPLIER = 0.9,
+
             FILTERS = {
                 oilFilter = {
                     SERVICE_CLASS = "basic",
@@ -1564,9 +1597,12 @@ ADS_Config = {
                 }
             },
 
-            -- Grease service is priced by the group of lubrication points.
-            -- It does not scale with vehicle price or consumable quality and
-            -- is excluded from the minimum workshop-supplies charge.
+            -- Grease service per lubrication point: labour hours, and the
+            -- grease the point takes (ADS_Consumables.getLubricationPointGrams)
+            -- at the cartridge price per gram of the chosen quality
+            -- (GREASE_CARTRIDGES / GREASE_CARTRIDGE_GRAMS). MATERIAL_PRICE is
+            -- the Original fallback without a vehicle. Excluded from the
+            -- minimum workshop-supplies charge.
             LUBRICATION = {
                 hitchLubrication = {
                     SERVICE_CLASS = "basic",
@@ -1882,6 +1918,25 @@ ADS_Config = {
 
     HAND_TOOLS = {
         RAYCAST_DISTANCE = 2.0,
+
+        -- Grease gun: the lubrication point follows the side of the vehicle
+        -- under the crosshair (front: front axle and steering, rear: hitch,
+        -- left or right: loader boom and work unit). Half-angle of the front
+        -- and rear sectors around the vehicle's length axis, in degrees.
+        GREASE_SECTOR_HALF_ANGLE = 45,
+        -- Server-side slack on the side check from the player's position:
+        -- the player may stand past the sector edge the crosshair is in.
+        GREASE_SECTOR_SERVER_TOLERANCE = 20,
+        -- Grams of grease pumped by one click (stroke) of the gun. How much
+        -- a stroke raises a point follows the point size
+        -- (CONSUMABLES.GREASE_POINT_GRAMS): big machines take more clicks.
+        GREASE_STROKE_GRAMS = 8,
+        -- Reloading the gun with a cartridge: duration (ms) and how far the
+        -- cartridge may be from the player's eyes (m).
+        GREASE_RELOAD_DURATION_MS = 4000,
+        GREASE_CARTRIDGE_REACH = 2.5,
+        -- Server-side limit between the player and the greased vehicle (m).
+        GREASE_MAX_VEHICLE_DISTANCE = 6.0,
         JUMPER_CABLES_MAX_CONNECTION_DISTANCE = 12.0,
         MOBILE_CHARGER_MAX_CONNECTION_DISTANCE = 5.0,
 

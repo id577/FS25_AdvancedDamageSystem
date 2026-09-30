@@ -1826,15 +1826,42 @@ local function getGradedQuote(vehicle, procedureType, targetId, quality, definit
         grade
 end
 
-local function getLubricationQuote(procedureType, definition)
+--- Price of one gram of grease in the given quality tier: the shop cartridge
+--- price (GREASE_CARTRIDGES) divided by its content, or nil.
+function M.getGreasePricePerGram(quality)
+    local config = getConsumablePricingConfig()
+    local prices = config.GREASE_CARTRIDGES
+    quality = M.normalizeConsumableQuality(quality)
+    local cartridgePrice = prices ~= nil and quality ~= nil and tonumber(prices[quality]) or nil
+    local cartridgeGrams = tonumber(config.GREASE_CARTRIDGE_GRAMS) or 400
+    if cartridgePrice == nil or cartridgeGrams <= 0 then
+        return nil
+    end
+    return cartridgePrice / cartridgeGrams
+end
+
+-- The workshop pushes out the old grease and fills the whole point with the
+-- chosen quality: the material is the grease the point takes (grams by vehicle
+-- size, ADS_Consumables.getLubricationPointGrams) at the cartridge price per
+-- gram. Without a vehicle the fixed MATERIAL_PRICE scaled by the tier's
+-- cartridge price is the fallback.
+local function getLubricationQuote(vehicle, procedureType, targetId, quality, definition)
     if procedureType ~= M.PROCEDURE_TYPES.LUBRICATE then
         return nil
     end
-    local materialPrice = AdvancedDamageSystem.sanitizeNumber(
-        definition.MATERIAL_PRICE,
-        0,
-        0
-    )
+    local pricePerGram = M.getGreasePricePerGram(quality)
+    local grams = vehicle ~= nil and ADS_Consumables ~= nil
+        and ADS_Consumables.getLubricationPointGrams ~= nil
+        and ADS_Consumables.getLubricationPointGrams(vehicle, targetId) or nil
+    local materialPrice
+    if pricePerGram ~= nil and grams ~= nil and grams > 0 then
+        materialPrice = grams * pricePerGram
+    else
+        local originalPricePerGram = M.getGreasePricePerGram("ORIGINAL")
+        local tierScale = (pricePerGram ~= nil and originalPricePerGram ~= nil and originalPricePerGram > 0)
+            and pricePerGram / originalPricePerGram or 1
+        materialPrice = AdvancedDamageSystem.sanitizeNumber(definition.MATERIAL_PRICE, 0, 0) * tierScale
+    end
     return materialPrice,
         AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
         1,
@@ -1893,7 +1920,10 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
             if definition ~= nil then
                 category = categories.LUBRICATION
                 materialPrice, laborHours, quantity, unitPrice = getLubricationQuote(
+                    vehicle,
                     procedureType,
+                    targetId,
+                    quality,
                     definition
                 )
             end
@@ -3781,7 +3811,16 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
     getCategory = function(procedure)
         return ADS_Workshop.WORK_CATEGORIES.LUBRICATION
     end,
+    normalize = function(procedure)
+        -- Orders from before the grease qualities carry no quality: Original.
+        procedure.consumableQuality = M.normalizeConsumableQuality(
+            procedure.consumableQuality
+        )
+    end,
     validate = function(vehicle, procedure, ctx)
+        if procedure.consumableQuality == nil then
+            return false, "invalidConsumableQuality"
+        end
         local state = ADS_Consumables.getConsumableState(vehicle, procedure.targetId)
         if state == nil
             or not ADS_Consumables.isConsumableApplicable(vehicle, procedure.targetId)
@@ -3804,7 +3843,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.LUBRICATE, {
     end,
     quote = quoteConsumableProcedure,
     apply = function(vehicle, workOrder, procedure)
-        return vehicle:lubricateADSPoint(procedure.targetId)
+        return vehicle:lubricateADSPoint(procedure.targetId, procedure.consumableQuality)
     end,
     getLogServiceType = function(procedure)
         return AdvancedDamageSystem.STATUS.MAINTENANCE

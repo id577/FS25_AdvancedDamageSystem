@@ -13,6 +13,10 @@ local M = adsCanisterHandTool
 -- The same proxy also carries single fixed-size parts (battery, air filter;
 -- objects/<part>/<part>Hand.xml): they have no fill level and cannot pour,
 -- their grade and label come from ADS_ConsumablePack.
+-- A tool item (grease gun; objects/greaseGun/greaseGunHand.xml) combines
+-- this proxy with adsHandTools: this specialization only keeps the parked
+-- item (put down, destroy), the tool's primary action, hint line and sounds
+-- belong to adsHandTools.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
 
@@ -42,6 +46,18 @@ local function resolveMappedNode(handTool, mappingKey)
     return I3DUtil.indexToObject(handTool.components, mappingKey, handTool.i3dMappings)
 end
 
+-- Specialization names carry the mod prefix ("<modName>.adsHandTools").
+local TOOL_FUNCTION_SPEC = "adsHandTools"
+
+local function hasToolFunction(handTool)
+    for _, name in pairs(handTool.specializationNames or {}) do
+        if name == TOOL_FUNCTION_SPEC or string.sub(name, -(#TOOL_FUNCTION_SPEC + 1)) == "." .. TOOL_FUNCTION_SPEC then
+            return true
+        end
+    end
+    return false
+end
+
 local function isLocalOwner(handTool)
     local player = handTool:getCarryingPlayer()
     return player ~= nil and g_localPlayer ~= nil and player == g_localPlayer
@@ -49,6 +65,9 @@ end
 
 local function updateVisuals(handTool)
     local spec = getSpec(handTool)
+    if spec.isToolProxy then
+        return
+    end
 
     if not spec.canPour then
         if spec.vehicle ~= nil and ADS_ConsumablePack ~= nil then
@@ -198,13 +217,17 @@ function M:onLoad(xmlFile, baseDirectory)
         end
     end
 
+    -- A tool proxy has its own function (adsHandTools on the same type).
+    spec.isToolProxy = hasToolFunction(self)
+
     -- Only the canister proxy (it has the fluid bodies and labels) pours;
     -- part proxies (battery, air filter) just carry.
-    spec.canPour = next(spec.visualNodes) ~= nil
+    spec.canPour = not spec.isToolProxy and next(spec.visualNodes) ~= nil
 
     updateVisuals(self)
 
-    if ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
+    -- A tool proxy loads its own samples in adsHandTools.
+    if not spec.isToolProxy and ADS_Audio ~= nil and ADS_Audio.loadToolSamples ~= nil then
         self.adsAudioToolKind = "canister"
         ADS_Audio.loadToolSamples(self)
     end
@@ -416,6 +439,11 @@ function M:onRegisterActionEvents()
         g_inputBinding:setActionEventActive(destroyEventId, true)
     end
 
+    -- A tool proxy's primary action is registered by adsHandTools.
+    if spec.isToolProxy then
+        return
+    end
+
     if not spec.canPour then
         -- A carried part (battery, air filter) installs into the vehicle under
         -- the crosshair with the primary action.
@@ -510,7 +538,7 @@ function M:onUpdate(dt)
         end
     end
 
-    if isLocalOwner(self) then
+    if isLocalOwner(self) and not spec.isToolProxy then
         ADS_Canisters.updatePourClient(self)
         updatePrimaryActionTarget(self, dt)
         ADS_Canisters.updateInstallClient(self, dt)
@@ -554,7 +582,8 @@ end
 
 function M:onDraw()
     local spec = getSpec(self)
-    if not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
+    -- A tool proxy's hint line is drawn by adsHandTools.
+    if spec.isToolProxy or not self:getIsHeld() or not isLocalOwner(self) or g_currentMission == nil
         or g_currentMission.addExtraPrintText == nil then
         return
     end

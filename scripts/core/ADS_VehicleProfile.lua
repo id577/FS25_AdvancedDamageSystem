@@ -582,6 +582,12 @@ function M.resolveFluidCapacities(vehicle)
     return spec.fluidCapacities
 end
 
+--- Own mass of the machine in tons (store weight, without fill), the same
+--- size measure the fluid capacities use. Also sizes the grease points.
+function M.getOwnMassTons(vehicle)
+    return resolveOwnMassTons(vehicle)
+end
+
 
 function M.getFluidCapacity(vehicle, fluidKey)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil

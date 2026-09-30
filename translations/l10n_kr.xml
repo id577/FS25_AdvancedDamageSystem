@@ -188,9 +188,9 @@
         <text name="ads_breakdowns_valve_train_malfunction_stage3_description" text="심각한 밸브 트레인 오작동. 토크가 대폭 감소하고 소음이 심하며 빈번한 주춤거림과 엔진 정지가 발생합니다."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_description" text="치명적인 밸브 트레인 고장. 정상적인 밸브 작동이 보장되지 않아 시동 및 운행이 불가능합니다."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_message" text="밸브 트레인 고장"/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="연료 펌프 조기 마모. 엔진 출력이 약간 낮아지고 연료 소비가 늘어납니다."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="연료 압력 저하. 뚜렷한 출력 손실과 연료비 증가, 가끔 엔진 정지가 발생합니다."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="치명적인 연료 압력. 심각한 출력 손실과 매우 높은 연료 소비, 잦은 정지가 발생합니다."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="연료 펌프 조기 마모. 엔진 출력이 약간 낮아집니다."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="연료 압력 저하. 뚜렷한 출력 손실과 가끔 엔진 정지가 발생합니다."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="치명적인 연료 압력. 심각한 출력 손실과 잦은 정지가 발생합니다."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_description" text="연료 펌프 완전 고장. 엔진에 연료가 공급되지 않습니다."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_message" text="엔진 시동 불가능"/>
         <text name="ads_breakdowns_fuel_injector_malfunction_stage1_description" text="하나 이상의 인젝터 노즐이 약간 막혔습니다. 엔진이 약간 거칠게 작동하며 출력이 미세하게 떨어집니다."/>
@@ -218,8 +218,8 @@
         <text name="ads_breakdowns_powershift_hydraulic_pump_malfunction_stage3_description" text="유압 펌프 고장 중. 변속 시 심각한 지연과 격렬한 충격이 발생합니다."/>
         <text name="ads_breakdowns_powershift_hydraulic_pump_malfunction_stage4_description" text="파워시프트 유압 펌프 고장. 변속기가 중립 상태에서 고착되었습니다."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage1_description" text="CVT 체인 마모. 체인 슬립이 발생하며 변속기 발열이 증가합니다."/>
-        <text name="ads_breakdowns_cvt_chain_wear_stage2_description" text="CVT 체인 보통 마모. 슬립이 뚜렷해지고 연료 소비와 작동 온도가 상승합니다."/>
-        <text name="ads_breakdowns_cvt_chain_wear_stage3_description" text="CVT 체인 심각한 마모. 슬립이 심해지고 연료 소비가 대폭 늘어나며 변속기 과열이 발생하기 쉽습니다."/>
+        <text name="ads_breakdowns_cvt_chain_wear_stage2_description" text="CVT 체인 보통 마모. 슬립이 뚜렷해지고 작동 온도가 상승합니다."/>
+        <text name="ads_breakdowns_cvt_chain_wear_stage3_description" text="CVT 체인 심각한 마모. 슬립이 심해지고 변속기 과열이 발생하기 쉽습니다."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_description" text="치명적인 CVT 체인 마모. 토크 전달이 불가능하여 차량이 움직일 수 없습니다."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_message" text="CVT 슬립 치명적"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage1_description" text="CVT 유압 제어 밸브 오작동. 간헐적인 유압 저하로 토크가 약간 줄고 변속비 범위가 제한됩니다."/>
@@ -429,6 +429,24 @@
         <text name="ads_report_system_condition_cooling" text="냉각 효율"/>
         <text name="ads_report_system_condition_consumption" text="연료 소비량"/>
         <text name="ads_report_system_condition_hydraulic" text="유압 효율"/>
+        <text name="ads_report_system_condition_max_speed" text="최고 속도"/>
+        <text name="ads_report_system_condition_pto" text="PTO 토크 전달"/>
+        <text name="ads_report_system_condition_unloading" text="하역 속도"/>
+        <text name="ads_report_system_condition_transmission_losses" text="변속기 손실"/>
+        <text name="ads_report_system_condition_engine_stability" text="엔진 안정성"/>
+        <text name="ads_report_system_condition_starting" text="시동 신뢰성"/>
+        <text name="ads_report_system_condition_fluid_losses" text="누유 및 유체 소비"/>
+        <text name="ads_report_system_condition_available_gears" text="사용 가능한 기어"/>
+        <text name="ads_report_engine_seizure" text="엔진 손상 위험"/>
+        <text name="ads_report_engine_stalls" text="엔진 시동 꺼짐"/>
+        <text name="ads_report_engine_hesitation" text="출력 저하"/>
+        <text name="ads_report_engine_idle_hunting" text="Idle hunting"/>
+        <text name="ads_report_starting_hard" text="시동 불량"/>
+        <text name="ads_report_starting_starter_fault" text="시동 모터 고장"/>
+        <text name="ads_report_starting_failed" text="시동 불가"/>
+        <text name="ads_report_fluid_coolant_leak" text="냉각수 누출"/>
+        <text name="ads_report_fluid_hydraulic_consumption" text="유압 오일 소비"/>
+        <text name="ads_report_fluid_oil_consumption" text="엔진 오일 소비"/>
         <text name="ads_report_transmission_slipping" text="미끄러짐"/>
         <text name="ads_report_transmission_shifting_impaired" text="변속 손상"/>
         <text name="ads_report_transmission_gear_rejection" text="기어 거부"/>
@@ -450,7 +468,43 @@
         <text name="ads_grease_gun_action" text="그리스 주입"/>
         <text name="ads_grease_gun_no_vehicle" text="주입 범위 내에 차량이 없습니다"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s은(는) 윤활이 필요하지 않습니다"/>
-        <text name="ads_grease_gun_already_lubricated" text="%s은(는) 이미 윤활되었습니다"/>
+        <text name="ads_hint_lubricate_front_axle" text="Grease front axle and steering"/>
+        <text name="ads_hint_lubricate_hitch" text="Grease hitch and PTO shaft"/>
+        <text name="ads_hint_lubricate_loader" text="Grease boom"/>
+        <text name="ads_hint_lubricate_work_unit" text="Grease work unit"/>
+        <text name="ads_hint_lubricate_loader_work_unit" text="Grease boom and work unit"/>
+        <text name="ads_grease_activity_front_axle" text="Greasing front axle and steering"/>
+        <text name="ads_grease_activity_hitch" text="Greasing hitch and PTO shaft"/>
+        <text name="ads_grease_activity_loader" text="Greasing boom"/>
+        <text name="ads_grease_activity_work_unit" text="Greasing work unit"/>
+        <text name="ads_grease_activity_loader_work_unit" text="Greasing boom and work unit"/>
+        <text name="ads_lubrication_point_front_axle" text="Front axle and steering"/>
+        <text name="ads_lubrication_point_hitch" text="Hitch and PTO shaft"/>
+        <text name="ads_lubrication_point_loader" text="Boom"/>
+        <text name="ads_lubrication_point_work_unit" text="Work unit"/>
+        <text name="ads_lubrication_point_loader_work_unit" text="Boom and work unit"/>
+        <text name="ads_grease_gun_no_point" text="No lubrication point on this side"/>
+        <text name="ads_grease_gun_point_full" text="%s: fully greased"/>
+        <text name="ads_grease_gun_point_done" text="%s: greasing complete"/>
+        <text name="ads_unit_gram_short" text="g"/>
+        <text name="ads_grease_cartridge_name" text="Grease Cartridge 400 g"/>
+        <text name="ads_grease_cartridge_function" text="Refill for the lever grease gun"/>
+        <text name="ads_grease_gun_function_refill" text="Sold empty, loaded from grease cartridges"/>
+        <text name="ads_grease_gun_empty" text="Grease gun is empty: load a cartridge"/>
+        <text name="ads_grease_gun_hud_level" text="Grease in gun: %d / %d g (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Cartridge loaded: %s, %d g"/>
+        <text name="ads_grease_gun_reload_in_progress" text="Loading cartridge: %s"/>
+        <text name="ads_grease_gun_reload_cancelled" text="Cartridge loading cancelled"/>
+        <text name="ads_hint_grease_reload" text="Load cartridge: %s"/>
+        <text name="ads_hint_grease_reload_discard" text="(%d g left in the gun will be lost)"/>
+        <text name="ads_grease_box_name" text="Grease Cartridges, box of 10 × 400 g"/>
+        <text name="ads_grease_box_function" text="10 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
+        <text name="ads_grease_box_cartridges" text="Cartridges"/>
+        <text name="ads_hint_grease_reload_box" text="(in box: %d)"/>
+        <text name="ads_grease_gun_full" text="The grease gun is already full"/>
+        <text name="ads_grease_cartridge_shop_name" text="Grease Cartridges 400 g"/>
+        <text name="ads_grease_box5_name" text="Grease Cartridges, box of 5 × 400 g"/>
+        <text name="ads_grease_box5_function" text="5 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
         <text name="ads_air_blower_name" text="에어 블로워"/>
         <text name="ads_air_blower_function" text="라디에이터 및 흡기구 청소에 사용됩니다"/>
         <text name="ads_air_blower_action" text="라디에이터 및 흡기구 청소"/>
@@ -730,6 +784,14 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
+        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
+        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
+        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_freshness_stale" text="오래됨"/>
         <text name="ads_ws_freshness_recheck" text="다시 확인"/>
         <text name="ads_ws_work_replaced" text="교체됨"/>
@@ -891,6 +953,8 @@
         <text name="ads_part_install_failed" text="The part cannot be installed"/>
         <text name="ads_part_unavailable" text="This part can&apos;t be taken right now"/>
         <text name="ads_part_hands_full" text="You are carrying too much to take the part"/>
+        <text name="ads_tool_unavailable" text="This tool can&apos;t be taken right now"/>
+        <text name="ads_tool_hands_full" text="You are carrying too much to take the tool"/>
         <text name="ads_item_destroy" text="Destroy item"/>
         <text name="ads_item_destroy_confirm_title" text="Destroy item"/>
         <text name="ads_item_destroy_confirm_message" text="Destroy %s? It will be lost for good."/>

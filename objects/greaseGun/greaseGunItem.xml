@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: lever grease gun as a physical object (like a canister or a battery). It lies in the
+         world, can be picked up with the hands and loaded, and is taken into a firm grip (R):
+         ADS_Canisters parks it and hands out the proxy greaseGunHand.xml, which lubricates the
+         vehicle under the crosshair. The legacy hand tool greaseGun.xml stays for old savegames only.
+         The gun is sold empty: its fill unit holds grease in grams, one fill type per quality tier,
+         and is loaded from 400 g cartridges (objects/greaseCartridge). -->
+    <storeData>
+        <name>$l10n_ads_grease_gun_name</name>
+        <functions>
+            <function>$l10n_ads_grease_gun_function</function>
+            <function>$l10n_ads_grease_gun_function_refill</function>
+        </functions>
+        <specs>
+            <fillTypes>ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM</fillTypes>
+        </specs>
+        <image>images/pictures/store/greaseGun.dds</image>
+        <price>50</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>handtoolsMisc</category>
+        <financeCategory>OTHER</financeCategory>
+        <shopHeight>0.1</shopHeight>
+        <storeIconRendering>
+            <settings cameraXRot="-25" cameraYRot="35"/>
+        </storeIconRendering>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_grease_gun_name</typeDesc>
+        <filename>objects/greaseGun/greaseGunItem.i3d</filename>
+        <size width="0.45" length="0.45" height="0.1"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.04 0" solverIterationCount="10" mass="2.5"/>
+        </components>
+    </base>
+
+    <fillUnit>
+        <fillUnitConfigurations>
+            <fillUnitConfiguration>
+                <fillUnits removeVehicleIfEmpty="false">
+                    <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM" capacity="400" startFillLevel="0" updateMass="false">
+                        <fillRootNode node="greaseGunItem"/>
+                    </fillUnit>
+                </fillUnits>
+            </fillUnitConfiguration>
+        </fillUnitConfigurations>
+    </fillUnit>
+
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.2" jointTransY="0.04"/>
+
+    <tensionBeltObject>
+        <meshNodes>
+            <meshNode node="body"/>
+        </meshNodes>
+    </tensionBeltObject>
+
+    <i3dMappings>
+        <i3dMapping id="greaseGunItem" node="0&gt;"/>
+        <i3dMapping id="triggers" node="0&gt;0"/>
+        <i3dMapping id="dynamicMountTrigger" node="0&gt;0|0"/>
+        <i3dMapping id="visual" node="0&gt;1"/>
+        <i3dMapping id="body" node="0&gt;1|0"/>
+    </i3dMappings>
+</vehicle>

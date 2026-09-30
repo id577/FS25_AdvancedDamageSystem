@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="greaseCartridge.i3d" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="GIANTS Editor 64bit" version="10.0.11"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/greaseCartridge/greaseCartridge_label_lizard.dds"/>
+    <File fileId="2" filename="../../images/textures/greaseCartridge/greaseCartridge_label_original.dds"/>
+    <File fileId="3" filename="../../images/textures/greaseCartridge/greaseCartridge_label_premium.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="1 1 1 1">
+    </Material>
+    <Material name="ads_trigger" materialId="2" diffuseColor="0.494118 0.494118 0.494118 1">
+    </Material>
+    <Material name="mat_greaseCartridge_label_lizard" materialId="3" specularColor="0.35 1 0">
+      <Texture fileId="1"/>
+    </Material>
+    <Material name="mat_greaseCartridge_label_original" materialId="4" specularColor="0.35 1 0">
+      <Texture fileId="2"/>
+    </Material>
+    <Material name="mat_greaseCartridge_label_premium" materialId="5" specularColor="0.35 1 0">
+      <Texture fileId="3"/>
+    </Material>
+    <Material name="mat_greaseCartridge_cap" materialId="6" diffuseColor="0.62 0.64 0.67 1" specularColor="0.6 1 0">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="greaseCartridge.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="greaseCartridge" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="50" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="triggers" nodeId="2">
+        <Shape name="dynamicMountTrigger" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" clipDistance="100" nodeId="3" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="2"/>
+      </TransformGroup>
+      <TransformGroup name="visual" translation="0 0.0275 0" nodeId="4">
+        <Shape name="tubeLizard" shapeId="3" visibility="false" clipDistance="40" nodeId="5" castsShadows="true" receiveShadows="true" materialIds="3"/>
+        <Shape name="tubeOriginal" shapeId="3" clipDistance="40" nodeId="6" castsShadows="true" receiveShadows="true" materialIds="4"/>
+        <Shape name="tubePremium" shapeId="3" visibility="false" clipDistance="40" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="5"/>
+        <Shape name="capFront" shapeId="4" clipDistance="40" nodeId="8" castsShadows="true" receiveShadows="true" materialIds="6"/>
+        <Shape name="capBack" shapeId="4" rotation="0 180 0" clipDistance="40" nodeId="9" castsShadows="true" receiveShadows="true" materialIds="6"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

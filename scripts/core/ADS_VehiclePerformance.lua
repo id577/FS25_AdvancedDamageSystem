@@ -6810,6 +6810,28 @@ local FINAL_DRIVE = {
     MAX_DRAG_HEAT = 0.10
 }
 
+-- Historical diagnostics cannot reproduce the live speed and load factors, so
+-- this reports the maximum loss implied by each recorded effect intensity.
+local TRANSMISSION_LOSS_DIAGNOSTIC_EFFECTS = {
+    {id = "TORQUE_CONVERTER_LOCKUP_SLIP_EFFECT", maximumLoss = TORQUE_CONVERTER_LOCKUP.MAX_TORQUE_LOSS},
+    {id = "TRANSMISSION_INTERNAL_DRAG_EFFECT", maximumLoss = TRANSMISSION_INTERNAL_DRAG.MAX_TORQUE_LOSS},
+    {id = "DRIVE_AXLE_DRAG_EFFECT", maximumLoss = FINAL_DRIVE.MAX_DRAG_TORQUE_LOSS},
+    {id = "FINAL_DRIVE_TORQUE_TRANSFER_LOSS_EFFECT", maximumLoss = 1}
+}
+
+function M.estimateMaximumTransmissionLoss(activeEffects)
+    local estimatedLoss = 0
+    for _, definition in ipairs(TRANSMISSION_LOSS_DIAGNOSTIC_EFFECTS) do
+        local effect = type(activeEffects) == "table" and activeEffects[definition.id] or nil
+        local intensity = type(effect) == "table" and tonumber(effect.value) or nil
+        if intensity ~= nil then
+            estimatedLoss = estimatedLoss
+                + math.clamp(intensity, 0, 1) * definition.maximumLoss
+        end
+    end
+    return math.clamp(estimatedLoss, 0, 1)
+end
+
 local function getFinalDriveSpeedRatio(vehicle, motor)
     local maximumSpeed = motor.transmissionDirection ~= nil and motor.transmissionDirection < 0
         and tonumber(motor:getMaximumBackwardSpeed())
@@ -7641,7 +7663,7 @@ function M.selectAvailableGearStage(stageCount, value, requestedStage, reference
     return selected or 0
 end
 
-local function getGearStageEffectSupport(vehicle, motor)
+function M.getGearStageEffectSupport(vehicle, motor)
     local transmissionTypes = AdvancedDamageSystem ~= nil
         and AdvancedDamageSystem.TRANSMISSION_TYPES
         or nil
@@ -7690,7 +7712,7 @@ local function refreshGearStageRuntime(vehicle, motor, value)
     end
     runtime.totalForward = totalForward
     runtime.totalReverse = totalReverse
-    local supported, unsupportedStatus = getGearStageEffectSupport(vehicle, motor)
+    local supported, unsupportedStatus = M.getGearStageEffectSupport(vehicle, motor)
     runtime.supported = supported
     runtime.blockedForward = supported and M.getUnavailableGearStages(totalForward, value) or {}
     runtime.blockedReverse = supported and M.getUnavailableGearStages(totalReverse, value) or {}

@@ -1015,6 +1015,9 @@ function M:loadMap()
         ADS_Workshop.attachMessageCenter()
     end
     self:tryRegisterShopMenuPage()
+    if ADS_Canisters ~= nil and ADS_Canisters.exposeGlobalTexts ~= nil then
+        ADS_Canisters.exposeGlobalTexts()
+    end
 end
 
 function M:deleteMap()

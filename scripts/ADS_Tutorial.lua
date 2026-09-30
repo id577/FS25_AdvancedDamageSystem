@@ -554,6 +554,7 @@ function M:update(dt)
                 and chassisSystemEnabled
                 and isMotorStarted
                 and speed <= 0.1
+                and not (spec.adsVehicleCapabilities ~= nil and spec.adsVehicleCapabilities.hasCrawlerTracks == true)
                 and spec.chassisSteerState ~= nil
                 and (tonumber(spec.chassisSteerState.groundContact or 0) or 0) > 0
                 and spec.chassisSteerState.isMoving == true then

@@ -220,6 +220,36 @@ function ADS_InspectionDialog.getDipstickBarColor(value)
     return getRowBarColor({ barMode = "dipstick" }, tonumber(value) or 0)
 end
 
+-- Smooth version of the level bar colours for live progress (grease gun):
+-- critical up to the critical threshold, blending through warn to ok across
+-- the thresholds of getBarColor, so the colour moves while the bar fills.
+local LEVEL_COLOR_STOPS = {
+    { 0.25, BAR_COLOR_CRITICAL },
+    { 0.60, BAR_COLOR_WARN },
+    { 0.85, BAR_COLOR_OK }
+}
+
+function ADS_InspectionDialog.getLevelBarColor(value)
+    value = clamp01(tonumber(value) or 0, 0)
+    if value <= LEVEL_COLOR_STOPS[1][1] then
+        return LEVEL_COLOR_STOPS[1][2]
+    end
+
+    for i = 2, #LEVEL_COLOR_STOPS do
+        local lower, upper = LEVEL_COLOR_STOPS[i - 1], LEVEL_COLOR_STOPS[i]
+        if value <= upper[1] then
+            local t = (value - lower[1]) / (upper[1] - lower[1])
+            local color = {}
+            for c = 1, 4 do
+                color[c] = lower[2][c] + (upper[2][c] - lower[2][c]) * t
+            end
+            return color
+        end
+    end
+
+    return LEVEL_COLOR_STOPS[#LEVEL_COLOR_STOPS][2]
+end
+
 local function getStatusColor(statusKey, fallbackValue)
     local priority = STATUS_PRIORITY[statusKey or ""]
     if priority ~= nil then
@@ -793,6 +823,8 @@ function ADS_InspectionDialog:updateScreen()
             and ADS_Consumables.isConsumableApplicable(vehicle, point.consumableKey) then
             table.insert(self.lubricationData, {
                 title = g_i18n:getText(point.titleKey),
+                -- Grease quality in the point (mixed by fresh grease, nearest tier).
+                tierBadge = getConsumableTierBadge(consumables, point.consumableKey),
                 conditionStatusKey = getLubricationCondition(
                     (consumables[point.consumableKey] or {}).level
                 ),

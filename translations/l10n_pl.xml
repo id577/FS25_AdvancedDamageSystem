@@ -188,9 +188,9 @@
         <text name="ads_breakdowns_valve_train_malfunction_stage3_description" text="Zaawansowane uszkodzenie mechanizmu zaworowego. Silnie obniżony moment, częste przerywanie pracy i ryzyko zgaśnięcia silnika."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_description" text="Całkowita awaria mechanizmu rozrządu. Nieprawidłowa praca zaworów uniemożliwia rozruch i działanie silnika."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_message" text="Usterka układu zaworowego"/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Niewielkie zużycie pompy paliwa. Nieznaczne ograniczenie mocy i wzrost zużycia paliwa."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Spadek ciśnienia paliwa. Zauważalna utrata mocy, zwiększone zużycie paliwa oraz sporadyczne gaśnięcie silnika."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Krytyczne ciśnienie paliwa. Poważna utrata mocy, bardzo wysokie zużycie paliwa oraz częste gaśnięcie silnika."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Niewielkie zużycie pompy paliwa. Nieznaczne ograniczenie mocy."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Spadek ciśnienia paliwa. Zauważalna utrata mocy oraz sporadyczne gaśnięcie silnika."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Krytyczne ciśnienie paliwa. Poważna utrata mocy oraz częste gaśnięcie silnika."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_description" text="Całkowite uszkodzenie pompy paliwa. Silnik nie otrzymuje paliwa."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_message" text="Silnik nie może zostać uruchomiony"/>
         <text name="ads_breakdowns_fuel_injector_malfunction_stage1_description" text="Lekkie zatkanie dysz wtryskiwaczy. Niewielka utrata mocy i nierówna praca silnika."/>
@@ -218,8 +218,8 @@
         <text name="ads_breakdowns_powershift_hydraulic_pump_malfunction_stage3_description" text="Niesprawna pompa hydrauliczna. Poważne opóźnienia i gwałtowne szarpnięcia przy zmianie biegów."/>
         <text name="ads_breakdowns_powershift_hydraulic_pump_malfunction_stage4_description" text="Awaria pompy hydraulicznej Powershift. Skrzynia biegów zablokowana w pozycji neutralnej."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage1_description" text="Zużycie łańcucha w CVT. Poślizg łańcucha i wyższa temperatura pracy skrzyni."/>
-        <text name="ads_breakdowns_cvt_chain_wear_stage2_description" text="Umiarkowane zużycie łańcucha w CVT. Widoczny poślizg, wzrost zużycia paliwa i temperatury."/>
-        <text name="ads_breakdowns_cvt_chain_wear_stage3_description" text="Zaawansowane zużycie łańcucha CVT. Duży poślizg, wysokie zużycie paliwa i przegrzewanie przekładni."/>
+        <text name="ads_breakdowns_cvt_chain_wear_stage2_description" text="Umiarkowane zużycie łańcucha w CVT. Widoczny poślizg i wzrost temperatury."/>
+        <text name="ads_breakdowns_cvt_chain_wear_stage3_description" text="Zaawansowane zużycie łańcucha CVT. Duży poślizg i przegrzewanie przekładni."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_description" text="Krytyczne zużycie łańcucha CVT. Przekazywanie momentu przez wariator jest niestabilne i ruch pojazdu nie jest zapewniony."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_message" text="Krytyczny poślizg przekładni CVT"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage1_description" text="Awaria zaworu sterowania hydraulicznego CVT. Przejściowe spadki ciśnienia i ograniczona rozpiętość przełożeń skrzyni."/>
@@ -429,6 +429,24 @@
         <text name="ads_report_system_condition_cooling" text="Sprawność chłodzenia"/>
         <text name="ads_report_system_condition_consumption" text="Zużycie paliwa"/>
         <text name="ads_report_system_condition_hydraulic" text="Sprawność hydrauliki"/>
+        <text name="ads_report_system_condition_max_speed" text="Prędkość maksymalna"/>
+        <text name="ads_report_system_condition_pto" text="Przeniesienie momentu WOM"/>
+        <text name="ads_report_system_condition_unloading" text="Prędkość rozładunku"/>
+        <text name="ads_report_system_condition_transmission_losses" text="Straty w przekładni"/>
+        <text name="ads_report_system_condition_engine_stability" text="Stabilność silnika"/>
+        <text name="ads_report_system_condition_starting" text="Niezawodność rozruchu"/>
+        <text name="ads_report_system_condition_fluid_losses" text="Wycieki i zużycie płynów"/>
+        <text name="ads_report_system_condition_available_gears" text="Dostępne biegi"/>
+        <text name="ads_report_engine_seizure" text="Ryzyko zatarcia"/>
+        <text name="ads_report_engine_stalls" text="Gaśnięcie silnika"/>
+        <text name="ads_report_engine_hesitation" text="Szarpanie"/>
+        <text name="ads_report_engine_idle_hunting" text="Niestabilne obroty"/>
+        <text name="ads_report_starting_hard" text="Trudny rozruch"/>
+        <text name="ads_report_starting_starter_fault" text="Usterka rozrusznika"/>
+        <text name="ads_report_starting_failed" text="Rozruch niemożliwy"/>
+        <text name="ads_report_fluid_coolant_leak" text="Wyciek płynu chłodzącego"/>
+        <text name="ads_report_fluid_hydraulic_consumption" text="Zużycie oleju hydraulicznego"/>
+        <text name="ads_report_fluid_oil_consumption" text="Zużycie oleju silnikowego"/>
         <text name="ads_report_transmission_slipping" text="Poślizg"/>
         <text name="ads_report_transmission_shifting_impaired" text="Utrudniona zmiana biegów"/>
         <text name="ads_report_transmission_gear_rejection" text="Wyrzucanie biegu"/>
@@ -450,7 +468,43 @@
         <text name="ads_grease_gun_action" text="Aplikuj smar"/>
         <text name="ads_grease_gun_no_vehicle" text="Nie wykryto pojazdu w strefie smarowania"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s nie wymaga czynności smarowania"/>
-        <text name="ads_grease_gun_already_lubricated" text="%s został już nasmarowany"/>
+        <text name="ads_hint_lubricate_front_axle" text="Nasmaruj przednią oś i układ kierowniczy"/>
+        <text name="ads_hint_lubricate_hitch" text="Nasmaruj TUZ i wał WOM"/>
+        <text name="ads_hint_lubricate_loader" text="Nasmaruj wysięgnik"/>
+        <text name="ads_hint_lubricate_work_unit" text="Nasmaruj zespół roboczy"/>
+        <text name="ads_hint_lubricate_loader_work_unit" text="Nasmaruj wysięgnik i zespół roboczy"/>
+        <text name="ads_grease_activity_front_axle" text="Smarowanie przedniej osi i układu kierowniczego"/>
+        <text name="ads_grease_activity_hitch" text="Smarowanie TUZ i wału WOM"/>
+        <text name="ads_grease_activity_loader" text="Smarowanie wysięgnika"/>
+        <text name="ads_grease_activity_work_unit" text="Smarowanie zespołu roboczego"/>
+        <text name="ads_grease_activity_loader_work_unit" text="Smarowanie wysięgnika i zespołu roboczego"/>
+        <text name="ads_lubrication_point_front_axle" text="Przednia oś i układ kierowniczy"/>
+        <text name="ads_lubrication_point_hitch" text="TUZ i wał WOM"/>
+        <text name="ads_lubrication_point_loader" text="Wysięgnik"/>
+        <text name="ads_lubrication_point_work_unit" text="Zespół roboczy"/>
+        <text name="ads_lubrication_point_loader_work_unit" text="Wysięgnik i zespół roboczy"/>
+        <text name="ads_grease_gun_no_point" text="Z tej strony nie ma punktu smarowania"/>
+        <text name="ads_grease_gun_point_full" text="%s: w pełni nasmarowane"/>
+        <text name="ads_grease_gun_point_done" text="%s: smarowanie zakończone"/>
+        <text name="ads_unit_gram_short" text="g"/>
+        <text name="ads_grease_cartridge_name" text="Kartusz smaru 400 g"/>
+        <text name="ads_grease_cartridge_function" text="Wkład do smarownicy dźwigniowej"/>
+        <text name="ads_grease_gun_function_refill" text="Sprzedawana pusta, ładowana kartuszami smaru"/>
+        <text name="ads_grease_gun_empty" text="Smarownica jest pusta: załaduj kartusz"/>
+        <text name="ads_grease_gun_hud_level" text="Smar w smarownicy: %d / %d g (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Kartusz załadowany: %s, %d g"/>
+        <text name="ads_grease_gun_reload_in_progress" text="Wymiana kartusza: %s"/>
+        <text name="ads_grease_gun_reload_cancelled" text="Wymiana kartusza przerwana"/>
+        <text name="ads_hint_grease_reload" text="Załaduj kartusz: %s"/>
+        <text name="ads_hint_grease_reload_discard" text="(%d g smaru w smarownicy przepadnie)"/>
+        <text name="ads_grease_box_name" text="Kartusze smaru, karton 10 × 400 g"/>
+        <text name="ads_grease_box_function" text="10 kartuszy do smarownicy dźwigniowej. Smarownicę ładuje się prosto z kartonu"/>
+        <text name="ads_grease_box_cartridges" text="Kartusze"/>
+        <text name="ads_hint_grease_reload_box" text="(w kartonie: %d)"/>
+        <text name="ads_grease_gun_full" text="Smarownica jest już pełna"/>
+        <text name="ads_grease_cartridge_shop_name" text="Kartusze smaru 400 g"/>
+        <text name="ads_grease_box5_name" text="Kartusze smaru, karton 5 × 400 g"/>
+        <text name="ads_grease_box5_function" text="5 kartuszy do smarownicy dźwigniowej. Smarownicę ładuje się prosto z kartonu"/>
         <text name="ads_air_blower_name" text="Urządzenie do przedmuchiwania powietrzem"/>
         <text name="ads_air_blower_function" text="Służy do oczyszczania chłodnic i wlotów powietrza"/>
         <text name="ads_air_blower_action" text="Wyczyść chłodnicę i wlot powietrza"/>
@@ -730,6 +784,14 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
+        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
+        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
+        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_freshness_stale" text="Nieaktualne"/>
         <text name="ads_ws_freshness_recheck" text="Sprawdź ponownie"/>
         <text name="ads_ws_work_replaced" text="Wymieniono"/>
@@ -891,6 +953,8 @@
         <text name="ads_part_install_failed" text="Nie można zamontować części"/>
         <text name="ads_part_unavailable" text="Teraz nie można wziąć tej części"/>
         <text name="ads_part_hands_full" text="Nosisz za dużo, aby wziąć część"/>
+        <text name="ads_tool_unavailable" text="Tego narzędzia nie można teraz wziąć"/>
+        <text name="ads_tool_hands_full" text="Nosisz za dużo, aby wziąć narzędzie"/>
         <text name="ads_item_destroy" text="Zniszcz przedmiot"/>
         <text name="ads_item_destroy_confirm_title" text="Zniszcz przedmiot"/>
         <text name="ads_item_destroy_confirm_message" text="Zniszczyć %s? Przedmiot przepadnie na zawsze."/>

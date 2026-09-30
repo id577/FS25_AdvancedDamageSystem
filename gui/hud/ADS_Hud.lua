@@ -419,6 +419,7 @@ local ACTIVITY_ICON_DIRECTORY = "images/icons/workshop/"
 local ACTIVITY_INSPECTION_ICON = "workshop_log_inspection.dds"
 local ACTIVITY_TOP_UP_ICON = "workshop_fluid_top_up.dds"
 local ACTIVITY_PART_ICON = "workshop_part_replacement.dds"
+local ACTIVITY_LUBRICATION_ICON = "workshop_lubrication.dds"
 
 -- Progress of the local player's pre-shift inspection, or nil when none runs.
 function ADS_Hud.setFieldInspectionActivity(progress)
@@ -533,7 +534,8 @@ local function fitActivityTitle(hud, text, size, maximumWidth)
     return shortenedText .. "...", size
 end
 
-function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks)
+--- fillColor (optional): colour of the filled track, game green by default.
+function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks, fillColor)
     local progressValue = math.max(tonumber(progress) or 0, 0)
     local textSize = self:scalePixelToScreenHeight(13)
     local percentTextSize = self:scalePixelToScreenHeight(13)
@@ -597,7 +599,7 @@ function ADS_Hud:drawActivityPanel(titleText, progress, iconName, showFluidMarks
     drawFilledRect(contentX, trackY, trackWidth, trackHeight, 0.16, 0.16, 0.16, 0.9)
     local fillWidth = trackWidth * math.clamp(progressPosition, 0, 1)
     if fillWidth > 0 then
-        drawFilledRect(contentX, trackY, fillWidth, trackHeight, unpack(ADS_Hud.COLOR_GAME_GREEN))
+        drawFilledRect(contentX, trackY, fillWidth, trackHeight, unpack(fillColor or ADS_Hud.COLOR_GAME_GREEN))
     end
 
     if minMarkPosition ~= nil and maxMarkPosition ~= nil then
@@ -640,7 +642,8 @@ function ADS_Hud:drawHandActivity()
 end
 
 -- Bottom-center activity panel while a canister or the oil dispenser gun
--- is poured into a vehicle.
+-- is poured into a vehicle, and after a grease gun stroke. The grease bar
+-- shows the level after the stroke, coloured by it (inspection colours).
 function ADS_Hud:drawCanisterPour()
     if ADS_Canisters == nil then
         return
@@ -657,6 +660,16 @@ function ADS_Hud:drawCanisterPour()
             level = display.level
         }
         self.canisterPourDisplayEndTime = now + 2000
+    elseif adsHandTools ~= nil and adsHandTools.getLocalGreaseDisplay ~= nil then
+        local greaseDisplay = adsHandTools.getLocalGreaseDisplay()
+        if greaseDisplay ~= nil then
+            self.canisterPourDisplayCache = {
+                title = greaseDisplay.title,
+                level = greaseDisplay.level,
+                isLubrication = true
+            }
+            self.canisterPourDisplayEndTime = now + 2000
+        end
     end
 
     -- The inspection and hand activities own the shared bottom-center panel.
@@ -667,6 +680,13 @@ function ADS_Hud:drawCanisterPour()
     display = self.canisterPourDisplayCache
     if display == nil or now >= self.canisterPourDisplayEndTime then
         self.canisterPourDisplayCache = nil
+        return
+    end
+
+    if display.isLubrication then
+        local fillColor = ADS_InspectionDialog ~= nil and ADS_InspectionDialog.getLevelBarColor ~= nil
+            and ADS_InspectionDialog.getLevelBarColor(display.level) or nil
+        self:drawActivityPanel(display.title, display.level, ACTIVITY_LUBRICATION_ICON, false, fillColor)
         return
     end
 

@@ -128,10 +128,16 @@ local function isLogEntryVisible(entry)
     return entry.isVisible ~= false
 end
 
-local function formatPercent(value)
+-- An inverted-scale reading runs above the unit ratio (fuel use relative to
+-- the nominal consumption), so its text keeps the values above 100%.
+local function formatPercent(value, allowAboveUnit)
     local number = tonumber(value)
     if number == nil then return getText("ads_report_state_not_available", "N/A") end
-    return string.format("%d%%", math.floor(math.clamp(number, 0, 1) * 100 + 0.5))
+    number = math.max(number, 0)
+    if not allowAboveUnit then
+        number = math.min(number, 1)
+    end
+    return string.format("%d%%", math.floor(number * 100 + 0.5))
 end
 
 local function formatPairValue(currentValue, nominalValue, unit)
@@ -673,6 +679,38 @@ local VEHICLE_SPEC_PRESENTATIONS = {
     ads_report_vehicle_spec_battery_capacity = {
         descriptionKey = "ads_log_spec_desc_battery_health",
         icon = "workshop_performance_battery_capacity.dds"
+    },
+    ads_report_system_condition_max_speed = {
+        descriptionKey = "ads_log_spec_desc_max_speed",
+        icon = "workshop_performance_max_speed.dds"
+    },
+    ads_report_system_condition_pto = {
+        descriptionKey = "ads_log_spec_desc_pto",
+        icon = "workshop_performance_pto_torque.dds"
+    },
+    ads_report_system_condition_unloading = {
+        descriptionKey = "ads_log_spec_desc_unloading",
+        icon = "workshop_performance_unloading_speed.dds"
+    },
+    ads_report_system_condition_transmission_losses = {
+        descriptionKey = "ads_log_spec_desc_transmission_losses",
+        icon = "workshop_performance_transmission_loss.dds"
+    },
+    ads_report_system_condition_engine_stability = {
+        descriptionKey = "ads_log_spec_desc_engine_stability",
+        icon = "workshop_performance_engine_stability.dds"
+    },
+    ads_report_system_condition_starting = {
+        descriptionKey = "ads_log_spec_desc_starting",
+        icon = "workshop_performance_start_reliability.dds"
+    },
+    ads_report_system_condition_fluid_losses = {
+        descriptionKey = "ads_log_spec_desc_fluid_losses",
+        icon = "workshop_performance_fluid_leaks.dds"
+    },
+    ads_report_system_condition_available_gears = {
+        descriptionKey = "ads_log_spec_desc_available_gears",
+        icon = "workshop_performance_available_gears.dds"
     }
 }
 
@@ -686,6 +724,16 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     local activeEffects = conditionData.activeEffects or {}
     local hasEffectSnapshot = conditionData.activeEffects ~= nil
     local reportComponents = conditionData.components or {}
+    -- A reading is shown only as deep as the source measured it: the visual
+    -- inspection records no values at all, the standard one only the basic
+    -- readings marked with stdVisible, and the full diagnostics everything.
+    -- Entries without an inspection level that carry component data (completed
+    -- work, the initial record) measure like the full diagnostics.
+    local knowledgeLevel = math.floor(tonumber(reportEntry ~= nil
+        and reportEntry.inspectionLevel) or 0)
+    if knowledgeLevel <= 0 and next(reportComponents) ~= nil then
+        knowledgeLevel = ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS
+    end
     local function getComponentEfficiency(componentId)
         local state = reportComponents[componentId]
         if state == nil and strictHistorical then return nil end
@@ -697,24 +745,168 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         if value == nil and strictHistorical and not hasEffectSnapshot then return nil end
         return 1 + (value or 0)
     end
-    local function addTransmission(textKey, ratio)
-        add({key = "ads_report_system_condition_transmission", kind = "text",
-            textKey = textKey, ratio = ratio ~= nil and clampUnitRatio(ratio) or nil,
-            stdVisible = false})
+    local function addTextSpec(specKey, textKey, ratio, group)
+        add({key = specKey, kind = "text", textKey = textKey,
+            ratio = ratio ~= nil and clampUnitRatio(ratio) or nil,
+            stdVisible = false, group = group})
     end
 
-    if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
-        add({key = "ads_report_system_condition_harvest", kind = "ratio",
-            value = effectRatio("YIELD_REDUCTION_MODIFIER"), stdVisible = true})
-    end
+    -- The readings follow the vehicle's systems one after another and every
+    -- spec declares its system, so the values of one component stay together
+    -- in the single log column and in the two-column overview alike.
+    local GROUP_ENGINE = 1
+    local GROUP_TRANSMISSION = 2
+    local GROUP_CHASSIS = 3
+    local GROUP_HYDRAULICS = 4
+    local GROUP_WORK_SYSTEMS = 5
+    local GROUP_COOLING = 6
+    local GROUP_ELECTRICAL = 7
+
     local motor = vehicle:getMotor()
     local peakPowerHp = ((motor ~= nil and motor.peakMotorPower) or 0) * 1.36
+
     local powerRatio = effectRatio("ENGINE_TORQUE_MODIFIER")
     add({key = "ads_report_system_condition_power", kind = "pair",
         currentValue = powerRatio ~= nil and math.max(peakPowerHp * powerRatio, 0) or nil,
-        nominalValue = peakPowerHp, ratio = powerRatio, unit = "hp", stdVisible = true})
+        nominalValue = peakPowerHp, ratio = powerRatio, unit = "hp",
+        stdVisible = true, group = GROUP_ENGINE})
+    -- An inverted scale in percent of the nominal: `ideal` fills the bar,
+    -- `barMax` empties it, and `low`/`mid`/`high` are the green, yellow and
+    -- orange color thresholds of the value.
+    add({key = "ads_report_system_condition_consumption", kind = "ratio",
+        value = effectRatio("FUEL_CONSUMPTION_MODIFIER"), stdVisible = false,
+        inverted = true, ideal = 100, barMax = 150, low = 105, mid = 110, high = 115,
+        group = GROUP_ENGINE})
+
+    -- The most severe active symptom names the state and brings its own fixed
+    -- bar step: seizure risk 0%, stalling 25%, hesitation 50% and hunting idle
+    -- 75%. The effect strength itself does not scale the reading.
+    local ENGINE_STABILITY_EFFECTS = {
+        {"ENGINE_SEIZURE_CHANCE", "ads_report_engine_seizure", 0},
+        {"ENGINE_STALLS_CHANCE", "ads_report_engine_stalls", 0.25},
+        {"ENGINE_HESITATION_CHANCE", "ads_report_engine_hesitation", 0.5},
+        {"IDLE_HUNTING_EFFECT", "ads_report_engine_idle_hunting", 0.75}
+    }
+    local stabilityTextKey, stabilityRatio = nil, nil
+    for _, effect in ipairs(ENGINE_STABILITY_EFFECTS) do
+        if getEffectValue(activeEffects, effect[1]) ~= nil then
+            stabilityTextKey = effect[2]
+            stabilityRatio = effect[3]
+            break
+        end
+    end
+    if stabilityTextKey == nil then
+        stabilityTextKey = "ads_report_state_optimal"
+        stabilityRatio = strictHistorical and not hasEffectSnapshot and nil or 1
+    end
+    addTextSpec("ads_report_system_condition_engine_stability", stabilityTextKey,
+        stabilityRatio, GROUP_ENGINE)
+
+    -- The hard-start effect carries the added crank delay in seconds and reads
+    -- through a ten-second window.
+    local startingTextKey, startingRatio = nil, nil
+    if getEffectValue(activeEffects, "STARTER_FULL_FAILURE_EFFECT") ~= nil then
+        startingTextKey, startingRatio = "ads_report_starting_failed", 0
+    elseif getEffectValue(activeEffects, "STARTER_ENGAGEMENT_FAILURE_EFFECT") ~= nil then
+        startingTextKey, startingRatio = "ads_report_starting_starter_fault", 0.4
+    else
+        -- A zero-delay entry (the cold-engine marker) is not a hard start.
+        local hardStart = getEffectValue(activeEffects, "ENGINE_HARD_START_MODIFIER")
+        if hardStart ~= nil and (tonumber(hardStart) or 0) > 0 then
+            startingTextKey = "ads_report_starting_hard"
+            startingRatio = 1 - math.clamp((tonumber(hardStart) or 0) / 10, 0, 1)
+        end
+    end
+    if startingTextKey == nil then
+        startingTextKey = "ads_report_state_optimal"
+        startingRatio = strictHistorical and not hasEffectSnapshot and nil or 1
+    end
+    addTextSpec("ads_report_system_condition_starting", startingTextKey,
+        startingRatio, GROUP_ENGINE)
+
+    local transmissionEffects = {
+        {"CLUTCH_SLIP_EFFECT", "ads_report_transmission_slipping", function(value) return 1 - value end},
+        {"GEAR_SHIFT_FAILURE_CHANCE", "ads_report_transmission_shifting_impaired", function(value) return 1 - value end},
+        {"GEAR_REJECTION_CHANCE", "ads_report_transmission_gear_rejection", function(value) return value / 20 end},
+        {"TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT", "ads_report_transmission_shift_delay", function(value) return 1 - value end},
+        {"CVT_SLIP_EFFECT", "ads_report_transmission_cvt_slipping", function(value) return 1 - value end},
+        {"CVT_MAX_RATIO_MODIFIER", "ads_report_transmission_cvt_ratio_limited", function(value) return 1 - value end},
+        {"CVT_PRESSURE_DROP_CHANCE", "ads_report_transmission_cvt_pressure_instability", function(value) return value / 2 end}
+    }
+    -- The lowest normalized health ratio is the symptom the driver notices;
+    -- equal symptoms keep this stable, player-facing order.
+    local transmissionTextKey, transmissionRatio = nil, nil
+    for _, effect in ipairs(transmissionEffects) do
+        local value = getTransmissionEffectValue(activeEffects, effect[1])
+        if value ~= nil then
+            local ratio = clampUnitRatio(effect[3](value))
+            if ratio < 1 and (transmissionRatio == nil or ratio < transmissionRatio) then
+                transmissionTextKey, transmissionRatio = effect[2], ratio
+            end
+        end
+    end
+    if transmissionTextKey == nil then
+        transmissionTextKey = "ads_report_state_optimal"
+        if not strictHistorical or hasEffectSnapshot then
+            transmissionRatio = 1
+        end
+    end
+    addTextSpec("ads_report_system_condition_transmission", transmissionTextKey,
+        transmissionRatio, GROUP_TRANSMISSION)
+
+    -- Selectable stages are counted like the gear-stage effect counts them:
+    -- the forward list plus the reverse list, where a gearbox without a
+    -- separate reverse list blocks its forward stages in reverse as well.
+    local getGearStageEffectSupport = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.getGearStageEffectSupport or nil
+    local gearStageEffectSupported = getGearStageEffectSupport ~= nil
+        and getGearStageEffectSupport(vehicle, motor) == true
+    if gearStageEffectSupported then
+        local forwardGearCount = type(motor.forwardGears) == "table"
+            and #motor.forwardGears or 0
+        local reverseGearCount = type(motor.backwardGears) == "table"
+            and #motor.backwardGears or 0
+        if reverseGearCount == 0 then
+            reverseGearCount = forwardGearCount
+        end
+        local totalGearCount = forwardGearCount + reverseGearCount
+        local gearAvailable, gearRatio = nil, nil
+        local getUnavailableGearStages = ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.getUnavailableGearStages or nil
+        local unavailableValue = getEffectValue(activeEffects, "GEAR_STAGE_UNAVAILABLE_EFFECT")
+        if getUnavailableGearStages ~= nil then
+            if unavailableValue ~= nil then
+                local blocked = #getUnavailableGearStages(forwardGearCount, unavailableValue)
+                    + #getUnavailableGearStages(reverseGearCount, unavailableValue)
+                gearAvailable = math.max(totalGearCount - blocked, 0)
+                gearRatio = gearAvailable / totalGearCount
+            elseif not strictHistorical or hasEffectSnapshot then
+                gearAvailable, gearRatio = totalGearCount, 1
+            end
+        end
+        add({key = "ads_report_system_condition_available_gears", kind = "pair",
+            currentValue = gearAvailable,
+            nominalValue = totalGearCount, ratio = gearRatio,
+            stdVisible = false, group = GROUP_TRANSMISSION})
+    end
+
+    -- Historical effects estimate the maximum loss because the recorded
+    -- snapshot does not include the live speed and load factors.
+    local transferLoss = nil
+    if not strictHistorical or hasEffectSnapshot then
+        local estimateLoss = ADS_VehiclePerformance ~= nil
+            and ADS_VehiclePerformance.estimateMaximumTransmissionLoss or nil
+        if estimateLoss ~= nil then
+            transferLoss = estimateLoss(activeEffects)
+        end
+    end
+    add({key = "ads_report_system_condition_transmission_losses", kind = "ratio",
+        value = transferLoss, stdVisible = false,
+        inverted = true, ideal = 0, barMax = 100,
+        low = 5, mid = 15, high = 30, group = GROUP_TRANSMISSION})
+
     add({key = "ads_report_system_condition_brakes", kind = "ratio",
-        value = effectRatio("BRAKE_FORCE_MODIFIER"), stdVisible = true})
+        value = effectRatio("BRAKE_FORCE_MODIFIER"), stdVisible = true, group = GROUP_CHASSIS})
     local steeringSensitivity = getEffectValue(activeEffects, "STEERING_SENSITIVITY_MODIFIER")
     local steeringBias = getEffectValue(activeEffects, "STEERING_STATIC_BIAS_EFFECT")
     local steeringPrecision = nil
@@ -727,37 +919,47 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         steeringPrecision = 1
     end
     add({key = "ads_report_system_condition_steering", kind = "ratio",
-        value = steeringPrecision, stdVisible = true})
+        value = steeringPrecision, stdVisible = false, group = GROUP_CHASSIS})
 
-    local batterySoc = conditionData.batterySoc
-    add({key = "ads_report_vehicle_spec_battery_charge", kind = "ratio",
-        value = batterySoc ~= nil and clampUnitRatio(batterySoc)
-            or (strictHistorical and nil or 1), stdVisible = true})
-
-    local transmissionEffects = {
-        {"CLUTCH_SLIP_EFFECT", "ads_report_transmission_slipping", function(value) return 1 - value end, 1.0},
-        {"GEAR_SHIFT_FAILURE_CHANCE", "ads_report_transmission_shifting_impaired", function(value) return 1 - value end, 1.0},
-        {"GEAR_REJECTION_CHANCE", "ads_report_transmission_gear_rejection", function(value) return value / 20 end, 3.0},
-        {"TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT", "ads_report_transmission_shift_delay", function(value) return 1 - value end, 1.0},
-        {"CVT_SLIP_EFFECT", "ads_report_transmission_cvt_slipping", function(value) return 1 - value end, 1.0},
-        {"CVT_MAX_RATIO_MODIFIER", "ads_report_transmission_cvt_ratio_limited", function(value) return 1 - value end, 0.8},
-        {"CVT_PRESSURE_DROP_CHANCE", "ads_report_transmission_cvt_pressure_instability", function(value) return value / 2 end, 0.1}
-    }
-    local hasTransmissionIssue = false
-    for _, effect in ipairs(transmissionEffects) do
-        local value = getTransmissionEffectValue(activeEffects, effect[1])
-        if value ~= nil then
-            local usesMinimumThreshold = effect[1] == "GEAR_REJECTION_CHANCE"
-                or effect[1] == "CVT_PRESSURE_DROP_CHANCE"
-            local failed = usesMinimumThreshold and value <= effect[4]
-                or not usesMinimumThreshold and value >= effect[4]
-            addTransmission(failed and "ads_report_transmission_failed" or effect[2], effect[3](value))
-            hasTransmissionIssue = true
-            break
+    -- The factory speed limit in km/h; MAX_SPEED_MODIFIER carries the
+    -- fractional reduction of it.
+    local nominalSpeedMps = type(motor) == "table"
+        and tonumber(motor.maxForwardSpeedOrigin or motor.maxForwardSpeed) or nil
+    if nominalSpeedMps ~= nil and nominalSpeedMps > 0 then
+        local speedRatio = nil
+        local reduction = getEffectValue(activeEffects, "MAX_SPEED_MODIFIER")
+        if reduction ~= nil then
+            speedRatio = 1 - math.clamp(tonumber(reduction) or 0, 0, 0.99)
+        elseif not strictHistorical or hasEffectSnapshot then
+            speedRatio = 1
         end
+        local nominalSpeedKph = nominalSpeedMps * 3.6
+        add({key = "ads_report_system_condition_max_speed", kind = "pair",
+            currentValue = speedRatio ~= nil and nominalSpeedKph * speedRatio or nil,
+            nominalValue = nominalSpeedKph, ratio = speedRatio, unit = "km/h",
+            stdVisible = true, group = GROUP_CHASSIS})
     end
-    if not hasTransmissionIssue then
-        addTransmission("ads_report_state_optimal", strictHistorical and not hasEffectSnapshot and nil or 1)
+
+    if ADS_Components.hasComponent(vehicle, "mainHydraulicPump") then
+        add({key = "ads_report_system_condition_hydraulic", kind = "ratio",
+            value = effectRatio("HYDRAULIC_SPEED_MODIFIER"), stdVisible = false,
+            group = GROUP_HYDRAULICS})
+    end
+    if ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.PTO) == true then
+        add({key = "ads_report_system_condition_pto", kind = "ratio",
+            value = effectRatio("PTO_TORQUE_TRANSFER_MODIFIER"), stdVisible = false,
+            group = GROUP_HYDRAULICS})
+    end
+
+    if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
+        add({key = "ads_report_system_condition_harvest", kind = "ratio",
+            value = effectRatio("YIELD_REDUCTION_MODIFIER"), stdVisible = false,
+            group = GROUP_WORK_SYSTEMS})
+    end
+    if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasUnloadingAuger") then
+        add({key = "ads_report_system_condition_unloading", kind = "ratio",
+            value = effectRatio("UNLOADING_SPEED_MODIFIER"), stdVisible = false,
+            group = GROUP_WORK_SYSTEMS})
     end
 
     local cooling = nil
@@ -765,27 +967,90 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         local value = getComponentEfficiency(componentId)
         if value ~= nil then cooling = cooling == nil and value or math.min(cooling, value) end
     end
-    add({key = "ads_report_system_condition_cooling", kind = "ratio", value = cooling, stdVisible = false})
-    add({key = "ads_report_system_condition_consumption", kind = "ratio",
-        value = effectRatio("FUEL_CONSUMPTION_MODIFIER"), stdVisible = false,
-        inverted = true, ideal = 100, low = 105, mid = 110, high = 130})
-    if ADS_Components.hasComponent(vehicle, "mainHydraulicPump") then
-        add({key = "ads_report_system_condition_hydraulic", kind = "ratio",
-            value = effectRatio("HYDRAULIC_SPEED_MODIFIER"), stdVisible = false})
-    end
+    add({key = "ads_report_system_condition_cooling", kind = "ratio", value = cooling,
+        stdVisible = false, group = GROUP_COOLING})
 
-    local nominalAlternatorCurrent = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT or 0
-    local alternatorEfficiency = getComponentEfficiency("alternator")
-    add({key = "ads_report_vehicle_spec_max_alternator_current", kind = "pair",
-        currentValue = alternatorEfficiency ~= nil and nominalAlternatorCurrent * alternatorEfficiency or nil,
-        nominalValue = nominalAlternatorCurrent, ratio = alternatorEfficiency, unit = "A", stdVisible = false})
+    -- Leaks and fluid consumption; the third table entry is the full-scale
+    -- reference of the additive consumption rate.
+    local FLUID_LOSS_EFFECTS = {
+        {"COOLANT_LEAK_RATE_MODIFIER", "ads_report_fluid_coolant_leak", 2},
+        {"HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_hydraulic_consumption", 50},
+        {"MOTOR_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_oil_consumption", 10}
+    }
+    local fluidTextKey, fluidRatio = nil, nil
+    for _, effect in ipairs(FLUID_LOSS_EFFECTS) do
+        local value = getEffectValue(activeEffects, effect[1])
+        if value ~= nil then
+            fluidTextKey = effect[2]
+            fluidRatio = 1 - math.clamp((tonumber(value) or 0) / effect[3], 0, 1)
+            break
+        end
+    end
+    if fluidTextKey == nil then
+        fluidTextKey = "ads_report_state_optimal"
+        fluidRatio = strictHistorical and not hasEffectSnapshot and nil or 1
+    end
+    addTextSpec("ads_report_system_condition_fluid_losses", fluidTextKey,
+        fluidRatio, GROUP_COOLING)
+
+    local batterySoc = conditionData.batterySoc
+    add({key = "ads_report_vehicle_spec_battery_charge", kind = "ratio",
+        value = batterySoc ~= nil and clampUnitRatio(batterySoc)
+            or (strictHistorical and nil or 1), stdVisible = true, group = GROUP_ELECTRICAL})
     local nominalBatteryCapacityAh = ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 0
     local batteryHealth = conditionData.batteryHealth ~= nil and clampUnitRatio(conditionData.batteryHealth)
         or (strictHistorical and nil or 1)
     add({key = "ads_report_vehicle_spec_battery_capacity", kind = "pair",
         currentValue = batteryHealth ~= nil and nominalBatteryCapacityAh * batteryHealth or nil,
-        nominalValue = nominalBatteryCapacityAh, ratio = batteryHealth, unit = "Ah", stdVisible = false})
-    return data
+        nominalValue = nominalBatteryCapacityAh, ratio = batteryHealth, unit = "Ah",
+        stdVisible = false, group = GROUP_ELECTRICAL})
+    local nominalAlternatorCurrent = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT or 0
+    local alternatorEfficiency = getComponentEfficiency("alternator")
+    add({key = "ads_report_vehicle_spec_max_alternator_current", kind = "pair",
+        currentValue = alternatorEfficiency ~= nil and nominalAlternatorCurrent * alternatorEfficiency or nil,
+        nominalValue = nominalAlternatorCurrent, ratio = alternatorEfficiency, unit = "A",
+        stdVisible = false, group = GROUP_ELECTRICAL})
+    if knowledgeLevel < ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
+        for _, spec in ipairs(data) do
+            if knowledgeLevel < ADS_Maintenance.INSPECTION_LEVELS.CONSUMABLES
+                or spec.stdVisible ~= true then
+                spec.value, spec.ratio, spec.currentValue = nil, nil, nil
+            end
+        end
+    end
+    -- An inverted-scale reading is colored by its own value thresholds: green
+    -- to `low`, yellow to `mid`, orange to `high` and red above. The index
+    -- matches the five-step bar palette of the renderers: 1 red .. 5 green.
+    local function getColorIndex(spec)
+        if spec.inverted ~= true then
+            return nil
+        end
+        local ratio = tonumber(spec.ratio) or tonumber(spec.value)
+        if ratio == nil then
+            return nil
+        end
+        -- The zone follows the rounded percent of the displayed text.
+        local percent = math.floor(ratio * 100 + 0.5)
+        if percent <= (tonumber(spec.low) or 105) then return 5 end
+        if percent <= (tonumber(spec.mid) or 110) then return 3 end
+        if percent <= (tonumber(spec.high) or 115) then return 2 end
+        return 1
+    end
+
+    -- Whatever the chosen inspection depth displays leads the list, the
+    -- unmeasured readings follow below it in their system order.
+    local ordered, unmeasured = {}, {}
+    for _, spec in ipairs(data) do
+        spec.colorIndex = getColorIndex(spec)
+        local measured = spec.ratio ~= nil or spec.value ~= nil
+            or spec.currentValue ~= nil
+        local target = measured and ordered or unmeasured
+        target[#target + 1] = spec
+    end
+    for _, spec in ipairs(unmeasured) do
+        ordered[#ordered + 1] = spec
+    end
+    return ordered
 end
 
 local function buildVehicleSpecRows(vehicle, entry)
@@ -802,14 +1067,14 @@ local function buildVehicleSpecRows(vehicle, entry)
             elseif spec.kind == "pair" and spec.currentValue ~= nil and spec.nominalValue ~= nil then
                 value = formatPairValue(spec.currentValue, spec.nominalValue, spec.unit)
             else
-                value = formatPercent(ratio)
+                value = formatPercent(ratio, spec.inverted == true)
             end
         end
         local barRatio = tonumber(ratio)
         if barRatio ~= nil and spec.inverted == true then
             local ideal = (tonumber(spec.ideal) or 100) / 100
-            local high = (tonumber(spec.high) or 130) / 100
-            barRatio = 1 - math.max(barRatio - ideal, 0) / math.max(high - ideal, 0.001)
+            local barMax = (tonumber(spec.barMax) or 130) / 100
+            barRatio = 1 - math.max(barRatio - ideal, 0) / math.max(barMax - ideal, 0.001)
         end
         rows[#rows + 1] = {
             label = getText(presentation.labelKey or spec.key, spec.key),
@@ -817,6 +1082,7 @@ local function buildVehicleSpecRows(vehicle, entry)
             icon = presentation.icon,
             value = value,
             ratio = barRatio,
+            colorIndex = spec.colorIndex,
             badWhenHigh = false
         }
     end
@@ -1198,20 +1464,41 @@ local function getBarColor(value, badWhenHigh)
     return 0.455, 0.565, 0.115, 1
 end
 
+local PERFORMANCE_BAR_COLORS = {
+    {0.90, 0.16, 0.12, 1},
+    {1.00, 0.42, 0.02, 1},
+    {0.95, 0.78, 0.02, 1},
+    {0.68, 0.72, 0.12, 1},
+    {0.455, 0.565, 0.115, 1}
+}
+
 -- Performance readings use their own scale: half is already critical. The
 -- stored ratio is already inverted for readings where a higher value is
--- better or worse, so the fill maps directly to the color.
-local function getPerformanceBarColor(value)
-    local normalized = math.clamp(tonumber(value) or 0, 0, 1)
-    if normalized <= 0.50 then return 0.90, 0.16, 0.12, 1 end
-    if normalized <= 0.65 then return 1.00, 0.42, 0.02, 1 end
-    if normalized <= 0.80 then return 0.95, 0.78, 0.02, 1 end
-    if normalized <= 0.90 then return 0.68, 0.72, 0.12, 1 end
-    return 0.455, 0.565, 0.115, 1
+-- better or worse, so the fill maps directly to the color. An inverted-scale
+-- reading brings its own color index from its value thresholds instead.
+local function getPerformanceBarColor(value, colorIndex)
+    local color
+    if colorIndex ~= nil then
+        color = PERFORMANCE_BAR_COLORS[colorIndex] or PERFORMANCE_BAR_COLORS[5]
+    else
+        local normalized = math.clamp(tonumber(value) or 0, 0, 1)
+        if normalized <= 0.50 then
+            color = PERFORMANCE_BAR_COLORS[1]
+        elseif normalized <= 0.65 then
+            color = PERFORMANCE_BAR_COLORS[2]
+        elseif normalized <= 0.80 then
+            color = PERFORMANCE_BAR_COLORS[3]
+        elseif normalized <= 0.90 then
+            color = PERFORMANCE_BAR_COLORS[4]
+        else
+            color = PERFORMANCE_BAR_COLORS[5]
+        end
+    end
+    return color[1], color[2], color[3], color[4]
 end
 
 local function populateBar(cell, prefix, value, badWhenHigh, noData, visible,
-    performancePalette)
+    performancePalette, colorIndex)
     local track = cell:getAttribute(prefix .. "BarTrack")
     local fill = cell:getAttribute(prefix .. "BarFill")
     local pattern = cell:getAttribute(prefix .. "NoDataPattern")
@@ -1231,7 +1518,7 @@ local function populateBar(cell, prefix, value, badWhenHigh, noData, visible,
         -- RoundCorner elements have no setImageColor; their color is a plain table.
         local red, green, blue, alpha
         if performancePalette == true then
-            red, green, blue, alpha = getPerformanceBarColor(value)
+            red, green, blue, alpha = getPerformanceBarColor(value, colorIndex)
         else
             red, green, blue, alpha = getBarColor(value, badWhenHigh)
         end
@@ -1312,7 +1599,7 @@ function M:populateCellForItemInSection(list, section, index, cell)
         setAttributeText(cell, "specDescription", spec.description)
         setAttributeText(cell, "specValue", spec.value)
         local color = populateBar(cell, "spec", spec.ratio, spec.badWhenHigh,
-            spec.ratio == nil, true, true)
+            spec.ratio == nil, true, true, spec.colorIndex)
         setAttributeTextColor(cell, "specValue", color or DEFAULT_TEXT_COLOR)
     elseif self.selectedTab == TAB_WORKS then
         local data = self:getCurrentSections()[section]

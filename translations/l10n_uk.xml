@@ -188,9 +188,9 @@
         <text name="ads_breakdowns_valve_train_malfunction_stage3_description" text="Сильна несправність ГРМ. Крутний момент сильно знижений, витрата палива значно зросла, шум ГРМ дуже сильний, можливі зупинки двигуна."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_description" text="Критична відмова ГРМ. Правильна робота клапанів не забезпечується, запуск або подальша робота двигуна неможливі."/>
         <text name="ads_breakdowns_valve_train_malfunction_stage4_message" text="Відмова механізму ГРМ"/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Початковий знос паливного насоса. Злегка знижена потужність двигуна та підвищена витрата палива."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Падіння тиску палива. Помітна втрата потужності, висока витрата палива, епізодичні зупинки двигуна."/>
-        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Критичний тиск палива. Сильна втрата потужності, дуже висока витрата, часті зупинки двигуна."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage1_description" text="Початковий знос паливного насоса. Злегка знижена потужність двигуна."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage2_description" text="Падіння тиску палива. Помітна втрата потужності, епізодичні зупинки двигуна."/>
+        <text name="ads_breakdowns_fuel_pump_malfunction_stage3_description" text="Критичний тиск палива. Сильна втрата потужності, часті зупинки двигуна."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_description" text="Повна відмова паливного насоса. Паливо не подається до двигуна."/>
         <text name="ads_breakdowns_fuel_pump_malfunction_stage4_message" text="Запуск двигуна неможливий"/>
         <text name="ads_breakdowns_fuel_injector_malfunction_stage1_description" text="Одна або кілька форсунок мають злегка засмічені сопла. Двигун може працювати нерівномірно, з незначною втратою потужності."/>
@@ -218,8 +218,8 @@
         <text name="ads_breakdowns_powershift_hydraulic_pump_malfunction_stage3_description" text="Вихід з ладу гідронасоса. Сильна затримка та жорсткі удари при перемиканні."/>
         <text name="ads_breakdowns_powershift_hydraulic_pump_malfunction_stage4_description" text="Гідронасос Powershift відмовив. Трансмісія застрягла на нейтралі."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage1_description" text="Знос ланцюга варіатора. Присутнє проковзування ланцюга, підвищене виділення тепла трансмісією."/>
-        <text name="ads_breakdowns_cvt_chain_wear_stage2_description" text="Середній знос ланцюга варіатора. Проковзування помітне, витрата палива зросла, робоча температура трансмісії підвищена."/>
-        <text name="ads_breakdowns_cvt_chain_wear_stage3_description" text="Сильний знос ланцюга варіатора. Проковзування виражене, витрата палива значно зросла, ймовірний перегрів трансмісії."/>
+        <text name="ads_breakdowns_cvt_chain_wear_stage2_description" text="Середній знос ланцюга варіатора. Проковзування помітне, робоча температура трансмісії підвищена."/>
+        <text name="ads_breakdowns_cvt_chain_wear_stage3_description" text="Сильний знос ланцюга варіатора. Проковзування виражене, ймовірний перегрів трансмісії."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_description" text="Критичний знос ланцюга варіатора. Передача моменту через варіатор більше не надійна, рух техніки не забезпечується."/>
         <text name="ads_breakdowns_cvt_chain_wear_stage4_message" text="Критичне буксування варіатора"/>
         <text name="ads_breakdowns_hydraulic_control_valve_malfunction_stage1_description" text="Несправність гідроклапана управління варіатором. Епізодичні падіння тиску, крутний момент злегка знижений, діапазон передавальних чисел обмежений."/>
@@ -428,6 +428,24 @@
         <text name="ads_report_system_condition_cooling" text="Ефективність охолодження"/>
         <text name="ads_report_system_condition_consumption" text="Витрата палива"/>
         <text name="ads_report_system_condition_hydraulic" text="Ефективність гідравліки"/>
+        <text name="ads_report_system_condition_max_speed" text="Максимальна швидкість"/>
+        <text name="ads_report_system_condition_pto" text="Передача моменту ВОМ"/>
+        <text name="ads_report_system_condition_unloading" text="Швидкість розвантаження"/>
+        <text name="ads_report_system_condition_transmission_losses" text="Втрати в трансмісії"/>
+        <text name="ads_report_system_condition_engine_stability" text="Стабільність двигуна"/>
+        <text name="ads_report_system_condition_starting" text="Надійність пуску"/>
+        <text name="ads_report_system_condition_fluid_losses" text="Витоки та витрата рідин"/>
+        <text name="ads_report_system_condition_available_gears" text="Доступні передачі"/>
+        <text name="ads_report_engine_seizure" text="Ризик заклинювання"/>
+        <text name="ads_report_engine_stalls" text="Зупинки двигуна"/>
+        <text name="ads_report_engine_hesitation" text="Провали"/>
+        <text name="ads_report_engine_idle_hunting" text="Плаваючі оберти"/>
+        <text name="ads_report_starting_hard" text="Важкий пуск"/>
+        <text name="ads_report_starting_starter_fault" text="Несправність стартера"/>
+        <text name="ads_report_starting_failed" text="Пуск неможливий"/>
+        <text name="ads_report_fluid_coolant_leak" text="Витік охолоджувальної рідини"/>
+        <text name="ads_report_fluid_hydraulic_consumption" text="Витрата гідравлічної оливи"/>
+        <text name="ads_report_fluid_oil_consumption" text="Витрата моторної оливи"/>
         <text name="ads_report_transmission_slipping" text="Пробуксовування"/>
         <text name="ads_report_transmission_shifting_impaired" text="Збій перемикання"/>
         <text name="ads_report_transmission_gear_rejection" text="Вибивання передачі"/>
@@ -449,7 +467,43 @@
         <text name="ads_grease_gun_action" text="Змастити"/>
         <text name="ads_grease_gun_no_vehicle" text="У зоні доступу немає техніки для змащування"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s не потребує змащування"/>
-        <text name="ads_grease_gun_already_lubricated" text="%s вже змащено"/>
+        <text name="ads_hint_lubricate_front_axle" text="Змастити передній міст і рульове"/>
+        <text name="ads_hint_lubricate_hitch" text="Змастити навіску і кардан"/>
+        <text name="ads_hint_lubricate_loader" text="Змастити стрілу"/>
+        <text name="ads_hint_lubricate_work_unit" text="Змастити робочий агрегат"/>
+        <text name="ads_hint_lubricate_loader_work_unit" text="Змастити стрілу і робочий агрегат"/>
+        <text name="ads_grease_activity_front_axle" text="Змащення переднього моста і рульового"/>
+        <text name="ads_grease_activity_hitch" text="Змащення навіски і кардана"/>
+        <text name="ads_grease_activity_loader" text="Змащення стріли"/>
+        <text name="ads_grease_activity_work_unit" text="Змащення робочого агрегату"/>
+        <text name="ads_grease_activity_loader_work_unit" text="Змащення стріли і робочого агрегату"/>
+        <text name="ads_lubrication_point_front_axle" text="Передній міст і рульове"/>
+        <text name="ads_lubrication_point_hitch" text="Навіска і кардан"/>
+        <text name="ads_lubrication_point_loader" text="Стріла"/>
+        <text name="ads_lubrication_point_work_unit" text="Робочий агрегат"/>
+        <text name="ads_lubrication_point_loader_work_unit" text="Стріла і робочий агрегат"/>
+        <text name="ads_grease_gun_no_point" text="З цього боку немає точки змащення"/>
+        <text name="ads_grease_gun_point_full" text="%s: мастила достатньо"/>
+        <text name="ads_grease_gun_point_done" text="%s: змащення завершено"/>
+        <text name="ads_unit_gram_short" text="г"/>
+        <text name="ads_grease_cartridge_name" text="Картридж мастила 400 г"/>
+        <text name="ads_grease_cartridge_function" text="Заправка для важільного шприца"/>
+        <text name="ads_grease_gun_function_refill" text="Продається порожнім, заряджається картриджами мастила"/>
+        <text name="ads_grease_gun_empty" text="Шприц порожній: зарядіть картридж"/>
+        <text name="ads_grease_gun_hud_level" text="Мастило в шприці: %d / %d г (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Картридж заряджено: %s, %d г"/>
+        <text name="ads_grease_gun_reload_in_progress" text="Заміна картриджа: %s"/>
+        <text name="ads_grease_gun_reload_cancelled" text="Заміну картриджа перервано"/>
+        <text name="ads_hint_grease_reload" text="Зарядити картридж: %s"/>
+        <text name="ads_hint_grease_reload_discard" text="(залишок %d г у шприці пропаде)"/>
+        <text name="ads_grease_box_name" text="Коробка картриджів мастила 10 × 400 г"/>
+        <text name="ads_grease_box_function" text="10 картриджів для важільного шприца. Шприц заряджається прямо з коробки"/>
+        <text name="ads_grease_box_cartridges" text="Картриджі"/>
+        <text name="ads_hint_grease_reload_box" text="(у коробці: %d)"/>
+        <text name="ads_grease_gun_full" text="Шприц уже заряджений повністю"/>
+        <text name="ads_grease_cartridge_shop_name" text="Картриджі мастила 400 г"/>
+        <text name="ads_grease_box5_name" text="Коробка картриджів мастила 5 × 400 г"/>
+        <text name="ads_grease_box5_function" text="5 картриджів для важільного шприца. Шприц заряджається прямо з коробки"/>
         <text name="ads_air_blower_name" text="Повітродувка"/>
         <text name="ads_air_blower_function" text="Використовується для чищення радіаторів та повітрозабірників"/>
         <text name="ads_air_blower_action" text="Очистити радіатор та повітрозабірник"/>
@@ -729,6 +783,14 @@
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
         <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
+        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
+        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
+        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
+        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_freshness_stale" text="Застаріло"/>
         <text name="ads_ws_freshness_recheck" text="Перевірити знову"/>
         <text name="ads_ws_work_replaced" text="Замінено"/>
@@ -890,6 +952,8 @@
         <text name="ads_part_install_failed" text="Деталь неможливо встановити"/>
         <text name="ads_part_unavailable" text="Зараз цю деталь взяти не можна"/>
         <text name="ads_part_hands_full" text="Ви несете забагато, щоб узяти деталь"/>
+        <text name="ads_tool_unavailable" text="Зараз цей інструмент узяти не можна"/>
+        <text name="ads_tool_hands_full" text="Ви несете забагато, щоб узяти інструмент"/>
         <text name="ads_item_destroy" text="Знищити предмет"/>
         <text name="ads_item_destroy_confirm_title" text="Знищити предмет"/>
         <text name="ads_item_destroy_confirm_message" text="Знищити %s? Предмет буде втрачено назавжди."/>

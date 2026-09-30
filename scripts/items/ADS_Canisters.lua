@@ -13,6 +13,77 @@ M.HAND_TOOL_FILENAME = MOD_DIRECTORY .. "objects/canister/canisterHand.xml"
 M.HAND_TOOL_SPEC_NAME = "spec_" .. MOD_NAME .. ".adsCanisterHandTool"
 M.FILL_UNIT_INDEX = 1
 
+-- Texts the engine resolves without our mod environment (FillUnit
+-- #unitTextOverride: the shop reads it with the engine's g_i18n:getText, the
+-- vehicle HUD through g_i18n:convertText without customEnv), so they must also
+-- exist in the global text table. Inside a mod, g_i18n is the mod's own i18n
+-- chained to the engine's one; its setText stays in the mod table.
+M.GLOBAL_TEXT_KEYS = { "ads_unit_gram_short" }
+
+--- Every i18n object reachable from the mod's g_i18n: the mod table itself,
+--- its globalI18N link, the __index chain and the root environment's g_i18n.
+local function collectI18nObjects()
+    local objects, seen = {}, {}
+    local function add(object)
+        if type(object) == "table" and not seen[object] then
+            seen[object] = true
+            objects[#objects + 1] = object
+        end
+    end
+
+    add(g_i18n)
+    add(rawget(g_i18n, "globalI18N"))
+    local current = g_i18n
+    for _ = 1, 4 do
+        local meta = getmetatable(current)
+        local parent = type(meta) == "table" and meta.__index or nil
+        if type(parent) ~= "table" then
+            break
+        end
+        add(parent)
+        add(rawget(parent, "globalI18N"))
+        current = parent
+    end
+    if getfenv ~= nil then
+        local ok, rootEnv = pcall(getfenv, 0)
+        if ok and type(rootEnv) == "table" then
+            add(rawget(rootEnv, "g_i18n"))
+        end
+    end
+    return objects
+end
+
+function M.exposeGlobalTexts()
+    if g_i18n == nil or (g_i18n.hasText ~= nil and not g_i18n:hasText(M.GLOBAL_TEXT_KEYS[1])) then
+        return false
+    end
+
+    local objects = collectI18nObjects()
+    local written = 0
+    for _, key in ipairs(M.GLOBAL_TEXT_KEYS) do
+        local text = g_i18n:getText(key)
+        for _, object in ipairs(objects) do
+            local texts = rawget(object, "texts")
+            if type(texts) == "table" then
+                texts[key] = text
+                written = written + 1
+            elseif object ~= g_i18n and type(rawget(object, "setText")) ~= "function"
+                and type(object.setText) == "function" and pcall(object.setText, object, key, text) then
+                -- an i18n instance without a plain texts table (class tables
+                -- in the chain carry setText themselves and are skipped)
+                written = written + 1
+            end
+        end
+    end
+    if Logging ~= nil and Logging.info ~= nil then
+        Logging.info("[ADS] Global texts exposed: %d key(s) into %d of %d i18n table(s)",
+            #M.GLOBAL_TEXT_KEYS, written, #objects)
+    end
+    return written > 0
+end
+
+M.exposeGlobalTexts()
+
 -- Server feedback shown to the requesting player when a grip is refused.
 M.FEEDBACK = {
     UNAVAILABLE = 1,
@@ -30,6 +101,9 @@ M.FEEDBACK = {
     -- Grip refusals of a loose part (must not speak about a canister).
     PART_UNAVAILABLE = 12,
     PART_HANDS_FULL = 13,
+    -- Grip refusals of a tool item (grease gun).
+    TOOL_UNAVAILABLE = 14,
+    TOOL_HANDS_FULL = 15,
     -- The install block reasons travel as INSTALL_BLOCK_BASE +
     -- ADS_Consumables.PART_BLOCK_REASONS (21..31 with 5 feedback bits). The
     -- range stays above every plain code, so a new block reason never lands
@@ -50,7 +124,9 @@ local FEEDBACK_TEXT_KEYS = {
     [M.FEEDBACK.INSTALL_SUCCESS] = "ads_part_install_success",
     [M.FEEDBACK.INSTALL_FAILED] = "ads_part_install_failed",
     [M.FEEDBACK.PART_UNAVAILABLE] = "ads_part_unavailable",
-    [M.FEEDBACK.PART_HANDS_FULL] = "ads_part_hands_full"
+    [M.FEEDBACK.PART_HANDS_FULL] = "ads_part_hands_full",
+    [M.FEEDBACK.TOOL_UNAVAILABLE] = "ads_tool_unavailable",
+    [M.FEEDBACK.TOOL_HANDS_FULL] = "ads_tool_hands_full"
 }
 
 -- Below this many liters a canister counts as empty and a system as full.
@@ -98,7 +174,24 @@ local SHOP_ITEMS = {
     ["objects/oilBarrel/coolant.xml"] = { consumableKey = "coolant", isMultiPurchase = true, liters = 200 },
     -- Fixed-size parts: price per grade x quality from ADS_Maintenance.getGradedConsumablePrice.
     ["objects/battery/battery.xml"] = { gradedTargetId = "battery", isMultiPurchase = true },
-    ["objects/airFilterBox/airFilterBox.xml"] = { gradedTargetId = "airFilter", isMultiPurchase = true }
+    ["objects/airFilterBox/airFilterBox.xml"] = { gradedTargetId = "airFilter", isMultiPurchase = true },
+    -- Grease cartridges: fixed price per quality tier (CONSUMABLE_PRICING.GREASE_CARTRIDGES) x
+    -- cartridge count; boxes (more than one cartridge) get the GREASE_BOX_PRICE_MULTIPLIER
+    -- discount. The shop entry is buy_greaseCartridge.xml (amount 1 / 5 / 10 = name of the
+    -- amount configuration); the item files price the spawned items.
+    ["objects/greaseCartridge/greaseCartridge.xml"] = { greaseCartridge = true, cartridgeCount = 1 },
+    ["objects/greaseCartridge/greaseCartridgeBox5.xml"] = { greaseCartridge = true, cartridgeCount = 5 },
+    ["objects/greaseCartridge/greaseCartridgeBox.xml"] = { greaseCartridge = true, cartridgeCount = 10 },
+    ["objects/greaseCartridge/buy_greaseCartridge.xml"] = { greaseCartridge = true, isMultiPurchase = true }
+}
+
+-- Tools that exist as physical objects (a plain pallet vehicle) and work
+-- from a firm grip: the store item XML maps to the hand proxy that is handed
+-- out instead. The proxy carries the tool function itself (adsHandTools);
+-- here the item is only parked like a canister. Paths are relative to the
+-- mod directory.
+local TOOL_ITEMS = {
+    ["objects/greaseGun/greaseGunItem.xml"] = { handTool = "objects/greaseGun/greaseGunHand.xml" }
 }
 
 -- ==========================================================
@@ -224,10 +317,34 @@ function M.isCanister(vehicle)
     return M.getCanisterFluid(vehicle) ~= nil
 end
 
---- Objects that can be taken into a firm grip: ADS canisters and single
---- fixed-size parts (battery, air filter; ADS_ConsumablePack).
+local toolItemsByFilename = nil
+
+local function getToolItemDefinition(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.customEnvironment ~= MOD_NAME
+        or vehicle.configFileName == nil then
+        return nil
+    end
+
+    if toolItemsByFilename == nil then
+        toolItemsByFilename = {}
+        for path, definition in pairs(TOOL_ITEMS) do
+            toolItemsByFilename[string.lower(MOD_DIRECTORY .. path)] = definition
+        end
+    end
+
+    return toolItemsByFilename[string.lower(vehicle.configFileName)]
+end
+
+--- Physical tool items used from a firm grip (grease gun).
+function M.isToolItem(vehicle)
+    return getToolItemDefinition(vehicle) ~= nil
+end
+
+--- Objects that can be taken into a firm grip: ADS canisters, single
+--- fixed-size parts (battery, air filter; ADS_ConsumablePack) and tool items.
 function M.isGrippable(vehicle)
     return M.isCanister(vehicle)
+        or M.isToolItem(vehicle)
         or (ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isGrippable(vehicle))
 end
 
@@ -241,10 +358,14 @@ function M.getHandToolFilenameFor(vehicle)
     if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(vehicle) then
         return ADS_ConsumablePack.getHandToolFilename(vehicle)
     end
+    local toolItem = getToolItemDefinition(vehicle)
+    if toolItem ~= nil then
+        return MOD_DIRECTORY .. toolItem.handTool
+    end
     return M.HAND_TOOL_FILENAME
 end
 
---- Input texts: canisters keep their own wording, other parts use a neutral one.
+--- Input texts: canisters keep their own wording, parts and tools use a neutral one.
 function M.getTakeInHandText(vehicle)
     return g_i18n:getText(M.isCanister(vehicle) and "ads_canister_take_in_hand" or "ads_part_take_in_hand")
 end
@@ -424,6 +545,22 @@ function M.getShopPrice(storeItem, configurations)
     end
 
     local pricing = getContainerPricing()
+    if definition.greaseCartridge then
+        local quality = M.QUALITY_BY_FILL_UNIT_CONFIG[getSelectedConfigId(storeItem, configurations, "fillUnit") or 2]
+        local consumablePricing = ADS_Config ~= nil and ADS_Config.MAINTENANCE ~= nil
+            and ADS_Config.MAINTENANCE.CONSUMABLE_PRICING or nil
+        local prices = consumablePricing ~= nil and consumablePricing.GREASE_CARTRIDGES or nil
+        local unitPrice = prices ~= nil and tonumber(prices[quality or "ORIGINAL"]) or nil
+        if unitPrice == nil then
+            return nil
+        end
+        local count = definition.cartridgeCount
+            or (definition.isMultiPurchase and getPurchaseAmount(storeItem, configurations))
+            or 1
+        local multiplier = count > 1 and (tonumber(consumablePricing.GREASE_BOX_PRICE_MULTIPLIER) or 1) or 1
+        return MathUtil.round(unitPrice * count * multiplier)
+    end
+
     if definition.gradedTargetId ~= nil then
         if ADS_Maintenance == nil or ADS_Maintenance.getGradedConsumablePrice == nil then
             return nil
@@ -559,9 +696,13 @@ end
 --                       ASSET PRELOAD
 -- ==========================================================
 
--- The hand proxy model is kept loaded for the whole mission: the first grip
+-- The hand proxy models are kept loaded for the whole mission: the first grip
 -- after loading a savegame otherwise waits for the i3d to stream in.
-local preloadRequestId = nil
+local PRELOAD_I3D_FILES = {
+    "objects/canister/canisterHand.i3d",
+    "objects/greaseGun/greaseGun.i3d"
+}
+local preloadRequestIds = nil
 
 function M.onPreloadFinished(_, i3dNode, failedReason, arguments)
     if i3dNode ~= nil and i3dNode ~= 0 then
@@ -570,19 +711,24 @@ function M.onPreloadFinished(_, i3dNode, failedReason, arguments)
 end
 
 function M.preloadAssets()
-    if preloadRequestId ~= nil or g_i3DManager == nil then
+    if preloadRequestIds ~= nil or g_i3DManager == nil then
         return
     end
 
-    local i3dFilename = MOD_DIRECTORY .. "objects/canister/canisterHand.i3d"
-    preloadRequestId = g_i3DManager:loadSharedI3DFileAsync(i3dFilename, false, false, M.onPreloadFinished, M, nil)
+    preloadRequestIds = {}
+    for _, path in ipairs(PRELOAD_I3D_FILES) do
+        local requestId = g_i3DManager:loadSharedI3DFileAsync(MOD_DIRECTORY .. path, false, false, M.onPreloadFinished, M, nil)
+        table.insert(preloadRequestIds, requestId)
+    end
 end
 
 function M.releaseAssets()
-    if preloadRequestId ~= nil and g_i3DManager ~= nil then
-        g_i3DManager:releaseSharedI3DFile(preloadRequestId)
+    if preloadRequestIds ~= nil and g_i3DManager ~= nil then
+        for _, requestId in ipairs(preloadRequestIds) do
+            g_i3DManager:releaseSharedI3DFile(requestId)
+        end
     end
-    preloadRequestId = nil
+    preloadRequestIds = nil
 end
 
 -- ==========================================================
@@ -599,17 +745,18 @@ end
 
 local sendFeedback = M.sendFeedback
 
---- Grip refusals of a loose part (battery, air filter) use their own texts;
---- the canister wording does not fit them.
+--- Grip refusals of a loose part (battery, air filter) or a tool item use
+--- their own texts; the canister wording does not fit them.
 local function gripFeedback(vehicle, canisterFeedback)
     if vehicle == nil or M.isCanister(vehicle) then
         return canisterFeedback
     end
+    local isTool = M.isToolItem(vehicle)
     if canisterFeedback == M.FEEDBACK.UNAVAILABLE then
-        return M.FEEDBACK.PART_UNAVAILABLE
+        return isTool and M.FEEDBACK.TOOL_UNAVAILABLE or M.FEEDBACK.PART_UNAVAILABLE
     end
     if canisterFeedback == M.FEEDBACK.HANDS_FULL then
-        return M.FEEDBACK.PART_HANDS_FULL
+        return isTool and M.FEEDBACK.TOOL_HANDS_FULL or M.FEEDBACK.PART_HANDS_FULL
     end
     return canisterFeedback
 end
@@ -1359,7 +1506,7 @@ local PART_NAME_KEYS = {
 
 local function getCarriedPartState(handTool)
     local spec = handTool[M.HAND_TOOL_SPEC_NAME]
-    if spec == nil or spec.canPour or ADS_ConsumablePack == nil then
+    if spec == nil or spec.canPour or spec.isToolProxy or ADS_ConsumablePack == nil then
         return nil
     end
     return ADS_ConsumablePack.getPartState(spec.vehicle)

@@ -450,11 +450,14 @@ local function buildMixedSourceNote(record, currentOperatingHours)
     return table.concat(parts, ". ")
 end
 
-local function formatWorkshopPercent(value)
-    return string.format(
-        "%d%%",
-        math.floor(math.clamp(tonumber(value) or 0, 0, 1) * 100 + 0.5)
-    )
+-- An inverted-scale reading runs above the unit ratio (fuel use relative to
+-- the nominal consumption), so its text keeps the values above 100%.
+local function formatWorkshopPercent(value, allowAboveUnit)
+    local number = math.max(tonumber(value) or 0, 0)
+    if not allowAboveUnit then
+        number = math.min(number, 1)
+    end
+    return string.format("%d%%", math.floor(number * 100 + 0.5))
 end
 
 local METRIC_BAR_COLORS = {
@@ -466,6 +469,9 @@ local METRIC_BAR_COLORS = {
 }
 local METRIC_BAR_TRACK_COLOR = {0.14, 0.14, 0.13, 1}
 local METRIC_BAR_NO_DATA_COLOR = {0.025, 0.025, 0.023, 1}
+-- Values without data share one muted text color: a recycled cell must not
+-- leave the bar color of a previous reading on an "N/A" value.
+local METRIC_VALUE_MUTED_COLOR = {0.75, 0.75, 0.73, 1}
 local METRIC_BAR_NO_DATA_TEXTURE = modDirectory
     .. "images/textures/workshop_metric_no_data.dds"
 
@@ -551,6 +557,9 @@ local function createComponentMetrics(record, state)
 end
 
 local function getMetricBarColor(metric)
+    if metric ~= nil and metric.colorIndex ~= nil then
+        return METRIC_BAR_COLORS[metric.colorIndex] or METRIC_BAR_COLORS[5]
+    end
     local value = math.clamp(tonumber(metric ~= nil and metric.barValue) or 0, 0, 1)
     local colorIndex
     if metric ~= nil and metric.performancePalette == true then
@@ -951,12 +960,21 @@ local function populateMetricBar(cell, prefix, metric)
         end
     end
     if valueElement ~= nil then
-        local showValue = visible
-            and (masked or (metric.noData ~= true and metric.value ~= ""))
+        -- The value text is shown whenever the metric carries one; "no data"
+        -- hides only the bar fill. Metrics that read through the bar alone
+        -- keep an empty value slot.
+        local showValue = visible and (masked or metric.value ~= "")
         valueElement:setVisible(showValue)
         valueElement:setText(showValue and metric.value or "")
         if masked then
             valueElement:setTextColor(0.6, 0.6, 0.6, 1)
+        elseif visible and metric.noData == true then
+            valueElement:setTextColor(
+                METRIC_VALUE_MUTED_COLOR[1],
+                METRIC_VALUE_MUTED_COLOR[2],
+                METRIC_VALUE_MUTED_COLOR[3],
+                METRIC_VALUE_MUTED_COLOR[4]
+            )
         end
     end
     if fill == nil then
@@ -1020,7 +1038,7 @@ local function buildPerformanceCells(vehicle, entry)
                 unitText
             )
         else
-            valueText = formatWorkshopPercent(rawValue)
+            valueText = formatWorkshopPercent(rawValue, spec.inverted == true)
         end
 
         local barRatio = tonumber(spec.ratio)
@@ -1029,9 +1047,9 @@ local function buildPerformanceCells(vehicle, entry)
         end
         if barRatio ~= nil and spec.inverted == true then
             local ideal = (tonumber(spec.ideal) or 100) / 100
-            local high = (tonumber(spec.high) or 130) / 100
+            local barMax = (tonumber(spec.barMax) or 130) / 100
             barRatio = 1 - math.max(barRatio - ideal, 0)
-                / math.max(high - ideal, 0.001)
+                / math.max(barMax - ideal, 0.001)
         end
         if barRatio ~= nil then
             barRatio = math.clamp(barRatio, 0, 1)
@@ -1045,26 +1063,44 @@ local function buildPerformanceCells(vehicle, entry)
             barQuantized = false,
             badWhenHigh = false,
             performancePalette = true,
+            colorIndex = spec.colorIndex,
+            group = spec.group,
             noData = barRatio == nil
         }
     end
     return cells
 end
 
+-- The overview reads like a book: the left column is read to its end before
+-- the right one starts. The left column always holds at least the first half
+-- of the readings, and the split walks on to the next vehicle-system boundary
+-- so the related readings share one column.
 local function buildPerformanceRows(vehicle, entry)
     local cells = buildPerformanceCells(vehicle, entry)
-    if #cells == 0 then
+    local count = #cells
+    if count == 0 then
         return {}
     end
-    local rowCount = math.max(1, math.ceil(#cells / PERFORMANCE_COLUMNS))
-    local rows = {}
-    for rowIndex = 1, rowCount do
-        local rowCells = {}
-        for offset = 1, PERFORMANCE_COLUMNS do
-            local cell = cells[(rowIndex - 1) * PERFORMANCE_COLUMNS + offset]
-            if cell ~= nil then
-                rowCells[#rowCells + 1] = cell
+    local split = count
+    if count > 1 then
+        split = math.ceil(count / 2)
+        for index = split, count - 1 do
+            if cells[index].group ~= cells[index + 1].group then
+                split = index
+                break
             end
+        end
+    end
+    local rows = {}
+    for rowIndex = 1, math.max(split, count - split) do
+        local rowCells = {}
+        local leftCell = cells[rowIndex]
+        local rightCell = cells[split + rowIndex]
+        if leftCell ~= nil then
+            rowCells[#rowCells + 1] = leftCell
+        end
+        if rightCell ~= nil then
+            rowCells[#rowCells + 1] = rightCell
         end
         if #rowCells > 0 then
             rows[#rows + 1] = {
@@ -2067,7 +2103,8 @@ function ADS_WorkshopDialog:buildServiceData()
         if isLubrication then
             lubricationQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
-                targetId = definition.id
+                targetId = definition.id,
+                consumableQuality = self.defaultConsumableQuality
             }, workshopContext)
             lubricationItem = registerOrderItem({
                 id = lubricationId,
@@ -2075,6 +2112,7 @@ function ADS_WorkshopDialog:buildServiceData()
                 price = lubricationQuote.price or 0,
                 hours = lubricationQuote.workHours or 0,
                 icon = "consumables/" .. definition.id .. ".dds",
+                qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
                 disabled = not lubricationQuote.allowed

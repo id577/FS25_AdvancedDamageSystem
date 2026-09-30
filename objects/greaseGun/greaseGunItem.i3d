@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="greaseGunItem.i3d" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="GIANTS Editor 64bit" version="10.0.11"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/greaseGun/texture.dds"/>
+    <File fileId="2" filename="../../images/textures/greaseGun/texture_normal.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="Material.001" materialId="1" specularColor="0.8 1 0.8">
+      <Texture fileId="1"/>
+      <Normalmap fileId="2"/>
+    </Material>
+    <Material name="ads_collision" materialId="2" diffuseColor="1 1 1 1">
+    </Material>
+    <Material name="ads_trigger" materialId="3" diffuseColor="0.494118 0.494118 0.494118 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="greaseGunItem.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="greaseGunItem" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ff983" clipDistance="65" nodeId="1" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="2">
+      <TransformGroup name="triggers" nodeId="2">
+        <Shape name="dynamicMountTrigger" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" clipDistance="100" nodeId="3" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="3"/>
+      </TransformGroup>
+      <TransformGroup name="visual" translation="0.0005 0.0398 0.225" rotation="-90 0 0" scale="1.5 1.5 1.5" nodeId="4">
+        <Shape name="body" shapeId="3" clipDistance="80" nodeId="5" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>
