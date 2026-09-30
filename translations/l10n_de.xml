@@ -760,6 +760,9 @@
         <text name="ads_log_type_maintenance" text="Wartung"/>
         <text name="ads_log_type_tuning" text="Tuning"/>
         <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_report_steering_sensitivity_reduced" text="Verringerte Empfindlichkeit"/>
+        <text name="ads_report_steering_pull" text="Lenkung zieht"/>
+        <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Verringerte Empfindlichkeit, Lenkung zieht"/>
         <text name="ads_log_record_details_title" text="Zustandsaufnahme"/>
         <text name="ads_log_section_fluids" text="Fluids"/>
         <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
@@ -768,7 +771,7 @@
         <text name="ads_log_spec_title_power" text="Motorleistung"/>
         <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
         <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
-        <text name="ads_log_spec_desc_steering" text="Erfasste Lenkgenauigkeit und Reaktion"/>
+        <text name="ads_log_spec_desc_steering" text="Der Balken zeigt die erfasste Lenkreaktion; der Text weist auf verringerte Empfindlichkeit oder ein Ziehen der Lenkung hin"/>
         <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
         <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
         <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>

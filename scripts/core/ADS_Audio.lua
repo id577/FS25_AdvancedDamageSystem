@@ -352,6 +352,7 @@ for _, entry in ipairs({
     {id = "tool.airBlower", xmlKey = "airBlowerTool", linkNode = 0, toolKind = "airBlower"},
     {id = "tool.airBlower.airResistance", xmlKey = "airBlowerAirResistanceTool", linkNode = 0, toolKind = "airBlower"},
     {id = "tool.greaseGun", xmlKey = "greaseGunTool", linkNode = 1, toolKind = "greaseGun"},
+    {id = "tool.greaseGun.reload", xmlKey = "greaseGunReloadTool", linkNode = 1, toolKind = "greaseGun"},
     {id = "tool.jumperCables.connect", xmlKey = "jumperCablesConnectTool", toolKind = "jumperCables"},
     {id = "tool.jumperCables.disconnect", xmlKey = "jumperCablesDisconnectTool", toolKind = "jumperCables"},
     {id = "tool.jumperCables.sparks", xmlKey = "jumperCablesSparksTool", toolKind = "jumperCables"},

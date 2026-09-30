@@ -1120,6 +1120,9 @@ local function cancelReload(handTool, showMessage)
         return
     end
     clearReload()
+    if ADS_Audio ~= nil and handTool ~= nil then
+        ADS_Audio.stop(handTool, "tool.greaseGun.reload")
+    end
     if showMessage then
         showWarning(g_i18n:getText("ads_grease_gun_reload_cancelled"))
     end
@@ -1134,6 +1137,10 @@ local function startReload(handTool, cartridge)
         duration = math.max(getGreaseSetting("GREASE_RELOAD_DURATION_MS", 4000), 0),
         checkTimer = RELOAD_TARGET_CHECK_MS
     }
+    -- 4 s cartridge change, the same length as GREASE_RELOAD_DURATION_MS
+    if ADS_Audio ~= nil then
+        ADS_Audio.play(handTool, "tool.greaseGun.reload")
+    end
     handTool:raiseActive()
 end
 

@@ -161,6 +161,13 @@
         <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
         <lowpassResonance indoor="1.0" outdoor="1.0"/>
     </greaseGunTool>
+    <greaseGunReloadTool file="sounds/greaseGunReload.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
+        <volume indoor="1.0" outdoor="1.0" />
+        <pitch indoor="1.0" outdoor="1.0" />
+        <lowpassGain indoor="1.0" outdoor="1.0" />
+        <lowpassCutoffFrequency indoor="20000.0" outdoor="20000.0" />
+        <lowpassResonance indoor="1.0" outdoor="1.0"/>
+    </greaseGunReloadTool>
     <jumperCablesConnectTool file="sounds/jumperCablesConnect.ogg" linkNode="raycastNode" innerRadius="1.5" outerRadius="8.0" >
         <volume indoor="1.0" outdoor="1.0" />
         <pitch indoor="1.0" outdoor="1.0" />

@@ -907,19 +907,28 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
 
     add({key = "ads_report_system_condition_brakes", kind = "ratio",
         value = effectRatio("BRAKE_FORCE_MODIFIER"), stdVisible = true, group = GROUP_CHASSIS})
+    -- The bar represents steering response only. Static bias is a separate
+    -- driver-visible symptom and must not reduce the response reading.
     local steeringSensitivity = getEffectValue(activeEffects, "STEERING_SENSITIVITY_MODIFIER")
     local steeringBias = getEffectValue(activeEffects, "STEERING_STATIC_BIAS_EFFECT")
-    local steeringPrecision = nil
-    if steeringSensitivity ~= nil or steeringBias ~= nil then
-        steeringPrecision = 1 - math.max(
-            math.abs(tonumber(steeringSensitivity) or 0),
-            math.abs(tonumber(steeringBias) or 0)
-        )
-    elseif not strictHistorical or hasEffectSnapshot then
-        steeringPrecision = 1
+    local hasReducedSensitivity = (tonumber(steeringSensitivity) or 0) > 0
+    local hasSteeringPull = (tonumber(steeringBias) or 0) > 0
+    local steeringTextKey = "ads_report_state_optimal"
+    if hasReducedSensitivity and hasSteeringPull then
+        steeringTextKey = "ads_report_steering_sensitivity_reduced_and_pull"
+    elseif hasReducedSensitivity then
+        steeringTextKey = "ads_report_steering_sensitivity_reduced"
+    elseif hasSteeringPull then
+        steeringTextKey = "ads_report_steering_pull"
     end
-    add({key = "ads_report_system_condition_steering", kind = "ratio",
-        value = steeringPrecision, stdVisible = false, group = GROUP_CHASSIS})
+    local steeringResponse = nil
+    if steeringSensitivity ~= nil then
+        steeringResponse = 1 - math.clamp(tonumber(steeringSensitivity) or 0, 0, 1)
+    elseif not strictHistorical or hasEffectSnapshot then
+        steeringResponse = 1
+    end
+    addTextSpec("ads_report_system_condition_steering", steeringTextKey,
+        steeringResponse, GROUP_CHASSIS)
 
     -- The factory speed limit in km/h; MAX_SPEED_MODIFIER carries the
     -- fractional reduction of it.
