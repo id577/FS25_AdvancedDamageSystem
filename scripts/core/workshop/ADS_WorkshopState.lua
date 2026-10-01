@@ -898,7 +898,7 @@ function M.saveToXMLFile()
     if xmlFile == nil then
         return false
     end
-    xmlFile:setValue(STATE_FILE_ROOT .. "#version", STATE_FILE_VERSION)
+    xmlFile:setInt(STATE_FILE_ROOT .. "#version", STATE_FILE_VERSION)
 
     local moduleIndex = 0
     for _, moduleId in ipairs(sortedKeys(store)) do
@@ -911,10 +911,10 @@ function M.saveToXMLFile()
                 local entryKey = string.format("%s.entry(%d)", moduleKey, entryIndex)
                 local payload = getEntryPayload(moduleId, key, entry)
                 if payload ~= nil then
-                    xmlFile:setValue(entryKey .. "#key", key)
-                    xmlFile:setValue(entryKey .. "#scope", entry.scope or M.SCOPES.GLOBAL)
-                    xmlFile:setValue(entryKey .. "#version", entry.version or 1)
-                    xmlFile:setValue(entryKey, payload)
+                    xmlFile:setString(entryKey .. "#key", tostring(key))
+                    xmlFile:setString(entryKey .. "#scope", tostring(entry.scope or M.SCOPES.GLOBAL))
+                    xmlFile:setInt(entryKey .. "#version", math.max(math.floor(tonumber(entry.version) or 1), 1))
+                    xmlFile:setString(entryKey, payload)
                     entryIndex = entryIndex + 1
                 end
             else
@@ -922,7 +922,7 @@ function M.saveToXMLFile()
             end
         end
         if entryIndex > 0 then
-            xmlFile:setValue(moduleKey .. "#id", moduleId)
+            xmlFile:setString(moduleKey .. "#id", tostring(moduleId))
             moduleIndex = moduleIndex + 1
         end
     end
@@ -960,7 +960,7 @@ function M.loadFromXMLFile()
         if not xmlFile:hasProperty(moduleKey) then
             break
         end
-        local moduleId = xmlFile:getValue(moduleKey .. "#id", "")
+        local moduleId = xmlFile:getString(moduleKey .. "#id", "")
         local entryIndex = 0
         while true do
             local entryKey = string.format("%s.entry(%d)", moduleKey, entryIndex)
@@ -969,10 +969,10 @@ function M.loadFromXMLFile()
             end
             applyEntry(
                 moduleId,
-                xmlFile:getValue(entryKey .. "#scope", M.SCOPES.GLOBAL),
-                xmlFile:getValue(entryKey .. "#key", "global"),
-                xmlFile:getValue(entryKey .. "#version", 1),
-                xmlFile:getValue(entryKey, ""),
+                xmlFile:getString(entryKey .. "#scope", M.SCOPES.GLOBAL),
+                xmlFile:getString(entryKey .. "#key", "global"),
+                xmlFile:getInt(entryKey .. "#version", 1),
+                xmlFile:getString(entryKey, ""),
                 true
             )
             entryIndex = entryIndex + 1

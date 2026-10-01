@@ -104,15 +104,18 @@
         <Profile name="adsInspectionSetupCardDivider" extends="adsInspectionSetupDivider"><position value="10px 49px"/><size value="220px 1px"/></Profile>
         <Profile name="adsInspectionSetupCardPriceIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="12px 15px"/><size value="25px 25px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
         <Profile name="adsInspectionSetupCardPrice" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="43px 13px"/><size value="78px 28px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsInspectionSetupCardTimeIcon" extends="adsInspectionSetupCardPriceIcon"><position value="132px 15px"/></Profile>
-        <Profile name="adsInspectionSetupCardTime" extends="adsInspectionSetupCardPrice"><position value="163px 13px"/><size value="66px 28px"/><textAlignment value="left"/></Profile>
+        <!-- The duration sits against the card edge: the clock is offset so the
+             value ends at the content padding, and the value keeps the same 6px
+             gap to its icon as the price keeps to the wallet icon. -->
+        <Profile name="adsInspectionSetupCardTimeIcon" extends="adsInspectionSetupCardPriceIcon"><position value="167px 15px"/></Profile>
+        <Profile name="adsInspectionSetupCardTime" extends="adsInspectionSetupCardPrice"><position value="198px 13px"/><size value="40px 28px"/></Profile>
 
 
         <Profile name="adsInspectionSetupFollowup" extends="adsWsMainPanelBorder"><position value="0px 0px"/><size value="790px 125px"/><cornerSize value="0.34"/></Profile>
         <Profile name="adsInspectionSetupFollowupSurface" extends="adsWsMainPanelSurface"><position value="2px 2px"/><size value="786px 121px"/><cornerSize value="0.26"/></Profile>
-        <Profile name="adsInspectionSetupFollowupLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupFollowupLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="370px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsInspectionSetupFollowupOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="350px 30px"/><defaultProfileText value="adsInspectionSetupFollowupOptionText"/></Profile>
-        <Profile name="adsInspectionSetupFollowupOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="12px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsInspectionSetupFollowupOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="36px 0px"/><size value="278px 30px"/><textSize value="14px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
 
         <Profile name="adsInspectionSetupButtonBack" extends="buttonBack"><focusOnHighlight value="false"/></Profile>
         <Profile name="adsInspectionSetupButtonOK" extends="buttonOK"><focusOnHighlight value="false"/></Profile>

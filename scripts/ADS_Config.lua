@@ -2073,6 +2073,7 @@ ADS_Config = {
 
     TUTORIAL = {
         MODE = true,
+        INITIAL_MESSAGE_DELAY = 30000,
         UPDATE_DELAY = 1000,
         BY_THE_WAY_INTERVAL = 15 * 60 * 1000,
         MESSAGES = {

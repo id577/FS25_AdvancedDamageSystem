@@ -6,7 +6,7 @@ local M = ADS_Tutorial
 --                         CONSTANTS
 -- ==========================================================
 
-M.INITIAL_MESSAGE_DOWNTIME = 3000
+M.INITIAL_MESSAGE_DOWNTIME = ADS_Config.TUTORIAL.INITIAL_MESSAGE_DELAY
 M.DOWNTIME_AFTER_MESSAGE = 60000
 local function formatTutorialNumber(value)
     local number = tonumber(value) or 0
@@ -77,13 +77,21 @@ local function initializeState()
     M.byTheWayPending = false
 end
 
+function M:loadMap()
+    initializeState()
+end
+
+local function isMenuOpen()
+    return g_gui ~= nil and g_gui:getIsGuiVisible()
+end
+
 -- ==========================================================
 --                         MESSAGE DISPLAY
 -- ==========================================================
 
 function M:showWelcome(doPause, downtime)
     local mission = g_currentMission
-    if mission == nil then
+    if mission == nil or isMenuOpen() then
         return
     end
 
@@ -112,7 +120,8 @@ function M:showWelcome(doPause, downtime)
             end
         end
     end, self)
-    self.messageDowntime = downtime
+    -- Welcome must not shorten the startup delay for gameplay hints.
+    self.messageDowntime = math.max(self.messageDowntime, downtime)
 end
 
 local function isByTheWayTip(tip)
@@ -165,6 +174,10 @@ local function hasUnshownByTheWayTip()
 end
 
 function M:showByTheWayTip()
+    if isMenuOpen() then
+        return false
+    end
+
     local unshownTips = getUnshownByTheWayTips()
     if #unshownTips == 0 then
         return false
@@ -234,6 +247,13 @@ function M:update(dt)
         return
     end
 
+    local messagedData = ADS_Config.TUTORIAL.MESSAGES
+    if not messagedData.WELCOME and not isMenuOpen() then
+        self:showWelcome(false, 5000)
+        messagedData.WELCOME = true
+        return
+    end
+
     self.timer = self.timer + dt
     self.messageDowntime = math.max(self.messageDowntime - dt, 0)
 
@@ -247,6 +267,10 @@ function M:update(dt)
     else
         self.byTheWayTimer = 0
         self.byTheWayPending = false
+    end
+
+    if isMenuOpen() then
+        return
     end
 
     if self.timer < ADS_Config.TUTORIAL.UPDATE_DELAY then
@@ -267,17 +291,7 @@ function M:update(dt)
 
     local spec = self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem or nil
 
-    local messagedData = ADS_Config.TUTORIAL.MESSAGES
-
     if self.messageDowntime <= 0 then
-
-        -- ----------------------------------------------------------
-        --                         GLOBAL MESSAGES
-        -- ----------------------------------------------------------
-        if not messagedData.WELCOME then
-            self:showWelcome(false, 5000)
-            messagedData.WELCOME = true
-        end
 
         -- ----------------------------------------------------------
         --                         VEHICLE MESSAGES

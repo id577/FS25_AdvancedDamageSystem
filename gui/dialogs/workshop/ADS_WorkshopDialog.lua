@@ -556,6 +556,12 @@ local function createComponentMetrics(record, state)
     }
 end
 
+-- Approximate readings use the nearest segment: the first appears at 10%,
+-- then each additional segment at another 20%.
+local function getRoundedMetricSegments(value)
+    return math.floor(math.clamp(value, 0, 1) * 5 + 0.5)
+end
+
 local function getMetricBarColor(metric)
     if metric ~= nil and metric.colorIndex ~= nil then
         return METRIC_BAR_COLORS[metric.colorIndex] or METRIC_BAR_COLORS[5]
@@ -576,7 +582,9 @@ local function getMetricBarColor(metric)
             colorIndex = 5
         end
     else
-        local filledSegments = math.max(math.ceil(value * 5), 1)
+        local filledSegments = metric ~= nil and metric.barQuantized == true
+            and getRoundedMetricSegments(value) or math.ceil(value * 5)
+        filledSegments = math.max(filledSegments, 1)
         colorIndex = filledSegments
         if metric ~= nil and metric.badWhenHigh == true then
             colorIndex = 6 - filledSegments
@@ -989,8 +997,8 @@ local function populateMetricBar(cell, prefix, metric)
     end
 
     local displayValue = math.clamp(tonumber(metric.barValue) or 0, 0, 1)
-    if metric.barQuantized == true and displayValue > 0 then
-        displayValue = math.ceil(displayValue * 5) / 5
+    if metric.barQuantized == true then
+        displayValue = getRoundedMetricSegments(displayValue) / 5
     end
     fill:setSize(track.size[1] * displayValue, nil)
     local color = getMetricBarColor(metric)
