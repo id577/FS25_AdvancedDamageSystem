@@ -588,6 +588,13 @@ local function getEffectValue(activeEffects, effectId)
     return nil
 end
 
+local function isBooleanEffectActive(activeEffects, effectId)
+    local effect = activeEffects[effectId]
+    if effect == true then return true end
+    if type(effect) ~= "table" then return false end
+    return effect.value == true or effect.value == 1
+end
+
 local function clampUnitRatio(value)
     return math.max(math.min(tonumber(value) or 0, 1), 0)
 end
@@ -747,6 +754,12 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     end
     local function addTextSpec(specKey, textKey, ratio, group)
         add({key = specKey, kind = "text", textKey = textKey,
+            ratio = ratio ~= nil and clampUnitRatio(ratio) or nil,
+            stdVisible = false, group = group})
+    end
+    local function addJoinedTextSpec(specKey, textKeys, ratio, group)
+        add({key = specKey, kind = "text", textKeys = textKeys,
+            textKey = textKeys[1],
             ratio = ratio ~= nil and clampUnitRatio(ratio) or nil,
             stdVisible = false, group = group})
     end
@@ -930,34 +943,79 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
     addTextSpec("ads_report_system_condition_steering", steeringTextKey,
         steeringResponse, GROUP_CHASSIS)
 
-    -- The factory speed limit in km/h; MAX_SPEED_MODIFIER carries the
-    -- fractional reduction of it.
+    -- The estimate applies the recorded transmission tuning lift before the
+    -- recorded fractional speed reduction, matching the runtime order.
     local nominalSpeedMps = type(motor) == "table"
         and tonumber(motor.maxForwardSpeedOrigin or motor.maxForwardSpeed) or nil
     if nominalSpeedMps ~= nil and nominalSpeedMps > 0 then
-        local speedRatio = nil
-        local reduction = getEffectValue(activeEffects, "MAX_SPEED_MODIFIER")
-        if reduction ~= nil then
-            speedRatio = 1 - math.clamp(tonumber(reduction) or 0, 0, 0.99)
-        elseif not strictHistorical or hasEffectSnapshot then
-            speedRatio = 1
+        local estimatedSpeedMps = nil
+        if not strictHistorical or hasEffectSnapshot then
+            local estimateMaximumSpeed = ADS_VehiclePerformance ~= nil
+                and ADS_VehiclePerformance.estimateMaximumSpeed or nil
+            if estimateMaximumSpeed ~= nil then
+                estimatedSpeedMps = estimateMaximumSpeed(nominalSpeedMps, activeEffects)
+            end
         end
         local nominalSpeedKph = nominalSpeedMps * 3.6
+        local speedRatio = estimatedSpeedMps ~= nil
+            and estimatedSpeedMps / nominalSpeedMps or nil
         add({key = "ads_report_system_condition_max_speed", kind = "pair",
-            currentValue = speedRatio ~= nil and nominalSpeedKph * speedRatio or nil,
+            currentValue = estimatedSpeedMps ~= nil and estimatedSpeedMps * 3.6 or nil,
             nominalValue = nominalSpeedKph, ratio = speedRatio, unit = "km/h",
             stdVisible = true, group = GROUP_CHASSIS})
     end
 
     if ADS_Components.hasComponent(vehicle, "mainHydraulicPump") then
-        add({key = "ads_report_system_condition_hydraulic", kind = "ratio",
-            value = effectRatio("HYDRAULIC_SPEED_MODIFIER"), stdVisible = false,
-            group = GROUP_HYDRAULICS})
+        -- The bar measures movement speed only. Load-holding drift is a
+        -- separate symptom, so it can accompany either reduced or failed
+        -- movement without reducing an otherwise full speed bar.
+        local hydraulicSpeed = getEffectValue(activeEffects, "HYDRAULIC_SPEED_MODIFIER")
+        local hydraulicDrift = getEffectValue(activeEffects, "HYDRAULIC_HOLD_DRIFT_EFFECT")
+        local hydraulicRatio = nil
+        if hydraulicSpeed ~= nil then
+            hydraulicRatio = math.clamp(1 + (tonumber(hydraulicSpeed) or 0), 0, 1)
+        elseif not strictHistorical or hasEffectSnapshot then
+            hydraulicRatio = 1
+        end
+        local hasHydraulicDrift = (tonumber(hydraulicDrift) or 0) > 0
+        local hydraulicTextKey = "ads_report_state_optimal"
+        if hydraulicRatio == 0 then
+            hydraulicTextKey = hasHydraulicDrift
+                and "ads_report_hydraulic_no_movement_and_drift"
+                or "ads_report_hydraulic_no_movement"
+        elseif hydraulicSpeed ~= nil and (tonumber(hydraulicSpeed) or 0) < 0 then
+            hydraulicTextKey = hasHydraulicDrift
+                and "ads_report_hydraulic_slow_and_drift"
+                or "ads_report_hydraulic_slow"
+        elseif hasHydraulicDrift then
+            hydraulicTextKey = "ads_report_hydraulic_drift"
+        end
+        addTextSpec("ads_report_system_condition_hydraulic", hydraulicTextKey,
+            hydraulicRatio, GROUP_HYDRAULICS)
     end
     if ADS_Components.isApplicable(vehicle, ADS_Components.APPLICABILITY.PTO) == true then
-        add({key = "ads_report_system_condition_pto", kind = "ratio",
-            value = effectRatio("PTO_TORQUE_TRANSFER_MODIFIER"), stdVisible = false,
-            group = GROUP_HYDRAULICS})
+        local ptoTransfer = getEffectValue(activeEffects, "PTO_TORQUE_TRANSFER_MODIFIER")
+        local ptoRatio = nil
+        if ptoTransfer ~= nil then
+            ptoRatio = math.clamp(1 + ptoTransfer, 0, 1)
+        elseif not strictHistorical or hasEffectSnapshot then
+            ptoRatio = 1
+        end
+        local hasReducedPtoTransfer = ptoTransfer ~= nil and ptoTransfer < 0
+        local ptoDisengageChance = getEffectValue(activeEffects, "PTO_AUTO_DISENGAGE_CHANCE")
+        local hasPtoDisengagement = ptoDisengageChance ~= nil and ptoDisengageChance > 0
+        local ptoTextKey = "ads_report_state_optimal"
+        if isBooleanEffectActive(activeEffects, "PTO_FAILURE") then
+            ptoTextKey, ptoRatio = "ads_report_pto_failed", 0
+        elseif hasReducedPtoTransfer and hasPtoDisengagement then
+            ptoTextKey = "ads_report_pto_reduced_and_disengagement"
+        elseif hasReducedPtoTransfer then
+            ptoTextKey = "ads_report_pto_reduced_transfer"
+        elseif hasPtoDisengagement then
+            ptoTextKey = "ads_report_pto_disengagement"
+        end
+        addTextSpec("ads_report_system_condition_pto", ptoTextKey,
+            ptoRatio, GROUP_HYDRAULICS)
     end
 
     if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasHarvestProcessingSystem") then
@@ -966,18 +1024,56 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
             group = GROUP_WORK_SYSTEMS})
     end
     if AdvancedDamageSystem.getVehicleCapability(vehicle, "hasUnloadingAuger") then
-        add({key = "ads_report_system_condition_unloading", kind = "ratio",
-            value = effectRatio("UNLOADING_SPEED_MODIFIER"), stdVisible = false,
-            group = GROUP_WORK_SYSTEMS})
+        if isBooleanEffectActive(activeEffects, "UNLOADING_AUGER_FAILURE") then
+            addTextSpec("ads_report_system_condition_unloading",
+                "ads_report_unloading_failed", 0, GROUP_WORK_SYSTEMS)
+        else
+            add({key = "ads_report_system_condition_unloading", kind = "ratio",
+                value = effectRatio("UNLOADING_SPEED_MODIFIER"), stdVisible = false,
+                group = GROUP_WORK_SYSTEMS})
+        end
     end
 
-    local cooling = nil
-    for _, componentId in ipairs({"thermostat", "radiator", "coolingFanDrive", "coolantPump"}) do
-        local value = getComponentEfficiency(componentId)
-        if value ~= nil then cooling = cooling == nil and value or math.min(cooling, value) end
+    local coolingRatio = nil
+    if not strictHistorical or hasEffectSnapshot then
+        local estimateMaximumCooling = ADS_Thermal ~= nil
+            and ADS_Thermal.estimateMaximumCooling or nil
+        if estimateMaximumCooling ~= nil then
+            coolingRatio = estimateMaximumCooling(activeEffects)
+        end
     end
-    add({key = "ads_report_system_condition_cooling", kind = "ratio", value = cooling,
-        stdVisible = false, group = GROUP_COOLING})
+    local coolingTextKeys = {}
+    local thermostatStuck = getEffectValue(activeEffects, "THERMOSTAT_STUCK_EFFECT")
+    local maximumOpening = getEffectValue(activeEffects, "THERMOSTAT_MAX_OPENING_LIMIT")
+    local minimumOpening = getEffectValue(activeEffects, "THERMOSTAT_MIN_OPENING_LIMIT")
+    local fanDrive = getEffectValue(activeEffects, "FAN_CLUTCH_MODIFIER")
+    if thermostatStuck ~= nil then
+        coolingTextKeys[#coolingTextKeys + 1] = thermostatStuck > 0
+            and "ads_report_cooling_thermostat_stuck_open"
+            or "ads_report_cooling_thermostat_stuck_closed"
+        if thermostatStuck > 0 and (tonumber(fanDrive) or 0) < 0 then
+            coolingTextKeys[#coolingTextKeys + 1] = "ads_report_cooling_reduced"
+        end
+    else
+        if (tonumber(maximumOpening) or 1) < 1 or (tonumber(fanDrive) or 0) < 0 then
+            coolingTextKeys[#coolingTextKeys + 1] = "ads_report_cooling_reduced"
+        end
+        if (tonumber(minimumOpening) or 0) > 0 then
+            coolingTextKeys[#coolingTextKeys + 1] = "ads_report_cooling_incomplete_closure"
+        end
+        if (tonumber(getEffectValue(activeEffects, "THERMOSTAT_RESPONSE_MODIFIER")) or 0) < 0 then
+            coolingTextKeys[#coolingTextKeys + 1] = "ads_report_cooling_slow_response"
+        end
+        if (tonumber(getEffectValue(activeEffects,
+            "THERMOSTAT_INTERMITTENT_STICK_EFFECT")) or 0) > 0 then
+            coolingTextKeys[#coolingTextKeys + 1] = "ads_report_cooling_intermittent_sticking"
+        end
+    end
+    if #coolingTextKeys == 0 then
+        coolingTextKeys[1] = "ads_report_state_optimal"
+    end
+    addJoinedTextSpec("ads_report_system_condition_cooling", coolingTextKeys,
+        coolingRatio, GROUP_COOLING)
 
     -- Leaks and fluid consumption; the third table entry is the full-scale
     -- reference of the additive consumption rate.
@@ -986,38 +1082,90 @@ function M.buildHistoricalVehicleSpecs(vehicle, reportEntry, strictHistorical)
         {"HYDRAULIC_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_hydraulic_consumption", 50},
         {"MOTOR_OIL_CONSUMPTION_MODIFIER", "ads_report_fluid_oil_consumption", 10}
     }
-    local fluidTextKey, fluidRatio = nil, nil
+    local fluidTextKeys = {}
+    local maximumFluidLoss = 0
     for _, effect in ipairs(FLUID_LOSS_EFFECTS) do
         local value = getEffectValue(activeEffects, effect[1])
-        if value ~= nil then
-            fluidTextKey = effect[2]
-            fluidRatio = 1 - math.clamp((tonumber(value) or 0) / effect[3], 0, 1)
-            break
+        if value ~= nil and value > 0 then
+            fluidTextKeys[#fluidTextKeys + 1] = effect[2]
+            maximumFluidLoss = math.max(maximumFluidLoss,
+                math.clamp(value / effect[3], 0, 1))
         end
     end
-    if fluidTextKey == nil then
-        fluidTextKey = "ads_report_state_optimal"
-        fluidRatio = strictHistorical and not hasEffectSnapshot and nil or 1
+    if #fluidTextKeys == 0 then
+        fluidTextKeys[1] = "ads_report_state_optimal"
     end
-    addTextSpec("ads_report_system_condition_fluid_losses", fluidTextKey,
+    local fluidRatio = nil
+    if not strictHistorical or hasEffectSnapshot then
+        fluidRatio = 1 - maximumFluidLoss
+    end
+    addJoinedTextSpec("ads_report_system_condition_fluid_losses", fluidTextKeys,
         fluidRatio, GROUP_COOLING)
 
-    local batterySoc = conditionData.batterySoc
+    local batterySoc = tonumber(conditionData.batterySoc)
     add({key = "ads_report_vehicle_spec_battery_charge", kind = "ratio",
-        value = batterySoc ~= nil and clampUnitRatio(batterySoc)
-            or (strictHistorical and nil or 1), stdVisible = true, group = GROUP_ELECTRICAL})
-    local nominalBatteryCapacityAh = ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY or 0
-    local batteryHealth = conditionData.batteryHealth ~= nil and clampUnitRatio(conditionData.batteryHealth)
-        or (strictHistorical and nil or 1)
+        value = batterySoc ~= nil and clampUnitRatio(batterySoc) or nil,
+        stdVisible = true, group = GROUP_ELECTRICAL})
+    local vehicleSpec = vehicle.spec_AdvancedDamageSystem or {}
+    local batteryGrade = ADS_VehicleProfile ~= nil
+        and ADS_VehicleProfile.getConsumableGrade ~= nil
+        and ADS_VehicleProfile.getConsumableGrade(vehicle, "battery") or nil
+    local baseBatteryCapacityAh = ADS_VehicleProfile ~= nil
+        and ADS_VehicleProfile.getBatteryGradeCapacityAh ~= nil
+        and batteryGrade ~= nil
+        and ADS_VehicleProfile.getBatteryGradeCapacityAh(batteryGrade) or nil
+    baseBatteryCapacityAh = tonumber(baseBatteryCapacityAh)
+        or tonumber(vehicleSpec.batteryCapacityAh)
+        or tonumber(ADS_Config.ELECTRICAL.BATTERY_NOMINAL_CAPACITY)
+        or 0
+    local recordedBattery = type(conditionData.consumables) == "table"
+        and conditionData.consumables.battery or nil
+    local batteryTier = ADS_Consumables ~= nil
+        and ADS_Consumables.getStateTier ~= nil
+        and ADS_Consumables.getStateTier(recordedBattery) or nil
+    local batteryTiers = ADS_Config.CONSUMABLES ~= nil
+        and ADS_Config.CONSUMABLES.BATTERY_TIERS or {}
+    local defaultBatteryTierId = ADS_Config.CONSUMABLES ~= nil
+        and ADS_Config.CONSUMABLES.BATTERY_DEFAULT_TIER or "ORIGINAL"
+    local defaultBatteryTier = batteryTiers[defaultBatteryTierId]
+        or batteryTiers.ORIGINAL or {}
+    local batteryTierConfig = batteryTiers[batteryTier] or defaultBatteryTier
+    local nominalBatteryCapacityAh = baseBatteryCapacityAh
+        * (tonumber(batteryTierConfig.CAPACITY_MULTIPLIER) or 1)
+    local batteryHealth = tonumber(conditionData.batteryHealth)
+        or tonumber(type(recordedBattery) == "table" and recordedBattery.health or nil)
+    batteryHealth = batteryHealth ~= nil and clampUnitRatio(batteryHealth) or nil
+    local batteryCapacityRatio = batteryHealth ~= nil
+        and batteryHealth * (2 - batteryHealth) or nil
     add({key = "ads_report_vehicle_spec_battery_capacity", kind = "pair",
-        currentValue = batteryHealth ~= nil and nominalBatteryCapacityAh * batteryHealth or nil,
-        nominalValue = nominalBatteryCapacityAh, ratio = batteryHealth, unit = "Ah",
+        currentValue = batteryCapacityRatio ~= nil
+            and nominalBatteryCapacityAh * batteryCapacityRatio or nil,
+        nominalValue = nominalBatteryCapacityAh, ratio = batteryCapacityRatio, unit = "Ah",
         stdVisible = false, group = GROUP_ELECTRICAL})
-    local nominalAlternatorCurrent = ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT or 0
-    local alternatorEfficiency = getComponentEfficiency("alternator")
+    local nominalAlternatorCurrent = ADS_Electrical ~= nil
+        and ADS_Electrical.getNominalAlternatorCurrent ~= nil
+        and ADS_Electrical.getNominalAlternatorCurrent(vehicle)
+        or (ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT or 0)
+    local alternatorModifier = getEffectValue(activeEffects, "ALTERNATOR_OUTPUT_MODIFIER")
+    local alternatorRatio = nil
+    if alternatorModifier ~= nil then
+        alternatorRatio = math.clamp(1 + alternatorModifier, 0, 1)
+    elseif not strictHistorical or hasEffectSnapshot then
+        alternatorRatio = 1
+    end
+    local currentAlternatorCurrent = alternatorRatio ~= nil
+        and nominalAlternatorCurrent * alternatorRatio or nil
+    local alternatorTextKeys = {}
+    if currentAlternatorCurrent ~= nil and currentAlternatorCurrent <= 0 then
+        alternatorTextKeys[1] = "ads_report_alternator_not_working"
+    elseif (tonumber(getEffectValue(activeEffects,
+        "ALTERNATOR_CHARGE_DROPOUT_EFFECT")) or 0) > 0 then
+        alternatorTextKeys[1] = "ads_report_alternator_charging_interruptions"
+    end
     add({key = "ads_report_vehicle_spec_max_alternator_current", kind = "pair",
-        currentValue = alternatorEfficiency ~= nil and nominalAlternatorCurrent * alternatorEfficiency or nil,
-        nominalValue = nominalAlternatorCurrent, ratio = alternatorEfficiency, unit = "A",
+        currentValue = currentAlternatorCurrent,
+        nominalValue = nominalAlternatorCurrent, ratio = alternatorRatio, unit = "A",
+        textKeys = alternatorTextKeys,
         stdVisible = false, group = GROUP_ELECTRICAL})
     if knowledgeLevel < ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
         for _, spec in ipairs(data) do
@@ -1072,9 +1220,20 @@ local function buildVehicleSpecRows(vehicle, entry)
         local value = getText("ads_report_state_not_available", "N/A")
         if ratio ~= nil then
             if spec.kind == "text" then
-                value = getText(spec.textKey, value)
+                local parts = {}
+                for _, textKey in ipairs(spec.textKeys or {spec.textKey}) do
+                    parts[#parts + 1] = getText(textKey, value)
+                end
+                value = table.concat(parts, "; ")
             elseif spec.kind == "pair" and spec.currentValue ~= nil and spec.nominalValue ~= nil then
                 value = formatPairValue(spec.currentValue, spec.nominalValue, spec.unit)
+                local labels = {}
+                for _, textKey in ipairs(spec.textKeys or {}) do
+                    labels[#labels + 1] = getText(textKey, textKey)
+                end
+                if #labels > 0 then
+                    value = value .. "; " .. table.concat(labels, "; ")
+                end
             else
                 value = formatPercent(ratio, spec.inverted == true)
             end

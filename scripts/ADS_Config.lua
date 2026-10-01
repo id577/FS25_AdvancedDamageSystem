@@ -2022,7 +2022,10 @@ ADS_Config = {
         MOBILE_CHARGER_MAX_OUTPUT_A = 60,
         MOBILE_CHARGER_CRANK_CURRENT_A = 350,
         MOBILE_CHARGER_CHARGE_CURRENT_A = 40,
+        -- Reference alternator output for the reference battery capacity. The
+        -- electrical owner scales it by battery size and rounds the result.
         ALT_MAX_OUTPUT = 100,
+        ALT_OUTPUT_ROUNDING_STEP_A = 5,
         ALT_IDLE_FACTOR = 0.30,
         ALT_RPM_CURVE = {
             {0.00, 0.30},
@@ -2042,6 +2045,13 @@ ADS_Config = {
         ALT_SURPLUS_CHARGE_HEADROOM_V = 0.3,
         MAX_SYSTEM_VOLTAGE = 14.4,
         MIN_SYSTEM_VOLTAGE = 9.0,
+        -- Ordinary consumer currents for the reference 150 Ah vehicle.
+        RUNNING_BASE_CURRENT_A = 18,
+        LIGHTS_CURRENT_PER_LEVEL_A = 20 / 3,
+        CAB_FAN_CURRENT_A = 12,
+        WINTER_HEATER_CURRENT_A = 20,
+        PULSE_BASE_CURRENT_A = 2,
+        PULSE_PEAK_CURRENT_A = 20,
         IDLE_CURRENT_A = 0.3
     },
 

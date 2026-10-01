@@ -5069,7 +5069,8 @@ function M.createEffectSnapshot(vehicle)
                 rawValue = effect.rawValue,
                 severity = effect.severity,
                 metadata = ADS_Utils.deepCopy(effect.metadata or {}),
-                -- The maintenance snapshot serialization stores only id/value.
+                -- Maintenance snapshots retain id/value for every effect and the
+                -- maximum-speed tuning metadata needed by historical diagnostics.
                 -- Runtime trace remains available through resolveEffect for debugging.
                 winnerContributionIndex = effect.winnerContributionIndex
             }
@@ -8131,9 +8132,9 @@ local function getMaxSpeedReduction(vehicle)
     return math.clamp(tonumber(effect.value) or 0.0, 0.0, 0.99)
 end
 
-local function getTransmissionSpeedLift(vehicle, motor, forwardOrigin)
-    local effect = M.resolveEffect(vehicle, TRANSMISSION_RATIO_EFFECT_NAME)
-    if effect == nil then
+local function getTransmissionMaximumSpeedLift(factorySpeedMps, effect)
+    local factorySpeed = math.max(tonumber(factorySpeedMps) or 0.0, 0.0)
+    if factorySpeed <= 0.0 or type(effect) ~= "table" then
         return 0.0
     end
     local metadata = type(effect.metadata) == "table" and effect.metadata or {}
@@ -8148,8 +8149,29 @@ local function getTransmissionSpeedLift(vehicle, motor, forwardOrigin)
             or 5.0,
         0.0
     )
-    local increaseMps = math.min(forwardOrigin * increaseRatio, increaseLimitKph / 3.6)
-    return increaseMps * getTransmissionRatioFade(vehicle, effect)
+    return math.min(factorySpeed * increaseRatio, increaseLimitKph / 3.6)
+end
+
+function M.estimateMaximumSpeed(factorySpeedMps, activeEffects)
+    local factorySpeed = math.max(tonumber(factorySpeedMps) or 0.0, 0.0)
+    local effects = type(activeEffects) == "table" and activeEffects or {}
+    local liftMps = getTransmissionMaximumSpeedLift(
+        factorySpeed,
+        effects[TRANSMISSION_RATIO_EFFECT_NAME]
+    )
+    local reductionEffect = effects.MAX_SPEED_MODIFIER
+    local reduction = type(reductionEffect) == "table"
+        and tonumber(reductionEffect.value) or 0.0
+    return (factorySpeed + liftMps) * (1.0 - math.clamp(reduction or 0.0, 0.0, 0.99))
+end
+
+local function getTransmissionSpeedLift(vehicle, forwardOrigin)
+    local effect = M.resolveEffect(vehicle, TRANSMISSION_RATIO_EFFECT_NAME)
+    local liftMps = getTransmissionMaximumSpeedLift(forwardOrigin, effect)
+    if liftMps <= 0.0 then
+        return 0.0
+    end
+    return liftMps * getTransmissionRatioFade(vehicle, effect)
 end
 
 function M.applyElectronicMaxSpeedLimit(vehicle)
@@ -8171,7 +8193,7 @@ function M.applyElectronicMaxSpeedLimit(vehicle)
     local machineBackwardOrigin = isReversed and forwardOrigin or backwardOrigin
 
     local reduction = getMaxSpeedReduction(vehicle)
-    local liftMps = isReversed and 0.0 or getTransmissionSpeedLift(vehicle, motor, forwardOrigin)
+    local liftMps = isReversed and 0.0 or getTransmissionSpeedLift(vehicle, forwardOrigin)
 
     -- Everything derives from the factory values, so repeated updates cannot
     -- accumulate and removing one source restores the remaining profile.

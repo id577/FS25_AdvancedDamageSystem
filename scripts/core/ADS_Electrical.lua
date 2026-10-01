@@ -65,6 +65,32 @@ end
 M.getAlternatorOutputScale = getAlternatorOutputScale
 M.getEffectiveAlternatorOutputScale = getEffectiveAlternatorOutputScale
 
+-- ALT_MAX_OUTPUT describes the alternator paired with the reference battery.
+-- Vehicle alternators follow battery size only; battery quality, health and
+-- charge state must not change their rated output.
+function M.getNominalAlternatorCurrent(vehicle)
+    local electricalConfig = ADS_Config.ELECTRICAL or {}
+    local referenceOutputA = sanitizeNumber(electricalConfig.ALT_MAX_OUTPUT, 100, 0)
+    local referenceCapacityAh = math.max(sanitizeNumber(
+        electricalConfig.BATTERY_NOMINAL_CAPACITY, 150, 0.000001
+    ), 0.000001)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capacityAh = tonumber(spec ~= nil and spec.batteryCapacityAh or nil)
+    if capacityAh == nil and ADS_VehicleProfile ~= nil
+        and ADS_VehicleProfile.getConsumableGrade ~= nil
+        and ADS_VehicleProfile.getBatteryGradeCapacityAh ~= nil then
+        local grade = ADS_VehicleProfile.getConsumableGrade(vehicle, "battery")
+        capacityAh = ADS_VehicleProfile.getBatteryGradeCapacityAh(grade)
+    end
+    capacityAh = sanitizeNumber(capacityAh, referenceCapacityAh, 0)
+
+    local roundingStepA = sanitizeNumber(
+        electricalConfig.ALT_OUTPUT_ROUNDING_STEP_A, 5, 0.000001
+    )
+    local scaledOutputA = referenceOutputA * capacityAh / referenceCapacityAh
+    return math.floor(scaledOutputA / roundingStepA + 0.5) * roundingStepA
+end
+
 function M.getDisplayVoltageMultiplier(vehicle)
     local electricalConfig = ADS_Config.ELECTRICAL or {}
     local grade = ADS_VehicleProfile ~= nil
@@ -84,9 +110,9 @@ function M.toDisplayVoltage(vehicle, voltageV)
 end
 
 -- Capacity of the installed battery grade relative to the reference battery
--- (ELECTRICAL.BATTERY_NOMINAL_CAPACITY). Crank current and thermal capacity
--- grow with it and internal resistance falls with it, so a larger battery
--- behaves like several reference cells in parallel.
+-- (ELECTRICAL.BATTERY_NOMINAL_CAPACITY). Crank current, ordinary consumers
+-- and thermal capacity grow with it and internal resistance falls with it, so
+-- a larger vehicle electrical system behaves like parallel reference cells.
 local function getBatterySizeScale(spec)
     local C = ADS_Config.ELECTRICAL or {}
     local referenceAh = math.max(tonumber(C.BATTERY_NOMINAL_CAPACITY) or 150, 1)
@@ -214,7 +240,7 @@ function M.getDebugDisplayEntry(vehicle)
     systemV = M.toDisplayVoltage(vehicle, systemV)
     regulatedV = M.toDisplayVoltage(vehicle, regulatedV)
 
-    local alternatorMaxA = math.max(tonumber(C.ALT_MAX_OUTPUT) or 100, 1)
+    local alternatorMaxA = math.max(M.getNominalAlternatorCurrent(vehicle), 1)
     local alternatorA = math.max(tonumber(dbg.iAltAvail or spec.iAltAvail) or 0, 0)
     local alternatorRawA = math.max(tonumber(dbg.iAltRaw) or alternatorA, 0)
     local loadsA = math.max(tonumber(dbg.iLoads or spec.iLoads) or 0, 0)
@@ -227,14 +253,30 @@ function M.getDebugDisplayEntry(vehicle)
         tonumber(ADS_Config.CONSUMABLES ~= nil and ADS_Config.CONSUMABLES.BATTERY_OVERHEAT_MAX_TEMP) or 60,
         1
     )
-    local baseMaximumA = 18
-    local lightsMaximumA = 80 / 3
-    local fanMaximumA = 12
-    local heaterMaximumA = 20
-    local pulseMaximumA = math.max(20 + math.max(tonumber(spec.extraCurrentPeak) or 0, 0), 1)
+    local batterySizeScale = getBatterySizeScale(spec)
+    local baseMaximumA = math.max(
+        tonumber(C.RUNNING_BASE_CURRENT_A) or 18,
+        tonumber(C.IDLE_CURRENT_A) or 0.5
+    ) * batterySizeScale
+    local lightsMaximumA = (tonumber(C.LIGHTS_CURRENT_PER_LEVEL_A) or (20 / 3))
+        * 4 * batterySizeScale
+    local fanMaximumA = (tonumber(C.CAB_FAN_CURRENT_A) or 12) * batterySizeScale
+    local heaterMaximumA = math.max(
+        (tonumber(C.WINTER_HEATER_CURRENT_A) or 20) * batterySizeScale,
+        tonumber(dbg.winterHeaterA) or 0,
+        1
+    )
+    local pulseMaximumA = math.max(
+        (math.max(
+            tonumber(C.PULSE_BASE_CURRENT_A) or 2,
+            tonumber(C.PULSE_PEAK_CURRENT_A) or 20
+        )
+            + math.max(tonumber(spec.extraCurrentPeak) or 0, 0)) * batterySizeScale,
+        1
+    )
     local starterMaximumA = math.max(
         (tonumber(C.BATTERY_CRANK_CURRENT_A) or 250)
-            * getBatterySizeScale(spec)
+            * batterySizeScale
             * 1.2
             * (1.0 + math.max(
                 tonumber(ADS_Config.COMPONENTS.STARTER_FAILURE_CURRENT_DRAW_MAX) or 0,
@@ -755,7 +797,8 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
             end
 
             altFactor = math.max(curveFactor, 0)
-            iAltRaw = (cfg.ALT_MAX_OUTPUT or 0) * altFactor * getEffectiveAlternatorOutputScale(vehicle)
+            iAltRaw = M.getNominalAlternatorCurrent(vehicle)
+                * altFactor * getEffectiveAlternatorOutputScale(vehicle)
 
             local loadA = math.max(iLoads or 0, 0)
             local chargeHeadroomA = math.max(iAltRaw - loadA, 0)
@@ -802,19 +845,26 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
         return
     end
     local C = ADS_Config.ELECTRICAL or {}
+    local batterySizeScale = getBatterySizeScale(spec)
 
     local isUEYStock = not isMotorStarted
         and AdvancedDamageSystem ~= nil
         and AdvancedDamageSystem.getUEYItem ~= nil
         and AdvancedDamageSystem.getUEYItem(vehicle) ~= nil
-    local baseLoadA = isMotorStarted and 18 or (isUEYStock and 0 or C.IDLE_CURRENT_A or 0.5)
+    local baseLoadA = isUEYStock and 0 or (
+        isMotorStarted
+            and (tonumber(C.RUNNING_BASE_CURRENT_A) or 18)
+            or (tonumber(C.IDLE_CURRENT_A) or 0.5)
+    ) * batterySizeScale
 
-    local cabFanA = isMotorStarted and 12 or 0
+    local cabFanA = isMotorStarted
+        and (tonumber(C.CAB_FAN_CURRENT_A) or 12) * batterySizeScale or 0
 
     local winterHeaterA = 0
 
     if isMotorStarted and envTemp <= 15 then
-        winterHeaterA = 20 * ((15 - envTemp) / 15)
+        winterHeaterA = (tonumber(C.WINTER_HEATER_CURRENT_A) or 20)
+            * ((15 - envTemp) / 15) * batterySizeScale
 
     end
 
@@ -840,7 +890,8 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
             elseif activeMainLightsMask == 23 then
                 lightStateLevel = 4
             end
-            lightsLoadA = (20 / 3) * lightStateLevel
+            lightsLoadA = (tonumber(C.LIGHTS_CURRENT_PER_LEVEL_A) or (20 / 3))
+                * lightStateLevel * batterySizeScale
         end
     end
 
@@ -858,14 +909,19 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
         )
         if starterFullFailure == nil or starterFullFailure.value ~= true then
             crankingA = ADS_Config.ELECTRICAL.BATTERY_CRANK_CURRENT_A
-                * getBatterySizeScale(spec)
+                * batterySizeScale
                 * starterCurrentScale
                 * (0.8 + math.random() * 0.4)
         end
     end
 
     local isPeakPulse = math.random() > 0.95
-    local nominalPulse = isPeakPulse and (20 + spec.extraCurrentPeak) or (2 + spec.extraCurrentPeak)
+    local nominalPulse = (
+        isPeakPulse
+            and (tonumber(C.PULSE_PEAK_CURRENT_A) or 20)
+            or (tonumber(C.PULSE_BASE_CURRENT_A) or 2)
+    ) + spec.extraCurrentPeak
+    nominalPulse = nominalPulse * batterySizeScale
     local pulseA = isMotorStarted and (nominalPulse * math.random()) or 0
 
     local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA

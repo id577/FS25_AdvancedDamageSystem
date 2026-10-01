@@ -242,7 +242,9 @@ local function getAlternatorLoad(vehicle, rpmRatio)
     local currentMaxOutput = sanitizeNumber(spec.iAltRaw, 0, 0)
     if currentMaxOutput <= 0.001 then
         currentMaxOutput = math.max(
-            sanitizeNumber(ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT, 100, 0),
+            ADS_Electrical ~= nil and ADS_Electrical.getNominalAlternatorCurrent ~= nil
+                and ADS_Electrical.getNominalAlternatorCurrent(vehicle)
+                or sanitizeNumber(ADS_Config.ELECTRICAL.ALT_MAX_OUTPUT, 100, 0),
             0.001
         )
     end

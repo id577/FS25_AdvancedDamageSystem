@@ -1026,7 +1026,11 @@ local function buildPerformanceCells(vehicle, entry)
         if rawValue == nil then
             valueText = getLocalizedText("ads_report_state_not_available", "N/A")
         elseif spec.kind == "text" then
-            valueText = getLocalizedText(spec.textKey, spec.textKey)
+            local parts = {}
+            for _, textKey in ipairs(spec.textKeys or {spec.textKey}) do
+                parts[#parts + 1] = getLocalizedText(textKey, textKey)
+            end
+            valueText = table.concat(parts, "; ")
         elseif spec.kind == "pair" and spec.currentValue ~= nil
             and spec.nominalValue ~= nil then
             local unitText = spec.unit ~= nil and spec.unit ~= "" and (" " .. spec.unit) or ""
@@ -1037,6 +1041,13 @@ local function buildPerformanceCells(vehicle, entry)
                 math.floor((tonumber(spec.nominalValue) or 0) + 0.5),
                 unitText
             )
+            local labels = {}
+            for _, textKey in ipairs(spec.textKeys or {}) do
+                labels[#labels + 1] = getLocalizedText(textKey, textKey)
+            end
+            if #labels > 0 then
+                valueText = valueText .. "; " .. table.concat(labels, "; ")
+            end
         else
             valueText = formatWorkshopPercent(rawValue, spec.inverted == true)
         end

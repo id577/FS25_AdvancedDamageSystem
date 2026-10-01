@@ -450,7 +450,25 @@
         <text name="ads_report_transmission_cvt_ratio_limited" text="Übersetzung begrenzt"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Druckinstabilität"/>
         <text name="ads_report_transmission_failed" text="Ausgefallen"/>
+        <text name="ads_report_hydraulic_slow" text="Langsamere Hydraulikbewegung"/>
+        <text name="ads_report_hydraulic_drift" text="Lastabsinken"/>
+        <text name="ads_report_hydraulic_slow_and_drift" text="Langsamer Betrieb; Lastabsinken"/>
+        <text name="ads_report_hydraulic_no_movement" text="Keine Hydraulikbewegung"/>
+        <text name="ads_report_hydraulic_no_movement_and_drift" text="Keine Hydraulikbewegung; Lastabsinken"/>
+        <text name="ads_report_pto_reduced_transfer" text="Verringerte Drehmomentübertragung"/>
+        <text name="ads_report_pto_disengagement" text="Automatische Abschaltung"/>
+        <text name="ads_report_pto_reduced_and_disengagement" text="Weniger Übertragung; Abschaltung"/>
+        <text name="ads_report_pto_failed" text="Zapfwelle ohne Funktion"/>
+        <text name="ads_report_unloading_failed" text="Entladung ohne Funktion"/>
+        <text name="ads_report_cooling_reduced" text="Verringerte maximale Kühlleistung"/>
+        <text name="ads_report_cooling_slow_response" text="Langsame Thermostatreaktion"/>
+        <text name="ads_report_cooling_intermittent_sticking" text="Zeitweises Klemmen des Thermostats"/>
+        <text name="ads_report_cooling_incomplete_closure" text="Thermostat schließt nicht vollständig"/>
+        <text name="ads_report_cooling_thermostat_stuck_open" text="Thermostat klemmt offen"/>
+        <text name="ads_report_cooling_thermostat_stuck_closed" text="Thermostat klemmt geschlossen"/>
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Max. Lichtmaschinenstrom"/>
+        <text name="ads_report_alternator_charging_interruptions" text="Ladeunterbrechungen"/>
+        <text name="ads_report_alternator_not_working" text="Lichtmaschine funktioniert nicht"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Batterieladung"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Batteriekapazität"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Aktive Fehler erkannt. Eine Standardreparatur aller aktiven Fehler wird empfohlen."/>
@@ -774,19 +792,19 @@
         <text name="ads_log_spec_desc_steering" text="Der Balken zeigt die erfasste Lenkreaktion; der Text weist auf verringerte Empfindlichkeit oder ein Ziehen der Lenkung hin"/>
         <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
         <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="Maximale Kühlerleistung relativ zu einem intakten System bei stehendem Fahrzeug, sauberem Kühler sowie Nennfüllstand und Nennqualität des Kühlmittels. Der Text beschreibt Regelungsfehler."/>
         <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Der Balken zeigt die erfasste Hydraulikgeschwindigkeit; der Text nennt langsamere Bewegung, Lastabsinken oder Stillstand"/>
+        <text name="ads_log_spec_desc_alternator" text="Maximaler Lichtmaschinenstrom im Vergleich zum Nennstrom dieser Maschine; der Text nennt Ladeunterbrechungen oder einen vollständigen Ausfall"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Bei der Inspektion gemessener Batterieladezustand"/>
+        <text name="ads_log_spec_desc_battery_health" text="Verbleibende Kapazität im Vergleich zu einer neuen Batterie gleicher Größe und Qualität"/>
+        <text name="ads_log_spec_desc_max_speed" text="Geschätzte Höchstgeschwindigkeit einschließlich aufgezeichneter Abstimmung im Vergleich zum Werkswert"/>
+        <text name="ads_log_spec_desc_pto" text="Der Balken zeigt die erfasste Zapfwellen-Momentübertragung; der Text nennt Störungen oder Ausfall"/>
+        <text name="ads_log_spec_desc_unloading" text="Erfasste Entladegeschwindigkeit oder vollständiger Ausfall der Abtankschnecke"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Geschätzte maximale Verluste anhand der aufgezeichneten Effekte"/>
         <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
         <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Der Balken zeigt den schwersten erfassten Flüssigkeitsverlust relativ zu dessen Referenzrate; der Text nennt jeden erfassten Verlust von Kühlmittel, Hydrauliköl und Motoröl"/>
         <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_freshness_stale" text="Veraltet"/>
         <text name="ads_ws_freshness_recheck" text="Erneut prüfen"/>

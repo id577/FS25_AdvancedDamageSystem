@@ -697,7 +697,25 @@
         <text name="ads_report_transmission_cvt_ratio_limited" text="Ratio Reduced"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Pressure Instability"/>
         <text name="ads_report_transmission_failed" text="Failed"/>
+        <text name="ads_report_hydraulic_slow" text="Slower operation"/>
+        <text name="ads_report_hydraulic_drift" text="Load-holding drift"/>
+        <text name="ads_report_hydraulic_slow_and_drift" text="Slow operation; load drift"/>
+        <text name="ads_report_hydraulic_no_movement" text="No hydraulic movement"/>
+        <text name="ads_report_hydraulic_no_movement_and_drift" text="No hydraulic movement; load drift"/>
+        <text name="ads_report_pto_reduced_transfer" text="Reduced torque transfer"/>
+        <text name="ads_report_pto_disengagement" text="Automatic disengagement"/>
+        <text name="ads_report_pto_reduced_and_disengagement" text="Reduced transfer; disengagement"/>
+        <text name="ads_report_pto_failed" text="PTO not working"/>
+        <text name="ads_report_unloading_failed" text="Unloading not working"/>
+        <text name="ads_report_cooling_reduced" text="Reduced maximum cooling"/>
+        <text name="ads_report_cooling_slow_response" text="Slow thermostat response"/>
+        <text name="ads_report_cooling_intermittent_sticking" text="Intermittent thermostat sticking"/>
+        <text name="ads_report_cooling_incomplete_closure" text="Thermostat does not close fully"/>
+        <text name="ads_report_cooling_thermostat_stuck_open" text="Thermostat stuck open"/>
+        <text name="ads_report_cooling_thermostat_stuck_closed" text="Thermostat stuck closed"/>
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Max Alternator Current"/>
+        <text name="ads_report_alternator_charging_interruptions" text="Charging interruptions"/>
+        <text name="ads_report_alternator_not_working" text="Alternator not working"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Battery Charge"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Battery Capacity"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Active faults detected. Standard repair of all active faults is recommended."/>
@@ -1234,19 +1252,19 @@
         <text name="ads_log_spec_desc_steering" text="Bar shows recorded steering response; text identifies reduced sensitivity or steering pull"/>
         <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
         <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="Maximum radiator cooling relative to a healthy system, with the vehicle stationary, a clean radiator, and nominal coolant level and quality. Text describes regulation faults."/>
         <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Bar shows recorded hydraulic speed; text identifies slower operation, load-holding drift or no movement"/>
+        <text name="ads_log_spec_desc_alternator" text="Maximum alternator output compared with the rated current for this vehicle; text identifies charging interruptions or complete failure"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Battery charge measured at the time of inspection"/>
+        <text name="ads_log_spec_desc_battery_health" text="Remaining capacity compared with a new battery of the same size and quality"/>
+        <text name="ads_log_spec_desc_max_speed" text="Estimated maximum speed including recorded tuning, compared with the factory value"/>
+        <text name="ads_log_spec_desc_pto" text="Bar shows recorded PTO torque transfer; text identifies disruptions or failure"/>
+        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed or complete auger failure"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Estimated maximum losses based on recorded effects"/>
         <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
         <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="The bar shows the most severe recorded fluid loss relative to its reference rate; text identifies every recorded coolant, hydraulic oil and engine oil loss"/>
         <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
         <text name="ads_ws_freshness_stale" text="Outdated"/>
         <text name="ads_ws_freshness_recheck" text="Recheck"/>

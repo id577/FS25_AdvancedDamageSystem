@@ -1034,7 +1034,22 @@ function ADS_Utils.serializeEffectSnapshot(effects)
                 encodedValue = string.format("%.6f", effectData)
             end
 
-            table.insert(entries, string.format("%s|%s", key, tostring(encodedValue)))
+            local entry = string.format("%s|%s", key, tostring(encodedValue))
+            if key == "TRANSMISSION_RATIO_MODIFIER" and type(effectData) == "table" then
+                local metadata = type(effectData.metadata) == "table" and effectData.metadata or {}
+                local maxSpeed = tonumber(metadata.maxSpeed)
+                local maxSpeedLimit = tonumber(metadata.maxSpeedLimit)
+                if maxSpeed ~= nil or maxSpeedLimit ~= nil then
+                    entry = string.format(
+                        "%s|%s|%s",
+                        entry,
+                        maxSpeed ~= nil and string.format("%.6f", maxSpeed) or "",
+                        maxSpeedLimit ~= nil and string.format("%.6f", maxSpeedLimit) or ""
+                    )
+                end
+            end
+
+            table.insert(entries, entry)
         end
     end
 
@@ -1056,14 +1071,25 @@ function ADS_Utils.deserializeEffectSnapshot(serialized)
     end
 
     for entry in string.gmatch(serialized, "([^;]+)") do
-        local effectId, rawValue = string.match(entry, "([^|]+)|([^|]*)")
+        local effectId, rawValue, rawMaxSpeed, rawMaxSpeedLimit = string.match(
+            entry .. "|||",
+            "^([^|]+)|([^|]*)|([^|]*)|([^|]*)"
+        )
         if effectId ~= nil and effectId ~= "" then
             local value = tonumber(rawValue)
-            if value ~= nil then
-                result[effectId] = {
-                    id = effectId,
-                    value = value
-                }
+            local maxSpeed = effectId == "TRANSMISSION_RATIO_MODIFIER"
+                and tonumber(rawMaxSpeed) or nil
+            local maxSpeedLimit = effectId == "TRANSMISSION_RATIO_MODIFIER"
+                and tonumber(rawMaxSpeedLimit) or nil
+            if value ~= nil or maxSpeed ~= nil or maxSpeedLimit ~= nil then
+                local effect = {id = effectId}
+                effect.value = value
+                if maxSpeed ~= nil or maxSpeedLimit ~= nil then
+                    effect.metadata = {}
+                    effect.metadata.maxSpeed = maxSpeed
+                    effect.metadata.maxSpeedLimit = maxSpeedLimit
+                end
+                result[effectId] = effect
             else
                 result[effectId] = true
             end

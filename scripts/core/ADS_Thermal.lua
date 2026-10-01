@@ -99,11 +99,17 @@ local function getEffectScale(vehicle, effectId)
     return math.clamp(1.0 + (tonumber(effect ~= nil and effect.value) or 0.0), 0.0, 1.0)
 end
 
-local function getThermostatOpeningLimits(vehicle)
-    local minimumEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "THERMOSTAT_MIN_OPENING_LIMIT")
-    local maximumEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "THERMOSTAT_MAX_OPENING_LIMIT")
-    local minimumOpening = math.clamp(tonumber(minimumEffect ~= nil and minimumEffect.value) or 0.0, 0.0, 1.0)
-    local maximumOpening = math.clamp(tonumber(maximumEffect ~= nil and maximumEffect.value) or 1.0, 0.0, 1.0)
+local function getSnapshotEffectValue(activeEffects, effectId)
+    local effect = type(activeEffects) == "table" and activeEffects[effectId] or nil
+    if type(effect) == "table" then
+        return tonumber(effect.value)
+    end
+    return tonumber(effect)
+end
+
+local function normalizeThermostatOpeningLimits(minimumOpening, maximumOpening)
+    minimumOpening = math.clamp(tonumber(minimumOpening) or 0.0, 0.0, 1.0)
+    maximumOpening = math.clamp(tonumber(maximumOpening) or 1.0, 0.0, 1.0)
 
     if minimumOpening > maximumOpening then
         -- Conflicting failures collapse the usable range to one deterministic
@@ -113,6 +119,89 @@ local function getThermostatOpeningLimits(vehicle)
     end
 
     return minimumOpening, maximumOpening
+end
+
+local function getThermostatOpeningLimits(vehicle)
+    local minimumEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "THERMOSTAT_MIN_OPENING_LIMIT")
+    local maximumEffect = ADS_VehiclePerformance.resolveEffect(vehicle, "THERMOSTAT_MAX_OPENING_LIMIT")
+    return normalizeThermostatOpeningLimits(
+        minimumEffect ~= nil and minimumEffect.value or nil,
+        maximumEffect ~= nil and maximumEffect.value or nil
+    )
+end
+
+local function getEngineRadiatorCoolingCoefficient(
+    engineConfig,
+    dirtInfluence,
+    dirt,
+    thermostatState,
+    coolantPumpScale,
+    fanDriveModifier
+)
+    local availableCooling = (engineConfig.RADIATOR_MAX_COOLING * coolantPumpScale)
+        * (1 - dirtInfluence * (dirt ^ 3))
+        * fanDriveModifier
+    return math.max(
+        availableCooling * thermostatState,
+        engineConfig.RADIATOR_MIN_COOLING
+    )
+end
+
+local function getFanDriveCoolingModifier(speed, minimumCoolingSpeed, fanDriveScale)
+    local modifier = 1.0
+    if fanDriveScale < 1.0 and speed < minimumCoolingSpeed then
+        local speedK = 1 - speed / minimumCoolingSpeed
+        modifier = 1 - math.min(speedK * (1 - fanDriveScale), 0.5)
+    end
+    return modifier
+end
+
+-- Diagnostic maximum under fixed, comparable conditions: engine running,
+-- stationary vehicle, clean radiator and nominal coolant at a positive fixed
+-- temperature delta. Transient response and intermittent sticking do not
+-- reduce this maximum.
+function M.estimateMaximumCooling(activeEffects)
+    local C = ADS_Config.THERMAL.ENGINE
+    local _, maximumOpening = normalizeThermostatOpeningLimits(
+        getSnapshotEffectValue(activeEffects, "THERMOSTAT_MIN_OPENING_LIMIT"),
+        getSnapshotEffectValue(activeEffects, "THERMOSTAT_MAX_OPENING_LIMIT")
+    )
+    local thermostatOpening = maximumOpening
+    local stuckValue = getSnapshotEffectValue(activeEffects, "THERMOSTAT_STUCK_EFFECT")
+    if stuckValue ~= nil then
+        thermostatOpening = stuckValue > 0 and 1.0 or 0.0
+    end
+
+    local fanDriveScale = math.clamp(
+        1.0 + (getSnapshotEffectValue(activeEffects, "FAN_CLUTCH_MODIFIER") or 0.0),
+        0.0,
+        1.0
+    )
+    local fanDriveModifier = getFanDriveCoolingModifier(
+        0,
+        sanitizeNumber(ADS_Config.THERMAL.SPEED_COOLING_MIN_SPEED, 15, 0.001, 1000),
+        fanDriveScale
+    )
+    local coefficient = getEngineRadiatorCoolingCoefficient(
+        C,
+        ADS_Config.THERMAL.MAX_DIRT_INFLUENCE,
+        0,
+        thermostatOpening,
+        1.0,
+        fanDriveModifier
+    )
+    local nominalCoefficient = getEngineRadiatorCoolingCoefficient(
+        C,
+        ADS_Config.THERMAL.MAX_DIRT_INFLUENCE,
+        0,
+        1.0,
+        1.0,
+        1.0
+    )
+    if nominalCoefficient <= 0 then
+        return 1.0
+    end
+    return math.clamp(coefficient / nominalCoefficient, 0.0, 1.0)
 end
 
 local function getIntermittentThermostatStuckPosition(vehicle)
@@ -949,8 +1038,8 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
         end
     end
 
-    local brokenFanModifier = 1.0
     local fanDriveScale = getEffectScale(vehicle, "FAN_CLUTCH_MODIFIER")
+    local brokenFanModifier = 1.0
     if fanDriveScale < 1.0 then
         local speed = sanitizeNumber(vehicle:getLastSpeed(), 0, 0, 1000)
         local minimumCoolingSpeed = sanitizeNumber(
@@ -959,18 +1048,23 @@ local function getEngineCooling(vehicle, spec, eviromentTemp, dirt, isMotorStart
             0.001,
             1000
         )
-        if speed < minimumCoolingSpeed then
-            local speedK = 1 - speed / minimumCoolingSpeed
-            brokenFanModifier = 1 - math.min(speedK * (1 - fanDriveScale), 0.5)
-        end
+        brokenFanModifier = getFanDriveCoolingModifier(
+            speed,
+            minimumCoolingSpeed,
+            fanDriveScale
+        )
     end
 
     local coolantPumpScale = getEffectScale(vehicle, nil)
     local thermostatState = sanitizeNumber(spec.thermostatState, 0, 0, 1)
-    local dirtRadiatorMaxCooling = (C.RADIATOR_MAX_COOLING * coolantPumpScale)
-        * (1 - thermalConfig.MAX_DIRT_INFLUENCE * (dirt ^ 3))
-        * brokenFanModifier
-    local radiatorCooling = math.max(dirtRadiatorMaxCooling * thermostatState, C.RADIATOR_MIN_COOLING)
+    local radiatorCooling = getEngineRadiatorCoolingCoefficient(
+        C,
+        thermalConfig.MAX_DIRT_INFLUENCE,
+        dirt,
+        thermostatState,
+        coolantPumpScale,
+        brokenFanModifier
+    )
         * (deltaTemp ^ thermalConfig.DELTATEMP_FACTOR_DEGREE)
         * coolantCoolingMultiplier
     return (radiatorCooling + convectionCooling) * (1 + speedCooling),
