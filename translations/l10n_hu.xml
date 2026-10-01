@@ -667,6 +667,11 @@
         <text name="ads_sell_dialog_costs_title" text="További költségek" />
         <text name="ads_sell_dialog_deposit_return" text="Kaució visszatérítése" />
         <text name="ads_sell_dialog_washing_penalty" text="Mosás" />
+        <text name="ads_sell_dialog_repairs" text="Javítások"/>
+        <text name="ads_sell_dialog_warranty" text="Garanciális fedezet"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Hibás gép visszaadása (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Fogyóanyagok / késedelmes szerviz"/>
+        <text name="ads_sell_dialog_service_penalty" text="Késedelmes szerviz büntetései"/>
         <text name="ads_sell_dialog_total" text="Összesen" />
         <text name="ads_mobile_workshop_low_maintainability" text="FIGYELEM: %s nem érhető el ehhez: %s a mobil műhelyben az alacsony javíthatóság miatt." />
         <text name="ads_tutorialMode_label" text="Oktató mód" />

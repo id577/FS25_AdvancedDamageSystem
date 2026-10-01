@@ -113,8 +113,12 @@ function ADS_SellItemDialog:updateScreen()
     }
 
     for _, row in ipairs(returnBreakdown.rows or {}) do
+        local label = g_i18n:getText(row.label)
+        if row.labelArgs ~= nil then
+            label = string.format(label, unpack(row.labelArgs))
+        end
         table.insert(self.costRows, {
-            label = ensureTrailingColon(g_i18n:getText(row.label)),
+            label = ensureTrailingColon(label),
             key = row.key,
             value = row.value
         })

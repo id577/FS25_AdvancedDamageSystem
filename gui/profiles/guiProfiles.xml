@@ -40,7 +40,7 @@
         <position value="0px 35px"/>
     </Profile>
     <Profile name="ads_sellDialogBg" extends="fs25_dialogBg">
-        <size value="410px 610px"/>
+        <size value="510px 710px"/>
     </Profile>
 
     <!-- Shared text and separators -->
@@ -608,19 +608,19 @@
     </Profile>
     <Profile name="ads_sellVehicleName" extends="baseReference" with="anchorTopCenter">
         <position value="0px -310px"/>
-        <size value="320px 34px"/>
+        <size value="420px 34px"/>
         <textSize value="18px"/>
         <textColor value="$preset_colorWhite_50"/>
         <textAlignment value="center"/>
         <textVerticalAlignment value="middle"/>
     </Profile>
     <Profile name="ads_sellCostsContainer" extends="emptyPanel" with="anchorTopCenter">
-        <size value="320px 130px"/>
+        <size value="420px 208px"/>
         <position value="0px -360px"/>
     </Profile>
     <Profile name="ads_sellTotalText" extends="baseReference" with="anchorTopCenter">
-        <position value="0px -480px"/>
-        <size value="320px 34px"/>
+        <position value="0px -570px"/>
+        <size value="420px 34px"/>
         <textBold value="false"/>
         <textSize value="22px"/>
         <textColor value="$preset_colorWhite_50"/>

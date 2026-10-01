@@ -685,6 +685,11 @@
         <text name="ads_sell_dialog_costs_title" text="Zusatzkosten"/>
         <text name="ads_sell_dialog_deposit_return" text="Rückerstattung der Kaution"/>
         <text name="ads_sell_dialog_washing_penalty" text="Reinigung"/>
+        <text name="ads_sell_dialog_repairs" text="Reparaturen"/>
+        <text name="ads_sell_dialog_warranty" text="Garantiedeckung"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Rückgabe mit Defekt (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Verbrauchsmaterial / fällige Wartung"/>
+        <text name="ads_sell_dialog_service_penalty" text="Strafen für verspätete Wartung"/>
         <text name="ads_sell_dialog_total" text="Gesamt"/>
         <text name="ads_mobile_workshop_low_maintainability" text="WARNUNG: %s ist für %s in der mobilen Werkstatt wegen geringer Wartungsfreundlichkeit nicht verfügbar."/>
         <text name="ads_tutorialMode_label" text="Tutorial-Modus"/>

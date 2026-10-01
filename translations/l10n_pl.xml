@@ -674,6 +674,11 @@
         <text name="ads_sell_dialog_costs_title" text="Opłaty dodatkowe"/>
         <text name="ads_sell_dialog_deposit_return" text="Zwrot kaucji"/>
         <text name="ads_sell_dialog_washing_penalty" text="Mycie"/>
+        <text name="ads_sell_dialog_repairs" text="Naprawy"/>
+        <text name="ads_sell_dialog_warranty" text="Pokrycie gwarancyjne"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Zwrot z usterką (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Materiały / zaległy serwis"/>
+        <text name="ads_sell_dialog_service_penalty" text="Kary za spóźniony serwis"/>
         <text name="ads_sell_dialog_total" text="Całkowity"/>
         <text name="ads_mobile_workshop_low_maintainability" text="OSTRZEŻENIE: %s jest niedostępne dla %s w mobilnym warsztacie z powodu niskiej serwisowalności."/>
         <text name="ads_tutorialMode_label" text="Tryb samouczka"/>

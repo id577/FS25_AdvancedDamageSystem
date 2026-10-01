@@ -19,6 +19,18 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                          LEASING
+-- ==========================================================
+
+    LEASING = {
+        WASHING_DEPOSIT_SHARE = 0.30,
+        BREAKDOWN_RETURN_SURCHARGE = 0.20,
+        SERVICE_OVERDUE_FACTOR = 1.20,
+        SERVICE_VIOLATION_PRICE_SHARE = 0.02,
+        SCAN_INTERVAL_MS = 1000
+    },
+
+-- ==========================================================
 --                     SPECIALIZATION
 -- ==========================================================
 
@@ -2068,11 +2080,13 @@ ADS_Config = {
             RAD_OR_INTAKE_CLOGGED = false,
             NEEDS_LUBRICATION = false,
             NEEDS_REPAIR = false,
+            LEASED_VEHICLE = false,
             IDLE_AND_DOWNTIME = false,
             SERVICE_INTERVAL = false,
             SELF_SERVICE = false,
             CONSUMABLES_WEAR = false,
             RELIABILITY_AND_MAINTAINABILITY = false,
+            WARRANTY = false,
             HOT_WEATHER = false,
             WET_WEATHER = false,
             MOTOR_OIL_LEVEL = false,

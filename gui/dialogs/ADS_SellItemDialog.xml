@@ -15,10 +15,10 @@
             <Text profile="ads_sellVehicleName" id="vehicleNameElement" text="Vehicle Name"/>
 
             <GuiElement profile="ads_sellCostsContainer">
-                <SmoothList profile="ads_dialogInfoTable" id="costList" position="0px 0px" size="320px 130px">
-                    <ListItem profile="ads_dialogInfoRow" name="costRowTemplate" size="320px 26px">
-                        <Text profile="ads_dialogInfoTitle" position="16px 0px" size="164px 26px" name="costLabel" textLayoutMode="scrolling"/>
-                        <Text profile="ads_dialogInfoValue" position="190px 0px" size="114px 26px" name="costValue" textLayoutMode="scrolling"/>
+                <SmoothList profile="ads_dialogInfoTable" id="costList" position="0px 0px" size="420px 208px">
+                    <ListItem profile="ads_dialogInfoRow" name="costRowTemplate" size="420px 26px">
+                        <Text profile="ads_dialogInfoTitle" position="16px 0px" size="264px 26px" name="costLabel" textLayoutMode="scrolling"/>
+                        <Text profile="ads_dialogInfoValue" position="290px 0px" size="114px 26px" name="costValue" textLayoutMode="scrolling"/>
                     </ListItem>
                 </SmoothList>
             </GuiElement>

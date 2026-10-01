@@ -672,6 +672,11 @@
         <text name="ads_sell_dialog_costs_title" text="Додаткові витрати"/>
         <text name="ads_sell_dialog_deposit_return" text="Повернення застави"/>
         <text name="ads_sell_dialog_washing" text="Мийка"/>
+        <text name="ads_sell_dialog_repairs" text="Ремонт"/>
+        <text name="ads_sell_dialog_warranty" text="Гарантійне покриття"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Повернення з поломкою (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Витратні матеріали / прострочене ТО"/>
+        <text name="ads_sell_dialog_service_penalty" text="Штрафи за порушення ТО"/>
         <text name="ads_sell_dialog_total" text="Разом"/>
         <text name="ads_mobile_workshop_low_maintainability" text="УВАГА: %s недоступний для %s у мобільній майстерні через низьку ремонтопридатність."/>
     

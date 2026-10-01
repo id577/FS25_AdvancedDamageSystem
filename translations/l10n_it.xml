@@ -916,6 +916,11 @@
         <text name="ads_sell_dialog_costs_title" text="Costi aggiuntivi"/>
         <text name="ads_sell_dialog_deposit_return" text="Restituzione del deposito"/>
         <text name="ads_sell_dialog_washing_penalty" text="Lavaggio"/>
+        <text name="ads_sell_dialog_repairs" text="Riparazioni"/>
+        <text name="ads_sell_dialog_warranty" text="Copertura della garanzia"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Reso con guasto (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Consumabili / manutenzione scaduta"/>
+        <text name="ads_sell_dialog_service_penalty" text="Penali per manutenzione tardiva"/>
         <text name="ads_sell_dialog_total" text="Totale"/>
         <text name="ads_mobile_workshop_low_maintainability" text="ATTENZIONE: %s non è disponibile per %s nell'officina mobile a causa della bassa manutenibilità."/>
     

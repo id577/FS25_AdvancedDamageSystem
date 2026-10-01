@@ -674,6 +674,11 @@
         <text name="ads_sell_dialog_costs_title" text="Lisäkustannukset"/>
         <text name="ads_sell_dialog_deposit_return" text="Pantin palautus"/>
         <text name="ads_sell_dialog_washing_penalty" text="Pesu"/>
+        <text name="ads_sell_dialog_repairs" text="Korjaukset"/>
+        <text name="ads_sell_dialog_warranty" text="Takuukorvaus"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Palautus vian kanssa (%d %%)"/>
+        <text name="ads_sell_dialog_consumables" text="Kulutustarvikkeet / myöhästynyt huolto"/>
+        <text name="ads_sell_dialog_service_penalty" text="Myöhästyneen huollon sakot"/>
         <text name="ads_sell_dialog_total" text="Yhteensä"/>
         <text name="ads_mobile_workshop_low_maintainability" text="VAROITUS: %s ei ole saatavilla kohteelle %s liikkuvassa korjaamossa alhaisen huollettavuuden vuoksi."/>
     

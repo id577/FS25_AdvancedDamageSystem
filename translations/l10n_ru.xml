@@ -1073,6 +1073,11 @@
         <text name="ads_sell_dialog_costs_title" text="Дополнительные расходы"/>
         <text name="ads_sell_dialog_deposit_return" text="Возврат депозита"/>
         <text name="ads_sell_dialog_washing_penalty" text="Мойка"/>
+        <text name="ads_sell_dialog_repairs" text="Ремонт"/>
+        <text name="ads_sell_dialog_warranty" text="Гарантийное покрытие"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Возврат с поломкой (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Расходники / просроченное ТО"/>
+        <text name="ads_sell_dialog_service_penalty" text="Штрафы за нарушение ТО"/>
         <text name="ads_sell_dialog_total" text="Итого"/>
         <text name="ads_mobile_workshop_low_maintainability" text="ВНИМАНИЕ: %s недоступно для %s в мобильной мастерской из-за низкой ремонтопригодности."/>
         <text name="ads_tutorialMode_label" text="Режим обучения"/>

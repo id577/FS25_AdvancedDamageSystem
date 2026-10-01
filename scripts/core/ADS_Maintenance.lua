@@ -6427,6 +6427,23 @@ function M.getLastInspectionOperatingHours(vehicle)
     return 0
 end
 
+--- A real workshop service, shared by warranty and leasing. A manual
+--- service-counter reset is deliberately not proof of maintenance.
+function M.isWorkshopService(vehicle, workOrder)
+    local hasOil = false
+    local hasFilter = not ADS_Consumables.isConsumableApplicable(vehicle, "oilFilter")
+    for _, procedure in ipairs(workOrder.completedProcedures or {}) do
+        if procedure.type == M.PROCEDURE_TYPES.REPLACE_FLUID
+            and procedure.targetId == "motorOil" then
+            hasOil = true
+        elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE
+            and procedure.targetId == "oilFilter" then
+            hasFilter = true
+        end
+    end
+    return hasOil and hasFilter
+end
+
 function M.getServiceIntervalResetOperatingHours(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then

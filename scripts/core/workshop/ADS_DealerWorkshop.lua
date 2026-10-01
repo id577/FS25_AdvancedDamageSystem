@@ -91,6 +91,10 @@ local function getLifespanShare()
     return math.max(tonumber(getConfig().LIFESPAN_SHARE) or 0.2, 0)
 end
 
+function M.getFactoryWarrantyLimits()
+    return getDurationMonths(), getLifespan() * getLifespanShare()
+end
+
 local function getPartTierKey(partType)
     return ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES, partType) or "OEM"
 end
@@ -125,6 +129,13 @@ local function isCoverageActive(coverage, operatingHours, now)
         and coverage.voided ~= true
         and now < (tonumber(coverage.expiresAt) or 0)
         and operatingHours < (tonumber(coverage.opHoursLimit) or 0)
+end
+
+local function isCoverageServiceOverdue(record, operatingHours, sinceHours)
+    local lastService = tonumber(record.lastServiceOpHours)
+        or tonumber(record.baselineOpHours) or 0
+    local baseline = math.max(lastService, tonumber(sinceHours) or 0)
+    return operatingHours - baseline > getServiceOverdueHours()
 end
 
 -- ----------------------------------------------------------
@@ -168,12 +179,15 @@ end
 
 --- Active (not expired, not voided) coverage of a component, or nil.
 function M.getActiveCoverage(vehicle, componentId, record)
+    record = record or M.getRecord(vehicle)
     local coverage, kind, partType = M.getCoverage(vehicle, componentId, record)
+    local operatingHours = getOperatingHours(vehicle)
     if isCoverageActive(
         coverage,
-        getOperatingHours(vehicle),
+        operatingHours,
         ADS_Workshop.getAbsoluteHours()
-    ) then
+    ) and not isCoverageServiceOverdue(record, operatingHours,
+        kind == "factory" and record.baselineOpHours or coverage.opHoursAt) then
         return coverage, kind, partType
     end
     return nil
@@ -241,17 +255,17 @@ local function initializeRecord(vehicle, data)
     local operatingHours = getOperatingHours(vehicle)
     local now = ADS_Workshop.getAbsoluteHours()
     local ageMonths = math.max(math.floor(tonumber(vehicle.age) or 0), 0)
-    local factoryLimit = getLifespan() * getLifespanShare()
+    local durationMonths, factoryLimit = M.getFactoryWarrantyLimits()
     data.initialized = true
     data.baselineOpHours = operatingHours
     data.lastServiceOpHours = operatingHours
     data.components = data.components or {}
-    if ageMonths < getDurationMonths() and operatingHours < factoryLimit then
+    if ageMonths < durationMonths and operatingHours < factoryLimit then
         data.factory = createCoverage(
             vehicle,
             operatingHours,
             now,
-            getDurationMonths() - ageMonths,
+            durationMonths - ageMonths,
             factoryLimit
         )
     end
@@ -263,14 +277,10 @@ end
 local function voidOverdueCoverage(vehicle, data)
     local operatingHours = getOperatingHours(vehicle)
     local now = ADS_Workshop.getAbsoluteHours()
-    local overdueHours = getServiceOverdueHours()
-    local lastService = tonumber(data.lastServiceOpHours)
-        or tonumber(data.baselineOpHours) or 0
     local voided = false
     local function check(coverage, sinceHours)
         if isCoverageActive(coverage, operatingHours, now) then
-            local baseline = math.max(lastService, tonumber(sinceHours) or 0)
-            if operatingHours - baseline > overdueHours then
+            if isCoverageServiceOverdue(data, operatingHours, sinceHours) then
                 coverage.voided = true
                 voided = true
             end
@@ -294,7 +304,12 @@ local function updateRecord(vehicle, mutate)
     return ADS_WorkshopState.update(M.STATE_MODULE, vehicle.uniqueId, mutate)
 end
 
-local function scanVehicle(vehicle)
+--- Refresh before a return quote too: a pending scan must not preserve
+--- coverage that has already been lost through overdue service.
+function M.refresh(vehicle)
+    if not isEnabled() then
+        return
+    end
     if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil
         or vehicle.spec_AdvancedDamageSystem == nil then
         return
@@ -409,22 +424,12 @@ end
 -- Server: a completed order with an engine oil change (and an oil filter
 -- change where the vehicle has one) counts as a workshop service.
 local function recordService(vehicle, workOrder)
-    local procedureTypes = ADS_Maintenance.PROCEDURE_TYPES
-    local hasOil = false
-    local hasFilter = ADS_Consumables == nil
-        or not ADS_Consumables.isConsumableApplicable(vehicle, "oilFilter")
-    for _, procedure in ipairs(workOrder.completedProcedures or {}) do
-        if procedure.type == procedureTypes.REPLACE_FLUID
-            and procedure.targetId == "motorOil" then
-            hasOil = true
-        elseif procedure.type == procedureTypes.REPLACE_CONSUMABLE
-            and procedure.targetId == "oilFilter" then
-            hasFilter = true
-        end
-    end
-    if not (hasOil and hasFilter) then
+    if not ADS_Maintenance.isWorkshopService(vehicle, workOrder) then
         return
     end
+    -- A late order must not rescue coverage merely because it finished
+    -- before the periodic warranty scan observed the overdue threshold.
+    M.refresh(vehicle)
     local operatingHours = getOperatingHours(vehicle)
     updateRecord(vehicle, function(data)
         if data.initialized ~= true then
@@ -594,7 +599,7 @@ function scanner:update(dt)
         return
     end
     for _, vehicle in pairs(ADS_Main.vehicles) do
-        scanVehicle(vehicle)
+        M.refresh(vehicle)
     end
 end
 

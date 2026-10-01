@@ -1104,6 +1104,11 @@
         <text name="ads_sell_dialog_costs_title" text="Additional costs"/>
         <text name="ads_sell_dialog_deposit_return" text="Deposit return"/>
         <text name="ads_sell_dialog_washing_penalty" text="Washing"/>
+        <text name="ads_sell_dialog_repairs" text="Repairs"/>
+        <text name="ads_sell_dialog_warranty" text="Warranty coverage"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Fault return surcharge (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Consumables / overdue service"/>
+        <text name="ads_sell_dialog_service_penalty" text="Late service penalties"/>
         <text name="ads_sell_dialog_total" text="Total"/>
         <text name="ads_mobile_workshop_low_maintainability" text="WARNING: %s is unavailable for %s in the mobile workshop due to low maintainability."/>
     
@@ -1124,6 +1129,8 @@
         <text name="ads_tutorial_needs_lubrication_message" text="Your %s will soon need lubrication.&#10;&#10;In ADS, the lubrication level of various components steadily decreases over time, especially when the relevant component is used heavily and in wet weather.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machinery regularly.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Urgent Lubrication Required"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Your %s urgently needs lubrication.&#10;&#10;In ADS, the lubrication level of various components steadily decreases over time, especially when the relevant component is used heavily and in wet weather.&#10;&#10;Buy a Grease Gun in the shop and lubricate your machinery regularly.&#10;&#10;You can check the lubrication level through inspection: hold the R key while looking at the vehicle."/>
+        <text name="ads_tutorial_leased_vehicle_title" text="Leased Vehicle"/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Remember: the %s belongs to the leasing company, which keeps a close eye on the condition of its vehicles. If you return it with faults, you will have to pay for repairs plus a surcharge. Overdue servicing carries separate penalties, and returning a dirty vehicle incurs a washing charge.&#10;&#10;Service the vehicle on time and return it clean and in good working order."/>
         <text name="ads_tutorial_needs_repair_title" text="Vehicle Fault"/>
         <text name="ads_tutorial_needs_repair_message" text="It looks like something is wrong with your %s. One of its parts may have failed.&#10;&#10;Make sure to visit a workshop and perform an inspection. Do not put off repairs: the fault will progress, and repair costs will rise. If you wait too long, the part will become unusable and require an expensive replacement."/>
         <text name="ads_tutorial_poor_parts_title" text="Poor-Quality Parts"/>
@@ -1136,6 +1143,8 @@
         <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop."/>
         <text name="ads_tutorial_consumables_wear_title" text="Consumables Wear"/>
         <text name="ads_tutorial_consumables_wear_message" text="Did you know? Working conditions affect more than your vehicle's components: they also affect consumables, each in its own way. For example, under heavy engine load and at high engine temperatures, engine oil burns off faster and loses quality more quickly. A worn engine can increase oil consumption even further.&#10;&#10;Check the condition of your consumables more often in the pre-operation inspection window: look at the vehicle and hold R."/>
+        <text name="ads_tutorial_warranty_title" text="Warranty"/>
+        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Do not put off servicing: significantly exceeding the recommended service interval voids the warranty. Service the vehicle on time, replacing the engine oil and oil filter. Simply resetting the counter is not enough!"/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Reliability and Maintainability"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="By the way, in ADS, a vehicle's brand and age matter. Many premium models are more reliable: their components wear more slowly and fail less often. However, servicing and repairing them often costs more and takes longer.&#10;&#10;Simpler machines, especially older models, are usually cheaper and faster to maintain. Vehicles with especially high maintainability can even be repaired in the field with a mobile workshop."/>
         <text name="ads_tutorial_hot_weather_title" text="Hot Weather"/>

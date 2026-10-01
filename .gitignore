@@ -58,7 +58,7 @@ packMod.ps1
 FS25_*
 FS22_*
 1_other_data/
-tests/
+tests/*
 tmp/
 output/
 tools/

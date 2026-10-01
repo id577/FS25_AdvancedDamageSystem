@@ -674,6 +674,11 @@
         <text name="ads_sell_dialog_costs_title" text="추가 비용"/>
         <text name="ads_sell_dialog_deposit_return" text="보증금 반환"/>
         <text name="ads_sell_dialog_washing_penalty" text="세척비 공제"/>
+        <text name="ads_sell_dialog_repairs" text="수리"/>
+        <text name="ads_sell_dialog_warranty" text="보증 적용"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="고장 상태 반납 할증 (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="소모품 / 기한 초과 정비"/>
+        <text name="ads_sell_dialog_service_penalty" text="정비 지연 벌금"/>
         <text name="ads_sell_dialog_total" text="합계"/>
         <text name="ads_mobile_workshop_low_maintainability" text="경고: 정비 용이성이 낮아 이동식 정비소에서 %s의 %s 작업을 수행할 수 없습니다."/>
         <text name="ads_tutorialMode_label" text="튜토리얼 모드"/>

@@ -8,19 +8,20 @@ local M = ADS_Tutorial
 
 M.INITIAL_MESSAGE_DOWNTIME = 3000
 M.DOWNTIME_AFTER_MESSAGE = 60000
-local function formatConsumablesWearIntervalHours()
-    local hours = tonumber(ADS_Config.getConsumablesWearIntervalHours()) or 0
-    hours = math.floor(hours * 10 + 0.5) / 10
+local function formatTutorialNumber(value)
+    local number = tonumber(value) or 0
+    number = math.floor(number * 10 + 0.5) / 10
 
-    if hours == math.floor(hours) then
-        return string.format("%d", hours)
+    if number == math.floor(number) then
+        return string.format("%d", number)
     end
 
-    return string.format("%.1f", hours)
+    return string.format("%.1f", number)
 end
 
 -- Add entries as { messageId = "...", messageKey = "...", titleKey = "...",
--- getMessageArgs = function() return {...} end } when their l10n keys exist.
+-- getMessageArgs = function() return {...} end, getIsEligible = function() return true end }
+-- when their l10n keys exist.
 M.BY_THE_WAY_TIPS = {
     {
         messageId = "IDLE_AND_DOWNTIME",
@@ -32,7 +33,7 @@ M.BY_THE_WAY_TIPS = {
         messageKey = "ads_tutorial_service_interval_message",
         titleKey = "ads_tutorial_service_interval_title",
         getMessageArgs = function()
-            return {formatConsumablesWearIntervalHours()}
+            return {formatTutorialNumber(ADS_Config.getConsumablesWearIntervalHours())}
         end
     },
     {
@@ -49,6 +50,18 @@ M.BY_THE_WAY_TIPS = {
         messageId = "RELIABILITY_AND_MAINTAINABILITY",
         messageKey = "ads_tutorial_reliability_and_maintainability_message",
         titleKey = "ads_tutorial_reliability_and_maintainability_title"
+    },
+    {
+        messageId = "WARRANTY",
+        messageKey = "ads_tutorial_warranty_message",
+        titleKey = "ads_tutorial_warranty_title",
+        getIsEligible = function()
+            return ADS_Config.MAINTENANCE.WARRANTY.ENABLED ~= false
+        end,
+        getMessageArgs = function()
+            local months, operatingHours = ADS_Warranty.getFactoryWarrantyLimits()
+            return {formatTutorialNumber(months), formatTutorialNumber(operatingHours)}
+        end
     }
 }
 
@@ -108,6 +121,12 @@ local function isByTheWayTip(tip)
         and type(tip.messageKey) == "string"
         and type(tip.titleKey) == "string"
         and (tip.getMessageArgs == nil or type(tip.getMessageArgs) == "function")
+        and (tip.getIsEligible == nil or type(tip.getIsEligible) == "function")
+end
+
+local function isUnshownByTheWayTip(tip, messages)
+    return isByTheWayTip(tip) and messages[tip.messageId] == false
+        and (tip.getIsEligible == nil or tip.getIsEligible())
 end
 
 local function getUnshownByTheWayTips()
@@ -120,7 +139,7 @@ local function getUnshownByTheWayTips()
     end
 
     for _, tip in ipairs(tips) do
-        if isByTheWayTip(tip) and messages[tip.messageId] == false then
+        if isUnshownByTheWayTip(tip, messages) then
             table.insert(unshownTips, tip)
         end
     end
@@ -137,7 +156,7 @@ local function hasUnshownByTheWayTip()
     end
 
     for _, tip in ipairs(tips) do
-        if isByTheWayTip(tip) and messages[tip.messageId] == false then
+        if isUnshownByTheWayTip(tip, messages) then
             return true
         end
     end
@@ -355,6 +374,17 @@ function M:update(dt)
                     true
                 )
                 messagedData.NEEDS_REPAIR = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.LEASED_VEHICLE
+                and ADS_Leasing.isLeasedVehicle(vehicle) then
+                ADS_Hud.showNotification(
+                    string.format(g_i18n:getText("ads_tutorial_leased_vehicle_message"), vehicle:getFullName()),
+                    0,
+                    g_i18n:getText("ads_tutorial_leased_vehicle_title"),
+                    true
+                )
+                messagedData.LEASED_VEHICLE = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
             elseif not messagedData.HOT_WEATHER

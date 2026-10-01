@@ -674,6 +674,11 @@
         <text name="ads_sell_dialog_costs_title" text="Dodatečné náklady"/>
         <text name="ads_sell_dialog_deposit_return" text="Vrácení kauce"/>
         <text name="ads_sell_dialog_washing_penalty" text="Mytí"/>
+        <text name="ads_sell_dialog_repairs" text="Opravy"/>
+        <text name="ads_sell_dialog_warranty" text="Záruční krytí"/>
+        <text name="ads_sell_dialog_breakdown_penalty" text="Vrácení s poruchou (%d%%)"/>
+        <text name="ads_sell_dialog_consumables" text="Spotřební materiál / opožděný servis"/>
+        <text name="ads_sell_dialog_service_penalty" text="Pokuty za opožděný servis"/>
         <text name="ads_sell_dialog_total" text="Celkem"/>
         <text name="ads_mobile_workshop_low_maintainability" text="VAROVÁNÍ: %s není v mobilní dílně k dispozici pro %s kvůli nízké udržovatelnosti."/>
     
