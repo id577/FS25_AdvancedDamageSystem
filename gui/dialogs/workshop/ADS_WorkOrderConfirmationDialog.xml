@@ -141,8 +141,15 @@
 
         <Profile name="adsWorkOrderStartList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 185px"/><size value="540px 231px"/><listItemSpacing value="4px"/></Profile>
         <Profile name="adsWorkOrderOptionRow" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="540px 28px"/></Profile>
-        <Profile name="adsWorkOrderOptionLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="295px 28px"/><textSize value="12px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWorkOrderOptionSwitch" extends="fs25_settingsBinaryOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="305px 0px"/><size value="235px 28px"/></Profile>
+        <Profile name="adsWorkOrderOptionLabel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="335px 28px"/><textSize value="14px"/><textColor value="$preset_adsInspectionText"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
+        <!-- The label needs the wider box: at 14px the longest option text
+             (option_express, 38 characters) does not fit the former 295px, so
+             the toggle gives up 40px of its width. -->
+        <Profile name="adsWorkOrderOptionSwitch" extends="fs25_settingsBinaryOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="345px 0px"/><size value="195px 28px"/><defaultProfileButtonLeft value="adsWorkOrderOptionHalfLeft"/><defaultProfileButtonRight value="adsWorkOrderOptionHalfRight"/></Profile>
+        <!-- The toggle halves scale with the option label, so the row reads at
+             the same size as the follow-up rows of the inspection dialog. -->
+        <Profile name="adsWorkOrderOptionHalfLeft" extends="fs25_binaryOptionLeft"><textSize value="14px"/></Profile>
+        <Profile name="adsWorkOrderOptionHalfRight" extends="fs25_binaryOptionRight"><textSize value="14px"/></Profile>
         <Profile name="adsWorkOrderStartListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="41px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsWorkOrderRowSurface" extends="adsWsRowSurface"><cornerSize value="0.15"/></Profile>
         <Profile name="adsWorkOrderRowDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="533px 0.5px"/></Profile>

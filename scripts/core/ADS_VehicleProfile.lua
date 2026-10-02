@@ -78,14 +78,47 @@ local function cacheTransmissionType(vehicle, transmissionType)
     return transmissionType
 end
 
+-- Store item of the vehicle with its specs (year, power, transmission...).
+-- The game loads store specs lazily, normally when the shop shows the item,
+-- so after a savegame load they are still missing and must be loaded here.
+local function getVehicleStoreItem(vehicle)
+    if g_storeManager == nil or vehicle == nil or vehicle.configFileName == nil then
+        return nil
+    end
+
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    if storeItem ~= nil and storeItem.specs == nil
+        and StoreItemUtil ~= nil and StoreItemUtil.loadSpecsFromXML ~= nil then
+        pcall(StoreItemUtil.loadSpecsFromXML, storeItem)
+    end
+
+    return storeItem
+end
+
+-- Production year of a store item, or nil. The "year" spec comes from the
+-- FS25_Vehicle_Years mod as a value getter only: it fills specs.year when the
+-- shop shows the item or after the mission finished loading, i.e. after the
+-- savegame vehicles were loaded. Ask the getter directly when it is missing.
+local function getStoreItemYear(storeItem)
+    if storeItem == nil or storeItem.specs == nil then
+        return nil
+    end
+
+    if storeItem.specs.year == nil and g_storeManager ~= nil and g_storeManager.getSpecTypeByName ~= nil then
+        local yearSpec = g_storeManager:getSpecTypeByName("year")
+        if yearSpec ~= nil and yearSpec.getValueFunc ~= nil then
+            pcall(yearSpec.getValueFunc, storeItem, nil)
+        end
+    end
+
+    return tonumber(storeItem.specs.year)
+end
+
 local function resolveVehicleYear(vehicle)
     local year = 2000
-    local storeItem = g_storeManager ~= nil and vehicle ~= nil and vehicle.configFileName ~= nil
-        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-        or nil
-
-    if storeItem ~= nil and storeItem.specs ~= nil and tonumber(storeItem.specs.year) ~= nil then
-        year = tonumber(storeItem.specs.year)
+    local storeYear = getStoreItemYear(getVehicleStoreItem(vehicle))
+    if storeYear ~= nil then
+        year = storeYear
     end
 
     return year
@@ -123,9 +156,7 @@ local function resolveHorsepower(vehicle)
         tonumber(vehicle ~= nil and vehicle.configurations ~= nil and vehicle.configurations.motor) or 1,
         1
     )
-    local storeItem = g_storeManager ~= nil and vehicle ~= nil and vehicle.configFileName ~= nil
-        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-        or nil
+    local storeItem = getVehicleStoreItem(vehicle)
     local storePower = getSelectedConfigurationValue(
         storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.power or nil,
         motorConfigIndex
@@ -138,9 +169,7 @@ local function resolveHorsepower(vehicle)
 end
 
 local function resolveOwnMassTons(vehicle)
-    local storeItem = g_storeManager ~= nil and vehicle ~= nil and vehicle.configFileName ~= nil
-        and g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-        or nil
+    local storeItem = getVehicleStoreItem(vehicle)
     local storeWeight = getSelectedConfigurationValue(
         storeItem ~= nil and storeItem.specs ~= nil and storeItem.specs.weight or nil,
         1
@@ -350,23 +379,18 @@ function M.getBrandReliability(vehicle, storeItem)
             return 1.0, 1.0
         end
 
-        local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-        if storeItem.specs ~= nil and storeItem.specs.year ~= nil then
-            local newYear =  tonumber(storeItem.specs.year)
-            if newYear ~= nil then
-                year = newYear
-            end
+        local newYear = getStoreItemYear(getVehicleStoreItem(vehicle))
+        if newYear ~= nil then
+            year = newYear
         end
         brandName = brand.name
 
     elseif storeItem ~= nil then
         name = storeItem.name
         brandName = storeItem.brandNameRaw
-        if storeItem.specs ~= nil and storeItem.specs.year ~= nil then
-            local newYear =  tonumber(storeItem.specs.year)
-            if newYear ~= nil then
-                year = newYear
-            end
+        local newYear = getStoreItemYear(storeItem)
+        if newYear ~= nil then
+            year = newYear
         end
     end
 
@@ -411,7 +435,7 @@ function M.getTransmissionNameFromXML(vehicle)
     end
 
     local name = nil
-    local storeItem = g_storeManager ~= nil and vehicle.configFileName ~= nil and g_storeManager:getItemByXMLFilename(vehicle.configFileName) or nil
+    local storeItem = getVehicleStoreItem(vehicle)
     if storeItem ~= nil and storeItem.specs ~= nil and type(storeItem.specs.transmission) == "table" then
         name = storeItem.specs.transmission[motorConfigIndex] or storeItem.specs.transmission[1]
     end

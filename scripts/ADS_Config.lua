@@ -1253,11 +1253,12 @@ ADS_Config = {
                     titleKey = "ads_ws_package_basic",
                     title = "Basic service",
                     descriptionKey = "ads_ws_package_basic_description",
-                    description = "Oil + filter / Lubrication",
+                    description = "Oil + filters / Lubrication",
                     icon = "workshop_basic_service.dds",
                     actionIds = {
                         "consumable_motorOil_replace",
                         "consumable_oilFilter_replace",
+                        "consumable_airFilter_replace",
                         "consumable_workUnitLubrication_lubricate",
                         "consumable_chassisLubrication_lubricate",
                         "consumable_loaderLubrication_lubricate",
@@ -1275,6 +1276,7 @@ ADS_Config = {
                     actionIds = {
                         "consumable_motorOil_replace",
                         "consumable_oilFilter_replace",
+                        "consumable_airFilter_replace",
                         "consumable_workUnitLubrication_lubricate",
                         "consumable_chassisLubrication_lubricate",
                         "consumable_loaderLubrication_lubricate",

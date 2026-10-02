@@ -1,3 +1,7 @@
+-- Service state, work orders, history and fleet interval scaling. Interval scaling
+-- preserves elapsed progress using a virtual counter origin and a saved server
+-- wear-rate baseline; the existing streams synchronize the resulting state.
+
 ADS_Maintenance = ADS_Maintenance or {}
 
 local M = ADS_Maintenance
@@ -339,6 +343,13 @@ local function getServiceCounterOperatingHours(vehicle)
         or 0, 0)
 end
 
+-- Server-only save metadata: clients receive the resulting interval and origin
+-- through the existing maintenance stream, never calculate fleet scaling.
+local function getServiceIntervalWearMultiplier()
+    return (tonumber(ADS_Config.MAINTENANCE.DEFAULT_INTERVAL) or 5)
+        / ADS_Config.getConsumablesWearIntervalHours()
+end
+
 local function getDefaultServiceInterval()
     return AdvancedDamageSystem.sanitizeNumber(
         ADS_Config.getConsumablesWearIntervalHours(),
@@ -384,7 +395,6 @@ local function getServiceStateValue(vehicle, operatingHours)
     )
     local resetHours = AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalResetOperatingHours,
-        0,
         0
     )
     local threshold = math.clamp(
@@ -464,7 +474,8 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressTotalTime", "Pending Progress Total Time")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressElapsedTime", "Pending Progress Elapsed Time")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalHours", "Player-selected service interval")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalResetOperatingHours", "Operating hours at the last player reset")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalWearMultiplier", "Server-only wear rate used for the service interval")
+    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalResetOperatingHours", "Service counter origin (may be negative after scaling)")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastMaintenanceOperatingHours", "Legacy service interval baseline")
     schemaSavegame:register(XMLValueType.INT, baseKey .. "#nextWorkOrderId", "Next work order identifier")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#workOrder", "Active workshop work order")
@@ -839,6 +850,7 @@ function M.initializeState(vehicle)
     spec.lastInspectedBrake = 1
     spec.lastInspectedYieldReduction = 1
     spec.serviceIntervalHours = getDefaultServiceInterval()
+    spec.serviceIntervalWearMultiplier = getServiceIntervalWearMultiplier()
     spec.serviceIntervalResetOperatingHours = 0
     spec.nextWorkOrderId = 1
     spec.workOrder = nil
@@ -902,8 +914,10 @@ function M.normalizeState(vehicle)
     )
     spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalResetOperatingHours,
-        0,
         0
+    )
+    spec.serviceIntervalWearMultiplier = AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalWearMultiplier, getServiceIntervalWearMultiplier(), 0.005
     )
     spec.nextWorkOrderId = math.max(math.floor(tonumber(spec.nextWorkOrderId) or 1), 1)
     if spec.workOrder ~= nil then
@@ -986,6 +1000,9 @@ function M.saveState(vehicle, xmlFile, key)
     xmlFile:setValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex or 0)
     xmlFile:setValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime or 0)
     xmlFile:setValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime or 0)
+    xmlFile:setValue(key .. "#serviceIntervalWearMultiplier", AdvancedDamageSystem.sanitizeNumber(
+        spec.serviceIntervalWearMultiplier, getServiceIntervalWearMultiplier(), 0.005
+    ))
     xmlFile:setValue(key .. "#serviceIntervalHours", AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalHours,
         getDefaultServiceInterval(),
@@ -994,7 +1011,6 @@ function M.saveState(vehicle, xmlFile, key)
     ))
     xmlFile:setValue(key .. "#serviceIntervalResetOperatingHours", AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalResetOperatingHours,
-        0,
         0
     ))
     xmlFile:setValue(key .. "#nextWorkOrderId", spec.nextWorkOrderId or 1)
@@ -1033,6 +1049,10 @@ function M.loadState(vehicle, xmlFile, key)
     spec.pendingProgressStepIndex = xmlFile:getValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex)
     spec.pendingProgressTotalTime = xmlFile:getValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime)
     spec.pendingProgressElapsedTime = xmlFile:getValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime)
+    spec.serviceIntervalWearMultiplier = AdvancedDamageSystem.sanitizeNumber(
+        xmlFile:getValue(key .. "#serviceIntervalWearMultiplier"),
+        getServiceIntervalWearMultiplier(), 0.005
+    )
     local savedServiceInterval = xmlFile:getValue(key .. "#serviceIntervalHours")
     spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
         savedServiceInterval,
@@ -1063,7 +1083,6 @@ function M.loadState(vehicle, xmlFile, key)
     end
     spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
         savedResetOperatingHours,
-        0,
         0
     )
     spec.nextWorkOrderId = math.max(
@@ -1464,7 +1483,6 @@ local function writeProgress(vehicle, streamId)
     ))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalResetOperatingHours,
-        0,
         0
     ))
 end
@@ -1482,7 +1500,6 @@ local function readProgress(vehicle, streamId)
     )
     spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
         streamReadFloat32(streamId),
-        0,
         0
     )
 end
@@ -6451,7 +6468,6 @@ function M.getServiceIntervalResetOperatingHours(vehicle)
     end
     return AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalResetOperatingHours,
-        0,
         0
     )
 end
@@ -6494,7 +6510,6 @@ function M.applyServiceIntervalState(vehicle, intervalHours, resetOperatingHours
     )
     spec.serviceIntervalResetOperatingHours = AdvancedDamageSystem.sanitizeNumber(
         resetOperatingHours,
-        0,
         0
     )
     return true
@@ -6507,6 +6522,7 @@ function M.updateServiceInterval(vehicle, intervalHours, shouldSetInterval, shou
     end
 
     if shouldSetInterval == true then
+        spec.serviceIntervalWearMultiplier = getServiceIntervalWearMultiplier()
         spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
             intervalHours,
             M.getServiceInterval(vehicle),
@@ -6520,6 +6536,40 @@ function M.updateServiceInterval(vehicle, intervalHours, shouldSetInterval, shou
 
     M.raiseDirty(vehicle)
     return true
+end
+
+-- Preserve the elapsed fraction, including overdue intervals, without changing
+-- actual operating hours. The virtual origin can be negative on young vehicles.
+function M.rescaleServiceIntervals()
+    if g_currentMission == nil or not g_currentMission:getIsServer() then
+        return 0
+    end
+
+    local multiplier = getServiceIntervalWearMultiplier()
+    local changedCount = 0
+    for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec ~= nil and vehicle.isServer then
+            local previousMultiplier = AdvancedDamageSystem.sanitizeNumber(
+                spec.serviceIntervalWearMultiplier, multiplier, 0.005
+            )
+            if math.abs(previousMultiplier - multiplier) > 0.0001 then
+                local oldInterval = M.getServiceInterval(vehicle)
+                local newInterval = AdvancedDamageSystem.sanitizeNumber(
+                    oldInterval * previousMultiplier / multiplier,
+                    oldInterval, M.MIN_SERVICE_INTERVAL_HOURS, M.MAX_SERVICE_INTERVAL_HOURS
+                )
+                local elapsedHours = M.getServiceIntervalElapsedHours(vehicle) * newInterval / oldInterval
+                M.applyServiceIntervalState(
+                    vehicle, newInterval, getServiceCounterOperatingHours(vehicle) - elapsedHours
+                )
+                spec.serviceIntervalWearMultiplier = multiplier
+                M.raiseDirty(vehicle)
+                changedCount = changedCount + 1
+            end
+        end
+    end
+    return changedCount
 end
 
 -- Sets the passed part of the service interval from the vanilla damage of a

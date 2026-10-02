@@ -61,6 +61,12 @@
         <text name="ads_thermalSensitivity_label" text="Thermal Sensitivity"/>
         <text name="ads_option_off" text="Off"/>
         <text name="ads_option_none" text="None"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Scale service intervals"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Recalculate"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Proportionally scales service intervals and elapsed service hours on all ADS vehicles to the selected consumables wear rate, including custom intervals. Preserves service progress and actual operating hours. Repeated clicks at the same rate have no effect. Applies the selected settings immediately."/>
+        <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalculate service intervals"/>
+        <text name="ads_rescaleServiceIntervalsConfirm_message" text="Are you sure you want to recalculate service intervals on all ADS vehicles for the selected consumables wear rate? Intervals, including custom ones, and elapsed service hours will scale proportionally. Service progress and actual operating hours will be preserved. The selected settings will be applied immediately."/>
+        <text name="ads_rescaleServiceIntervals_result" text="Service intervals recalculated on %d vehicles."/>
         <text name="ads_consumablesWear_tooltip" text="Scales how quickly consumables wear out and need replacing. 100% is the base wear rate: engine oil lasts about 5 operating hours, while other consumables such as hydraulic oil, coolant, filters and grease last longer. 200% wears everything out twice as fast, 50% half as fast. The default service interval of new vehicles scales the same way, so a service stays due around the time the oil needs changing."/>
         <text name="ads_vehicleLifespan_tooltip" text="Sets the base component resource consumption rate. The displayed hours are the estimated life of a component with nominalLife = 1 under normal operation without additional wear factors."/>
         <text name="ads_passiveWear_tooltip" text="Enables component-specific passive wear while a vehicle is not operating. Passive wear does not occur while the vehicle is stored under cover."/>
@@ -980,7 +986,7 @@
         <text name="ads_ws_detail_consumable_absent_description" text="The consumable is not installed. Install a replacement to restore its function."/>
         <text name="ads_ws_package_heading" text="Service packages"/>
         <text name="ads_ws_package_basic" text="Basic service"/>
-        <text name="ads_ws_package_basic_description" text="Oil + filter / Lubrication"/>
+        <text name="ads_ws_package_basic_description" text="Oil + filters / Lubrication"/>
         <text name="ads_ws_package_seasonal" text="Seasonal service"/>
         <text name="ads_ws_package_seasonal_description" text="Basic + fuel and hydraulic filters"/>
         <text name="ads_ws_package_full" text="Full service"/>

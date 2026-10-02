@@ -153,3 +153,62 @@ function ADS_ServiceIntervalSyncEvent:run(connection)
     self.vehicle:applyServiceIntervalState(self.intervalHours, self.resetOperatingHours)
     refreshDialog(self.vehicle)
 end
+
+-- ==========================================================
+--                    FLEET SERVICE INTERVAL SCALING
+-- ==========================================================
+
+ADS_ServiceIntervalRescaleEvent = {}
+local ADS_ServiceIntervalRescaleEvent_mt = Class(ADS_ServiceIntervalRescaleEvent, Event)
+InitEventClass(ADS_ServiceIntervalRescaleEvent, "ADS_ServiceIntervalRescaleEvent")
+
+function ADS_ServiceIntervalRescaleEvent.emptyNew()
+    return Event.new(ADS_ServiceIntervalRescaleEvent_mt)
+end
+
+function ADS_ServiceIntervalRescaleEvent.new(isResponse, changedCount)
+    local self = ADS_ServiceIntervalRescaleEvent.emptyNew()
+    self.isResponse = isResponse == true
+    self.changedCount = math.max(math.floor(tonumber(changedCount) or 0), 0)
+    return self
+end
+
+function ADS_ServiceIntervalRescaleEvent:writeStream(streamId, connection)
+    streamWriteBool(streamId, self.isResponse)
+    streamWriteInt32(streamId, self.changedCount)
+end
+
+function ADS_ServiceIntervalRescaleEvent:readStream(streamId, connection)
+    self.isResponse = streamReadBool(streamId)
+    self.changedCount = streamReadInt32(streamId)
+    self:run(connection)
+end
+
+function ADS_ServiceIntervalRescaleEvent:run(connection)
+    if connection:getIsServer() then
+        if self.isResponse and ADS_SettingsPage ~= nil then
+            ADS_SettingsPage.showRescaleServiceIntervalsResult(self.changedCount)
+        end
+        return
+    end
+
+    if self.isResponse or g_currentMission == nil or g_currentMission.userManager == nil then
+        return
+    end
+    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
+    local user = g_currentMission.userManager:getUserByUserId(userId)
+    if user == nil or not user:getIsMasterUser() then
+        return
+    end
+
+    local changedCount = ADS_Maintenance.rescaleServiceIntervals()
+    connection:sendEvent(ADS_ServiceIntervalRescaleEvent.new(true, changedCount))
+end
+
+function ADS_ServiceIntervalRescaleEvent.sendToServer()
+    if g_client == nil or g_currentMission == nil or not g_currentMission.isMasterUser then
+        return false
+    end
+    g_client:getServerConnection():sendEvent(ADS_ServiceIntervalRescaleEvent.new(false, 0))
+    return true
+end

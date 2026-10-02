@@ -12,7 +12,7 @@
       <slice id="coolant" uvs="116px 307px 72px 72px" />
       <slice id="warning" uvs="216px 150px 72px 72px" />
       <slice id="service" uvs="729px 194px 72px 24px" />
-      <slice id="oil" uvs="8px 381px 72px 72px" />
+      <slice id="oil" uvs="0px 139px 88px 88px" />
       <slice id="reliability" uvs="103px 885px 72px 72px" />
       <slice id="maintainability" uvs="215px 890px 72px 72px" />
    </slices>

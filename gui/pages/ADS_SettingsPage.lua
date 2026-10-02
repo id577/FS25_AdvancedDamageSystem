@@ -441,6 +441,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_consumablesWear_label"),
         g_i18n:getText("ads_consumablesWear_tooltip")
     )
+    page.ads_rescaleServiceIntervals = M:addButtonOption(
+        page, "onRescaleServiceIntervalsClicked",
+        g_i18n:getText("ads_rescaleServiceIntervals_label"),
+        g_i18n:getText("ads_rescaleServiceIntervals_text"),
+        g_i18n:getText("ads_rescaleServiceIntervals_tooltip")
+    )
     page.ads_systemStressRate = M:addMultiTextOption(
         page, "onSystemStressRateChanged",
         M.steps.systemStressRate.texts,
@@ -812,6 +818,7 @@ function M:updateADSSettings(currentPage)
         tutorialResetButton:setDisabled(disableAll or isMultiplayer)
     end
     currentPage.ads_consumablesWear:setDisabled(disableAll)
+    currentPage.ads_rescaleServiceIntervals:setDisabled(disableAll)
     currentPage.ads_vehicleLifespan:setDisabled(disableAll)
     currentPage.ads_passiveWear:setDisabled(disableAll)
     currentPage.ads_reinitializeVehicles:setDisabled(disableAll)
@@ -889,6 +896,32 @@ function M:onResetTutorialTipsClicked()
             ADS_Config.resetTutorialMessages()
         end
     end, nil, g_i18n:getText("ads_tutorialResetConfirm_message"), g_i18n:getText("ads_tutorialResetConfirm_title"))
+end
+
+function M.showRescaleServiceIntervalsResult(changedCount)
+    InfoDialog.show(string.format(g_i18n:getText("ads_rescaleServiceIntervals_result"), changedCount or 0))
+end
+
+function M:onRescaleServiceIntervalsClicked()
+    if not canChangeADSSettings() then
+        return
+    end
+
+    YesNoDialog.show(function(shouldRescale)
+        if not shouldRescale or not canChangeADSSettings() then
+            return
+        end
+
+        -- Commit the selected wear rate before the ordered request reaches the server.
+        M:onFrameClose()
+        M.beginSettingsSession()
+        refreshCurrentSettingsPage()
+        if g_currentMission:getIsServer() then
+            M.showRescaleServiceIntervalsResult(ADS_Maintenance.rescaleServiceIntervals())
+        else
+            ADS_ServiceIntervalRescaleEvent.sendToServer()
+        end
+    end, nil, g_i18n:getText("ads_rescaleServiceIntervalsConfirm_message"), g_i18n:getText("ads_rescaleServiceIntervalsConfirm_title"))
 end
 
 function M:onVehicleLifespanChanged(state)

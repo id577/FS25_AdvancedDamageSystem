@@ -61,6 +61,12 @@
         <text name="ads_thermalSensitivity_label" text="Sensibilita termica"/>
         <text name="ads_option_off" text="Disattivato"/>
         <text name="ads_option_none" text="Nessuno"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Ridimensiona intervalli di manutenzione"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Ricalcola"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Ridimensiona proporzionalmente gli intervalli di manutenzione e le ore trascorse di tutti i veicoli ADS in base alla velocità di usura selezionata, inclusi gli intervalli personalizzati. Conserva la percentuale trascorsa e le ore effettive. Premere di nuovo alla stessa velocità non ha effetto. Applica subito le impostazioni selezionate."/>
+        <text name="ads_rescaleServiceIntervalsConfirm_title" text="Ricalcola gli intervalli di manutenzione"/>
+        <text name="ads_rescaleServiceIntervalsConfirm_message" text="Vuoi davvero ricalcolare gli intervalli di manutenzione di tutti i veicoli ADS in base alla velocità di usura selezionata? Gli intervalli, inclusi quelli personalizzati, e le ore trascorse saranno ridimensionati proporzionalmente. La percentuale trascorsa e le ore effettive saranno conservate. Le impostazioni selezionate saranno applicate subito."/>
+        <text name="ads_rescaleServiceIntervals_result" text="Intervalli di manutenzione ricalcolati per %d veicoli."/>
         <text name="ads_consumablesWear_tooltip" text="Regola la velocità di usura dei materiali di consumo. 100% è la velocità base: l'olio motore dura circa 5 ore di lavoro, mentre altri materiali (olio idraulico, liquido refrigerante, filtri, grasso) durano di più. 200% — usura il doppio più veloce, 50% — la metà. L'intervallo di servizio predefinito dei nuovi veicoli si scala allo stesso modo, quindi la revisione resta dovuta più o meno quando va cambiato l'olio."/>
         <text name="ads_vehicleLifespan_tooltip" text="Imposta la durata utile di base del veicolo in ore, oltre la quale la sua condizione raggiungera lo 0%. Piu la condizione si avvicina allo zero, piu il veicolo diventa inaffidabile."/>
         <text name="ads_passiveWear_tooltip" text="Abilita l'usura passiva specifica dei componenti quando il veicolo non è in funzione. L'usura passiva non si verifica quando il veicolo è ricoverato al coperto."/>
@@ -792,7 +798,7 @@
         <text name="ads_ws_detail_consumable_absent_description" text="Il materiale di consumo non è installato. Installa un ricambio per ripristinarne la funzione."/>
         <text name="ads_ws_package_heading" text="Pacchetti manutenzione"/>
         <text name="ads_ws_package_basic" text="Manutenzione base"/>
-        <text name="ads_ws_package_basic_description" text="Olio + filtro / Lubrificazione"/>
+        <text name="ads_ws_package_basic_description" text="Olio + filtri / Lubrificazione"/>
         <text name="ads_ws_package_seasonal" text="Manutenzione stagionale"/>
         <text name="ads_ws_package_seasonal_description" text="Base + filtri carburante e idraulici"/>
         <text name="ads_ws_package_full" text="Manutenzione completa"/>

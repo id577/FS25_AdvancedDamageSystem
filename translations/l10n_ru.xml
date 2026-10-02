@@ -61,6 +61,12 @@
         <text name="ads_thermalSensitivity_label" text="Термическая чувствительность"/>
         <text name="ads_option_off" text="Выкл."/>
         <text name="ads_option_none" text="Нет"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Масштабирование сервисных интервалов"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Пересчитать"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Пропорционально изменяет сервисные интервалы и пройденные часы обслуживания всей техники ADS под выбранную скорость износа расходников, включая интервалы, заданные вручную. Доля пройденного интервала и фактическая наработка сохраняются. Повторное нажатие при той же скорости ничего не меняет. Выбранные настройки применяются сразу."/>
+        <text name="ads_rescaleServiceIntervalsConfirm_title" text="Пересчёт сервисных интервалов"/>
+        <text name="ads_rescaleServiceIntervalsConfirm_message" text="Вы уверены, что хотите пересчитать сервисные интервалы всей техники ADS под выбранную скорость износа расходников? Интервалы, включая заданные вручную, и пройденные часы обслуживания изменятся пропорционально. Доля пройденного интервала и фактическая наработка сохранятся. Выбранные настройки применятся сразу."/>
+        <text name="ads_rescaleServiceIntervals_result" text="Сервисные интервалы пересчитаны у %d ед. техники."/>
         <text name="ads_consumablesWear_tooltip" text="Множитель скорости износа расходников и жидкостей. 100% — базовая скорость: моторного масла хватает примерно на 5 моточасов, а другие расходники (гидравлическое масло, охлаждающая жидкость, фильтры, смазка) живут дольше. 200% — всё изнашивается вдвое быстрее, 50% — вдвое медленнее. Базовый интервал ТО новой техники масштабируется так же, поэтому ТО остаётся примерно к тому моменту, когда пора менять масло."/>
         <text name="ads_vehicleLifespan_tooltip" text="Задает базовую скорость расхода ресурса компонентов. Значение в часах показывает расчетный срок службы компонента с nominalLife = 1 при обычной работе без дополнительных факторов износа."/>
         <text name="ads_passiveWear_tooltip" text="Включает индивидуальный пассивный износ компонентов, когда техника не эксплуатируется. При хранении техники под крышей пассивный износ не начисляется."/>
@@ -923,7 +929,7 @@
         <text name="ads_ws_detail_consumable_absent_description" text="Расходник отсутствует. Установите новый, чтобы восстановить работу."/>
         <text name="ads_ws_package_heading" text="Пакеты ТО"/>
         <text name="ads_ws_package_basic" text="Базовое ТО"/>
-        <text name="ads_ws_package_basic_description" text="Масло + фильтр / Смазка"/>
+        <text name="ads_ws_package_basic_description" text="Масло + фильтры / Смазка"/>
         <text name="ads_ws_package_seasonal" text="Сезонное ТО"/>
         <text name="ads_ws_package_seasonal_description" text="Базовое + топливный и гидравлический фильтры"/>
         <text name="ads_ws_package_full" text="Полное ТО"/>
