@@ -237,6 +237,19 @@ local function clearInitialBreakdowns(vehicle)
     -- TODO: Generate initial component-bound breakdowns from the initialized component state.
 end
 
+-- Initial component generation replaces the wear state after onPostLoad has
+-- already reconciled effects. removeBreakdown() is a no-op on an empty list, so
+-- effects driven by the new wear (brakes, engine...) must be reconciled here,
+-- otherwise they resolve later without runtime state and handlers never apply.
+local function reconcileInitializedEffects(vehicle)
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    end
+    if vehicle.reconcileEffectLifecycle ~= nil then
+        vehicle:reconcileEffectLifecycle()
+    end
+end
+
 local function initializeDamageDerivedState(vehicle, damageAmount)
     ADS_Consumables.initializeFromVanillaDamage(vehicle, damageAmount)
     ADS_Maintenance.initializeServiceIntervalFromDamage(vehicle, damageAmount)
@@ -260,6 +273,7 @@ function M.initializeVehicleFromVanillaPrice(vehicle, randomAmplitude)
     initializeDamageDerivedState(vehicle)
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
+    reconcileInitializedEffects(vehicle)
     return true, targetCondition, vanillaSellPrice, configuredPrice
 end
 
@@ -786,6 +800,7 @@ local function initializeUEYVehicle(vehicle, item)
     )
     clearInitialBreakdowns(vehicle)
     vehicle:setDamageAmount(0.0, true)
+    reconcileInitializedEffects(vehicle)
     setUEYBatteryFullyCharged(vehicle, "INITIALIZATION")
     resetUEYServiceBaseline(vehicle, "INITIALIZATION")
 

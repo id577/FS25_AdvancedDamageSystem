@@ -895,10 +895,50 @@ function ADS_ConsumablePack.getInfoLines(vehicle)
     return lines
 end
 
---- Adds the carried part state below the standard info box lines.
+local PALLET_TITLE_KEYS = {
+    battery = "ads_infohud_pallet_battery",
+    airFilter = "ads_infohud_pallet_airFilter"
+}
+
+--- Info box title (replaces the generic "Pallet", see ADS_Canisters):
+--- a loaded pallet names what it carries, an emptied one says so, and a
+--- loose part falls back to its store name (nil).
+function ADS_ConsumablePack.getInfoBoxTitle(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec == nil or not spec.isPallet then
+        return nil
+    end
+    if spec.remainingCount <= 0 then
+        return g_i18n:getText("ads_infohud_pallet_empty")
+    end
+    local key = PALLET_TITLE_KEYS[spec.targetId]
+    return key ~= nil and g_i18n:getText(key) or nil
+end
+
+--- Size, quality and part count of a loaded pallet. All parts on a pallet
+--- are new and share the shop configuration.
+local function getPalletInfoLines(vehicle)
+    local spec = vehicle[SPEC]
+    if spec == nil or not spec.isPallet or spec.remainingCount <= 0 then
+        return {}
+    end
+    local gradeIndex, quality = ADS_ConsumablePack.getSelection(vehicle)
+    return {
+        { title = g_i18n:getText("ads_part_info_size"), value = ADS_Canisters.GRADE_BY_DESIGN_CONFIG[gradeIndex] or "-" },
+        { title = g_i18n:getText("ads_part_info_quality"),
+          value = g_i18n:getText("ads_ws_quality_" .. (TIER_SUFFIXES[quality] or "original")) },
+        { title = g_i18n:getText("ads_part_info_count"), value = string.format("%d", spec.remainingCount) }
+    }
+end
+
+--- Adds the carried part state (loose part) or the pallet contents below
+--- the standard info box lines.
 function ADS_ConsumablePack.showInfo(self, superFunc, box)
     superFunc(self, box)
     for _, line in ipairs(ADS_ConsumablePack.getInfoLines(self)) do
+        box:addLine(line.title, line.value)
+    end
+    for _, line in ipairs(getPalletInfoLines(self)) do
         box:addLine(line.title, line.value)
     end
 end

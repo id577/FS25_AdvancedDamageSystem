@@ -5087,13 +5087,21 @@ local function getEffectState(vehicle, effectId)
 
     local runtime = M.getEffectRuntime(vehicle, effectId) or {}
     local metadata = effect.metadata or {}
+    -- Safety net: if an effect resolved without a lifecycle reconcile, reads
+    -- still see the declared runtime defaults instead of nil.
+    local effectDefinition = M.EffectRegistry[effect.id]
+    local runtimeDefaults = effectDefinition ~= nil and effectDefinition.runtimeDefaults or {}
     local extraData = setmetatable({}, {
         __index = function(_, key)
             local runtimeValue = runtime[key]
             if runtimeValue ~= nil then
                 return runtimeValue
             end
-            return metadata[key]
+            local metadataValue = metadata[key]
+            if metadataValue ~= nil then
+                return metadataValue
+            end
+            return runtimeDefaults[key]
         end,
         __newindex = function(_, key, value)
             runtime[key] = value
@@ -6236,7 +6244,7 @@ function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisFor
             end
         end
 
-        if brakeEffect.extraData ~= nil and brakeEffect.extraData.timer > 0 then
+        if brakeEffect.extraData ~= nil and (tonumber(brakeEffect.extraData.timer) or 0) > 0 then
             brakeEffect.extraData.timer = brakeEffect.extraData.timer - dt
         elseif brakeEffect.extraData ~= nil and brakeEffect.extraData.soundPlayed == true then
             brakeEffect.extraData.soundPlayed = false

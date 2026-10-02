@@ -1192,6 +1192,11 @@
         <text name="ads_part_hand_name" text="Part (in hand)"/>
         <text name="ads_part_info_size" text="Size"/>
         <text name="ads_part_info_quality" text="Quality"/>
+        <text name="ads_infohud_pallet_battery" text="Pallet of Batteries"/>
+        <text name="ads_infohud_pallet_airFilter" text="Pallet of Air Filters"/>
+        <text name="ads_infohud_pallet_barrels" text="Pallet of Drums"/>
+        <text name="ads_infohud_pallet_empty" text="Empty Pallet"/>
+        <text name="ads_part_info_count" text="Quantity"/>
         <text name="ads_part_info_charge" text="Charge"/>
         <text name="ads_part_info_condition" text="Condition"/>
         <text name="ads_part_info_clogging" text="Clogging"/>

@@ -1354,6 +1354,11 @@
         <text name="ads_part_hand_name" text="Деталь (в руке)"/>
         <text name="ads_part_info_size" text="Размер"/>
         <text name="ads_part_info_quality" text="Качество"/>
+        <text name="ads_infohud_pallet_battery" text="Паллета с батареями"/>
+        <text name="ads_infohud_pallet_airFilter" text="Паллета с воздушными фильтрами"/>
+        <text name="ads_infohud_pallet_barrels" text="Паллета с бочками"/>
+        <text name="ads_infohud_pallet_empty" text="Пустая паллета"/>
+        <text name="ads_part_info_count" text="Количество"/>
         <text name="ads_part_info_charge" text="Заряд"/>
         <text name="ads_part_info_condition" text="Состояние"/>
         <text name="ads_part_info_clogging" text="Загрязнение"/>

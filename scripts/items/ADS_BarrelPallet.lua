@@ -88,6 +88,16 @@ function ADS_BarrelPallet:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDel
     end
 end
 
+--- Info box title (replaces the generic "Pallet", see ADS_Canisters). The
+--- fluid is already named by the fill level line below it.
+function ADS_BarrelPallet.getInfoBoxTitle(vehicle)
+    if vehicle == nil or vehicle[SPEC] == nil then
+        return nil
+    end
+    local count = ADS_BarrelPallet.getBarrelCount(vehicle)
+    return g_i18n:getText(count > 0 and "ads_infohud_pallet_barrels" or "ads_infohud_pallet_empty")
+end
+
 function ADS_BarrelPallet.getBarrelCount(vehicle)
     local spec = vehicle[SPEC]
     if spec == nil then

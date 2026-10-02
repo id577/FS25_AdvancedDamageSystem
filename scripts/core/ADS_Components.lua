@@ -2582,6 +2582,11 @@ function M.initializeFromOperatingHours(vehicle, operatingHours)
     end
 
     spec.components = initializedState
+    -- Component wear feeds resolved effects (e.g. BRAKE_FORCE_MODIFIER), so a
+    -- regenerated component state must not be served from the stale cache.
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    end
     M.recalculateSystemResources(vehicle)
     spec.componentStateVersion = M.STATE_VERSION
     spec._hasLoadedComponentState = true
@@ -2670,6 +2675,11 @@ function M.initializeFromConditionLevel(vehicle, targetCondition, randomAmplitud
     end
 
     spec.components = initializedState
+    -- Component wear feeds resolved effects (e.g. BRAKE_FORCE_MODIFIER), so a
+    -- regenerated component state must not be served from the stale cache.
+    if ADS_VehiclePerformance ~= nil and ADS_VehiclePerformance.invalidateResolvedEffects ~= nil then
+        ADS_VehiclePerformance.invalidateResolvedEffects(vehicle)
+    end
     M.recalculateSystemResources(vehicle)
     spec.componentStateVersion = M.STATE_VERSION
     spec._hasLoadedComponentState = true

@@ -961,6 +961,11 @@
         <text name="ads_part_hand_name" text="Teil (in der Hand)"/>
         <text name="ads_part_info_size" text="Größe"/>
         <text name="ads_part_info_quality" text="Qualität"/>
+        <text name="ads_infohud_pallet_battery" text="Palette mit Batterien"/>
+        <text name="ads_infohud_pallet_airFilter" text="Palette mit Luftfiltern"/>
+        <text name="ads_infohud_pallet_barrels" text="Palette mit Fässern"/>
+        <text name="ads_infohud_pallet_empty" text="Leere Palette"/>
+        <text name="ads_part_info_count" text="Anzahl"/>
         <text name="ads_part_info_charge" text="Ladung"/>
         <text name="ads_part_info_condition" text="Zustand"/>
         <text name="ads_part_info_clogging" text="Verschmutzung"/>

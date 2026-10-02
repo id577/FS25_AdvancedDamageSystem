@@ -943,6 +943,11 @@
         <text name="ads_part_hand_name" text="Деталь (у руці)"/>
         <text name="ads_part_info_size" text="Розмір"/>
         <text name="ads_part_info_quality" text="Якість"/>
+        <text name="ads_infohud_pallet_battery" text="Палета з батареями"/>
+        <text name="ads_infohud_pallet_airFilter" text="Палета з повітряними фільтрами"/>
+        <text name="ads_infohud_pallet_barrels" text="Палета з бочками"/>
+        <text name="ads_infohud_pallet_empty" text="Порожня палета"/>
+        <text name="ads_part_info_count" text="Кількість"/>
         <text name="ads_part_info_charge" text="Заряд"/>
         <text name="ads_part_info_condition" text="Стан"/>
         <text name="ads_part_info_clogging" text="Забруднення"/>

@@ -224,6 +224,10 @@ local function adsUpdateCanisterAction(player)
     if text ~= nil then
         g_inputBinding:setActionEventText(adsCanisterActionId, text)
     end
+    -- A held item already lists "Put down" through its own hand tool action
+    -- (ACTIVATE_HANDTOOL_SECONDARY, bound on every device). This action still
+    -- releases it, but stays out of the help list to avoid a duplicate entry.
+    g_inputBinding:setActionEventTextVisibility(adsCanisterActionId, adsCanisterHeldTool == nil)
 end
 
 -- Ctrl + G destroys the held item (ADS_ITEM_DESTROY); Ctrl + R must not

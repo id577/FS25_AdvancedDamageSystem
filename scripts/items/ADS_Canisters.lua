@@ -1933,3 +1933,45 @@ function M.destroyServer(player, handTool)
     finishProxy(handTool)
     return true
 end
+
+
+-- ==========================================================
+--                      INFO BOX TITLE
+-- ==========================================================
+-- The base Pallet specialization titles the info box of every pallet-type
+-- vehicle "Pallet" - loose canisters, cartridges and parts included. ADS
+-- items name themselves instead: a loaded pallet says what it carries
+-- (ADS_ConsumablePack, ADS_BarrelPallet), anything else shows its store
+-- name. Other mods' pallets keep the base title.
+-- Pallet.registerFunctions picks this function up in TypeManager:finalizeTypes,
+-- which runs after the mod scripts are sourced.
+
+function M.getInfoBoxTitle(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.customEnvironment ~= MOD_NAME then
+        return nil
+    end
+    local title = nil
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.getInfoBoxTitle ~= nil then
+        title = ADS_ConsumablePack.getInfoBoxTitle(vehicle)
+    end
+    if title == nil and ADS_BarrelPallet ~= nil and ADS_BarrelPallet.getInfoBoxTitle ~= nil then
+        title = ADS_BarrelPallet.getInfoBoxTitle(vehicle)
+    end
+    if title == nil and vehicle.getName ~= nil then
+        local name = vehicle:getName()
+        if name ~= nil and name ~= "" and name ~= "Unknown" then
+            title = name
+        end
+    end
+    return title
+end
+
+if Pallet ~= nil and Pallet.getInfoBoxTitle ~= nil then
+    -- Keep the base function across savegame reloads (scripts are sourced again).
+    Pallet.adsBaseGetInfoBoxTitle = Pallet.adsBaseGetInfoBoxTitle or Pallet.getInfoBoxTitle
+    Pallet.getInfoBoxTitle = function(self, ...)
+        local title = ADS_Canisters ~= nil and ADS_Canisters.getInfoBoxTitle ~= nil
+            and ADS_Canisters.getInfoBoxTitle(self) or nil
+        return title or Pallet.adsBaseGetInfoBoxTitle(self, ...)
+    end
+end
