@@ -38,8 +38,8 @@
         <text name="ads_parkVehicle_tooltip" text="Se ativado, os veículos em manutenção são ignorados ao alternar com TAB."/>
         <text name="ads_aiOverloadAndOverheatControl_label" text="Controlo de sobrecarga/sobreaquecimento IA"/>
         <text name="ads_aiOverloadAndOverheatControl_tooltip" text="Se ativado, o trabalhador IA reduz a carga para evitar sobrecarga do motor ou sobreaquecimento."/>
-        <text name="ads_contractVehicleProtection_label" text="Contract Vehicle Protection"/>
-        <text name="ads_contractVehicleProtection_tooltip" text="Applies critical-overload AI shutdown and overload/overheat speed regulation to contract vehicles."/>
+        <text name="ads_contractVehicleProtection_label" text="Proteção dos veículos de contrato"/>
+        <text name="ads_contractVehicleProtection_tooltip" text="Aplica aos veículos de contrato o desligamento da IA em sobrecarga crítica e a regulação de velocidade por sobrecarga/sobreaquecimento."/>
         <text name="ads_aiWorkerTargetStress_label" text="Resposta da velocidade da IA"/>
         <text name="ads_aiWorkerTargetStress_tooltip" text="Controla quão cedo o trabalhador IA reage à sobrecarga e ao sobreaquecimento. Valores mais altos são menos sensíveis e reagem mais tarde; valores mais baixos são mais sensíveis e reduzem a velocidade mais cedo."/>
         <text name="ads_aiWorkerTargetStress_relaxed" text="Descontraída"/>
@@ -61,6 +61,12 @@
         <text name="ads_thermalSensitivity_label" text="Sensibilidade térmica"/>
         <text name="ads_option_off" text="Desligado"/>
         <text name="ads_option_none" text="Nenhum"/>
+        <text name="ads_rescaleServiceIntervals_label" text="Escalar intervalos de manutenção"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Recalcular"/>
+        <text name="ads_rescaleServiceIntervals_tooltip" text="Escala proporcionalmente os intervalos de manutenção e as horas de serviço decorridas de todos os veículos ADS para a taxa de desgaste dos consumíveis selecionada, incluindo intervalos personalizados. Mantém o progresso da manutenção e as horas reais de funcionamento. Cliques repetidos com a mesma taxa não têm efeito. Aplica de imediato as definições selecionadas."/>
+        <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalcular intervalos de manutenção"/>
+        <text name="ads_rescaleServiceIntervalsConfirm_message" text="Tem a certeza de que pretende recalcular os intervalos de manutenção de todos os veículos ADS para a taxa de desgaste dos consumíveis selecionada? Os intervalos, incluindo os personalizados, e as horas de serviço decorridas serão escalados proporcionalmente. O progresso da manutenção e as horas reais de funcionamento serão mantidos. As definições selecionadas serão aplicadas de imediato."/>
+        <text name="ads_rescaleServiceIntervals_result" text="Intervalos de manutenção recalculados em %d veículos."/>
         <text name="ads_consumablesWear_tooltip" text="Define a rapidez com que os consumíveis se desgastam. 100% é a velocidade base: o óleo de motor dura cerca de 5 horas de funcionamento, enquanto outros consumíveis (óleo hidráulico, líquido de arrefecimento, filtros, graxa) duram mais. 200% — desgaste duas vezes mais rápido, 50% — duas vezes mais lento. O intervalo de serviço predefinido dos veículos novos escala da mesma forma, por isso a revisão continua devida por volta da altura em que o óleo tem de ser trocado."/>
         <text name="ads_vehicleLifespan_tooltip" text="Define a taxa básica de consumo do recurso dos componentes. As horas indicam a vida estimada de um componente com nominalLife = 1 em operação normal sem fatores adicionais de desgaste."/>
         <text name="ads_passiveWear_tooltip" text="Ativa o desgaste passivo específico de cada componente quando o veículo não está em operação. O desgaste passivo não ocorre quando o veículo está guardado sob cobertura."/>
@@ -96,6 +102,7 @@
         <text name="ads_ws_label_last_report" text="Último relatório"/>
         <text name="ads_ws_label_service_interval" text="Intervalo de manutenção"/>
         <text name="ads_ws_label_last_inspection" text="Data da última inspeção"/>
+        <text name="ads_ws_state_outdated" text="desatualizado"/>
         <text name="ads_ws_table_header_part" text="Peça"/>
         <text name="ads_ws_table_header_description" text="Descrição"/>
         <text name="ads_ws_table_header_stage" text="Estágio"/>
@@ -110,10 +117,25 @@
         <text name="ads_ws_button_show" text="Mostrar"/>
         <text name="ads_ws_age_unit" text="meses"/>
         <text name="ads_ws_hours_unit" text="h"/>
+        <text name="ads_service_interval_button" text="Intervalo de manutenção"/>
+        <text name="ads_service_interval_title" text="INTERVALO DE MANUTENÇÃO"/>
+        <text name="ads_service_interval_counter_title" text="CONTADOR DE MANUTENÇÃO"/>
+        <text name="ads_service_interval_counter_description" text="Tempo de funcionamento desde a última reposição do contador"/>
+        <text name="ads_service_interval_reset" text="Repor a 0,0 h"/>
+        <text name="ads_service_interval_set_title" text="DEFINIR INTERVALO DE MANUTENÇÃO"/>
+        <text name="ads_service_interval_apply" text="Aplicar alterações"/>
+        <text name="ads_service_interval_hint" text="O intervalo de manutenção é o seu próprio temporizador de lembrete: quando o tempo de funcionamento desde a última reposição do contador o ultrapassa, o mod lembra-o de que o veículo precisa de manutenção."/>
         <text name="ads_ws_option_yes" text="Sim"/>
         <text name="ads_ws_option_no" text="Não"/>
         <text name="ads_ws_status_open" text="A oficina está aberta"/>
         <text name="ads_ws_status_closed" text="A oficina está fechada"/>
+        <text name="ads_ws_header_status_overline" text="Estado"/>
+        <text name="ads_ws_header_status_open" text="Aberto"/>
+        <text name="ads_ws_header_status_closed" text="Fechado"/>
+        <text name="ads_ws_header_status_always" text="24/7"/>
+        <text name="ads_ws_header_status_until" text="até às %s"/>
+        <text name="ads_ws_header_status_opens_at" text="abre às %s"/>
+        <text name="ads_ws_workshop_type_overline" text="Tipo de oficina"/>
         <text name="ads_ws_inspecting_status" text="Inspeção em andamento..."/>
         <text name="ads_ws_status_in_progress_format" text="%s em andamento até %s..."/>
         <text name="ads_ws_task_inspection" text="Inspeção"/>
@@ -121,8 +143,189 @@
         <text name="ads_ws_button_price_format" text="%s (%s)"/>
         <text name="ads_ws_no_report_message" text="Nenhum relatório disponível"/>
         <text name="ads_ws_no_log_empty_message" text="O registo ainda está vazio"/>
-        <text name="ads_ws_cancel_confirm_title" text="Cancelar %s?"/>
-        <text name="ads_ws_cancel_confirm_text" text="O progresso atual será guardado como está. Nenhum dinheiro será reembolsado."/>
+        <text name="ads_ws_start_work" text="Iniciar trabalho"/>
+        <text name="ads_ws_cancel_work" text="Cancelar trabalho"/>
+        <text name="ads_ws_start_title" text="INICIAR TRABALHO"/>
+        <text name="ads_ws_start_question" text="Tem a certeza de que pretende iniciar os seguintes trabalhos?"/>
+        <text name="ads_ws_cancel_title" text="CANCELAR TRABALHO"/>
+        <text name="ads_ws_cancel_question" text="Cancelar a ordem de trabalho atual? Os trabalhos concluídos continuam aplicados. Será reembolsado pelos trabalhos ainda não concluídos."/>
+        <text name="ads_ws_confirm_selected_work" text="TRABALHOS SELECIONADOS"/>
+        <text name="ads_ws_reset_service_interval_question" text="Repor o intervalo de manutenção?"/>
+        <text name="ads_ws_confirm_completed" text="CONCLUÍDO"/>
+        <text name="ads_ws_confirm_completed_empty" text="Ainda não foi concluído nenhum trabalho"/>
+        <text name="ads_ws_confirm_not_completed" text="NÃO CONCLUÍDO"/>
+        <text name="ads_ws_confirm_charged_completed" text="MANTIDO APÓS O CANCELAMENTO"/>
+        <text name="ads_ws_confirm_refund" text="REEMBOLSO"/>
+        <text name="ads_ws_shop_supplies" text="Materiais de oficina e diagnóstico"/>
+        <text name="ads_ws_liters_unit" text="L"/>
+        <text name="ads_ws_consumable_grade" text="Tamanho %s"/>
+        <text name="ads_ws_order_total" text="TOTAL"/>
+        <text name="ads_ws_order_duration" text="TEMPO DE TRABALHO"/>
+        <text name="ads_ws_order_wait" text="ESPERA ANTES DO INÍCIO"/>
+        <text name="ads_ws_order_finish" text="HORA DE CONCLUSÃO"/>
+        <text name="ads_ws_remaining_work" text="Não concluído"/>
+        <text name="ads_ws_refund" text="Reembolso"/>
+        <text name="ads_ws_error_workshopClosed" text="A oficina está fechada neste momento."/>
+        <text name="ads_ws_error_insufficientFunds" text="Não há dinheiro suficiente para iniciar esta ordem de trabalho."/>
+        <text name="ads_ws_error_invalidConsumableQuality" text="A qualidade de consumível selecionada é inválida."/>
+        <text name="ads_ws_error_fluidTopUpNotRequired" text="O ateste só está disponível quando o nível do fluido está abaixo de 90%."/>
+        <text name="ads_ws_error_repairNotAllowed" text="Um dos componentes selecionados não pode ser reparado."/>
+        <text name="ads_ws_error_componentAlreadyRepaired" text="Um dos componentes selecionados não precisa de reparação."/>
+        <text name="ads_ws_error_mobileRepairNotAllowed" text="Um dos componentes selecionados não pode ser reparado por uma oficina móvel."/>
+        <text name="ads_ws_error_mobileInspectionNotAllowed" text="Uma oficina móvel não pode realizar uma inspeção completa."/>
+        <text name="ads_ws_error_workshopEquipmentInsufficient" text="Esta oficina não tem o equipamento necessário para os trabalhos selecionados."/>
+        <text name="ads_ws_error_workshopFeatureMissing" text="Esta oficina não oferece os trabalhos selecionados."/>
+        <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Este trabalho exige uma facilidade de manutenção %s nesta oficina."/>
+        <text name="ads_ws_error_workshopServiceUnavailable" text="Esta oficina não oferece a classe de serviço ou a operação selecionada."/>
+        <text name="ads_ws_error_orderOptionUnavailable" text="A opção de ordem selecionada não está disponível."/>
+        <text name="ads_log_type_order_charges" text="Encargos da ordem"/>
+        <text name="ads_ws_hold_until" text="%s até às %s"/>
+        <text name="ads_ws_hold_dealer_queue" text="Em fila de espera"/>
+        <text name="ads_ws_option_express" text="Serviço expresso, sem fila (+30% mão de obra)"/>
+        <text name="ads_ws_option_express_description" text="A ordem passa à frente da fila do concessionário; a mão de obra custa mais 30%."/>
+        <text name="ads_ws_express_line" text="Serviço expresso"/>
+        <text name="ads_ws_badge_queue_none" text="sem fila"/>
+        <text name="ads_ws_badge_queue_minutes" text="fila: ~%d min"/>
+        <text name="ads_ws_badge_queue_hours" text="fila: ~%d h"/>
+        <text name="ads_ws_error_dealerQueueEmpty" text="Não há fila de espera neste momento"/>
+        <text name="ads_ws_component_status_defect" text="Peça defeituosa"/>
+        <text name="ads_ws_component_description_defect" text="A inspeção completa encontrou uma peça defeituosa. Desgasta-se muito mais depressa; recomenda-se a substituição, que é gratuita no concessionário enquanto a peça estiver na garantia."/>
+        <text name="ads_ws_warranty_price" text="Garantia"/>
+        <text name="ads_ws_warranty_line" text="Garantia"/>
+        <text name="ads_ws_badge_warranty_factory" text="garantia: faltam %d meses / %d h"/>
+        <text name="ads_ws_badge_warranty_parts" text="peças em garantia: %d"/>
+        <text name="ads_ws_badge_warranty_dealer_only" text="reparações em garantia só no concessionário"/>
+        <text name="ads_ws_badge_warranty_voided" text="garantia anulada: manutenção falhada"/>
+        <text name="ads_ws_hold_mobile_arrival" text="Mecânico a caminho"/>
+        <text name="ads_ws_mobile_call_out_line" text="Taxa de deslocação"/>
+        <text name="ads_ws_mobile_off_hours_line" text="Tarifa fora de horas"/>
+        <text name="ads_ws_badge_mobile_rate" text="deslocação %s · mão de obra +%d%%"/>
+        <text name="ads_ws_badge_mobile_call_out" text="deslocação %s"/>
+        <text name="ads_ws_badge_mobile_off_hours" text="fora de horas: mão de obra +%d%%"/>
+        <text name="ads_ws_badge_mobile_arrival" text="chegada em ~%d min"/>
+        <text name="ads_ws_badge_own_free_labor" text="mão de obra gratuita"/>
+        <text name="ads_ws_evacuation" text="Reboque"/>
+        <text name="ads_ws_evacuation_in_development" text="Esta funcionalidade está em desenvolvimento."/>
+        <text name="ads_own_staff_mechanic" text="mecânico"/>
+        <text name="ads_own_staff_diagnostician" text="eletricista de diagnóstico"/>
+        <text name="ads_own_staff_receptionist" text="rececionista de oficina"/>
+        <text name="ads_own_staff_storekeeper" text="fiel de armazém"/>
+        <text name="ads_own_staff_bodyworker" text="bate-chapas e pintor"/>
+        <text name="ads_own_equipment_lift" text="elevador de veículos"/>
+        <text name="ads_own_equipment_crane" text="ponte rolante"/>
+        <text name="ads_own_equipment_diagnosticBench" text="banco de diagnóstico"/>
+        <text name="ads_own_equipment_partsStorage" text="armazém de peças"/>
+        <text name="ads_own_equipment_paintBooth" text="cabine de pintura"/>
+        <text name="ads_ws_error_ownNeedsStaff" text="Precisa de um %s (nível %d)."/>
+        <text name="ads_ws_error_ownNeedsEquipment" text="Precisa de equipamento: %s."/>
+        <text name="ads_ws_error_ownNeedsStaffAndEquipment" text="Precisa de um %s (nível %d) e de um %s."/>
+        <text name="ads_ws_error_ownPlanEmpty" text="O plano de melhorias está vazio."/>
+        <text name="ads_ws_error_ownPlanInvalid" text="Esta melhoria não está disponível."/>
+        <text name="ads_ws_error_ownPlanAlreadyHired" text="Esta profissão já está contratada ou em contratação."/>
+        <text name="ads_ws_error_ownPlanNotHired" text="Ninguém desta profissão está contratado."/>
+        <text name="ads_ws_error_ownPlanMaxLevel" text="O funcionário já tem o nível máximo."/>
+        <text name="ads_ws_error_ownPlanRoleBusy" text="O funcionário ainda está em contratação ou formação."/>
+        <text name="ads_ws_error_ownPlanAlreadyOwned" text="Este equipamento já é seu ou está a ser instalado."/>
+        <text name="ads_ws_error_ownPlanNotOwned" text="Este equipamento não é seu ou ainda está a ser instalado."/>
+        <text name="ads_ws_error_ownPlanItemStarted" text="Esta melhoria já começou e não pode ser cancelada."/>
+        <text name="ads_ws_error_ownPlanItemNotFound" text="Esta melhoria já não está planeada."/>
+        <text name="ads_ws_hold_own_bay" text="À espera de um posto livre"/>
+        <text name="ads_ws_badge_own_garage" text="garagem: sem pessoal"/>
+        <text name="ads_ws_badge_own_staff" text="pessoal: %d · %s/mês"/>
+        <text name="ads_ws_badge_own_bays" text="postos: %d/%d"/>
+        <text name="ads_ws_nav_manage" text="OFICINA"/>
+        <text name="ads_ws_manage_title" text="Gestão da oficina"/>
+        <text name="ads_own_info_hours" text="Horário"/>
+        <text name="ads_own_info_bays" text="Postos"/>
+        <text name="ads_own_info_staff" text="Pessoal"/>
+        <text name="ads_own_info_salary" text="Salário"/>
+        <text name="ads_own_info_payday" text="Dia de pagamento"/>
+        <text name="ads_own_info_hours_always" text="24 horas"/>
+        <text name="ads_own_info_salary_value" text="%s/mês"/>
+        <text name="ads_own_info_payday_value" text="daqui a %d d"/>
+        <text name="ads_own_section_staff" text="Pessoal"/>
+        <text name="ads_own_section_equipment" text="Equipamento"/>
+        <text name="ads_own_level_prefix" text="Nível %d: %s"/>
+        <text name="ads_own_staff_mechanic_level1" text="trabalho ×1,5, reparações no campo de qualquer veículo, defeitos ×2"/>
+        <text name="ads_own_staff_mechanic_level2" text="trabalho ×1,2, substituição no campo (elevador), reparações na oficina"/>
+        <text name="ads_own_staff_mechanic_level3" text="trabalho ×1,0, substituição na oficina (ponte rolante), sem stress residual"/>
+        <text name="ads_own_staff_diagnostician_level1" text="inspeções ×1,5, reparações elétricas"/>
+        <text name="ads_own_staff_diagnostician_level2" text="×1,2, substituição elétrica, inspeção completa (banco)"/>
+        <text name="ads_own_staff_diagnostician_level3" text="×1,0, afinação do motor e da caixa (banco)"/>
+        <text name="ads_own_staff_receptionist_level1" text="horário 7:00–19:00, 2 postos"/>
+        <text name="ads_own_staff_receptionist_level2" text="horário 6:00–22:00, 3 postos"/>
+        <text name="ads_own_staff_receptionist_level3" text="24 horas, 4 postos"/>
+        <text name="ads_own_staff_storekeeper_level1" text="peças e consumíveis -5% (armazém de peças)"/>
+        <text name="ads_own_staff_storekeeper_level2" text="-10%, materiais de oficina -25% (armazém de peças)"/>
+        <text name="ads_own_staff_storekeeper_level3" text="-15%, materiais de oficina grátis (armazém de peças)"/>
+        <text name="ads_own_staff_bodyworker_level1" text="carroçaria ×1,5, tratamento protetor"/>
+        <text name="ads_own_staff_bodyworker_level2" text="carroçaria ×1,2, repintura (cabine de pintura)"/>
+        <text name="ads_own_staff_bodyworker_level3" text="carroçaria ×0,7"/>
+        <text name="ads_own_equipment_lift_description" text="Substituição de componentes no campo, substituição ×0,8"/>
+        <text name="ads_own_equipment_crane_description" text="Substituição de componentes na oficina: motor, caixa, eixos"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="Inspeção completa e afinação"/>
+        <text name="ads_own_equipment_partsStorage_description" text="Descontos do fiel de armazém em peças e consumíveis"/>
+        <text name="ads_own_equipment_paintBooth_description" text="Repintura do veículo"/>
+        <text name="ads_own_status_hiring" text="contratação: %s"/>
+        <text name="ads_own_status_training" text="formação para o nível %d: %s"/>
+        <text name="ads_own_status_waiting" text="formação para o nível %d: em espera"/>
+        <text name="ads_own_status_not_hired" text="não contratado"/>
+        <text name="ads_own_status_level" text="nível %d · %s/mês"/>
+        <text name="ads_own_status_installing" text="instalação: %s"/>
+        <text name="ads_own_status_owned" text="instalado"/>
+        <text name="ads_own_status_not_owned" text="não adquirido"/>
+        <text name="ads_own_card_hiring" text="contratação: %s"/>
+        <text name="ads_own_card_training" text="formação: %s"/>
+        <text name="ads_own_card_level" text="nível %d"/>
+        <text name="ads_own_card_installing" text="instalação: %s"/>
+        <text name="ads_own_short_days" text="%d d"/>
+        <text name="ads_own_short_hours" text="%d h"/>
+        <text name="ads_own_action_planned" text="No plano"/>
+        <text name="ads_own_action_hire" text="Contratar"/>
+        <text name="ads_own_action_train" text="Formar · %s"/>
+        <text name="ads_own_action_max" text="Nível máximo"/>
+        <text name="ads_own_action_installing" text="A instalar"/>
+        <text name="ads_own_action_owned" text="Adquirido"/>
+        <text name="ads_own_action_buy" text="Comprar"/>
+        <text name="ads_own_plan_title" text="Plano de melhorias"/>
+        <text name="ads_own_plan_empty" text="O plano está vazio"/>
+        <text name="ads_own_plan_section_new" text="Novo"/>
+        <text name="ads_own_plan_section_active" text="Em curso"/>
+        <text name="ads_own_plan_hire" text="Contratação: %s"/>
+        <text name="ads_own_plan_train" text="Formação: %s (nível %d)"/>
+        <text name="ads_own_plan_fire" text="Despedimento: %s"/>
+        <text name="ads_own_plan_buy" text="Compra: %s"/>
+        <text name="ads_own_plan_sell" text="Venda: %s"/>
+        <text name="ads_own_plan_immediate" text="de imediato"/>
+        <text name="ads_own_plan_takes" text="demora %s"/>
+        <text name="ads_own_plan_left" text="faltam %s"/>
+        <text name="ads_own_plan_waiting" text="em espera"/>
+        <text name="ads_own_plan_total" text="A pagar"/>
+        <text name="ads_own_plan_salary" text="Salário"/>
+        <text name="ads_own_plan_ready" text="Pronto em"/>
+        <text name="ads_own_plan_start" text="Iniciar plano"/>
+        <text name="ads_own_plan_confirm_title" text="Iniciar o plano de melhorias"/>
+        <text name="ads_own_plan_confirm_question" text="O custo é pago de imediato e as melhorias levam o seu tempo. Um despedimento custa um mês de salário."/>
+        <text name="ads_ws_badge_mobile_on_site" text="mecânico no local · mão de obra +%d%%"/>
+        <text name="ads_ws_error_quickFixNoFault" text="Não há nenhuma avaria ativa para remediar."/>
+        <text name="ads_ws_error_quickFixNotAllowed" text="Este componente não pode ser remediado no campo: só uma reparação ou uma substituição resolve."/>
+        <text name="ads_ws_error_quickFixAlreadyApplied" text="Esta avaria já recebeu a sua reparação rápida."/>
+        <text name="ads_warranty_notification_voided" text="%s: a garantia foi anulada porque o intervalo de manutenção foi ultrapassado."/>
+        <text name="ads_ws_error_priceChanged" text="O preço deste trabalho mudou. Reveja a ordem e inicie-a novamente."/>
+        <text name="ads_ws_error_usedPartNotAllowed" text="Não é permitida uma peça usada para um dos componentes selecionados."/>
+        <text name="ads_ws_error_actionNotFound" text="Esta ação não está disponível."/>
+        <text name="ads_ws_error_actionRejected" text="Esta ação foi rejeitada."/>
+        <text name="ads_ws_error_permissionDenied" text="Não tem permissão para fazer isto."/>
+        <text name="ads_ws_error_invalidPayload" text="Os dados do pedido são inválidos."/>
+        <text name="ads_ws_error_invalidStateUpdate" text="A atualização do estado da oficina é inválida."/>
+        <text name="ads_ws_error_stateDataInvalid" text="Os dados do estado da oficina são inválidos."/>
+        <text name="ads_ws_error_stateMutationFailed" text="Não foi possível alterar o estado da oficina."/>
+        <text name="ads_ws_error_stateDataTooDeep" text="Os dados do estado da oficina têm demasiados níveis de aninhamento."/>
+        <text name="ads_ws_error_stateDataTooLarge" text="Os dados do estado da oficina são demasiado grandes."/>
+        <text name="ads_ws_error_unknownStateModule" text="Este módulo de estado da oficina não está registado."/>
+        <text name="ads_ws_error_serverOnly" text="Esta ação só pode ser executada no servidor."/>
+        <text name="ads_ws_followup_added_notification" text="Trabalhos adicionais acrescentados à ordem de trabalho: %s"/>
+        <text name="ads_ws_followup_cancelled_notification" text="Trabalhos adicionais cancelados: dinheiro insuficiente (são necessários %s)"/>
         <text name="ads_log_header_title" text="Registo de manutenção"/>
         <text name="ads_log_title" text="Registo de manutenção técnica"/>
         <text name="ads_log_total_cost_title" text="Custos totais"/>
@@ -142,7 +345,42 @@
         <text name="ads_log_description" text="Descrição"/>
         <text name="ads_log_price" text="Custo"/>
         <text name="ads_log_button_show_report" text="Mostrar relatório"/>
+        <text name="ads_log_button_report" text="Relatório"/>
         <text name="ads_log_empty" text="O registo está vazio"/>
+        <text name="ads_log_test_entry_description" text="Manutenção completa • Óleo do motor e filtros; lubrificação do chassis; substituição do líquido de refrigeração"/>
+        <text name="ads_component_cylinder_piston_cranktrain" text="Cilindros, pistões e cambota"/>
+        <text name="ads_component_cylinder_head_valve_train" text="Cabeça do motor e distribuição"/>
+        <text name="ads_component_turbocharger" text="Turbocompressor"/>
+        <text name="ads_component_engine_oil_pump" text="Bomba de óleo do motor"/>
+        <text name="ads_component_high_pressure_fuel_pump" text="Bomba de combustível de alta pressão"/>
+        <text name="ads_component_injector_set" text="Conjunto de injetores"/>
+        <text name="ads_component_radiator" text="Radiador"/>
+        <text name="ads_component_coolant_pump" text="Bomba de água"/>
+        <text name="ads_component_thermostat" text="Termóstato"/>
+        <text name="ads_component_cooling_fan_drive" text="Acionamento da ventoinha"/>
+        <text name="ads_component_alternator" text="Alternador"/>
+        <text name="ads_component_starter_motor" text="Motor de arranque"/>
+        <text name="ads_component_engine_control_unit" text="Centralina do motor"/>
+        <text name="ads_component_engine_wiring_harness" text="Cablagem do motor"/>
+        <text name="ads_component_dry_clutch_pack" text="Embraiagem seca"/>
+        <text name="ads_component_powershift_clutch_pack" text="Pacote de embraiagens Powershift"/>
+        <text name="ads_component_torque_converter" text="Conversor de binário"/>
+        <text name="ads_component_cvt_variator" text="Variador CVT"/>
+        <text name="ads_component_manual_gear_set" text="Engrenagens da caixa manual"/>
+        <text name="ads_component_powershift_gear_set" text="Engrenagens Powershift"/>
+        <text name="ads_component_automatic_gear_set" text="Engrenagens da caixa automática"/>
+        <text name="ads_component_transmission_hydraulic_control" text="Comando hidráulico da transmissão"/>
+        <text name="ads_component_differential_final_drive" text="Diferencial e transmissão final"/>
+        <text name="ads_component_final_reduction_set" text="Redução final"/>
+        <text name="ads_component_pto_clutch" text="Embraiagem da TDP"/>
+        <text name="ads_component_pto_drive_shaft" text="Veio da TDP"/>
+        <text name="ads_component_main_hydraulic_pump" text="Bomba hidráulica principal"/>
+        <text name="ads_component_hydraulic_valve_block" text="Bloco de válvulas hidráulicas"/>
+        <text name="ads_component_hitch_lift_cylinders" text="Cilindros de elevação do engate"/>
+        <text name="ads_component_three_point_hitch" text="Engate de três pontos"/>
+        <text name="ads_component_brake_mechanisms" text="Mecanismos de travagem"/>
+        <text name="ads_component_steering_mechanism" text="Mecanismo de direção"/>
+        <text name="ads_component_front_drive_axle" text="Eixo dianteiro motriz"/>
         <text name="ads_breakdowns_quick_fix_stage" text="Remendado"/>
         <text name="ads_breakdowns_defected_parts_stage" text="Defeituoso"/>
         <text name="ads_breakdowns_defected_parts_detected_description" text="A unidade funciona normalmente, mas o diagnóstico revelou uma peça defeituosa. Devido a uma margem de segurança crítica, a substituição preventiva é recomendada para evitar uma avaria repentina."/>
@@ -342,6 +580,16 @@
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Nenhum problema detectado"/>
         <text name="ads_spec_next_planned_service_notification" text="%s realizado"/>
         <text name="ads_spec_next_planned_service_not_enouth_money_notification" text="O %s planejado foi cancelado por falta de fundos suficientes"/>
+        <text name="ads_ws_notification_inspection_all_good" text="%s: Inspeção concluída. Não foram encontrados problemas."/>
+        <text name="ads_ws_notification_inspection_all_good_followup" text="%s: Inspeção concluída. Não foram encontrados problemas. %s"/>
+        <text name="ads_ws_notification_inspection_recommended" text="%s: Inspeção concluída. Foram encontradas recomendações de reparação e manutenção."/>
+        <text name="ads_ws_notification_inspection_recommended_followup" text="%s: Inspeção concluída. Foram encontradas recomendações de reparação e manutenção. %s"/>
+        <text name="ads_ws_notification_inspection_critical" text="%s: Inspeção concluída. Foram encontrados problemas críticos."/>
+        <text name="ads_ws_notification_inspection_critical_followup" text="%s: Inspeção concluída. Foram encontrados problemas críticos. %s"/>
+        <text name="ads_ws_notification_followup_maintenance" text="A manutenção programada começou."/>
+        <text name="ads_ws_notification_followup_repair" text="As reparações dos problemas identificados começaram."/>
+        <text name="ads_ws_notification_followup_repair_and_maintenance" text="A manutenção programada e as reparações dos problemas identificados começaram."/>
+        <text name="ads_ws_notification_work_completed" text="%s: Todos os trabalhos de oficina foram concluídos com sucesso."/>
         <text name="ads_spec_workshop_dealer" text="Concessionária"/>
         <text name="ads_spec_workshop_own" text="Privado"/>
         <text name="ads_spec_workshop_mobile" text="Móvel"/>
@@ -450,7 +698,25 @@
         <text name="ads_report_transmission_cvt_ratio_limited" text="Relação reduzida"/>
         <text name="ads_report_transmission_cvt_pressure_instability" text="Instabilidade de pressão"/>
         <text name="ads_report_transmission_failed" text="Falhou"/>
+        <text name="ads_report_hydraulic_slow" text="Funcionamento mais lento"/>
+        <text name="ads_report_hydraulic_drift" text="Descida da carga"/>
+        <text name="ads_report_hydraulic_slow_and_drift" text="Funcionamento lento; descida da carga"/>
+        <text name="ads_report_hydraulic_no_movement" text="Sem movimento hidráulico"/>
+        <text name="ads_report_hydraulic_no_movement_and_drift" text="Sem movimento hidráulico; descida da carga"/>
+        <text name="ads_report_pto_reduced_transfer" text="Transmissão de binário reduzida"/>
+        <text name="ads_report_pto_disengagement" text="Desengate automático"/>
+        <text name="ads_report_pto_reduced_and_disengagement" text="Transmissão reduzida; desengate"/>
+        <text name="ads_report_pto_failed" text="TDP não funciona"/>
+        <text name="ads_report_unloading_failed" text="Descarga não funciona"/>
+        <text name="ads_report_cooling_reduced" text="Arrefecimento máximo reduzido"/>
+        <text name="ads_report_cooling_slow_response" text="Resposta lenta do termóstato"/>
+        <text name="ads_report_cooling_intermittent_sticking" text="Termóstato prende intermitentemente"/>
+        <text name="ads_report_cooling_incomplete_closure" text="Termóstato não fecha completamente"/>
+        <text name="ads_report_cooling_thermostat_stuck_open" text="Termóstato preso aberto"/>
+        <text name="ads_report_cooling_thermostat_stuck_closed" text="Termóstato preso fechado"/>
         <text name="ads_report_vehicle_spec_max_alternator_current" text="Corrente máxima do alternador"/>
+        <text name="ads_report_alternator_charging_interruptions" text="Interrupções no carregamento"/>
+        <text name="ads_report_alternator_not_working" text="Alternador não funciona"/>
         <text name="ads_report_vehicle_spec_battery_charge" text="Carga da bateria"/>
         <text name="ads_report_vehicle_spec_battery_capacity" text="Capacidade da bateria"/>
         <text name="ads_report_recommendation_repair_active_breakdowns" text="Defeitos ativos foram detectados. Um reparo padrão de todos os defeitos ativos é recomendado."/>
@@ -462,43 +728,43 @@
         <text name="ads_grease_gun_action" text="Aplicar graxa"/>
         <text name="ads_grease_gun_no_vehicle" text="Nenhum veículo ao alcance da lubrificação"/>
         <text name="ads_grease_gun_lubrication_not_require" text="%s não requer lubrificação"/>
-        <text name="ads_hint_lubricate_front_axle" text="Grease front axle and steering"/>
-        <text name="ads_hint_lubricate_hitch" text="Grease hitch and PTO shaft"/>
-        <text name="ads_hint_lubricate_loader" text="Grease boom"/>
-        <text name="ads_hint_lubricate_work_unit" text="Grease work unit"/>
-        <text name="ads_hint_lubricate_loader_work_unit" text="Grease boom and work unit"/>
-        <text name="ads_grease_activity_front_axle" text="Greasing front axle and steering"/>
-        <text name="ads_grease_activity_hitch" text="Greasing hitch and PTO shaft"/>
-        <text name="ads_grease_activity_loader" text="Greasing boom"/>
-        <text name="ads_grease_activity_work_unit" text="Greasing work unit"/>
-        <text name="ads_grease_activity_loader_work_unit" text="Greasing boom and work unit"/>
-        <text name="ads_lubrication_point_front_axle" text="Front axle and steering"/>
-        <text name="ads_lubrication_point_hitch" text="Hitch and PTO shaft"/>
-        <text name="ads_lubrication_point_loader" text="Boom"/>
-        <text name="ads_lubrication_point_work_unit" text="Work unit"/>
-        <text name="ads_lubrication_point_loader_work_unit" text="Boom and work unit"/>
-        <text name="ads_grease_gun_no_point" text="No lubrication point on this side"/>
-        <text name="ads_grease_gun_point_full" text="%s: fully greased"/>
-        <text name="ads_grease_gun_point_done" text="%s: greasing complete"/>
+        <text name="ads_hint_lubricate_front_axle" text="Lubrificar eixo dianteiro e direção"/>
+        <text name="ads_hint_lubricate_hitch" text="Lubrificar engate e veio da TDP"/>
+        <text name="ads_hint_lubricate_loader" text="Lubrificar lança"/>
+        <text name="ads_hint_lubricate_work_unit" text="Lubrificar órgão de trabalho"/>
+        <text name="ads_hint_lubricate_loader_work_unit" text="Lubrificar lança e órgão de trabalho"/>
+        <text name="ads_grease_activity_front_axle" text="A lubrificar eixo dianteiro e direção"/>
+        <text name="ads_grease_activity_hitch" text="A lubrificar engate e veio da TDP"/>
+        <text name="ads_grease_activity_loader" text="A lubrificar lança"/>
+        <text name="ads_grease_activity_work_unit" text="A lubrificar órgão de trabalho"/>
+        <text name="ads_grease_activity_loader_work_unit" text="A lubrificar lança e órgão de trabalho"/>
+        <text name="ads_lubrication_point_front_axle" text="Eixo dianteiro e direção"/>
+        <text name="ads_lubrication_point_hitch" text="Engate e veio da TDP"/>
+        <text name="ads_lubrication_point_loader" text="Lança"/>
+        <text name="ads_lubrication_point_work_unit" text="Órgão de trabalho"/>
+        <text name="ads_lubrication_point_loader_work_unit" text="Lança e órgão de trabalho"/>
+        <text name="ads_grease_gun_no_point" text="Não há ponto de lubrificação deste lado"/>
+        <text name="ads_grease_gun_point_full" text="%s: totalmente lubrificado"/>
+        <text name="ads_grease_gun_point_done" text="%s: lubrificação concluída"/>
         <text name="ads_unit_gram_short" text="g"/>
-        <text name="ads_grease_cartridge_name" text="Grease Cartridge 400 g"/>
-        <text name="ads_grease_cartridge_function" text="Refill for the lever grease gun"/>
-        <text name="ads_grease_gun_function_refill" text="Sold empty, loaded from grease cartridges"/>
-        <text name="ads_grease_gun_empty" text="Grease gun is empty: load a cartridge"/>
-        <text name="ads_grease_gun_hud_level" text="Grease in gun: %d / %d g (%s)"/>
-        <text name="ads_grease_gun_reloaded" text="Cartridge loaded: %s, %d g"/>
-        <text name="ads_grease_gun_reload_in_progress" text="Loading cartridge: %s"/>
-        <text name="ads_grease_gun_reload_cancelled" text="Cartridge loading cancelled"/>
-        <text name="ads_hint_grease_reload" text="Load cartridge: %s"/>
-        <text name="ads_hint_grease_reload_discard" text="(%d g left in the gun will be lost)"/>
-        <text name="ads_grease_box_name" text="Grease Cartridges, box of 10 × 400 g"/>
-        <text name="ads_grease_box_function" text="10 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
-        <text name="ads_grease_box_cartridges" text="Cartridges"/>
-        <text name="ads_hint_grease_reload_box" text="(in box: %d)"/>
-        <text name="ads_grease_gun_full" text="The grease gun is already full"/>
-        <text name="ads_grease_cartridge_shop_name" text="Grease Cartridges 400 g"/>
-        <text name="ads_grease_box5_name" text="Grease Cartridges, box of 5 × 400 g"/>
-        <text name="ads_grease_box5_function" text="5 cartridges for the lever grease gun. The gun is loaded straight from the box"/>
+        <text name="ads_grease_cartridge_name" text="Cartucho de massa 400 g"/>
+        <text name="ads_grease_cartridge_function" text="Recarga para a pistola de massa de alavanca"/>
+        <text name="ads_grease_gun_function_refill" text="Vendida vazia, carrega-se com cartuchos de massa"/>
+        <text name="ads_grease_gun_empty" text="A pistola de massa está vazia: carregue um cartucho"/>
+        <text name="ads_grease_gun_hud_level" text="Massa na pistola: %d / %d g (%s)"/>
+        <text name="ads_grease_gun_reloaded" text="Cartucho carregado: %s, %d g"/>
+        <text name="ads_grease_gun_reload_in_progress" text="A carregar cartucho: %s"/>
+        <text name="ads_grease_gun_reload_cancelled" text="Carregamento do cartucho cancelado"/>
+        <text name="ads_hint_grease_reload" text="Carregar cartucho: %s"/>
+        <text name="ads_hint_grease_reload_discard" text="(os %d g que restam na pistola serão perdidos)"/>
+        <text name="ads_grease_box_name" text="Cartuchos de massa, caixa de 10 × 400 g"/>
+        <text name="ads_grease_box_function" text="10 cartuchos para a pistola de massa de alavanca. A pistola é carregada diretamente da caixa"/>
+        <text name="ads_grease_box_cartridges" text="Cartuchos"/>
+        <text name="ads_hint_grease_reload_box" text="(na caixa: %d)"/>
+        <text name="ads_grease_gun_full" text="A pistola de massa já está cheia"/>
+        <text name="ads_grease_cartridge_shop_name" text="Cartuchos de massa 400 g"/>
+        <text name="ads_grease_box5_name" text="Cartuchos de massa, caixa de 5 × 400 g"/>
+        <text name="ads_grease_box5_function" text="5 cartuchos para a pistola de massa de alavanca. A pistola é carregada diretamente da caixa"/>
         <text name="ads_air_blower_name" text="Soprador de ar comprimido"/>
         <text name="ads_air_blower_function" text="Usado para limpar radiadores e entradas de ar"/>
         <text name="ads_air_blower_action" text="Limpar o radiador e a entrada de ar"/>
@@ -526,43 +792,30 @@
         <text name="ads_field_inspection_cancelled" text="Inspeção cancelada"/>
         <text name="ads_field_inspection_engine_must_be_stopped" text="Desligue o motor antes da inspeção"/>
         <text name="ads_inspection_dialog_title" text="Inspeção visual antes do início do turno"/>
-        <text name="ads_inspection_section_filters" text="Filters and Battery"/>
-        <text name="ads_inspection_section_battery" text="Battery"/>
-        <text name="ads_inspection_operating_hours" text="Operating Hours"/>
-        <text name="ads_inspection_age" text="Age"/>
-        <text name="ads_inspection_service_interval" text="Current Service Interval"/>
-        <text name="ads_inspection_column_component" text="Component"/>
-        <text name="ads_inspection_column_level" text="Level:"/>
-        <text name="ads_inspection_column_condition" text="Condition:"/>
-        <text name="ads_inspection_column_since_replacement" text="Since Replacement:"/>
-        <text name="ads_inspection_column_clogging" text="Clogging:"/>
-        <text name="ads_inspection_column_point" text="Lubrication Point"/>
-        <text name="ads_inspection_fuel_filter" text="Fuel Filter"/>
-        <text name="ads_inspection_lubrication_work_unit" text="Work Unit"/>
-        <text name="ads_inspection_lubrication_chassis" text="Axle and Steering"/>
-        <text name="ads_inspection_lubrication_loader" text="Loader Equipment"/>
-        <text name="ads_inspection_lubrication_hitch" text="Hitch"/>
-        <text name="ads_inspection_placeholder" text="TBD"/>
-        <text name="ads_inspection_status_clean" text="Clean"/>
-        <text name="ads_inspection_status_serviceable" text="Serviceable"/>
-        <text name="ads_inspection_status_below_minimum" text="Below minimum"/>
-        <text name="ads_inspection_status_absent" text="Absent"/>
-        <text name="ads_inspection_status_dismantled" text="Dismantled"/>
-        <text name="ads_inspection_status_near_minimum" text="Near minimum"/>
-        <text name="ads_inspection_status_lubricated" text="Lubricated"/>
-        <text name="ads_inspection_status_oil_darkened" text="Darkening"/>
-        <text name="ads_inspection_status_oil_degraded" text="Degraded"/>
-        <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="Clouding"/>
-        <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminated"/>
-        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inhibitors low"/>
-        <text name="ads_inspection_status_coolant_depleted" text="Inhibitors depleted"/>
-        <text name="ads_inspection_status_filter_loading" text="Filter loading"/>
-        <text name="ads_inspection_status_filter_restricted" text="Restricted"/>
-        <text name="ads_inspection_status_lubricant_low" text="Lubricant low"/>
-        <text name="ads_inspection_status_lubrication_required" text="Lubrication required"/>
-        <text name="ads_inspection_status_battery_oxidation" text="Oxidation traces"/>
-        <text name="ads_inspection_status_battery_corrosion" text="Terminal corrosion"/>
-        <text name="ads_inspection_not_applicable" text="N/A"/>
+        <text name="ads_inspection_setup_title" text="INICIAR INSPEÇÃO"/>
+        <text name="ads_inspection_setup_subtitle" text="Escolha a profundidade da inspeção e as ações adicionais opcionais."/>
+        <text name="ads_inspection_setup_type_title" text="TIPO DE INSPEÇÃO"/>
+        <text name="ads_inspection_setup_quick_title" text="RÁPIDA / VISUAL"/>
+        <text name="ads_inspection_setup_quick_description" text="Danos visíveis, níveis de fluidos e verificações básicas"/>
+        <text name="ads_inspection_setup_standard_title" text="PADRÃO"/>
+        <text name="ads_inspection_setup_standard_description" text="Fluidos, filtros, desgaste e sistemas de funcionamento"/>
+        <text name="ads_inspection_setup_full_title" text="DIAGNÓSTICO COMPLETO"/>
+        <text name="ads_inspection_setup_full_description" text="Análise completa dos sistemas e deteção de avarias ocultas"/>
+        <text name="ads_inspection_setup_unavailable_mobile" text="Indisponível na oficina móvel"/>
+        <text name="ads_inspection_setup_unavailable" text="Indisponível nesta oficina"/>
+        <text name="ads_inspection_setup_followup_title" text="AÇÕES AUTOMÁTICAS A SEGUIR"/>
+        <text name="ads_inspection_setup_auto_repair" text="Reparar automaticamente as avarias detetadas"/>
+        <text name="ads_inspection_setup_auto_maintenance" text="Fazer a manutenção após a inspeção"/>
+        <text name="ads_inspection_setup_option_no" text="NÃO"/>
+        <text name="ads_inspection_setup_option_critical" text="SÓ CRÍTICAS"/>
+        <text name="ads_inspection_setup_option_all" text="TODAS"/>
+        <text name="ads_inspection_setup_option_basic" text="BÁSICA"/>
+        <text name="ads_inspection_setup_option_seasonal" text="SAZONAL"/>
+        <text name="ads_inspection_setup_option_full" text="COMPLETA"/>
+        <text name="ads_inspection_setup_estimate_prefix" text="desde %s"/>
+        <text name="ads_inspection_setup_start" text="INICIAR INSPEÇÃO"/>
+        <text name="ads_inspection_confirm_question" text="Iniciar a inspeção? A inspeção é cobrada de imediato; os trabalhos seguintes são orçamentados e cobrados após a inspeção."/>
+        <text name="ads_inspection_confirm_followup" text="Trabalhos após a inspeção"/>
         <text name="ads_inspection_section_fluids" text="Fluidos técnicos"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema de arrefecimento e admissão de ar"/>
         <text name="ads_inspection_section_lubrication" text="Pontos de lubrificação"/>
@@ -571,9 +824,215 @@
         <text name="ads_inspection_action_remove" text="Remover"/>
         <text name="ads_inspection_drain_confirm" text="Deseja realmente drenar completamente o %s?"/>
         <text name="ads_inspection_drain_confirm_title" text="Drenar fluido"/>
-        <text name="ads_inspection_remove_confirm" text="Do you really want to remove the %s?"/>
-        <text name="ads_inspection_remove_confirm_title" text="Remove Consumable"/>
+        <text name="ads_inspection_remove_confirm" text="Deseja realmente remover o %s?"/>
+        <text name="ads_inspection_remove_confirm_title" text="Remover consumível"/>
         <text name="ads_inspection_self_service_unavailable" text="Esta função ainda não está disponível. A manutenção autónoma dos veículos será implementada numa atualização futura."/>
+        <text name="ads_inspection_section_filters" text="Filtros e bateria"/>
+        <text name="ads_inspection_section_battery" text="Bateria"/>
+        <text name="ads_ws_section_fluids" text="Fluidos técnicos"/>
+        <text name="ads_ws_section_filters" text="Filtros"/>
+        <text name="ads_ws_section_lubrication" text="Lubrificação"/>
+        <text name="ads_ws_section_other" text="Outros"/>
+        <text name="ads_ws_section_recommendations" text="Trabalhos recomendados"/>
+        <text name="ads_ws_overview_critical" text="Recomendações críticas"/>
+        <text name="ads_ws_overview_recommended" text="Trabalhos recomendados"/>
+        <text name="ads_ws_overview_empty_after_inspection" text="Sem recomendações de manutenção."/>
+        <text name="ads_ws_overview_no_critical" text="Não foram encontrados problemas críticos."/>
+        <text name="ads_ws_overview_no_recommended" text="Não foram encontrados trabalhos recomendados."/>
+        <text name="ads_ws_overview_status_fault_confirmed" text="Avaria confirmada"/>
+        <text name="ads_ws_overview_status_critical_wear" text="Desgaste crítico"/>
+        <text name="ads_ws_overview_status_low_level" text="Nível baixo"/>
+        <text name="ads_ws_overview_status_replacement_due" text="Substituição necessária"/>
+        <text name="ads_ws_consumable_motor_oil" text="Óleo do motor"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_oil" text="Óleo da transmissão / hidráulico"/>
+        <text name="ads_ws_consumable_coolant" text="Líquido de refrigeração"/>
+        <text name="ads_ws_consumable_oil_filter" text="Filtro de óleo do motor"/>
+        <text name="ads_ws_consumable_transmission_hydraulic_filter" text="Filtro de óleo da transmissão / hidráulico"/>
+        <text name="ads_ws_consumable_air_filter" text="Filtro de ar"/>
+        <text name="ads_ws_consumable_fuel_filter" text="Filtro de combustível"/>
+        <text name="ads_ws_consumable_work_unit_lubrication" text="Lubrificação do órgão de trabalho"/>
+        <text name="ads_ws_consumable_chassis_lubrication" text="Lubrificação do chassis"/>
+        <text name="ads_ws_consumable_loader_lubrication" text="Lubrificação do carregador"/>
+        <text name="ads_ws_consumable_hitch_lubrication" text="Lubrificação do engate e do veio da TDP"/>
+        <text name="ads_ws_consumable_battery" text="Bateria"/>
+        <text name="ads_ws_action_lubrication" text="Lubrificação"/>
+        <text name="ads_ws_work_status_active" text="Trabalho em curso..."/>
+        <text name="ads_ws_work_status_current_operation" text="Operação atual: %s"/>
+        <text name="ads_ws_work_status_active_unknown" text="A preparar a próxima operação"/>
+        <text name="ads_ws_work_status_paused" text="Todos os trabalhos estão em pausa porque a oficina está fechada."/>
+        <text name="ads_ws_work_status_resume" text="Os trabalhos retomam às %s."/>
+        <text name="ads_ws_work_status_inspection" text="A inspeção do veículo está em curso."/>
+        <text name="ads_ws_progress_action_inspection" text="inspeção do veículo"/>
+        <text name="ads_ws_progress_action_repair" text="reparação"/>
+        <text name="ads_ws_progress_action_replace_component" text="substituição de componente"/>
+        <text name="ads_ws_progress_action_quick_fix" text="reparação provisória"/>
+        <text name="ads_ws_progress_action_top_up_fluid" text="ateste de fluido"/>
+        <text name="ads_ws_progress_action_replace_fluid" text="substituição de fluido"/>
+        <text name="ads_ws_progress_action_replace_consumable" text="substituição de consumível"/>
+        <text name="ads_ws_progress_action_lubricate" text="lubrificação"/>
+        <text name="ads_ws_progress_action_repaint" text="repintura"/>
+        <text name="ads_ws_expanded_system" text="Sistema"/>
+        <text name="ads_ws_detail_current_condition" text="Estado atual"/>
+        <text name="ads_ws_detail_wear" text="Desgaste"/>
+        <text name="ads_ws_detail_resource" text="Vida útil"/>
+        <text name="ads_ws_detail_efficiency" text="Eficiência"/>
+        <text name="ads_ws_detail_accumulated_load" text="Carga acumulada"/>
+        <text name="ads_ws_component_status_not_inspected" text="Não inspecionado"/>
+        <text name="ads_ws_component_status_no_visible_defects" text="Sem defeitos visíveis"/>
+        <text name="ads_ws_component_status_normal" text="Nenhuma ação necessária"/>
+        <text name="ads_ws_component_status_attention" text="Vigiar"/>
+        <text name="ads_ws_component_status_replacement" text="Substituição necessária"/>
+        <text name="ads_ws_component_status_preventive_repair" text="Reparação preventiva"/>
+        <text name="ads_ws_component_status_fault" text="Avaria detetada"/>
+        <text name="ads_ws_component_status_dismantled" text="Desmontado"/>
+        <text name="ads_ws_component_description_not_inspected" text="O componente não foi inspecionado ou os dados da última inspeção estão desatualizados."/>
+        <text name="ads_ws_component_description_no_visible_defects" text="Não foram encontrados sinais visíveis de avaria. Não há dados detalhados sobre o estado."/>
+        <text name="ads_ws_component_description_normal" text="Os valores inspecionados estão dentro da gama normal de funcionamento."/>
+        <text name="ads_ws_component_description_attention" text="O componente deve ser vigiado porque a sua vida útil se aproxima de um limite de manutenção."/>
+        <text name="ads_ws_component_description_attention_stress" text="Há sinais precoces de avaria. Recomenda-se uma reparação preventiva."/>
+        <text name="ads_ws_component_description_replacement" text="A vida útil restante é criticamente baixa. Recomenda-se a substituição do componente."/>
+        <text name="ads_ws_component_description_preventive_repair" text="A peça está perto de avariar. É necessária uma reparação."/>
+        <text name="ads_ws_component_description_fault" text="A inspeção detetou uma avaria ativa neste componente."/>
+        <text name="ads_state_component_wear_none" text="Nenhum"/>
+        <text name="ads_state_component_wear_insignificant" text="Insignificante"/>
+        <text name="ads_state_component_wear_low" text="Baixo"/>
+        <text name="ads_state_component_wear_moderate" text="Moderado"/>
+        <text name="ads_state_component_wear_high" text="Elevado"/>
+        <text name="ads_state_component_wear_critical" text="Crítico"/>
+        <text name="ads_state_component_wear_complete" text="Total"/>
+        <text name="ads_state_component_efficiency_nominal" text="Nominal"/>
+        <text name="ads_state_component_efficiency_reduced" text="Reduzida"/>
+        <text name="ads_state_component_efficiency_insufficient" text="Insuficiente"/>
+        <text name="ads_state_component_efficiency_unsatisfactory" text="Insatisfatória"/>
+        <text name="ads_state_component_efficiency_critical" text="Crítica"/>
+        <text name="ads_state_component_efficiency_inoperable" text="Inoperacional"/>
+        <text name="ads_state_component_overall_broken" text="Avariado"/>
+        <text name="ads_state_component_overall_full_resource" text="Vida útil completa"/>
+        <text name="ads_state_component_overall_high_resource" text="Vida útil elevada"/>
+        <text name="ads_state_component_overall_good_resource" text="Vida útil boa"/>
+        <text name="ads_state_component_overall_average_resource" text="Vida útil média"/>
+        <text name="ads_state_component_overall_low_resource" text="Vida útil baixa"/>
+        <text name="ads_state_component_overall_critical_resource" text="Vida útil crítica"/>
+        <text name="ads_state_component_overall_resource_exhausted" text="Vida útil esgotada"/>
+        <text name="ads_ws_detail_level" text="Nível"/>
+        <text name="ads_ws_detail_quality" text="Qualidade"/>
+        <text name="ads_state_fluid_quality_excellent" text="Excelente"/>
+        <text name="ads_state_fluid_quality_good" text="Boa"/>
+        <text name="ads_state_fluid_quality_satisfactory" text="Satisfatória"/>
+        <text name="ads_state_fluid_quality_critical" text="Crítica"/>
+        <text name="ads_state_fluid_quality_unacceptable" text="Inaceitável"/>
+        <text name="ads_state_fluid_level_normal" text="Normal"/>
+        <text name="ads_state_fluid_level_near_minimum" text="Perto do mínimo"/>
+        <text name="ads_state_fluid_level_below_normal" text="Abaixo do normal"/>
+        <text name="ads_state_fluid_overall_replace_required" text="Substituição necessária"/>
+        <text name="ads_state_fluid_overall_top_up_required" text="Ateste necessário"/>
+        <text name="ads_state_fluid_overall_replacement_soon" text="Substituir em breve"/>
+        <text name="ads_state_fluid_overall_near_minimum" text="Perto do mínimo"/>
+        <text name="ads_state_fluid_overall_normal" text="Normal"/>
+        <text name="ads_state_filter_contamination_none" text="Nenhuma"/>
+        <text name="ads_state_filter_contamination_insignificant" text="Insignificante"/>
+        <text name="ads_state_filter_contamination_moderate" text="Moderada"/>
+        <text name="ads_state_filter_contamination_high" text="Elevada"/>
+        <text name="ads_state_filter_contamination_critical" text="Crítica"/>
+        <text name="ads_state_battery_health_normal" text="Normal"/>
+        <text name="ads_state_battery_health_near_worn" text="Perto do fim de vida"/>
+        <text name="ads_state_battery_health_worn" text="Gasta"/>
+        <text name="ads_state_battery_charge_normal" text="Carregada"/>
+        <text name="ads_state_battery_charge_low" text="Carga baixa"/>
+        <text name="ads_state_battery_charge_critical" text="Criticamente descarregada"/>
+        <text name="ads_state_lubrication_level_required" text="Lubrificação necessária"/>
+        <text name="ads_state_lubrication_level_soon" text="Lubrificação necessária em breve"/>
+        <text name="ads_state_lubrication_level_normal" text="Normal"/>
+        <text name="ads_ws_detail_battery_charge" text="Carga"/>
+        <text name="ads_ws_detail_service_type" text="Tipo de serviço"/>
+        <text name="ads_ws_detail_lubrication" text="Lubrificação"/>
+        <text name="ads_ws_detail_fluid" text="Fluido"/>
+        <text name="ads_ws_detail_consumable" text="Consumível"/>
+        <text name="ads_ws_detail_labor_hours" text="Tempo de reparação / substituição"/>
+        <text name="ads_ws_detail_available_actions" text="Ações disponíveis"/>
+        <text name="ads_ws_detail_repair" text="Reparar"/>
+        <text name="ads_ws_detail_replace" text="Substituir"/>
+        <text name="ads_ws_detail_add" text="Adicionar"/>
+        <text name="ads_ws_detail_repair_description" text="Repor o estado de funcionamento"/>
+        <text name="ads_ws_detail_replace_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
+        <text name="ads_ws_detail_quick_fix" text="Reparação provisória"/>
+        <text name="ads_ws_detail_quick_fix_description" text="Uma reparação rápida e temporária para chegar a uma oficina pelos próprios meios"/>
+        <text name="ads_ws_detail_replace_component_used_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
+        <text name="ads_ws_detail_replace_component_aftermarket_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
+        <text name="ads_ws_detail_replace_component_oem_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
+        <text name="ads_ws_detail_replace_component_premium_description" text="Substituição completa da peça por uma nova da qualidade selecionada"/>
+        <text name="ads_ws_detail_top_up_and_replace" text="Atestar / Substituir"/>
+        <text name="ads_ws_detail_top_up" text="Atestar"/>
+        <text name="ads_ws_detail_lubricate" text="Lubrificar"/>
+        <text name="ads_ws_detail_top_up_description" text="Repor o nível do fluido sem alterar a sua qualidade"/>
+        <text name="ads_ws_detail_replace_fluid_description" text="Substituir o fluido e repor o nível e a qualidade"/>
+        <text name="ads_ws_detail_replace_consumable_description" text="Instalar um consumível novo - estado 100%"/>
+        <text name="ads_ws_detail_lubricate_description" text="Repor o nível de lubrificação e reduzir o desgaste do componente"/>
+        <text name="ads_ws_detail_fluid_attention_description" text="O estado do fluido requer atenção. O ateste repõe o nível; a substituição repõe o nível e a qualidade."/>
+        <text name="ads_ws_detail_fluid_normal_description" text="O nível e a qualidade do fluido estão dentro da gama normal de funcionamento."/>
+        <text name="ads_ws_detail_filter_attention_description" text="O filtro está obstruído pela contaminação. A substituição repõe o caudal total e a eficiência de filtragem."/>
+        <text name="ads_ws_detail_filter_normal_description" text="O filtro continua utilizável e garante um caudal normal."/>
+        <text name="ads_ws_detail_battery_attention_description" text="O estado da bateria está reduzido. A substituição repõe a fiabilidade do arranque e do sistema elétrico."/>
+        <text name="ads_ws_detail_battery_normal_description" text="O estado da bateria e a fiabilidade elétrica são normais."/>
+        <text name="ads_ws_detail_lubrication_attention_description" text="A lubrificação é insuficiente. A manutenção repõe o nível de lubrificação e reduz o desgaste do componente."/>
+        <text name="ads_ws_detail_lubrication_normal_description" text="O ponto de lubrificação tem atualmente lubrificante suficiente."/>
+        <text name="ads_ws_detail_consumable_unknown_description" text="O consumível não foi inspecionado. Não há dados sobre o seu estado."/>
+        <text name="ads_ws_detail_consumable_absent_description" text="O consumível não está instalado. Instale um novo para repor a sua função."/>
+        <text name="ads_ws_package_heading" text="Pacotes de manutenção"/>
+        <text name="ads_ws_package_basic" text="Manutenção básica"/>
+        <text name="ads_ws_package_basic_description" text="Óleo + filtros / Lubrificação"/>
+        <text name="ads_ws_package_seasonal" text="Manutenção sazonal"/>
+        <text name="ads_ws_package_seasonal_description" text="Básica + filtros de combustível e hidráulico"/>
+        <text name="ads_ws_package_full" text="Manutenção completa"/>
+        <text name="ads_ws_package_full_description" text="Todos os fluidos / Todos os filtros / Lubrificação"/>
+        <text name="ads_ws_package_add_set" text="Adicionar conjunto"/>
+        <text name="ads_ws_quality_consumables" text="Consumíveis"/>
+        <text name="ads_ws_quality_components" text="Peças"/>
+        <text name="ads_ws_quality_apply" text="Aplicar"/>
+        <text name="ads_ws_quality_lizard" text="Lizard"/>
+        <text name="ads_ws_quality_original" text="Original"/>
+        <text name="ads_ws_quality_premium" text="Premium"/>
+        <text name="ads_ws_detail_condition_excellent_description" text="Não foi detetado desgaste significativo. O componente funciona com eficiência total."/>
+        <text name="ads_ws_detail_condition_good_description" text="Há um desgaste ligeiro. O componente continua totalmente funcional."/>
+        <text name="ads_ws_detail_condition_normal_description" text="Desgaste moderado. O componente continua a funcionar; o uso continuado aumentará o desgaste e o risco de avaria."/>
+        <text name="ads_ws_detail_condition_bad_description" text="Desgaste forte. A eficiência e a fiabilidade podem estar reduzidas; recomenda-se manutenção."/>
+        <text name="ads_ws_detail_condition_terrible_description" text="Desgaste crítico. O risco de avaria é elevado e não se recomenda continuar a utilizá-lo."/>
+        <text name="ads_ws_detail_condition_unknown_description" text="O componente não foi inspecionado. Não há dados detalhados sobre o estado."/>
+        <text name="ads_inspection_operating_hours" text="Horas de funcionamento"/>
+        <text name="ads_inspection_age" text="Idade"/>
+        <text name="ads_inspection_service_interval" text="Intervalo de manutenção atual"/>
+        <text name="ads_inspection_column_component" text="Componente"/>
+        <text name="ads_inspection_column_level" text="Nível:"/>
+        <text name="ads_inspection_column_condition" text="Estado:"/>
+        <text name="ads_inspection_column_since_replacement" text="Desde a substituição:"/>
+        <text name="ads_inspection_column_clogging" text="Entupimento:"/>
+        <text name="ads_inspection_column_point" text="Ponto de lubrificação"/>
+        <text name="ads_inspection_fuel_filter" text="Filtro de combustível"/>
+        <text name="ads_inspection_lubrication_work_unit" text="Órgão de trabalho"/>
+        <text name="ads_inspection_lubrication_chassis" text="Eixo e direção"/>
+        <text name="ads_inspection_lubrication_loader" text="Equipamento de carga"/>
+        <text name="ads_inspection_lubrication_hitch" text="Engate"/>
+        <text name="ads_inspection_placeholder" text="A definir"/>
+        <text name="ads_inspection_status_clean" text="Limpo"/>
+        <text name="ads_inspection_status_serviceable" text="Utilizável"/>
+        <text name="ads_inspection_status_below_minimum" text="Abaixo do mínimo"/>
+        <text name="ads_inspection_status_absent" text="Ausente"/>
+        <text name="ads_inspection_status_dismantled" text="Desmontado"/>
+        <text name="ads_inspection_status_near_minimum" text="Perto do mínimo"/>
+        <text name="ads_inspection_status_lubricated" text="Lubrificado"/>
+        <text name="ads_inspection_status_oil_darkened" text="A escurecer"/>
+        <text name="ads_inspection_status_oil_degraded" text="Degradado"/>
+        <text name="ads_inspection_status_hydraulic_fluid_cloudy" text="A turvar"/>
+        <text name="ads_inspection_status_hydraulic_fluid_contaminated" text="Contaminado"/>
+        <text name="ads_inspection_status_coolant_inhibitors_low" text="Inibidores baixos"/>
+        <text name="ads_inspection_status_coolant_depleted" text="Inibidores esgotados"/>
+        <text name="ads_inspection_status_filter_loading" text="Filtro a saturar"/>
+        <text name="ads_inspection_status_filter_restricted" text="Obstruído"/>
+        <text name="ads_inspection_status_lubricant_low" text="Lubrificante baixo"/>
+        <text name="ads_inspection_status_lubrication_required" text="Lubrificação necessária"/>
+        <text name="ads_inspection_status_battery_oxidation" text="Vestígios de oxidação"/>
+        <text name="ads_inspection_status_battery_corrosion" text="Corrosão nos terminais"/>
+        <text name="ads_inspection_not_applicable" text="N/D"/>
         <text name="ads_inspection_engine_oil" text="Óleo do motor"/>
         <text name="ads_inspection_coolant" text="Líquido de arrefecimento"/>
         <text name="ads_inspection_hydraulic_fluid" text="Fluido hidráulico"/>
@@ -604,43 +1063,20 @@
         <text name="ads_inspection_status_very_dry" text="Muito Seco"/>
         <text name="ads_inspection_status_critically_dry" text="Criticamente Seco"/>
         <text name="ads_inspection_status_not_required" text="Não necessário"/>
-        <text name="ads_inspection_hint_coolant_leak_stage1" text="Leves vestígios de líquido de arrefecimento são visíveis perto das conexões do sistema de arrefecimento."/>
-        <text name="ads_inspection_hint_coolant_leak_stage2" text="Resíduos de líquido de arrefecimento são visíveis e o nível está abaixo do normal."/>
-        <text name="ads_inspection_hint_coolant_leak_stage3" text="Uma perda notável de líquido de arrefecimento é visível ao redor do sistema de arrefecimento."/>
-        <text name="ads_inspection_hint_coolant_leak_stage4" text="O nível de líquido de arrefecimento é crítico e fortes vestígios são visíveis."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="O óleo do motor parece ligeiramente escurecido."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="O óleo do motor parece mais escuro que o normal."/>
-        <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="O estado do óleo parece crítico."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="Uma leve película oleosa é visível ao redor do cilindro hidráulico."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Um suintamento de fluido hidráulico é visível ao redor do cilindro."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage3" text="Vestígios claros de fluido hidráulico são visíveis perto do cilindro."/>
-        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage4" text="Fortes vestígios de fluido hidráulico são visíveis. A área do cilindro está fortemente suja pelo fluido."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage1" text="A superfície do radiador está ligeiramente suja."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage2" text="O radiador está visivelmente sujo."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage3" text="O radiador está fortemente entupido por sujeira e detritos."/>
-        <text name="ads_inspection_hint_radiator_clogging_stage4" text="O radiador está criticamente entupido por sujeira e detritos."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage1" text="O duto de admissão de ar apresenta leve contaminação."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage2" text="O duto de admissão de ar está visivelmente sujo."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage3" text="O duto de admissão de ar está fortemente obstruído por poeira e detritos."/>
-        <text name="ads_inspection_hint_air_intake_clogging_stage4" text="O duto de admissão de ar está criticamente obstruído por poeira e detritos."/>
-        <text name="ads_inspection_hint_lubrication_stage1" text="Os pontos de lubrificação parecem ligeiramente secos."/>
-        <text name="ads_inspection_hint_lubrication_stage2" text="Os pontos de lubrificação parecem secos e insuficientemente lubrificados."/>
-        <text name="ads_inspection_hint_lubrication_stage3" text="Os pontos de lubrificação estão muito secos, com muito pouca graxa visível."/>
-        <text name="ads_inspection_hint_lubrication_stage4" text="Os pontos de lubrificação estão criticamente secos, com quase nenhuma graxa visível."/>
-        <text name="ads_inspection_hint_corroded_wiring_stage2" text="Leves vestígios de oxidação são visíveis em algumas conexões elétricas."/>
-        <text name="ads_inspection_hint_corroded_wiring_stage3" text="Vestígios pronunciados de oxidação e sujeira são visíveis nos cabos e conectores."/>
-        <text name="ads_inspection_hint_corroded_wiring_stage4" text="Fortes vestígios de corrosão são visíveis nos cabos e conectores, e algumas partes do isolamento parecem danificadas."/>
-        <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Vestígios de sobreaquecimento e escurecimento de algumas conexões são visíveis perto do alternador."/>
-        <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Vestígios pronunciados de sobreaquecimento e conectores escurecidos são visíveis perto do alternador e de seus cabos."/>
-        <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Vestígios oleosos e conexões escurecidas são visíveis ao redor do turbocompressor."/>
-        <text name="ads_inspection_hint_turbocharger_malfunction_stage4" text="Fortes vestígios oleosos, conexões escurecidas e vestígios de fuligem são visíveis ao redor do turbocompressor."/>
-        <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3" text="Vestígios oleosos e sujeira são visíveis ao redor das conexões hidráulicas da transmissão."/>
-        <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage4" text="Fortes vestígios oleosos e sujeira acentuada são visíveis ao redor das conexões hidráulicas da transmissão."/>
-        <text name="ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage3" text="Vestígios oleosos e conexões escurecidas são visíveis ao redor do bloco hidráulico do variador."/>
-        <text name="ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage4" text="Fortes vestígios oleosos e sujeira acentuada são visíveis ao redor das conexões do bloco hidráulico do variador."/>
-        <text name="ads_inspection_hint_track_tensioner_malfunction_stage2" text="A tensão da esteira parece ligeiramente irregular."/>
-        <text name="ads_inspection_hint_track_tensioner_malfunction_stage3" text="A esteira parece frouxa, com tensão visivelmente irregular."/>
-        <text name="ads_inspection_hint_track_tensioner_malfunction_stage4" text="A esteira apresenta afundamento visível, e a tensão parece fortemente comprometida."/>
+        <text name="ads_inspection_finding_engine_wiring_harness" text="Cablagem do motor: detetada corrosão nas fichas ou danos no isolamento."/>
+        <text name="ads_inspection_finding_coolant_pump" text="Bomba de água: detetados resíduos de líquido de refrigeração no orifício de purga."/>
+        <text name="ads_inspection_finding_turbocharger" text="Turbocompressor: detetada fuga de óleo na ligação de admissão."/>
+        <text name="ads_inspection_finding_differential_final_drive" text="Diferencial: detetada fuga de óleo num retentor do eixo."/>
+        <text name="ads_inspection_finding_final_reduction_set" text="Transmissão final: detetada fuga de óleo num retentor do cubo."/>
+        <text name="ads_inspection_finding_pto_drive_shaft" text="Veio da TDP: detetados danos nas estrias ou na proteção."/>
+        <text name="ads_inspection_finding_hitch_lift_cylinders" text="Cilindros de elevação do engate: detetada descida da carga."/>
+        <text name="ads_inspection_finding_hydraulic_valve_block" text="Bloco de válvulas hidráulicas: detetada fuga de óleo nas ligações das válvulas."/>
+        <text name="ads_inspection_finding_three_point_hitch" text="Engate de três pontos: detetada folga excessiva nos braços ou falta de uma cavilha de segurança."/>
+        <text name="ads_inspection_finding_brake_mechanisms" text="Mecanismos de travagem: detetada fuga de fluido num tubo ou num travão de roda."/>
+        <text name="ads_inspection_finding_front_drive_axle" text="Eixo dianteiro motriz: detetada fuga de óleo num retentor do eixo ou do cubo."/>
+        <text name="ads_inspection_finding_steering_mechanism" text="Mecanismo de direção: detetada folga excessiva nas articulações."/>
+        <text name="ads_inspection_finding_radiator" text="Radiador: detetados resíduos de líquido de refrigeração no núcleo."/>
+        <text name="ads_inspection_finding_cooling_fan_drive" text="Acionamento da ventoinha: detetada fuga de óleo ou danos na correia."/>
         <text name="ads_ingame_menu_title" text="Sistema de Danos Avançado"/>
         <text name="ads_ingame_menu_section_active" text="Veículos ADS"/>
         <text name="ads_ingame_menu_section_service" text="Em manutencao"/>
@@ -689,18 +1125,58 @@
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isto reduz a potência e aumenta o consumo de combustível.&#10;&#10;Pode limpá-los numa estação de lavagem ou com o Air Blower da loja.&#10;&#10;Pode verificar o estado do radiador e das entradas de ar através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária"/>
         <text name="ads_tutorial_needs_lubrication_message" text="O seu %s precisa de lubrificação regular.&#10;&#10;No ADS, o nível de lubrificação dos componentes de trabalho diminui gradualmente todos os dias, o que aumenta o desgaste.&#10;&#10;Compre uma Grease Gun na loja e lubrifique a sua máquina diariamente ou antes de cada turno de trabalho.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificação urgente necessária"/>
+        <text name="ads_tutorial_needs_lubrication_urgent_message" text="O seu %s precisa urgentemente de lubrificação.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui continuamente com o tempo, sobretudo quando o componente é muito utilizado e com tempo húmido.&#10;&#10;Compre uma pistola de massa na loja e lubrifique as suas máquinas regularmente.&#10;&#10;Pode verificar o nível de lubrificação com uma inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_leased_vehicle_title" text="Veículo em aluguer"/>
+        <text name="ads_tutorial_leased_vehicle_message" text="Lembre-se: o %s pertence à empresa de aluguer, que vigia de perto o estado dos seus veículos. Se o devolver com avarias, terá de pagar as reparações e uma sobretaxa. A manutenção em atraso tem penalizações próprias e devolver um veículo sujo implica uma taxa de lavagem.&#10;&#10;Faça a manutenção do veículo a tempo e devolva-o limpo e em bom estado de funcionamento."/>
         <text name="ads_tutorial_needs_repair_title" text="Falha no veículo"/>
         <text name="ads_tutorial_needs_repair_message" text="Parece que há algo de errado com o seu %s. Uma das peças pode ter falhado.&#10;&#10;Passe numa oficina e faça uma inspeção. Não demore: a falha pode continuar a agravar-se e o custo da reparação vai aumentar com ela.&#10;&#10;Se a inspeção confirmar um defeito, corrija-o com o procedimento de reparação na oficina."/>
         <text name="ads_tutorial_poor_parts_title" text="Peças de baixa qualidade"/>
         <text name="ads_tutorial_poor_parts_message" text="Um pequeno segredo: o seu %s acabou por ser vítima de peças de baixa qualidade durante uma reparação. Essa avaria muito provavelmente vai voltar em breve.&#10;&#10;Pode esperar que isso aconteça ou fazer imediatamente uma inspeção diagnóstica completa. Ela revelará com segurança a peça de baixa qualidade."/>
         <text name="ads_tutorial_idle_and_downtime_title" text="Ralenti e tempo parado"/>
         <text name="ads_tutorial_idle_and_downtime_message" text="Aliás, o desgaste é bem menor quando a sua máquina está ligada mas sem trabalhar ativamente, o que faz todo o sentido. Com o motor desligado, o desgaste torna-se mínimo e, se a máquina estiver guardada sob cobertura, desaparece completamente."/>
+        <text name="ads_tutorial_service_interval_title" text="Intervalo de manutenção"/>
+        <text name="ads_tutorial_service_interval_message" text="Sabia que pode definir um intervalo de manutenção personalizado na inspeção antes do trabalho ou no menu da oficina? É um contador de horas de funcionamento: quando chega ao fim, o painel de instrumentos lembra-o de que o veículo precisa de manutenção.&#10;&#10;O intervalo costuma ser definido de acordo com a mudança do óleo do motor. Com as definições atuais, o intervalo recomendado é de cerca de %s horas de funcionamento.&#10;&#10;Importante: o contador não verifica o estado do óleo nem de outros consumíveis. Inspecione-os à parte e faça a manutenção mais cedo quando for preciso."/>
+        <text name="ads_tutorial_self_service_title" text="Manutenção por conta própria"/>
+        <text name="ads_tutorial_self_service_message" text="A propósito, no ADS pode fazer a manutenção de algumas partes do veículo por conta própria: substituir os consumíveis elegíveis, atestar fluidos e lubrificar componentes. Custa menos do que ir à oficina, mas leva o seu tempo. Pode comprar na loja os materiais, as peças e as ferramentas de que precisa."/>
+        <text name="ads_tutorial_consumables_wear_title" text="Desgaste dos consumíveis"/>
+        <text name="ads_tutorial_consumables_wear_message" text="Sabia que as condições de trabalho afetam mais do que os componentes do veículo? Também afetam os consumíveis, cada um à sua maneira. Por exemplo, com o motor muito carregado e a temperaturas elevadas, o óleo do motor queima-se mais depressa e perde qualidade mais rapidamente. Um motor gasto pode aumentar ainda mais o consumo de óleo.&#10;&#10;Verifique com mais frequência o estado dos consumíveis na janela de inspeção antes do trabalho: olhe para o veículo e mantenha premida a tecla R."/>
+        <text name="ads_tutorial_warranty_title" text="Garantia"/>
+        <text name="ads_tutorial_warranty_message" text="Sabia que os veículos novos no ADS têm uma garantia de %s meses de jogo ou %s horas de funcionamento, o que ocorrer primeiro? Durante esse período, as avarias cobertas pela garantia são reparadas gratuitamente na oficina do concessionário.&#10;&#10;Não adie a manutenção: ultrapassar significativamente o intervalo de manutenção recomendado anula a garantia. Faça a manutenção do veículo a tempo, substituindo o óleo do motor e o filtro de óleo. Repor apenas o contador não chega!"/>
+        <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilidade e facilidade de manutenção"/>
+        <text name="ads_tutorial_reliability_and_maintainability_message" text="A propósito, no ADS a marca e a idade do veículo contam. Muitos modelos premium são mais fiáveis: os seus componentes desgastam-se mais devagar e avariam menos vezes. No entanto, a sua manutenção e reparação costumam custar mais e demorar mais tempo.&#10;&#10;As máquinas mais simples, sobretudo os modelos mais antigos, são normalmente mais baratas e mais rápidas de manter. Os veículos com uma facilidade de manutenção especialmente elevada podem até ser reparados no campo por uma oficina móvel."/>
         <text name="ads_tutorial_hot_weather_title" text="Tempo quente"/>
         <text name="ads_tutorial_hot_weather_message" text="Está realmente muito calor hoje. Com um clima assim, precisa de vigiar a limpeza do radiador com ainda mais atenção e evitar sobrecarregar o motor, caso contrário o sobreaquecimento será apenas uma questão de tempo.&#10;&#10;Lembre-se: pode sempre verificar o estado do radiador com uma inspeção visual, mantendo premida a tecla R enquanto olha para a máquina, e também pode limpá-lo com o Air Blower."/>
         <text name="ads_tutorial_wet_weather_title" text="Que tempo!"/>
         <text name="ads_tutorial_wet_weather_message" text="Que tempo hoje. A humidade faz mal à cablagem e ao equipamento elétrico, por isso o desgaste do sistema elétrico é um pouco maior nestas condições.&#10;&#10;Além disso, é fortemente desaconselhado colher com um tempo assim, pois só vai prejudicar a sua ceifeira-debulhadora."/>
+        <text name="ads_tutorial_motor_oil_level_title" text="O nível de óleo do motor está baixo"/>
+        <text name="ads_tutorial_motor_oil_level_message" text="O nível de óleo do motor está a descer. Antes que o problema se agrave, ateste o óleo por conta própria ou numa oficina. Com pouco óleo o motor fica menos lubrificado, o que o faz aquecer mais e desgastar-se mais depressa.&#10;&#10;Pode verificar o nível atual na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_motor_oil_level_urgent_title" text="O nível de óleo do motor está criticamente baixo"/>
+        <text name="ads_tutorial_motor_oil_level_urgent_message" text="Resta muito pouco óleo no motor. A lubrificação insuficiente aumenta o calor e acelera o desgaste do motor, por isso não adie o ateste. Pode adicionar óleo por conta própria ou numa oficina.&#10;&#10;Verifique o nível atual na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_motor_oil_quality_title" text="A qualidade do óleo do motor está a diminuir"/>
+        <text name="ads_tutorial_motor_oil_quality_message" text="O óleo do motor está a perder gradualmente as suas propriedades de proteção. Planeie uma mudança de óleo: à medida que a qualidade baixa, lubrifica pior o motor, aumentando o calor e o desgaste dos componentes.&#10;&#10;Pode verificar a qualidade atual do óleo na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_motor_oil_quality_urgent_title" text="A qualidade do óleo do motor está criticamente baixa"/>
+        <text name="ads_tutorial_motor_oil_quality_urgent_message" text="A qualidade do óleo do motor está criticamente baixa. Não sujeite o motor a cargas elevadas e substitua o óleo o mais depressa possível: a má lubrificação aumenta o calor e desgasta rapidamente os componentes.&#10;&#10;Verifique a qualidade do óleo na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_title" text="O nível de óleo UTTO está baixo"/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_message" text="O nível de óleo da transmissão e do sistema hidráulico (UTTO) está a descer. Ateste-o por conta própria ou numa oficina antes que a falta se agrave. Este óleo lubrifica a transmissão e a transmissão final e aciona o sistema hidráulico; com pouco óleo, estes sistemas aquecem mais e desgastam-se mais depressa.&#10;&#10;Pode verificar o nível atual na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_title" text="O nível de óleo UTTO está criticamente baixo"/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_level_urgent_message" text="Resta muito pouco óleo da transmissão e do sistema hidráulico (UTTO). Não adie o ateste: a lubrificação insuficiente acelera o desgaste da transmissão e da transmissão final e prejudica o sistema hidráulico. A transmissão também pode aquecer mais sob carga.&#10;&#10;Verifique o nível na janela de inspeção antes do trabalho mantendo premida a tecla R enquanto olha para o veículo. Pode atestar o óleo por conta própria ou numa oficina."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_quality_title" text="A qualidade do óleo UTTO está a diminuir"/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_quality_message" text="O óleo da transmissão e do sistema hidráulico (UTTO) está a perder gradualmente as suas propriedades de proteção. Planeie uma mudança de óleo: à medida que a qualidade baixa, protege pior a transmissão, a transmissão final e o sistema hidráulico contra o desgaste e o sobreaquecimento.&#10;&#10;Pode verificar a qualidade atual do óleo na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_title" text="A qualidade do óleo UTTO está criticamente baixa"/>
+        <text name="ads_tutorial_transmission_hydraulic_oil_quality_urgent_message" text="A qualidade do óleo da transmissão e do sistema hidráulico (UTTO) está criticamente baixa. Não sujeite o veículo a cargas elevadas e substitua o óleo o mais depressa possível: a má lubrificação acelera o desgaste da transmissão e da transmissão final, prejudica o sistema hidráulico e aumenta o calor da transmissão.&#10;&#10;Verifique a qualidade do óleo na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_coolant_level_title" text="O nível do líquido de refrigeração está baixo"/>
+        <text name="ads_tutorial_coolant_level_message" text="O nível do líquido de refrigeração está a descer. Ateste-o por conta própria ou numa oficina antes que a falta se agrave. Com pouco líquido, o arrefecimento do motor diminui e o radiador e a bomba de água desgastam-se mais depressa.&#10;&#10;Pode verificar o nível atual na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_coolant_level_urgent_title" text="O nível do líquido de refrigeração está criticamente baixo"/>
+        <text name="ads_tutorial_coolant_level_urgent_message" text="Resta muito pouco líquido de refrigeração. O motor pode sobreaquecer e o radiador e a bomba de água desgastam-se mais depressa. Não adie o ateste e evite cargas elevadas até repor o nível.&#10;&#10;Pode verificá-lo na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_coolant_quality_title" text="A qualidade do líquido de refrigeração está a diminuir"/>
+        <text name="ads_tutorial_coolant_quality_message" text="O líquido de refrigeração está a perder gradualmente as suas propriedades de proteção. Planeie a sua substituição: à medida que a qualidade baixa, retira pior o calor e o radiador, a bomba de água e o termóstato desgastam-se mais depressa.&#10;&#10;Pode verificar a qualidade atual na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_coolant_quality_urgent_title" text="A qualidade do líquido de refrigeração está criticamente baixa"/>
+        <text name="ads_tutorial_coolant_quality_urgent_message" text="A qualidade do líquido de refrigeração está criticamente baixa. Substitua-o o mais depressa possível e não sujeite o motor a cargas elevadas: um arrefecimento enfraquecido aumenta o risco de sobreaquecimento e acelera o desgaste do radiador, da bomba de água e do termóstato.&#10;&#10;Pode verificar a qualidade na janela de inspeção antes do trabalho: mantenha premida a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_low_fuel_title" text="Pouco combustível"/>
         <text name="ads_tutorial_low_fuel_message" text="Parece que está prestes a ficar sem combustível. À primeira vista isto pode não parecer um grande problema, mas quanto menos combustível resta no depósito, mais a bomba de combustível tem de trabalhar. A carga sobre ela aumenta, e isso certamente não ajuda a sua vida útil."/>
+        <text name="ads_tutorial_fuel_filter_restriction_title" text="Filtro de combustível entupido"/>
+        <text name="ads_tutorial_fuel_filter_restriction_message" text="O filtro de combustível está visivelmente entupido. Restringe o caudal de combustível e acelera o desgaste da bomba de combustível de alta pressão, sobretudo com cargas elevadas. Se a substituição for adiada, o motor pode perder potência ou começar a ir abaixo. Mande substituir o filtro numa oficina."/>
         <text name="ads_tutorial_idle_deposit_title" text="Ralenti prolongado"/>
         <text name="ads_tutorial_idle_deposit_message" text="Parece que a máquina ficou demasiado tempo ao ralenti. Longos períodos ao ralenti não desperdiçam apenas combustível: com o tempo, também favorecem a formação de depósitos no sistema de combustível e prejudicam o estado geral do motor.&#10;&#10;Se a máquina não for necessária agora, é melhor desligar o motor."/>
         <text name="ads_tutorial_engine_overheat_title" text="Sobreaquecimento do motor"/>
@@ -715,10 +1191,14 @@
         <text name="ads_tutorial_steering_message" text="O ideal é não virar a direção com a máquina parada. Isso coloca uma carga pesada sobre a caixa de direção, a direção assistida e os componentes do eixo dianteiro, aumentando o desgaste do conjunto rodante.&#10;&#10;Basta começar a mover-se um pouco e as rodas vão virar com muito mais facilidade."/>
         <text name="ads_tutorial_cranking_title" text="Arranques frequentes"/>
         <text name="ads_tutorial_cranking_message" text="Parece que está a ligar o motor com demasiada frequência. Cada arranque envia uma corrente muito alta pelo sistema elétrico, o que acelera o desgaste da cablagem, do motor de arranque e de outros componentes elétricos.&#10;&#10;Tente não acionar o motor de arranque tantas vezes e não desligue o motor constantemente como se a máquina tivesse sistema start-stop."/>
+        <text name="ads_tutorial_alternator_load_title" text="Alternador sob carga elevada"/>
+        <text name="ads_tutorial_alternator_load_message" text="Uma bateria muito descarregada parece estar a obrigar o alternador a trabalhar perto do limite, sobretudo a baixas rotações. Isto acelera o desgaste do alternador.&#10;&#10;Suba um pouco as rotações do motor para reduzir a carga. Melhor ainda, recarregue a bateria com um arrancador de bateria móvel."/>
         <text name="ads_tutorial_hard_start_title" text="Arranque difícil"/>
         <text name="ads_tutorial_hard_start_message" text="Está difícil ligar o motor do %s. Isto pode ser causado por bateria fraca, gelo, falhas mecânicas ou desgaste do motor de arranque. Para ligar o motor, mantenha premido o botão de arranque. Nota: o sistema elétrico sofre cargas elevadas durante o arranque devido às altas correntes de pico."/>
         <text name="ads_tutorial_critical_failure_title" text="Falha crítica"/>
         <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s está completamente imobilizado e já não consegue mover-se pelos seus próprios meios. Terá de o recuperar e realizar uma reparação completa."/>
+        <text name="ads_tutorial_hydraulic_motion_load_title" text="Sistema hidráulico sob carga excessiva"/>
+        <text name="ads_tutorial_hydraulic_motion_load_message" text="Esta alfaia parece demasiado grande para o sistema hidráulico do seu veículo. A carga adicional acelera o desgaste da bomba hidráulica, do bloco de válvulas e dos cilindros do engate. Use um veículo mais adequado ou uma alfaia mais leve."/>
         <text name="ads_tutorial_heavy_lift_title" text="Alfaias demasiado pesadas"/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que esta alfaia está pesada demais para o seu %s. A hidráulica está a trabalhar no limite, e isso vai afetar negativamente a sua vida útil.&#10;&#10;Siga uma regra simples: o peso da alfaia não deve exceder 60%% do peso próprio do veículo."/>
         <text name="ads_tutorial_cold_engine_title" text="Aqueça a sua máquina"/>
@@ -743,41 +1223,44 @@
         <text name="ads_reinitializeVehicles_result" text="Veículos ADS reinicializados: %d. Ocupados e ignorados: %d. Outros ignorados: %d."/>
         <text name="ads_uey_quality_age_related" text="Por idade (ADS)"/>
         <text name="ads_uey_year" text="Ano de fabrico"/>
-        <text name="ads_log_history_title" text="Service History"/>
-        <text name="ads_log_tab_consumables" text="Consumables"/>
-        <text name="ads_log_tab_components" text="Components"/>
-        <text name="ads_log_tab_findings" text="Findings"/>
+        <text name="ads_log_history_title" text="Histórico de manutenção"/>
+        <text name="ads_log_tab_consumables" text="Consumíveis"/>
+        <text name="ads_log_tab_components" text="Componentes"/>
+        <text name="ads_log_tab_findings" text="Constatações"/>
         <text name="ads_log_no_completed_works" text="Nenhum trabalho efetuado registado"/>
         <text name="ads_log_tab_completed_works" text="Trabalhos efetuados"/>
-        <text name="ads_log_no_historical_data" text="No historical data"/>
+        <text name="ads_log_no_historical_data" text="Sem dados históricos"/>
         <text name="ads_log_vehicle_state_title" text="Instantâneo do desempenho"/>
         <text name="ads_log_condition_history_title" text="Histórico de estado"/>
-        <text name="ads_log_metric_resource" text="Remaining resource"/>
-        <text name="ads_log_metric_efficiency" text="Efficiency"/>
+        <text name="ads_log_metric_resource" text="Vida útil restante"/>
+        <text name="ads_log_metric_efficiency" text="Eficiência"/>
         <text name="ads_log_metric_stress" text="Stress"/>
-        <text name="ads_log_part_type" text="Part type"/>
-        <text name="ads_log_finding_fault" text="Detected fault"/>
-        <text name="ads_log_finding_id" text="Finding"/>
-        <text name="ads_log_finding_recommendation" text="Recommendation"/>
-        <text name="ads_log_unknown_type" text="Unknown"/>
+        <text name="ads_log_part_type" text="Tipo de peça"/>
+        <text name="ads_log_finding_fault" text="Avaria detetada"/>
+        <text name="ads_log_finding_id" text="Constatação"/>
+        <text name="ads_log_finding_recommendation" text="Recomendação"/>
+        <text name="ads_log_unknown_type" text="Desconhecido"/>
         <text name="ads_log_type_repair" text="Reparação"/>
         <text name="ads_log_type_inspection" text="Inspeção"/>
         <text name="ads_log_type_maintenance" text="Manutenção"/>
-        <text name="ads_log_type_tuning" text="Tuning"/>
-        <text name="ads_report_system_condition_steering" text="Steering Precision"/>
+        <text name="ads_log_type_tuning" text="Afinação"/>
+        <text name="ads_report_system_condition_steering" text="Precisão da direção"/>
+        <text name="ads_report_steering_sensitivity_reduced" text="Sensibilidade reduzida"/>
+        <text name="ads_report_steering_pull" text="Direção a puxar para um lado"/>
+        <text name="ads_report_steering_sensitivity_reduced_and_pull" text="Sensibilidade reduzida, direção a puxar"/>
         <text name="ads_log_record_details_title" text="Instantâneo do estado"/>
-        <text name="ads_log_section_fluids" text="Fluids"/>
-        <text name="ads_log_section_filters_battery" text="Filters &amp; Battery"/>
-        <text name="ads_log_section_lubrication" text="Lubrication"/>
-        <text name="ads_log_section_recommendations" text="Recommendations"/>
+        <text name="ads_log_section_fluids" text="Fluidos"/>
+        <text name="ads_log_section_filters_battery" text="Filtros e bateria"/>
+        <text name="ads_log_section_lubrication" text="Lubrificação"/>
+        <text name="ads_log_section_recommendations" text="Recomendações"/>
         <text name="ads_log_spec_title_power" text="Potência do motor"/>
-        <text name="ads_log_spec_desc_power" text="Available engine output at the recorded condition"/>
-        <text name="ads_log_spec_desc_brakes" text="Recorded braking effectiveness"/>
+        <text name="ads_log_spec_desc_power" text="Potência disponível do motor no estado registado"/>
+        <text name="ads_log_spec_desc_brakes" text="Eficácia de travagem registada"/>
         <text name="ads_log_spec_desc_steering" text="Precisão e resposta da direção registadas"/>
-        <text name="ads_log_spec_desc_transmission" text="Recorded drivetrain and shifting condition"/>
-        <text name="ads_log_spec_desc_harvest" text="Recorded crop processing efficiency"/>
+        <text name="ads_log_spec_desc_transmission" text="Estado registado da transmissão e das mudanças"/>
+        <text name="ads_log_spec_desc_harvest" text="Eficiência registada no processamento da colheita"/>
         <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
-        <text name="ads_log_spec_desc_consumption" text="Fuel use relative to nominal consumption"/>
+        <text name="ads_log_spec_desc_consumption" text="Consumo de combustível em relação ao consumo nominal"/>
         <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
         <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
         <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
@@ -786,10 +1269,10 @@
         <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
         <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
         <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
-        <text name="ads_log_spec_desc_engine_stability" text="Recorded engine running stability"/>
-        <text name="ads_log_spec_desc_starting" text="Recorded starting reliability"/>
+        <text name="ads_log_spec_desc_engine_stability" text="Estabilidade registada do funcionamento do motor"/>
+        <text name="ads_log_spec_desc_starting" text="Fiabilidade registada do arranque"/>
         <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
-        <text name="ads_log_spec_desc_available_gears" text="Gears available at the recorded condition"/>
+        <text name="ads_log_spec_desc_available_gears" text="Mudanças disponíveis no estado registado"/>
         <text name="ads_ws_freshness_stale" text="Desatualizado"/>
         <text name="ads_ws_freshness_recheck" text="Verificar novamente"/>
         <text name="ads_ws_work_replaced" text="Substituído"/>
@@ -797,6 +1280,7 @@
         <text name="ads_ws_work_lubricated" text="Lubrificado"/>
         <text name="ads_ws_work_component_repaired" text="Reparado"/>
         <text name="ads_ws_work_component_replaced" text="Substituído"/>
+        <text name="ads_ws_work_component_quick_fixed" text="Reparado provisoriamente"/>
         <text name="ads_ws_work_completed" text="Trabalho concluído"/>
         <text name="ads_ws_detail_source_live" text="Observado no veículo"/>
         <text name="ads_ws_detail_source_work" text="%s · %s após o trabalho"/>
@@ -824,13 +1308,15 @@
         <text name="ads_ws_status_critical_title" text="Estado crítico"/>
         <text name="ads_ws_status_critical_description" text="Falhas detectadas, reparo urgente necessário"/>
         <text name="ads_ws_status_progress_title" text="Trabalho em andamento"/>
+        <text name="ads_ws_status_awaiting_title" text="A aguardar serviço"/>
         <text name="ads_ws_status_progress_inspection" text="Inspeção do veículo"/>
         <text name="ads_ws_inspecting" text="Inspeção em andamento..."/>
-        <text name="ads_ws_nav_additional" text="TUNING"/>
-        <text name="ads_ws_additional_title" text="Tuning"/>
+        <text name="ads_ws_nav_additional" text="AFINAÇÃO"/>
+        <text name="ads_ws_additional_title" text="Afinação"/>
         <text name="ads_ws_additional_section_engine" text="Afinação do motor"/>
         <text name="ads_ws_additional_section_transmission" text="Afinação da caixa"/>
         <text name="ads_ws_additional_section_body" text="Trabalhos de carroçaria"/>
+        <text name="ads_ws_additional_section_other" text="Outros trabalhos"/>
         <text name="ads_ws_additional_add" text="Adicionar ao pedido"/>
         <text name="ads_ws_additional_remove" text="Remover do pedido"/>
         <text name="ads_ws_additional_installed" text="Instalado"/>
@@ -839,7 +1325,6 @@
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabalho não está disponível para este veículo."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Só é possível adicionar um trabalho desta secção ao pedido."/>
         <text name="ads_ws_additional_work" text="Trabalho adicional"/>
-        <text name="ads_ws_order_total" text="TOTAL"/>
         <text name="ads_ws_progress_action_additional" text="trabalho adicional"/>
         <text name="ads_ws_work_additional" text="Trabalho adicional"/>
         <text name="ads_ws_additional_body_protective_treatment_name" text="Tratamento protetor da carroçaria"/>
@@ -858,115 +1343,162 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afinação para transporte rodoviário e reboque. Relação de transmissão efetiva -8% acima de 20 km/h, velocidade máxima +8% (limitada a +5 km/h)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Caixa: afinação de fábrica"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Estratégia de mudança de fábrica do fabricante. Tração original a baixa velocidade e velocidade máxima."/>
-        <text name="input_ADS_CANISTER_GRIP" text="Take / put down canister"/>
-        <text name="input_ADS_ITEM_DESTROY" text="Destroy held item"/>
-        <text name="ads_canister_hand_name" text="Canister (in hand)"/>
-        <text name="ads_canister_take_in_hand" text="Take canister in hand"/>
-        <text name="ads_canister_put_down" text="Put down canister"/>
+        <text name="input_ADS_CANISTER_GRIP" text="Pegar / pousar jerricã"/>
+        <text name="input_ADS_ITEM_DESTROY" text="Destruir o objeto na mão"/>
+        <text name="ads_canister_hand_name" text="Jerricã (na mão)"/>
+        <text name="ads_canister_take_in_hand" text="Pegar no jerricã"/>
+        <text name="ads_canister_put_down" text="Pousar o jerricã"/>
         <text name="ads_canister_hud_level" text="%s: %.1f / %.0f l"/>
-        <text name="ads_canister_unavailable" text="This canister can&apos;t be taken right now"/>
-        <text name="ads_canister_hands_full" text="You are carrying too much to take the canister"/>
-        <text name="ads_canister_pour" text="Pour"/>
-        <text name="ads_canister_pour_empty" text="The canister is empty"/>
-        <text name="ads_canister_pour_no_vehicle" text="No vehicle within reach to refill"/>
-        <text name="ads_canister_pour_not_applicable" text="This fluid can&apos;t be added to this vehicle"/>
-        <text name="ads_canister_pour_already_max" text="The level is already at MAX"/>
-        <text name="ads_canister_pour_reached_max" text="The level has reached MAX"/>
+        <text name="ads_canister_unavailable" text="Não é possível pegar neste jerricã agora"/>
+        <text name="ads_canister_hands_full" text="Está a carregar demasiadas coisas para pegar no jerricã"/>
+        <text name="ads_canister_pour" text="Despejar"/>
+        <text name="ads_canister_pour_empty" text="O jerricã está vazio"/>
+        <text name="ads_canister_pour_no_vehicle" text="Não há nenhum veículo ao alcance para atestar"/>
+        <text name="ads_canister_pour_not_applicable" text="Não é possível adicionar este fluido a este veículo"/>
+        <text name="ads_canister_pour_already_max" text="O nível já está no MÁX"/>
+        <text name="ads_canister_pour_reached_max" text="O nível atingiu o MÁX"/>
         <text name="ads_canister_pour_title_motor_oil" text="A repor óleo do motor..."/>
         <text name="ads_canister_pour_title_transmission_hydraulic_oil" text="A repor óleo de transmissão / hidráulico..."/>
         <text name="ads_canister_pour_title_coolant" text="A repor líquido de refrigeração..."/>
-        <text name="ads_canister_pour_emptied" text="The canister is empty and has been discarded"/>
-        <text name="ads_drain_title" text="Drain fluid"/>
-        <text name="ads_drain_current_description" text="Currently in the system / system capacity"/>
-        <text name="ads_drain_amount_title" text="Amount to drain"/>
-        <text name="ads_drain_all_suffix" text="(all)"/>
-        <text name="ads_drain_remaining" text="Remaining after draining: %s"/>
-        <text name="ads_drain_nothing" text="There is nothing to drain."/>
-        <text name="ads_drain_not_applicable" text="This vehicle has no such fluid system."/>
-        <text name="ads_replacement_hours_title" text="REPLACEMENT HOURS"/>
-        <text name="ads_replacement_hours_record_description" text="Operating hours at the last replacement"/>
-        <text name="ads_replacement_hours_no_record" text="No record"/>
-        <text name="ads_replacement_hours_new_value_title" text="SET REPLACEMENT HOURS"/>
-        <text name="ads_replacement_hours_elapsed" text="Elapsed since replacement: %s"/>
-        <text name="ads_replacement_hours_now" text="Now"/>
-        <text name="ads_replacement_hours_apply" text="Apply"/>
-        <text name="ads_replacement_hours_hint" text="You can set the operating hours of the last replacement by hand, so the mod keeps track of when the consumable is due for its next replacement."/>
-        <text name="ads_canister_pour_engine_running" text="Stop the engine before topping up"/>
-        <text name="ads_oil_dispenser_name" text="Oil Dispenser Trolley"/>
-        <text name="ads_oil_dispenser_function" text="Mobile 200 l drum with pump and dispensing gun for topping up vehicle fluids"/>
-        <text name="ads_oil_gun_name" text="Dispensing Gun"/>
-        <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>
-        <text name="ads_barrel_pallet_motor_oil" text="Motor Oil Drum"/>
-        <text name="ads_barrel_pallet_utto_oil" text="UTTO Oil Drum"/>
-        <text name="ads_barrel_pallet_coolant" text="Coolant Drum"/>
-        <text name="ads_barrel_pallet_function" text="Service fluid in 200 l drums on a pallet, for the oil dispenser trolley"/>
-        <text name="ads_barrel_load_action" text="Put a drum on the trolley"/>
-        <text name="ads_barrel_unload_action" text="Put the drum back on the pallet"/>
-        <text name="ads_oil_gun_no_barrel" text="No drum on the trolley"/>
-        <text name="ads_oil_gun_barrel_emptied" text="The drum is empty and has been taken off the trolley"/>
-        <text name="ads_barrel_pallet_remove_action" text="Remove the empty pallet"/>
-        <text name="ads_canister_function" text="Service fluid in a 10 l canister"/>
-        <text name="ads_canister_motor_oil" text="Motor Oil Canister"/>
-        <text name="ads_canister_motor_oil_lizard" text="Motor Oil Canister (Lizard)"/>
-        <text name="ads_canister_motor_oil_original" text="Motor Oil Canister (Original)"/>
-        <text name="ads_canister_motor_oil_premium" text="Motor Oil Canister (Premium)"/>
-        <text name="ads_barrel_pallet_motor_oil_lizard" text="Motor Oil Drum (Lizard)"/>
-        <text name="ads_barrel_pallet_motor_oil_original" text="Motor Oil Drum (Original)"/>
-        <text name="ads_barrel_pallet_motor_oil_premium" text="Motor Oil Drum (Premium)"/>
-        <text name="ads_canister_utto_oil" text="UTTO Oil Canister"/>
-        <text name="ads_canister_utto_oil_lizard" text="UTTO Oil Canister (Lizard)"/>
-        <text name="ads_canister_utto_oil_original" text="UTTO Oil Canister (Original)"/>
-        <text name="ads_canister_utto_oil_premium" text="UTTO Oil Canister (Premium)"/>
-        <text name="ads_barrel_pallet_utto_oil_lizard" text="UTTO Oil Drum (Lizard)"/>
-        <text name="ads_barrel_pallet_utto_oil_original" text="UTTO Oil Drum (Original)"/>
-        <text name="ads_barrel_pallet_utto_oil_premium" text="UTTO Oil Drum (Premium)"/>
-        <text name="ads_canister_coolant" text="Coolant Canister"/>
-        <text name="ads_canister_coolant_lizard" text="Coolant Canister (Lizard)"/>
-        <text name="ads_canister_coolant_original" text="Coolant Canister (Original)"/>
-        <text name="ads_canister_coolant_premium" text="Coolant Canister (Premium)"/>
-        <text name="ads_barrel_pallet_coolant_lizard" text="Coolant Drum (Lizard)"/>
-        <text name="ads_barrel_pallet_coolant_original" text="Coolant Drum (Original)"/>
-        <text name="ads_barrel_pallet_coolant_premium" text="Coolant Drum (Premium)"/>
-        <text name="ads_battery_name" text="Battery"/>
-        <text name="ads_battery_function" text="Spare starter battery"/>
-        <text name="ads_air_filter_box_name" text="Air Filter Element"/>
-        <text name="ads_air_filter_box_function" text="Spare engine air filter element, boxed"/>
+        <text name="ads_canister_pour_emptied" text="O jerricã está vazio e foi descartado"/>
+        <text name="ads_drain_title" text="Drenar fluido"/>
+        <text name="ads_drain_current_description" text="Atualmente no sistema / capacidade do sistema"/>
+        <text name="ads_drain_amount_title" text="Quantidade a drenar"/>
+        <text name="ads_drain_all_suffix" text="(tudo)"/>
+        <text name="ads_drain_remaining" text="Restante após a drenagem: %s"/>
+        <text name="ads_drain_nothing" text="Não há nada para drenar."/>
+        <text name="ads_drain_not_applicable" text="Este veículo não tem esse sistema de fluido."/>
+        <text name="ads_replacement_hours_title" text="HORAS DE SUBSTITUIÇÃO"/>
+        <text name="ads_replacement_hours_record_description" text="Horas de funcionamento na última substituição"/>
+        <text name="ads_replacement_hours_no_record" text="Sem registo"/>
+        <text name="ads_replacement_hours_new_value_title" text="DEFINIR HORAS DE SUBSTITUIÇÃO"/>
+        <text name="ads_replacement_hours_elapsed" text="Decorrido desde a substituição: %s"/>
+        <text name="ads_replacement_hours_now" text="Agora"/>
+        <text name="ads_replacement_hours_apply" text="Aplicar"/>
+        <text name="ads_replacement_hours_hint" text="Pode definir manualmente as horas de funcionamento da última substituição, para que o mod saiba quando o consumível deve voltar a ser substituído."/>
+        <text name="ads_canister_pour_engine_running" text="Desligue o motor antes de atestar"/>
+        <text name="ads_oil_dispenser_name" text="Carrinho distribuidor de óleo"/>
+        <text name="ads_oil_dispenser_function" text="Bidão móvel de 200 l com bomba e pistola de abastecimento para atestar os fluidos dos veículos"/>
+        <text name="ads_mobile_charger_name" text="Arrancador de bateria móvel"/>
+        <text name="ads_mobile_charger_function" text="Carregador de baterias e arrancador sobre rodas"/>
+        <text name="ads_charger_cables_range_warning" text="Os cabos são demasiado curtos! (%d m)"/>
+        <text name="ads_oil_gun_name" text="Pistola de abastecimento"/>
+        <text name="ads_oil_gun_range_warning" text="A mangueira é demasiado curta! (%d m)"/>
+        <text name="ads_barrel_pallet_motor_oil" text="Bidão de óleo de motor"/>
+        <text name="ads_barrel_pallet_utto_oil" text="Bidão de óleo UTTO"/>
+        <text name="ads_barrel_pallet_coolant" text="Bidão de líquido de refrigeração"/>
+        <text name="ads_barrel_pallet_function" text="Fluido de manutenção em bidões de 200 l numa palete, para o carrinho distribuidor de óleo"/>
+        <text name="ads_barrel_load_action" text="Colocar um bidão no carrinho"/>
+        <text name="ads_barrel_unload_action" text="Devolver o bidão à palete"/>
+        <text name="ads_oil_gun_no_barrel" text="Não há nenhum bidão no carrinho"/>
+        <text name="ads_oil_gun_barrel_emptied" text="O bidão está vazio e foi retirado do carrinho"/>
+        <text name="ads_barrel_pallet_remove_action" text="Remover a palete vazia"/>
+        <text name="ads_canister_function" text="Fluido de manutenção num jerricã de 10 l"/>
+        <text name="ads_canister_motor_oil" text="Jerricã de óleo de motor"/>
+        <text name="ads_canister_motor_oil_lizard" text="Jerricã de óleo de motor (Lizard)"/>
+        <text name="ads_canister_motor_oil_original" text="Jerricã de óleo de motor (Original)"/>
+        <text name="ads_canister_motor_oil_premium" text="Jerricã de óleo de motor (Premium)"/>
+        <text name="ads_barrel_pallet_motor_oil_lizard" text="Bidão de óleo de motor (Lizard)"/>
+        <text name="ads_barrel_pallet_motor_oil_original" text="Bidão de óleo de motor (Original)"/>
+        <text name="ads_barrel_pallet_motor_oil_premium" text="Bidão de óleo de motor (Premium)"/>
+        <text name="ads_canister_utto_oil" text="Jerricã de óleo UTTO"/>
+        <text name="ads_canister_utto_oil_lizard" text="Jerricã de óleo UTTO (Lizard)"/>
+        <text name="ads_canister_utto_oil_original" text="Jerricã de óleo UTTO (Original)"/>
+        <text name="ads_canister_utto_oil_premium" text="Jerricã de óleo UTTO (Premium)"/>
+        <text name="ads_barrel_pallet_utto_oil_lizard" text="Bidão de óleo UTTO (Lizard)"/>
+        <text name="ads_barrel_pallet_utto_oil_original" text="Bidão de óleo UTTO (Original)"/>
+        <text name="ads_barrel_pallet_utto_oil_premium" text="Bidão de óleo UTTO (Premium)"/>
+        <text name="ads_canister_coolant" text="Jerricã de líquido de refrigeração"/>
+        <text name="ads_canister_coolant_lizard" text="Jerricã de líquido de refrigeração (Lizard)"/>
+        <text name="ads_canister_coolant_original" text="Jerricã de líquido de refrigeração (Original)"/>
+        <text name="ads_canister_coolant_premium" text="Jerricã de líquido de refrigeração (Premium)"/>
+        <text name="ads_barrel_pallet_coolant_lizard" text="Bidão de líquido de refrigeração (Lizard)"/>
+        <text name="ads_barrel_pallet_coolant_original" text="Bidão de líquido de refrigeração (Original)"/>
+        <text name="ads_barrel_pallet_coolant_premium" text="Bidão de líquido de refrigeração (Premium)"/>
+        <text name="ads_battery_name" text="Bateria"/>
+        <text name="ads_battery_function" text="Bateria de arranque sobresselente"/>
+        <text name="ads_air_filter_box_name" text="Elemento do filtro de ar"/>
+        <text name="ads_air_filter_box_function" text="Elemento sobresselente do filtro de ar do motor, em caixa"/>
         <text name="ads_shop_config_size" text="Tamanho"/>
-        <text name="ads_part_take_in_hand" text="Take in hand"/>
-        <text name="ads_part_put_down" text="Put down"/>
-        <text name="ads_part_hand_name" text="Part (in hand)"/>
-        <text name="ads_part_info_size" text="Size"/>
-        <text name="ads_part_info_quality" text="Quality"/>
-        <text name="ads_infohud_pallet_battery" text="Pallet of Batteries"/>
-        <text name="ads_infohud_pallet_airFilter" text="Pallet of Air Filters"/>
-        <text name="ads_infohud_pallet_barrels" text="Pallet of Drums"/>
-        <text name="ads_infohud_pallet_empty" text="Empty Pallet"/>
-        <text name="ads_part_info_count" text="Quantity"/>
-        <text name="ads_part_info_charge" text="Charge"/>
-        <text name="ads_part_info_condition" text="Condition"/>
-        <text name="ads_part_info_clogging" text="Clogging"/>
-        <text name="ads_part_install_not_applicable" text="This vehicle cannot use this part"/>
-        <text name="ads_part_install_wrong_grade" text="Wrong part size for this vehicle"/>
-        <text name="ads_part_install_engine_running" text="Stop the engine before working on the part"/>
-        <text name="ads_part_install_ignition_on" text="Turn the ignition off first"/>
-        <text name="ads_part_install_no_permission" text="You do not have access to this vehicle"/>
-        <text name="ads_part_install_under_service" text="The vehicle is being serviced in the workshop"/>
-        <text name="ads_part_install_action" text="Install"/>
-        <text name="ads_part_install_success" text="Part installed"/>
-        <text name="ads_part_install_failed" text="The part cannot be installed"/>
-        <text name="ads_part_unavailable" text="This part can&apos;t be taken right now"/>
-        <text name="ads_part_hands_full" text="You are carrying too much to take the part"/>
-        <text name="ads_tool_unavailable" text="This tool can&apos;t be taken right now"/>
-        <text name="ads_tool_hands_full" text="You are carrying too much to take the tool"/>
-        <text name="ads_item_destroy" text="Destroy item"/>
-        <text name="ads_item_destroy_confirm_title" text="Destroy item"/>
-        <text name="ads_item_destroy_confirm_message" text="Destroy %s? It will be lost for good."/>
-        <text name="ads_part_install_in_progress" text="Installing: %s"/>
-        <text name="ads_part_install_cancelled" text="Installation cancelled"/>
-        <text name="ads_ws_detail_quality" text="Quality"/>
-        <text name="ads_ws_quality_lizard" text="Lizard"/>
-        <text name="ads_ws_quality_original" text="Original"/>
-        <text name="ads_ws_quality_premium" text="Premium"/>
-        <text name="ads_service_interval_button" text="Service interval"/>
+        <text name="ads_part_take_in_hand" text="Pegar"/>
+        <text name="ads_part_put_down" text="Pousar"/>
+        <text name="ads_part_hand_name" text="Peça (na mão)"/>
+        <text name="ads_part_info_size" text="Tamanho"/>
+        <text name="ads_part_info_quality" text="Qualidade"/>
+        <text name="ads_infohud_pallet_battery" text="Palete de baterias"/>
+        <text name="ads_infohud_pallet_airFilter" text="Palete de filtros de ar"/>
+        <text name="ads_infohud_pallet_barrels" text="Palete de bidões"/>
+        <text name="ads_infohud_pallet_empty" text="Palete vazia"/>
+        <text name="ads_part_info_count" text="Quantidade"/>
+        <text name="ads_part_info_charge" text="Carga"/>
+        <text name="ads_part_info_condition" text="Estado"/>
+        <text name="ads_part_info_clogging" text="Entupimento"/>
+        <text name="ads_part_install_not_applicable" text="Este veículo não pode usar esta peça"/>
+        <text name="ads_part_install_wrong_grade" text="Tamanho de peça errado para este veículo"/>
+        <text name="ads_part_install_engine_running" text="Desligue o motor antes de trabalhar na peça"/>
+        <text name="ads_part_install_ignition_on" text="Desligue primeiro a ignição"/>
+        <text name="ads_part_install_no_permission" text="Não tem acesso a este veículo"/>
+        <text name="ads_part_install_under_service" text="O veículo está em manutenção na oficina"/>
+        <text name="ads_part_install_action" text="Instalar"/>
+        <text name="ads_part_install_success" text="Peça instalada"/>
+        <text name="ads_part_install_failed" text="Não é possível instalar a peça"/>
+        <text name="ads_part_unavailable" text="Não é possível pegar nesta peça agora"/>
+        <text name="ads_part_hands_full" text="Está a carregar demasiadas coisas para pegar na peça"/>
+        <text name="ads_tool_unavailable" text="Não é possível pegar nesta ferramenta agora"/>
+        <text name="ads_tool_hands_full" text="Está a carregar demasiadas coisas para pegar na ferramenta"/>
+        <text name="ads_item_destroy" text="Destruir objeto"/>
+        <text name="ads_item_destroy_confirm_title" text="Destruir objeto"/>
+        <text name="ads_item_destroy_confirm_message" text="Destruir %s? Será perdido para sempre."/>
+        <text name="ads_part_install_in_progress" text="A instalar: %s"/>
+        <text name="ads_part_install_cancelled" text="Instalação cancelada"/>
+        <text name="ads_hint_top_up_motor_oil" text="Atestar o óleo do motor de %s"/>
+        <text name="ads_hint_top_up_transmission_hydraulic_oil" text="Atestar o óleo da transmissão / hidráulico de %s"/>
+        <text name="ads_hint_top_up_coolant" text="Atestar o líquido de refrigeração de %s"/>
+        <text name="ads_hint_install_battery" text="Instalar a bateria em %s"/>
+        <text name="ads_hint_replace_battery" text="Substituir a bateria de %s"/>
+        <text name="ads_hint_install_air_filter" text="Instalar o filtro de ar em %s"/>
+        <text name="ads_hint_replace_air_filter" text="Substituir o filtro de ar de %s"/>
+        <text name="ads_hint_blow_out" text="Soprar o radiador e a admissão de ar de %s"/>
+        <text name="ads_hint_jumper_connect" text="Conectar os cabos de ligação a %s"/>
+        <text name="ads_hint_jumper_disconnect" text="Desconectar os cabos de ligação de %s"/>
+        <text name="ads_ws_cancel_confirm_title" text="Cancelar %s?"/>
+        <text name="ads_ws_cancel_confirm_text" text="O progresso atual será guardado como está. Nenhum dinheiro será reembolsado."/>
+        <text name="ads_inspection_hint_coolant_leak_stage1" text="Leves vestígios de líquido de arrefecimento são visíveis perto das conexões do sistema de arrefecimento."/>
+        <text name="ads_inspection_hint_coolant_leak_stage2" text="Resíduos de líquido de arrefecimento são visíveis e o nível está abaixo do normal."/>
+        <text name="ads_inspection_hint_coolant_leak_stage3" text="Uma perda notável de líquido de arrefecimento é visível ao redor do sistema de arrefecimento."/>
+        <text name="ads_inspection_hint_coolant_leak_stage4" text="O nível de líquido de arrefecimento é crítico e fortes vestígios são visíveis."/>
+        <text name="ads_inspection_hint_oil_pump_malfunction_stage1" text="O óleo do motor parece ligeiramente escurecido."/>
+        <text name="ads_inspection_hint_oil_pump_malfunction_stage2" text="O óleo do motor parece mais escuro que o normal."/>
+        <text name="ads_inspection_hint_oil_pump_malfunction_stage4" text="O estado do óleo parece crítico."/>
+        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage1" text="Uma leve película oleosa é visível ao redor do cilindro hidráulico."/>
+        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage2" text="Um suintamento de fluido hidráulico é visível ao redor do cilindro."/>
+        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage3" text="Vestígios claros de fluido hidráulico são visíveis perto do cilindro."/>
+        <text name="ads_inspection_hint_hydraulic_cylinder_internal_leak_stage4" text="Fortes vestígios de fluido hidráulico são visíveis. A área do cilindro está fortemente suja pelo fluido."/>
+        <text name="ads_inspection_hint_radiator_clogging_stage1" text="A superfície do radiador está ligeiramente suja."/>
+        <text name="ads_inspection_hint_radiator_clogging_stage2" text="O radiador está visivelmente sujo."/>
+        <text name="ads_inspection_hint_radiator_clogging_stage3" text="O radiador está fortemente entupido por sujeira e detritos."/>
+        <text name="ads_inspection_hint_radiator_clogging_stage4" text="O radiador está criticamente entupido por sujeira e detritos."/>
+        <text name="ads_inspection_hint_air_intake_clogging_stage1" text="O duto de admissão de ar apresenta leve contaminação."/>
+        <text name="ads_inspection_hint_air_intake_clogging_stage2" text="O duto de admissão de ar está visivelmente sujo."/>
+        <text name="ads_inspection_hint_air_intake_clogging_stage3" text="O duto de admissão de ar está fortemente obstruído por poeira e detritos."/>
+        <text name="ads_inspection_hint_air_intake_clogging_stage4" text="O duto de admissão de ar está criticamente obstruído por poeira e detritos."/>
+        <text name="ads_inspection_hint_lubrication_stage1" text="Os pontos de lubrificação parecem ligeiramente secos."/>
+        <text name="ads_inspection_hint_lubrication_stage2" text="Os pontos de lubrificação parecem secos e insuficientemente lubrificados."/>
+        <text name="ads_inspection_hint_lubrication_stage3" text="Os pontos de lubrificação estão muito secos, com muito pouca graxa visível."/>
+        <text name="ads_inspection_hint_lubrication_stage4" text="Os pontos de lubrificação estão criticamente secos, com quase nenhuma graxa visível."/>
+        <text name="ads_inspection_hint_corroded_wiring_stage2" text="Leves vestígios de oxidação são visíveis em algumas conexões elétricas."/>
+        <text name="ads_inspection_hint_corroded_wiring_stage3" text="Vestígios pronunciados de oxidação e sujeira são visíveis nos cabos e conectores."/>
+        <text name="ads_inspection_hint_corroded_wiring_stage4" text="Fortes vestígios de corrosão são visíveis nos cabos e conectores, e algumas partes do isolamento parecem danificadas."/>
+        <text name="ads_inspection_hint_alternator_regulator_failure_stage3" text="Vestígios de sobreaquecimento e escurecimento de algumas conexões são visíveis perto do alternador."/>
+        <text name="ads_inspection_hint_alternator_regulator_failure_stage4" text="Vestígios pronunciados de sobreaquecimento e conectores escurecidos são visíveis perto do alternador e de seus cabos."/>
+        <text name="ads_inspection_hint_turbocharger_malfunction_stage3" text="Vestígios oleosos e conexões escurecidas são visíveis ao redor do turbocompressor."/>
+        <text name="ads_inspection_hint_turbocharger_malfunction_stage4" text="Fortes vestígios oleosos, conexões escurecidas e vestígios de fuligem são visíveis ao redor do turbocompressor."/>
+        <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage3" text="Vestígios oleosos e sujeira são visíveis ao redor das conexões hidráulicas da transmissão."/>
+        <text name="ads_inspection_hint_powershift_hydraulic_pump_malfunction_stage4" text="Fortes vestígios oleosos e sujeira acentuada são visíveis ao redor das conexões hidráulicas da transmissão."/>
+        <text name="ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage3" text="Vestígios oleosos e conexões escurecidas são visíveis ao redor do bloco hidráulico do variador."/>
+        <text name="ads_inspection_hint_cvt_hydraulic_control_valve_malfunction_stage4" text="Fortes vestígios oleosos e sujeira acentuada são visíveis ao redor das conexões do bloco hidráulico do variador."/>
+        <text name="ads_inspection_hint_track_tensioner_malfunction_stage2" text="A tensão da esteira parece ligeiramente irregular."/>
+        <text name="ads_inspection_hint_track_tensioner_malfunction_stage3" text="A esteira parece frouxa, com tensão visivelmente irregular."/>
+        <text name="ads_inspection_hint_track_tensioner_malfunction_stage4" text="A esteira apresenta afundamento visível, e a tensão parece fortemente comprometida."/>
     </texts>
 </l10n>
