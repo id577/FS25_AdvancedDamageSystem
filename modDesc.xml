@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="114">
     <author>id577, Possum (The Mod Workshop)</author>
-    <version>0.9.9.4</version>
+    <version>0.9.9.5</version>
     <title>
         <en>Advanced Damage System</en>
         <de>Erweitertes Schadenssystem</de>
@@ -407,6 +407,7 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/canister/multipurchase/buy_coolant.xml"/>
     </storeItems>
     <specializations>
+        <specialization name="adsServiceMaterial" className="ADS_ServiceMaterial" filename="scripts/items/ADS_Canisters.lua"/>
         <specialization name="adsOilDispenser" className="ADS_OilDispenser" filename="scripts/items/ADS_OilDispenser.lua"/>
         <specialization name="adsBarrelPallet" className="ADS_BarrelPallet" filename="scripts/items/ADS_BarrelPallet.lua"/>
         <specialization name="adsConsumablePack" className="ADS_ConsumablePack" filename="scripts/items/ADS_ConsumablePack.lua"/>
@@ -414,10 +415,14 @@ Changelog 0.9.0.0:
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
     </specializations>
     <vehicleTypes>
+        <type name="adsCanister" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsServiceMaterial"/>
+        </type>
         <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
         <type name="adsPushableOilDispenser" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
             <specialization name="adsOilDispenser"/>
+            <specialization name="adsServiceMaterial"/>
         </type>
         <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
         <type name="adsPushableMobileCharger" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
@@ -425,9 +430,11 @@ Changelog 0.9.0.0:
         </type>
         <type name="adsBarrelPallet" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsBarrelPallet"/>
+            <specialization name="adsServiceMaterial"/>
         </type>
         <type name="adsConsumablePack" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsConsumablePack"/>
+            <specialization name="adsServiceMaterial"/>
         </type>
         <type name="adsGreaseBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsGreaseBox"/>

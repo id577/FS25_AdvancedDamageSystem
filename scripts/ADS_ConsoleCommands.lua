@@ -784,7 +784,7 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
     ))
 
     for _, entry in ipairs(spec.maintenanceLog) do
-        for _, breakdown in pairs(entry.conditionData.selectedBreakdowns) do
+        for _, breakdown in pairs(entry.conditionData ~= nil and entry.conditionData.selectedBreakdowns or {}) do
             print(breakdown)
         end
     end

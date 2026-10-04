@@ -151,7 +151,9 @@ end
 
 -- A history row is one started procedure: the player pays for a set of works and
 -- every completed item is logged with its own entry, so all entries of one work
--- order describe a single record. A record is shown as the categories of its
+-- order describe a single record. Manual works are grouped by calendar day
+-- and populate Completed Works only; they provide no condition snapshot.
+-- A record is shown as the categories of its
 -- works, ordered by the execution priority of the work order, and the leading
 -- category supplies the icon and the colour of the row.
 local LOG_TEXT_SEPARATOR = " · "
@@ -275,6 +277,9 @@ local function getRecordCategories(record)
 end
 
 local function getRecordTypeText(record)
+    if record ~= nil and record.entry ~= nil and record.entry.isManualService == true then
+        return getText("ads_log_type_manual_service", "Manual service")
+    end
     local categories = record ~= nil and record.categories or nil
     if categories == nil or #categories == 0 then
         return getText("ads_log_unknown_type", "Unknown")
@@ -398,7 +403,7 @@ local function buildConsumableSections(vehicle, conditionData)
                 name = getText(CONSUMABLE_NAMES[id], id),
                 sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, id),
                 tierBadge = ADS_Utils.getTierBadge("consumable",
-                    getConsumableTier(vehicle, id, state)),
+                    getConsumableTier(vehicle, id, state), id),
                 icon = SERVICE_ICON_DIRECTORY .. "consumables/" .. id .. ".dds",
                 metrics = metrics,
                 description = getText("ads_ws_detail_consumable_unknown_description",
@@ -480,6 +485,11 @@ end
 local function buildWorkRow(vehicle, entry)
     local workTypeKey = PROCEDURE_NAME_KEYS[entry.procedureType]
     if workTypeKey == nil then return nil end
+    local workTypeText = getText(workTypeKey, entry.procedureType)
+    if entry.isManualService == true and (tonumber(entry.liters) or 0) > 0 then
+        workTypeText = string.format("%s%s%.1f %s", workTypeText, LOG_TEXT_SEPARATOR,
+            entry.liters, getText("ads_ws_liters_unit", "l"))
+    end
     if entry.procedureType == "orderCharges" then
         return {
             name = getText(workTypeKey, "Order charges"),
@@ -502,7 +512,7 @@ local function buildWorkRow(vehicle, entry)
             icon = additionalWork.icon ~= nil
                 and (WORKSHOP_ICON_DIRECTORY .. additionalWork.icon)
                 or (WORKSHOP_ICON_DIRECTORY .. "workshop_additional_works.dds"),
-            workType = getText(workTypeKey, entry.procedureType),
+            workType = workTypeText,
             tierBadge = nil,
             price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
             noExpand = true
@@ -516,11 +526,12 @@ local function buildWorkRow(vehicle, entry)
         icon = component ~= nil
             and (SERVICE_ICON_DIRECTORY .. "components/" .. entry.targetId .. ".dds")
             or (SERVICE_ICON_DIRECTORY .. "consumables/" .. entry.targetId .. ".dds"),
-        workType = getText(workTypeKey, entry.procedureType),
+        workType = workTypeText,
         sizeBadge = ADS_Utils.getConsumableSizeBadge(vehicle, entry.targetId),
         tierBadge = ADS_Utils.getTierBadge(
             component ~= nil and "component" or "consumable",
-            entry.optionTwo),
+            entry.optionTwo,
+            entry.targetId),
         price = g_i18n:formatMoney(tonumber(entry.price) or 0, 0, true),
         noExpand = true
     }
@@ -529,8 +540,7 @@ end
 -- Works are derived from the log entries of the same work order; the per-procedure
 -- fields (target, procedure type, part grade, price) are already persisted.
 local function buildWorkSections(vehicle, entry)
-    local entryId = tonumber(entry.id)
-    local workOrderId = tonumber(entry.workOrderId) or 0
+    local recordKey = ADS_Maintenance.getLogRecordKey(entry)
     local entries = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil
         and vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
     local items, totalCost = {}, 0
@@ -545,10 +555,7 @@ local function buildWorkSections(vehicle, entry)
         }
     end
     for _, candidate in ipairs(entries) do
-        local sameEntry = entryId ~= nil and tonumber(candidate.id) == entryId
-        local sameWorkOrder = workOrderId > 0
-            and tonumber(candidate.workOrderId) == workOrderId
-        if sameEntry or sameWorkOrder then
+        if ADS_Maintenance.getLogRecordKey(candidate) == recordKey then
             local row = buildWorkRow(vehicle, candidate)
             if row ~= nil then
                 items[#items + 1] = row
@@ -613,6 +620,12 @@ function M.resolveHistoricalEntry(vehicle, logEntry)
     end
 
     local reportEntry = ADS_Utils.deepCopy(logEntry)
+    if reportEntry.isManualService == true then
+        reportEntry.conditionData = nil
+        reportEntry.inspectionSnapshot = nil
+        reportEntry.inspectionLevel = nil
+        return reportEntry
+    end
     if reportEntry.inspectionSnapshot ~= nil and reportEntry.inspectionSnapshot ~= "" then
         local snapshot = vehicle ~= nil and vehicle.getInspectionSnapshotFromLogEntry ~= nil
             and vehicle:getInspectionSnapshotFromLogEntry(reportEntry) or nil
@@ -1324,17 +1337,17 @@ end
 function M:rebuildVisibleLogData()
     self.logData = {}
     -- One record per started procedure: the entries of a work order are merged,
-    -- while the entries without a work order (planned services, migrated saves)
-    -- stand alone. The last entry of a record carries the final state of it.
-    local recordsByWorkOrder = {}
+    -- manual entries are merged by day. Planned services and migrated saves
+    -- stand alone. The last entry supplies the record's timestamp and any report.
+    local recordsByKey = {}
     for _, entry in ipairs(self.vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}) do
         if isLogEntryVisible(entry) then
-            local workOrderId = tonumber(entry.workOrderId) or 0
-            local record = workOrderId > 0 and recordsByWorkOrder[workOrderId] or nil
+            local recordKey = ADS_Maintenance.getLogRecordKey(entry)
+            local record = recordsByKey[recordKey]
             if record == nil then
                 record = {entry = entry, entries = {}, totalCost = 0}
                 self.logData[#self.logData + 1] = record
-                if workOrderId > 0 then recordsByWorkOrder[workOrderId] = record end
+                recordsByKey[recordKey] = record
             end
             record.entries[#record.entries + 1] = entry
             record.entry = entry
@@ -1364,6 +1377,12 @@ function M:rebuildHistoricalData()
         sourceEntry = ADS_Maintenance.getBaselineLogEntry(self.vehicle)
     end
     self.selectedEntry = sourceEntry ~= nil and M.resolveHistoricalEntry(self.vehicle, sourceEntry) or nil
+    if sourceEntry ~= nil and sourceEntry.isManualService == true then
+        self.consumableSections, self.componentSections, self.vehicleSpecRows = {}, {}, {}
+        self.workSections = buildWorkSections(self.vehicle, sourceEntry)
+        self.selectedTab = TAB_WORKS
+        return
+    end
     local conditionData = self.selectedEntry ~= nil and self.selectedEntry.conditionData or {}
     local isLegacyEntry = self.selectedEntry ~= nil
         and ADS_Utils.normalizeBoolValue(self.selectedEntry.isLegacyEntry, false)
@@ -1384,7 +1403,7 @@ function M:rebuildHistoricalData()
     self.consumableSections = buildConsumableSections(self.vehicle, conditionData)
     self.componentSections = buildComponentSections(conditionData, inspectionLevel)
     self.workSections = historicalEntry ~= nil and not isLegacyEntry
-        and buildWorkSections(self.vehicle, historicalEntry) or {}
+        and buildWorkSections(self.vehicle, sourceEntry) or {}
     self.vehicleSpecRows = historicalEntry ~= nil and not isLegacyEntry
         and buildVehicleSpecRows(self.vehicle, historicalEntry) or {}
 end
@@ -1750,8 +1769,8 @@ function M:populateCellForItemInSection(list, section, index, cell)
         setAttributeText(cell, "logDate", ADS_Utils.formatVehicleDate(entry.date))
         setAttributeText(cell, "logType", getRecordTypeText(record))
         setAttributeTextColor(cell, "logType", leading.color)
-        local hours = entry.conditionData ~= nil
-            and tonumber(entry.conditionData.operatingHours) or nil
+        local hours = tonumber(entry.operatingHours)
+            or (entry.conditionData ~= nil and tonumber(entry.conditionData.operatingHours))
         local hoursText = hours ~= nil
             and string.format("%.1f %s", hours, getText("ads_ws_hours_unit", "h"))
             or getText("ads_report_state_not_available", "N/A")

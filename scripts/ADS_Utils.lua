@@ -1518,9 +1518,12 @@ local MAINTENANCE_LOG_SCHEMA = {
     { "entry", "workOrderId", "number", 0 },
     { "entry", "inspectionLevel", "number", 0 },
     { "entry", "inspectionSnapshot", "encodedString", "" },
-    -- The quote adjustment lines are the optional last field: log entries of
-    -- older saves and streams simply decode to no lines.
-    { "entry", "priceLines", "priceLines" }
+    -- Append optional fields so older saves and serialized entries retain
+    -- their field positions and decode with safe defaults.
+    { "entry", "priceLines", "priceLines" },
+    { "entry", "isManualService", "boolean", false },
+    { "entry", "liters", "number", 0 },
+    { "entry", "operatingHours", "optionalFloat" }
 }
 
 function ADS_Utils.serializeMaintenanceLogEntry(entry)
@@ -1531,7 +1534,17 @@ function ADS_Utils.serializeMaintenanceLogEntry(entry)
     for index, definition in ipairs(MAINTENANCE_LOG_SCHEMA) do
         local source = definition[1] == "condition" and cd or entry
         local codec = MAINTENANCE_LOG_CODECS[definition[3]]
-        parts[index] = codec.encode(source[definition[2]], definition[4])
+        if entry.isManualService == true and (definition[1] == "condition"
+            or definition[2] == "inspectionLevel" or definition[2] == "inspectionSnapshot") then
+            -- Keep the established field positions without transmitting a snapshot.
+            parts[index] = ""
+        else
+            local value = source[definition[2]]
+            if entry.isManualService == true and definition[2] == "operatingHours" then
+                value = value or cd.operatingHours
+            end
+            parts[index] = codec.encode(value, definition[4])
+        end
     end
     return table.concat(parts, "|")
 end
@@ -1553,6 +1566,12 @@ function ADS_Utils.deserializeMaintenanceLogEntry(serialized)
         local target = definition[1] == "condition" and result.conditionData or result
         local codec = MAINTENANCE_LOG_CODECS[definition[3]]
         target[definition[2]] = codec.decode(parts[index], definition[4])
+    end
+    if result.isManualService == true then
+        result.operatingHours = result.operatingHours or result.conditionData.operatingHours
+        result.conditionData = nil
+        result.inspectionLevel = nil
+        result.inspectionSnapshot = nil
     end
     return result
 end
@@ -1581,6 +1600,25 @@ ADS_Utils.TIER_BADGES = {
             textKey = "ads_ws_quality_premium",
             fallback = "Premium",
             color = {0.20, 0.11, 0.37, 1}
+        }
+    },
+    -- Lubrication points: the cartridge slots carry grease types, so the
+    -- chip names the type (CONSUMABLES.GREASE_TYPES) in the color of its label band.
+    grease = {
+        LIZARD = {
+            textKey = "ads_grease_badge_lizard",
+            fallback = "Universal",
+            color = {0.08, 0.20, 0.05, 1}
+        },
+        ORIGINAL = {
+            textKey = "ads_grease_badge_original",
+            fallback = "Heavy-duty",
+            color = {0.11, 0.11, 0.12, 1}
+        },
+        PREMIUM = {
+            textKey = "ads_grease_badge_premium",
+            fallback = "Bearing",
+            color = {0.03, 0.12, 0.36, 1}
         }
     },
     component = {
@@ -1628,7 +1666,13 @@ local function getTierBadgeKey(tierKind, tier)
     return nil
 end
 
-function ADS_Utils.getTierBadge(tierKind, tier)
+--- consumableKey (optional): a lubrication point shows the grease type
+--- instead of the consumable tier.
+function ADS_Utils.getTierBadge(tierKind, tier, consumableKey)
+    if tierKind == "consumable" and consumableKey ~= nil and ADS_Consumables ~= nil
+        and ADS_Consumables.LUBRICATION_KEYS ~= nil and ADS_Consumables.LUBRICATION_KEYS[consumableKey] == true then
+        tierKind = "grease"
+    end
     local badgeKey = getTierBadgeKey(tierKind, tier)
     local presentation = badgeKey ~= nil
         and ADS_Utils.TIER_BADGES[tierKind][badgeKey] or nil
@@ -1636,6 +1680,23 @@ function ADS_Utils.getTierBadge(tierKind, tier)
         return nil
     end
 
+    local text = g_i18n:getText(presentation.textKey)
+    if text == nil or text == "" or text == presentation.textKey then
+        text = presentation.fallback
+    end
+    return {text = text, color = presentation.color}
+end
+
+-- A component under warranty at the dealer carries this chip after its tier.
+-- Emerald keeps it apart from the forest green of the aftermarket tier.
+ADS_Utils.WARRANTY_BADGE = {
+    textKey = "ads_ws_badge_part_warranty",
+    fallback = "Warranty",
+    color = {0.02, 0.17, 0.11, 1}
+}
+
+function ADS_Utils.getWarrantyBadge()
+    local presentation = ADS_Utils.WARRANTY_BADGE
     local text = g_i18n:getText(presentation.textKey)
     if text == nil or text == "" or text == presentation.textKey then
         text = presentation.fallback

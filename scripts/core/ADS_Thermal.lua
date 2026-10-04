@@ -1836,16 +1836,31 @@ end
 --                    OVERWRITTEN FUNCTIONS
 -- ==========================================================
 
+-- Writes the ADS engine temperature into the vanilla Motorized value
+-- (dashboard needle, vanilla HUD and other mods read it from there).
+-- Called every frame from onUpdate on server and clients, so it does not
+-- depend on when or where the game calls updateMotorTemperature.
+function M.syncVanillaMotorTemperature(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local motorizedSpec = vehicle.spec_motorized
+    if spec == nil or motorizedSpec == nil or motorizedSpec.motorTemperature == nil then
+        return false
+    end
+    if AdvancedDamageSystem.hasCVTAddon(vehicle) or AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        return false
+    end
+
+    motorizedSpec.motorTemperature.value = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
+    return true
+end
+
 function M.updateMotorTemperature(vehicle, superFunc, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or vehicle:getIsADSExcluded() or AdvancedDamageSystem.hasCVTAddon(vehicle) then
         return superFunc(vehicle, dt)
     end
 
-    local motorizedSpec = vehicle.spec_motorized
-    if motorizedSpec ~= nil then
-        motorizedSpec.motorTemperature.value = sanitizeNumber(spec.engineTemperature, 20, -80, 160)
-    end
+    M.syncVanillaMotorTemperature(vehicle)
 end
 
 -- ==========================================================

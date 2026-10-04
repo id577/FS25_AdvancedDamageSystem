@@ -350,9 +350,10 @@ local function formatHint(textKey, vehicle)
 end
 
 -- The grease gun names the point it reaches on the side under the crosshair.
-local function getGreaseGunHint(spec, vehicle)
+local function getGreaseGunHint(handTool, spec, vehicle)
+    local _, _, gunTier = M.getGunGrease(handTool)
     local _, _, keys, reason = ADS_Consumables.findLubricationTarget(
-        vehicle, spec.raycastHitX, spec.raycastHitY, spec.raycastHitZ)
+        vehicle, spec.raycastHitX, spec.raycastHitY, spec.raycastHitZ, gunTier)
     local pointName = reason == nil and ADS_Consumables.getLubricationPointsName(keys) or nil
     if pointName == nil then
         return nil
@@ -417,7 +418,7 @@ local function getActionHintText(handTool)
     end
 
     if spec.toolKind == "greaseGun" then
-        return getGreaseGunHint(spec, vehicle)
+        return getGreaseGunHint(handTool, spec, vehicle)
     elseif spec.toolKind == "airBlower" then
         return getAirBlowerHint(vehicle)
     elseif spec.toolKind == "jumperCables" then
@@ -906,8 +907,9 @@ local function isGunFullOf(handTool, cartridge)
     return tier ~= nil and capacity > 0 and grams >= capacity - 0.5 and tier == getCartridgeTier(cartridge)
 end
 
+-- Grease type name of a cartridge slot (ads_grease_type_lizard, ...).
 local function getTierName(tier)
-    return g_i18n:getText("ads_ws_quality_" .. string.lower(tier or "original"))
+    return g_i18n:getText("ads_grease_type_" .. string.lower(tier or "original"))
 end
 
 local onGreaseStroke
@@ -1005,12 +1007,11 @@ function M:applyGreaseServer(targetVehicle, side, connection)
 
     -- The points are taken from the side, never from the client.
     local keys = ADS_Consumables.getLubricationKeysForSide(vehicle, side)
-    if #keys == 0 or ADS_Consumables.getLubricationLevel(vehicle, keys) >= ADS_Consumables.LUBRICATION_LEVEL_FULL then
-        return false
-    end
-
     local gunGrams, _, tier, fillTypeIndex, isLimited = M.getGunGrease(self)
     if tier == nil or gunGrams <= 0 then
+        return false
+    end
+    if #keys == 0 or not ADS_Consumables.canAcceptGrease(vehicle, keys, tier) then
         return false
     end
 
@@ -1088,7 +1089,15 @@ onGreaseStroke = function(handTool)
     end
 
     spec.greaseDisplayUntil = (g_time or 0) + GREASE_DISPLAY_MS
-    if (spec.greaseLevel or 0) >= ADS_Consumables.LUBRICATION_LEVEL_FULL then
+    -- Done once the point is full of the gun's grease (a full point with
+    -- other grease keeps taking strokes that push the old grease out).
+    local _, _, gunTier = M.getGunGrease(handTool)
+    local vehicle = spec.greaseTargetVehicle
+    local isDone = (spec.greaseLevel or 0) >= ADS_Consumables.LUBRICATION_LEVEL_FULL
+    if isDone and vehicle ~= nil and not vehicle.isDeleted and spec.greaseKeys ~= nil then
+        isDone = not ADS_Consumables.canAcceptGrease(vehicle, spec.greaseKeys, gunTier)
+    end
+    if isDone then
         showWarning(string.format(g_i18n:getText("ads_grease_gun_point_done"),
             g_i18n:getText("ads_lubrication_point_" .. spec.greasePointName)))
     end
@@ -1205,21 +1214,23 @@ local function requestGreaseStroke(handTool)
         return
     end
 
+    local grams, _, tier = M.getGunGrease(handTool)
     local vehicle = getRaycastVehicle(handTool, getRaycastDistance())
     local target, side, keys, reason = ADS_Consumables.findLubricationTarget(
-        vehicle, spec.raycastHitX, spec.raycastHitY, spec.raycastHitZ)
+        vehicle, spec.raycastHitX, spec.raycastHitY, spec.raycastHitZ, tier)
     if reason ~= nil then
         showGreaseBlockReason(reason, target, keys)
         return
     end
 
-    local grams, _, tier = M.getGunGrease(handTool)
     if tier == nil or grams <= 0 then
         showWarning(g_i18n:getText("ads_grease_gun_empty"))
         return
     end
 
     spec.greasePointName = ADS_Consumables.getLubricationPointsName(keys)
+    spec.greaseTargetVehicle = target
+    spec.greaseKeys = keys
     if handTool.isServer then
         handTool:applyGreaseServer(target, side, nil)
     else
@@ -1279,8 +1290,27 @@ function M.getLocalGreaseDisplay()
         return nil
     end
 
+    -- The banner names the grease in the points: share of every type.
+    local title = g_i18n:getText("ads_grease_activity_" .. spec.greasePointName)
+    local vehicle = spec.greaseTargetVehicle
+    if vehicle ~= nil and not vehicle.isDeleted and spec.greaseKeys ~= nil then
+        local shares = ADS_Consumables.getGreaseShares(vehicle, spec.greaseKeys)
+        local parts = {}
+        for _, greaseType in ipairs(ADS_Consumables.GREASE_TYPES) do
+            if shares[greaseType] >= 0.005 then
+                table.insert(parts, string.format("%s %d%%",
+                    g_i18n:getText("ads_grease_type_short_" .. string.lower(greaseType)),
+                    math.floor(shares[greaseType] * 100 + 0.5)))
+            end
+        end
+        if #parts > 0 then
+            title = g_i18n:getText("ads_lubrication_point_" .. spec.greasePointName)
+                .. ": " .. table.concat(parts, ", ")
+        end
+    end
+
     return {
-        title = g_i18n:getText("ads_grease_activity_" .. spec.greasePointName),
+        title = title,
         level = spec.greaseLevel or 0
     }
 end

@@ -1,6 +1,9 @@
 -- Service state, work orders, history and fleet interval scaling. Interval scaling
 -- preserves elapsed progress using a virtual counter origin and a saved server
 -- wear-rate baseline; the existing streams synchronize the resulting state.
+-- Manual material use shares the history model and groups by calendar date;
+-- its price allocates an existing purchase and never charges the farm again.
+-- Manual receipts contain works and timestamps only, never inspection data.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -503,6 +506,9 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.INT, logKey .. "#inspectionLevel", "Inspection data level")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#inspectionSnapshot", "Serialized inspection result")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#priceLines", "Quote adjustment lines")
+    schemaSavegame:register(XMLValueType.BOOL, logKey .. "#isManualService", "Player-performed service, grouped by date")
+    schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#liters", "Fluid volume used by the player")
+    schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#operatingHours", "Manual work operating hours")
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#lastInspectionSnapshot", "Last inspection snapshot")
 
     local conditionKey = logKey .. ".conditionData"
@@ -1122,11 +1128,23 @@ function M.saveLog(vehicle, xmlFile, key)
         xmlFile:setValue(entryKey .. "#targetId", entry.targetId or "")
         xmlFile:setValue(entryKey .. "#breakdownId", entry.breakdownId or "")
         xmlFile:setValue(entryKey .. "#workOrderId", entry.workOrderId or 0)
-        xmlFile:setValue(entryKey .. "#inspectionLevel", entry.inspectionLevel or 0)
-        xmlFile:setValue(entryKey .. "#inspectionSnapshot", entry.inspectionSnapshot or "")
+        if entry.isManualService == true then
+            xmlFile:removeProperty(entryKey .. ".conditionData")
+            xmlFile:removeProperty(entryKey .. "#inspectionLevel")
+            xmlFile:removeProperty(entryKey .. "#inspectionSnapshot")
+        else
+            xmlFile:setValue(entryKey .. "#inspectionLevel", entry.inspectionLevel or 0)
+            xmlFile:setValue(entryKey .. "#inspectionSnapshot", entry.inspectionSnapshot or "")
+        end
         xmlFile:setValue(entryKey .. "#priceLines", ADS_Utils.serializePriceLines(entry.priceLines))
+        xmlFile:setValue(entryKey .. "#isManualService", entry.isManualService == true)
+        xmlFile:setValue(entryKey .. "#liters", entry.liters or 0)
+        if entry.isManualService == true then
+            xmlFile:setValue(entryKey .. "#operatingHours", entry.operatingHours
+                or (entry.conditionData ~= nil and entry.conditionData.operatingHours) or 0)
+        end
 
-        if entry.conditionData ~= nil then
+        if entry.isManualService ~= true and entry.conditionData ~= nil then
             local conditionKey = entryKey .. ".conditionData"
             xmlFile:setValue(conditionKey .. "#year", entry.conditionData.year or 0)
             xmlFile:setValue(conditionKey .. "#operatingHours", entry.conditionData.operatingHours or 0)
@@ -1204,7 +1222,8 @@ function M.loadLog(vehicle, xmlFile, key)
         }
         local conditionKey = entryKey .. ".conditionData"
 
-        if xmlFile:hasProperty(conditionKey) then
+        if xmlFile:hasProperty(conditionKey)
+            or xmlFile:getValue(entryKey .. "#isManualService", false) then
             entry.location = xmlFile:getValue(entryKey .. "#location", "UNKNOWN")
             entry.optionOne = xmlFile:getValue(entryKey .. "#optionOne", "NONE")
             entry.optionTwo = xmlFile:getValue(entryKey .. "#optionTwo", "NONE")
@@ -1216,45 +1235,58 @@ function M.loadLog(vehicle, xmlFile, key)
             entry.targetId = xmlFile:getValue(entryKey .. "#targetId", "")
             entry.breakdownId = xmlFile:getValue(entryKey .. "#breakdownId", "")
             entry.workOrderId = xmlFile:getValue(entryKey .. "#workOrderId", 0)
+            entry.isManualService = xmlFile:getValue(entryKey .. "#isManualService", false)
+            entry.liters = xmlFile:getValue(entryKey .. "#liters", 0)
+            entry.operatingHours = xmlFile:getValue(entryKey .. "#operatingHours")
             entry.inspectionLevel = xmlFile:getValue(entryKey .. "#inspectionLevel", 0)
             entry.inspectionSnapshot = xmlFile:getValue(entryKey .. "#inspectionSnapshot", "")
             entry.priceLines = ADS_Utils.deserializePriceLines(
                 xmlFile:getValue(entryKey .. "#priceLines", "")
             )
-            entry.conditionData.year = xmlFile:getValue(conditionKey .. "#year", 0)
-            entry.conditionData.operatingHours = xmlFile:getValue(conditionKey .. "#operatingHours", 0)
-            entry.conditionData.age = xmlFile:getValue(conditionKey .. "#age", 0)
-            entry.conditionData.condition = ADS_Utils.decodeOptionalFloat(
-                xmlFile:getValue(conditionKey .. "#condition", -1)
-            )
-            entry.conditionData.service = ADS_Utils.decodeOptionalFloat(
-                xmlFile:getValue(conditionKey .. "#service", -1)
-            )
-            entry.conditionData.reliability = xmlFile:getValue(conditionKey .. "#reliability", 1)
-            entry.conditionData.maintainability = xmlFile:getValue(conditionKey .. "#maintainability", 1)
-            entry.conditionData.components = ADS_Utils.deserializeComponentSnapshot(
-                xmlFile:getValue(conditionKey .. "#components", "")
-            )
-            entry.conditionData.systems = {}
-            entry.conditionData.batterySoc = xmlFile:getValue(conditionKey .. "#batterySoc", 1)
-            entry.conditionData.batteryHealth = xmlFile:getValue(conditionKey .. "#batteryHealth", 1)
-            entry.conditionData.consumables = ADS_Utils.deserializeConsumablesSnapshot(
-                xmlFile:getValue(conditionKey .. "#consumables", "")
-            )
-            entry.conditionData.activeBreakdowns = ADS_Utils.deserializeBreakdowns(
-                xmlFile:getValue(conditionKey .. "#activeBreakdowns", "")
-            ) or {}
-            entry.conditionData.selectedBreakdowns = ADS_Utils.parseCsvList(
-                xmlFile:getValue(conditionKey .. "#selectedBreakdowns", "")
-            )
-            entry.conditionData.activeEffects = ADS_Utils.deserializeEffectSnapshot(
-                xmlFile:getValue(conditionKey .. "#activeEffects", "")
-            )
-            entry.conditionData.activeIndicators = {}
-            for _, indicatorId in ipairs(ADS_Utils.parseCsvList(
-                xmlFile:getValue(conditionKey .. "#activeIndicators", "")
-            )) do
-                entry.conditionData.activeIndicators[indicatorId] = true
+            if entry.isManualService == true then
+                -- Earlier manual entries carried an incidental vehicle snapshot.
+                -- Retain only their work timestamp when loading those saves.
+                entry.operatingHours = entry.operatingHours
+                    or xmlFile:getValue(conditionKey .. "#operatingHours", 0)
+                entry.conditionData = nil
+                entry.inspectionLevel = nil
+                entry.inspectionSnapshot = nil
+            else
+                entry.conditionData.year = xmlFile:getValue(conditionKey .. "#year", 0)
+                entry.conditionData.operatingHours = xmlFile:getValue(conditionKey .. "#operatingHours", 0)
+                entry.conditionData.age = xmlFile:getValue(conditionKey .. "#age", 0)
+                entry.conditionData.condition = ADS_Utils.decodeOptionalFloat(
+                    xmlFile:getValue(conditionKey .. "#condition", -1)
+                )
+                entry.conditionData.service = ADS_Utils.decodeOptionalFloat(
+                    xmlFile:getValue(conditionKey .. "#service", -1)
+                )
+                entry.conditionData.reliability = xmlFile:getValue(conditionKey .. "#reliability", 1)
+                entry.conditionData.maintainability = xmlFile:getValue(conditionKey .. "#maintainability", 1)
+                entry.conditionData.components = ADS_Utils.deserializeComponentSnapshot(
+                    xmlFile:getValue(conditionKey .. "#components", "")
+                )
+                entry.conditionData.systems = {}
+                entry.conditionData.batterySoc = xmlFile:getValue(conditionKey .. "#batterySoc", 1)
+                entry.conditionData.batteryHealth = xmlFile:getValue(conditionKey .. "#batteryHealth", 1)
+                entry.conditionData.consumables = ADS_Utils.deserializeConsumablesSnapshot(
+                    xmlFile:getValue(conditionKey .. "#consumables", "")
+                )
+                entry.conditionData.activeBreakdowns = ADS_Utils.deserializeBreakdowns(
+                    xmlFile:getValue(conditionKey .. "#activeBreakdowns", "")
+                ) or {}
+                entry.conditionData.selectedBreakdowns = ADS_Utils.parseCsvList(
+                    xmlFile:getValue(conditionKey .. "#selectedBreakdowns", "")
+                )
+                entry.conditionData.activeEffects = ADS_Utils.deserializeEffectSnapshot(
+                    xmlFile:getValue(conditionKey .. "#activeEffects", "")
+                )
+                entry.conditionData.activeIndicators = {}
+                for _, indicatorId in ipairs(ADS_Utils.parseCsvList(
+                    xmlFile:getValue(conditionKey .. "#activeIndicators", "")
+                )) do
+                    entry.conditionData.activeIndicators[indicatorId] = true
+                end
             end
         else
             local legacyAftermarket = ADS_Utils.normalizeBoolValue(
@@ -1782,12 +1814,17 @@ local function getFilterQuote(vehicle, procedureType, quality, definition)
     if procedureType ~= M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
         return nil
     end
+    -- A filter may define its own tier spread; otherwise the shared one.
+    local ownMultiplier = definition.QUALITY_MULTIPLIERS ~= nil
+        and tonumber(definition.QUALITY_MULTIPLIERS[quality]) or nil
+    local qualityMultiplier = ownMultiplier ~= nil and math.max(ownMultiplier, 0)
+        or M.getConsumableQualityMultiplier(quality)
     local materialPrice = AdvancedDamageSystem.sanitizeNumber(
         definition.BASE_PRICE,
         0,
         0
     ) * getConsumableVehiclePriceScale(vehicle, definition)
-        * M.getConsumableQualityMultiplier(quality)
+        * qualityMultiplier
     return materialPrice,
         AdvancedDamageSystem.sanitizeNumber(definition.LABOR_HOURS, 0, 0),
         1,
@@ -4143,7 +4180,7 @@ local function isBaselineLogEntry(entry)
 end
 
 local function isConfirmedLogEntry(entry)
-    if entry == nil or entry.isCompleted == false then
+    if entry == nil or entry.isCompleted == false or entry.isManualService == true then
         return false
     end
     if ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false) then
@@ -6283,10 +6320,13 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
         targetId = metadata.targetId,
         breakdownId = metadata.breakdownId,
         workOrderId = metadata.workOrderId,
-        inspectionLevel = metadata.inspectionLevel,
-        inspectionSnapshot = metadata.inspectionSnapshot,
+        inspectionLevel = metadata.isManualService ~= true and metadata.inspectionLevel or nil,
+        inspectionSnapshot = metadata.isManualService ~= true and metadata.inspectionSnapshot or nil,
         priceLines = metadata.priceLines,
-        conditionData = {
+        isManualService = metadata.isManualService,
+        operatingHours = metadata.isManualService == true and realHours or nil,
+        -- A player work is a receipt, not a vehicle inspection.
+        conditionData = metadata.isManualService ~= true and {
             year = spec.year,
             operatingHours = realHours,
             age = vehicle.age or 0,
@@ -6304,11 +6344,71 @@ function M.addEntryToMaintenanceLog(vehicle, serviceType, optionOne, optionTwo, 
             activeIndicators = ADS_Utils.shallowCopy(spec.activeIndicators),
             reliability = spec.reliability,
             maintainability = spec.maintainability
-        }
+        } or nil
     }
 
     table.insert(spec.maintenanceLog, entry)
     spec.lastLogEntry = entry
+    return entry
+end
+
+-- Manual works use the same per-procedure entries as workshop orders. Only
+-- their presentation group differs: all player works on this vehicle on the
+-- same calendar day belong to one record, regardless of workshop visits.
+function M.getLogRecordKey(entry)
+    if entry.isManualService == true then
+        return "manual:" .. ADS_Utils.serializeDate(entry.date)
+    end
+    local workOrderId = tonumber(entry.workOrderId) or 0
+    if workOrderId > 0 then
+        return "order:" .. tostring(workOrderId)
+    end
+    -- Standalone entries must stay distinct even in old saves with missing
+    -- or repeated ids. The dialog passes the original selected entry.
+    return entry
+end
+
+function M.syncManualServiceEntry(vehicle, entry)
+    if vehicle == nil or not vehicle.isServer or entry == nil then return end
+    -- Upsert also handles a client joining during a pour: its initial stream
+    -- may already contain the entry before the first batched event arrives.
+    ADS_LogEntrySyncEvent.updateOnClients(vehicle, entry)
+end
+
+function M.recordManualService(vehicle, procedureType, targetId, tier, price, liters, isCompleted, deferSync)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer then return nil end
+
+    local environment = g_currentMission.environment
+    local date = {
+        day = environment.currentDayInPeriod or 1,
+        month = environment.currentPeriod,
+        year = environment.currentYear
+    }
+    local entry = spec.maintenanceLog[#spec.maintenanceLog]
+    -- Coalesce the ticks of a continuous pour. A different work creates a
+    -- new entry, preserving the individual items of the day's receipt.
+    local merge = liters ~= nil and entry ~= nil and entry.isManualService == true
+        and entry.procedureType == procedureType and entry.targetId == targetId
+        and entry.optionTwo == (tier or "NONE")
+        and ADS_Utils.serializeDate(entry.date) == ADS_Utils.serializeDate(date)
+    price = AdvancedDamageSystem.sanitizeNumber(price, 0, 0)
+    if merge then
+        entry.price = (entry.price or 0) + price
+        entry.liters = (entry.liters or 0) + liters
+        entry.isCompleted = isCompleted ~= false
+        entry.operatingHours = getServiceCounterOperatingHours(vehicle)
+    else
+        entry = M.addEntryToMaintenanceLog(vehicle, AdvancedDamageSystem.STATUS.MAINTENANCE,
+            procedureType, tier, false, price, isCompleted,
+            {procedureType = procedureType, targetId = targetId, isManualService = true})
+        entry.liters = liters
+        entry.location = "MANUAL"
+        entry.isVisible = true
+    end
+    entry.conditionData, entry.inspectionLevel, entry.inspectionSnapshot = nil, nil, nil
+    if not deferSync then M.syncManualServiceEntry(vehicle, entry) end
+    return entry
 end
 
 -- ==========================================================
@@ -6344,6 +6444,7 @@ function M.getIsLogEntryHasReport(entry)
     local isCompleted = ADS_Utils.normalizeBoolValue(entry.isCompleted, true)
     local isLegacyEntry = ADS_Utils.normalizeBoolValue(entry.isLegacyEntry, false)
     return entry.type ~= AdvancedDamageSystem.STATUS.REPAIR
+        and entry.isManualService ~= true
         and entry.optionOne ~= AdvancedDamageSystem.INSPECTION_TYPES.VISUAL
         and entry.optionOne ~= "NONE"
         and isVisible
@@ -6575,6 +6676,8 @@ end
 -- Sets the passed part of the service interval from the vanilla damage of a
 -- used vehicle: damage 0.4 with a 5 h interval means exactly 2 h already
 -- elapsed. Must run before the damage is zeroed by the ADS initialization paths.
+-- Without vanilla damage the vehicle is handed over freshly serviced, matching
+-- its untouched consumables: the odometer is never counted as unserviced time.
 function M.initializeServiceIntervalFromDamage(vehicle, damageAmount)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil or not vehicle.isServer then
@@ -6587,7 +6690,9 @@ function M.initializeServiceIntervalFromDamage(vehicle, damageAmount)
     end
     resolvedDamage = AdvancedDamageSystem.sanitizeNumber(resolvedDamage, 0, 0.0, 1.0)
     if resolvedDamage <= 0.0001 then
-        return false
+        spec.serviceIntervalResetOperatingHours = getServiceCounterOperatingHours(vehicle)
+        M.raiseDirty(vehicle)
+        return true
     end
 
     local elapsedHours = resolvedDamage * M.getServiceInterval(vehicle)

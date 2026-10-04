@@ -18,7 +18,13 @@ M.FILL_UNIT_INDEX = 1
 -- vehicle HUD through g_i18n:convertText without customEnv), so they must also
 -- exist in the global text table. Inside a mod, g_i18n is the mod's own i18n
 -- chained to the engine's one; its setText stays in the mod table.
-M.GLOBAL_TEXT_KEYS = { "ads_unit_gram_short" }
+-- The fill type titles of the grease types are read by the engine as well.
+M.GLOBAL_TEXT_KEYS = {
+    "ads_unit_gram_short",
+    "ads_grease_type_lizard",
+    "ads_grease_type_original",
+    "ads_grease_type_premium"
+}
 
 --- Every i18n object reachable from the mod's g_i18n: the mod table itself,
 --- its globalI18N link, the __index chain and the root environment's g_i18n.
@@ -624,6 +630,33 @@ end
 function M.installShopHooks()
     StoreItemUtil.getCosts = Utils.overwrittenFunction(StoreItemUtil.getCosts, M.getCosts)
     EconomyManager.getBuyPrice = Utils.overwrittenFunction(EconomyManager.getBuyPrice, M.getBuyPrice)
+end
+
+-- ----------------------------------------------------------
+--                    MANUAL FLUID HISTORY
+-- ----------------------------------------------------------
+
+-- Shared by canisters and the drum gun. Costs move with the physical source;
+-- the history allocates that already-paid material without charging again.
+function M.recordPourUse(spec, source, addedLiters, sourceLiters)
+    local cost = ADS_ServiceMaterial.consumeCost(source, addedLiters, sourceLiters)
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    local procedureType = spec.pourIsReplacement and types.REPLACE_FLUID or types.TOP_UP_FLUID
+    local state = ADS_Consumables.getConsumableState(spec.pourVehicle, spec.pourConsumableKey)
+    local entry = ADS_Maintenance.recordManualService(spec.pourVehicle, procedureType,
+        spec.pourConsumableKey, spec.pourTier, cost, addedLiters,
+        not spec.pourIsReplacement or state.manualReplacementPending ~= true, true)
+    if spec.pourLogEntry ~= nil and spec.pourLogEntry ~= entry then
+        ADS_Maintenance.syncManualServiceEntry(spec.pourVehicle, spec.pourLogEntry)
+    end
+    spec.pourLogEntry = entry
+end
+
+function M.syncPourLog(spec)
+    if spec.pourVehicle ~= nil and not spec.pourVehicle.isDeleted and spec.pourLogEntry ~= nil then
+        ADS_Maintenance.syncManualServiceEntry(spec.pourVehicle, spec.pourLogEntry)
+    end
+    spec.pourLogEntry = nil
 end
 
 -- ==========================================================
@@ -1284,6 +1317,9 @@ function M.startPourServer(player, handTool, vehicle, connection)
     spec.pourConnection = connection
     spec.pourConsumableKey = info.consumableKey
     spec.pourTier = info.tier
+    local state = ADS_Consumables.getConsumableState(vehicle, info.consumableKey)
+    spec.pourIsReplacement = state.manualReplacementPending == true
+    spec.pourLogEntry = nil
     spec.pourSyncTimer = 0
     refreshPourDisplay(spec)
 
@@ -1299,6 +1335,7 @@ function M.stopPourServer(handTool, feedback)
         return
     end
 
+    M.syncPourLog(spec)
     local vehicle = spec.pourVehicle
     if vehicle ~= nil and not vehicle.isDeleted then
         ADS_Consumables.raiseDirty(vehicle)
@@ -1314,6 +1351,7 @@ function M.stopPourServer(handTool, feedback)
     spec.pourConnection = nil
     spec.pourConsumableKey = nil
     spec.pourTier = nil
+    spec.pourIsReplacement = nil
 
     if not handTool.isDeleted then
         handTool:raiseDirtyFlags(spec.dirtyFlag)
@@ -1356,6 +1394,7 @@ function M.updatePourServer(handTool, dt)
     if liters > 0 then
         local added = ADS_Consumables.addFluidVolume(target, spec.pourConsumableKey, liters, spec.pourTier, true)
         if added > 0 then
+            M.recordPourUse(spec, canister, added, canisterLiters)
             canister:addFillUnitFillLevel(canister:getOwnerFarmId(), M.FILL_UNIT_INDEX, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
         end
     end
@@ -1370,6 +1409,7 @@ function M.updatePourServer(handTool, dt)
     spec.pourSyncTimer = (spec.pourSyncTimer or 0) + dt
     if spec.pourSyncTimer >= 1000 then
         spec.pourSyncTimer = 0
+        M.syncPourLog(spec)
         ADS_Consumables.raiseDirty(target)
     end
 
@@ -1521,42 +1561,6 @@ local INSTALL_SOUND_ID = "vehicle.partInstallation"
 
 local function blockFeedback(reason)
     return M.FEEDBACK.INSTALL_BLOCK_BASE + (reason or ADS_Consumables.PART_BLOCK_REASONS.NOT_APPLICABLE)
-end
-
---- Maintenance log: a replacement done by the player alone, without a work
---- order and therefore without a price.
-local function addSelfRepairLogEntry(vehicle, consumableKey, quality)
-    if ADS_Maintenance == nil or ADS_Maintenance.addEntryToMaintenanceLog == nil then
-        return
-    end
-
-    -- optionTwo carries the part quality like a workshop procedure entry
-    -- (tier badge in the maintenance log).
-    ADS_Maintenance.addEntryToMaintenanceLog(
-        vehicle,
-        AdvancedDamageSystem.STATUS.MAINTENANCE,
-        ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
-        quality or "NONE",
-        false,
-        0,
-        true,
-        { procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE, targetId = consumableKey }
-    )
-
-    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog
-    local entry = log ~= nil and log[#log] or nil
-    if entry == nil then
-        return
-    end
-
-    -- New entries start hidden (a workshop order reveals its entries when it
-    -- completes). The player's own replacement is complete right away:
-    -- without this it never shows in the log and its state is never confirmed.
-    entry.isVisible = true
-
-    if ADS_LogEntrySyncEvent ~= nil and ADS_LogEntrySyncEvent.sendToClients ~= nil then
-        ADS_LogEntrySyncEvent.sendToClients(vehicle, entry)
-    end
 end
 
 -- ----------------------------------------------------------
@@ -1779,11 +1783,12 @@ function M.installServer(player, handTool, vehicle, connection)
 
     -- The part is in the vehicle now: the parked item goes for good and the
     -- hand proxy ends without a regular release (nothing to put back).
+    local materialCost = ADS_ServiceMaterial.consumeCost(detail, 1, 1)
+    ADS_Maintenance.recordManualService(vehicle, ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
+        partState.targetId, partState.quality, materialCost)
     serverParked[detail] = nil
     detail:delete()
     finishProxy(handTool)
-
-    addSelfRepairLogEntry(vehicle, partState.targetId, partState.quality)
 
     if ADS_ConsumableActionEvent ~= nil and ADS_ConsumableActionEvent.refreshDialogs ~= nil then
         ADS_ConsumableActionEvent.refreshDialogs(vehicle)
@@ -1974,4 +1979,126 @@ if Pallet ~= nil and Pallet.getInfoBoxTitle ~= nil then
             and ADS_Canisters.getInfoBoxTitle(self) or nil
         return title or Pallet.adsBaseGetInfoBoxTitle(self, ...)
     end
+end
+
+-- ==========================================================
+--                    ADS_SERVICE_MATERIAL
+-- ==========================================================
+-- The unallocated purchase cost belongs to a physical consumable, not its
+-- hand proxy. Parts split it when extracted; fluids carry it between the
+-- pallet and trolley. Using a material allocates its proportional cost once.
+
+ADS_ServiceMaterial = ADS_ServiceMaterial or {}
+local M = ADS_ServiceMaterial
+local MATERIAL_SPEC = "spec_" .. g_currentModName .. ".adsServiceMaterial"
+local MATERIAL_SAVE_KEY = g_currentModName .. ".adsServiceMaterial"
+
+local function sanitizeCost(value)
+    return AdvancedDamageSystem.sanitizeNumber(value, 0, 0)
+end
+
+function M.prerequisitesPresent(specializations)
+    return true
+end
+
+function M.initSpecialization()
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.FLOAT,
+        "vehicles.vehicle(?)." .. MATERIAL_SAVE_KEY .. "#remainingCost", "Unallocated material purchase cost")
+end
+
+function M.registerEventListeners(vehicleType)
+    for _, name in ipairs({"onLoad", "onLoadFinished", "saveToXMLFile", "onWriteStream",
+        "onReadStream", "onWriteUpdateStream", "onReadUpdateStream"}) do
+        SpecializationUtil.registerEventListener(vehicleType, name, M)
+    end
+end
+
+function M:onLoad(savegame)
+    local spec = self[MATERIAL_SPEC]
+    spec.remainingCost = 0
+    spec.isNewMaterial = savegame == nil
+    spec.legacyCanisterPrice = nil
+    spec.dirtyFlag = self:getNextDirtyFlag()
+    if savegame ~= nil then
+        local savedCost = savegame.xmlFile:getValue(
+            savegame.key .. "." .. MATERIAL_SAVE_KEY .. "#remainingCost")
+        spec.remainingCost = sanitizeCost(savedCost)
+        if savedCost == nil then
+            spec.legacyCanisterPrice = sanitizeCost(savegame.xmlFile:getValue(savegame.key .. "#price", 0))
+        end
+    end
+end
+
+function M:onLoadFinished(savegame)
+    local spec = self[MATERIAL_SPEC]
+    if not self.isServer then return end
+    if spec.legacyCanisterPrice ~= nil then
+        -- Canisters cannot be refilled: their saved purchase price and current
+        -- volume identify the unspent cost. Old parts and transferred drums
+        -- have no reliable provenance and keep zero rather than being rebilled.
+        local _, liters, capacity = ADS_Canisters.getCanisterFluid(self)
+        if capacity ~= nil and capacity > 0 then
+            M.setCost(self, spec.legacyCanisterPrice * math.clamp(liters / capacity, 0, 1))
+        end
+        spec.legacyCanisterPrice = nil
+    end
+    if not spec.isNewMaterial then return end
+    local storeItem = g_storeManager:getItemByXMLFilename(self.configFileName)
+    local price = ADS_Canisters.getShopPrice(storeItem, self.configurations or {})
+    -- Hidden legacy canister XMLs retain their original shop pricing.
+    if price == nil and storeItem ~= nil and ADS_Canisters.isCanister(self) then
+        price = StoreItemUtil.getCosts(storeItem, self.configurations or {}, "price")
+    end
+    M.setCost(self, price or 0)
+    spec.isNewMaterial = false
+end
+
+function M.getCost(vehicle)
+    local spec = vehicle ~= nil and vehicle[MATERIAL_SPEC] or nil
+    return spec ~= nil and sanitizeCost(spec.remainingCost) or 0
+end
+
+function M.setCost(vehicle, cost)
+    local spec = vehicle ~= nil and vehicle[MATERIAL_SPEC] or nil
+    if spec == nil or not vehicle.isServer then return end
+    spec.remainingCost = sanitizeCost(cost)
+    vehicle:raiseDirtyFlags(spec.dirtyFlag)
+end
+
+function M.consumeCost(vehicle, amount, totalAmount)
+    if vehicle == nil or not vehicle.isServer or (tonumber(totalAmount) or 0) <= 0 then return 0 end
+    local remainingCost = M.getCost(vehicle)
+    local cost = remainingCost * math.clamp((tonumber(amount) or 0) / totalAmount, 0, 1)
+    M.setCost(vehicle, remainingCost - cost)
+    return cost
+end
+
+function M.transferCost(source, target, amount, totalAmount)
+    if target == nil or not target.isServer or target[MATERIAL_SPEC] == nil then return end
+    local cost = M.consumeCost(source, amount, totalAmount)
+    M.setCost(target, M.getCost(target) + cost)
+end
+
+function M:saveToXMLFile(xmlFile, key)
+    xmlFile:setValue(key .. "#remainingCost", M.getCost(self))
+end
+
+function M:onWriteStream(streamId, connection)
+    streamWriteFloat32(streamId, M.getCost(self))
+end
+
+function M:onReadStream(streamId, connection)
+    self[MATERIAL_SPEC].remainingCost = sanitizeCost(streamReadFloat32(streamId))
+end
+
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then return end
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, self[MATERIAL_SPEC].dirtyFlag)) then
+        M.onWriteStream(self, streamId, connection)
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then return end
+    if streamReadBool(streamId) then M.onReadStream(self, streamId, connection) end
 end

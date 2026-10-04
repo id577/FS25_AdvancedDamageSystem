@@ -11,10 +11,10 @@ local M = ADS_MobileWorkshop
 --   - charges a non-refundable call-out fee on an order (order charge);
 --   - bills a labor surcharge outside the dealer working hours (quote
 --     adjuster, listed once per order);
---   - starts the work after the mechanic arrived (start delay): the arrival
---     time moves inside the configured range once per game hour and is
---     longer at night;
 --   - tells the player all of this on the workshop type plate (badges).
+-- Only MOBILE_CALL_OUT (opened from the pre-shift inspection) waits for the
+-- mechanic; all other mobile workshops start immediately. The arrival time
+-- moves inside the configured range once per game hour and is longer at night.
 -- The call-out fee and the arrival apply to the first visit only: while the
 -- mechanic is still on site (a mobile work finished on the vehicle the same
 -- game day and the vehicle ran at most ON_SITE_OPERATING_HOURS since) the
@@ -99,10 +99,11 @@ local function getHourRandom(ctx)
 end
 
 --- Arrival time of the mechanic in game hours for a new order, rounded to
---- five minutes; 0 for a workshop without field service or while the
---- mechanic is still on site.
+--- five minutes; 0 outside the inspection call-out, without field service
+--- or while the mechanic is still on site.
 function M.getArrivalHours(ctx, vehicle)
-    if not hasFieldService(ctx) or M.isMechanicOnSite(vehicle) then
+    if ctx == nil or ctx.type ~= AdvancedDamageSystem.WORKSHOP.MOBILE_CALL_OUT
+        or not hasFieldService(ctx) or M.isMechanicOnSite(vehicle) then
         return 0
     end
     local config = getConfig()
@@ -474,9 +475,20 @@ ADS_Workshop.registerBadge(M.ARRIVAL_ID, {
 
 -- A fault that is no longer active (repaired, replaced or resolved) loses
 -- its quick fix mark, so the next fault of the component gets its own quick
--- fix. The pass only writes when a mark is dropped.
+-- fix. It also clears arrival holds saved before the inspection call-out
+-- became the only mobile workshop that waits for a mechanic.
 local function scanVehicle(vehicle)
-    if vehicle == nil or not vehicle.isServer or vehicle.uniqueId == nil
+    if vehicle == nil or not vehicle.isServer then
+        return
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local workOrder = spec ~= nil and spec.workOrder or nil
+    if workOrder ~= nil and workOrder.hold ~= nil
+        and workOrder.hold.labelKey == M.HOLD_LABEL
+        and workOrder.workshopType ~= AdvancedDamageSystem.WORKSHOP.MOBILE_CALL_OUT then
+        ADS_Maintenance.clearWorkOrderHold(vehicle)
+    end
+    if vehicle.uniqueId == nil
         or vehicle.getActiveBreakdowns == nil then
         return
     end

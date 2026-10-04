@@ -3010,6 +3010,28 @@ local function forceMaximumComponentFailure(vehicle, definition, componentFailur
     return wasTriggered, failureId, wasTriggered, wasTriggered
 end
 
+-- The lubrication deficit factor a component wears from names the oil that
+-- lubricates it.
+local LUBRICATION_FACTOR_OILS = {
+    engineLubricationDeficit = "motorOil",
+    transmissionLubricationStress = "transmissionHydraulicOil",
+    finalDriveLubricationStress = "transmissionHydraulicOil",
+    hydraulicLubricationDeficit = "transmissionHydraulicOil"
+}
+
+local function getLubricatingOilKey(definition)
+    local wearFactors = definition.wearFactors
+    if wearFactors == nil then
+        return nil
+    end
+    for factorId, oilKey in pairs(LUBRICATION_FACTOR_OILS) do
+        if wearFactors[factorId] ~= nil then
+            return oilKey
+        end
+    end
+    return nil
+end
+
 local function updateComponent(vehicle, definition, state, dtHours, simulationTime, isUnderService)
     local reliabilityDivider = math.max(
         tonumber(vehicle.spec_AdvancedDamageSystem.reliability) or 1.0,
@@ -3075,10 +3097,24 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local dominantFactorId = nil
     local dominantFactorRate = 0.0
     if isActive or isIdle then
+        -- Components lubricated by an oil take the protection of its film:
+        -- the tier and the age of the oil scale their load, heat and cold
+        -- factors (ADS_Consumables.getOilStressProfile).
+        local oilStressScales, oilStressAging = nil, 1.0
+        local lubricatingOilKey = getLubricatingOilKey(definition)
+        if lubricatingOilKey ~= nil
+            and ADS_Consumables ~= nil
+            and ADS_Consumables.getOilStressProfile ~= nil then
+            oilStressScales, oilStressAging = ADS_Consumables.getOilStressProfile(vehicle, lubricatingOilKey)
+        end
         for factorId, multiplier in pairs(definition.wearFactors or {}) do
             local intensity = ADS_Factors.get(vehicle, factorId)
             local factorRate = math.max(tonumber(intensity) or 0, 0)
                 * math.max(tonumber(multiplier) or 0, 0)
+            local oilStressScale = oilStressScales ~= nil and tonumber(oilStressScales[factorId]) or nil
+            if oilStressScale ~= nil then
+                factorRate = factorRate * math.max(oilStressScale, 0) * oilStressAging
+            end
             factorWearRate = factorWearRate + factorRate
             if factorRate > dominantFactorRate then
                 dominantFactorRate = factorRate

@@ -21,8 +21,10 @@ ADS_DealerQueue = ADS_DealerQueue or {}
 
 -- The warranty is built on the workshop API only: a vehicle scoped state
 -- module holds the coverage records, workshop events record installed parts
--- and workshop services, a quote adjuster settles covered work and a badge
--- tells the player the warranty status.
+-- and workshop services, a quote adjuster settles covered work, two badges
+-- tell the player the warranty status (factory coverage or its loss, and the
+-- parts under their own coverage) and the dealer window marks every covered
+-- component with a chip (M.isComponentCovered).
 --
 -- Two kinds of coverage exist (ADS_Config.MAINTENANCE.WARRANTY):
 --   factory   - a vehicle that is younger than DURATION_MONTHS game months
@@ -193,6 +195,17 @@ function M.getActiveCoverage(vehicle, componentId, record)
     return nil
 end
 
+--- Whether a component is under active warranty at a workshop that honors
+--- it (the dealer): the coverage of its installed part or, for a factory
+--- part, the factory coverage. Drives the warranty chip of the component.
+function M.isComponentCovered(ctx, vehicle, componentId)
+    if not isEnabled() or vehicle == nil or componentId == nil
+        or not ADS_Workshop.hasFeature(ctx, M.FEATURE) then
+        return false
+    end
+    return M.getActiveCoverage(vehicle, componentId) ~= nil
+end
+
 --- Whether the complete inspection revealed a defect of the installed part.
 function M.isDefectRevealed(vehicle, componentId)
     local components = M.getRecord(vehicle).components
@@ -200,9 +213,10 @@ function M.isDefectRevealed(vehicle, componentId)
     return type(componentRecord) == "table" and componentRecord.defectRevealed == true
 end
 
---- Summary for the badge and the console: {factory = coverage|nil,
+--- Summary for the badges and the console: {factory = coverage|nil,
 --- factoryActive, activeComponents, voided, remainingHours,
---- remainingOperatingHours}.
+--- remainingOperatingHours}. voided marks coverage that was lost through
+--- overdue service while its term would still run.
 function M.getVehicleStatus(vehicle)
     local record = M.getRecord(vehicle)
     local operatingHours = getOperatingHours(vehicle)
@@ -530,9 +544,15 @@ function M.isQuoteCovered(quote)
 end
 
 -- ----------------------------------------------------------
---                           BADGE
+--                           BADGES
 -- ----------------------------------------------------------
 
+M.PARTS_BADGE_ID = "warrantyParts"
+
+-- Vehicle badge: the factory coverage, or its loss through missed service.
+-- The loss is shown even while parts installed afterwards are covered, so
+-- the player learns why the original parts are no longer free to fix.
+-- Outside the dealer any active coverage only reminds where it is honored.
 ADS_Workshop.registerBadge(M.STATE_MODULE, {
     priority = 30,
     getBadge = function(ctx, vehicle)
@@ -541,17 +561,11 @@ ADS_Workshop.registerBadge(M.STATE_MODULE, {
         end
         local status = M.getVehicleStatus(vehicle)
         local tones = ADS_Workshop.BADGE_TONES
-        if status.voided and not status.factoryActive
-            and status.activeComponents == 0 then
-            return {textKey = "ads_ws_badge_warranty_voided", tone = tones.CRITICAL}
-        end
-        if not status.factoryActive and status.activeComponents == 0 then
-            return nil
-        end
-        if not ADS_Workshop.hasFeature(ctx, M.FEATURE) then
-            return {textKey = "ads_ws_badge_warranty_dealer_only", tone = tones.NEUTRAL}
-        end
+        local isDealer = ADS_Workshop.hasFeature(ctx, M.FEATURE)
         if status.factoryActive then
+            if not isDealer then
+                return {textKey = "ads_ws_badge_warranty_dealer_only", tone = tones.NEUTRAL}
+            end
             return {
                 textKey = "ads_ws_badge_warranty_factory",
                 args = {
@@ -561,10 +575,33 @@ ADS_Workshop.registerBadge(M.STATE_MODULE, {
                 tone = tones.POSITIVE
             }
         end
+        if status.voided then
+            return {textKey = "ads_ws_badge_warranty_voided", tone = tones.CRITICAL}
+        end
+        if status.activeComponents > 0 and not isDealer then
+            return {textKey = "ads_ws_badge_warranty_dealer_only", tone = tones.NEUTRAL}
+        end
+        return nil
+    end
+})
+
+-- Dealer badge: parts installed by the dealer under their own coverage,
+-- counted apart from the factory coverage.
+ADS_Workshop.registerBadge(M.PARTS_BADGE_ID, {
+    priority = 31,
+    getBadge = function(ctx, vehicle)
+        if not isEnabled() or vehicle == nil
+            or not ADS_Workshop.hasFeature(ctx, M.FEATURE) then
+            return nil
+        end
+        local status = M.getVehicleStatus(vehicle)
+        if status.activeComponents == 0 then
+            return nil
+        end
         return {
             textKey = "ads_ws_badge_warranty_parts",
             args = {status.activeComponents},
-            tone = tones.POSITIVE
+            tone = ADS_Workshop.BADGE_TONES.POSITIVE
         }
     end
 })

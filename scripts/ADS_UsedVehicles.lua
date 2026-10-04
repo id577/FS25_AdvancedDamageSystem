@@ -28,6 +28,7 @@ local UEY_HOURS_CONDITION_END_VALUE = math.exp(
 local RED_TAPE_BASE_MIN_HOURS = 5
 local RED_TAPE_BASE_MAX_HOURS = 15
 local RED_TAPE_REFERENCE_LIFESPAN = 100
+local RED_TAPE_SERVICE_BASELINE_VERSION = 1
 local ORDINARY_COMPONENT_RANDOM_AMPLITUDE = 0.20
 local SPECIAL_COMPONENT_RANDOM_AMPLITUDE = 0.20
 
@@ -46,6 +47,7 @@ function M.initializeState(vehicle)
     spec.redTapeInitialized = false
     spec.redTapeReferenceOperatingTime = 0
     spec.redTapeLifespanScale = 1
+    spec.redTapeServiceBaselineVersion = 0
     spec._hasLoadedADSState = false
 end
 
@@ -62,6 +64,7 @@ function M.registerSavegameSchema(schema, baseKey)
     schema:register(XMLValueType.BOOL, baseKey .. "#redTapeInitialized", "RedTape scheme-vehicle initialization flag")
     schema:register(XMLValueType.FLOAT, baseKey .. "#redTapeReferenceOperatingTime", "RedTape operating time before ADS lifespan scaling")
     schema:register(XMLValueType.FLOAT, baseKey .. "#redTapeLifespanScale", "ADS lifespan scale applied to the RedTape vehicle")
+    schema:register(XMLValueType.INT, baseKey .. "#redTapeServiceBaselineVersion", "RedTape service-interval baseline format version")
 end
 
 function M.saveState(vehicle, xmlFile, key)
@@ -84,6 +87,10 @@ function M.saveState(vehicle, xmlFile, key)
         xmlFile:setValue(
             key .. "#redTapeLifespanScale",
             math.max(tonumber(spec.redTapeLifespanScale) or 1, 0.000001)
+        )
+        xmlFile:setValue(
+            key .. "#redTapeServiceBaselineVersion",
+            math.max(math.floor(tonumber(spec.redTapeServiceBaselineVersion) or 0), 0)
         )
     end
 end
@@ -120,6 +127,10 @@ function M.loadState(vehicle, xmlFile, key)
     spec.redTapeLifespanScale = math.max(
         tonumber(xmlFile:getValue(key .. "#redTapeLifespanScale", 1)) or 1,
         0.000001
+    )
+    spec.redTapeServiceBaselineVersion = math.max(
+        math.floor(tonumber(xmlFile:getValue(key .. "#redTapeServiceBaselineVersion", 0)) or 0),
+        0
     )
 end
 
@@ -691,6 +702,7 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
     vehicle:setDamageAmount(0.0, true)
     vehicle:reconcileEffectLifecycle()
     resetRedTapeServiceBaseline(vehicle)
+    spec.redTapeServiceBaselineVersion = RED_TAPE_SERVICE_BASELINE_VERSION
 
     ADS_VehicleState.markDirty(vehicle)
     ADS_Maintenance.raiseLifecycleDirtyFlags(vehicle)
@@ -708,6 +720,59 @@ function M.initializeRedTapeVehicle(vehicle, scheme, allowLoadedStateMigration)
         tonumber(spec.conditionLevel) or 1
     ))
     return true, targetCondition
+end
+
+-- Older initializations left the service origin at hour zero, so the whole
+-- delivery odometer counted as unserviced time and demo vehicles arrived
+-- overdue. Delivery hours are always positive, so an origin still at or below
+-- zero was never moved by a service or a manual reset: it goes to delivery.
+function M.migrateRedTapeServiceBaseline(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if vehicle == nil
+            or spec == nil
+            or not vehicle.isServer
+            or spec.redTapeInitialized ~= true
+            or (tonumber(spec.redTapeServiceBaselineVersion) or 0) >= RED_TAPE_SERVICE_BASELINE_VERSION then
+        return false
+    end
+
+    spec.redTapeServiceBaselineVersion = RED_TAPE_SERVICE_BASELINE_VERSION
+    local previousOriginHours = ADS_Maintenance.getServiceIntervalResetOperatingHours(vehicle)
+    if previousOriginHours > 0.0001 then
+        return false
+    end
+
+    local currentHours = math.max(tonumber(
+        vehicle.getOperatingTime ~= nil and vehicle:getOperatingTime() or vehicle.operatingTime
+    ) or 0, 0) / (60 * 60 * 1000)
+    local deliveryHours = math.clamp(
+        (tonumber(spec.redTapeReferenceOperatingTime) or 0)
+            * (tonumber(spec.redTapeLifespanScale) or 1)
+            / (60 * 60 * 1000),
+        0,
+        currentHours
+    )
+    if deliveryHours <= 0 then
+        return false
+    end
+
+    ADS_Maintenance.applyServiceIntervalState(
+        vehicle,
+        ADS_Maintenance.getServiceInterval(vehicle),
+        deliveryHours
+    )
+    ADS_Maintenance.raiseDirty(vehicle)
+
+    log_dbg(string.format(
+        "[RedTape] Migrated service baseline '%s': origin %.3fh -> %.3fh, currentHours=%.3f elapsed=%.3f interval=%.3f.",
+        vehicle:getFullName(),
+        previousOriginHours,
+        deliveryHours,
+        currentHours,
+        ADS_Maintenance.getServiceIntervalElapsedHours(vehicle),
+        ADS_Maintenance.getServiceInterval(vehicle)
+    ))
+    return true
 end
 
 -- ==========================================================

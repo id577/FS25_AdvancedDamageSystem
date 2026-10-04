@@ -20,6 +20,8 @@
 --  A part dismantled from a vehicle (pre-shift inspection) or replaced by a
 --  part from the hands is spawned as a single part with the vehicle's grade,
 --  its quality and state and goes straight into the player's firm grip.
+--  ADS_ServiceMaterial carries unallocated purchase cost from a pallet to
+--  each new part; a part taken out of a vehicle has no new purchase cost.
 -- ==========================================================
 
 ADS_ConsumablePack = {}
@@ -486,6 +488,8 @@ local function onExtractedPartLoaded(_, vehicles, loadingState, arguments)
         return
     end
 
+    ADS_ServiceMaterial.setCost(part, 0)
+    ADS_ServiceMaterial.transferCost(pallet, part, 1, spec.remainingCount)
     spec.remainingCount = spec.remainingCount - 1
     ADS_ConsumablePack.applyConfiguration(pallet)
     pallet:raiseDirtyFlags(spec.dirtyFlag)
@@ -815,6 +819,8 @@ function ADS_ConsumablePack.setPartState(vehicle, state)
     for _, field in ipairs(getStateFields(spec)) do
         spec.state[field] = sanitizeStateValue(state[field], spec.state[field])
     end
+    -- This item came out of a vehicle; its purchase was already allocated.
+    ADS_ServiceMaterial.setCost(vehicle, 0)
     vehicle:raiseDirtyFlags(spec.dirtyFlag)
     return true
 end

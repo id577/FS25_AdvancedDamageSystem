@@ -11,6 +11,9 @@
         <name>$l10n_ads_grease_box5_name</name>
         <functions>
             <function>$l10n_ads_grease_box5_function</function>
+            <function>$l10n_ads_grease_cartridge_function_lizard</function>
+            <function>$l10n_ads_grease_cartridge_function_original</function>
+            <function>$l10n_ads_grease_cartridge_function_premium</function>
         </functions>
         <specs>
             <fillTypes>ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM</fillTypes>
@@ -40,22 +43,22 @@
     </base>
 
     <fillUnit>
-        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0">
+        <fillUnitConfigurations title="$l10n_ads_grease_type_title">
+            <fillUnitConfiguration name="$l10n_ads_grease_type_lizard" price="0">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_LIZARD" capacity="2000" startFillType="ADS_GREASE_LIZARD" startFillLevel="2000" updateMass="true">
                         <fillRootNode node="greaseCartridgeBox5"/>
                     </fillUnit>
                 </fillUnits>
             </fillUnitConfiguration>
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="0" isDefault="true">
+            <fillUnitConfiguration name="$l10n_ads_grease_type_original" price="0" isDefault="true">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_ORIGINAL" capacity="2000" startFillType="ADS_GREASE_ORIGINAL" startFillLevel="2000" updateMass="true">
                         <fillRootNode node="greaseCartridgeBox5"/>
                     </fillUnit>
                 </fillUnits>
             </fillUnitConfiguration>
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="0">
+            <fillUnitConfiguration name="$l10n_ads_grease_type_premium" price="0">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_PREMIUM" capacity="2000" startFillType="ADS_GREASE_PREMIUM" startFillLevel="2000" updateMass="true">
                         <fillRootNode node="greaseCartridgeBox5"/>

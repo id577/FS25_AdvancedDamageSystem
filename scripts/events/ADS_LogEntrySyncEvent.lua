@@ -7,7 +7,11 @@ local ADS_LogEntrySyncEvent_mt = Class(ADS_LogEntrySyncEvent, Event)
 InitEventClass(ADS_LogEntrySyncEvent, "ADS_LogEntrySyncEvent")
 
 
-local function refreshWorkshop(vehicle)
+local function refreshDialogs(vehicle)
+    local logDialog = ADS_MaintenanceLogDialog ~= nil and ADS_MaintenanceLogDialog.INSTANCE or nil
+    if logDialog ~= nil and logDialog.vehicle == vehicle and logDialog.isDialogOpen then
+        logDialog:updateScreen()
+    end
     local dialog = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.INSTANCE or nil
     if dialog == nil or dialog.vehicle ~= vehicle or not dialog.isDialogOpen then
         return
@@ -63,6 +67,7 @@ local function broadcast(vehicle, entry, replaceLog, updateEntry)
         nil,
         vehicle
     )
+    refreshDialogs(vehicle)
 end
 
 
@@ -109,7 +114,7 @@ function ADS_LogEntrySyncEvent:run(connection)
     end
 
     applyEntry(vehicle, self.serializedEntry, self.replaceLog, self.updateEntry)
-    refreshWorkshop(vehicle)
+    refreshDialogs(vehicle)
 end
 
 

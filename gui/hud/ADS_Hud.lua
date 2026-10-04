@@ -74,6 +74,36 @@ ADS_Hud.DASHBOARD_ARC = {
     separatorColor = {1, 1, 1, 0.1}
 }
 
+-- Service interval above the SERVICE lamp, written as a stacked fraction:
+-- hours since the last service over a short rule, the interval under it
+-- (gauge-centre HUD pixels). The elapsed hours turn amber from warnFraction of
+-- the interval and red once it is overdue.
+ADS_Hud.SERVICE_INTERVAL_FRACTION = {
+    ruleY = 43.5,
+    ruleHalfWidth = 10,
+    ruleThickness = 0.6,
+    gap = 1,
+    elapsedTextSize = 8.5,
+    intervalTextSize = 6,
+    warnFraction = 0.9,
+    elapsedColor = {1, 1, 1, 1},
+    secondaryColor = {0.55, 0.55, 0.55, 1}
+}
+
+-- Whether a lamp shows its reading under it. The engine load can be switched
+-- off by the player (ADS_Config.HUD); the lamp then centres in its cell.
+function ADS_Hud.getIndicatorHasReading(indicatorId)
+    if ADS_Hud.DASHBOARD_ARC.withReading[indicatorId] ~= true then
+        return false
+    end
+
+    if indicatorId == "engine" and ADS_Config.HUD ~= nil and ADS_Config.HUD.HIDE_ENGINE_LOAD == true then
+        return false
+    end
+
+    return true
+end
+
 -- Vertical centre of a lamp band, from the top of the panel down.
 local function getDashboardSlotCenterY(slotIndex)
     local arc = ADS_Hud.DASHBOARD_ARC
@@ -1252,7 +1282,7 @@ function ADS_Hud:storeScaledValues()
         local halfSize = iconSize * 0.5
         local iconWidth, iconHeight = self:scalePixelValuesToScreenVector(iconSize, iconSize)
         local centerY = getDashboardSlotCenterY(slotIndex)
-        if arc.withReading[indicatorId] then
+        if ADS_Hud.getIndicatorHasReading(indicatorId) then
             centerY = centerY + readingHeight * 0.5
         end
         local centerX = getDashboardCellCenterX(centerY)
@@ -1281,13 +1311,58 @@ function ADS_Hud:storeScaledValues()
 
     -- The service reminder stays inside the gauge, in the free space between
     -- the scale numbers and the speed readout, keeping the 3:1 slice aspect.
-    self.indicators.service.offsetX, self.indicators.service.offsetY = self:scalePixelValuesToScreenVector(-16.5, 26.5)
-    local serviceWidth, serviceHeight = self:scalePixelValuesToScreenVector(33, 11)
+    self.indicators.service.offsetX, self.indicators.service.offsetY = self:scalePixelValuesToScreenVector(-15, 23.5)
+    local serviceWidth, serviceHeight = self:scalePixelValuesToScreenVector(30, 10)
     self.indicators.service.icon:setDimension(serviceWidth, serviceHeight)
 
     self.tsTempText.offsetX, self.tsTempText.offsetY = self:scalePixelValuesToScreenVector(38, 3)
 	self.tsTempText.size = self:scalePixelToScreenHeight(8)
 
+end
+
+local function formatServiceHours(hours)
+    if math.abs(hours - math.floor(hours + 0.5)) < 0.05 then
+        return string.format("%d", math.floor(hours + 0.5))
+    end
+    return string.format("%.1f", hours)
+end
+
+function ADS_Hud:drawServiceIntervalFraction(centerX, centerY, elapsedHours, intervalHours, colors)
+    local layout = ADS_Hud.SERVICE_INTERVAL_FRACTION
+    local progress = elapsedHours / intervalHours
+
+    local elapsedColor = layout.elapsedColor
+    if progress > 1 then
+        elapsedColor = colors.CRITICAL
+    elseif progress >= layout.warnFraction then
+        elapsedColor = colors.WARNING
+    end
+    local secondary = layout.secondaryColor
+
+    local ruleX, ruleY = self:scalePixelValuesToScreenVector(-layout.ruleHalfWidth, layout.ruleY)
+    local ruleWidth = self:scalePixelToScreenWidth(layout.ruleHalfWidth * 2)
+    local ruleHeight = math.max(self:scalePixelToScreenHeight(layout.ruleThickness), 1 / g_screenHeight)
+    local snappedRuleY = math.floor((centerY + ruleY) * g_screenHeight + 0.5) / g_screenHeight
+    drawFilledRect(centerX + ruleX, snappedRuleY, ruleWidth, ruleHeight, unpack(secondary))
+
+    local gap = self:scalePixelToScreenHeight(layout.gap)
+    setTextAlignment(RenderText.ALIGN_CENTER)
+    setTextBold(true)
+
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
+    setTextColor(unpack(elapsedColor))
+    renderText(centerX, snappedRuleY + ruleHeight + gap, self:scalePixelToScreenHeight(layout.elapsedTextSize),
+        string.format("%.1f", elapsedHours))
+
+    setTextBold(false)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_TOP)
+    setTextColor(unpack(secondary))
+    renderText(centerX, snappedRuleY - gap, self:scalePixelToScreenHeight(layout.intervalTextSize),
+        formatServiceHours(intervalHours) .. " " .. g_i18n:getText("ads_ws_hours_unit"))
+
+    setTextColor(1, 1, 1, 1)
+    setTextAlignment(RenderText.ALIGN_LEFT)
+    setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_BOTTOM)
 end
 
 function ADS_Hud:drawDashboard()
@@ -1408,6 +1483,10 @@ function ADS_Hud:drawDashboard()
         end
     end
 
+    if maintenanceInterval > 0 and self.indicators.service.year < spec.year then
+        self:drawServiceIntervalFraction(posX, posY, hoursSinceMaintenance, maintenanceInterval, colors)
+    end
+
     if isElectric then
         return
     end
@@ -1440,7 +1519,8 @@ function ADS_Hud:drawDashboard()
     end
 
     local valueTexts = {
-        { indicator = self.indicators.engine, text = string.format("%.0f%%", math.max(motorLoad * 100, 0)), color = motorLoadTextColor, isVisible = self.indicators.engine.year < spec.year },
+        { indicator = self.indicators.engine, text = string.format("%.0f%%", math.max(motorLoad * 100, 0)), color = motorLoadTextColor,
+            isVisible = self.indicators.engine.year < spec.year and ADS_Hud.getIndicatorHasReading("engine") },
         { indicator = self.indicators.coolant, text = string.format("%.0f%s", engineTemp, tempSign), color = white },
         { indicator = self.indicators.battery, text = string.format("%.1f%s", displaySystemVoltageV, voltageSing), color = batteryVoltageTextColor },
         { indicator = self.indicators.transmission, text = string.format("%.0f%s", transTemp, tempSign), color = white, isVisible = hasTransmissionLamp }
@@ -1505,6 +1585,34 @@ function ADS_Hud.getSpeedMeterLeftEdge(speedMeter)
     return speedMeter.speedBg.x
 end
 
+-- Public for compatibility modules (scripts/compat): mods anchored to the
+-- vanilla panel may need to move out of the extension.
+ADS_Hud.getIsSpeedMeterExtended = getIsSpeedMeterExtended
+
+-- The player's background opacity (ADS_Config.HUD): every background layer,
+-- vanilla and extension alike, is drawn again once per whole step of the boost
+-- and once more with the alpha scaled by the fraction. Treating all layers the
+-- same keeps the seams between the vanilla texture and the extension hidden.
+local function renderOpacityBoostPasses(overlay, renderFunction, ...)
+    local boost = ADS_Config.HUD ~= nil and tonumber(ADS_Config.HUD.BACKGROUND_OPACITY_BOOST) or 0
+    if boost <= 0 then
+        return
+    end
+
+    local alpha = overlay.a
+    local fullPasses = math.floor(boost)
+    for _ = 1, fullPasses do
+        renderFunction(overlay, ...)
+    end
+
+    local fraction = boost - fullPasses
+    if fraction > 0.001 then
+        overlay:setColor(nil, nil, nil, alpha * fraction)
+        renderFunction(overlay, ...)
+        overlay:setColor(nil, nil, nil, alpha)
+    end
+end
+
 function ADS_Hud:drawSpeedMeterExtension(speedMeter)
     if not getIsSpeedMeterExtended(speedMeter.vehicle) then
         return
@@ -1516,6 +1624,8 @@ function ADS_Hud:drawSpeedMeterExtension(speedMeter)
         overlay:setDimension(width, height)
         overlay:render()
     end
+
+    renderOpacityBoostPasses(self.speedMeterExtensionPanel, Overlay.render)
 
     self:drawDashboardSeparators(speedMeter)
 end
@@ -1546,22 +1656,40 @@ end
 
 -- Vanilla renders speedBg right after positioning it, so the extension is
 -- drawn from that call to land under the gauge and everything on top of it.
+-- Draws a vanilla background layer, plus the opacity boost pass for ADS vehicles.
+local function renderVanillaBgLayer(overlay, ...)
+    local originalRender = overlay.adsOriginalRender or Overlay.render
+    local result = originalRender(overlay, ...)
+
+    local speedMeter = overlay.adsSpeedMeter
+    if speedMeter ~= nil and getIsSpeedMeterExtended(speedMeter.vehicle) then
+        renderOpacityBoostPasses(overlay, originalRender, ...)
+    end
+
+    return result
+end
+
 local function renderSpeedBgWithExtension(overlay, ...)
     local hud = ADS_Main ~= nil and ADS_Main.hud or nil
     if hud ~= nil and overlay.adsSpeedMeter ~= nil then
         hud:drawSpeedMeterExtension(overlay.adsSpeedMeter)
     end
 
-    return (overlay.adsOriginalRender or Overlay.render)(overlay, ...)
+    return renderVanillaBgLayer(overlay, ...)
+end
+
+local function hookBgLayer(speedMeter, overlay, renderFunction)
+    if overlay ~= nil and overlay.render ~= renderFunction then
+        overlay.adsSpeedMeter = speedMeter
+        overlay.adsOriginalRender = overlay.render
+        overlay.render = renderFunction
+    end
 end
 
 local function installSpeedMeterExtension(speedMeter)
-    local speedBg = speedMeter.speedBg
-    if speedBg ~= nil and speedBg.render ~= renderSpeedBgWithExtension then
-        speedBg.adsSpeedMeter = speedMeter
-        speedBg.adsOriginalRender = speedBg.render
-        speedBg.render = renderSpeedBgWithExtension
-    end
+    hookBgLayer(speedMeter, speedMeter.speedBg, renderSpeedBgWithExtension)
+    hookBgLayer(speedMeter, speedMeter.speedBgScale, renderVanillaBgLayer)
+    hookBgLayer(speedMeter, speedMeter.speedBgRight, renderVanillaBgLayer)
 end
 
 -- =====================================================================================

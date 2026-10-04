@@ -47,6 +47,11 @@ M.BY_THE_WAY_TIPS = {
         titleKey = "ads_tutorial_consumables_wear_title"
     },
     {
+        messageId = "GREASE_SELECTION",
+        messageKey = "ads_tutorial_grease_selection_message",
+        titleKey = "ads_tutorial_grease_selection_title"
+    },
+    {
         messageId = "RELIABILITY_AND_MAINTAINABILITY",
         messageKey = "ads_tutorial_reliability_and_maintainability_message",
         titleKey = "ads_tutorial_reliability_and_maintainability_title"
@@ -648,7 +653,7 @@ function M:update(dt)
                 and electricalSystemEnabled
                 and not isMotorStarted
                 and not spec.isCranking
-                and vehicle:hasBreakdown('VOLTAGE_SAG') then
+                and vehicle:hasBreakdown('STARTER_UNDERVOLTAGE') then
                 ADS_Hud.showNotification(
                     g_i18n:getText("ads_tutorial_battery_low_message"),
                     0,

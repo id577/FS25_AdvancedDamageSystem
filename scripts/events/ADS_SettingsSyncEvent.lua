@@ -89,6 +89,14 @@ function ADS_SettingsSyncEvent.captureConfig()
     return config
 end
 
+function ADS_SettingsSyncEvent.captureDefaultConfig()
+    local config = {}
+    for _, definition in ipairs(SETTINGS_SCHEMA) do
+        config[definition[1]] = ADS_Config.getDefaultSettingValue(table.concat(definition[3], "."))
+    end
+    return config
+end
+
 
 --- The single apply point for config values: both ADS_SettingsPage and the
 --- sync event go through here, and it notifies the mod about the change.

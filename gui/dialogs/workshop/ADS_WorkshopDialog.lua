@@ -637,7 +637,13 @@ local function getLocalizedQualityTexts(qualityType)
     return texts
 end
 
-local function getDefaultQualityForType(self, qualityType)
+-- item (optional): a lubrication item takes the grease type recommended for
+-- its point instead of the global consumable quality.
+local function getDefaultQualityForType(self, qualityType, item)
+    if item ~= nil and item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE
+        and item.targetId ~= nil and ADS_Consumables.getRecommendedGreaseType ~= nil then
+        return ADS_Consumables.getRecommendedGreaseType(item.targetId)
+    end
     if qualityType == QUALITY_TYPE_COMPONENT then
         return self.defaultComponentQuality or AdvancedDamageSystem.PART_TYPES.OEM
     elseif qualityType == QUALITY_TYPE_CONSUMABLE then
@@ -691,7 +697,7 @@ local function getOrderItemQuality(self, item)
     if item == nil or item.qualityType == nil then
         return nil
     end
-    return self.orderQualityById[item.id] or getDefaultQualityForType(self, item.qualityType)
+    return self.orderQualityById[item.id] or getDefaultQualityForType(self, item.qualityType, item)
 end
 
 -- One quote entry point for the order items: the descriptor carries the
@@ -1693,7 +1699,7 @@ function ADS_WorkshopDialog.new(target, customMt)
     return dialog
 end
 
-function ADS_WorkshopDialog.show(vehicle)
+function ADS_WorkshopDialog.show(vehicle, workshopType)
     if ADS_WorkshopDialog.INSTANCE == nil then
         ADS_WorkshopDialog.register()
     end
@@ -1704,7 +1710,8 @@ function ADS_WorkshopDialog.show(vehicle)
 
     local dialog = ADS_WorkshopDialog.INSTANCE
     dialog.vehicle = vehicle
-    dialog.workshopType = ADS_Workshop.detectWorkshopType(g_workshopScreen)
+    dialog.workshopType = ADS_Workshop.normalizeType(workshopType)
+        or ADS_Workshop.detectWorkshopType(g_workshopScreen)
     dialog.lastObservedStatus = vehicle:getCurrentStatus()
 
     dialog:updateScreen()
@@ -2123,7 +2130,7 @@ function ADS_WorkshopDialog:buildServiceData()
             lubricationQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
-                consumableQuality = self.defaultConsumableQuality
+                consumableQuality = ADS_Consumables.getRecommendedGreaseType(definition.id)
             }, workshopContext)
             lubricationItem = registerOrderItem({
                 id = lubricationId,
@@ -2283,7 +2290,7 @@ function ADS_WorkshopDialog:buildServiceData()
         local row = {
             name = displayName,
             sizeBadge = sizeBadge,
-            tierBadge = ADS_Utils.getTierBadge("consumable", installedTier),
+            tierBadge = ADS_Utils.getTierBadge("consumable", installedTier, definition.id),
             status = rowStatus,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
@@ -2510,9 +2517,18 @@ function ADS_WorkshopDialog:buildServiceData()
         if badgePartType == nil and state ~= nil then
             badgePartType = state.partType
         end
+        local warrantyBadge = nil
+        if ADS_Warranty ~= nil and ADS_Warranty.isComponentCovered(
+            workshopContext,
+            self.vehicle,
+            definition.id
+        ) then
+            warrantyBadge = ADS_Utils.getWarrantyBadge()
+        end
         local row = {
             name = getLocalizedText(definition.name, definition.id),
             tierBadge = ADS_Utils.getTierBadge("component", badgePartType),
+            warrantyBadge = warrantyBadge,
             status = statusText,
             statusColor = statusPresentation.color,
             statusIcon = statusPresentation.icon,
@@ -3602,7 +3618,8 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
                     item.qualityType,
                     quality,
                     ORDER_QUALITY_BADGE_SLOT,
-                    ADS_Utils.getConsumableSizeBadge(self.vehicle, item.targetId)
+                    ADS_Utils.getConsumableSizeBadge(self.vehicle, item.targetId),
+                    item.targetId
                 )
             end
         end
@@ -3659,6 +3676,11 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
             element = cell:getAttribute("tierBadge"),
             textElement = cell:getAttribute("tierBadgeText"),
             badge = row.tierBadge
+        },
+        {
+            element = cell:getAttribute("warrantyBadge"),
+            textElement = cell:getAttribute("warrantyBadgeText"),
+            badge = row.warrantyBadge
         }
     })
     if status ~= nil then
@@ -4709,7 +4731,7 @@ function ADS_WorkshopDialog:updateServicePackageControls()
                     local item = ORDER_ITEM_BY_ID[actionId]
                     if item ~= nil and item.disabled ~= true then
                         availableActionCount = availableActionCount + 1
-                        local quality = getDefaultQualityForType(self, item.qualityType)
+                        local quality = getDefaultQualityForType(self, item.qualityType, item)
                         totalPrice = totalPrice + getOrderItemPrice(self, item, quality)
                         materialTotal = materialTotal
                             + getOrderItemMaterialPrice(self, item, quality)
@@ -4792,7 +4814,9 @@ end
 -- The quality selectors keep their arrows but show the selected tier as a
 -- badge instead of plain text. A fixed-size part reads its size grade first,
 -- so the workshop bill names the part the same way the service rows do.
-function ADS_WorkshopDialog:applyQualityBadge(option, qualityType, quality, slot, sizeBadge)
+-- targetId (optional): the consumable of an order item (grease points show
+-- the grease type).
+function ADS_WorkshopDialog:applyQualityBadge(option, qualityType, quality, slot, sizeBadge, targetId)
     if option == nil then
         return
     end
@@ -4808,7 +4832,7 @@ function ADS_WorkshopDialog:applyQualityBadge(option, qualityType, quality, slot
         {
             element = option:getDescendantByName("tierBadge"),
             textElement = option:getDescendantByName("tierBadgeText"),
-            badge = ADS_Utils.getTierBadge(qualityType, quality)
+            badge = ADS_Utils.getTierBadge(qualityType, quality, targetId)
         }
     }, slot.X, slot.WIDTH)
 end
@@ -5000,7 +5024,7 @@ function ADS_WorkshopDialog:onClickOrderAction(button)
     end
     self.orderSelection[id] = selected
     if selected and item ~= nil and item.qualityType ~= nil then
-        self.orderQualityById[id] = getDefaultQualityForType(self, item.qualityType)
+        self.orderQualityById[id] = getDefaultQualityForType(self, item.qualityType, item)
     elseif not selected then
         self.orderQualityById[id] = nil
     end
@@ -5027,7 +5051,7 @@ function ADS_WorkshopDialog:onClickServicePackage(button)
             self.orderSelection[actionId] = true
             local item = ORDER_ITEM_BY_ID[actionId]
             if item.qualityType ~= nil then
-                self.orderQualityById[actionId] = getDefaultQualityForType(self, item.qualityType)
+                self.orderQualityById[actionId] = getDefaultQualityForType(self, item.qualityType, item)
             end
             addedAny = true
         end
@@ -5113,7 +5137,7 @@ function ADS_WorkshopDialog:onClickApplyQuality()
     refreshWorkshopContext(self)
     for _, item in ipairs(ORDER_ITEMS) do
         if self.orderSelection[item.id] == true and item.qualityType ~= nil then
-            self.orderQualityById[item.id] = getDefaultQualityForType(self, item.qualityType)
+            self.orderQualityById[item.id] = getDefaultQualityForType(self, item.qualityType, item)
         end
     end
     self:syncOrderControls()
@@ -5140,7 +5164,8 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
         qualityType,
         definition.value,
         ORDER_QUALITY_BADGE_SLOT,
-        item ~= nil and ADS_Utils.getConsumableSizeBadge(self.vehicle, item.targetId) or nil
+        item ~= nil and ADS_Utils.getConsumableSizeBadge(self.vehicle, item.targetId) or nil,
+        item ~= nil and item.targetId or nil
     )
     local cell = option ~= nil and option.parent or nil
     local price = cell ~= nil and cell.getAttribute ~= nil and cell:getAttribute("orderPrice") or nil

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
-<vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+<vehicle type="adsCanister" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- One canister per fluid; the quality tier is the fillUnit configuration
          (1 = Lizard, 2 = Original, 3 = Premium, see ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG).
          The shop price is recalculated from the workshop price per litre by

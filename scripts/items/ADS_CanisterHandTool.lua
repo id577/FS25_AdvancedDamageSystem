@@ -239,6 +239,7 @@ function M:onDelete()
         return
     end
 
+    if self.isServer then ADS_Canisters.stopPourServer(self, nil) end
     spec.isPouring = false
     updatePourSound(self)
     ADS_Canisters.cancelInstall(self, false)

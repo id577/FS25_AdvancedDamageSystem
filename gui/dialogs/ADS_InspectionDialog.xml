@@ -231,6 +231,7 @@
         </GuiElement>
 
         <BoxLayout profile="fs25_dialogButtonBox">
+            <Button profile="buttonOK" text="$l10n_ads_spec_workshop_mobile_call_out" onClick="onClickMobileWorkshop"/>
             <Button profile="buttonExtra1" text="$l10n_ads_service_interval_button" onClick="onClickServiceInterval"/>
             <Button profile="buttonBack" text="$l10n_button_close" onClick="onClickBack"/>
         </BoxLayout>

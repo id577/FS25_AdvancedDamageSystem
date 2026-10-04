@@ -723,6 +723,14 @@ M.EffectRegistry = {
     IDLE_HUNTING_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, rpmBackup = 0 }),
     LIGHTS_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     LIGHTS_FLICKER_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE", maskBackup = 0 }),
+    -- Undervoltage load shedding of the lights. Value 1.0 switches the lights
+    -- off and latches them off until the effect is removed; the driver's
+    -- light mask is restored then.
+    LIGHTS_BROWNOUT_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    -- Per-consumer load multiplier (1.0 = full draw, 0.0 = switched off).
+    -- Contributions name the consumer of ELECTRICAL.CONSUMERS in
+    -- targetConsumer and are read through resolveEffectForConsumer.
+    ELECTRICAL_CONSUMER_LOAD_MODIFIER = defineEffect("multiply", valueDelivery, valueModes.NUMBER, 0, 1),
     MAX_SPEED_MODIFIER = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     MOTOR_OIL_CONSUMPTION_MODIFIER = defineEffect("sum", valueDelivery, valueModes.ADDITIVE_SCALE, 0, 10),
     -- Protective body treatment level: value 1.0 slows paint wear down ten
@@ -868,7 +876,8 @@ local EFFECT_REGISTRY_NAMES = {
     "OIL_CONTAMINATION_RATE_MODIFIER", "ENGINE_HEAT_MODIFIER",
     "ENGINE_SEIZURE_CHANCE", "TRANSMISSION_HEAT_MODIFIER",
     "HYDRAULIC_HEAT_MODIFIER", "PAINT_WEAR_RATE_MODIFIER",
-    "TRANSMISSION_RATIO_MODIFIER", "COMPONENT_WEAR_RATE_MODIFIER"
+    "TRANSMISSION_RATIO_MODIFIER", "COMPONENT_WEAR_RATE_MODIFIER",
+    "LIGHTS_BROWNOUT_EFFECT", "ELECTRICAL_CONSUMER_LOAD_MODIFIER"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1044,6 +1053,121 @@ local function createEngineFirmwareEffects(firmware)
     return effects
 end
 
+-- ==========================================================
+--               CONSUMER UNDERVOLTAGE STATES
+-- ==========================================================
+
+-- Limits of one consumer from ELECTRICAL.CONSUMERS. Read on every call, so
+-- ads_setConfigVar changes of the voltages apply at once.
+local function getConsumerUndervoltageConfig(consumerId)
+    local electrical = ADS_Config.ELECTRICAL or {}
+    local consumers = electrical.CONSUMERS or {}
+    return consumers[consumerId]
+end
+
+local function getConsumerVoltageV(vehicle, consumerId)
+    if ADS_Electrical == nil or ADS_Electrical.getConsumerVoltage == nil then
+        return nil
+    end
+    return ADS_Electrical.getConsumerVoltage(vehicle, consumerId)
+end
+
+-- 0 at degradeV and above, 1 at failV and below.
+local function getConsumerUndervoltageProgress(vehicle, consumerId)
+    local consumerConfig = getConsumerUndervoltageConfig(consumerId)
+    local voltageV = getConsumerVoltageV(vehicle, consumerId)
+    if consumerConfig == nil or voltageV == nil then
+        return 0.0
+    end
+    local degradeV = tonumber(consumerConfig.degradeV) or 0
+    local failV = tonumber(consumerConfig.failV) or 0
+    if voltageV >= degradeV then
+        return 0.0
+    end
+    return math.clamp((degradeV - voltageV) / math.max(degradeV - failV, 0.01), 0.0, 1.0)
+end
+
+-- Builds the runtime state of one electrical consumer that receives too little
+-- voltage. The state follows the voltage at the consumer terminals
+-- (ADS_Electrical.getConsumerVoltage) and only clears once the voltage is back
+-- at recoverV, which gives every consumer its own hysteresis.
+-- definition.isRelevant(vehicle) optionally limits when the consumer works at
+-- all (e.g. the engine ECU only while the engine runs); outside of it the
+-- state reports no progress and may clear.
+-- definition.holdWhile(vehicle) keeps an active state from clearing, e.g. the
+-- starter state during a crank, whose effects drive the crank itself.
+-- Every state except those with startGate = false stays quiet during the
+-- crank and ELECTRICAL.START_GATE_MS after the engine started
+-- (ADS_Electrical.isInStartGate).
+local function isEngineRunning(vehicle)
+    return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+end
+
+local function isEngineStopped(vehicle)
+    return not isEngineRunning(vehicle)
+end
+
+local function hasElectronicEngineControl(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    return spec ~= nil and (spec.year or 2020) >= 2000
+end
+
+local function isCvtTransmission(vehicle)
+    return getTransmissionType(vehicle) == AdvancedDamageSystem.TRANSMISSION_TYPES.VARIABLE
+end
+
+local function hasTransmissionControlUnit(vehicle)
+    return isHydraulicSteppedTransmission(vehicle) or isCvtTransmission(vehicle)
+end
+
+local function defineConsumerUndervoltageState(consumerId, definition)
+    local consumerConfig = getConsumerUndervoltageConfig(consumerId) or {}
+    local isRelevant = definition.isRelevant or function() return true end
+    local holdWhile = definition.holdWhile or function() return false end
+    local usesStartGate = definition.startGate ~= false
+    local function isGated(vehicle)
+        return usesStartGate
+            and ADS_Electrical ~= nil
+            and ADS_Electrical.isInStartGate ~= nil
+            and ADS_Electrical.isInStartGate(vehicle)
+    end
+    return {
+        kind = M.CONDITION_KINDS.STATE,
+        description = "ads_log_repair_desc_generic",
+        electricalConsumerId = consumerId,
+        effects = definition.effects or {},
+        indicators = definition.indicators or {},
+        inspection = {},
+        state = {
+            isApplicable = definition.isApplicable,
+            activationDelay = tonumber(consumerConfig.activationDelayMs) or 1500,
+            smoothingRate = {
+                attack = tonumber(consumerConfig.attackRate) or 2.0,
+                release = tonumber(consumerConfig.releaseRate) or 0.5
+            },
+            calculateProgress = function(vehicle)
+                if not isRelevant(vehicle) or isGated(vehicle) then
+                    return 0.0
+                end
+                return getConsumerUndervoltageProgress(vehicle, consumerId)
+            end,
+            checkDeactivate = function(vehicle)
+                if holdWhile(vehicle) then
+                    return false
+                end
+                if not isRelevant(vehicle) or isGated(vehicle) then
+                    return true
+                end
+                local currentConfig = getConsumerUndervoltageConfig(consumerId)
+                local voltageV = getConsumerVoltageV(vehicle, consumerId)
+                return currentConfig == nil
+                    or voltageV == nil
+                    or voltageV >= (tonumber(currentConfig.recoverV) or 0)
+            end
+        }
+    }
+end
+
 M.ConditionRegistry = {
 
 
@@ -1172,103 +1296,254 @@ M.ConditionRegistry = {
         }
     },
 
-    VOLTAGE_SAG ={
-        kind = M.CONDITION_KINDS.STATE,
-        description = "ads_log_repair_desc_generic",
+    -- VOLTAGE_SAG was replaced by the per-consumer undervoltage states below.
+    -- Its name stays in RUNTIME_STATE_REGISTRY_NAMES to keep the short IDs.
+
+    -- The lights flicker more and more often as their voltage falls; at failV
+    -- they are shed (switched off) until the voltage recovers.
+    LIGHTS_UNDERVOLTAGE = defineConsumerUndervoltageState("LIGHTS", {
+        isApplicable = function(vehicle)
+            return vehicle.spec_lights ~= nil
+        end,
         effects = {
         {
             id = "LIGHTS_FLICKER_CHANCE",
             startProgress = 0.00,
-            curve = "quadratic",
+            curve = "linear",
             parameters = {
-                value = { min = 0.1, max = 0.1 },
-                duration = { min = 200, max = 200 },
+                -- Mean time between flickers, minutes.
+                value = { min = 2.0, max = 0.05 },
+                duration = { min = 150, max = 500 },
             },
         },
         {
-            id = "PTO_AUTO_DISENGAGE_CHANCE",
+            id = "LIGHTS_BROWNOUT_EFFECT",
             startProgress = 0.00,
-            curve = "quadratic",
+            curve = "linear",
             parameters = {
-                value = { min = 1, max = 1 },
+                value = { min = 0.0, max = 1.0 },
+            },
+        },
+        },
+    }),
+
+    -- Cab fan and winter heater draw less as their voltage falls and are off
+    -- at failV. Less load lifts the bus, so the state settles where the
+    -- alternator can carry the rest.
+    CAB_CLIMATE_UNDERVOLTAGE = defineConsumerUndervoltageState("CAB", {
+        effects = {
+        {
+            id = "ELECTRICAL_CONSUMER_LOAD_MODIFIER",
+            startProgress = 0.00,
+            curve = "linear",
+            targetConsumer = "CAB",
+            parameters = {
+                value = { min = 1.0, max = 0.0 },
+            },
+        },
+        },
+    }),
+
+    -- Engine electronics (year >= 2000): the ECU misfires the injection, the
+    -- idle hunts, it drops into limp mode and finally browns out (stall).
+    ECU_UNDERVOLTAGE = defineConsumerUndervoltageState("ECU", {
+        isApplicable = hasElectronicEngineControl,
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                -- Mean engine-running time between hesitations, minutes.
+                value = { min = 3.0, max = 0.15 },
+                duration = { min = 250, max = 600 },
+                amplitude = { min = 0.30, max = 0.90 },
+                motorLoad = { min = 0.90, max = 0.50 },
+            },
+        },
+        {
+            id = "IDLE_HUNTING_EFFECT",
+            startProgress = 0.30,
+            curve = "linear",
+            parameters = {
+                value = { min = 0.04, max = 0.12 },
+                period = { min = 1900, max = 1400 },
+            },
+        },
+        {
+            id = "ENGINE_LIMP_EFFECT",
+            startProgress = 0.50,
+            curve = "linear",
+            parameters = {
+                value = { min = -0.10, max = -0.50 },
             },
         },
         {
             id = "ENGINE_STALLS_CHANCE",
-            startProgress = 0.00,
-            curve = "quadratic",
+            startProgress = 0.75,
+            curve = "linear",
             parameters = {
-                value = { min = 10.0, max = 10.0 },
-            },
-        },
-        {
-            id = "ENGINE_HARD_START_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 3, max = 3 },
-            },
-            metadata = {
-                message = "ads_breakdowns_voltage_sag_message",
+                -- Mean time to the stall, minutes: 3 min down to 6 s.
+                value = { min = 3.0, max = 0.1 },
             },
         },
         },
         indicators = {
         { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
         },
-        inspection = {},
-        state = {
-            activationDelay = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG.ACTIVATION_DELAY,
-            smoothingRate = ADS_Config.RUNTIME_STATES.SMOOTHING_RATES.VOLTAGE_SAG,
-            -- A gap without sagging restarts the activation delay unless the
-            -- starter is cranking, where brief voltage dips are expected.
-            shouldResetActivationTimer = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                return spec == nil or spec.isCranking ~= true
-            end,
-            checkActivate = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if spec == nil then return false end
-                local sagConfig = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG
-                local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
-                local isCranking = spec.isCranking ~= nil and spec.isCranking
-                local systemVoltageV = AdvancedDamageSystem.sanitizeNumber(spec.rawSystemVoltageV or spec.systemVoltageV, 12.7, 0, 30)
-                local isVoltageSagging = (motorState == 1 and systemVoltageV < sagConfig.LOW_VOLTAGE_LIMIT and not isCranking)
-                    or (motorState == 4 and systemVoltageV < sagConfig.RUNNING_VOLTAGE_LIMIT)
-                return isVoltageSagging
-            end,
-            checkDeactivate = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if spec == nil then return true end
-                local isCranking = spec.isCranking ~= nil and spec.isCranking
-                if isCranking then return false end
-                local sagConfig = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG
-                local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
-                local systemVoltageV = AdvancedDamageSystem.sanitizeNumber(spec.rawSystemVoltageV or spec.systemVoltageV, 12.7, 0, 30)
-                local isVoltageSagging = (motorState == 1 and systemVoltageV < sagConfig.LOW_VOLTAGE_LIMIT)
-                    or (motorState == 4 and systemVoltageV < sagConfig.RUNNING_VOLTAGE_LIMIT)
-                return not isVoltageSagging
-            end,
-            calculateProgress = function(vehicle)
-                local spec = vehicle.spec_AdvancedDamageSystem
-                if spec == nil then return 0.0 end
-                local sagConfig = ADS_Config.RUNTIME_STATES.VOLTAGE_SAG
-                local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
-                local isCranking = spec.isCranking ~= nil and spec.isCranking
-                local systemVoltageV = AdvancedDamageSystem.sanitizeNumber(spec.rawSystemVoltageV or spec.systemVoltageV, 12.7, 0, 30)
-                local isVoltageSagging = (motorState == 1 and systemVoltageV < sagConfig.LOW_VOLTAGE_LIMIT and not isCranking)
-                    or (motorState == 4 and systemVoltageV < sagConfig.RUNNING_VOLTAGE_LIMIT)
-                if isVoltageSagging then
-                    return math.clamp(
-                        1 - (systemVoltageV - sagConfig.MINIMUM_VOLTAGE) / sagConfig.VOLTAGE_SPAN,
-                        0.0,
-                        1.0
-                    )
-                end
-                return 0.0
-            end
-        }
-    },
+    }),
+
+    -- Mechanical injection (year < 2000): only the fuel shut-off solenoid
+    -- needs power. It holds down to a low voltage, then starves the engine.
+    FUEL_SOLENOID_UNDERVOLTAGE = defineConsumerUndervoltageState("FUEL_SOLENOID", {
+        isApplicable = function(vehicle)
+            return not hasElectronicEngineControl(vehicle)
+        end,
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "ENGINE_HESITATION_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                value = { min = 2.0, max = 0.2 },
+                duration = { min = 300, max = 700 },
+                amplitude = { min = 0.40, max = 1.00 },
+                motorLoad = { min = 0.90, max = 0.50 },
+            },
+        },
+        {
+            id = "ENGINE_STALLS_CHANCE",
+            startProgress = 0.50,
+            curve = "linear",
+            parameters = {
+                value = { min = 2.0, max = 0.05 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
+
+    -- Transmission control unit of powershift / automatic / CVT gearboxes:
+    -- late and harsh engagements, missed shifts, CVT pressure drops.
+    TCU_UNDERVOLTAGE = defineConsumerUndervoltageState("TCU", {
+        isApplicable = hasTransmissionControlUnit,
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT",
+            startProgress = 0.00,
+            curve = "linear",
+            isApplicable = isHydraulicSteppedTransmission,
+            parameters = {
+                -- Engagement delay, seconds.
+                value = { min = 0.20, max = 0.90 },
+                duration = { min = 250, max = 700 },
+            },
+        },
+        {
+            id = "GEAR_SHIFT_FAILURE_CHANCE",
+            startProgress = 0.50,
+            curve = "linear",
+            isApplicable = isHydraulicSteppedTransmission,
+            parameters = {
+                value = { min = 0.10, max = 0.80 },
+                duration = { min = 1500, max = 2200 },
+            },
+        },
+        {
+            id = "CVT_PRESSURE_DROP_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            isApplicable = isCvtTransmission,
+            parameters = {
+                value = { min = 3.0, max = 0.15 },
+                duration = { min = 800, max = 3000 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
+
+    -- Solenoid valves of the PTO clutch and the electro-hydraulics: the PTO
+    -- drops out, the hydraulics slow down, at failV the PTO will not hold.
+    VALVES_UNDERVOLTAGE = defineConsumerUndervoltageState("VALVES", {
+        isRelevant = isEngineRunning,
+        effects = {
+        {
+            id = "PTO_AUTO_DISENGAGE_CHANCE",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                value = { min = 10.0, max = 0.2 },
+            },
+        },
+        {
+            id = "HYDRAULIC_SPEED_MODIFIER",
+            startProgress = 0.30,
+            curve = "linear",
+            parameters = {
+                value = { min = -0.10, max = -0.70 },
+            },
+        },
+        {
+            id = "PTO_FAILURE",
+            startProgress = 1.00,
+            activationProgress = 1.00,
+            curve = "linear",
+            parameters = {
+                value = { min = 1.0, max = 1.0 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
+
+    -- Starter, judged on the voltage it would get while cranking (see
+    -- ELECTRICAL.CONSUMERS.STARTER.prospective): slow cranking, and with too
+    -- little voltage the solenoid chatters instead of engaging.
+    STARTER_UNDERVOLTAGE = defineConsumerUndervoltageState("STARTER", {
+        isRelevant = isEngineStopped,
+        -- The starter is the one consumer that must act during the crank.
+        startGate = false,
+        -- Removing ENGINE_HARD_START_MODIFIER mid-crank aborts the start.
+        holdWhile = function(vehicle)
+            local spec = vehicle.spec_AdvancedDamageSystem
+            return spec ~= nil and spec.isCranking == true
+        end,
+        effects = {
+        {
+            id = "ENGINE_HARD_START_MODIFIER",
+            startProgress = 0.00,
+            curve = "linear",
+            parameters = {
+                -- Extra cranking time, seconds.
+                value = { min = 0.5, max = 6.0 },
+            },
+            metadata = {
+                message = "ads_breakdowns_voltage_sag_message",
+            },
+        },
+        {
+            id = "STARTER_ENGAGEMENT_FAILURE_EFFECT",
+            startProgress = 0.50,
+            curve = "linear",
+            parameters = {
+                value = { min = 0.05, max = 0.70 },
+            },
+        },
+        },
+        indicators = {
+        { id = db.BATTERY, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.00 }
+        },
+    }),
 
     INSUFFICIENT_AIR_SUPPLY ={
         kind = M.CONDITION_KINDS.STATE,
@@ -4069,7 +4344,9 @@ local RUNTIME_STATE_REGISTRY_NAMES = {
     "LOW_ENGINE_LUBRICATION", "LOW_HYDRAULIC_LUBRICATION",
     "BODY_PROTECTIVE_TREATMENT", "FIELD_TRANSMISSION_TUNING",
     "TRANSPORT_TRANSMISSION_TUNING", "ENGINE_POWER_FIRMWARE",
-    "ENGINE_ECONOMY_FIRMWARE"
+    "ENGINE_ECONOMY_FIRMWARE", "LIGHTS_UNDERVOLTAGE", "CAB_CLIMATE_UNDERVOLTAGE",
+    "ECU_UNDERVOLTAGE", "FUEL_SOLENOID_UNDERVOLTAGE", "TCU_UNDERVOLTAGE",
+    "VALVES_UNDERVOLTAGE", "STARTER_UNDERVOLTAGE"
 }
 
 local CONDITION_NAME_BY_REGISTRY_ID = {}
@@ -4488,14 +4765,72 @@ local function playBreakdownSound(vehicle, soundId)
     end
 end
 
+local function isBreakdownApplicable(vehicle, definition)
+    if definition.componentId ~= nil
+        and (ADS_Components == nil
+            or not ADS_Components.hasComponent(vehicle, definition.componentId)) then
+        return false
+    end
+    return M.isEntryApplicable(vehicle, definition)
+        and (definition.kind ~= M.CONDITION_KINDS.STATE
+            or M.isEntryApplicable(vehicle, definition.state))
+end
+
+local function getRandomBreakdownId(vehicle, activeBreakdowns, componentId)
+    local candidates = {}
+    for id, definition in pairs(M.ConditionRegistry) do
+        -- Standalone legacy failures and telemetry-driven states have no
+        -- installed component whose simulation can progress and repair them.
+        if M.isFailureRandomlyTriggerable(definition)
+            and definition.componentId ~= nil
+            and (componentId == nil or definition.componentId == componentId)
+            and activeBreakdowns[id] == nil
+            and isBreakdownApplicable(vehicle, definition) then
+            table.insert(candidates, id)
+        end
+    end
+    if #candidates == 0 then
+        return nil
+    end
+    table.sort(candidates)
+    return candidates[math.random(1, #candidates)]
+end
+
+-- Server-side integration API: no ID selects an eligible random component
+-- failure; an explicit name (including legacy aliases) or short registry ID
+-- selects that condition. options.breakdownProgress is 0..1 (default 0);
+-- isVisible and isSelectedForRepair retain their existing defaults. An optional
+-- componentId limits random selection or must match an explicit failure owner.
+-- Returns true, canonicalId on addition; false when nothing can be added.
+-- Runtime states and condition-triggered failures require an explicit ID.
 function M.addBreakdown(self, breakdownId, options)
-    local spec = self.spec_AdvancedDamageSystem
-    if not spec then return end
+    local spec = self ~= nil and self.spec_AdvancedDamageSystem or nil
+    if spec == nil or not self.isServer
+        or (self.getIsADSExcluded ~= nil and self:getIsADSExcluded()) then
+        return false
+    end
 
     options = type(options) == "table" and options or {}
-    breakdownId = normalizeConditionName(breakdownId)
 
     local activeBreakdowns = self:getActiveBreakdowns()
+    if breakdownId == nil then
+        breakdownId = getRandomBreakdownId(self, activeBreakdowns, options.componentId)
+        if breakdownId == nil then
+            return false
+        end
+    end
+    local registryEntry
+    breakdownId, registryEntry = M.getConditionDefinitionByNameOrId(breakdownId)
+    if registryEntry == nil then
+        log_dbg("addBreakdown skipped: unknown breakdown id:", tostring(breakdownId))
+        return false
+    end
+    if not isBreakdownApplicable(self, registryEntry)
+        or (options.componentId ~= nil and registryEntry.componentId ~= nil
+            and options.componentId ~= registryEntry.componentId) then
+        return false
+    end
+
     local activeBreakdownsCount = 0
     for activeId, breakdownData in pairs(activeBreakdowns) do
         if type(breakdownData) == "table" and M.isComponentBreakdown(activeId) then
@@ -4503,20 +4838,14 @@ function M.addBreakdown(self, breakdownId, options)
         end
     end
 
-    local registryEntry = getConditionDefinition(breakdownId)
-    if registryEntry == nil then
-        log_dbg("addBreakdown skipped: unknown breakdown id:", tostring(breakdownId))
-        return
-    end
-
     local isComponentBreakdown = registryEntry.kind == M.CONDITION_KINDS.COMPONENT
     if activeBreakdownsCount >= ADS_Config.BREAKDOWNS.CONCURRENT_BREAKDOWN_LIMIT_PER_VEHICLE
         and isComponentBreakdown then
-        return nil
+        return false
     end
 
     if self:hasBreakdown(breakdownId) then
-        return
+        return false
     end
 
     spec.activeBreakdowns[breakdownId] = {
@@ -4536,7 +4865,7 @@ function M.addBreakdown(self, breakdownId, options)
     if registryEntry.sound ~= nil then
         playBreakdownSound(self, registryEntry.sound)
     end
-    return true
+    return true, breakdownId
 end
 
 function M.removeBreakdown(self, ...)
@@ -4871,7 +5200,10 @@ local function calculateResolvedEffect(vehicle, effectId)
                                 -- targetComponent redirects a vehicle-level
                                 -- contribution to a named component.
                                 componentId = effectDefinition.targetComponent
-                                    or breakdown.componentId
+                                    or breakdown.componentId,
+                                -- targetConsumer scopes the contribution to one
+                                -- electrical consumer (ELECTRICAL.CONSUMERS).
+                                consumerId = effectDefinition.targetConsumer
                             }
                         )
                         if candidate ~= nil then
@@ -4986,7 +5318,7 @@ end
 -- component. The contribution values are folded with the effect's own
 -- aggregation strategy and clamped to its bounds, so a single effect ID can
 -- drive several components independently through one cached resolution.
-function M.resolveEffectForComponent(vehicle, effectId, componentId)
+local function resolveEffectForSourceKey(vehicle, effectId, sourceKey, targetId)
     local effectName, effectRule = M.getEffectDefinition(effectId)
     if effectRule == nil then
         return 1.0
@@ -5001,8 +5333,8 @@ function M.resolveEffectForComponent(vehicle, effectId, componentId)
     local value = nil
     for _, contribution in ipairs(effect.contributions or {}) do
         local source = type(contribution.source) == "table" and contribution.source or nil
-        local contributionComponentId = source ~= nil and source.componentId or nil
-        if contributionComponentId == nil or contributionComponentId == componentId then
+        local contributionTargetId = source ~= nil and source[sourceKey] or nil
+        if contributionTargetId == nil or contributionTargetId == targetId then
             local contributionValue = tonumber(contribution.value)
             if contributionValue ~= nil then
                 if value == nil then
@@ -5035,6 +5367,16 @@ function M.resolveEffectForComponent(vehicle, effectId, componentId)
         return math.min(value, maximumValue)
     end
     return value
+end
+
+function M.resolveEffectForComponent(vehicle, effectId, componentId)
+    return resolveEffectForSourceKey(vehicle, effectId, "componentId", componentId)
+end
+
+-- Same as resolveEffectForComponent for electrical consumers: contributions
+-- without a consumerId apply to every consumer, the others to their own one.
+function M.resolveEffectForConsumer(vehicle, effectId, consumerId)
+    return resolveEffectForSourceKey(vehicle, effectId, "consumerId", consumerId)
 end
 
 function M.getEffectRuntime(vehicle, effectId)
@@ -5809,9 +6151,87 @@ M.EffectRegistry.LIGHTS_FAILURE.handler = {
     end
 }
 
+-- ----------------------------------------------------------
+--                  LIGHTS_BROWNOUT_EFFECT
+-- ----------------------------------------------------------
+
+-- Sets the light mask past the brownout latch (the ADS own switch-off and
+-- restore). Attached implements follow inside the same call.
+local function setLightsMaskBypassingBrownout(vehicle, mask)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.lightsMaskBypass = true
+    local ok, err = pcall(vehicle.setLightsTypesMask, vehicle, mask, true, true)
+    spec.lightsMaskBypass = false
+    if not ok then
+        log_dbg("LIGHTS_BROWNOUT_EFFECT: failed to set lights mask:", tostring(err))
+    end
+end
+
+M.EffectRegistry.LIGHTS_BROWNOUT_EFFECT.handler = {
+    getEffectName = function()
+        return "LIGHTS_BROWNOUT_EFFECT"
+    end,
+
+    apply = function(vehicle, effectData, handler)
+        log_dbg("Applying LIGHTS_BROWNOUT_EFFECT effect")
+        local effectName = handler.getEffectName()
+
+        -- Latch: once the value reaches 1.0 the lights go off and stay off
+        -- until the effect is removed. Switching them back on as soon as the
+        -- voltage recovers would only strobe them at the update rate.
+        local activeFunc = function(v, dt)
+            local spec = v.spec_AdvancedDamageSystem
+            if spec == nil or v.spec_lights == nil or spec.lightsBrownoutShed == true then
+                return
+            end
+            local effect = M.resolveEffect(v, effectName)
+            if effect ~= nil and (tonumber(effect.value) or 0) >= 0.999 then
+                spec.lightsBrownoutMaskBackup = v:getLightsTypesMask()
+                spec.lightsBrownoutShed = true
+                if spec.lightsBrownoutMaskBackup ~= 0 then
+                    setLightsMaskBypassingBrownout(v, 0)
+                end
+            end
+        end
+        addFuncToActive(vehicle, effectName, activeFunc)
+    end,
+
+    remove = function(vehicle, handler)
+        log_dbg("Removing LIGHTS_BROWNOUT_EFFECT effect")
+        removeFuncFromActive(vehicle, handler.getEffectName())
+
+        local spec = vehicle.spec_AdvancedDamageSystem
+        if spec == nil or spec.lightsBrownoutShed ~= true then
+            return
+        end
+        local mask = tonumber(spec.lightsBrownoutMaskBackup) or 0
+        spec.lightsBrownoutShed = false
+        spec.lightsBrownoutMaskBackup = nil
+        if mask ~= 0 and vehicle.spec_lights ~= nil
+            and M.resolveEffect(vehicle, "LIGHTS_FAILURE") == nil then
+            setLightsMaskBypassingBrownout(vehicle, mask)
+        end
+    end
+}
+
 function ADS_VehiclePerformance.setLightsTypesMask(self, superFunc, lightsTypesMask, force, noEventSend)
     local rootVehicle = self:getRootVehicle()
     local lightsFailure = M.resolveEffect(rootVehicle, "LIGHTS_FAILURE")
+    local rootSpec = rootVehicle ~= nil and rootVehicle.spec_AdvancedDamageSystem or nil
+    if lightsFailure == nil
+        and rootSpec ~= nil
+        and rootSpec.lightsBrownoutShed == true
+        and rootSpec.lightsMaskBypass ~= true then
+        -- Shed by undervoltage: keep the request for the restore, stay dark.
+        if self == rootVehicle then
+            rootSpec.lightsBrownoutMaskBackup = lightsTypesMask
+        end
+        if self:getLightsTypesMask() ~= 0 then
+            superFunc(self, 0, force, noEventSend)
+        end
+        return
+    end
+
     if lightsFailure == nil then
         superFunc(self, lightsTypesMask, force, noEventSend)
     else
@@ -10396,6 +10816,16 @@ function M.validateRegistries()
                     conditionId,
                     tostring(effectDefinition.id),
                     tostring(effectDefinition.targetComponent)
+                )
+            end
+            local electricalConsumers = ADS_Config.ELECTRICAL ~= nil and ADS_Config.ELECTRICAL.CONSUMERS or {}
+            if effectDefinition.targetConsumer ~= nil
+                and electricalConsumers[tostring(effectDefinition.targetConsumer)] == nil then
+                errorMessage(
+                    "condition '%s' effect '%s' targets unknown electrical consumer '%s'",
+                    conditionId,
+                    tostring(effectDefinition.id),
+                    tostring(effectDefinition.targetConsumer)
                 )
             end
             for _, fieldName in ipairs({ "startProgress", "activationProgress", "metadataProgress" }) do

@@ -135,7 +135,8 @@ function M:onDelete()
         return
     end
 
-    -- Deleted with the trolley or at mission end: just drop the pour state.
+    -- Flush the final material use before dropping the pour state.
+    if self.isServer then ADS_OilBarrels.stopGunPourServer(self, nil) end
     spec.isPouring = false
     updatePourSound(self)
     if ADS_Audio ~= nil and ADS_Audio.releaseToolSamples ~= nil then

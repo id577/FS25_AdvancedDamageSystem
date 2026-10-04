@@ -16,6 +16,8 @@
 --  vanilla fill unit handles saving and multiplayer sync. Pouring rules
 --  (applicability, MAX level, engine off) are shared with the canisters via
 --  ADS_Canisters.getPourBlockReason.
+--  ADS_ServiceMaterial transfers unspent drum cost with the fluid; manual
+--  pouring uses the canister history path and the same daily grouping.
 -- ==========================================================
 
 ADS_OilBarrels = ADS_OilBarrels or {}
@@ -477,6 +479,7 @@ function M.transferBarrelServer(pallet, trolley, isUnload, connection)
         local fillTypeIndex, liters = M.getTrolleyFluid(trolley)
         local added = pallet:addFillUnitFillLevel(pallet:getOwnerFarmId(), 1, liters, fillTypeIndex, ToolType.UNDEFINED, nil)
         if added ~= nil and added > 0 then
+            ADS_ServiceMaterial.transferCost(trolley, pallet, added, liters)
             trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), dispenserFillUnit, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
             return true
         end
@@ -487,9 +490,11 @@ function M.transferBarrelServer(pallet, trolley, isUnload, connection)
         return false
     end
     local fillTypeIndex = pallet:getFillUnitFillType(1)
+    local sourceLiters = M.getPalletLiters(pallet)
     local liters = getNextBarrelLiters(M.getPalletLiters(pallet))
     local added = trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), dispenserFillUnit, liters, fillTypeIndex, ToolType.UNDEFINED, nil)
     if added ~= nil and added > 0 then
+        ADS_ServiceMaterial.transferCost(pallet, trolley, added, sourceLiters)
         pallet:addFillUnitFillLevel(pallet:getOwnerFarmId(), 1, -added, fillTypeIndex, ToolType.UNDEFINED, nil)
         return true
     end
@@ -641,6 +646,9 @@ function M.startGunPourServer(player, gun, vehicle, connection)
     spec.pourConnection = connection
     spec.pourConsumableKey = info.consumableKey
     spec.pourTier = info.tier
+    local state = ADS_Consumables.getConsumableState(vehicle, info.consumableKey)
+    spec.pourIsReplacement = state.manualReplacementPending == true
+    spec.pourLogEntry = nil
     spec.pourSyncTimer = 0
     refreshGunPourDisplay(spec)
 
@@ -655,6 +663,7 @@ function M.stopGunPourServer(gun, feedback)
         return
     end
 
+    ADS_Canisters.syncPourLog(spec)
     local vehicle = spec.pourVehicle
     if vehicle ~= nil and not vehicle.isDeleted then
         ADS_Consumables.raiseDirty(vehicle)
@@ -670,6 +679,7 @@ function M.stopGunPourServer(gun, feedback)
     spec.pourConnection = nil
     spec.pourConsumableKey = nil
     spec.pourTier = nil
+    spec.pourIsReplacement = nil
 
     if not gun.isDeleted then
         gun:raiseDirtyFlags(spec.dirtyFlag)
@@ -711,6 +721,7 @@ function M.updateGunPourServer(gun, dt)
     if liters > 0 then
         local added = ADS_Consumables.addFluidVolume(target, spec.pourConsumableKey, liters, spec.pourTier, true)
         if added > 0 then
+            ADS_Canisters.recordPourUse(spec, trolley, added, drumLiters)
             trolley:addFillUnitFillLevel(trolley:getOwnerFarmId(), trolley[M.DISPENSER_SPEC].fillUnitIndex,
                 -added, fillTypeIndex, ToolType.UNDEFINED, nil)
         end
@@ -724,6 +735,7 @@ function M.updateGunPourServer(gun, dt)
     spec.pourSyncTimer = (spec.pourSyncTimer or 0) + dt
     if spec.pourSyncTimer >= 1000 then
         spec.pourSyncTimer = 0
+        ADS_Canisters.syncPourLog(spec)
         ADS_Consumables.raiseDirty(target)
     end
 

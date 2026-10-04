@@ -393,8 +393,10 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
         "oliveHarvesters"
     )
 
+    -- Harvesters: the work unit and the steered axle (kingpins).
     if requiresWorkUnitLubricationOnly then
         AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
     end
 
     local requiresWorkUnitAndSteeringLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
@@ -422,26 +424,35 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
         "forestryExcavators"
     ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
         capabilities,
-        "forestryExcavatorGrapple",
-        "forestryMisc"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
         "selfPropelledFellerBuncher",
         "forestryHarvesters"
     ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
         capabilities,
         "woodHarvester",
         "forestryHarvesters"
-    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
-        capabilities,
-        "forwarder",
-        "forestryForwarders",
-        "forestryMisc"
     ) or baseVehicleType == "forestryExcavatorHarvester"
         or baseVehicleType == "forestryExcavatorHarvesterGrapple"
 
     if requiresWorkUnitSteeringAndLoaderLubrication then
         AdvancedDamageSystem.enableWorkUnitLubrication(capabilities)
+        AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
+        AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    end
+
+    -- Forwarders and grapple excavators: the crane and the grapple are the
+    -- loader point, there is no work unit of bearings and chains.
+    local requiresForestryCraneLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "forestryExcavatorGrapple",
+        "forestryMisc"
+    ) or AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+        capabilities,
+        "forwarder",
+        "forestryForwarders",
+        "forestryMisc"
+    )
+
+    if requiresForestryCraneLubrication then
         AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
         AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
     end
@@ -1346,6 +1357,7 @@ local function registerVehicle(vehicle)
         if redTapeScheme ~= nil and not spec.redTapeInitialized then
             wasRedTapeInitialized = ADS_UsedVehicles.initializeRedTapeVehicle(vehicle, redTapeScheme, true)
         end
+        ADS_UsedVehicles.migrateRedTapeServiceBaseline(vehicle)
 
         local ueyItem = ADS_UsedVehicles.getUEYItem(vehicle)
         local wasUEYInitialized = false
@@ -1495,6 +1507,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     end
 
     self:updateVehicleStateSnapshot(dt)
+    ADS_Thermal.syncVanillaMotorTemperature(self)
     ADS_Consumables.updatePreShiftInspectionCache(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
     ADS_ThrottleControl.update(self)

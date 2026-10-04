@@ -53,6 +53,13 @@ source(modDirectory .. "gui/hud/ADS_Hud.lua")
 source(modDirectory .. "scripts/input/ADS_PlayerInput.lua")
 
 -- ----------------------------------------------------------
+--                         THIRD-PARTY MOD COMPATIBILITY
+-- ----------------------------------------------------------
+
+source(modDirectory .. "scripts/compat/ADS_Compat.lua")
+source(modDirectory .. "scripts/compat/ADS_Compat_EnhancedVehicle.lua")
+
+-- ----------------------------------------------------------
 --                         NETWORK EVENTS
 -- ----------------------------------------------------------
 
@@ -929,6 +936,7 @@ function M:update(dt)
     if not self.ueyAgeRelatedProfileUIInstalled then
         self:tryInstallUEYAgeRelatedProfileUI()
     end
+    ADS_Compat.tryInstallAll()
 
     if g_currentMission ~= nil and g_currentMission.getIsClient ~= nil and g_currentMission:getIsClient() then
         if not self.shopMenuPageInstalled then
@@ -1006,11 +1014,13 @@ end
 function M:loadMap()
     log_dbg("loadMap() called")
     self:tryInstallUEYCompatibility()
+    ADS_Compat.tryInstallAll()
     M.loadGuiProfiles()
     ADS_SettingsPage.reset()
     self.shopMenuPageInstalled = false
     self.shopMenuFrame = nil
     ADS_Config.loadFromXMLFile()
+    ADS_Config.loadHudSettings()
     if ADS_Workshop ~= nil and ADS_Workshop.attachMessageCenter ~= nil then
         ADS_Workshop.attachMessageCenter()
     end

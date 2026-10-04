@@ -286,6 +286,16 @@ function M.getDebugDisplayEntry(vehicle)
         1
     )
 
+    -- "12.3 A @13.62 V": demand of the circuit and the voltage at its consumer.
+    local function consumerText(consumerId, currentA)
+        local text = string.format("%.1f A", tonumber(currentA) or 0)
+        local consumerV = M.getConsumerVoltage(vehicle, consumerId)
+        if consumerV ~= nil then
+            text = text .. string.format(" @%.2f V", M.toDisplayVoltage(vehicle, consumerV))
+        end
+        return text
+    end
+
     local entry = {
         status = status,
         netCurrentA = netA,
@@ -317,17 +327,20 @@ function M.getDebugDisplayEntry(vehicle)
             createDebugMetric("health K", dbg.acceptHealthK or 1, 0, 1, string.format("%.2fx", tonumber(dbg.acceptHealthK) or 1), "acceptance")
         },
         consumers = {
-            createDebugMetric("base systems", dbg.baseLoadA or 0, 0, baseMaximumA, string.format("%.1f A", tonumber(dbg.baseLoadA) or 0), "load"),
-            createDebugMetric("lights", dbg.lightsLoadA or 0, 0, lightsMaximumA, string.format("%.1f A", tonumber(dbg.lightsLoadA) or 0), "load"),
-            createDebugMetric("cab fan", dbg.cabFanA or 0, 0, fanMaximumA, string.format("%.1f A", tonumber(dbg.cabFanA) or 0), "load"),
-            createDebugMetric("winter heater", dbg.winterHeaterA or 0, 0, heaterMaximumA, string.format("%.1f A", tonumber(dbg.winterHeaterA) or 0), "load"),
-            createDebugMetric("current pulse", dbg.peakPulseA or 0, 0, pulseMaximumA, string.format("%.1f A", tonumber(dbg.peakPulseA) or 0), "load"),
-            createDebugMetric("starter", dbg.crankingLoadA or 0, 0, starterMaximumA, string.format("%.1f A", tonumber(dbg.crankingLoadA) or 0), "load")
+            createDebugMetric("base systems", dbg.baseLoadA or 0, 0, baseMaximumA, consumerText("ECU", dbg.baseLoadA), "load"),
+            createDebugMetric("lights", dbg.lightsLoadA or 0, 0, lightsMaximumA, consumerText("LIGHTS", dbg.lightsLoadA), "load"),
+            createDebugMetric("cab fan", dbg.cabFanA or 0, 0, fanMaximumA, consumerText("CAB", dbg.cabFanA), "load"),
+            createDebugMetric("winter heater", dbg.winterHeaterA or 0, 0, heaterMaximumA, consumerText("CAB", dbg.winterHeaterA), "load"),
+            createDebugMetric("current pulse", dbg.peakPulseA or 0, 0, pulseMaximumA, consumerText("VALVES", dbg.peakPulseA), "load"),
+            createDebugMetric("starter", dbg.crankingLoadA or 0, 0, starterMaximumA, consumerText("STARTER", dbg.crankingLoadA), "load")
         },
         diagnostics = string.format(
-            "drop %.2f V | deficit %.1f A | sag %.2f V | resistance %.4f Ohm | charge rise %.2f V | Joule %.1f W",
+            "drop %.2f V | deficit %.1f A | unserved %.1f A | served %.0f%% | batt support %.2f | sag %.2f V | resistance %.4f Ohm | charge rise %.2f V | Joule %.1f W",
             M.toDisplayVoltage(vehicle, dbg.termLoadDropV),
             tonumber(dbg.altDeficitA) or 0,
+            tonumber(dbg.busUnservedA) or 0,
+            (tonumber(dbg.busServedRatio) or 1) * 100,
+            tonumber(dbg.batterySupportK) or 1,
             M.toDisplayVoltage(vehicle, dbg.altSagV),
             tonumber(dbg.rIntOhm) or 0,
             M.toDisplayVoltage(vehicle, dbg.termChargeRiseV),
@@ -839,6 +852,28 @@ local function calculateAlternatorOutput(vehicle, isMotorStarted, iLoads, batter
     return iAltAvail, iAltRaw
 end
 
+-- Load multiplier per load part (base, lights, cab, pulse, starter) from the
+-- consumers of ELECTRICAL.CONSUMERS that feed on it.
+local function getConsumerLoadScales(vehicle)
+    local scales = {}
+    local consumersConfig = (ADS_Config.ELECTRICAL or {}).CONSUMERS or {}
+    if ADS_VehiclePerformance == nil or ADS_VehiclePerformance.resolveEffectForConsumer == nil then
+        return scales
+    end
+    for consumerId, consumerConfig in pairs(consumersConfig) do
+        local loadKey = consumerConfig.load
+        if loadKey ~= nil then
+            local scale = math.clamp(tonumber(ADS_VehiclePerformance.resolveEffectForConsumer(
+                vehicle,
+                "ELECTRICAL_CONSUMER_LOAD_MODIFIER",
+                consumerId
+            )) or 1, 0, 1)
+            scales[loadKey] = (scales[loadKey] or 1) * scale
+        end
+    end
+    return scales
+end
+
 local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -924,7 +959,26 @@ local function calculateCurrentLoadAmps(vehicle, isMotorStarted, envTemp)
     nominalPulse = nominalPulse * batterySizeScale
     local pulseA = isMotorStarted and (nominalPulse * math.random()) or 0
 
+    -- Undervoltage states shed or throttle their consumer through
+    -- ELECTRICAL_CONSUMER_LOAD_MODIFIER (1.0 = full draw).
+    local loadScales = getConsumerLoadScales(vehicle)
+    baseLoadA = baseLoadA * (loadScales.base or 1)
+    lightsLoadA = lightsLoadA * (loadScales.lights or 1)
+    cabFanA = cabFanA * (loadScales.cab or 1)
+    winterHeaterA = winterHeaterA * (loadScales.cab or 1)
+    pulseA = pulseA * (loadScales.pulse or 1)
+    crankingA = crankingA * (loadScales.starter or 1)
+
     local iLoads = baseLoadA + lightsLoadA + cabFanA + winterHeaterA + crankingA + pulseA
+
+    -- Per-circuit demand for the consumer registry (ELECTRICAL.CONSUMERS).
+    spec.loadComponentsA = spec.loadComponentsA or {}
+    local components = spec.loadComponentsA
+    components.base = baseLoadA
+    components.lights = lightsLoadA
+    components.cab = cabFanA + winterHeaterA
+    components.pulse = pulseA
+    components.starter = crankingA
 
     if ADS_Config.DEBUG then
         local dbg = spec.debugData.battery
@@ -1017,7 +1071,28 @@ local function getMobileChargerSupport(ctx, isCranking, chargeAcceptanceK)
     return sourceVoltageV, supportCurrentA, chargeCurrentA
 end
 
-local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, skipBatterySupport)
+-- Share of a running-engine deficit the battery can still cover. Above
+-- BATTERY_SUPPORT_FADE_SOC the battery covers the whole deficit; below it the
+-- support falls as sqrt(soc / fade), so the remaining charge runs out in a
+-- finite time and the bus collapses at the very end, like a real battery.
+local function getBatterySupportK(soc)
+    local C = ADS_Config.ELECTRICAL or {}
+    local fadeSoc = sanitizeNumber(C.BATTERY_SUPPORT_FADE_SOC, 0.05, 0, 1)
+    soc = math.clamp(tonumber(soc) or 0, 0, 1)
+    if fadeSoc <= 0 then
+        return soc > 0 and 1 or 0
+    end
+    return math.sqrt(math.clamp(soc / fadeSoc, 0, 1))
+end
+
+M.getBatterySupportK = getBatterySupportK
+
+-- batterySupportK (0..1) is the share of the deficit the battery can cover;
+-- nil keeps the full support (legacy behaviour). Whatever neither the
+-- alternator nor the battery can deliver is "unserved": the bus voltage then
+-- falls until the consumers draw only the available current (resistive model).
+-- Extra returns: unservedA, servedRatio.
+local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, skipBatterySupport, batterySupportK)
     local C = ADS_Config.ELECTRICAL
 
     batteryTerminalV = batteryTerminalV or 12.0
@@ -1026,7 +1101,14 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     alternatorOutputScale = math.clamp(alternatorOutputScale or 1.0, 0.0, 1.0)
 
     if not isMotorStarted then
-        return batteryTerminalV, batteryTerminalV, 0, 0, 0, 1
+        return batteryTerminalV, batteryTerminalV, 0, 0, 0, 1, 0, 0, 1
+    end
+
+    local supportK = 1
+    if skipBatterySupport then
+        supportK = 0
+    elseif batterySupportK ~= nil then
+        supportK = math.clamp(tonumber(batterySupportK) or 0, 0, 1)
     end
 
     local regMinV = C.ALTERNATOR_MIN_REGULATED_VOLTAGE or 13.6
@@ -1047,21 +1129,25 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     local chargeHeadroomV = 0
 
     local rawSystemV
+    -- Voltage the consumers would see if every one of them were fully supplied.
+    local suppliedV = regulatedV
     if iAltAvail <= 0.01 or regulationHealth <= 0 then
         rawSystemV = batteryTerminalV
+        suppliedV = batteryTerminalV
     elseif iAltAvail >= iLoads then
         local chargeHeadroomT = math.clamp(surplusA / 60, 0, 1)
         chargeHeadroomV = math.min(surplusHeadroomV * chargeHeadroomT, math.max(maxSystemV - regulatedV, 0))
         rawSystemV = regulatedV + chargeHeadroomV
     else
+        local alternatorOnlyV = regulatedV - sagV
         local batterySupportV = batteryTerminalV
             + (regulatedV - batteryTerminalV) * supportGain * alternatorOutputScale
-        if skipBatterySupport then
-            -- Without a battery nothing holds the bus up during a deficit.
-            rawSystemV = regulatedV - sagV
-        else
-            rawSystemV = math.max(regulatedV - sagV, batterySupportV)
-        end
+        -- The battery holds the bus up only as far as it can still deliver
+        -- current; an empty battery adds nothing.
+        rawSystemV = math.max(
+            alternatorOnlyV,
+            alternatorOnlyV + (batterySupportV - alternatorOnlyV) * supportK
+        )
     end
 
     local minSystemV = C.MIN_SYSTEM_VOLTAGE or 9.0
@@ -1071,7 +1157,20 @@ local function getSystemVoltage(isMotorStarted, batteryTerminalV, iAltAvail, iLo
     end
     rawSystemV = math.clamp(rawSystemV, minSystemV, maxSystemV)
 
-    return rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV
+    -- Current the sources cannot deliver at all. The bus then sits where the
+    -- consumers draw exactly the available current; the floor above does not
+    -- apply, because nothing could hold it.
+    local batteryCoverA = deficitA * supportK
+    local unservedA = math.max(deficitA - batteryCoverA, 0)
+    local servedRatio = 1
+    if unservedA > 0.001 and iLoads > 0.001 then
+        servedRatio = math.clamp((iAltAvail + batteryCoverA) / iLoads, 0, 1)
+        local loadExponent = math.max(sanitizeNumber(C.LOAD_VOLTAGE_EXPONENT, 1.0, 0.1, 5), 0.1)
+        local limitedV = math.max(suppliedV, 0) * servedRatio ^ (1 / loadExponent)
+        rawSystemV = math.clamp(math.min(rawSystemV, limitedV), 0, maxSystemV)
+    end
+
+    return rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio
 end
 
 getBatteryChargeAcceptance = function(tempC, soc, health)
@@ -1509,6 +1608,144 @@ end
 
 M.isMobileChargerConnection = isMobileChargerConnection
 
+-- ==========================================================
+--                    CONSUMER REGISTRY
+-- ==========================================================
+
+-- ==========================================================
+--                    ENGINE START GATE
+-- ==========================================================
+
+local MOTOR_STATE_STARTING = 3
+local MOTOR_STATE_ON = 4
+
+local function getMissionTimeMs()
+    return (g_currentMission ~= nil and tonumber(g_currentMission.time)) or tonumber(g_time) or 0
+end
+
+-- Remembers when the engine reached the running state, for the start gate.
+local function updateEngineStartClock(vehicle, spec)
+    local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    if motorState == MOTOR_STATE_ON then
+        spec.engineRunningSinceMs = spec.engineRunningSinceMs or getMissionTimeMs()
+    else
+        spec.engineRunningSinceMs = nil
+    end
+end
+
+-- True while the starter cranks and for ELECTRICAL.START_GATE_MS after the
+-- engine started. The bus is still recovering from the crank drop then and
+-- the alternator is only coming up to speed, so consumer undervoltage states
+-- must not react to it.
+function M.isInStartGate(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+    if spec.isCranking == true then
+        return true
+    end
+    local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    if motorState == MOTOR_STATE_STARTING then
+        return true
+    end
+    local runningSinceMs = tonumber(spec.engineRunningSinceMs)
+    if motorState ~= MOTOR_STATE_ON or runningSinceMs == nil then
+        return false
+    end
+    local gateMs = sanitizeNumber((ADS_Config.ELECTRICAL or {}).START_GATE_MS, 5000, 0, 600000)
+    return getMissionTimeMs() - runningSinceMs < gateMs
+end
+
+-- Starter current of this vehicle while cranking (without the random spread):
+-- reference crank current, battery size and starter wear.
+local function getNominalCrankCurrentA(vehicle, spec)
+    local C = ADS_Config.ELECTRICAL or {}
+    local starterCurrentEffect = ADS_VehiclePerformance ~= nil
+        and ADS_VehiclePerformance.resolveEffect(vehicle, "STARTER_CURRENT_DRAW_MODIFIER")
+        or nil
+    local starterCurrentScale = 1.0 + math.max(
+        tonumber(starterCurrentEffect ~= nil and starterCurrentEffect.value) or 0,
+        0
+    )
+    return sanitizeNumber(C.BATTERY_CRANK_CURRENT_A, 250, 0, 10000)
+        * getBatterySizeScale(spec)
+        * starterCurrentScale
+end
+
+-- Refreshes the per-consumer supply after the bus voltage has been solved.
+-- Each consumer sees the smoothed bus voltage minus the drop on its own
+-- circuit; the circuit resistance is given for the reference vehicle and
+-- falls with battery size, like the consumer currents grow with it.
+local function updateConsumerSupply(vehicle, spec, unservedA, servedRatio)
+    if spec == nil then
+        return
+    end
+
+    local C = ADS_Config.ELECTRICAL or {}
+    local consumersConfig = C.CONSUMERS or {}
+    local components = spec.loadComponentsA or {}
+    local sizeScale = getBatterySizeScale(spec)
+    local busV = sanitizeNumber(spec.systemVoltageV, 0, 0, 30)
+    local ratio = math.clamp(tonumber(servedRatio) or 1, 0, 1)
+
+    updateEngineStartClock(vehicle, spec)
+
+    spec.busUnservedA = sanitizeNumber(unservedA, 0, 0, 10000)
+    spec.busServedRatio = ratio
+    spec.electricalConsumers = spec.electricalConsumers or {}
+
+    for consumerId, consumerConfig in pairs(consumersConfig) do
+        local state = spec.electricalConsumers[consumerId] or {}
+        local demandA = consumerConfig.load ~= nil
+            and sanitizeNumber(components[consumerConfig.load], 0, 0, 10000)
+            or 0
+        local servedA = demandA * ratio
+        local circuitOhm = sanitizeNumber(consumerConfig.circuitOhm, 0, 0, 10) / sizeScale
+
+        state.demandA = demandA
+        state.servedA = servedA
+        state.circuitDropV = servedA * circuitOhm
+        state.voltageV = math.max(busV - state.circuitDropV, 0)
+        state.isProspective = false
+
+        -- The starter is judged on the voltage it gets while cranking: source
+        -- EMF minus crank current over the source and its own circuit. The
+        -- start attempt reads its effects before the starter engages, and the
+        -- smoothed bus lags behind the crank drop for a moment, so the same
+        -- prospective value is kept while cranking too.
+        if consumerConfig.prospective == "crank" then
+            local crankA = getNominalCrankCurrentA(vehicle, spec)
+            local sourceOcvV = tonumber(spec.crankSourceOcvV)
+            local sourceRintOhm = tonumber(spec.crankSourceRintOhm)
+            state.circuitDropV = crankA * circuitOhm
+            if sourceOcvV ~= nil and sourceRintOhm ~= nil then
+                state.voltageV = math.max(sourceOcvV - crankA * (sourceRintOhm + circuitOhm), 0)
+            else
+                state.voltageV = math.max(busV - state.circuitDropV, 0)
+            end
+            state.isProspective = true
+        end
+        spec.electricalConsumers[consumerId] = state
+    end
+end
+
+-- Voltage at the consumer terminals, or nil when the consumer is unknown or
+-- the electrical model has not run yet.
+function M.getConsumerVoltage(vehicle, consumerId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local consumers = spec ~= nil and spec.electricalConsumers or nil
+    local state = consumers ~= nil and consumers[consumerId] or nil
+    return state ~= nil and state.voltageV or nil
+end
+
+-- Full supply state of a consumer: demandA, servedA, circuitDropV, voltageV.
+function M.getConsumerState(vehicle, consumerId)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local consumers = spec ~= nil and spec.electricalConsumers or nil
+    return consumers ~= nil and consumers[consumerId] or nil
+end
+
 local function commitBatteryContext(vehicle, ctx, dt)
     if vehicle == nil or ctx == nil or ctx.spec == nil then
         return
@@ -1579,6 +1816,15 @@ local function commitBatteryContext(vehicle, ctx, dt)
     if ctx.altRegulationHealth ~= nil then dbg.altRegulationHealth = ctx.altRegulationHealth end
     if ctx.altHealthDeficitMult ~= nil then dbg.altHealthDeficitMult = ctx.altHealthDeficitMult end
     if ctx.altChargeHeadroomV ~= nil then dbg.altChargeHeadroomV = ctx.altChargeHeadroomV end
+    dbg.batterySupportK = ctx.batterySupportK or 1
+    dbg.busUnservedA = ctx.busUnservedA or 0
+    dbg.busServedRatio = ctx.busServedRatio or 1
+
+    -- Source the starter would crank from (prospective STARTER voltage).
+    spec.crankSourceOcvV = sanitizeNumber(ctx.crankOcvV or ctx.ocvV, spec.batteryOpenCircuitVoltageV, 0, 30)
+    spec.crankSourceRintOhm = sanitizeNumber(ctx.crankRintOhm or ctx.rIntOhm, 0.01, 0, 10)
+
+    updateConsumerSupply(vehicle, spec, ctx.busUnservedA, ctx.busServedRatio)
 end
 
 local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
@@ -1613,7 +1859,13 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
 
     local totalLoadsA = math.max((consumerCtx.iLoads or 0) + (donorCtx.iLoads or 0), 0)
     local totalAltA = math.max((consumerCtx.iAltAvail or 0) + (donorCtx.iAltAvail or 0), 0)
-    local commonNetA = totalAltA - totalLoadsA
+    local networkMotorStarted = consumerCtx.isMotorStarted or donorCtx.isMotorStarted
+    -- The joined batteries cover a running deficit only while they still hold
+    -- charge; the rest of the deficit stays unserved.
+    local networkSupportK = networkMotorStarted and getBatterySupportK(compositeCtx.soc) or 1
+    local networkDeficitA = math.max(totalLoadsA - totalAltA, 0)
+    local networkCoverA = networkDeficitA * networkSupportK
+    local commonNetA = networkDeficitA > 0 and -networkCoverA or (totalAltA - totalLoadsA)
     local dAhCommon = commonNetA * dtS / 3600
 
     local totalConductance = math.max(
@@ -1670,21 +1922,26 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     )
 
     local finalCompositeCtx = buildCompositeBatteryContext(consumerCtx, donorCtx)
-    local networkMotorStarted = consumerCtx.isMotorStarted or donorCtx.isMotorStarted
     local networkIsCranking =
         (consumerCtx.spec.isCranking ~= nil and consumerCtx.spec.isCranking == true)
         or (donorCtx.spec.isCranking ~= nil and donorCtx.spec.isCranking == true)
 
     local batteryTerminalV, loadDropV, chargeRiseV, iDischargeA, iChargeA =
-        getBatteryTerminalVoltage(finalCompositeCtx.ocvV, totalAltA, totalLoadsA, networkIsCranking, finalCompositeCtx.rIntOhm)
+        getBatteryTerminalVoltage(
+            finalCompositeCtx.ocvV,
+            totalAltA,
+            networkDeficitA > 0 and (totalAltA + networkCoverA) or totalLoadsA,
+            networkIsCranking,
+            finalCompositeCtx.rIntOhm
+        )
 
     local networkAlternatorOutputScale = math.max(
         getEffectiveAlternatorOutputScale(consumerCtx.vehicle),
         getEffectiveAlternatorOutputScale(donorCtx.vehicle)
     )
 
-    local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
-        getSystemVoltage(networkMotorStarted, batteryTerminalV, totalAltA, totalLoadsA, networkAlternatorOutputScale)
+    local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio =
+        getSystemVoltage(networkMotorStarted, batteryTerminalV, totalAltA, totalLoadsA, networkAlternatorOutputScale, false, networkSupportK)
 
     consumerCtx.rawBatteryTerminalVoltageV = batteryTerminalV
     consumerCtx.rawSystemVoltageV = rawSystemV
@@ -1713,8 +1970,19 @@ local function solveExternalPowerConnection(consumerCtx, donorCtx, dtS)
     donorCtx.altHealthDeficitMult = healthDeficitMult
     donorCtx.altChargeHeadroomV = chargeHeadroomV
 
-    consumerCtx.iNetA = totalAltA - totalLoadsA
-    donorCtx.iNetA = totalAltA - totalLoadsA
+    consumerCtx.iNetA = commonNetA
+    donorCtx.iNetA = commonNetA
+    consumerCtx.batterySupportK = networkSupportK
+    donorCtx.batterySupportK = networkSupportK
+    consumerCtx.busUnservedA = unservedA
+    donorCtx.busUnservedA = unservedA
+    consumerCtx.busServedRatio = servedRatio
+    donorCtx.busServedRatio = servedRatio
+    -- Jump-started: the starter cranks from both batteries in parallel.
+    consumerCtx.crankOcvV = finalCompositeCtx.ocvV
+    donorCtx.crankOcvV = finalCompositeCtx.ocvV
+    consumerCtx.crankRintOhm = finalCompositeCtx.rIntOhm
+    donorCtx.crankRintOhm = finalCompositeCtx.rIntOhm
     consumerCtx.dAhTotal = dAhConsumerTotal
     donorCtx.dAhTotal = dAhDonorTotal
 
@@ -1857,7 +2125,7 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec)
     local alternatorOutputScale = getEffectiveAlternatorOutputScale(vehicle)
     local rawBatteryTerminalV = isMotorStarted and 0 or getExternalPowerBusVoltage(vehicle)
 
-    local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
+    local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio =
         getSystemVoltage(isMotorStarted, rawBatteryTerminalV, iAltAvail, iLoads, alternatorOutputScale, true)
     rawSystemV = sanitizeNumber(rawSystemV, 0, 0, 30)
     if isMotorStarted then
@@ -1917,6 +2185,13 @@ local function updateBatteryChargingModelWithoutBattery(vehicle, dt, spec)
     if regulationHealth ~= nil then dbg.altRegulationHealth = regulationHealth end
     if healthDeficitMult ~= nil then dbg.altHealthDeficitMult = healthDeficitMult end
     if chargeHeadroomV ~= nil then dbg.altChargeHeadroomV = chargeHeadroomV end
+    dbg.batterySupportK = 0
+    dbg.busUnservedA = unservedA or 0
+    dbg.busServedRatio = servedRatio or 1
+    spec.crankSourceOcvV = nil
+    spec.crankSourceRintOhm = nil
+
+    updateConsumerSupply(vehicle, spec, unservedA, servedRatio)
 end
 
 function M.updateBatteryChargingModel(self, dt)
@@ -2018,6 +2293,10 @@ function M.updateBatteryChargingModel(self, dt)
                 ctx.altChargeHeadroomV = chargeHeadroomV
                 ctx.iNetA = batteryNetA
                 ctx.dAhTotal = dAh
+                -- The charger holds the terminals at its source voltage for a
+                -- starter attempt (up to MOBILE_CHARGER_CRANK_CURRENT_A).
+                ctx.crankOcvV = math.max(ctx.ocvV or 0, sourceVoltageV)
+                ctx.crankRintOhm = ctx.rIntOhm
 
                 commitBatteryContext(self, ctx, dt)
 
@@ -2127,7 +2406,15 @@ function M.updateBatteryChargingModel(self, dt)
         return
     end
 
-    local iBatteryA = math.abs(sanitizeNumber((ctx.iAltAvail or 0) - (ctx.iLoads or 0), 0, -10000, 10000))
+    -- While the engine runs the battery covers a deficit only as far as its
+    -- remaining charge allows (getBatterySupportK); the rest stays unserved.
+    local deficitA = math.max((ctx.iLoads or 0) - (ctx.iAltAvail or 0), 0)
+    local batterySupportK = ctx.isMotorStarted and getBatterySupportK(ctx.soc) or 1
+    local batteryCoverA = deficitA * batterySupportK
+    local batteryNetA = deficitA > 0 and -batteryCoverA or ((ctx.iAltAvail or 0) - (ctx.iLoads or 0))
+    batteryNetA = sanitizeNumber(batteryNetA, 0, -10000, 10000)
+
+    local iBatteryA = math.abs(batteryNetA)
     M.updateBatteryTemperatureC(
         self,
         dtS,
@@ -2138,7 +2425,7 @@ function M.updateBatteryChargingModel(self, dt)
     )
 
     local capacityAh = sanitizeNumber(ctx.capacityAh, 0.01, 0.01, 10000)
-    local dAh = sanitizeNumber(((ctx.iAltAvail or 0) - (ctx.iLoads or 0)) * dtS / 3600, 0, -capacityAh, capacityAh)
+    local dAh = sanitizeNumber(batteryNetA * dtS / 3600, 0, -capacityAh, capacityAh)
     ctx.chargeAh = sanitizeNumber((ctx.chargeAh or 0) + dAh, 0, 0, capacityAh)
     ctx.soc = sanitizeNumber(ctx.chargeAh / capacityAh, 0, 0, 1)
     ctx.ocvV = sanitizeNumber(getBatteryOpenCircuitVoltage(ctx.soc), 12.7, 0, 30)
@@ -2153,13 +2440,19 @@ function M.updateBatteryChargingModel(self, dt)
     local isCranking = spec.isCranking ~= nil and spec.isCranking
 
     local batteryTerminalV, loadDropV, chargeRiseV, iDischargeA, iChargeA =
-        getBatteryTerminalVoltage(ctx.ocvV, ctx.iAltAvail, ctx.iLoads, isCranking, rIntOhm)
+        getBatteryTerminalVoltage(
+            ctx.ocvV,
+            ctx.iAltAvail,
+            deficitA > 0 and ((ctx.iAltAvail or 0) + batteryCoverA) or ctx.iLoads,
+            isCranking,
+            rIntOhm
+        )
     batteryTerminalV = sanitizeNumber(batteryTerminalV, ctx.ocvV, 0, 30)
 
     local alternatorOutputScale = getEffectiveAlternatorOutputScale(self)
 
-    local rawSystemV, regulatedV, deficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV =
-        getSystemVoltage(ctx.isMotorStarted, batteryTerminalV, ctx.iAltAvail, ctx.iLoads, alternatorOutputScale)
+    local rawSystemV, regulatedV, altDeficitA, sagV, regulationHealth, healthDeficitMult, chargeHeadroomV, unservedA, servedRatio =
+        getSystemVoltage(ctx.isMotorStarted, batteryTerminalV, ctx.iAltAvail, ctx.iLoads, alternatorOutputScale, false, batterySupportK)
     rawSystemV = sanitizeNumber(rawSystemV, batteryTerminalV, 0, 30)
 
     ctx.rawBatteryTerminalVoltageV = batteryTerminalV
@@ -2169,13 +2462,16 @@ function M.updateBatteryChargingModel(self, dt)
     ctx.termDischargeA = iDischargeA
     ctx.termChargeA = iChargeA
     ctx.regulatedVoltageV = regulatedV
-    ctx.altDeficitA = deficitA
+    ctx.altDeficitA = altDeficitA
     ctx.altSagV = sagV
     ctx.altRegulationHealth = regulationHealth
     ctx.altHealthDeficitMult = healthDeficitMult
     ctx.altChargeHeadroomV = chargeHeadroomV
-    ctx.iNetA = (ctx.iAltAvail or 0) - (ctx.iLoads or 0)
+    ctx.iNetA = batteryNetA
     ctx.dAhTotal = dAh
+    ctx.batterySupportK = batterySupportK
+    ctx.busUnservedA = unservedA
+    ctx.busServedRatio = servedRatio
 
     commitBatteryContext(self, ctx, dt)
 

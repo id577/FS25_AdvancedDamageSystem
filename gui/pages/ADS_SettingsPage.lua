@@ -397,6 +397,13 @@ function M:initializeSettingsPageControls(targetPage)
     --                         GENERAL
     -- ----------------------------------------------------------
 
+    page.ads_resetSettings = M:addButtonOption(
+        page,
+        "onResetSettingsClicked",
+        g_i18n:getText("ads_resetSettings_label"),
+        g_i18n:getText("ads_resetSettings_text"),
+        g_i18n:getText("ads_resetSettings_tooltip")
+    )
     page.ads_tutorialMode = M:addBinaryOption(
         page,
         "onTutorialModeChanged",
@@ -670,6 +677,28 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_aiWorkerMinSpeed_tooltip")
     )
 
+    -- ----------------------------------------------------------
+    --                         HUD
+    -- ----------------------------------------------------------
+
+    -- Personal preferences of the local player: applied and saved at once,
+    -- outside the synchronized server settings session.
+    M:addSectionHeader(page, g_i18n:getText("ads_settings_section_hud"))
+
+    page.ads_hudBackgroundOpacity = M:addMultiTextOption(
+        page,
+        "onHudBackgroundOpacityChanged",
+        M.steps.hudBackgroundOpacity.texts,
+        g_i18n:getText("ads_hudBackgroundOpacity_label"),
+        g_i18n:getText("ads_hudBackgroundOpacity_tooltip")
+    )
+    page.ads_hudHideEngineLoad = M:addBinaryOption(
+        page,
+        "onHudHideEngineLoadChanged",
+        g_i18n:getText("ads_hudHideEngineLoad_label"),
+        g_i18n:getText("ads_hudHideEngineLoad_tooltip")
+    )
+
     deleteElementById(page, "subTitlePrefab")
     deleteElementById(page, "binaryPrefab")
     deleteElementById(page, "multiPrefab")
@@ -803,6 +832,8 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_dealerWorkshopAvailable:setIsChecked(pending.dealerAlwaysAvailable, false, false)
     currentPage.ads_preShiftInspectionCache:setIsChecked(pending.preShiftInspectionCache, false, false)
     currentPage.ads_debugMode:setIsChecked(pending.debugMode, false, false)
+    setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
+    currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -811,6 +842,7 @@ function M:updateADSSettings(currentPage)
     local canChangeSettings = canChangeADSSettings()
     local disableAll = not canChangeSettings
 
+    currentPage.ads_resetSettings:setDisabled(disableAll)
     if tutorialOption ~= nil then
         tutorialOption:setDisabled(disableAll or isMultiplayer)
     end
@@ -1145,6 +1177,53 @@ function M:onDebugModeChanged(state)
     setPendingValue("debugMode", (state == BinaryOptionElement.STATE_RIGHT))
 end
 
+-- ----------------------------------------------------------
+--                   DEFAULT SETTINGS AND HUD
+-- ----------------------------------------------------------
+
+-- HUD preferences belong to the local player: they apply immediately and are
+-- saved to the player's profile, not through the pending server config.
+local function applyHudPreferences(values)
+    for key, value in pairs(values) do
+        ADS_Config.HUD[key] = value
+    end
+    ADS_Config.saveHudSettings()
+
+    local hud = ADS_Main ~= nil and ADS_Main.hud or nil
+    if hud ~= nil and hud.storeScaledValues ~= nil then
+        hud:storeScaledValues()
+    end
+end
+
+function M:onResetSettingsClicked()
+    if not canChangeADSSettings() then
+        return
+    end
+
+    YesNoDialog.show(function(shouldReset)
+        if not shouldReset or not canChangeADSSettings() then
+            return
+        end
+
+        -- Use the usual commit path for vehicle side effects, saving and sync.
+        M.pendingConfig = ADS_SettingsSyncEvent.captureDefaultConfig()
+        M.pendingConfig.tutorialMode = ADS_Config.getDefaultSettingValue("TUTORIAL.MODE")
+        M.ads_hasPendingSettingsChange = true
+        M:onFrameClose()
+        M.beginSettingsSession()
+        applyHudPreferences(ADS_Config.HUD_DEFAULTS)
+        refreshCurrentSettingsPage()
+    end, nil, g_i18n:getText("ads_resetSettingsConfirm_message"), g_i18n:getText("ads_resetSettingsConfirm_title"))
+end
+
+function M:onHudBackgroundOpacityChanged(state)
+    applyHudPreferences({ BACKGROUND_OPACITY_BOOST = M.steps.hudBackgroundOpacity.values[state] })
+end
+
+function M:onHudHideEngineLoadChanged(state)
+    applyHudPreferences({ HIDE_ENGINE_LOAD = (state == BinaryOptionElement.STATE_RIGHT) })
+end
+
 -- ==========================================================
 --                         UI ELEMENT FACTORIES
 -- ==========================================================
@@ -1427,6 +1506,26 @@ function M:generateAllSteps()
     self.steps.aiWorkerMinSpeed = createSteps(3, 8, 1, function(v)
         return string.format("%d km/h", v)
     end)
+
+    do
+        -- Speedometer background boost (ADS_Config.HUD), offered as round
+        -- opacities of the lighter panel fill (58% in vanilla). Each boost is
+        -- solved from its target: whole extra passes multiply the transparency
+        -- by (1 - fillAlpha), a partial pass by (1 - fraction * fillAlpha).
+        -- The last step is 99% and reads as a solid panel.
+        local fillAlpha = 0.58
+        local baseTransparency = 1 - fillAlpha
+        local data = { values = {}, texts = {} }
+        for percent = 60, 100, 5 do
+            local opacity = math.min(percent, 99) / 100
+            local transparency = 1 - opacity
+            local fullPasses = math.max(math.floor(math.log(transparency) / math.log(baseTransparency)) - 1, 0)
+            local fraction = (1 - transparency / baseTransparency ^ (1 + fullPasses)) / fillAlpha
+            table.insert(data.values, fullPasses + math.min(math.max(fraction, 0), 1))
+            table.insert(data.texts, string.format("%d%%", percent))
+        end
+        self.steps.hudBackgroundOpacity = data
+    end
 
     self.steps.generated = true
 end

@@ -824,7 +824,12 @@ ADS_Config = {
         },
 
         MOTOR_OIL_BURN_RATE = 0.08,
-        MOTOR_OIL_QUALITY_DEGRADATION_RATE = 0.26,
+        -- Tuned so that Lizard oil reaches the bad-quality threshold after
+        -- about 5 hours of light work (Original ~5.4 h, Premium ~6 h) with a
+        -- working oil filter, which holds back all contamination.
+        MOTOR_OIL_QUALITY_DEGRADATION_RATE = 0.46,
+        -- Contamination generated per interval: it loads the oil filter and
+        -- reaches the oil only past the filter (bypass, missing filter).
         MOTOR_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE = 0.52,
         MOTOR_OIL_OVERLOAD_FACTOR = 0.5,
         MOTOR_OIL_OVERHEAT_FACTOR = 1.0,
@@ -836,35 +841,92 @@ ADS_Config = {
         MOTOR_OIL_BAD_QUALITY_THRESHOLD = 0.5,
 
         MOTOR_OIL_DEFAULT_TIER = "ORIGINAL",
+        -- Motor oil tiers. QUALITY_DEGRADATION_MULTIPLIER is the ageing of the
+        -- oil in light work; STRESS_SENSITIVITY scales how much engine load and
+        -- heat above the thresholds accelerate ageing and burn-off. Cheap oil
+        -- is close to Original in light work and breaks down under heavy work,
+        -- Premium hardly reacts to it.
+        -- ENGINE_STRESS_FACTORS scale the listed wear factors of every component
+        -- lubricated by the engine oil (ADS_Components, components that wear
+        -- from engineLubricationDeficit): the oil film protects the engine
+        -- under load, heat, lugging and cold starts.
         MOTOR_OIL_TIERS = {
             LIZARD = {
-                QUALITY_DEGRADATION_MULTIPLIER = 1.25,
+                QUALITY_DEGRADATION_MULTIPLIER = 1.05,
+                STRESS_SENSITIVITY = 2.5,
                 BURN_RATE_MULTIPLIER = 1.15,
-                OVERHEAT_THRESHOLD = 90
+                OVERHEAT_THRESHOLD = 90,
+                ENGINE_STRESS_FACTORS = {
+                    engineLoad = 1.5,
+                    engineOverheat = 1.5,
+                    lugging = 1.5,
+                    coldEngine = 1.3
+                }
             },
             ORIGINAL = {
                 QUALITY_DEGRADATION_MULTIPLIER = 1.00,
+                STRESS_SENSITIVITY = 1.0,
                 BURN_RATE_MULTIPLIER = 1.00,
-                OVERHEAT_THRESHOLD = 95
+                OVERHEAT_THRESHOLD = 95,
+                ENGINE_STRESS_FACTORS = {
+                    engineLoad = 1.0,
+                    engineOverheat = 1.0,
+                    lugging = 1.0,
+                    coldEngine = 1.0
+                }
             },
             PREMIUM = {
-                QUALITY_DEGRADATION_MULTIPLIER = 0.75,
+                QUALITY_DEGRADATION_MULTIPLIER = 0.90,
+                STRESS_SENSITIVITY = 0.4,
                 BURN_RATE_MULTIPLIER = 0.85,
-                OVERHEAT_THRESHOLD = 105
+                OVERHEAT_THRESHOLD = 105,
+                ENGINE_STRESS_FACTORS = {
+                    engineLoad = 0.7,
+                    engineOverheat = 0.7,
+                    lugging = 0.7,
+                    coldEngine = 0.7
+                }
             }
+        },
+        -- Aged oil protects worse: the tier engine stress factors grow linearly
+        -- by up to MAXIMUM_INCREASE while the oil quality falls from
+        -- FRESH_QUALITY to WORN_QUALITY (below it the lubrication deficit of
+        -- the bad oil takes over).
+        MOTOR_OIL_ENGINE_STRESS_AGING = {
+            FRESH_QUALITY = 1.0,
+            WORN_QUALITY = 0.5,
+            MAXIMUM_INCREASE = 0.5
         },
 
         OIL_FILTER_DEFAULT_TIER = "ORIGINAL",
+        -- Oil filter capacity per tier: each filter reaches ~47% clogging in
+        -- one 5 h interval of the work it is rated for (Lizard light work,
+        -- Original medium work, Premium heavy work).
         OIL_FILTER_TIERS = {
             LIZARD = {
-                CLOGGING_RATE_MULTIPLIER = 1.25
+                CLOGGING_RATE_MULTIPLIER = 0.90,
+                BYPASS_FULL_OPEN_CLOGGING = 0.75
             },
             ORIGINAL = {
-                CLOGGING_RATE_MULTIPLIER = 1.00
+                CLOGGING_RATE_MULTIPLIER = 0.63,
+                BYPASS_FULL_OPEN_CLOGGING = 0.75
             },
             PREMIUM = {
-                CLOGGING_RATE_MULTIPLIER = 0.75
+                CLOGGING_RATE_MULTIPLIER = 0.36,
+                BYPASS_FULL_OPEN_CLOGGING = 1.0
             }
+        },
+        -- Below BYPASS_CLOGGING the filter holds back all contamination; above
+        -- it the bypass valve opens progressively and is fully open at the
+        -- tier's BYPASS_FULL_OPEN_CLOGGING: Lizard and Original at 75%, the
+        -- better Premium valve only at full clogging.
+        OIL_FILTER_BYPASS_CLOGGING = 0.5,
+        -- Combustion soot scales the contamination with the fuel burned:
+        -- (BASE + fuel usage ratio) / (BASE + REFERENCE_USAGE_RATIO), 1.0 at
+        -- the reference usage of light work.
+        MOTOR_OIL_FUEL_CONTAMINATION = {
+            BASE = 0.25,
+            REFERENCE_USAGE_RATIO = 0.35
         },
 
         ENGINE_DEPOSITS = {
@@ -885,23 +947,33 @@ ADS_Config = {
             MOTOR_OIL_CONTAMINATION_RATE_MULTIPLIER = 10.0
         },
 
-        AIR_FILTER_CLOGGING_RATE = 0.2,
+        -- Clogging per interval on the road (no dust); field dust doubles it
+        -- and harvesting debris triples it. The air filter is renewed in the
+        -- basic service (every interval).
+        AIR_FILTER_CLOGGING_RATE = 0.47,
         AIR_FILTER_DEFAULT_TIER = "ORIGINAL",
+        -- Air filter capacity per tier: each filter reaches ~47% clogging in
+        -- one 5 h basic interval of the work it is rated for (Lizard road and
+        -- transport, Original mixed field work, Premium field work in dust all
+        -- the time). Harvesting overloads every tier within the interval.
         AIR_FILTER_TIERS = {
             LIZARD = {
-                CLOGGING_RATE_MULTIPLIER = 1.25
-            },
-            ORIGINAL = {
                 CLOGGING_RATE_MULTIPLIER = 1.00
             },
+            ORIGINAL = {
+                CLOGGING_RATE_MULTIPLIER = 0.70
+            },
             PREMIUM = {
-                CLOGGING_RATE_MULTIPLIER = 0.75
+                CLOGGING_RATE_MULTIPLIER = 0.50
             }
         },
         AIR_INTAKE_CLOGGING_RATE = 1.0,
 
         HYDRAULIC_OIL_BURN_RATE = 0.01,
-        HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE = 0.11,
+        -- Tuned so that Lizard oil reaches the bad-quality threshold after
+        -- about 20 hours (four intervals, the full service) of light work
+        -- with a working filter.
+        HYDRAULIC_OIL_QUALITY_DEGRADATION_RATE = 0.119,
         HYDRAULIC_OIL_CONTAMINATION_QUALITY_DEGRADATION_RATE = 0.22,
         HYDRAULIC_OIL_OVERLOAD_FACTOR = 0.5,
         HYDRAULIC_OIL_OVERHEAT_FACTOR = 1.0,
@@ -913,52 +985,123 @@ ADS_Config = {
         HYDRAULIC_OIL_BAD_QUALITY_THRESHOLD = 0.5,
 
         HYDRAULIC_OIL_DEFAULT_TIER = "ORIGINAL",
+        -- Transmission/hydraulic oil tiers, built like MOTOR_OIL_TIERS: light
+        -- work ageing, STRESS_SENSITIVITY to load and heat above the tier
+        -- thresholds (the oil cooler holds the oil at 70-80 C in normal work),
+        -- and COMPONENT_STRESS_FACTORS for every component lubricated by this
+        -- oil (ADS_Components: transmission, final drive, hydraulics).
         HYDRAULIC_OIL_TIERS = {
             LIZARD = {
-                QUALITY_DEGRADATION_MULTIPLIER = 1.30,
+                QUALITY_DEGRADATION_MULTIPLIER = 1.05,
+                STRESS_SENSITIVITY = 2.5,
                 BURN_RATE_MULTIPLIER = 1.20,
-                OVERHEAT_THRESHOLD = 90,
-                OVERLOAD_THRESHOLD = 0.80
+                OVERHEAT_THRESHOLD = 80,
+                OVERLOAD_THRESHOLD = 0.80,
+                COMPONENT_STRESS_FACTORS = {
+                    pullOverload = 1.5,
+                    heavyTrailer = 1.5,
+                    lugging = 1.5,
+                    transmissionOverheat = 1.5,
+                    heavyLift = 1.5,
+                    hydraulicMotionLoad = 1.5,
+                    coldTransmission = 1.3,
+                    coldHydraulicOil = 1.3
+                }
             },
             ORIGINAL = {
                 QUALITY_DEGRADATION_MULTIPLIER = 1.00,
+                STRESS_SENSITIVITY = 1.0,
                 BURN_RATE_MULTIPLIER = 1.00,
-                OVERHEAT_THRESHOLD = 95,
-                OVERLOAD_THRESHOLD = 0.85
+                OVERHEAT_THRESHOLD = 85,
+                OVERLOAD_THRESHOLD = 0.85,
+                COMPONENT_STRESS_FACTORS = {
+                    pullOverload = 1.0,
+                    heavyTrailer = 1.0,
+                    lugging = 1.0,
+                    transmissionOverheat = 1.0,
+                    heavyLift = 1.0,
+                    hydraulicMotionLoad = 1.0,
+                    coldTransmission = 1.0,
+                    coldHydraulicOil = 1.0
+                }
             },
             PREMIUM = {
-                QUALITY_DEGRADATION_MULTIPLIER = 0.75,
+                QUALITY_DEGRADATION_MULTIPLIER = 0.90,
+                STRESS_SENSITIVITY = 0.4,
                 BURN_RATE_MULTIPLIER = 0.85,
-                OVERHEAT_THRESHOLD = 105,
-                OVERLOAD_THRESHOLD = 0.90
+                OVERHEAT_THRESHOLD = 90,
+                OVERLOAD_THRESHOLD = 0.90,
+                COMPONENT_STRESS_FACTORS = {
+                    pullOverload = 0.7,
+                    heavyTrailer = 0.7,
+                    lugging = 0.7,
+                    transmissionOverheat = 0.7,
+                    heavyLift = 0.7,
+                    hydraulicMotionLoad = 0.7,
+                    coldTransmission = 0.7,
+                    coldHydraulicOil = 0.7
+                }
             }
+        },
+        -- Aged transmission/hydraulic oil protects worse, as
+        -- MOTOR_OIL_ENGINE_STRESS_AGING.
+        HYDRAULIC_OIL_STRESS_AGING = {
+            FRESH_QUALITY = 1.0,
+            WORN_QUALITY = 0.5,
+            MAXIMUM_INCREASE = 0.5
         },
 
         HYDRAULIC_OIL_FILTER_DEFAULT_TIER = "ORIGINAL",
+        -- Transmission/hydraulic filter capacity per tier: each filter reaches
+        -- ~47% clogging in one 10 h seasonal interval of the work it is rated
+        -- for (Lizard light work, Original medium work, Premium heavy work).
         HYDRAULIC_OIL_FILTER_TIERS = {
             LIZARD = {
-                CLOGGING_RATE_MULTIPLIER = 1.25
+                CLOGGING_RATE_MULTIPLIER = 1.07,
+                BYPASS_FULL_OPEN_CLOGGING = 0.75
             },
             ORIGINAL = {
-                CLOGGING_RATE_MULTIPLIER = 1.00
+                CLOGGING_RATE_MULTIPLIER = 0.75,
+                BYPASS_FULL_OPEN_CLOGGING = 0.75
             },
             PREMIUM = {
-                CLOGGING_RATE_MULTIPLIER = 0.75
+                CLOGGING_RATE_MULTIPLIER = 0.41,
+                BYPASS_FULL_OPEN_CLOGGING = 1.0
             }
         },
+        -- Bypass valve of the transmission/hydraulic filter, as
+        -- OIL_FILTER_BYPASS_CLOGGING.
+        HYDRAULIC_OIL_FILTER_BYPASS_CLOGGING = 0.5,
+        -- Wear particles scale with the transmitted power (fuel usage ratio),
+        -- as MOTOR_OIL_FUEL_CONTAMINATION; the PTO gears share this oil.
+        HYDRAULIC_OIL_POWER_CONTAMINATION = {
+            BASE = 0.25,
+            REFERENCE_USAGE_RATIO = 0.35
+        },
 
-        FUEL_FILTER_CLOGGING_RATE = 0.15,
-        FUEL_FILTER_CONSUMPTION_FACTOR = 1.0,
+        -- Clogging per interval at the reference fuel usage of light work. The
+        -- dirt comes with the fuel pumped through the filter: the rate scales
+        -- with (BASE + fuel usage ratio) / (BASE + REFERENCE_USAGE_RATIO), as
+        -- the oil filter soot. Above FACTORS.FUEL_FILTER_RESTRICTION
+        -- CLOGGING_THRESHOLD the filter restricts the fuel supply.
+        FUEL_FILTER_CLOGGING_RATE = 0.235,
+        FUEL_FILTER_FUEL_CONTAMINATION = {
+            BASE = 0.25,
+            REFERENCE_USAGE_RATIO = 0.35
+        },
         FUEL_FILTER_DEFAULT_TIER = "ORIGINAL",
+        -- Fuel filter capacity per tier: each filter reaches ~47% clogging in
+        -- one 10 h seasonal interval of the work it is rated for (Lizard light
+        -- work, Original medium work, Premium heavy work).
         FUEL_FILTER_TIERS = {
             LIZARD = {
-                CLOGGING_RATE_MULTIPLIER = 1.25
-            },
-            ORIGINAL = {
                 CLOGGING_RATE_MULTIPLIER = 1.00
             },
+            ORIGINAL = {
+                CLOGGING_RATE_MULTIPLIER = 0.71
+            },
             PREMIUM = {
-                CLOGGING_RATE_MULTIPLIER = 0.75
+                CLOGGING_RATE_MULTIPLIER = 0.50
             }
         },
 
@@ -972,76 +1115,221 @@ ADS_Config = {
         BATTERY_DEEP_DISCHARGE_FACTOR = 2.0,
 
         BATTERY_DEFAULT_TIER = "ORIGINAL",
+        -- Battery tiers: the base ageing differs little, so a cheap battery
+        -- pays off on a vehicle that works on the road in mild weather. The
+        -- sensitivity to deep discharge, vibration and heat (the share of the
+        -- base strength of each factor that the tier takes) separates the
+        -- tiers under heavy work: rough fields, forestry and hot summers.
+        -- Capacity and internal resistance give the winter cranking axis.
         BATTERY_TIERS = {
             LIZARD = {
                 CAPACITY_MULTIPLIER = 0.85,
-                DEGRADATION_RATE_MULTIPLIER = 1.25,
-                DEEP_DISCHARGE_FACTOR = 1.25,
-                VIBRATION_FACTOR = 1.25,
+                DEGRADATION_RATE_MULTIPLIER = 1.05,
+                DEEP_DISCHARGE_FACTOR = 2.0,
+                VIBRATION_FACTOR = 2.0,
+                OVERHEAT_FACTOR = 2.0,
                 INTERNAL_RESISTANCE_MULTIPLIER = 1.15
             },
             ORIGINAL = {
                 CAPACITY_MULTIPLIER = 1.00,
                 DEGRADATION_RATE_MULTIPLIER = 1.00,
-                DEEP_DISCHARGE_FACTOR = 1.00,
-                VIBRATION_FACTOR = 1.00,
+                DEEP_DISCHARGE_FACTOR = 1.0,
+                VIBRATION_FACTOR = 1.0,
+                OVERHEAT_FACTOR = 1.0,
                 INTERNAL_RESISTANCE_MULTIPLIER = 1.00
             },
             PREMIUM = {
                 CAPACITY_MULTIPLIER = 1.20,
-                DEGRADATION_RATE_MULTIPLIER = 0.75,
-                DEEP_DISCHARGE_FACTOR = 0.60,
-                VIBRATION_FACTOR = 0.50,
+                DEGRADATION_RATE_MULTIPLIER = 0.90,
+                DEEP_DISCHARGE_FACTOR = 0.4,
+                VIBRATION_FACTOR = 0.4,
+                OVERHEAT_FACTOR = 0.4,
                 INTERNAL_RESISTANCE_MULTIPLIER = 0.80
             }
         },
 
         COOLANT_LOSS_RATE = 0.00,
-        COOLANT_QUALITY_DEGRADATION_RATE = 0.10,
+        -- Tuned so that Lizard coolant reaches the bad-quality threshold after
+        -- about 20 hours (four intervals, the full service) of light work.
+        COOLANT_QUALITY_DEGRADATION_RATE = 0.119,
         COOLANT_QUALITY_DEGRADATION_WEAR_FACTOR = 1.0,
         COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD = 105,
         COOLANT_BOIL_OVERHEAT_FACTOR_THRESHOLD_MAX = 125,
         COOLANT_BOIL_OVERHEAT_FACTOR = 10.0,
 
         COOLANT_DEFAULT_TIER = "ORIGINAL",
+        -- Coolant tiers, built like the oil tiers: light work ageing and
+        -- STRESS_SENSITIVITY to engine temperatures above OVERHEAT_THRESHOLD
+        -- (the thermostat holds 90 C). The tier also sets the boiling point
+        -- and the cooling efficiency, so it changes the engine temperature
+        -- itself: in heavy, hot work Lizard runs ~4 C hotter and Premium
+        -- ~3 C cooler than Original.
         COOLANT_TIERS = {
             LIZARD = {
-                QUALITY_DEGRADATION_MULTIPLIER = 1.35,
+                QUALITY_DEGRADATION_MULTIPLIER = 1.05,
+                STRESS_SENSITIVITY = 2.5,
                 OVERHEAT_THRESHOLD = 90,
                 BOIL_OVERHEAT_THRESHOLD = 100,
                 COOLING_EFFICIENCY_MULTIPLIER = 0.92
             },
             ORIGINAL = {
                 QUALITY_DEGRADATION_MULTIPLIER = 1.00,
+                STRESS_SENSITIVITY = 1.0,
                 OVERHEAT_THRESHOLD = 95,
                 BOIL_OVERHEAT_THRESHOLD = 105,
                 COOLING_EFFICIENCY_MULTIPLIER = 1.00
             },
             PREMIUM = {
-                QUALITY_DEGRADATION_MULTIPLIER = 0.70,
+                QUALITY_DEGRADATION_MULTIPLIER = 0.90,
+                STRESS_SENSITIVITY = 0.4,
                 OVERHEAT_THRESHOLD = 100,
                 BOIL_OVERHEAT_THRESHOLD = 110,
                 COOLING_EFFICIENCY_MULTIPLIER = 1.06
             }
         },
 
-        HARVEST_LUBRICATION_REDUCE_RATE = 0.50,
-        CHASSIS_LUBRICATION_REDUCE_RATE = 0.25,
-        LOADER_LUBRICATION_REDUCE_RATE = 0.50,
-        HITCH_LUBRICATION_REDUCE_RATE = 0.25,
-
-        LUBRICATION_ROOF_MULTIPLIER = 0.5,
-        LUBRICATION_RAIN_MULTIPLIER = 2.0,
-        LUBRICATION_ACTIVE_MULTIPLIER = 2.0,
-
-        -- Grease quality of a lubrication point (grease gun cartridges):
-        -- REDUCE scales how fast the point loses grease, RAIN how much of
-        -- LUBRICATION_RAIN_MULTIPLIER applies (washout resistance).
-        GREASE_TIERS = {
-            LIZARD = { REDUCE = 1.15, RAIN = 1.5 },
-            ORIGINAL = { REDUCE = 1.0, RAIN = 1.0 },
-            PREMIUM = { REDUCE = 0.8, RAIN = 0.4 }
+        -- Work-unit grease (threshing drive, chains, cutter bars, harvester
+        -- head): loss per interval at WORK_UNIT_LUBRICATION mode x weather
+        -- multiplier 1.0. Moderate combine use (10% standing, 15% driving,
+        -- 15% unit running without work, 60% harvesting at ~70% engine load)
+        -- averages x1.0 and reaches the 50% threshold in about 2.5 h.
+        HARVEST_LUBRICATION_REDUCE_RATE = 1.0,
+        WORK_UNIT_LUBRICATION = {
+            -- Speed [km/h] above which the vehicle counts as driving.
+            MOVING_SPEED = 0.5,
+            -- Engine off: the grease ages and dries; the open bearings and
+            -- chains wash out in the rain.
+            PARKED_ROOF = 0.1,
+            PARKED_OUTSIDE = 0.2,
+            PARKED_RAIN = 0.4,
+            -- Engine running, the unit switched off (standing or driving).
+            IDLE = 0.2,
+            -- The unit running without work (headland, unloading, standing):
+            -- bearings and chains at full speed without load.
+            RUNNING = 0.8,
+            -- Work (harvesting crop flow; field work with the working part
+            -- lowered; a tree in the harvester head): from WORK_LIGHT up to
+            -- WORK_HEAVY as the engine load grows from LIGHT_ENGINE_LOAD to
+            -- HEAVY_ENGINE_LOAD (on a combine the threshing drive takes most
+            -- of the power, so the load follows the crop flow).
+            WORK_LIGHT = 1.2,
+            WORK_HEAVY = 1.6,
+            LIGHT_ENGINE_LOAD = 0.5,
+            HEAVY_ENGINE_LOAD = 0.9,
+            -- Rain while working: wet crop sticks and washes the grease out.
+            RAIN = 1.3
         },
+        -- Chassis grease (kingpins, front axle): loss per interval at
+        -- CHASSIS_LUBRICATION mode x weather multiplier 1.0. Moderate use
+        -- (15% standing with the engine running, 35% road, 50% field, dry)
+        -- averages x1.03 and reaches the 50% threshold in about 2.5 h, half
+        -- the basic interval, so one top-up with the grease gun in between.
+        CHASSIS_LUBRICATION_REDUCE_RATE = 1.0,
+        CHASSIS_LUBRICATION = {
+            -- Speed [km/h] above which the vehicle counts as driving.
+            MOVING_SPEED = 0.5,
+            -- Engine off: the grease ages and dries (slower under a roof).
+            PARKED_ROOF = 0.1,
+            PARKED_OUTSIDE = 0.2,
+            -- Engine running, standing: the kingpins hardly move.
+            IDLE = 0.2,
+            -- Driving: the road is smooth with little steering; the field
+            -- brings dirt, bumps and headland turns (steering is averaged in
+            -- here, its wear goes to the components through steeringLoad).
+            ROAD = 0.7,
+            FIELD = 1.5,
+            -- Rain while driving: spray on the road, mud washout in the field.
+            RAIN_ROAD = 1.2,
+            RAIN_FIELD = 1.5
+        },
+        -- Loader grease (boom / crane pins and bushings): loss per interval
+        -- at LOADER_LUBRICATION mode x weather multiplier 1.0. Moderate use
+        -- (20% standing, 20% driving between jobs, 60% loader work, half of
+        -- it with heavy loads) averages x1.0 and reaches the 50% threshold in
+        -- about 2.5 h.
+        LOADER_LUBRICATION_REDUCE_RATE = 1.0,
+        LOADER_LUBRICATION = {
+            -- Speed [km/h] above which the vehicle counts as driving.
+            MOVING_SPEED = 0.5,
+            -- Loader work lasts this long [s] after the last boom movement,
+            -- so a whole scoop-drive-dump cycle counts as work.
+            WORK_HOLD_SECONDS = 30,
+            -- Engine off: the grease ages and dries; the open pins wash out
+            -- in the rain.
+            PARKED_ROOF = 0.1,
+            PARKED_OUTSIDE = 0.2,
+            PARKED_RAIN = 0.4,
+            -- Engine running, no loader work: standing / driving with the
+            -- tool weight swaying on the pins.
+            IDLE = 0.2,
+            DRIVING = 0.4,
+            -- Loader work: from WORK_LIGHT up to WORK_HEAVY as the mass on
+            -- the boom (tools + load) grows from LIGHT_LOAD_RATIO to
+            -- HEAVY_LOAD_RATIO of the machine's own mass. Rated loads of real
+            -- loaders are about 30-40% of their own mass.
+            WORK_LIGHT = 1.2,
+            WORK_HEAVY = 1.8,
+            LIGHT_LOAD_RATIO = 0.10,
+            HEAVY_LOAD_RATIO = 0.35,
+            -- Rain with the engine running.
+            RAIN = 1.3
+        },
+        -- Hitch grease (three-point links, PTO shaft joints): loss per
+        -- interval at HITCH_LUBRICATION mode x weather multiplier 1.0.
+        -- Moderate use (20% standing or pulling a trailer, 15% transport with
+        -- a raised implement, 35% work without PTO, 30% work with PTO)
+        -- averages x1.0 and reaches the 50% threshold in about 2.5 h.
+        HITCH_LUBRICATION_REDUCE_RATE = 1.0,
+        HITCH_LUBRICATION = {
+            -- Speed [km/h] above which the vehicle counts as driving.
+            MOVING_SPEED = 0.5,
+            -- Engine off: the grease ages and dries; the open joints wash
+            -- out in the rain.
+            PARKED_ROOF = 0.1,
+            PARKED_OUTSIDE = 0.2,
+            PARKED_RAIN = 0.4,
+            -- Engine running, the three-point hitch empty or only a trailer.
+            IDLE = 0.2,
+            -- Driving with a raised mounted implement: weight and swaying.
+            LIFTED = 0.7,
+            -- Driving with a lowered mounted implement: draft through the links.
+            LOWERED = 1.0,
+            -- The hitch raising or lowering an implement (standing or driving):
+            -- the whole weight swings on the pins under the lift cylinders.
+            -- The strongest mode; a few seconds per headland turn.
+            MOVING = 3.0,
+            -- Added while the PTO drives a connected shaft (cross joints).
+            PTO = 0.7,
+            -- Rain with the engine running.
+            RAIN = 1.3
+        },
+
+        -- Grease types in the cartridge slots: LIZARD universal lithium EP2,
+        -- ORIGINAL heavy-duty lithium complex with MoS2 (water resistant),
+        -- PREMIUM bearing grease (polyurea, high temperature). Each scales a
+        -- channel of the point modes: LOAD the load part (pins, kingpins,
+        -- links under weight and shock), SPEED the speed part (bearings,
+        -- chains and PTO joints turning fast), WATER the rain part of the
+        -- weather multiplier. Parked, idling and road modes are the same for
+        -- every grease. The right grease gives a point 40-60% longer life,
+        -- a wrong special grease is worse than the universal one.
+        GREASE_TYPES = {
+            LIZARD = { LOAD = 1.0, SPEED = 1.0, WATER = 1.0 },
+            ORIGINAL = { LOAD = 0.6, SPEED = 1.6, WATER = 0.4 },
+            PREMIUM = { LOAD = 1.5, SPEED = 0.6, WATER = 0.9 }
+        },
+        -- Grease the factory fills and the workshop uses by default.
+        GREASE_RECOMMENDED_TYPES = {
+            chassisLubrication = "ORIGINAL",
+            hitchLubrication = "LIZARD",
+            loaderLubrication = "ORIGINAL",
+            workUnitLubrication = "PREMIUM"
+        },
+        -- Fresh grease pumped into a full point pushes the old out evenly: a
+        -- stroke of x of the point's volume replaces x * EFFICIENCY of the
+        -- point with fresh grease until no old grease is left (0.5: two point
+        -- volumes push all of it out, every stroke moves the share alike).
+        GREASE_PURGE_EFFICIENCY = 0.5,
         -- Grams that fill an empty point on a machine of the reference own
         -- mass; scaled by sqrt(mass / reference) within the factor limits.
         -- The work unit of a harvesting machine has many more grease nipples.
@@ -1151,7 +1439,7 @@ ADS_Config = {
                     -- is decided by the vehicle maintainability through
                     -- serviceLimits below.
                     equipmentLevel = 2,
-                    -- fieldService: call-out fee, arrival delay and the
+                    -- fieldService: call-out fee and the
                     -- off-hours labor rate; quickFix: the quick fix of a
                     -- component fault (scripts/core/workshop/ADS_MobileWorkshop.lua).
                     features = {fieldService = true, quickFix = true},
@@ -1385,14 +1673,16 @@ ADS_Config = {
 
         -- Mobile workshop (scripts/core/workshop/ADS_MobileWorkshop.lua), for a
         -- workshop type with the "fieldService" and "quickFix" features:
-        --   - an order pays the non-refundable CALL_OUT_FEE and waits for the
-        --     mechanic to arrive, unless the mechanic is still on site: a
+        --   - an order pays the non-refundable CALL_OUT_FEE unless the
+        --     mechanic is still on site: a
         --     mobile work finished on the vehicle the same game day and the
         --     vehicle ran at most ON_SITE_OPERATING_HOURS since;
         --   - outside the dealer working hours the labor price rises by
         --     OFF_HOURS_LABOR_SURCHARGE;
-        --   - the mechanic arrives ARRIVAL_MINUTES after the order starts
-        --     (the off-hours range at night). The value moves inside the
+        --   - only MOBILE_CALL_OUT, opened from the pre-shift inspection,
+        --     waits for ARRIVAL_MINUTES after the order starts (the off-hours
+        --     range at night). Other mobile workshops start immediately.
+        --     An on-site mechanic skips the wait. The value moves inside the
         --     range once per game hour, the same on the server and clients;
         --   - the quick fix pulls every active fault of a component back by
         --     PROGRESS_REDUCTION of breakdown progress, once per fault, for
@@ -1524,17 +1814,17 @@ ADS_Config = {
             FLUIDS = {
                 motorOil = {
                     SERVICE_CLASS = "basic",
-                    PRICE_PER_LITER = {LIZARD = 5.0, ORIGINAL = 7.5, PREMIUM = 10.5},
+                    PRICE_PER_LITER = {LIZARD = 4.5, ORIGINAL = 7.5, PREMIUM = 10.5},
                     LABOR_HOURS = {TOP_UP = 0.40, REPLACE = 0.40}
                 },
                 transmissionHydraulicOil = {
                     SERVICE_CLASS = "driveline",
-                    PRICE_PER_LITER = {LIZARD = 6.5, ORIGINAL = 8.5, PREMIUM = 11.5},
+                    PRICE_PER_LITER = {LIZARD = 5.0, ORIGINAL = 8.5, PREMIUM = 12.0},
                     LABOR_HOURS = {TOP_UP = 1.20, REPLACE = 1.20}
                 },
                 coolant = {
                     SERVICE_CLASS = "coolant",
-                    PRICE_PER_LITER = {LIZARD = 4.0, ORIGINAL = 6.5, PREMIUM = 9.0},
+                    PRICE_PER_LITER = {LIZARD = 3.9, ORIGINAL = 6.5, PREMIUM = 9.0},
                     LABOR_HOURS = {TOP_UP = 0.80, REPLACE = 0.80}
                 }
             },
@@ -1548,11 +1838,11 @@ ADS_Config = {
                 DRUM_PRICE_STEP = 50
             },
 
-            -- One 400 g grease cartridge per quality tier.
+            -- One 400 g grease cartridge per grease type (CONSUMABLES.GREASE_TYPES).
             GREASE_CARTRIDGES = {
                 LIZARD = 8,
                 ORIGINAL = 14,
-                PREMIUM = 24
+                PREMIUM = 20
             },
             -- Grease in one cartridge [g]: the workshop price per gram of grease.
             GREASE_CARTRIDGE_GRAMS = 400,
@@ -1563,6 +1853,12 @@ ADS_Config = {
                 oilFilter = {
                     SERVICE_CLASS = "basic",
                     BASE_PRICE = 70,
+                    -- Filter tier spread (all filters, air filter prices alike):
+                    -- cheap aftermarket x0.45, premium media x1.6 as in reality.
+                    -- Changed every service, Premium is an overpay that heavy
+                    -- work needs; a player who skips changes in light work saves
+                    -- money but still pays more than with Lizard.
+                    QUALITY_MULTIPLIERS = {LIZARD = 0.45, ORIGINAL = 1.0, PREMIUM = 1.6},
                     VEHICLE_PRICE_EXPONENT = 0.25,
                     SCALE_MIN = 0.75,
                     SCALE_MAX = 1.60,
@@ -1571,6 +1867,8 @@ ADS_Config = {
                 fuelFilter = {
                     SERVICE_CLASS = "basic",
                     BASE_PRICE = 90,
+                    -- Filter tier spread, see oilFilter.
+                    QUALITY_MULTIPLIERS = {LIZARD = 0.45, ORIGINAL = 1.0, PREMIUM = 1.6},
                     VEHICLE_PRICE_EXPONENT = 0.25,
                     SCALE_MIN = 0.75,
                     SCALE_MAX = 1.60,
@@ -1579,6 +1877,8 @@ ADS_Config = {
                 transmissionHydraulicOilFilter = {
                     SERVICE_CLASS = "driveline",
                     BASE_PRICE = 180,
+                    -- Filter tier spread, see oilFilter.
+                    QUALITY_MULTIPLIERS = {LIZARD = 0.45, ORIGINAL = 1.0, PREMIUM = 1.6},
                     VEHICLE_PRICE_EXPONENT = 0.40,
                     SCALE_MIN = 0.70,
                     SCALE_MAX = 2.00,
@@ -1594,18 +1894,18 @@ ADS_Config = {
                 airFilter = {
                     SERVICE_CLASS = "basic",
                     PRICES = {
-                        S = {LIZARD = 55, ORIGINAL = 80, PREMIUM = 105},
-                        M = {LIZARD = 100, ORIGINAL = 140, PREMIUM = 180},
-                        L = {LIZARD = 170, ORIGINAL = 240, PREMIUM = 310}
+                        S = {LIZARD = 23, ORIGINAL = 50, PREMIUM = 80},
+                        M = {LIZARD = 41, ORIGINAL = 90, PREMIUM = 144},
+                        L = {LIZARD = 72, ORIGINAL = 160, PREMIUM = 256}
                     },
                     LABOR_HOURS = {S = 0.20, M = 0.25, L = 0.35}
                 },
                 battery = {
                     SERVICE_CLASS = "basic",
                     PRICES = {
-                        S = {LIZARD = 140, ORIGINAL = 190, PREMIUM = 240},
-                        M = {LIZARD = 185, ORIGINAL = 250, PREMIUM = 315},
-                        L = {LIZARD = 290, ORIGINAL = 390, PREMIUM = 490}
+                        S = {LIZARD = 115, ORIGINAL = 190, PREMIUM = 305},
+                        M = {LIZARD = 150, ORIGINAL = 250, PREMIUM = 400},
+                        L = {LIZARD = 235, ORIGINAL = 390, PREMIUM = 625}
                     },
                     LABOR_HOURS = {S = 0.40, M = 0.50, L = 0.70}
                 }
@@ -2088,6 +2388,7 @@ ADS_Config = {
             SERVICE_INTERVAL = false,
             SELF_SERVICE = false,
             CONSUMABLES_WEAR = false,
+            GREASE_SELECTION = false,
             RELIABILITY_AND_MAINTAINABILITY = false,
             WARRANTY = false,
             HOT_WEATHER = false,
@@ -2123,6 +2424,21 @@ ADS_Config = {
     }
 }
 
+-- The inspection call-out uses the same services and balance as the mobile
+-- workshop. Its own type id carries the arrival rule through saves and the
+-- network without adding a separate field to every work order.
+do
+    local types = ADS_Config.MAINTENANCE.WORKSHOP.TYPES
+    local callOut = {}
+    for name, value in pairs(types.MOBILE) do
+        callOut[name] = value
+    end
+    callOut.id = "ads_spec_workshop_mobile_call_out"
+    callOut.titleKey = callOut.id
+    callOut.order = 4
+    types.MOBILE_CALL_OUT = callOut
+end
+
 -- ==========================================================
 --                     RUNTIME STATE
 -- ==========================================================
@@ -2137,6 +2453,22 @@ end
 
 ADS_Config.savegameFile = "advancedDamageSystem.xml"
 ADS_Config.sharedSettingsDirectory = "modSettings/FS25_AdvancedDamageSystem/"
+
+-- Personal HUD preferences of the local player. They only change what this
+-- client draws, so they are not part of the synchronized server settings and
+-- live in the player's own profile (hudSettings.xml next to the shared
+-- settings) instead of the savegame.
+ADS_Config.HUD = {
+    -- Extra passes of the speedometer background: 0 is vanilla, every whole
+    -- step draws all background layers once more, the fraction a partial pass.
+    BACKGROUND_OPACITY_BOOST = 0.5,
+    HIDE_ENGINE_LOAD = false
+}
+ADS_Config.HUD_DEFAULTS = {}
+for key, value in pairs(ADS_Config.HUD) do
+    ADS_Config.HUD_DEFAULTS[key] = value
+end
+ADS_Config.hudSettingsFile = "hudSettings.xml"
 ADS_Config.TUTORIAL.MESSAGE_DEFAULTS = {}
 for messageId, defaultValue in pairs(ADS_Config.TUTORIAL.MESSAGES) do
     ADS_Config.TUTORIAL.MESSAGE_DEFAULTS[messageId] = defaultValue
@@ -2232,6 +2564,19 @@ local function getConfigPathValue(configPath)
         value = value[pathPart]
     end
     return value
+end
+
+-- Capture shipped settings before savegame/shared settings can replace them.
+-- Keep the snapshot private so a settings session cannot change the defaults.
+local SETTINGS_DEFAULTS = {}
+for _, field in ipairs(CONFIG_PERSISTENCE_FIELDS) do
+    if field.configPath ~= nil then
+        SETTINGS_DEFAULTS[field.configPath] = getConfigPathValue(field.configPath)
+    end
+end
+
+function ADS_Config.getDefaultSettingValue(configPath)
+    return SETTINGS_DEFAULTS[configPath]
 end
 
 local function setConfigPathValue(configPath, value)
@@ -2367,6 +2712,62 @@ function ADS_Config.saveToXMLFile()
     local sharedSettingsSaved = ADS_Config.saveSharedSettingsToXMLFile()
 
     return savegameSaved and sharedSettingsSaved
+end
+
+-- ==========================================================
+--                    HUD PREFERENCES (LOCAL PLAYER)
+-- ==========================================================
+
+local HUD_PERSISTENCE_FIELDS = {
+    { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST" },
+    { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" }
+}
+
+function ADS_Config.getHudSettingsFilePath()
+    return getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory .. ADS_Config.hudSettingsFile
+end
+
+function ADS_Config.saveHudSettings()
+    createFolder(getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory)
+
+    local xmlFile = createXMLFile("adsHudSettings", ADS_Config.getHudSettingsFilePath(), "adsHudSettings")
+    if xmlFile == nil or xmlFile == 0 then
+        log_dbg("HUD SAVE ERROR - createXMLFile failed")
+        return false
+    end
+
+    for _, field in ipairs(HUD_PERSISTENCE_FIELDS) do
+        setXMLValue(xmlFile, "adsHudSettings." .. field.xmlKey, field.valueType, ADS_Config.HUD[field.key])
+    end
+
+    saveXMLFile(xmlFile)
+    delete(xmlFile)
+    return true
+end
+
+function ADS_Config.loadHudSettings()
+    for key, value in pairs(ADS_Config.HUD_DEFAULTS) do
+        ADS_Config.HUD[key] = value
+    end
+
+    local fileName = ADS_Config.getHudSettingsFilePath()
+    if not fileExists(fileName) then
+        return
+    end
+
+    local xmlFile = loadXMLFile("adsHudSettings", fileName)
+    if xmlFile == nil or xmlFile == 0 then
+        return
+    end
+
+    for _, field in ipairs(HUD_PERSISTENCE_FIELDS) do
+        local value = getXMLValue(xmlFile, "adsHudSettings." .. field.xmlKey, field.valueType)
+        if value ~= nil then
+            ADS_Config.HUD[field.key] = value
+        end
+    end
+
+    delete(xmlFile)
 end
 
 -- ==========================================================

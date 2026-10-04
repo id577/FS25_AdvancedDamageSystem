@@ -1124,6 +1124,24 @@ local function buildConsumableDebugView(vehicle, spec)
                 tonumber(dbg.engineLubricationLevel) or lubricationLevel
             )
         }
+        oilDetailLines[#oilDetailLines + 1] = string.format(
+            "oil filter: clogging %.1f%% | captured %.0f%% | soot from fuel x%.2f",
+            (tonumber(consumables.oilFilter ~= nil and consumables.oilFilter.clogging) or 0) * 100,
+            (tonumber(dbg.oilFilterCaptureShare) or 1) * 100,
+            tonumber(dbg.fuelContaminationMultiplier) or 1
+        )
+        local oilStressScales, oilStressAging = ADS_Consumables.getMotorOilEngineStressProfile(vehicle)
+        if oilStressScales ~= nil then
+            oilDetailLines[#oilDetailLines + 1] = string.format(
+                "engine stress: load x%.2f | heat x%.2f | lugging x%.2f | cold x%.2f | oil age x%.2f | stress sens x%.2f",
+                (tonumber(oilStressScales.engineLoad) or 1) * oilStressAging,
+                (tonumber(oilStressScales.engineOverheat) or 1) * oilStressAging,
+                (tonumber(oilStressScales.lugging) or 1) * oilStressAging,
+                (tonumber(oilStressScales.coldEngine) or 1) * oilStressAging,
+                oilStressAging,
+                tonumber(dbg.tierStressSensitivity) or 1
+            )
+        end
 
         registerEntry(section, {
             id = "motorOil_level",
@@ -1257,6 +1275,29 @@ local function buildConsumableDebugView(vehicle, spec)
                 tonumber(dbg.wearInfluence) or 0
             )
         }
+        local transFilter = consumables.transmissionHydraulicOilFilter
+        transDetailLines[#transDetailLines + 1] = string.format(
+            "oil filter: clogging %.1f%% | captured %.0f%% | wear particles from power x%.2f",
+            (tonumber(transFilter ~= nil and transFilter.clogging) or 0) * 100,
+            (tonumber(dbg.oilFilterCaptureShare) or 1) * 100,
+            tonumber(dbg.powerContaminationMultiplier) or 1
+        )
+        local transStressScales, transStressAging = ADS_Consumables.getOilStressProfile(
+            vehicle,
+            "transmissionHydraulicOil"
+        )
+        if transStressScales ~= nil then
+            transDetailLines[#transDetailLines + 1] = string.format(
+                "component stress: pull x%.2f | trans heat x%.2f | lift x%.2f | cold x%.2f | oil age x%.2f | stress sens x%.2f | heat from %.0f C",
+                (tonumber(transStressScales.pullOverload) or 1) * transStressAging,
+                (tonumber(transStressScales.transmissionOverheat) or 1) * transStressAging,
+                (tonumber(transStressScales.heavyLift) or 1) * transStressAging,
+                (tonumber(transStressScales.coldTransmission) or 1) * transStressAging,
+                transStressAging,
+                tonumber(dbg.tierStressSensitivity) or 1,
+                tonumber(dbg.overheatThreshold) or 0
+            )
+        end
 
         registerEntry(section, {
             id = "transmissionHydraulicOil_level",
@@ -1353,6 +1394,13 @@ local function buildConsumableDebugView(vehicle, spec)
                 tonumber(dbg.radiatorLeakRate) or 0,
                 tonumber(dbg.wearInfluence) or 0,
                 tonumber(dbg.qualityMultiplier) or 1
+            ),
+            string.format(
+                "tier: %s | ages from %.0fC (stress sens x%.2f) | boils from %.0fC",
+                tostring(dbg.coolantTier or coolant.tier or "ORIGINAL"),
+                tonumber(dbg.overheatThreshold) or 0,
+                tonumber(dbg.tierStressSensitivity) or 1,
+                tonumber(dbg.boilThreshold) or 0
             )
         }
 
@@ -1524,7 +1572,7 @@ local function buildConsumableDebugView(vehicle, spec)
                 filterClogRate * 100
             ),
             detailLines = {
-                string.format("consumption: ratio %.1f%% (q: %.3f, inf: %.3f) | mult: x%.2f", (tonumber(dbg.currentFuelUsageRatio) or 0) * 100, tonumber(dbg.consumptionFactor) or 0, tonumber(dbg.consumptionInfluence) or 0, tonumber(dbg.totalMultiplier) or 1),
+                string.format("consumption: ratio %.1f%% | fuel dirt x%.2f | mult: x%.2f", (tonumber(dbg.currentFuelUsageRatio) or 0) * 100, tonumber(dbg.consumptionFactor) or 1, tonumber(dbg.totalMultiplier) or 1),
                 string.format("grade: %s | tier mult: x%.2f", tostring(dbg.fuelFilterTier or "ORIGINAL"), tonumber(dbg.tierCloggingMultiplier or 1) or 1)
             }
         })
@@ -1566,11 +1614,12 @@ local function buildConsumableDebugView(vehicle, spec)
             tonumber(dbg.batteryTempC) or 0
         )
         local batteryDetailLines = {
-            string.format("tier: %s (deg: x%.2f, deep dis: x%.2f, vib: x%.2f) | base: %.3f | deep dis: x%.2f | overheat: %.3f | vib: %.3f | mult: x%.2f",
+            string.format("tier: %s (deg: x%.2f, deep dis: x%.2f, vib: x%.2f, heat: x%.2f) | base: %.3f | deep dis: x%.2f | overheat: %.3f | vib: %.3f | mult: x%.2f",
                 tier,
                 tonumber(dbg.tierDegradationMult) or 1,
                 tonumber(dbg.tierDeepDischargeMult) or 1,
                 tonumber(dbg.tierVibrationMult) or 1,
+                tonumber(dbg.tierOverheatMult) or 1,
                 tonumber(dbg.baseDegradationRate) or 0,
                 tonumber(dbg.deepDischargeMultiplier) or 1,
                 tonumber(dbg.overheatInfluence) or 0,
@@ -1638,6 +1687,10 @@ local function buildConsumableDebugView(vehicle, spec)
 
                 local envDesc = pDbg.isUnderRoof and "roof (0.5x)" or (pDbg.isWet and "rain (2.0x)" or "open (1.0x)")
                 local actDesc = pDbg.isActive and "active (2.0x)" or "idle (1.0x)"
+                if pDbg.mode ~= nil then
+                    envDesc = string.format("%s (%.2fx)", pDbg.isWet and "rain" or "dry", tonumber(pDbg.envMultiplier) or 1)
+                    actDesc = string.format("%s (%.3fx)", pDbg.mode, tonumber(pDbg.activeMultiplier) or 1)
+                end
                 registerEntry(lubSection, {
                     id = consKey,
                     parentId = consKey,
@@ -3226,14 +3279,13 @@ function M.drawActiveVehicleHUD(self)
 
     local fuelFilterLines = {}
     addLine(fuelFilterLines, string.format(
-        "tier: %s (x%.2f) | clg: %.1f%% (+%.2f%%/h) | cons: %.1f%% (q: %.3f, inf: %.3f) | mult: x%.2f",
+        "tier: %s (x%.2f) | clg: %.1f%% (+%.2f%%/h) | cons: %.1f%% (fuel dirt x%.2f) | mult: x%.2f",
         tostring(fuelFilterDbg.fuelFilterTier or "ORIGINAL"),
         tonumber(fuelFilterDbg.tierCloggingMultiplier or 1) or 1,
         (tonumber(consumables.fuelFilter.clogging) or 0) * 100,
         perHourPercent(fuelFilterDbg.cloggingToAddPerInterval),
         (tonumber(fuelFilterDbg.currentFuelUsageRatio) or 0) * 100,
-        tonumber(fuelFilterDbg.consumptionFactor) or 0,
-        tonumber(fuelFilterDbg.consumptionInfluence) or 0,
+        tonumber(fuelFilterDbg.consumptionFactor) or 1,
         tonumber(fuelFilterDbg.totalMultiplier) or 1
     ), {1.0, 0.86, 0.55, 1}, 0.95)
 
@@ -3282,7 +3334,7 @@ function M.drawActiveVehicleHUD(self)
         local dbg = lubricationPointsDbg[debugKey] or {}
         local lines = {}
         local envDesc = dbg.isUnderRoof and "roof" or (dbg.isWet and "rain" or "open")
-        local actDesc = dbg.isActive and "act" or "idle"
+        local actDesc = dbg.mode or (dbg.isActive and "act" or "idle")
         addLine(lines, string.format(
             "lvl: %.1f%% (-%.2f%%/h) | base: %.2f | m: x%.2f (%s, %s)",
             asPercent(spec[levelKey] or 1),

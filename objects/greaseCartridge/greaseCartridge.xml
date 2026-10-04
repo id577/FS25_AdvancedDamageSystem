@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <vehicle type="pallet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- ADS: 400 g grease cartridge for the lever grease gun (greaseGunItem.xml). The quality tier is the
-         fillUnit configuration (1 = Lizard, 2 = Original, 3 = Premium). With the gun in hand, a click on a
+    <!-- ADS: 400 g grease cartridge for the lever grease gun (greaseGunItem.xml). The grease type is the
+         fillUnit configuration (1 = universal, 2 = heavy-duty MoS2, 3 = bearing grease; CONSUMABLES.GREASE_TYPES). With the gun in hand, a click on a
          cartridge loads it into the gun (ADS_HandTools); the cartridge is used up, grease left in the gun is lost.
          Sold through buy_greaseCartridge.xml (amount 1; 5 and 10 come in boxes); the shop price per tier comes from
          ADS_Config.MAINTENANCE.CONSUMABLE_PRICING.GREASE_CARTRIDGES (ADS_Canisters). -->
@@ -9,6 +9,9 @@
         <name>$l10n_ads_grease_cartridge_name</name>
         <functions>
             <function>$l10n_ads_grease_cartridge_function</function>
+            <function>$l10n_ads_grease_cartridge_function_lizard</function>
+            <function>$l10n_ads_grease_cartridge_function_original</function>
+            <function>$l10n_ads_grease_cartridge_function_premium</function>
         </functions>
         <specs>
             <fillTypes>ADS_GREASE_LIZARD ADS_GREASE_ORIGINAL ADS_GREASE_PREMIUM</fillTypes>
@@ -38,8 +41,8 @@
     </base>
 
     <fillUnit>
-        <fillUnitConfigurations title="$l10n_ads_ws_detail_quality">
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_lizard" price="0">
+        <fillUnitConfigurations title="$l10n_ads_grease_type_title">
+            <fillUnitConfiguration name="$l10n_ads_grease_type_lizard" price="0">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_LIZARD" capacity="400" startFillType="ADS_GREASE_LIZARD" startFillLevel="400" updateMass="false">
                         <fillRootNode node="greaseCartridge"/>
@@ -47,7 +50,7 @@
                 </fillUnits>
                 <objectChange node="tubeLizard" visibilityActive="true" visibilityInactive="false"/>
             </fillUnitConfiguration>
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_original" price="0" isDefault="true">
+            <fillUnitConfiguration name="$l10n_ads_grease_type_original" price="0" isDefault="true">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_ORIGINAL" capacity="400" startFillType="ADS_GREASE_ORIGINAL" startFillLevel="400" updateMass="false">
                         <fillRootNode node="greaseCartridge"/>
@@ -55,7 +58,7 @@
                 </fillUnits>
                 <objectChange node="tubeOriginal" visibilityActive="true" visibilityInactive="false"/>
             </fillUnitConfiguration>
-            <fillUnitConfiguration name="$l10n_ads_ws_quality_premium" price="0">
+            <fillUnitConfiguration name="$l10n_ads_grease_type_premium" price="0">
                 <fillUnits removeVehicleIfEmpty="false">
                     <fillUnit unitTextOverride="$l10n_ads_unit_gram_short" fillTypes="ADS_GREASE_PREMIUM" capacity="400" startFillType="ADS_GREASE_PREMIUM" startFillLevel="400" updateMass="false">
                         <fillRootNode node="greaseCartridge"/>

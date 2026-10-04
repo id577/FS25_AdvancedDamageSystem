@@ -185,6 +185,7 @@ local M = ADS_Workshop
 AdvancedDamageSystem.WORKSHOP = {
     DEALER = "ads_spec_workshop_dealer",
     MOBILE = "ads_spec_workshop_mobile",
+    MOBILE_CALL_OUT = "ads_spec_workshop_mobile_call_out",
     OWN = "ads_spec_workshop_own",
     [1] = "ads_spec_workshop_dealer",
     [2] = "ads_spec_workshop_mobile",

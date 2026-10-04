@@ -292,7 +292,7 @@ local function getConsumableTierBadge(consumables, consumableKey)
     local tier = ADS_Consumables ~= nil
         and ADS_Consumables.getStateTier ~= nil
         and ADS_Consumables.getStateTier(state) or nil
-    return ADS_Utils.getTierBadge("consumable", tier)
+    return ADS_Utils.getTierBadge("consumable", tier, consumableKey)
 end
 
 local function getConditionKey(value, goodKey, warningKey, overdueKey)
@@ -1047,6 +1047,16 @@ function ADS_InspectionDialog:onClickServiceInterval()
     if self.vehicle ~= nil and self.vehicle.spec_AdvancedDamageSystem ~= nil then
         ADS_ServiceIntervalDialog.show(self.vehicle)
     end
+end
+
+function ADS_InspectionDialog:onClickMobileWorkshop()
+    local vehicle = self.vehicle
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return
+    end
+
+    self:close()
+    ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.MOBILE_CALL_OUT)
 end
 
 function ADS_InspectionDialog:onClickDrain(button)

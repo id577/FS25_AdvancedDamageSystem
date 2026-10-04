@@ -437,6 +437,11 @@ function W:refreshManagePage(force)
         end
     end
 
+    -- The rows register their spinner slots again while the list reloads;
+    -- slots of rows that are gone (the plan finished, an item was removed)
+    -- must not stay behind, or draw() keeps turning spinners at their old
+    -- places.
+    self.planSpinnerSlots = {}
     for _, list in ipairs({self.manageList, self.planList}) do
         list:setDataSource(self)
         list:setDelegate(self)
@@ -529,6 +534,7 @@ function W:populateManageCell(list, section, index, cell)
         local data = self.planSections ~= nil and self.planSections[section] or nil
         local row = data ~= nil and data.rows[index] or nil
         if row == nil then
+            setVisible(cell:getAttribute("planSpinner"), false)
             return
         end
         cell:getAttribute("planIcon"):setImageFilename(iconPath(row.icon))
@@ -672,18 +678,37 @@ end
 -- draws it (the overlay of the workshop status spinner profile, turned every
 -- frame), over the slots of the visible running rows. A cloned animation
 -- element in a list row would not turn around its own center.
+
+-- Whether a spinner slot still sits in a row shown by the plan list: the
+-- list keeps the cells it takes out of view for reuse, and those must not
+-- get a spinner.
+local function isSlotInList(slot, list)
+    if not slot:getIsVisible() or slot.absPosition == nil then
+        return false
+    end
+    local element = slot.parent
+    while element ~= nil do
+        if element == list then
+            return true
+        end
+        element = element.parent
+    end
+    return false
+end
+
 function W:draw()
     W:superClass().draw(self)
     if self.activePage ~= "manage" or self.planSpinnerSlots == nil
         or ADS_Main == nil or ADS_Main.hud == nil
-        or ADS_Main.hud.drawActivitySpinner == nil or self.planList == nil then
+        or ADS_Main.hud.drawActivitySpinner == nil or self.planList == nil
+        or #(self.planSections or {}) == 0 then
         return
     end
     local list = self.planList
     local listBottom = list.absPosition[2]
     local listTop = listBottom + list.absSize[2]
     for slot in pairs(self.planSpinnerSlots) do
-        if slot:getIsVisible() and slot.absPosition ~= nil
+        if isSlotInList(slot, list)
             and slot.absPosition[2] >= listBottom
             and slot.absPosition[2] + slot.absSize[2] <= listTop then
             ADS_Main.hud:drawActivitySpinner(slot.absPosition[1], slot.absPosition[2],
