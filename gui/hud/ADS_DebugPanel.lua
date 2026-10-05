@@ -2559,6 +2559,19 @@ local function buildDrivetrainDebugView(vehicle)
         or "--"
     metrics(text("difference"), string.format(text("difference_format"), deltaPoints, relativeDelta),
         text("average_load"), string.format("%.1f%%", number(spec.avgDynamicMotorLoad, 0, 0) * 100))
+    local function compensationFlag(label, amount, sign)
+        if vehicle.isServer ~= true then
+            return {label = text(label), value = text("server_only")}
+        end
+        amount = number(amount, 0, 0)
+        local active = amount > 0.0001
+        return {label = text(label), active = active, value = string.format(text("compensation_format"),
+            text(active and "compensation_on" or "compensation_off"), amount * sign * 100)}
+    end
+    rows[#rows + 1] = {kind = "metrics", entries = {
+        compensationFlag("field_compensation", spec.dynamicMotorLoadFieldAddition, 1),
+        compensationFlag("released_compensation", spec.dynamicMotorLoadDampingCompensation, -1)
+    }}
 
     local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
     local isEngineActive = motorState == MotorState.ON or motorState == MotorState.STARTING
@@ -2677,7 +2690,15 @@ local function drawDrivetrainSection(context, view)
             for column, entry in ipairs(row.entries) do
                 local columnX = context.x + (column - 1) * width * 0.5
                 fittedText(columnX, y, width * 0.17, entry.label, mutedColor, false)
-                fittedText(columnX + width * 0.18, y, width * 0.30, entry.value, {0.92, 0.95, 1, 1}, false)
+                local valueX, valueWidth = columnX + width * 0.18, width * 0.30
+                local valueColor = {0.92, 0.95, 1, 1}
+                if entry.active ~= nil then
+                    valueColor = entry.active and {0.35, 0.95, 0.45, 1} or mutedColor
+                    context.queueRectangle(valueX, y - lineHeight * 0.62, width * 0.004,
+                        lineHeight * 0.35, valueColor)
+                    valueX, valueWidth = valueX + width * 0.009, valueWidth - width * 0.009
+                end
+                fittedText(valueX, y, valueWidth, entry.value, valueColor, false)
             end
         else
             fittedText(context.x, y, width, row.text, mutedColor, false, textSize * 0.85)

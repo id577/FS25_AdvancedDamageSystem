@@ -47,6 +47,12 @@ ADS_Config = {
         UPDATE_DELAY_ONE = 50,
         UPDATE_DELAY_TWO = 200,
         UPDATE_DELAY_THREE = 500,
+        RELEASED_THROTTLE_COMPENSATION = {
+            ENABLED = true,
+            -- Fade the correction out over the first 5% of accelerator travel.
+            MAX_PEDAL = 0.05,
+            SMOOTHING_TIME_MS = 300.0
+        },
         ROOF_RAYCAST_INTERVAL = 5000,
         ROOF_RAYCAST_DISTANCE = 40,
         ROOF_RAYCAST_START_OFFSET = 1,

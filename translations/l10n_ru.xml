@@ -5,6 +5,11 @@
         <text name="ads_debug_dt_difference" text="ADS - игра"/>
         <text name="ads_debug_dt_difference_format" text="%+.1f п.п. (%s)"/>
         <text name="ads_debug_dt_average_load" text="Средняя ADS"/>
+        <text name="ads_debug_dt_field_compensation" text="Добавка в поле"/>
+        <text name="ads_debug_dt_released_compensation" text="Газ отпущен"/>
+        <text name="ads_debug_dt_compensation_on" text="ВКЛ"/>
+        <text name="ads_debug_dt_compensation_off" text="ВЫКЛ"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f п.п."/>
         <text name="ads_debug_dt_external_power" text="Внешний факт."/>
         <text name="ads_debug_dt_external_torque" text="Внешний момент"/>
         <text name="ads_debug_dt_power_format" text="%.1f кВт / %.1f л.с."/>

@@ -5,6 +5,11 @@
         <text name="ads_debug_dt_difference" text="ADS - game"/>
         <text name="ads_debug_dt_difference_format" text="%+.1f pp (%s)"/>
         <text name="ads_debug_dt_average_load" text="ADS average"/>
+        <text name="ads_debug_dt_field_compensation" text="Field addition"/>
+        <text name="ads_debug_dt_released_compensation" text="Released throttle"/>
+        <text name="ads_debug_dt_compensation_on" text="ON"/>
+        <text name="ads_debug_dt_compensation_off" text="OFF"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f pp"/>
         <text name="ads_debug_dt_external_power" text="External (actual)"/>
         <text name="ads_debug_dt_external_torque" text="External torque"/>
         <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f hp"/>

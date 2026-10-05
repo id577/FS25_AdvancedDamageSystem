@@ -1,3 +1,7 @@
+-- Dynamic load uses vanilla motorLoad, optional released-throttle damping
+-- compensation for turned-on equipment, and the existing field fluctuations.
+-- Compensation amounts are transient server diagnostics; the resulting load
+-- keeps its existing save/network contract.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
@@ -127,6 +131,8 @@ function M.initializeState(vehicle)
     spec.roofWasStationary = false
 
     spec.dynamicMotorLoad = 0
+    spec.dynamicMotorLoadFieldAddition = 0
+    spec.dynamicMotorLoadDampingCompensation = 0
     spec.avgDynamicMotorLoad = 0
     spec.avgSpeed = 0
     spec.avgAbsDiffAcc = 0
@@ -460,6 +466,86 @@ local function updateAvgSpeedWindow(spec, speed, dt)
     return avgValue
 end
 
+local function hasTurnedOnEquipment(vehicle, visited)
+    if vehicle == nil or visited[vehicle] then
+        return false
+    end
+    visited[vehicle] = true
+    if (vehicle.getIsTurnedOn ~= nil and vehicle:getIsTurnedOn())
+        or (vehicle.getDoConsumePtoPower ~= nil and vehicle:getDoConsumePtoPower()) then
+        return true
+    end
+    local implements = vehicle.getAttachedImplements ~= nil and vehicle:getAttachedImplements()
+        or (vehicle.spec_attacherJoints or {}).attachedImplements or {}
+    for _, implement in pairs(implements) do
+        if hasTurnedOnEquipment(implement.object, visited) then
+            return true
+        end
+    end
+    return false
+end
+
+local function getReleasedThrottleCompensation(vehicle, motor, motorLoad, previousCompensation, dt)
+    local config = ADS_Config.VEHICLE_STATE.RELEASED_THROTTLE_COMPENSATION
+    if config == nil or config.ENABLED ~= true or motor == nil then
+        return 0
+    end
+    local pedal = math.abs(AdvancedDamageSystem.sanitizeNumber(motor.lastAcceleratorPedal, 1, -1, 1))
+    local maxPedal = AdvancedDamageSystem.sanitizeNumber(config.MAX_PEDAL, 0.05, 0, 1)
+    if maxPedal <= 0 or pedal >= maxPedal or not hasTurnedOnEquipment(vehicle, {}) then
+        return 0
+    end
+
+    local availableTorque = AdvancedDamageSystem.sanitizeNumber(motor.lastMotorAvailableTorque, 0, 0)
+    local rotSpeed = motor.getMotorRotSpeed ~= nil and motor:getMotorRotSpeed() or motor.motorRotSpeed
+    rotSpeed = AdvancedDamageSystem.sanitizeNumber(rotSpeed, 0, 0)
+    if availableTorque <= 0.0001 or rotSpeed <= 0 then
+        return 0
+    end
+
+    local fullDamping = motor.getDampingRateFullThrottle ~= nil and motor:getDampingRateFullThrottle()
+        or motor.dampingRateFullThrottle
+    local engagedDamping = motor.getDampingRateZeroThrottleClutchEngaged ~= nil
+        and motor:getDampingRateZeroThrottleClutchEngaged() or motor.dampingRateZeroThrottleClutchEngaged
+    local disengagedDamping = motor.getDampingRateZeroThrottleClutchDisengaged ~= nil
+        and motor:getDampingRateZeroThrottleClutchDisengaged() or motor.dampingRateZeroThrottleClutchDisengaged
+    -- Missing live damping data must not turn into a guessed wear discount.
+    fullDamping = AdvancedDamageSystem.sanitizeNumber(fullDamping, -1)
+    engagedDamping = AdvancedDamageSystem.sanitizeNumber(engagedDamping, -1)
+    disengagedDamping = AdvancedDamageSystem.sanitizeNumber(disengagedDamping, -1)
+    if fullDamping < 0 or engagedDamping < 0 or disengagedDamping < 0 then
+        return 0
+    end
+    local clutch = motor.getClutchPedal ~= nil and motor:getClutchPedal() or motor.manualClutchValue
+    clutch = AdvancedDamageSystem.sanitizeNumber(clutch, 0, 0, 1)
+    local zeroDamping = engagedDamping + (disengagedDamping - engagedDamping) * clutch
+    -- Keep normal full-throttle losses; compensate only the excess zero-gas
+    -- damping. The vanilla base still contains its normal PTO multiplier.
+    local excessTorque = math.max(zeroDamping - fullDamping, 0) * rotSpeed * (1 - pedal)
+    local targetCompensation = excessTorque / availableTorque * (1 - pedal / maxPedal)
+    if targetCompensation <= 0 then
+        return 0
+    end
+
+    local protectedTorque = AdvancedDamageSystem.sanitizeNumber(motor.lastMotorExternalTorque, 0, 0)
+    local ptoRatio = motor.getPtoMotorRpmRatio ~= nil and motor:getPtoMotorRpmRatio() or motor.ptoMotorRpmRatio
+    ptoRatio = AdvancedDamageSystem.sanitizeNumber(ptoRatio, 0, 0)
+    if ptoRatio > 0.0001 and PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
+        local ok, torque = pcall(PowerConsumer.getTotalConsumedPtoTorque, vehicle, nil, nil, true)
+        if ok then
+            protectedTorque = math.max(protectedTorque, AdvancedDamageSystem.sanitizeNumber(torque, 0, 0) / ptoRatio)
+        end
+    end
+    -- Do not discount real external demand or hide an oversized PTO consumer.
+    local maximumCompensation = math.max(motorLoad - protectedTorque / availableTorque, 0)
+    targetCompensation = math.min(targetCompensation, maximumCompensation)
+    local smoothingMs = AdvancedDamageSystem.sanitizeNumber(config.SMOOTHING_TIME_MS, 300, 0)
+    local durationMs = AdvancedDamageSystem.sanitizeNumber(dt, 0, 0)
+    local alpha = smoothingMs > 0 and durationMs / (smoothingMs + durationMs) or 1
+    local previous = AdvancedDamageSystem.sanitizeNumber(previousCompensation, 0, 0)
+    return math.clamp(previous + (targetCompensation - previous) * alpha, 0, maximumCompensation)
+end
+
 local function updateDynamicMotorLoad(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -472,16 +558,28 @@ local function updateDynamicMotorLoad(vehicle, dt)
     if isEngineActive then
         motorLoad = AdvancedDamageSystem.sanitizeNumber(vehicle:getMotorLoadPercentage(), 0, 0, 1.5)
     end
+    local previousCompensation = spec.dynamicMotorLoadDampingCompensation
+    spec.dynamicMotorLoadFieldAddition = 0
+    spec.dynamicMotorLoadDampingCompensation = 0
     local hasMoreRealistic = g_modIsLoaded ~= nil and g_modIsLoaded["MoreRealistic"] == true
 
     if hasMoreRealistic then
+        -- MR writes its own damping directly to physics; the vanilla motor
+        -- fields cannot reliably estimate its excess resistance.
         spec.dynamicMotorLoad = motorLoad
         updateAvgDynamicMotorLoadWindow(spec, motorLoad, dt)
         updateAvgSpeedWindow(spec, vehicle:getLastSpeed(), dt)
         return
     end
 
-    local dynamicMotorLoad = motorLoad
+    if isEngineActive then
+        local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+        spec.dynamicMotorLoadDampingCompensation = getReleasedThrottleCompensation(
+            vehicle, motor, motorLoad, previousCompensation, dt
+        )
+    end
+    local compensatedMotorLoad = motorLoad - spec.dynamicMotorLoadDampingCompensation
+    local dynamicMotorLoad = compensatedMotorLoad
 
     if isEngineActive and vehicle:getIsOnField() then
         local isWorking = false
@@ -502,7 +600,8 @@ local function updateDynamicMotorLoad(vehicle, dt)
             local avgAbsDiffAcc = AdvancedDamageSystem.sanitizeNumber(spec.avgAbsDiffAcc, 0, 0, 100)
             if peakPowerHp > 0.001 then
                 local activeDraftEffectiveForceCap = AdvancedDamageSystem.sanitizeNumber(spec.activeDraftEffectiveForceCap, 0, 0, 1000000)
-                dynamicMotorLoad = math.min(motorLoad + math.min(avgAbsDiffAcc / 3, 0.15) * ((activeDraftEffectiveForceCap / peakPowerHp) / 0.15) ^ 2, 1.15)
+                dynamicMotorLoad = math.min(compensatedMotorLoad + math.min(avgAbsDiffAcc / 3, 0.15) * ((activeDraftEffectiveForceCap / peakPowerHp) / 0.15) ^ 2, 1.15)
+                spec.dynamicMotorLoadFieldAddition = math.max(dynamicMotorLoad - compensatedMotorLoad, 0)
             end
         end
     end
