@@ -1,6 +1,12 @@
 <l10n>
     <texts>
 
+        <text name="ads_factor_pto_engagement_shock" text="Ударное включение ВОМ"/>
+        <text name="ads_debug_event_impact_format" text="%s [разово: -%.3f п.п. ресурса / +%.3f п.п. стресса; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="Нагрузка ВОМ"/>
+        <text name="ads_debug_dt_pto_load" text="Нагрузка ВОМ"/>
+        <text name="ads_debug_dt_pto_reference_power" text="База нагрузки ВОМ"/>
+
         <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
         <text name="ads_debug_dt_difference" text="ADS - игра"/>
         <text name="ads_debug_dt_difference_format" text="%+.1f п.п. (%s)"/>
@@ -82,7 +88,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Настройки по умолчанию"/>
-        <text name="ads_resetSettings_text" text="Сбросить"/>
+        <text name="ads_resetSettings_text" text="Вернуть исходные"/>
         <text name="ads_resetSettings_tooltip" text="Сразу возвращает все настройки ADS, включая настройки HUD, к значениям по умолчанию."/>
         <text name="ads_resetSettingsConfirm_title" text="Сбросить настройки?"/>
         <text name="ads_resetSettingsConfirm_message" text="Вернуть все настройки ADS, включая настройки HUD, к значениям по умолчанию? Изменения применятся сразу."/>
@@ -146,7 +152,7 @@
         <text name="ads_option_off" text="Выкл."/>
         <text name="ads_option_none" text="Нет"/>
         <text name="ads_rescaleServiceIntervals_label" text="Масштабирование сервисных интервалов"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Пересчитать"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Масштабировать интервалы"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Пропорционально изменяет сервисные интервалы и пройденные часы обслуживания всей техники ADS под выбранную скорость износа расходников, включая интервалы, заданные вручную. Доля пройденного интервала и фактическая наработка сохраняются. Повторное нажатие при той же скорости ничего не меняет. Выбранные настройки применяются сразу."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Пересчёт сервисных интервалов"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Вы уверены, что хотите пересчитать сервисные интервалы всей техники ADS под выбранную скорость износа расходников? Интервалы, включая заданные вручную, и пройденные часы обслуживания изменятся пропорционально. Доля пройденного интервала и фактическая наработка сохранятся. Выбранные настройки применятся сразу."/>
@@ -737,7 +743,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Износ расходных материалов"/>
         <text name="ads_tutorial_consumables_wear_message" text="Вы знали? Условия работы влияют не только на узлы техники: они сказываются и на расходных материалах, каждый по-своему. Например, при большой нагрузке на двигатель и высоких температурах моторное масло сгорает быстрее и раньше теряет качество. Изношенный двигатель может ещё сильнее увеличить расход масла.&#10;&#10;Проверяйте состояние расходных материалов чаще в окне предсменного осмотра: посмотрите на технику и удерживайте R."/>
         <text name="ads_tutorial_warranty_title" text="Гарантия"/>
-        <text name="ads_tutorial_warranty_message" text="Вы знали? Новая техника в ADS имеет гарантию на %s игровых месяцев или %s моточасов — в зависимости от того, что наступит раньше. В этот период гарантийные неисправности устраняются бесплатно в мастерской дилера.&#10;&#10;Не откладывайте обслуживание: значительное превышение рекомендуемого интервала ТО аннулирует гарантию. Обслуживайте технику вовремя, меняя моторное масло и масляный фильтр. Простой сброс счётчика не поможет!"/>
+        <text name="ads_tutorial_warranty_message" text="Вы знали? Новая техника в ADS имеет гарантию на %s игровых месяцев или %s моточасов — в зависимости от того, что наступит раньше. В этот период гарантийные неисправности устраняются бесплатно в мастерской дилера.&#10;&#10;Гарантия учитывает фактическое состояние расходников. Работа с уровнем жидкости ниже 75%%, состоянием ниже 45%% или отсутствующим расходником сразу снимает гарантию со связанных деталей. Самостоятельное обслуживание и любая мастерская равноправны; сброс напоминания о ТО не влияет на гарантию."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Надёжность и ремонтопригодность"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Кстати, в ADS имеют значение марка и возраст техники. Многие премиальные модели надёжнее: их узлы изнашиваются медленнее и реже выходят из строя. Правда, обслуживание и ремонт таких машин часто стоят дороже и занимают больше времени.&#10;&#10;Простые машины, особенно старые модели, обычно дешевле и быстрее в обслуживании. Технику с особенно высокой ремонтопригодностью можно чинить даже в поле мобильной мастерской."/>
         <text name="ads_tutorial_hot_weather_title" text="Жаркая погода"/>
@@ -798,6 +804,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Похоже, данная навеска слишком тяжёлая для вашего %s. Гидравлика работает на пределе, а это не может положительно сказаться на сроке её службы.&#10;&#10;Ориентируйтесь на простое правило: масса навески должна составлять не более 60%% массы самой техники."/>
         <text name="ads_tutorial_cold_engine_title" text="Прогревайте свою технику"/>
         <text name="ads_tutorial_cold_engine_message" text="Всегда прогревайте свою технику перед использованием. Помимо двигателя, в машине есть и другие узлы, которым требуется прогрев: гидравлическое масло, коробка CVT и даже топливо — особенно в мороз. Поэтому эксплуатация на холодную чревата проблемами сразу в нескольких системах.&#10;&#10;Если температура двигателя выше 50 градусов (122°F), значит всё уже прогрелось как следует, и технику можно смело эксплуатировать."/>
+        <text name="ads_tutorial_pto_load_title" text="Высокая нагрузка на ВОМ"/>
+        <text name="ads_tutorial_pto_load_message" text="Похоже, подключённый агрегат забирает почти всю мощность двигателя. Такая нагрузка ускоряет износ муфты и приводного вала ВОМ. Используйте более мощную технику или менее требовательный агрегат."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="Включение ВОМ на высоких оборотах"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Ой, лучше так больше не делать! При включении ВОМ на высоких оборотах неподвижный агрегат резко раскручивается, создавая ударную нагрузку на муфту и приводной вал ВОМ. Это ускоряет их износ и повышает риск поломки. Сначала снизьте обороты, включите ВОМ, затем плавно поднимите их до рабочих."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Слишком большой угол ВОМ"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Аккуратнее: угол ВОМ между вашей техникой и агрегатом слишком большой. Кардан начинает работать с рывками, растут вибрации и быстро увеличивается износ вала.&#10;&#10;Держите угол не более 30 градусов и старайтесь отключать ВОМ на резких поворотах и разворотах."/>
         <text name="ads_tutorial_engine_overload_title" text="Перегрузка двигателя"/>
@@ -1130,7 +1140,7 @@
         <text name="ads_ws_badge_warranty_factory" text="заводская гарантия: ещё %d мес. / %d ч"/>
         <text name="ads_ws_badge_warranty_parts" text="детали на гарантии: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="гарантийный ремонт — у дилера"/>
-        <text name="ads_ws_badge_warranty_voided" text="гарантия снята: пропущено ТО"/>
+        <text name="ads_ws_badge_warranty_voided" text="гарантия снята: плохое обслуживание"/>
         <text name="ads_ws_badge_part_warranty" text="Гарантия"/>
         <text name="ads_ws_hold_mobile_arrival" text="Мастер в пути"/>
         <text name="ads_ws_mobile_call_out_line" text="Выезд мастера"/>
@@ -1161,7 +1171,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Нет активной неисправности."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Этот узел нельзя быстро починить в поле: поможет только ремонт или замена."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Быстрый ремонт этой неисправности уже выполнен."/>
-        <text name="ads_warranty_notification_voided" text="%s: гарантия аннулирована — превышен интервал ТО."/>
+        <text name="ads_warranty_notification_voided" text="%s: гарантия на затронутые детали снята из-за работы с непригодными расходниками."/>
         <text name="ads_ws_error_priceChanged" text="Цена работ изменилась. Проверьте заказ и запустите его заново."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Для одного из выбранных компонентов нельзя использовать бывшую в употреблении запчасть."/>
         <text name="ads_ws_error_actionNotFound" text="Это действие недоступно."/>
@@ -1190,7 +1200,11 @@
         <text name="ads_sell_dialog_warranty" text="Гарантийное покрытие"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Возврат с поломкой (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Расходники / просроченное ТО"/>
-        <text name="ads_sell_dialog_service_penalty" text="Штрафы за нарушение ТО"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Штраф за расходники (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="заводская гарантия: часть деталей исключена"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — недопустимое состояние при эксплуатации. Обслужите расходник, чтобы прекратить нарушения."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: накопленный штраф за плохое обслуживание: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Штрафы за плохое обслуживание"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Двигатель холодный! Высокие обороты вызывают износ!"/>

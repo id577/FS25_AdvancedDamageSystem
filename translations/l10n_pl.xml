@@ -39,7 +39,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Ustawienia domyślne"/>
-        <text name="ads_resetSettings_text" text="Przywróć"/>
+        <text name="ads_resetSettings_text" text="Przywróć domyślne"/>
         <text name="ads_resetSettings_tooltip" text="Natychmiast przywraca domyślne wartości wszystkich ustawień ADS, w tym preferencji HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Przywrócić ustawienia domyślne?"/>
         <text name="ads_resetSettingsConfirm_message" text="Przywrócić domyślne wartości wszystkich ustawień ADS, w tym preferencji HUD? Zmiany zostaną zastosowane natychmiast."/>
@@ -103,7 +103,7 @@
         <text name="ads_option_off" text="Wyłącz"/>
         <text name="ads_option_none" text="Brak"/>
         <text name="ads_rescaleServiceIntervals_label" text="Przeskaluj interwały serwisowe"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Przelicz ponownie"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Skaluj interwały"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Proporcjonalnie przeskalowuje interwały serwisowe i przepracowane godziny serwisowe wszystkich pojazdów ADS do wybranego tempa zużycia materiałów eksploatacyjnych, w tym interwały własne. Zachowuje postęp serwisu i rzeczywiste godziny pracy. Wielokrotne klikanie przy tej samej wartości nic nie zmienia. Wybrane ustawienia obowiązują natychmiast."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Przelicz interwały serwisowe"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Czy na pewno przeliczyć interwały serwisowe wszystkich pojazdów ADS do wybranego tempa zużycia materiałów eksploatacyjnych? Interwały (w tym własne) i przepracowane godziny serwisowe zostaną przeskalowane proporcjonalnie. Postęp serwisu i rzeczywiste godziny pracy zostaną zachowane. Wybrane ustawienia obowiązują natychmiast."/>
@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Zużycie materiałów eksploatacyjnych"/>
         <text name="ads_tutorial_consumables_wear_message" text="Czy wiesz, że warunki pracy wpływają na więcej niż komponenty pojazdu? Dotyczą też materiałów eksploatacyjnych, każdy na swój sposób. Na przykład przy dużym obciążeniu i wysokiej temperaturze silnika olej silnikowy szybciej się wypala i traci jakość. Zużyty silnik może dodatkowo zwiększyć zużycie oleju.&#10;&#10;Częściej sprawdzaj stan materiałów eksploatacyjnych w oknie inspekcji przed pracą: patrz na pojazd i przytrzymaj R."/>
         <text name="ads_tutorial_warranty_title" text="Gwarancja"/>
-        <text name="ads_tutorial_warranty_message" text="Czy wiesz, że nowe pojazdy w ADS mają gwarancję na %s miesięcy gry lub %s godzin pracy, w zależności od tego, co nastąpi wcześniej? W tym okresie usterki objęte gwarancją są naprawiane bezpłatnie w warsztacie dealera.&#10;&#10;Nie odkładaj serwisu: znaczne przekroczenie zalecanego interwału unieważnia gwarancję. Serwisuj pojazd terminowo, wymieniając olej silnikowy i filtr oleju. Samo wyzerowanie licznika nie wystarczy!"/>
+        <text name="ads_tutorial_warranty_message" text="Czy wiesz, że nowe pojazdy w ADS mają gwarancję na %s miesięcy gry lub %s godzin pracy, w zależności od tego, co nastąpi wcześniej? W tym okresie usterki objęte gwarancją są naprawiane bezpłatnie w warsztacie dealera.&#10;&#10;Gwarancja uwzględnia rzeczywisty stan materiałów eksploatacyjnych. Praca z poziomem płynu poniżej 75%%, stanem poniżej 45%% lub brakującym materiałem natychmiast pozbawia gwarancji powiązane części. Konserwacja samodzielna i w dowolnym warsztacie są równoważne; reset przypomnienia nie zmienia gwarancji."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Niezawodność i łatwość serwisowania"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nawiasem mówiąc, w ADS liczy się marka i wiek pojazdu. Wiele modeli premium jest bardziej niezawodnych: ich komponenty wolniej się zużywają i rzadziej ulegają awariom. Serwis i naprawy bywają jednak droższe i trwają dłużej.&#10;&#10;Prostsze maszyny, zwłaszcza starsze modele, są zwykle tańsze i szybsze w serwisowaniu. Pojazdy o wyjątkowo wysokiej łatwości serwisowania można naprawić nawet w terenie warsztatem mobilnym."/>
         <text name="ads_tutorial_hot_weather_title" text="Upalna pogoda"/>
@@ -755,6 +755,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Wygląda na to, że ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości, co negatywnie wpłynie na jej żywotność.&#10;&#10;Trzymaj się prostej zasady: masa osprzętu nie powinna przekraczać 60%% masy własnej pojazdu."/>
         <text name="ads_tutorial_cold_engine_title" text="Rozgrzej maszynę"/>
         <text name="ads_tutorial_cold_engine_message" text="Zawsze rozgrzewaj maszynę przed rozpoczęciem pracy. Oprócz silnika wiele innych podzespołów także potrzebuje czasu, aby osiągnąć właściwą temperaturę: olej hydrauliczny, przekładnia CVT, a nawet paliwo, szczególnie podczas mrozu. Praca na zimno może powodować problemy w wielu układach.&#10;&#10;Jeśli temperatura silnika przekracza 50 stopni (122°F), wszystko jest już odpowiednio rozgrzane i maszyna może być bezpiecznie używana."/>
+        <text name="ads_tutorial_pto_load_title" text="Wysokie obciążenie WOM"/>
+        <text name="ads_tutorial_pto_load_message" text="Podłączona maszyna wydaje się wykorzystywać niemal całą moc silnika. Takie obciążenie przyspiesza zużycie sprzęgła i wału napędowego WOM. Użyj mocniejszego pojazdu lub mniej wymagającej maszyny."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="Włączanie WOM przy wysokich obrotach"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Oj, lepiej tego nie powtarzać! Włączenie WOM przy wysokich obrotach gwałtownie rozpędza nieruchomą maszynę, powodując obciążenie udarowe sprzęgła i wału napędowego WOM. Przyspiesza to zużycie i zwiększa ryzyko awarii. Najpierw zmniejsz obroty, włącz WOM, a następnie płynnie zwiększ obroty do prędkości roboczej."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Zbyt duży kąt WOM"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Uważaj: kąt WOM między Twoją maszyną a osprzętem jest zbyt duży. Wał napędowy zaczyna pracować z mocnymi pulsacjami, rosną drgania i szybko narasta zużycie.&#10;&#10;Utrzymuj kąt poniżej 30 stopni i staraj się wyłączać WOM podczas ostrych skrętów oraz nawrotów na uwrociach."/>
         <text name="ads_tutorial_engine_overload_title" text="Przeciążenie silnika"/>
@@ -1087,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="gwarancja fabryczna: pozostało %d mies. / %d godz"/>
         <text name="ads_ws_badge_warranty_parts" text="części na gwarancji: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="naprawy gwarancyjne tylko u dealera"/>
-        <text name="ads_ws_badge_warranty_voided" text="gwarancja nieważna: pominięty serwis"/>
+        <text name="ads_ws_badge_warranty_voided" text="gwarancja utracona: niewłaściwa konserwacja"/>
         <text name="ads_ws_badge_part_warranty" text="Gwarancja"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mechanik w drodze"/>
         <text name="ads_ws_mobile_call_out_line" text="Opłata za dojazd"/>
@@ -1118,7 +1122,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Brak aktywnej usterki do prowizorycznej naprawy."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Tego komponentu nie można naprawić prowizorycznie w terenie: pomaga tylko naprawa lub wymiana."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Ta usterka miała już swoją szybką naprawę."/>
-        <text name="ads_warranty_notification_voided" text="%s: gwarancja jest nieważna, ponieważ przekroczono interwał serwisowy."/>
+        <text name="ads_warranty_notification_voided" text="%s: gwarancja powiązanych części została utracona przez pracę z nieodpowiednimi materiałami eksploatacyjnymi."/>
         <text name="ads_ws_error_priceChanged" text="Cena tej pracy uległa zmianie. Sprawdź zlecenie i uruchom je ponownie."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Dla jednego z wybranych komponentów nie wolno użyć używanej części zamiennej."/>
         <text name="ads_ws_error_actionNotFound" text="Ta akcja jest niedostępna."/>
@@ -1147,7 +1151,11 @@
         <text name="ads_sell_dialog_warranty" text="Pokrycie gwarancyjne"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Zwrot z usterką (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Materiały / zaległy serwis"/>
-        <text name="ads_sell_dialog_service_penalty" text="Kary za spóźniony serwis"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Kara za materiały eksploatacyjne przy zwrocie (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="gwarancja fabryczna: niektóre części wykluczone"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — niewłaściwy stan podczas pracy. Przywróć właściwy stan, aby zakończyć naruszenia."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: naliczona kara za niewłaściwą konserwację: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Kary za niewłaściwą konserwację"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Silnik jest zimny! Wysokie obroty powodują zużycie!"/>

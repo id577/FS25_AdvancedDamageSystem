@@ -1936,10 +1936,16 @@ M.REGISTRY = {
                 nominalLife = 0.75,
                 stressMultiplier = 28.00,
                 wearFactors = {
-                    engineLoad = 0.52,
+                    ptoLoad = 1.05,
                     ptoSharpAngle = 5.60,
                     vibration = 12.60,
                     transmissionLubricationStress = 6.00
+                },
+                eventWearFactors = {
+                    ptoEngagementShock = {
+                        resourceLoss = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK.CLUTCH_RESOURCE_LOSS,
+                        stress = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK.CLUTCH_STRESS
+                    }
                 },
                 wearEffects = {
                     {
@@ -1978,11 +1984,17 @@ M.REGISTRY = {
                 nominalLife = 0.75,
                 stressMultiplier = 18.00,
                 wearFactors = {
-                    engineLoad = 0.50,
+                    ptoLoad = 1.00,
                     ptoSharpAngle = 8.00,
                     vibration = 16.00,
                     hitchGreaseDeficit = 4.00,
                     transmissionLubricationStress = 3.00
+                },
+                eventWearFactors = {
+                    ptoEngagementShock = {
+                        resourceLoss = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK.SHAFT_RESOURCE_LOSS,
+                        stress = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK.SHAFT_STRESS
+                    }
                 },
                 wearEffects = {
                     {
@@ -3159,16 +3171,34 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         and resourceLossPerHour / baseResourceLossPerHour
         or (resourceLossPerHour > 0.000000001 and math.huge or 0.0)
     local resourceLoss = resourceLossPerHour * dtHours
+    local factorStressGlobalMultiplier = math.max(
+        tonumber(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0,
+        0
+    )
+    -- Event impacts supplement time wear without converting the component to
+    -- an event-only lifecycle. Each component consumes a frame impact once.
+    local eventResourceLoss, eventStressToAdd = 0, 0
+    if ADS_Factors.consumeEventImpact ~= nil then
+        for eventId, impact in pairs(definition.eventWearFactors or {}) do
+            local intensity = ADS_Factors.consumeEventImpact(vehicle, eventId, definition.id)
+            if not isUnderService then
+                eventResourceLoss = eventResourceLoss + intensity
+                    * sanitizeNumber(impact.resourceLoss, 0, 0)
+                    * lifespanStressScale * wearRateMultiplier / reliabilityDivider * wearRateScale
+                eventStressToAdd = eventStressToAdd + intensity
+                    * sanitizeNumber(impact.stress, 0, 0)
+                    * lifespanStressScale * stressRateMultiplier * factorStressGlobalMultiplier
+                    / reliabilityDivider * wearRateScale
+            end
+        end
+    end
+    resourceLoss = resourceLoss + eventResourceLoss
     local rawFactorResourceLoss = factorWearRate * rawWearPerHourScale * dtHours
     local factorResourceLoss = rawFactorResourceLoss / reliabilityDivider * wearRateScale
     local previousResource = sanitizeNumber(state.resource, 1.0, 0.0, 1.0)
     state.resource = math.clamp(previousResource - resourceLoss, 0, 1)
 
     local stressMultiplier = math.max(tonumber(definition.stressMultiplier) or 20.0, 0)
-    local factorStressGlobalMultiplier = math.max(
-        tonumber(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0,
-        0
-    )
     -- The remaining resource is the stress ceiling, including below the
     -- effective floor used only for diagnostic stress ratios.
     local effectiveResource = state.resource
@@ -3183,7 +3213,7 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         / reliabilityDivider
         * wearRateScale
     local hasFailure = #componentFailures > 0
-    local stressToAdd = hasFailure and 0.0 or factorStressToAdd
+    local stressToAdd = hasFailure and 0.0 or (factorStressToAdd + eventStressToAdd)
     if hasFailure then
         state.stress = effectiveResource
     elseif stressToAdd > 0 then
@@ -3310,7 +3340,11 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         )
     end
 
-    local stressDeltaPerHour = (state.stress - previousStress) / math.max(dtHours, 0.0000001)
+    -- Display click damage separately from ongoing hourly stress rates.
+    local appliedEventStress = not hasFailure
+        and math.min(eventStressToAdd, math.max(state.stress - previousStress, 0)) or 0
+    local stressDeltaPerHour = (state.stress - previousStress - appliedEventStress)
+        / math.max(dtHours, 0.0000001)
 
     return {
         resourceLoss = resourceLoss,
@@ -3322,6 +3356,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         lifespanStressScale = lifespanStressScale,
         factorResourceLoss = factorResourceLoss,
         factorStressToAdd = factorStressToAdd,
+        eventResourceLoss = eventResourceLoss,
+        eventStressToAdd = appliedEventStress,
         stressDeltaPerHour = stressDeltaPerHour,
         factorStressGlobalMultiplier = factorStressGlobalMultiplier,
         breakdownStressToAdd = breakdownStressToAdd,

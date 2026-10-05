@@ -39,7 +39,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Oletusasetukset"/>
-        <text name="ads_resetSettings_text" text="Palauta"/>
+        <text name="ads_resetSettings_text" text="Palauta oletukset"/>
         <text name="ads_resetSettings_tooltip" text="Palauttaa heti kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin."/>
         <text name="ads_resetSettingsConfirm_title" text="Palautetaanko oletusasetukset?"/>
         <text name="ads_resetSettingsConfirm_message" text="Palautetaanko kaikki ADS-asetukset, mukaan lukien HUD-asetuksesi, oletusarvoihin? Muutokset tulevat voimaan heti."/>
@@ -103,7 +103,7 @@
         <text name="ads_option_off" text="Pois"/>
         <text name="ads_option_none" text="Ei mitään"/>
         <text name="ads_rescaleServiceIntervals_label" text="Skaalaa huoltovälejä"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Laske uudelleen"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Skaalaa huoltovälit"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Skaalaa kaikkien ADS-ajoneuvojen huoltovälit ja kuluneet huollon tunnit suhteessa valittuun kuluvien tarvikkeiden kulumisnopeuteen, myös omat välit. Säilyttää huollon etenemisen ja todelliset käyttötunnit. Toistuvat painallukset samalla arvolla eivät vaikuta. Valitut asetukset tulevat voimaan välittömästi."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Laske huoltovälejä uudelleen"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Haluatko varmasti laskea kaikkien ADS-ajoneuvojen huoltovälet uudelleen valitun kuluvien tarvikkeiden kulumisnopeuden mukaan? Välit, myös omat, ja kuluneet huollon tunnit skaalataan suhteessa. Huollon eteneminen ja todelliset käyttötunnit säilyvät. Valitut asetukset tulevat voimaan välittömästi."/>
@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Kuluvien tarvikkeiden kuluminen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tiesitkö? Työolot vaikuttavat enempään kuin ajoneuvon komponentteihin: ne vaikuttavat myös kuluvista tarvikkeisiin, kukin tavallaan. Esimerkiksi suurella moottorikuormalla ja korkeilla lämpötiloilla moottoriöljy palaa nopeammin ja menettää laatuansa nopeammin. Kulunut moottori voi lisätä öljynkulutusta entisestään.&#10;&#10;Tarkista kuluvien tarvikkeiden kunto useammin vuoroa edeltävän tarkastuksen ikkunassa: katso ajoneuvoa ja pidä R pohjassa."/>
         <text name="ads_tutorial_warranty_title" text="Takuu"/>
-        <text name="ads_tutorial_warranty_message" text="Tiesitkö? ADS:n uusilla ajoneuvoilla on takuu, joka kestää %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Tällä aikavälillä takuun kattamat viat korjataan maksutta jälleenmyyjän korjaamossa.&#10;&#10;Älä lykkää huoltoa: suositellun huoltovälin selvä ylittäminen mitätöi takuun. Huollo ajoneuvo ajoissa ja vaihda moottoriöljy ja öljynsuodatin. Pelkkä mittarin nollaaminen ei riitä!"/>
+        <text name="ads_tutorial_warranty_message" text="Tiesitkö? ADS:n uusilla ajoneuvoilla on takuu, joka kestää %s pelikuukautta tai %s käyttötuntia, kumpi täyttyy ensin. Tällä aikavälillä takuun kattamat viat korjataan maksutta jälleenmyyjän korjaamossa.&#10;&#10;Takuu perustuu kulutustarvikkeiden todelliseen kuntoon. Käyttö nestetasolla alle 75%%, kunnolla alle 45%% tai puuttuvalla tarvikkeella rauettaa liittyvien osien takuun heti. Oma huolto ja kaikki korjaamot kelpaavat; muistutuksen nollaus ei muuta takuuta."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Luotettavuus ja huollettavuus"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Muuten: ADS:ssä ajoneuvon merkillä ja iällä on väliä. Monet premium-mallit ovat luotettavampia: niiden komponentit kuluvat hitaammin ja hajoavat harvemmin. Niiden huolto ja korjaus kuitenkin maksavat usein enemmän ja kestävät kauemmin.&#10;&#10;Yksinkertaisemmat koneet, erityisesti vanhemmat mallit, ovat yleensä halvempia ja nopeampia huoltaa. Erityisen hyvin huollettavat ajoneuvot voi korjata jopa kentällä liikkuvalla korjaamolla."/>
         <text name="ads_tutorial_hot_weather_title" text="Kuuma sää"/>
@@ -755,6 +755,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Noudata yksinkertaista sääntöä: kiinnitteen paino ei saa ylittää 60%% ajoneuvon omasta painosta."/>
         <text name="ads_tutorial_cold_engine_title" text="Lämmitä koneesi"/>
         <text name="ads_tutorial_cold_engine_message" text="Lämmitä koneesi aina ennen töihin ryhtymistä. Moottorin lisäksi on monia muita osia, jotka tarvitsevat lämmitysajan: hydrauliöljy, CVT-vaihteisto ja jopa polttoaineen lämpötila — erityisesti pakkassäällä. Koneen käyttäminen kylmänä voi aiheuttaa ongelmia useissa järjestelmissä.&#10;&#10;Jos moottorin lämpötila on yli 50 astetta, kaikki on kunnolla lämmennyt ja konetta voidaan käyttää turvallisesti."/>
+        <text name="ads_tutorial_pto_load_title" text="Voimanoton suuri kuormitus"/>
+        <text name="ads_tutorial_pto_load_message" text="Liitetty työkone näyttää käyttävän lähes kaiken moottoritehon. Tämä kuormitus nopeuttaa voimanoton kytkimen ja vetoakselin kulumista. Käytä tehokkaampaa ajoneuvoa tai vähemmän tehoa vaativaa työkonetta."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="Voimanoton kytkentä suurilla kierroksilla"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Hups, älä tee sitä uudelleen! Voimanoton kytkentä suurilla moottorin kierroksilla kiihdyttää paikallaan olevan työkoneen äkillisesti ja aiheuttaa iskukuormituksen voimanoton kytkimelle ja vetoakselille. Tämä nopeuttaa kulumista ja lisää rikkoutumisriskiä. Laske ensin kierroksia, kytke voimanotto ja nosta sitten kierrokset vähitellen työnopeuteen."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Voimanoton kulma liian suuri"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Ole varovainen: voimanoton kulma koneen ja laitteen välillä on liian suuri. Nivelakseli alkaa toimia voimakkailla pulssaatioilla, tärinä lisääntyy ja kuluminen kasvaa nopeasti.&#10;&#10;Pidä kulma alle 30 asteen ja yritä irrottaa voimanotto teräskääntöjen ja pääkäännösten aikana."/>
         <text name="ads_tutorial_engine_overload_title" text="Moottorin ylikuormitus"/>
@@ -1087,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="tehdastakuu: %d kk / %d t jäljellä"/>
         <text name="ads_ws_badge_warranty_parts" text="osat takuussa: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="takuukorjaukset vain jälleenmyyjällä"/>
-        <text name="ads_ws_badge_warranty_voided" text="takuu mitätön: huolto meni ohi"/>
+        <text name="ads_ws_badge_warranty_voided" text="takuu rauennut: huono huolto"/>
         <text name="ads_ws_badge_part_warranty" text="Takuu"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mekaanikko matkalla"/>
         <text name="ads_ws_mobile_call_out_line" text="Käyntimaksu"/>
@@ -1118,7 +1122,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Ei aktiivista vikaa korjattavaksi."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Tätä komponenttia ei voi pikakorjata kentällä: vain korjaus tai vaihto auttaa."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Tähän vikaan on jo tehty pikakorjaus."/>
-        <text name="ads_warranty_notification_voided" text="%s: takuu on mitätön, koska huoltoväli ylitettiin."/>
+        <text name="ads_warranty_notification_voided" text="%s: kyseisten osien takuu raukesi sopimattomilla kulutustarvikkeilla käytön vuoksi."/>
         <text name="ads_ws_error_priceChanged" text="Tämän työn hinta on muuttunut. Tarkista tilaus ja aloita se uudelleen."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Yhdelle valituista komponenteista ei sallita käytettyä varaosaa."/>
         <text name="ads_ws_error_actionNotFound" text="Tämä toimi ei ole käytettävissä."/>
@@ -1147,7 +1151,11 @@
         <text name="ads_sell_dialog_warranty" text="Takuukorvaus"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Palautus vian kanssa (%d %%)"/>
         <text name="ads_sell_dialog_consumables" text="Kulutustarvikkeet / myöhästynyt huolto"/>
-        <text name="ads_sell_dialog_service_penalty" text="Myöhästyneen huollon sakot"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Kulutustarvikkeiden palautusmaksu (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="tehdastakuu: osa osista rajattu pois"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — riittämätön kunto käytössä. Palauta kunto huoltolaiminlyöntien lopettamiseksi."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: kertynyt huonon huollon seuraamusmaksu: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Huonon huollon seuraamusmaksut"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Moottori on kylmä! Suuret kierrokset aiheuttavat kulumista!"/>

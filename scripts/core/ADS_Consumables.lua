@@ -1,5 +1,8 @@
 -- Consumable state and service rules. Full manual fluid drains stay pending
 -- through partial refills and saves; only a service-level fill resets hours.
+-- Actual-condition maintenance counters are server-owned workshop state:
+-- system activity below the tolerated thresholds accumulates badMs;
+-- related-component exposure drives leasing and warranty immediately.
 ADS_Consumables = ADS_Consumables or {}
 
 local M = ADS_Consumables
@@ -1100,6 +1103,199 @@ function M.isConsumableApplicable(vehicle, consumableKey)
     end
     return false
 end
+
+-- ==========================================================
+--                  ACTUAL-CONDITION MAINTENANCE
+-- ==========================================================
+
+M.MAINTENANCE_STATE_MODULE = "maintenanceCondition"
+local maintenanceStateRegistered = false
+local MAINTENANCE_LABELS = {
+    motorOil = "ads_ws_consumable_motor_oil",
+    oilFilter = "ads_ws_consumable_oil_filter",
+    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
+    transmissionHydraulicOilFilter = "ads_ws_consumable_transmission_hydraulic_filter",
+    airFilter = "ads_ws_consumable_air_filter",
+    fuelFilter = "ads_ws_consumable_fuel_filter",
+    coolant = "ads_ws_consumable_coolant",
+    battery = "ads_ws_consumable_battery",
+    workUnitLubrication = "ads_ws_consumable_work_unit_lubrication",
+    chassisLubrication = "ads_ws_consumable_chassis_lubrication",
+    loaderLubrication = "ads_ws_consumable_loader_lubrication",
+    hitchLubrication = "ads_ws_consumable_hitch_lubrication"
+}
+
+local function getMaintenanceConfig()
+    return ADS_Config.MAINTENANCE.CONDITION_MONITOR or {}
+end
+
+function M.registerMaintenanceState()
+    if maintenanceStateRegistered then return end
+    ADS_WorkshopState.registerModule(M.MAINTENANCE_STATE_MODULE, {
+        scope = ADS_WorkshopState.SCOPES.VEHICLE,
+        version = 2,
+        createDefault = function()
+            return {badMs = {}, componentHours = {}}
+        end,
+        migrate = function(data)
+            local badMs = data.badMs or {}
+            -- Preserve recorded time and warranty exposure without billing
+            -- old grace time retroactively. Episodes are no longer needed.
+            for key, episode in pairs(data.episodes or {}) do
+                badMs[key] = sanitizeNumber(episode.badMs, 0, 0)
+            end
+            return {badMs = badMs, componentHours = data.componentHours or {}}
+        end
+    })
+    maintenanceStateRegistered = true
+end
+
+function M.getMaintenanceRecord(vehicle)
+    if vehicle == nil or vehicle.uniqueId == nil then return {} end
+    return ADS_WorkshopState.get(M.MAINTENANCE_STATE_MODULE, vehicle.uniqueId) or {}
+end
+
+function M.getMaintenanceComponentHours(vehicle, componentId)
+    local hours = M.getMaintenanceRecord(vehicle).componentHours or {}
+    return sanitizeNumber(hours[componentId], 0, 0)
+end
+
+--- Shared eligibility and severity thresholds. Missing parts are
+--- fully severe; simultaneous defects of a consumable use their maximum.
+--- Operating thresholds are lower than return requirements by the tolerance.
+--- operation is a semantic action, mapped to procedures by maintenance.
+function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
+    if not M.isConsumableApplicable(vehicle, consumableKey) then return nil end
+    local state = M.getConsumableState(vehicle, consumableKey)
+    local config = getMaintenanceConfig()
+    local kind = M.getConsumableKind(consumableKey)
+    local tolerance = forOperation
+        and sanitizeNumber(config.OPERATING_THRESHOLD_TOLERANCE, 0.05, 0, 1) or 0
+    local minimum = math.max(sanitizeNumber(config.MIN_CONDITION, 0.5, 0.001, 1) - tolerance, 0.001)
+    local condition = 1
+    if kind == "fluid" then
+        condition = sanitizeNumber(state.quality, 1, 0, 1)
+    elseif kind == "filter" then
+        condition = 1 - sanitizeNumber(state.clogging, 0, 0, 1)
+    elseif kind == "battery" then
+        condition = sanitizeNumber(state.health, 1, 0, 1)
+    else
+        condition = sanitizeNumber(state.level, 1, 0, 1)
+    end
+    local severity = math.max((minimum - condition) / minimum, 0)
+    local operation = kind == "lubrication" and "lubricate" or "replace"
+    if kind == "fluid" then
+        local level = sanitizeNumber(state.level, 1, 0, 1)
+        local minimumLevel = math.max(sanitizeNumber(config.MIN_FLUID_LEVEL, 0.8, 0.001, 1) - tolerance, 0.001)
+        severity = math.max(severity, (minimumLevel - level) / minimumLevel)
+        if condition >= minimum and state.installed ~= false then operation = "topUp" end
+    end
+    if state.installed == false then
+        severity, operation = 1, "replace"
+    end
+    -- Filter condition is calculated as 1 - clogging: floating-point noise
+    -- at the exact threshold must not start a violation.
+    if severity < 1e-9 then severity = 0 end
+    return {severity = math.clamp(severity, 0, 1), operation = operation, kind = kind}
+end
+
+local function getMaintenanceDependencies(vehicle)
+    local result = {}
+    local factors = getMaintenanceConfig().COMPONENT_FACTORS or {}
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+        local active = ADS_Components.isComponentActive(vehicle, definition)
+            or ADS_Components.isComponentIdle(vehicle, definition)
+        for consumableKey, factorIds in pairs(factors) do
+            for _, factorId in ipairs(factorIds) do
+                if definition.wearFactors ~= nil and definition.wearFactors[factorId] ~= nil then
+                    result[consumableKey] = result[consumableKey] or {}
+                    result[consumableKey][#result[consumableKey] + 1] = {
+                        id = definition.id, active = active
+                    }
+                    break
+                end
+            end
+        end
+    end
+    return result
+end
+
+local function isMaintenanceConsumableActive(vehicle, key, dependencies)
+    if key == "motorOil" or key == "oilFilter" or key == "airFilter"
+        or key == "fuelFilter" or key == "coolant" then
+        return vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
+    end
+    for _, component in ipairs(dependencies or {}) do
+        if component.active then return true end
+    end
+    if key == "battery" then
+        return ADS_Components.ACTIVITY_RULES[ADS_Components.ACTIVITY_MODES.ELECTRICAL_ACTIVE](vehicle)
+    elseif M.LUBRICATION_KEYS[key] == true then
+        return vehicle.getIsOperating ~= nil and vehicle:getIsOperating() == true
+    end
+    return false
+end
+
+local function notifyMaintenanceCondition(vehicle, key)
+    if ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES == false
+        or ADS_VehicleChangeStatusEvent == nil
+        or ADS_VehicleChangeStatusEvent.sendLocalized == nil then return end
+    local now = g_currentMission.time or 0
+    if now < (vehicle._adsMaintenanceConditionNoticeAt or 0) then return end
+    ADS_VehicleChangeStatusEvent.sendLocalized(vehicle, "ads_maintenance_warning_overdue", {
+        vehicle:getFullName(), "$l10n_" .. MAINTENANCE_LABELS[key]
+    })
+    vehicle._adsMaintenanceConditionNoticeAt = now
+        + sanitizeNumber(getMaintenanceConfig().NOTIFICATION_INTERVAL_MS, 60000, 0)
+end
+
+--- Server simulation step only. Quotes never advance counters. Healthy or
+--- paused systems stop accrual immediately; accumulated time is never reset.
+--- Returns this step's weighted exposure per component for leasing.
+function M.updateMaintenanceCondition(vehicle, dt)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isServer or vehicle.uniqueId == nil
+        or vehicle:getIsADSExcluded() or vehicle:isUnderService() then return {} end
+    dt = sanitizeNumber(dt, 0, 0)
+    if dt <= 0 then return {} end
+    local dependencies = getMaintenanceDependencies(vehicle)
+    local severities, badKeys, warningKey = {}, {}, nil
+    for key in pairs(M.REPLACEABLE_KEYS) do
+        local condition = M.getMaintenanceCondition(vehicle, key, true)
+        if condition ~= nil and condition.severity > 0
+            and isMaintenanceConsumableActive(vehicle, key, dependencies[key]) then
+            badKeys[key] = true
+            warningKey = warningKey or key
+            for _, component in ipairs(dependencies[key] or {}) do
+                if component.active then
+                    severities[component.id] = math.max(severities[component.id] or 0, condition.severity)
+                end
+            end
+        end
+    end
+    if warningKey == nil then return {} end
+    local weightedHours, hours = {}, dt / 3600000
+    for componentId, severity in pairs(severities) do
+        weightedHours[componentId] = hours * severity
+    end
+    local ok = ADS_WorkshopState.update(M.MAINTENANCE_STATE_MODULE, vehicle.uniqueId, function(data)
+        data.badMs = data.badMs or {}
+        for key in pairs(badKeys) do
+            data.badMs[key] = sanitizeNumber(data.badMs[key], 0, 0) + dt
+        end
+        data.componentHours = data.componentHours or {}
+        for componentId in pairs(severities) do
+            data.componentHours[componentId] = sanitizeNumber(data.componentHours[componentId], 0, 0) + hours
+        end
+    end)
+    if not ok then return {} end
+    notifyMaintenanceCondition(vehicle, warningKey)
+    return weightedHours
+end
+
+-- ----------------------------------------------------------
+--                      FLUID SERVICE
+-- ----------------------------------------------------------
 
 -- A workshop fluid service settles just below the nominal maximum instead of
 -- exactly 1.0. Lubrication points keep a definite full level because their

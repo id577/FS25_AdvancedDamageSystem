@@ -686,6 +686,14 @@ local function getComponentFactorParts(vehicle, componentEntry)
             or nil
         addFactor(factorId, factorDefinition)
     end
+    for eventId, impact in pairs(componentEntry.definition.eventWearFactors or {}) do
+        local definition = ADS_Factors.DEFINITIONS_BY_ID[eventId]
+        table.insert(parts, string.format(g_i18n:getText("ads_debug_event_impact_format"),
+            definition ~= nil and definition.debugName or eventId,
+            math.max(tonumber(impact.resourceLoss) or 0, 0) * 100,
+            math.max(tonumber(impact.stress) or 0, 0) * 100,
+            ADS_Factors.get(vehicle, eventId)))
+    end
     return parts
 end
 
@@ -2485,50 +2493,6 @@ end
 
 local DRIVETRAIN_LOAD_BAR_MAX = 1.5
 
-local function getNominalPtoDemandPower(vehicle)
-    local function sumConsumers(object)
-        local totalTorque, totalPower = 0, 0
-        if object.getConsumedPtoTorque ~= nil then
-            local torque = AdvancedDamageSystem.sanitizeNumber(object:getConsumedPtoTorque(nil, true), 0, 0)
-            if torque > 0 then
-                local consumer = object.spec_powerConsumer
-                local rpm = consumer ~= nil and consumer.ptoRpm
-                    or (object.getPtoRpm ~= nil and object:getPtoRpm())
-                rpm = AdvancedDamageSystem.sanitizeNumber(rpm, 0, 0)
-                if rpm <= 0.001 then
-                    return nil, nil
-                end
-                -- Each consumer defines torque at its own nominal shaft rpm.
-                totalTorque, totalPower = torque, torque * rpm * math.pi / 30
-            end
-        end
-        if object.getAttachedImplements ~= nil then
-            for _, implement in pairs(object:getAttachedImplements()) do
-                local torque, power = sumConsumers(implement.object)
-                if power == nil then
-                    return nil, nil
-                end
-                totalTorque, totalPower = totalTorque + torque, totalPower + power
-            end
-        end
-        return totalTorque, totalPower
-    end
-
-    local consumerTorque, consumerPower = sumConsumers(vehicle)
-    if consumerPower == nil then
-        return nil
-    end
-    local totalTorque = AdvancedDamageSystem.sanitizeNumber(
-        PowerConsumer.getTotalConsumedPtoTorque(vehicle, nil, nil, true), 0, 0
-    )
-    if consumerTorque <= 0 then
-        return totalTorque == 0 and 0 or nil
-    end
-    -- Preserve the aggregate torque modifier applied by ADS to PTO demand.
-    -- Virtual amplification is the API's second return value and is excluded.
-    return consumerPower * totalTorque / consumerTorque
-end
-
 local function buildDrivetrainDebugView(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motor = vehicle:getMotor()
@@ -2590,19 +2554,15 @@ local function buildDrivetrainDebugView(vehicle)
         text("external_torque"), hasPhysicsSample
             and string.format(text("torque_format"), externalTorque, externalLoad) or unavailable)
 
-    local ptoDemandPower = nil
+    local ptoLoadData = ADS_VehicleState.getPtoLoadData(vehicle)
+    local ptoDemandPower = ptoLoadData.demandPower
     local ptoRatio = motor.getPtoMotorRpmRatio ~= nil and number(motor:getPtoMotorRpmRatio(), 0, 0) or 0
-    if not isEngineActive then
-        ptoDemandPower = 0
-    elseif PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
-        local ok, requestedPower = pcall(getNominalPtoDemandPower, vehicle)
-        if ok then
-            ptoDemandPower = requestedPower
-        end
-    end
     metrics(text("pto_demand"), ptoDemandPower ~= nil and power(ptoDemandPower) or "--",
         text("virtual_factor"), string.format("x%.2f", isEngineActive
             and number(motor.externalTorqueVirtualMultiplicator, 1, 0) or 1))
+    metrics(text("pto_load"), ptoDemandPower ~= nil and ptoLoadData.ratedPower > 0.001
+            and string.format("%.1f%%", ptoLoadData.load * 100) or "--",
+        text("pto_reference_power"), power(ptoLoadData.ratedPower))
     metrics(text("drive_power"), hasPhysicsSample
             and power(math.max(availableTorque - externalTorque, 0) * motorRotSpeed) or unavailable,
         text("rated_power"), power(number(motor.peakMotorPower, 0, 0)))

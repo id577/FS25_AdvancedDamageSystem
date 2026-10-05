@@ -940,6 +940,25 @@ end
 
 M.getHottestPowertrainTemperature = getHottestPowertrainTemperature
 
+-- Level lamps must not inherit oil quality or lubrication modifiers from
+-- the runtime state; those still drive the mechanical effects below.
+local function createOilLevelIndicators(indicatorId, consumableKey, thresholdKey)
+    local function isLevelLow(vehicle, minimumProgress)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        local oil = spec ~= nil and spec.consumables ~= nil and spec.consumables[consumableKey] or nil
+        local level = math.clamp(tonumber(oil ~= nil and oil.level or nil) or 1.0, 0.0, 1.0)
+        local threshold = math.clamp(tonumber(ADS_Config.CONSUMABLES[thresholdKey]) or 0.8, 0.0001, 1.0)
+        return (threshold - level) / threshold >= minimumProgress
+    end
+
+    return {
+        { id = indicatorId, color = color.WARNING, switchOn = true, switchOff = false,
+            isApplicable = function(vehicle) return isLevelLow(vehicle, 0.075) end },
+        { id = indicatorId, color = color.CRITICAL, switchOn = true, switchOff = false,
+            isApplicable = function(vehicle) return isLevelLow(vehicle, 0.50) end }
+    }
+end
+
 local function getEngineLubricationDeficitProgress(vehicle)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
@@ -1837,10 +1856,7 @@ M.ConditionRegistry = {
             },
         },
         },
-        indicators = {
-        { id = db.OIL, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.075 },
-        { id = db.OIL, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
-        },
+        indicators = createOilLevelIndicators(db.OIL, "motorOil", "MOTOR_OIL_LOW_LEVEL_THRESHOLD"),
         inspection = {},
         state = {
             isApplicable = function(vehicle)
@@ -1952,10 +1968,7 @@ M.ConditionRegistry = {
             },
         },
         },
-        indicators = {
-        { id = db.TRANSMISSION, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.075 },
-        { id = db.TRANSMISSION, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.50 }
-        },
+        indicators = createOilLevelIndicators(db.TRANSMISSION, "transmissionHydraulicOil", "HYDRAULIC_OIL_LOW_LEVEL_THRESHOLD"),
         inspection = {},
         state = {
             isApplicable = function(vehicle)
@@ -5930,6 +5943,8 @@ end
 function M.updateBreakdownSystems(self, dt)
     self:updateConditionLevel()
     M.refreshMotorPerformance(self, false)
+    -- Fluid level may change while quality keeps the lubrication state unchanged.
+    self:recalculateAndApplyIndicators()
 end
 
 -- ==========================================================

@@ -39,7 +39,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Standardeinstellungen"/>
-        <text name="ads_resetSettings_text" text="Zurücksetzen"/>
+        <text name="ads_resetSettings_text" text="Standard wiederherstellen"/>
         <text name="ads_resetSettings_tooltip" text="Stellt sofort alle ADS-Einstellungen einschließlich deiner HUD-Einstellungen auf die Standardwerte zurück."/>
         <text name="ads_resetSettingsConfirm_title" text="Einstellungen zurücksetzen?"/>
         <text name="ads_resetSettingsConfirm_message" text="Alle ADS-Einstellungen einschließlich deiner HUD-Einstellungen auf die Standardwerte zurücksetzen? Änderungen werden sofort angewendet."/>
@@ -103,7 +103,7 @@
         <text name="ads_option_off" text="Aus"/>
         <text name="ads_option_none" text="Keine"/>
         <text name="ads_rescaleServiceIntervals_label" text="Wartungsintervalle skalieren"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Neu berechnen"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Intervalle skalieren"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Skaliert Wartungsintervalle und vergangene Servicestunden aller ADS-Fahrzeuge proportional auf die gewählte Verschleißrate des Verbrauchsmaterials, einschließlich eigener Intervalle. Behält den Wartungsfortschritt und die tatsächlichen Betriebsstunden bei. Wiederholte Klicks bei gleicher Rate haben keine Auswirkung. Die gewählten Einstellungen werden sofort angewendet."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Wartungsintervalle neu berechnen"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Möchten Sie die Wartungsintervalle aller ADS-Fahrzeuge wirklich auf die gewählte Verschleißrate des Verbrauchsmaterials neu berechnen? Intervalle, auch eigene, und vergangene Servicestunden werden proportional skaliert. Wartungsfortschritt und tatsächliche Betriebsstunden bleiben erhalten. Die gewählten Einstellungen werden sofort angewendet."/>
@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Verschleiß des Verbrauchsmaterials"/>
         <text name="ads_tutorial_consumables_wear_message" text="Schon gewusst? Die Einsatzbedingungen wirken sich auf mehr aus als nur auf die Komponenten: Sie beeinflussen auch das Verbrauchsmaterial, jedes auf seine Weise. Bei hoher Motorlast und hohen Motortemperaturen verbrennt Motoröl schneller und verliert schneller an Qualität. Ein verschlissener Motor kann den Ölverbrauch weiter erhöhen.&#10;&#10;Prüfen Sie den Zustand Ihres Verbrauchsmaterials öfter im Fenster der Inspektion vor Schichtbeginn: Schauen Sie das Fahrzeug an und halten Sie R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Schon gewusst? Neue Fahrzeuge haben im ADS eine Garantie über %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst erreicht wird. In dieser Zeit werden garantierte Schäden in der Händlerwerkstatt kostenlos repariert.&#10;&#10;Schieben Sie den Service nicht auf: Ein deutliches Überschreiten des empfohlenen Wartungsintervalls macht die Garantie ungültig. Warten Sie das Fahrzeug rechtzeitig mit Motoröl- und Ölfilterwechsel. Ein bloßes Zurücksetzen des Zählers genügt nicht!"/>
+        <text name="ads_tutorial_warranty_message" text="Schon gewusst? Neue Fahrzeuge haben im ADS eine Garantie über %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst erreicht wird. In dieser Zeit werden garantierte Schäden in der Händlerwerkstatt kostenlos repariert.&#10;&#10;Die Garantie berücksichtigt den tatsächlichen Zustand der Verbrauchsmittel. Betrieb mit Flüssigkeitsstand unter 75%%, Zustand unter 45%% oder fehlendem Verbrauchsmittel lässt die Garantie zugehöriger Teile sofort erlöschen. Eigene Wartung und jede Werkstatt zählen gleichermaßen; das Zurücksetzen der Wartungserinnerung ändert die Garantie nicht."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Zuverlässigkeit und Wartungsfreundlichkeit"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nebenbei: Im ADS zählen Marke und Alter des Fahrzeugs. Viele Premiummodelle sind zuverlässiger: Ihre Komponenten verschleißen langsamer und fallen seltener aus. Dafür kosten Wartung und Reparatur oft mehr und dauern länger.&#10;&#10;Einfachere Maschinen, besonders ältere Modelle, sind meist günstiger und schneller zu warten. Fahrzeuge mit besonders hoher Wartungsfreundlichkeit lassen sich sogar im Feld mit einer mobilen Werkstatt reparieren."/>
         <text name="ads_tutorial_hot_weather_title" text="Heißes Wetter"/>
@@ -755,6 +755,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Eine einfache Faustregel: Das Gewicht des Anbaugeräts sollte 60%% des Eigengewichts des Fahrzeugs nicht überschreiten."/>
         <text name="ads_tutorial_cold_engine_title" text="Maschine aufwärmen"/>
         <text name="ads_tutorial_cold_engine_message" text="Wärmen Sie Ihre Maschine immer auf, bevor Sie sie einsetzen. Nicht nur der Motor braucht Zeit auf Temperatur zu kommen, sondern auch viele andere Baugruppen: Hydrauliköl, das CVT-Getriebe und sogar der Kraftstoff, besonders bei Frost. Ein kalter Betrieb kann deshalb in mehreren Systemen Probleme verursachen.&#10;&#10;Liegt die Motortemperatur über 50 Grad (122°F), ist alles ausreichend warm und die Maschine kann bedenkenlos eingesetzt werden."/>
+        <text name="ads_tutorial_pto_load_title" text="Hohe Zapfwellenlast"/>
+        <text name="ads_tutorial_pto_load_message" text="Das angehängte Gerät benötigt offenbar fast die gesamte Motorleistung. Diese Belastung beschleunigt den Verschleiß der Zapfwellenkupplung und Antriebswelle. Verwende ein leistungsstärkeres Fahrzeug oder ein Gerät mit geringerem Leistungsbedarf."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="Zapfwelle bei hoher Drehzahl einschalten"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Hoppla, besser nicht noch einmal! Beim Einschalten der Zapfwelle bei hoher Motordrehzahl wird das stehende Gerät schlagartig beschleunigt. Dadurch werden Zapfwellenkupplung und Antriebswelle stoßartig belastet. Das beschleunigt den Verschleiß und erhöht das Ausfallrisiko. Senke zuerst die Drehzahl, schalte die Zapfwelle ein und erhöhe dann die Drehzahl langsam auf Arbeitsdrehzahl."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Zapfwellenwinkel zu groß"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Vorsicht: Der Zapfwellenwinkel zwischen Ihrer Maschine und dem Anbaugerät ist zu groß. Die Gelenkwelle läuft dann mit harten Impulsen, die Vibrationen nehmen zu und der Verschleiß steigt schnell an.&#10;&#10;Halten Sie den Winkel unter 30 Grad und schalten Sie die Zapfwelle bei scharfen Kurven und Wendemanövern möglichst aus."/>
         <text name="ads_tutorial_engine_overload_title" text="Motorüberlastung"/>
@@ -1087,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="Werksgarantie: %d Mon. / %d Std übrig"/>
         <text name="ads_ws_badge_warranty_parts" text="Teile in Garantie: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="Garantiereparaturen nur beim Händler"/>
-        <text name="ads_ws_badge_warranty_voided" text="Garantie erloschen: Service versäumt"/>
+        <text name="ads_ws_badge_warranty_voided" text="Garantie erloschen: mangelhafte Wartung"/>
         <text name="ads_ws_badge_part_warranty" text="Garantie"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mechaniker unterwegs"/>
         <text name="ads_ws_mobile_call_out_line" text="Anfahrtspauschale"/>
@@ -1118,7 +1122,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Kein aktiver Schaden zum Notlösen."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Diese Komponente lässt sich im Feld nicht notlösen: Nur eine Reparatur oder ein Wechsel hilft."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Dieser Schaden hatte bereits seine Schnellreparatur."/>
-        <text name="ads_warranty_notification_voided" text="%s: Die Garantie ist erloschen, weil das Wartungsintervall überschritten wurde."/>
+        <text name="ads_warranty_notification_voided" text="%s: Die Garantie betroffener Teile ist durch Betrieb mit ungeeigneten Verbrauchsmitteln erloschen."/>
         <text name="ads_ws_error_priceChanged" text="Der Preis dieser Arbeit hat sich geändert. Prüfen Sie den Auftrag und starten Sie ihn erneut."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Für eine der gewählten Komponenten ist kein gebrauchtes Ersatzteil erlaubt."/>
         <text name="ads_ws_error_actionNotFound" text="Diese Aktion ist nicht verfügbar."/>
@@ -1147,7 +1151,11 @@
         <text name="ads_sell_dialog_warranty" text="Garantiedeckung"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Rückgabe mit Defekt (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Verbrauchsmaterial / fällige Wartung"/>
-        <text name="ads_sell_dialog_service_penalty" text="Strafen für verspätete Wartung"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Strafe für Verbrauchsmittel bei Rückgabe (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="Werksgarantie: einige Teile ausgeschlossen"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — unzulässiger Zustand im Betrieb. Zustand wiederherstellen, um weitere Wartungsverstöße zu vermeiden."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: aufgelaufene Strafe für mangelhafte Wartung: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Strafen für mangelhafte Wartung"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor ist kalt! Hohe Drehzahlen verursachen Verschleiß!"/>

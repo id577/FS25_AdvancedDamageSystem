@@ -1,10 +1,14 @@
 -- Dynamic load uses vanilla motorLoad, optional released-throttle damping
 -- compensation for turned-on equipment, and the existing field fluctuations.
 -- Compensation amounts are transient server diagnostics; the resulting load
--- keeps its existing save/network contract.
+-- keeps its existing save/network contract. Nominal PTO demand is shared
+-- with wear factors and debug, excluding virtual scaling and drivetrain losses.
+-- Turn-on tracking captures engine RPM before a command and groups nested
+-- harvester/header activation into one transient, server-side engagement.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
+local ptoEngagementHookInstalled = false
 
 -- ==========================================================
 --                          HELPERS
@@ -29,6 +33,162 @@ local function getSafeMissionTimeScale()
         timeScale = 1
     end
     return timeScale
+end
+
+-- ==========================================================
+--                      PTO POWER DEMAND
+-- ==========================================================
+
+local function getNominalPtoDemandPower(vehicle)
+    local function sumConsumers(object)
+        local totalTorque, totalPower = 0, 0
+        if object.getConsumedPtoTorque ~= nil then
+            local torque = AdvancedDamageSystem.sanitizeNumber(object:getConsumedPtoTorque(nil, true), 0, 0)
+            if torque > 0 then
+                local consumer = object.spec_powerConsumer
+                local rpm = consumer ~= nil and consumer.ptoRpm
+                    or (object.getPtoRpm ~= nil and object:getPtoRpm())
+                rpm = AdvancedDamageSystem.sanitizeNumber(rpm, 0, 0)
+                if rpm <= 0.001 then
+                    return nil, nil
+                end
+                -- Each consumer defines torque at its own nominal shaft rpm.
+                totalTorque, totalPower = torque, torque * rpm * math.pi / 30
+            end
+        end
+        if object.getAttachedImplements ~= nil then
+            for _, implement in pairs(object:getAttachedImplements()) do
+                local torque, power = sumConsumers(implement.object)
+                if power == nil then
+                    return nil, nil
+                end
+                totalTorque, totalPower = totalTorque + torque, totalPower + power
+            end
+        end
+        return totalTorque, totalPower
+    end
+
+    local consumerTorque, consumerPower = sumConsumers(vehicle)
+    if consumerPower == nil then
+        return nil
+    end
+    local totalTorque = AdvancedDamageSystem.sanitizeNumber(
+        PowerConsumer.getTotalConsumedPtoTorque(vehicle, nil, nil, true), 0, 0
+    )
+    if consumerTorque <= 0 then
+        return totalTorque == 0 and 0 or nil
+    end
+    -- Preserve the aggregate torque modifier applied by ADS to PTO demand.
+    -- Virtual amplification is the API's second return value and is excluded.
+    return consumerPower * totalTorque / consumerTorque
+end
+
+-- Live derived data shared by wear factors and debug; no saved or networked state.
+function M.getPtoLoadData(vehicle)
+    local motor = vehicle ~= nil and vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    local ratedPower = AdvancedDamageSystem.sanitizeNumber(motor ~= nil and motor.peakMotorPower, 0, 0)
+    local demandPower = nil
+    local isEngineActive = vehicle ~= nil and vehicle.getIsMotorStarted ~= nil
+        and vehicle:getIsMotorStarted() == true
+    if vehicle ~= nil and vehicle.getMotorState ~= nil and MotorState ~= nil then
+        local motorState = vehicle:getMotorState()
+        isEngineActive = motorState == MotorState.ON or motorState == MotorState.STARTING
+    end
+    if not isEngineActive then
+        demandPower = 0
+    elseif PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
+        local ok, requestedPower = pcall(getNominalPtoDemandPower, vehicle)
+        if ok then
+            demandPower = requestedPower
+        end
+    end
+    return {
+        demandPower = demandPower,
+        ratedPower = ratedPower,
+        load = demandPower ~= nil and ratedPower > 0.001 and demandPower / ratedPower or 0
+    }
+end
+
+-- ==========================================================
+--                    PTO ENGAGEMENT TRACKING
+-- ==========================================================
+
+local function getPreEngagementRpmRatio(vehicle)
+    local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
+    if motor == nil then
+        return 0
+    end
+    local rpm = motor.getLastRealMotorRpm ~= nil and motor:getLastRealMotorRpm() or nil
+    if rpm == nil and motor.getMotorRotSpeed ~= nil then
+        rpm = AdvancedDamageSystem.sanitizeNumber(motor:getMotorRotSpeed(), 0, 0) * 30 / math.pi
+    end
+    if rpm == nil and motor.getLastModulatedMotorRpm ~= nil then
+        rpm = motor:getLastModulatedMotorRpm()
+    end
+    local maxRpm = AdvancedDamageSystem.sanitizeNumber(motor.maxRpm, 0, 0)
+    return maxRpm > 0 and AdvancedDamageSystem.sanitizeNumber(rpm, 0, 0) / maxRpm or 0
+end
+
+function M.setIsTurnedOn(self, superFunc, isTurnedOn, noEventSend)
+    local root = self.getRootVehicle ~= nil and self:getRootVehicle() or self.rootVehicle or self
+    local spec = root ~= nil and root.spec_AdvancedDamageSystem or nil
+    local runtime = spec ~= nil and spec.factorRuntime or nil
+    if isTurnedOn ~= true or self.spec_turnOnVehicle == nil
+        or self.spec_turnOnVehicle.isTurnedOn == true or root == nil or root.isServer ~= true
+        or runtime == nil or runtime.ptoEngagementTrackingReady ~= true
+        or ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK.ENABLED ~= true
+        or root.getIsMotorStarted == nil or not root:getIsMotorStarted()
+        or (root.getIsADSExcluded ~= nil and root:getIsADSExcluded()) then
+        return superFunc(self, isTurnedOn, noEventSend)
+    end
+
+    local command = spec.ptoEngagementCommand
+    local ownsCommand = command == nil
+    if ownsCommand then
+        command = {rpmRatio = getPreEngagementRpmRatio(root), hasConsumer = false}
+        spec.ptoEngagementCommand = command
+    end
+    local ok, result = pcall(superFunc, self, isTurnedOn, noEventSend)
+    if not ok then
+        if ownsCommand then spec.ptoEngagementCommand = nil end
+        error(result)
+    end
+    if self.spec_turnOnVehicle.isTurnedOn == true and self.getConsumedPtoTorque ~= nil then
+        local consumer = self.spec_powerConsumer
+        if consumer ~= nil and AdvancedDamageSystem.sanitizeNumber(consumer.ptoRpm, 0, 0) > 0
+            and AdvancedDamageSystem.sanitizeNumber(consumer.neededMaxPtoPower, 0, 0) > 0 then
+            -- A variable consumer may request zero working power while its
+            -- unloaded rotor is being started; it still engages the PTO drive.
+            command.hasConsumer = true
+        end
+        local torqueOk, torque = pcall(self.getConsumedPtoTorque, self, nil, true)
+        if torqueOk and AdvancedDamageSystem.sanitizeNumber(torque, 0, 0) > 0 then
+            command.hasConsumer = true
+        end
+    end
+    if ownsCommand then
+        spec.ptoEngagementCommand = nil
+        if command.hasConsumer then
+            ADS_Factors.recordPtoEngagement(root, command.rpmRatio)
+        end
+    end
+    return result
+end
+
+function M.installPtoEngagementTracking()
+    if ptoEngagementHookInstalled or TurnOnVehicle == nil or Utils == nil
+        or TurnOnVehicle.registerOverwrittenFunctions == nil then
+        return
+    end
+    -- Non-motorized implements have no ADS specialization. Register this
+    -- wrapper for every TurnOnVehicle type and charge its motorized root only.
+    TurnOnVehicle.registerOverwrittenFunctions = Utils.appendedFunction(
+        TurnOnVehicle.registerOverwrittenFunctions,
+        function(vehicleType)
+            SpecializationUtil.registerOverwrittenFunction(vehicleType, "setIsTurnedOn", M.setIsTurnedOn)
+        end
+    )
+    ptoEngagementHookInstalled = true
 end
 
 -- ==========================================================
@@ -153,6 +313,7 @@ function M.initializeState(vehicle)
     spec.liftedMass = 0
     spec.operatingMass = 0
     spec.isPtoActive = false
+    spec.ptoEngagementCommand = nil
     spec.maxConnectedPtoAngleDeg = 0
     spec.hasConnectedPto = false
     spec.hydraulicsMoveAlphaCache = {}
@@ -1727,6 +1888,7 @@ function M.registerOverwrittenFunctions(vehicleType)
 end
 
 function M.installCompatibilityAliases()
+    M.installPtoEngagementTracking()
     AdvancedDamageSystem.updateVehicleStateSnapshot = M.updateVehicleStateSnapshot
     AdvancedDamageSystem.isUnderRoof = M.isUnderRoof
     AdvancedDamageSystem.isUnderRoofRaycastCallback = M.isUnderRoofRaycastCallback
@@ -1734,3 +1896,7 @@ function M.installCompatibilityAliases()
     AdvancedDamageSystem.updateADSOperatingTime = M.updateOperatingTime
     AdvancedDamageSystem.setOperatingTime = M.setOperatingTime
 end
+
+-- Install before vehicle types copy specialization callbacks. Initialization
+-- also retries through installCompatibilityAliases if vanilla is not ready yet.
+M.installPtoEngagementTracking()

@@ -2,17 +2,17 @@ ADS_Leasing = ADS_Leasing or {}
 
 local M = ADS_Leasing
 
--- Long-term leases: normal wear is included, faults and overdue service
+-- Long-term leases: normal wear is included, faults and poor maintenance
 -- are billed on return. Extended Leasing alone owns its deposit and wash
 -- transactions; ADS displays them but adds only its own charges.
--- Service history uses the shared workshop save/network codec. One penalty
--- of the configured new-machine price is retained per period between actual
--- oil + filter workshop services.
+-- Consumable recovery plus a return surcharge is billed from actual state.
+-- Below the tolerated operating thresholds, estimated penalties accrue from
+-- related part values and maximum severity per component. Save/network
+-- records preserve the debt independently of subsequent maintenance.
 local STATE_MODULE = "leasing"
 local pendingReturns = setmetatable({}, {__mode = "k"})
 local hooksInstalled = false
 local stateRegistered = false
-local elapsed = 0
 
 -- ==========================================================
 --                         HELPERS
@@ -32,29 +32,8 @@ local function getConfig()
     return ADS_Config.LEASING
 end
 
-local function getOperatingHours(vehicle)
-    return math.max(getNumber(vehicle.getOperatingTime ~= nil
-        and vehicle:getOperatingTime(), 0) / 3600000, 0)
-end
-
-local function getRecommendedInterval()
-    return math.max(getNumber(ADS_Config.getConsumablesWearIntervalHours(), 5), 0.1)
-end
-
 local function getDealerQuote(vehicle, descriptor)
     return ADS_Maintenance.quoteProcedure(vehicle, descriptor, AdvancedDamageSystem.WORKSHOP.DEALER)
-end
-
-local function getServiceDescriptors(vehicle)
-    local types = ADS_Maintenance.PROCEDURE_TYPES
-    local descriptors = {}
-    if ADS_Consumables.isConsumableApplicable(vehicle, "motorOil") then
-        descriptors[#descriptors + 1] = {type = types.REPLACE_FLUID, targetId = "motorOil"}
-        if ADS_Consumables.isConsumableApplicable(vehicle, "oilFilter") then
-            descriptors[#descriptors + 1] = {type = types.REPLACE_CONSUMABLE, targetId = "oilFilter"}
-        end
-    end
-    return descriptors
 end
 
 -- ==========================================================
@@ -86,7 +65,7 @@ function M.isSupportedVehicle(vehicle)
 end
 
 -- ==========================================================
---                      SERVICE HISTORY
+--                    MAINTENANCE PENALTIES
 -- ==========================================================
 
 function M.getServiceRecord(vehicle)
@@ -96,83 +75,67 @@ function M.getServiceRecord(vehicle)
     return ADS_WorkshopState.get(STATE_MODULE, vehicle.uniqueId) or {}
 end
 
-local function isServiceOverdue(vehicle, record)
-    return record.initialized == true and #getServiceDescriptors(vehicle) > 0
-        and getOperatingHours(vehicle) - getNumber(record.lastServiceOpHours, 0)
-            > getRecommendedInterval() * getConfig().SERVICE_OVERDUE_FACTOR
-end
-
-local function getNewServicePenalty(vehicle, record)
-    if record.periodPenalized == true or not isServiceOverdue(vehicle, record) then
-        return 0
-    end
-    local newVehiclePrice = math.max(getNumber(ADS_Components.getConfiguredVehiclePrice(vehicle), 0), 0)
-    return MathUtil.round(newVehiclePrice * getConfig().SERVICE_VIOLATION_PRICE_SHARE, 0)
-end
-
---- Called before return and before recording a late service, as well as by
---- the periodic server scan. Existing leases start at the first observation;
---- old saves do not acquire invented historical service violations.
+--- Keep the public name for other integrations. Quotes initialize the new
+--- policy but never accrue exposure, fees or infer historical misuse.
 function M.refreshService(vehicle)
     if not M.isSupportedVehicle(vehicle) or not vehicle.isServer
         or vehicle.uniqueId == nil then
         return
     end
     local record = M.getServiceRecord(vehicle)
-    if record.initialized ~= true then
+    if record.conditionPolicy ~= true then
         ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
             data.initialized = true
-            data.lastServiceOpHours = getOperatingHours(vehicle)
-            data.penaltyTotal = 0
-            data.violationCount = 0
-            data.periodPenalized = false
-        end)
-    elseif record.periodPenalized ~= true and isServiceOverdue(vehicle, record) then
-        local penalty = getNewServicePenalty(vehicle, record)
-        ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
-            data.penaltyTotal = getNumber(data.penaltyTotal, 0) + penalty
-            data.violationCount = getNumber(data.violationCount, 0) + 1
-            data.periodPenalized = true
+            data.conditionPolicy = true
+            -- Existing debt stays payable, but legacy interval clocks stop.
+            data.penaltyTotal = math.max(getNumber(data.penaltyTotal, 0), 0)
+            data.componentPenalties = {}
         end)
     end
 end
 
-local function recordService(_ctx, vehicle, workOrder, status)
+--- Receives only the current server simulation step from the condition
+--- monitor. Fractions accumulate without rounding; return rounds once.
+function M.recordMaintenanceExposure(vehicle, exposure)
     if not M.isSupportedVehicle(vehicle) or not vehicle.isServer
-        or vehicle.uniqueId == nil or workOrder == nil
-        or status ~= ADS_Maintenance.WORK_ORDER_STATUS.COMPLETED
-        or not ADS_Maintenance.isWorkshopService(vehicle, workOrder) then
-        return
-    end
+        or vehicle.uniqueId == nil or next(exposure or {}) == nil then return end
     M.refreshService(vehicle)
-    ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
-        data.lastServiceOpHours = getOperatingHours(vehicle)
-        data.periodPenalized = false
+    local rate = math.max(getNumber(getConfig().MAINTENANCE_PRICE_SHARE_PER_HOUR, 0.01), 0)
+    local penalties, total = {}, 0
+    for componentId, hours in pairs(exposure) do
+        local price = ADS_Maintenance.getComponentBasePrice(vehicle, componentId)
+        local penalty = math.max(getNumber(price, 0), 0) * rate * math.max(getNumber(hours, 0), 0)
+        if penalty > 0 then
+            penalties[componentId] = penalty
+            total = total + penalty
+        end
+    end
+    if total <= 0 then return end
+    local ok = ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
+        data.penaltyTotal = math.max(getNumber(data.penaltyTotal, 0), 0) + total
+        data.componentPenalties = data.componentPenalties or {}
+        for componentId, penalty in pairs(penalties) do
+            data.componentPenalties[componentId] = getNumber(data.componentPenalties[componentId], 0) + penalty
+        end
     end)
-end
-
-function M:loadMap()
-    elapsed = 0
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local now = g_currentMission.time or 0
+    local roundedPenalty = MathUtil.round(M.getServiceRecord(vehicle).penaltyTotal, 0)
+    if ok and roundedPenalty > 0
+        and (spec._adsMaintenancePenaltyNoticeAt == nil or now >= spec._adsMaintenancePenaltyNoticeAt)
+        and ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES ~= false
+        and ADS_VehicleChangeStatusEvent ~= nil
+        and ADS_VehicleChangeStatusEvent.sendLocalized ~= nil then
+        spec._adsMaintenancePenaltyNoticeAt = now
+            + getNumber(getConfig().MAINTENANCE_NOTIFICATION_INTERVAL_MS, 60000)
+        ADS_VehicleChangeStatusEvent.sendLocalized(vehicle, "ads_leasing_maintenance_penalty", {
+            vehicle:getFullName(), roundedPenalty
+        })
+    end
 end
 
 function M:deleteMap()
-    elapsed = 0
     pendingReturns = setmetatable({}, {__mode = "k"})
-end
-
-function M:update(dt)
-    elapsed = elapsed + getNumber(dt, 0)
-    if elapsed < getConfig().SCAN_INTERVAL_MS then
-        return
-    end
-    elapsed = 0
-    if g_currentMission == nil or not g_currentMission:getIsServer()
-        or ADS_Main == nil or ADS_Main.vehicles == nil then
-        return
-    end
-    for _, vehicle in pairs(ADS_Main.vehicles) do
-        M.refreshService(vehicle)
-    end
 end
 
 -- ==========================================================
@@ -218,25 +181,18 @@ local function getRepairCosts(vehicle)
     return basePrice, warranty
 end
 
-local function getConsumableCosts(vehicle, serviceOverdue)
+local function getConsumableCosts(vehicle)
     local descriptors = {}
     local types = ADS_Maintenance.PROCEDURE_TYPES
-    if serviceOverdue then
-        for _, descriptor in ipairs(getServiceDescriptors(vehicle)) do
-            descriptors[descriptor.targetId] = descriptor
-        end
-    end
     for key in pairs(ADS_Consumables.REPLACEABLE_KEYS) do
-        if descriptors[key] == nil and ADS_Consumables.isConsumableApplicable(vehicle, key) then
-            local state = ADS_Consumables.getConsumableState(vehicle, key)
-            local kind = ADS_Consumables.getConsumableKind(key)
-            local recommendation, operation = ADS_Maintenance.getConsumableRecommendation(state, kind, key)
-            if state.installed == false or recommendation == "critical" then
+        local condition = ADS_Consumables.getMaintenanceCondition(vehicle, key)
+        if condition ~= nil then
+            if condition.severity > 0 then
                 local procedureType = types.REPLACE_CONSUMABLE
-                if kind == "lubrication" then
+                if condition.kind == "lubrication" then
                     procedureType = types.LUBRICATE
-                elseif kind == "fluid" then
-                    procedureType = operation == "topUp" and types.TOP_UP_FLUID or types.REPLACE_FLUID
+                elseif condition.kind == "fluid" then
+                    procedureType = condition.operation == "topUp" and types.TOP_UP_FLUID or types.REPLACE_FLUID
                 end
                 descriptors[key] = {type = procedureType, targetId = key}
             end
@@ -270,12 +226,14 @@ function M.getReturnBreakdown(vehicle)
     local washing = deposit * getConfig().WASHING_DEPOSIT_SHARE * dirt
     local repairs, warranty = getRepairCosts(vehicle)
     local surcharge = MathUtil.round(repairs * getConfig().BREAKDOWN_RETURN_SURCHARGE, 0)
-    local servicePenalty = getNumber(record.penaltyTotal, 0) + getNewServicePenalty(vehicle, record)
-    local consumables = getConsumableCosts(vehicle, isServiceOverdue(vehicle, record))
+    local servicePenalty = MathUtil.round(math.max(getNumber(record.penaltyTotal, 0), 0), 0)
+    local consumables = getConsumableCosts(vehicle)
+    local consumablePenalty = MathUtil.round(consumables * getConfig().CONSUMABLE_RETURN_SURCHARGE, 0)
     result.raw = {
         depositReturn = result.hasExtendedLeasing and deposit or 0,
         washing = washing, repairs = repairs, warranty = warranty,
-        breakdownPenalty = surcharge, consumables = consumables, servicePenalty = servicePenalty
+        breakdownPenalty = surcharge, consumables = consumables,
+        consumablePenalty = consumablePenalty, servicePenalty = servicePenalty
     }
     if result.hasExtendedLeasing then
         addRow(result, "depositReturn", "ads_sell_dialog_deposit_return", deposit, true)
@@ -288,6 +246,8 @@ function M.getReturnBreakdown(vehicle)
     addRow(result, "breakdownPenalty", "ads_sell_dialog_breakdown_penalty", -surcharge, false,
         {MathUtil.round(getConfig().BREAKDOWN_RETURN_SURCHARGE * 100, 0)})
     addRow(result, "consumables", "ads_sell_dialog_consumables", -consumables)
+    addRow(result, "consumablePenalty", "ads_sell_dialog_consumable_penalty", -consumablePenalty, false,
+        {MathUtil.round(getConfig().CONSUMABLE_RETURN_SURCHARGE * 100, 0)})
     addRow(result, "servicePenalty", "ads_sell_dialog_service_penalty", -servicePenalty)
     return result
 end
@@ -370,16 +330,23 @@ end
 -- ==========================================================
 
 function M.preLoad(_mission)
+    ADS_Consumables.registerMaintenanceState()
     if not stateRegistered then
         ADS_WorkshopState.registerModule(STATE_MODULE, {
             scope = ADS_WorkshopState.SCOPES.VEHICLE,
-            version = 1,
+            version = 2,
             createDefault = function()
-                return {initialized = false, lastServiceOpHours = 0,
-                    penaltyTotal = 0, violationCount = 0, periodPenalized = false}
+                return {initialized = true, conditionPolicy = true,
+                    penaltyTotal = 0, componentPenalties = {}}
+            end,
+            migrate = function(data)
+                data.initialized = true
+                data.conditionPolicy = true
+                data.penaltyTotal = math.max(getNumber(data.penaltyTotal, 0), 0)
+                data.componentPenalties = data.componentPenalties or {}
+                return data
             end
         })
-        ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED, recordService)
         stateRegistered = true
     end
     if not hooksInstalled then

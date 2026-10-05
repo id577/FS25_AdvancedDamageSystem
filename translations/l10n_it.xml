@@ -39,7 +39,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Impostazioni predefinite"/>
-        <text name="ads_resetSettings_text" text="Ripristina"/>
+        <text name="ads_resetSettings_text" text="Ripristina predefiniti"/>
         <text name="ads_resetSettings_tooltip" text="Ripristina immediatamente i valori predefiniti di tutte le impostazioni ADS, incluse le preferenze HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Ripristinare le impostazioni?"/>
         <text name="ads_resetSettingsConfirm_message" text="Ripristinare i valori predefiniti di tutte le impostazioni ADS, incluse le preferenze HUD? Le modifiche verranno applicate immediatamente."/>
@@ -103,7 +103,7 @@
         <text name="ads_option_off" text="Disattivato"/>
         <text name="ads_option_none" text="Nessuno"/>
         <text name="ads_rescaleServiceIntervals_label" text="Ridimensiona intervalli di manutenzione"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Ricalcola"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Adatta intervalli"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Ridimensiona proporzionalmente gli intervalli di manutenzione e le ore trascorse di tutti i veicoli ADS in base alla velocità di usura selezionata, inclusi gli intervalli personalizzati. Conserva la percentuale trascorsa e le ore effettive. Premere di nuovo alla stessa velocità non ha effetto. Applica subito le impostazioni selezionate."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Ricalcola gli intervalli di manutenzione"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Vuoi davvero ricalcolare gli intervalli di manutenzione di tutti i veicoli ADS in base alla velocità di usura selezionata? Gli intervalli, inclusi quelli personalizzati, e le ore trascorse saranno ridimensionati proporzionalmente. La percentuale trascorsa e le ore effettive saranno conservate. Le impostazioni selezionate saranno applicate subito."/>
@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Usura dei materiali di consumo"/>
         <text name="ads_tutorial_consumables_wear_message" text="Lo sapevi? Le condizioni di lavoro influiscono su più dei componenti del veicolo: riguardano anche i materiali di consumo, ciascuno a modo suo. Per esempio, con carico elevato e alte temperature del motore, l&apos;olio motore brucia prima e perde qualità più in fretta. Un motore consumato può aumentare ancora il consumo d&apos;olio.&#10;&#10;Controlla più spesso lo stato dei tuoi materiali di consumo nella finestra dell&apos;ispezione pre-turno: guarda il veicolo e tieni premuto R."/>
         <text name="ads_tutorial_warranty_title" text="Garanzia"/>
-        <text name="ads_tutorial_warranty_message" text="Lo sapevi? I veicoli nuovi in ADS hanno una garanzia di %s mesi di gioco o %s ore di lavoro, a seconda di quale scade prima. In questo periodo i guasti coperti dalla garanzia vengono riparati gratuitamente nell&apos;officina del concessionario.&#10;&#10;Non rimandare la manutenzione: superare di molto l&apos;intervallo consigliato annulla la garanzia. Fai la manutenzione in tempo, sostituendo l&apos;olio motore e il filtro olio. Azzerare il contatore non basta!"/>
+        <text name="ads_tutorial_warranty_message" text="Lo sapevi? I veicoli nuovi in ADS hanno una garanzia di %s mesi di gioco o %s ore di lavoro, a seconda di quale scade prima. In questo periodo i guasti coperti dalla garanzia vengono riparati gratuitamente nell&apos;officina del concessionario.&#10;&#10;La garanzia dipende dalle condizioni reali dei consumabili. L’uso con un livello di liquido inferiore al 75%%, condizioni inferiori al 45%% o un consumabile mancante annulla immediatamente la copertura delle parti collegate. La manutenzione autonoma e qualsiasi officina sono valide; azzerare il promemoria non cambia la garanzia."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Affidabilità e facilità di manutenzione"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A proposito: in ADS contano marca e età del veicolo. Molti modelli premium sono più affidabili: i loro componenti si consumano più lentamente e si guastano meno. Tuttavia, la loro manutenzione e riparazione spesso costa di più e richiede più tempo.&#10;&#10;Le macchine più semplici, specialmente i modelli più vecchi, sono di solito più economiche e rapide da mantenere. I veicoli particolarmente facili da mantenere possono essere riparati persino sul campo con un&apos;officina mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Clima caldo"/>
@@ -755,6 +755,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Sembra che questo attrezzo sia troppo pesante per il tuo %s. L'idraulica sta lavorando al limite e questo avrà un effetto negativo sulla sua durata.&#10;&#10;Segui una regola semplice: il peso dell'attrezzo non dovrebbe superare il 60%% del peso proprio del veicolo."/>
         <text name="ads_tutorial_cold_engine_title" text="Scalda la tua macchina"/>
         <text name="ads_tutorial_cold_engine_message" text="Scalda sempre la tua macchina prima di metterla al lavoro. Oltre al motore, anche molte altre parti hanno bisogno di tempo per andare in temperatura: l'olio idraulico, la trasmissione CVT e perfino il carburante, soprattutto con il gelo. Usare la macchina a freddo può causare problemi in più sistemi.&#10;&#10;Se la temperatura del motore supera i 50 gradi (122°F), tutto sarà sufficientemente caldo e la macchina potrà essere usata in sicurezza."/>
+        <text name="ads_tutorial_pto_load_title" text="Carico elevato sulla PDF"/>
+        <text name="ads_tutorial_pto_load_message" text="L'attrezzo collegato sembra assorbire quasi tutta la potenza del motore. Questo carico accelera l'usura della frizione e dell'albero di trasmissione della PDF. Usa un veicolo più potente o un attrezzo meno esigente."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="Innesto della PDF ad alto regime"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Ops, meglio non farlo di nuovo! Innestare la PDF ad alto regime accelera bruscamente l'attrezzo fermo, causando un carico d'urto sulla frizione e sull'albero di trasmissione della PDF. Questo accelera l'usura e aumenta il rischio di guasto. Abbassa prima il regime, innesta la PDF e poi aumenta gradualmente i giri fino al regime di lavoro."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Angolo PDF troppo accentuato"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Attenzione: l'angolo della PDF tra la tua macchina e l'attrezzo è troppo grande. L'albero cardanico inizia a lavorare con forti pulsazioni, le vibrazioni aumentano e l'usura cresce rapidamente.&#10;&#10;Mantieni l'angolo sotto i 30 gradi e cerca di disinnestare la PDF durante le curve strette e le manovre di fine campo."/>
         <text name="ads_tutorial_engine_overload_title" text="Sovraccarico motore"/>
@@ -1087,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="garanzia di fabbrica: %d mesi / %d h residue"/>
         <text name="ads_ws_badge_warranty_parts" text="ricambi in garanzia: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="riparazioni in garanzia solo dal concessionario"/>
-        <text name="ads_ws_badge_warranty_voided" text="garanzia decaduta: manutenzione saltata"/>
+        <text name="ads_ws_badge_warranty_voided" text="garanzia annullata: cattiva manutenzione"/>
         <text name="ads_ws_badge_part_warranty" text="Garanzia"/>
         <text name="ads_ws_hold_mobile_arrival" text="Meccanico in arrivo"/>
         <text name="ads_ws_mobile_call_out_line" text="Tariffa di trasferta"/>
@@ -1118,7 +1122,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Nessun guasto attivo da riparare."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Questo componente non può essere riparato sul campo: serve una riparazione o una sostituzione."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Questo guasto ha già avuto la sua riparazione rapida."/>
-        <text name="ads_warranty_notification_voided" text="%s: la garanzia è decaduta perché l&apos;intervallo di manutenzione è stato superato."/>
+        <text name="ads_warranty_notification_voided" text="%s: la garanzia delle parti interessate è stata persa per l’uso con consumabili non idonei."/>
         <text name="ads_ws_error_priceChanged" text="Il prezzo di questo lavoro è cambiato. Rivedi l&apos;ordine e avvialo di nuovo."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Per uno dei componenti selezionati non è consentito utilizzare un ricambio usato."/>
         <text name="ads_ws_error_actionNotFound" text="Questa azione non è disponibile."/>
@@ -1147,7 +1151,11 @@
         <text name="ads_sell_dialog_warranty" text="Copertura della garanzia"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Reso con guasto (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Consumabili / manutenzione scaduta"/>
-        <text name="ads_sell_dialog_service_penalty" text="Penali per manutenzione tardiva"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Penale per consumabili alla restituzione (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="garanzia di fabbrica: alcune parti escluse"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — condizioni inadeguate durante l’uso. Ripristina le condizioni per interrompere le violazioni."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: penale accumulata per cattiva manutenzione: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Penali per cattiva manutenzione"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motore freddo! I giri elevati causano usura!"/>

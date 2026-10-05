@@ -39,7 +39,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Alapértelmezett beállítások"/>
-        <text name="ads_resetSettings_text" text="Visszaállítás"/>
+        <text name="ads_resetSettings_text" text="Alapértékek visszaállítása"/>
         <text name="ads_resetSettings_tooltip" text="Azonnal visszaállítja az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is."/>
         <text name="ads_resetSettingsConfirm_title" text="Beállítások visszaállítása?"/>
         <text name="ads_resetSettingsConfirm_message" text="Visszaállítod az összes ADS-beállítást az alapértékekre, beleértve a HUD-beállításaidat is? A módosítások azonnal érvénybe lépnek."/>
@@ -103,7 +103,7 @@
         <text name="ads_option_off" text="Ki"/>
         <text name="ads_option_none" text="Nincs"/>
         <text name="ads_rescaleServiceIntervals_label" text="Szervizintervallumok átméretezése"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Újraszámítás"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Intervallumok skálázása"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Arányosan átméretezi minden ADS-jármű szervizintervallumát és eltelt szervizidejét a kiválasztott fogyóeszköz-kopási ütemre, az egyéni intervallumokat is beleértve. Megőrzi a szerviz előrehaladását és a tényleges üzemórákat. Azonos értéknél az ismételt kattintásnak nincs hatása. A kiválasztott beállítások azonnal érvénybe lépnek."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Szervizintervallumok újraszámítása"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Biztosan újraszámítod minden ADS-jármű szervizintervallumát a kiválasztott fogyóeszköz-kopási ütemre? Az intervallumok (az egyéni is) és az eltelt szervizidő arányosan átméreteződik. A szerviz előrehaladása és a tényleges üzemórák megmaradnak. A kiválasztott beállítások azonnal érvénybe lépnek."/>
@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Fogyóeszközök kopása"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tudtad? Az üzemi körülmények többre is hatnak, mint a jármű alkatrészei: a fogyóeszközöket is érintik, minden másképp. Például nagy motorterhelésnél és magas motorhőmérsékletnél a motorolaj gyorsabban elég, és hamarabb romlik a minősége. A kopott motor tovább növelheti az olajfogyasztást.&#10;&#10;Gyakrabban ellenőrizd a fogyóeszközök állapotát a műszak előtti átvizsgálás ablakában: nézd a járművet, és tartsd lenyomva az R billentyűt."/>
         <text name="ads_tutorial_warranty_title" text="Garancia"/>
-        <text name="ads_tutorial_warranty_message" text="Tudtad? Az ADS új járművei %s játékhónapig vagy %s üzemóráig tartó garanciával rendelkeznek, attól függően, melyik telik el előbb. Ez idő alatt a garancia által fedett hibákat a kereskedő műhelyében ingyenesen javítják.&#10;&#10;Ne halogasd a szervizt: a javasolt szervizintervallum jelentős túllépése érvényteleníti a garanciát. Időben szervizeld a járművet, motorolajat és olajszűrőt cserélve. A számláló puszta nullázása nem elég!"/>
+        <text name="ads_tutorial_warranty_message" text="Tudtad? Az ADS új járművei %s játékhónapig vagy %s üzemóráig tartó garanciával rendelkeznek, attól függően, melyik telik el előbb. Ez idő alatt a garancia által fedett hibákat a kereskedő műhelyében ingyenesen javítják.&#10;&#10;A garancia a fogyóanyagok tényleges állapotától függ. A 75%% alatti folyadékszinttel, 45%% alatti állapottal vagy hiányzó fogyóanyaggal végzett munka azonnal megszünteti a kapcsolódó alkatrészek garanciáját. A saját karbantartás és bármely műhely egyenértékű; az emlékeztető nullázása nem módosítja a garanciát."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Megbízhatóság és javíthatóság"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Egyébként az ADS-ben számít a jármű márkája és kora. Sok prémium modell megbízhatóbb: az alkatrészei lassabban kopnak és ritkábban hibásodnak meg. Ugyanakkor a szervizelésük és javításuk gyakran többe kerül és tovább tart.&#10;&#10;Az egyszerűbb gépek, különösen a régebbi modellek, általában olcsóbban és gyorsabban karbantarthatók. A különösen jó javíthatóságú járművek akár terepen is javíthatók mobil műhellyel."/>
         <text name="ads_tutorial_hot_weather_title" text="Forró időjárás"/>
@@ -755,6 +755,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Kövess egy egyszerű szabályt: a csatlakoztatott eszköz tömege ne haladja meg a jármű saját tömegének 60%%-át."/>
         <text name="ads_tutorial_cold_engine_title" text="Melegítsd be a gépet"/>
         <text name="ads_tutorial_cold_engine_message" text="Munka előtt mindig melegítsd be a gépet. A motoron kívül sok más alkatrésznek is idő kell a bemelegedéshez: a hidraulikaolajnak, a CVT váltónak, sőt még az üzemanyag hőmérsékletének is — különösen fagyos időben. Hidegen terhelni a gépet több rendszerben is problémákat okozhat.&#10;&#10;Ha a motor hőmérséklete 50 fok (122°F) felett van, minden megfelelően bemelegedett, és a gép biztonságosan használható."/>
+        <text name="ads_tutorial_pto_load_title" text="Nagy TLT-terhelés"/>
+        <text name="ads_tutorial_pto_load_message" text="A csatlakoztatott munkagép láthatóan szinte a motor teljes teljesítményét felhasználja. Ez a terhelés gyorsítja a TLT tengelykapcsolójának és hajtótengelyének kopását. Használjon erősebb járművet vagy kisebb teljesítményigényű munkagépet."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="TLT bekapcsolása magas fordulatszámon"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Hoppá, ezt jobb nem megismételni! A TLT magas motorfordulaton történő bekapcsolása hirtelen felpörgeti az álló munkagépet, lökésszerűen terhelve a TLT tengelykapcsolóját és hajtótengelyét. Ez gyorsítja a kopást és növeli a meghibásodás kockázatát. Először csökkentse a fordulatszámot, kapcsolja be a TLT-t, majd fokozatosan emelje a fordulatot az üzemi értékre."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Túl nagy TLT-szög"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Vigyázz: a géped és a munkagép közötti TLT-szög túl nagy. A kardántengely erős lüktetéssel kezd dolgozni, nő a vibráció, és gyorsan halmozódik a kopás.&#10;&#10;Tartsd a szöget 30 fok alatt, és próbáld kikapcsolni a TLT-t éles fordulókban és táblavégi manővereknél."/>
         <text name="ads_tutorial_engine_overload_title" text="Motor túlterhelése"/>
@@ -1087,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="gyári garancia: %d hó / %d óra van hátra"/>
         <text name="ads_ws_badge_warranty_parts" text="garanciás alkatrészek: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="garanciális javítás csak a kereskedőnél"/>
-        <text name="ads_ws_badge_warranty_voided" text="garancia érvénytelen: szerviz elmaradt"/>
+        <text name="ads_ws_badge_warranty_voided" text="garancia megszűnt: rossz karbantartás"/>
         <text name="ads_ws_badge_part_warranty" text="Garancia"/>
         <text name="ads_ws_hold_mobile_arrival" text="Szerelő úton"/>
         <text name="ads_ws_mobile_call_out_line" text="Kiszállási díj"/>
@@ -1118,7 +1122,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Nincs aktív hiba foltozásra."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Ez az alkatrész nem foltozható terepen: csak a javítás vagy a csere segít."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Ehhez a hibához már elkészült a gyorsjavítás."/>
-        <text name="ads_warranty_notification_voided" text="%s: a garancia érvényét vesztette, mert a szervizintervallum túllépésre került."/>
+        <text name="ads_warranty_notification_voided" text="%s: az érintett alkatrészek garanciája megszűnt a nem megfelelő fogyóanyagokkal végzett munka miatt."/>
         <text name="ads_ws_error_priceChanged" text="A munka ára megváltozott. Ellenőrizd a munkalapot, és indítsd újra."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A kiválasztott alkatrészek egyikéhez nem megengedett a használt cserealkatrész."/>
         <text name="ads_ws_error_actionNotFound" text="Ez a művelet nem érhető el."/>
@@ -1147,7 +1151,11 @@
         <text name="ads_sell_dialog_warranty" text="Garanciális fedezet"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Hibás gép visszaadása (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Fogyóanyagok / késedelmes szerviz"/>
-        <text name="ads_sell_dialog_service_penalty" text="Késedelmes szerviz büntetései"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Bírság a fogyóanyagokért visszaadáskor (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="gyári garancia: egyes alkatrészek kizárva"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — nem megfelelő állapot működés közben. Állítsd helyre az állapotát a további szabálysértések elkerüléséhez."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: felhalmozott bírság a rossz karbantartásért: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Bírságok a rossz karbantartásért"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="A motor hideg! A magas fordulat kopást okoz!"/>

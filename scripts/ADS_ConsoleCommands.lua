@@ -2049,10 +2049,9 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
         ADS_Workshop.getAbsoluteHours()
     ))
     print(string.format(
-        "initialized=%s baselineOpHours=%s lastServiceOpHours=%s voided=%s",
+        "initialized=%s baselineOpHours=%s voided=%s",
         tostring(record.initialized),
         tostring(record.baselineOpHours),
-        tostring(record.lastServiceOpHours),
         tostring(status.voided)
     ))
     local factory = record.factory
@@ -2066,6 +2065,11 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
         ))
     else
         print("factory: none")
+    end
+    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
+        if type(factory) == "table" and (factory.voidedComponents or {})[definition.id] == true then
+            print(string.format("factory part %s: maintenance coverage voided", definition.id))
+        end
     end
     local ids = {}
     for componentId in pairs(type(record.components) == "table" and record.components or {}) do

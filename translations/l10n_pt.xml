@@ -39,7 +39,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Definições predefinidas"/>
-        <text name="ads_resetSettings_text" text="Repor"/>
+        <text name="ads_resetSettings_text" text="Restaurar predefinições"/>
         <text name="ads_resetSettings_tooltip" text="Repõe imediatamente os valores predefinidos de todas as definições ADS, incluindo as suas preferências do HUD."/>
         <text name="ads_resetSettingsConfirm_title" text="Repor definições?"/>
         <text name="ads_resetSettingsConfirm_message" text="Repor os valores predefinidos de todas as definições ADS, incluindo as suas preferências do HUD? As alterações serão aplicadas imediatamente."/>
@@ -103,7 +103,7 @@
         <text name="ads_option_off" text="Desligado"/>
         <text name="ads_option_none" text="Nenhum"/>
         <text name="ads_rescaleServiceIntervals_label" text="Escalar intervalos de manutenção"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Recalcular"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Ajustar intervalos"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Escala proporcionalmente os intervalos de manutenção e as horas de serviço decorridas de todos os veículos ADS para a taxa de desgaste dos consumíveis escolhida, incluindo intervalos personalizados. Conserva o progresso do serviço e as horas de funcionamento reais. Cliques repetidos com o mesmo valor não têm efeito. As definições escolhidas aplicam-se de imediato."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalcular intervalos de manutenção"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Tem a certeza de que pretende recalcular os intervalos de manutenção de todos os veículos ADS para a taxa de desgaste dos consumíveis escolhida? Os intervalos, incluindo os personalizados, e as horas de serviço decorridas serão escalados proporcionalmente. O progresso do serviço e as horas de funcionamento reais serão conservados. As definições escolhidas aplicam-se de imediato."/>
@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Desgaste dos consumíveis"/>
         <text name="ads_tutorial_consumables_wear_message" text="Sabia que as condições de trabalho afetam mais do que os componentes do veículo? Também afetam os consumíveis, cada um à sua maneira. Por exemplo, com carga elevada do motor e temperaturas altas, o óleo do motor queima mais depressa e perde qualidade mais depressa. Um motor gasto pode ainda aumentar o consumo de óleo.&#10;&#10;Verifique mais vezes o estado dos seus consumíveis na janela da inspeção antes do turno: olhe para o veículo e mantenha R premido."/>
         <text name="ads_tutorial_warranty_title" text="Garantia"/>
-        <text name="ads_tutorial_warranty_message" text="Sabia que os veículos novos do ADS têm uma garantia de %s meses de jogo ou %s horas de funcionamento, consoante o que ocorrer primeiro? Durante este período, as avarias cobertas pela garantia são reparadas gratuitamente na oficina do concessionário.&#10;&#10;Não adie a manutenção: ultrapassar significativamente o intervalo recomendado anula a garantia. Faça a manutenção a tempo, substituindo o óleo do motor e o filtro de óleo. Apenas reiniciar o contador não chega!"/>
+        <text name="ads_tutorial_warranty_message" text="Sabia que os veículos novos do ADS têm uma garantia de %s meses de jogo ou %s horas de funcionamento, consoante o que ocorrer primeiro? Durante este período, as avarias cobertas pela garantia são reparadas gratuitamente na oficina do concessionário.&#10;&#10;A garantia depende do estado real dos consumíveis. Trabalhar com nível de líquido abaixo de 75%%, estado abaixo de 45%% ou um consumível ausente anula imediatamente a cobertura das peças relacionadas. A manutenção própria e qualquer oficina são válidas; reiniciar o lembrete não altera a garantia."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilidade e facilidade de manutenção"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A propósito: no ADS contam a marca e a idade do veículo. Muitos modelos premium são mais fiáveis: os seus componentes desgastam-se mais devagar e avariam com menos frequência. Porém, a manutenção e a reparação custam frequentemente mais e demoram mais tempo.&#10;&#10;Máquinas mais simples, sobretudo os modelos antigos, costumam ser mais baratas e rápidas de manter. Os veículos com facilidade de manutenção especialmente elevada podem mesmo ser reparados em campo com uma oficina móvel."/>
         <text name="ads_tutorial_hot_weather_title" text="Tempo quente"/>
@@ -755,6 +755,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Parece que esta alfaia está pesada demais para o seu %s. A hidráulica está a trabalhar no limite, e isso vai afetar negativamente a sua vida útil.&#10;&#10;Siga uma regra simples: o peso da alfaia não deve exceder 60%% do peso próprio do veículo."/>
         <text name="ads_tutorial_cold_engine_title" text="Aqueça a sua máquina"/>
         <text name="ads_tutorial_cold_engine_message" text="Aqueça sempre a sua máquina antes de a pôr a trabalhar. Além do motor, há várias outras partes que também precisam de tempo para aquecer: o óleo hidráulico, a transmissão CVT e até a temperatura do combustível, especialmente com geada. Operar a máquina a frio pode causar problemas em vários sistemas.&#10;&#10;Se a temperatura do motor estiver acima dos 50 graus (122°F), tudo já está suficientemente aquecido e a máquina pode ser usada em segurança."/>
+        <text name="ads_tutorial_pto_load_title" text="Carga elevada na TDF"/>
+        <text name="ads_tutorial_pto_load_message" text="A alfaia ligada parece consumir quase toda a potência do motor. Esta carga acelera o desgaste da embraiagem e do veio de acionamento da TDF. Utilize um veículo mais potente ou uma alfaia menos exigente."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="Engate da TDF a altas rotações"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Ups, é melhor não repetir! Engatar a TDF a altas rotações acelera bruscamente a alfaia parada, criando uma carga de choque na embraiagem e no veio de acionamento da TDF. Isto acelera o desgaste e aumenta o risco de avaria. Reduza primeiro as rotações, engate a TDF e depois aumente gradualmente até ao regime de trabalho."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Ângulo da TDF demasiado acentuado"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Cuidado: o ângulo da TDF entre a sua máquina e a alfaia é demasiado grande. O veio de transmissão começa a trabalhar com pulsações fortes, a vibração aumenta e o desgaste cresce rapidamente.&#10;&#10;Mantenha o ângulo abaixo dos 30 graus e tente desengatar a TDF em curvas fechadas e manobras de cabeceira."/>
         <text name="ads_tutorial_engine_overload_title" text="Sobrecarga do motor"/>
@@ -1087,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="garantia de fábrica: restam %d meses / %d h"/>
         <text name="ads_ws_badge_warranty_parts" text="peças em garantia: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="reparações em garantia só no concessionário"/>
-        <text name="ads_ws_badge_warranty_voided" text="garantia anulada: manutenção adiada"/>
+        <text name="ads_ws_badge_warranty_voided" text="garantia anulada: má manutenção"/>
         <text name="ads_ws_badge_part_warranty" text="Garantia"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mecânico a caminho"/>
         <text name="ads_ws_mobile_call_out_line" text="Taxa de deslocação"/>
@@ -1118,7 +1122,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Não há nenhuma avaria ativa para reparação rápida."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Este componente não pode ser reparado rapidamente em campo: só ajuda uma reparação ou uma substituição."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Esta avaria já teve a sua reparação rápida."/>
-        <text name="ads_warranty_notification_voided" text="%s: a garantia foi anulada porque o intervalo de manutenção foi ultrapassado."/>
+        <text name="ads_warranty_notification_voided" text="%s: a garantia das peças afetadas foi perdida por trabalhar com consumíveis inadequados."/>
         <text name="ads_ws_error_priceChanged" text="O preço deste trabalho mudou. Reveja a ordem e inicie-a novamente."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Para um dos componentes escolhidos não é permitida uma peça em segunda mão."/>
         <text name="ads_ws_error_actionNotFound" text="Esta ação não está disponível."/>
@@ -1147,7 +1151,11 @@
         <text name="ads_sell_dialog_warranty" text="Cobertura da garantia"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Devolução com avaria (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Consumíveis / manutenção em atraso"/>
-        <text name="ads_sell_dialog_service_penalty" text="Penalizações por manutenção tardia"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Penalização por consumíveis na devolução (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="garantia de fábrica: algumas peças excluídas"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — estado inadequado para operação. Restaure o estado para parar as infrações."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: penalização acumulada por má manutenção: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Penalizações por má manutenção"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor frio! Altas rotações causam desgaste!"/>

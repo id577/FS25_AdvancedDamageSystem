@@ -1,6 +1,12 @@
 <l10n>
     <texts>
 
+        <text name="ads_factor_pto_engagement_shock" text="PTO engagement shock"/>
+        <text name="ads_debug_event_impact_format" text="%s [event: -%.3f pp resource / +%.3f pp stress; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="PTO load"/>
+        <text name="ads_debug_dt_pto_load" text="PTO load"/>
+        <text name="ads_debug_dt_pto_reference_power" text="PTO reference"/>
+
         <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
         <text name="ads_debug_dt_difference" text="ADS - game"/>
         <text name="ads_debug_dt_difference_format" text="%+.1f pp (%s)"/>
@@ -87,7 +93,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Restore defaults"/>
-        <text name="ads_resetSettings_text" text="Reset"/>
+        <text name="ads_resetSettings_text" text="Restore defaults"/>
         <text name="ads_resetSettings_tooltip" text="Immediately restores all ADS settings, including your HUD preferences, to their default values."/>
         <text name="ads_resetSettingsConfirm_title" text="Restore default settings?"/>
         <text name="ads_resetSettingsConfirm_message" text="Restore all ADS settings, including your HUD preferences, to their default values? Changes will apply immediately."/>
@@ -151,7 +157,7 @@
         <text name="ads_option_off" text="Off"/>
         <text name="ads_option_none" text="None"/>
         <text name="ads_rescaleServiceIntervals_label" text="Scale service intervals"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Recalculate"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Scale intervals"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Proportionally scales service intervals and elapsed service hours on all ADS vehicles to the selected consumables wear rate, including custom intervals. Preserves service progress and actual operating hours. Repeated clicks at the same rate have no effect. Applies the selected settings immediately."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Recalculate service intervals"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Are you sure you want to recalculate service intervals on all ADS vehicles for the selected consumables wear rate? Intervals, including custom ones, and elapsed service hours will scale proportionally. Service progress and actual operating hours will be preserved. The selected settings will be applied immediately."/>
@@ -746,7 +752,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Consumables Wear"/>
         <text name="ads_tutorial_consumables_wear_message" text="Did you know? Working conditions affect more than your vehicle's components: they also affect consumables, each in its own way. For example, under heavy engine load and at high engine temperatures, engine oil burns off faster and loses quality more quickly. A worn engine can increase oil consumption even further.&#10;&#10;Check the condition of your consumables more often in the pre-operation inspection window: look at the vehicle and hold R."/>
         <text name="ads_tutorial_warranty_title" text="Warranty"/>
-        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Do not put off servicing: significantly exceeding the recommended service interval voids the warranty. Service the vehicle on time, replacing the engine oil and oil filter. Simply resetting the counter is not enough!"/>
+        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Warranty follows actual consumable condition. Operation with fluid levels below 75%%, condition below 45%%, or a missing consumable immediately voids coverage of related parts. Maintenance performed yourself or at any workshop is equally valid; resetting the service reminder does not change coverage."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Reliability and Maintainability"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="By the way, in ADS, a vehicle's brand and age matter. Many premium models are more reliable: their components wear more slowly and fail less often. However, servicing and repairing them often costs more and takes longer.&#10;&#10;Simpler machines, especially older models, are usually cheaper and faster to maintain. Vehicles with especially high maintainability can even be repaired in the field with a mobile workshop."/>
         <text name="ads_tutorial_hot_weather_title" text="Hot Weather"/>
@@ -807,6 +813,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="It looks like this implement is too heavy for your %s. The hydraulics are working at their limit, which will negatively affect their service life.&#10;&#10;Follow a simple rule: the attachment weight should not exceed 60%% of the vehicle's own weight."/>
         <text name="ads_tutorial_cold_engine_title" text="Warm Up Your Machine"/>
         <text name="ads_tutorial_cold_engine_message" text="Warm up your machine before putting it to work. A cold engine and transmission wear faster at high RPM, while operating implements with cold hydraulic oil accelerates wear on the hydraulic system.&#10;&#10;Aim for 50 °C for the engine and 45 °C for the transmission. They warm up separately, so ease into work, avoiding high RPM and heavy loads."/>
+        <text name="ads_tutorial_pto_load_title" text="High PTO Load"/>
+        <text name="ads_tutorial_pto_load_message" text="The attached implement appears to be using almost all the engine's power. This load accelerates wear on the PTO clutch and drive shaft. Use a more powerful vehicle or a less demanding implement."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="Engaging PTO at High RPM"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Oops, better not do that again! Engaging the PTO at high engine RPM suddenly spins up the stationary implement, putting a shock load on the PTO clutch and drive shaft. This accelerates wear and increases the risk of failure. Lower the RPM first, engage the PTO, then gradually raise the RPM to working speed."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="PTO Angle Too Sharp"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Be careful: the PTO angle between your machine and the implement is too large. The driveshaft starts working with harsh pulsations, vibration increases, and wear builds up quickly.&#10;&#10;Keep the angle below 30 degrees and try to disengage the PTO during sharp turns and headland maneuvers."/>
         <text name="ads_tutorial_engine_overload_title" text="Engine Overload"/>
@@ -1139,7 +1149,7 @@
         <text name="ads_ws_badge_warranty_factory" text="factory warranty: %d mo. / %d h left"/>
         <text name="ads_ws_badge_warranty_parts" text="parts under warranty: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="warranty repairs at dealer only"/>
-        <text name="ads_ws_badge_warranty_voided" text="warranty void: service missed"/>
+        <text name="ads_ws_badge_warranty_voided" text="warranty void: poor maintenance"/>
         <text name="ads_ws_badge_part_warranty" text="Warranty"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mechanic en route"/>
         <text name="ads_ws_mobile_call_out_line" text="Call-out fee"/>
@@ -1170,7 +1180,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="No active fault to patch."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="This component cannot be patched in the field: only a repair or a replacement helps."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="This fault has already had its quick fix."/>
-        <text name="ads_warranty_notification_voided" text="%s: the warranty is void because the service interval was exceeded."/>
+        <text name="ads_warranty_notification_voided" text="%s: warranty coverage of affected parts was lost through operation with unsuitable consumables."/>
         <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
         <text name="ads_ws_error_actionNotFound" text="This action is not available."/>
@@ -1199,7 +1209,11 @@
         <text name="ads_sell_dialog_warranty" text="Warranty coverage"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Fault return surcharge (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Consumables / overdue service"/>
-        <text name="ads_sell_dialog_service_penalty" text="Late service penalties"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="Consumable return penalty (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="factory warranty: some parts excluded"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — poor operating condition. Restore its condition to stop maintenance violations."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: accrued poor-maintenance penalty: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Poor-maintenance penalties"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Engine is cold! High revs cause wear!"/>

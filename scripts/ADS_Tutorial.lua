@@ -1000,6 +1000,30 @@ function M:update(dt)
                 messagedData.HEAVY_LIFT = true
                 self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
 
+            elseif not messagedData.PTO_ENGAGEMENT_SHOCK
+                and spec.factorRuntime ~= nil
+                and spec.factorRuntime.ptoEngagementShockTutorialPending == true then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_pto_engagement_shock_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_pto_engagement_shock_title"),
+                    true
+                )
+                messagedData.PTO_ENGAGEMENT_SHOCK = true
+                spec.factorRuntime.ptoEngagementShockTutorialPending = nil
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.PTO_LOAD
+                and ADS_Factors.get(vehicle, "ptoLoad") > ADS_Config.FACTORS.PTO_LOAD.TUTORIAL_THRESHOLD then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_pto_load_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_pto_load_title"),
+                    true
+                )
+                messagedData.PTO_LOAD = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
             elseif not messagedData.PTO_SHARP_ANGLE
                 and hydraulicsSystemEnabled
                 and isMotorStarted

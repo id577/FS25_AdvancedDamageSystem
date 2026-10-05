@@ -397,13 +397,6 @@ function M:initializeSettingsPageControls(targetPage)
     --                         GENERAL
     -- ----------------------------------------------------------
 
-    page.ads_resetSettings = M:addButtonOption(
-        page,
-        "onResetSettingsClicked",
-        g_i18n:getText("ads_resetSettings_label"),
-        g_i18n:getText("ads_resetSettings_text"),
-        g_i18n:getText("ads_resetSettings_tooltip")
-    )
     page.ads_tutorialMode = M:addBinaryOption(
         page,
         "onTutorialModeChanged",
@@ -428,6 +421,13 @@ function M:initializeSettingsPageControls(targetPage)
         "onDebugModeChanged",
         g_i18n:getText("ads_debugMode_label"),
         g_i18n:getText("ads_debugMode_tooltip")
+    )
+    page.ads_resetSettings = M:addButtonOption(
+        page,
+        "onResetSettingsClicked",
+        g_i18n:getText("ads_resetSettings_label"),
+        g_i18n:getText("ads_resetSettings_text"),
+        g_i18n:getText("ads_resetSettings_tooltip")
     )
 
     -- ----------------------------------------------------------

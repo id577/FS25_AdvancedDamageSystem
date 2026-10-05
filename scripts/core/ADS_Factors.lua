@@ -1,3 +1,7 @@
+-- PTO load compares nominal consumer demand with fixed engine power;
+-- intensity rises quadratically from 75% to 100% and is capped at one.
+-- Engagement shock is a transient weighted event, consumed once per component;
+-- its resource loss and stress are separate from hourly wear factors.
 ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
@@ -6,7 +10,7 @@ local M = ADS_Factors
 --                         CONSTANTS
 -- ==========================================================
 
-M.FRAME_VERSION = 10
+M.FRAME_VERSION = 12
 M.MAX_INTENSITY = ADS_Config.FACTORS.MAX_INTENSITY
 
 M.DEFINITIONS = {
@@ -29,6 +33,8 @@ M.DEFINITIONS = {
     { id = "heavyLift",                             abbreviation = "lift",    group = "hydraulics",  debugName = "Heavy lift" },
     { id = "vibration",                             abbreviation = "vib",     group = "chassis",     debugName = "Vibration" },
     { id = "ptoSharpAngle",                         abbreviation = "ptoAng",  group = "drivetrain",  debugName = "PTO angle" },
+    { id = "ptoLoad",                               abbreviation = "ptoLoad", group = "drivetrain",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_load") or "PTO load" },
+    { id = "ptoEngagementShock",                    abbreviation = "ptoShock", group = "drivetrain", debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_pto_engagement_shock") or "PTO engagement" },
     { id = "hitchGreaseDeficit",                    abbreviation = "hGrs",    group = "hydraulics",  debugName = "Hitch grease" },
     { id = "coolingDemand",                         abbreviation = "cool",    group = "cooling",     debugName = "Cooling demand" },
     { id = "coolantQualityDeficit",                 abbreviation = "coolQ",   group = "cooling",     debugName = "Coolant quality" },
@@ -69,6 +75,8 @@ M.DIAGNOSTIC_FORMULAS = {
     heavyLift = "I = quadraticAbove(lifted mass / vehicle mass)",
     vibration = "I = quadraticAbove(smoothed vibration) x field multiplier",
     ptoSharpAngle = "I = PTO-angle severity x combined load/RPM influence",
+    ptoLoad = "I = min(quadraticAbove(PTO demand / fixed engine power), 1), without virtual scaling",
+    ptoEngagementShock = "Event I = clamp(((pre-engagement RPM ratio - 0.60) / 0.40)^2, 0, 1), zero below threshold",
     hitchGreaseDeficit = "I = linearBelow(hitch grease level)",
     coolingDemand = "I = quadraticAbove(thermostat state)",
     coolantQualityDeficit = "I = linearBelow(coolant quality)",
@@ -296,7 +304,9 @@ local function createRuntimeState()
         pullOverloadTimer = 0,
         hydraulicMotionLoadTimer = 0,
         crankingTimer = 0,
-        pendingEvents = {}
+        pendingEvents = {},
+        pendingEventImpacts = {},
+        ptoEngagementTrackingReady = false
     }
 end
 
@@ -316,6 +326,8 @@ local function ensureRuntimeState(spec)
     spec.factorRuntime.pendingEvents = type(spec.factorRuntime.pendingEvents) == "table"
         and spec.factorRuntime.pendingEvents
         or {}
+    spec.factorRuntime.pendingEventImpacts = type(spec.factorRuntime.pendingEventImpacts) == "table"
+        and spec.factorRuntime.pendingEventImpacts or {}
     return spec.factorRuntime
 end
 
@@ -338,6 +350,8 @@ local function buildContext(vehicle, dt)
     local trailerMass = sanitizeNumber(brakeState.trailerMass, 0, 0)
     local hpTrailerMassRatio = sanitizeNumber(brakeState.hpTrailerMassRatio or brakeState.hpMassRatio, 100, 0)
     local hpGrossMassRatio = sanitizeNumber(brakeState.hpGrossMassRatio, 100, 0)
+    local ptoLoadData = ADS_VehicleState ~= nil and ADS_VehicleState.getPtoLoadData ~= nil
+        and ADS_VehicleState.getPtoLoadData(vehicle) or {}
 
     return {
         dtSeconds = sanitizeNumber(dt, 0, 0) / 1000,
@@ -370,6 +384,9 @@ local function buildContext(vehicle, dt)
         liftedMass = sanitizeNumber(spec.liftedMass, 0, 0),
         operatingMass = sanitizeNumber(spec.operatingMass, 0, 0),
         isPtoActive = spec.isPtoActive == true,
+        ptoLoad = sanitizeNumber(ptoLoadData.load, 0, 0),
+        ptoDemandPower = sanitizeNumber(ptoLoadData.demandPower, 0, 0),
+        ptoRatedPower = sanitizeNumber(ptoLoadData.ratedPower, 0, 0),
         hasConnectedPto = spec.hasConnectedPto == true,
         ptoAngleDeg = sanitizeNumber(spec.maxConnectedPtoAngleDeg, 0, 0),
         isCranking = spec.isCranking == true,
@@ -444,6 +461,7 @@ local function buildDiagnostics(context, runtime)
         heavyLift = string.format("M%.2f", liftedMassRatio),
         vibration = string.format("sig%.3f x fld%.2f", context.vibration, context.vibrationFieldMultiplier),
         ptoSharpAngle = string.format("A%.0f L%.2f R%.2f", context.ptoAngleDeg, context.dynamicMotorLoad, context.rpmRatio),
+        ptoLoad = string.format("%.1f/%.1fkW L%.2f", context.ptoDemandPower, context.ptoRatedPower, context.ptoLoad),
         hitchGreaseDeficit = string.format("grease%.2f", context.hitchLubricationLevel),
         coolingDemand = string.format("therm%.2f", context.thermostatState),
         coolantQualityDeficit = string.format("quality%.2f", context.coolantQuality),
@@ -487,7 +505,8 @@ function M.initializeState(vehicle)
         dt = 0,
         values = createEmptyValues(),
         diagnostics = {},
-        events = {}
+        events = {},
+        eventImpacts = {}
     }
 end
 
@@ -518,6 +537,10 @@ function M.loadState(vehicle, xmlFile, key)
         end
     end
     ensureRuntimeState(spec)
+    -- Loading never replays an engagement or arms tracking before simulation.
+    runtime.pendingEvents = {}
+    runtime.pendingEventImpacts = {}
+    runtime.ptoEngagementTrackingReady = false
 end
 
 -- ==========================================================
@@ -1054,6 +1077,13 @@ local function evaluateHydraulicFactors(frame, context, runtime)
         sanitizeNumber(heavyLiftC.FULL_EFFECT_MASS_RATIO, 1.2)
     ))
 
+    local ptoLoadC = F.PTO_LOAD
+    setFactor(frame, "ptoLoad", math.min(quadraticAbove(
+        context.ptoLoad,
+        sanitizeNumber(ptoLoadC.LOAD_THRESHOLD, 0.75),
+        sanitizeNumber(ptoLoadC.FULL_EFFECT_LOAD, 1.00)
+    ), 1.0))
+
     if context.isPtoActive and context.hasConnectedPto
         and context.capabilities.ptoSharpAngleWearEnabled == true then
         local ptoSharpAngleC = F.PTO_SHARP_ANGLE
@@ -1415,9 +1445,12 @@ function M.update(vehicle, dt)
         dt = sanitizeNumber(dt, 0, 0),
         values = createEmptyValues(),
         diagnostics = {},
-        events = runtime.pendingEvents
+        events = runtime.pendingEvents,
+        eventImpacts = runtime.pendingEventImpacts
     }
     runtime.pendingEvents = {}
+    runtime.pendingEventImpacts = {}
+    runtime.ptoEngagementTrackingReady = true
 
     updatePullOverloadRuntime(runtime, context, ADS_Config.FACTORS.PULL_OVERLOAD)
     updateHydraulicMotionLoadRuntime(runtime, context, ADS_Config.FACTORS.HYDRAULIC_MOTION_LOAD)
@@ -1433,6 +1466,12 @@ function M.update(vehicle, dt)
     evaluateFuelFactors(frame, context)
     evaluateWorkProcessFactors(frame, context)
     frame.diagnostics = buildDiagnostics(context, runtime)
+    local shock = frame.eventImpacts.ptoEngagementShock
+    setFactor(frame, "ptoEngagementShock", shock ~= nil and math.min(shock.intensity, 1) or 0)
+    local lastShock = runtime.lastPtoEngagement
+    frame.diagnostics.ptoEngagementShock = lastShock ~= nil
+        and string.format("last R%.2f I%.2f; events %d", lastShock.rpmRatio,
+            lastShock.intensity, shock ~= nil and shock.count or 0) or ""
 
     spec.factorFrame = frame
     return frame
@@ -1472,6 +1511,49 @@ function M.recordEvent(vehicle, eventId, count)
         0
     ) + resolvedCount
     return true
+end
+
+function M.recordPtoEngagement(vehicle, rpmRatio)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local config = ADS_Config.FACTORS.PTO_ENGAGEMENT_SHOCK
+    if spec == nil or not vehicle.isServer or config.ENABLED ~= true then
+        return false
+    end
+    local runtime = ensureRuntimeState(spec)
+    if runtime.ptoEngagementTrackingReady ~= true then
+        return false
+    end
+    rpmRatio = sanitizeNumber(rpmRatio, 0, 0)
+    local intensity = math.min(quadraticAbove(rpmRatio,
+        sanitizeNumber(config.RPM_THRESHOLD, 0.60),
+        sanitizeNumber(config.FULL_EFFECT_RPM, 1.00)), 1)
+    local impact = runtime.pendingEventImpacts.ptoEngagementShock
+    if impact == nil then
+        impact = {intensity = 0, count = 0, consumedBy = {}}
+        runtime.pendingEventImpacts.ptoEngagementShock = impact
+    end
+    impact.intensity = impact.intensity + intensity
+    impact.count = impact.count + 1
+    runtime.lastPtoEngagement = {rpmRatio = rpmRatio, intensity = intensity}
+    -- Latch the one-frame impact until the tutorial can display it after a menu or cooldown.
+    if intensity > 0 and ADS_Config.TUTORIAL.MESSAGES.PTO_ENGAGEMENT_SHOCK ~= true then
+        runtime.ptoEngagementShockTutorialPending = true
+    end
+    M.recordEvent(vehicle, "ptoEngagementShock", 1)
+    return true
+end
+
+function M.consumeEventImpact(vehicle, eventId, componentId)
+    if vehicle == nil or not vehicle.isServer or componentId == nil then
+        return 0
+    end
+    local frame = M.getFrame(vehicle)
+    local impact = frame ~= nil and frame.eventImpacts ~= nil and frame.eventImpacts[eventId] or nil
+    if impact == nil or impact.consumedBy[componentId] then
+        return 0
+    end
+    impact.consumedBy[componentId] = true
+    return sanitizeNumber(impact.intensity, 0, 0)
 end
 
 function M.getEventCount(vehicle, eventId)

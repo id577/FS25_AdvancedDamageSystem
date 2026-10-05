@@ -3414,6 +3414,12 @@ local function getComponentPricingData(vehicle, componentId)
     }
 end
 
+--- The same configured part value used by workshop quotes, without labor
+--- or workshop discounts. Maintenance penalties use this reference value.
+function M.getComponentBasePrice(vehicle, componentId)
+    return getComponentPricingData(vehicle, componentId).componentBasePrice
+end
+
 --- Equipment level a component procedure needs. Definitions may carry an
 --- explicit requiredEquipmentLevel; the legacy mobileRepairAllowed flag keeps
 --- working for external definition edits (mobile capable work runs on the
@@ -6545,8 +6551,8 @@ function M.getLastInspectionOperatingHours(vehicle)
     return 0
 end
 
---- A real workshop service, shared by warranty and leasing. A manual
---- service-counter reset is deliberately not proof of maintenance.
+--- Legacy workshop-service query. Actual-condition policies do not depend
+--- on replacement receipts or the player's service-counter settings.
 function M.isWorkshopService(vehicle, workOrder)
     local hasOil = false
     local hasFilter = not ADS_Consumables.isConsumableApplicable(vehicle, "oilFilter")

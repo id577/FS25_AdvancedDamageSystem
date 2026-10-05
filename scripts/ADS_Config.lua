@@ -25,9 +25,10 @@ ADS_Config = {
     LEASING = {
         WASHING_DEPOSIT_SHARE = 0.30,
         BREAKDOWN_RETURN_SURCHARGE = 0.20,
-        SERVICE_OVERDUE_FACTOR = 1.20,
-        SERVICE_VIOLATION_PRICE_SHARE = 0.02,
-        SCAN_INTERVAL_MS = 1000
+        CONSUMABLE_RETURN_SURCHARGE = 0.25,
+        -- Estimated penalty, not a second simulation of component wear.
+        MAINTENANCE_PRICE_SHARE_PER_HOUR = 0.01,
+        MAINTENANCE_NOTIFICATION_INTERVAL_MS = 60000
     },
 
 -- ==========================================================
@@ -356,6 +357,25 @@ ADS_Config = {
             FULL_EFFECT_TEMPERATURE = 0,
             MINIMUM_MASS_INFLUENCE = 0.5,
             FULL_EFFECT_MASS_RATIO = 1.0
+        },
+
+        PTO_LOAD = {
+            TUTORIAL_THRESHOLD = 0.2,
+            -- Consumer demand is relative to fixed engine power, not motorLoad.
+            LOAD_THRESHOLD = 0.75,
+            FULL_EFFECT_LOAD = 1.00
+        },
+
+        PTO_ENGAGEMENT_SHOCK = {
+            ENABLED = true,
+            RPM_THRESHOLD = 0.60,
+            FULL_EFFECT_RPM = 1.00,
+            -- Absolute fractions per engagement at full intensity; event stress
+            -- has its own balance and does not use hourly component multipliers.
+            CLUTCH_RESOURCE_LOSS = 0.0020,
+            CLUTCH_STRESS = 0.0200,
+            SHAFT_RESOURCE_LOSS = 0.0008,
+            SHAFT_STRESS = 0.0080
         },
 
         PTO_SHARP_ANGLE = {
@@ -1639,9 +1659,8 @@ ADS_Config = {
         -- (lifespan x nominal life) for a part. Any failure of a covered
         -- component within the coverage is repaired free of charge at the
         -- dealer, and a defect revealed by the complete inspection entitles to
-        -- a free replacement. Coverage is voided when the vehicle ran more
-        -- than SERVICE_OVERDUE_FACTOR recommended service intervals without a
-        -- workshop service (engine oil and oil filter replaced in one order).
+        -- a free replacement. Poor consumable condition voids coverage only
+        -- of related components below CONDITION_MONITOR's operating thresholds.
         WARRANTY = {
             ENABLED = true,
             DURATION_MONTHS = 12,
@@ -1653,8 +1672,33 @@ ADS_Config = {
                 AFTERMARKET = 0.5,
                 PREMIUM = 1.5,
                 USED = 0.0
-            },
-            SERVICE_OVERDUE_FACTOR = 1.5
+            }
+        },
+
+        -- Shared actual-condition rules for leasing and warranty. Counters
+        -- count system activity, not game time or replacement dates.
+        CONDITION_MONITOR = {
+            -- Return requirements; operation tolerates five percentage points
+            -- below them, then accrues exposure immediately without a time grace.
+            MIN_FLUID_LEVEL = 0.80,
+            MIN_CONDITION = 0.50,
+            OPERATING_THRESHOLD_TOLERANCE = 0.05,
+            NOTIFICATION_INTERVAL_MS = 60000,
+            -- Existing component wear factors define which parts depend on
+            -- each consumable; overlapping dependencies are charged once.
+            COMPONENT_FACTORS = {
+                motorOil = {"engineLubricationDeficit"},
+                oilFilter = {"engineLubricationDeficit"},
+                transmissionHydraulicOil = {"transmissionLubricationStress",
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                transmissionHydraulicOilFilter = {"transmissionLubricationStress",
+                    "finalDriveLubricationStress", "hydraulicLubricationDeficit"},
+                airFilter = {"airRestriction"},
+                fuelFilter = {"fuelFilterRestriction"},
+                coolant = {"coolantLevelDeficit", "coolantQualityDeficit", "engineOverheat"},
+                chassisLubrication = {"steeringAxleGreaseDeficit"},
+                hitchLubrication = {"hitchGreaseDeficit"}
+            }
         },
 
         -- Seasonal dealer queue (scripts/core/workshop/ADS_DealerWorkshop.lua). A new
@@ -2446,6 +2490,8 @@ ADS_Config = {
             HYDRAULIC_MOTION_LOAD = false,
             COLD_ENGINE = false,
             PTO_SHARP_ANGLE = false,
+            PTO_LOAD = false,
+            PTO_ENGAGEMENT_SHOCK = false,
             WHEEL_SLIP = false,
             ENGINE_OVERLOAD = false,
             LUGGING = false

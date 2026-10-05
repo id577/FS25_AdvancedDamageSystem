@@ -652,6 +652,7 @@ source(g_currentModDirectory .. "scripts/core/ADS_Consumables.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_AIWorker.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_Workshop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_WorkshopState.lua")
+ADS_Consumables.registerMaintenanceState()
 source(g_currentModDirectory .. "scripts/core/ADS_Maintenance.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
@@ -1575,6 +1576,13 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
     self:updateComponents(dt)
 
     if self.isServer then
+        -- Establish new coverage baselines before the first immediate exposure.
+        if ADS_Warranty.getRecord(self).initialized ~= true then
+            ADS_Warranty.refresh(self)
+        end
+        local exposure = ADS_Consumables.updateMaintenanceCondition(self, dt)
+        ADS_Leasing.recordMaintenanceExposure(self, exposure)
+        ADS_Warranty.refresh(self)
         ADS_VehicleState.markDirty(self)
         ADS_Thermal.markDirty(self)
         ADS_Electrical.markDirty(self)

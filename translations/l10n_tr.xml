@@ -39,7 +39,7 @@
 
         <!-- ===== SETTINGS PAGE (gui/pages/ADS_SettingsPage.lua) ===== -->
         <text name="ads_resetSettings_label" text="Varsayılan ayarlar"/>
-        <text name="ads_resetSettings_text" text="Sıfırla"/>
+        <text name="ads_resetSettings_text" text="Varsayılanları geri yükle"/>
         <text name="ads_resetSettings_tooltip" text="HUD tercihleriniz dahil tüm ADS ayarlarını hemen varsayılan değerlerine döndürür."/>
         <text name="ads_resetSettingsConfirm_title" text="Ayarlar sıfırlansın mı?"/>
         <text name="ads_resetSettingsConfirm_message" text="HUD tercihleriniz dahil tüm ADS ayarları varsayılan değerlerine döndürülsün mü? Değişiklikler hemen uygulanacaktır."/>
@@ -103,7 +103,7 @@
         <text name="ads_option_off" text="Kapalı"/>
         <text name="ads_option_none" text="Yok"/>
         <text name="ads_rescaleServiceIntervals_label" text="Bakım aralıklarını ölçekle"/>
-        <text name="ads_rescaleServiceIntervals_text" text="Yeniden hesapla"/>
+        <text name="ads_rescaleServiceIntervals_text" text="Aralıkları ölçekle"/>
         <text name="ads_rescaleServiceIntervals_tooltip" text="Tüm ADS araçlarının bakım aralıklarını ve geçmiş bakım saatlerini seçilen sarf malzemesi aşınma oranına göre orantılı ölçekler; özel aralıklar dahil. Bakım ilerlemesini ve gerçek çalışma saatlerini korur. Aynı değerle tekrar tıklamanın etkisi yoktur. Seçilen ayarlar hemen uygulanır."/>
         <text name="ads_rescaleServiceIntervalsConfirm_title" text="Bakım aralıklarını yeniden hesapla"/>
         <text name="ads_rescaleServiceIntervalsConfirm_message" text="Tüm ADS araçlarının bakım aralıklarını seçilen sarf malzemesi aşınma oranına göre yeniden hesaplamak istediğinizden emin misiniz? Aralıklar (özel olanlar dahil) ve geçmiş bakım saatleri orantılı ölçeklenir. Bakım ilerlemesi ve gerçek çalışma saatleri korunur. Seçilen ayarlar hemen uygulanır."/>
@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Sarf Malzemelerinin Aşınması"/>
         <text name="ads_tutorial_consumables_wear_message" text="Biliyor muydunuz? Çalışma koşulları yalnızca araç bileşenlerini değil, sarf malzemelerini de etkiler; her birini farklı şekilde. Örneğin ağır motor yükü ve yüksek motor sıcaklıklarında motor yağı daha hızlı yanar ve kalitesini daha çabuk kaybeder. Yıpranmış bir motor yağ tüketimini daha da artırabilir.&#10;&#10;Sarf malzemelerinizin durumunu vardiya öncesi denetim penceresinde daha sık kontrol edin: araca bakın ve R tuşuna basılı tutun."/>
         <text name="ads_tutorial_warranty_title" text="Garanti"/>
-        <text name="ads_tutorial_warranty_message" text="Biliyor muydunuz? ADS&apos;deki yeni araçlar, hangisi önce dolarsa ona göre %s oyun ayı veya %s çalışma saati garantilidir. Bu süre içinde garanti kapsamındaki arızalar bayi servisinde ücretsiz onarılır.&#10;&#10;Bakımı ertelemeyin: önerilen bakım aralığını önemli ölçüde aşmak garantiyi geçersiz kılar. Motor yağı ve yağ filtresini değiştirerek zamanında bakım yapın. Sayacı sıfırlamak tek başına yeterli değildir!"/>
+        <text name="ads_tutorial_warranty_message" text="Biliyor muydunuz? ADS&apos;deki yeni araçlar, hangisi önce dolarsa ona göre %s oyun ayı veya %s çalışma saati garantilidir. Bu süre içinde garanti kapsamındaki arızalar bayi servisinde ücretsiz onarılır.&#10;&#10;Garanti, sarf malzemelerinin gerçek durumunu esas alır. Sıvı seviyesi %%75 altında, durum %%45 altında veya sarf malzemesi eksikken çalışma, ilgili parçaların garantisini hemen iptal eder. Kendi bakımınız ve tüm atölyeler eşdeğerdir; hatırlatıcıyı sıfırlamak garantiyi değiştirmez."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Güvenilirlik ve Bakım Kolaylığı"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Bu arada ADS&apos;de aracın markası ve yaşı önemlidir. Birçok premium model daha güvenilirdir: bileşenleri daha yavaş aşınır ve daha az arızalanır. Ancak bakımları ve onarımları genellikle daha pahalıdır ve daha uzun sürer.&#10;&#10;Daha basit makineler, özellikle eski modeller, genellikle daha ucuz ve daha hızlı bakılır. Bakım kolaylığı özellikle yüksek olan araçlar mobil servisle sahada bile onarılabilir."/>
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
@@ -755,6 +755,10 @@
         <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Basit bir kurala uyun: Ekipmanın ağırlığı, aracın kendi ağırlığının %%60'ını aşmamalıdır."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>
         <text name="ads_tutorial_cold_engine_message" text="Makinenizi çalıştırmadan önce daima ısıtın. Motorun yanı sıra, ısınması için zamana ihtiyaç duyan birçok başka parça da vardır: hidrolik yağı, Otomatik Şanzıman(CVT) ve hatta yakıt sıcaklığı — özellikle dondurucu soğuklarda. Makineyi soğukken çalıştırmak, birçok sistemde sorunlara yol açabilir.&#10;&#10;Motor sıcaklığı 50 derecenin üzerindeyse, her şey düzgün bir şekilde ısınmıştır ve makine güvenle kullanılabilir."/>
+        <text name="ads_tutorial_pto_load_title" text="Yüksek PTO yükü"/>
+        <text name="ads_tutorial_pto_load_message" text="Bağlı ekipman motor gücünün neredeyse tamamını kullanıyor gibi görünüyor. Bu yük, PTO kavramasının ve tahrik milinin aşınmasını hızlandırır. Daha güçlü bir araç veya daha az güç isteyen bir ekipman kullanın."/>
+        <text name="ads_tutorial_pto_engagement_shock_title" text="PTO'yu yüksek devirde devreye alma"/>
+        <text name="ads_tutorial_pto_engagement_shock_message" text="Eyvah, bunu tekrar yapmayın! PTO'yu yüksek motor devrinde devreye almak, duran ekipmanı aniden hızlandırarak PTO kavramasına ve tahrik miline darbe yükü uygular. Bu, aşınmayı hızlandırır ve arıza riskini artırır. Önce devri düşürün, PTO'yu devreye alın ve ardından devri kademeli olarak çalışma hızına yükseltin."/>
         <text name="ads_tutorial_pto_sharp_angle_title" text="Kuyruk Mili(PTO) Açısı Çok Keskin"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Dikkat edin: Makineniz ile ek ekipman arasındaki Kuyruk Mili(PTO) açısı çok geniş. Kuyruk mili sert titreşimlerle çalışmaya başlıyor, titreşim artıyor ve aşınma hızla artıyor.&#10;&#10;Açıyı 30 derecenin altında tutun ve keskin dönüşler ile tarla kenarı manevraları sırasında Kuyruk Mili(PTO)’ni devre dışı bırakmaya çalışın."/>
         <text name="ads_tutorial_engine_overload_title" text="Motor Aşırı Yüklemesi"/>
@@ -1087,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="fabrika garantisi: %d ay / %d sa kaldı"/>
         <text name="ads_ws_badge_warranty_parts" text="garantili parça: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="garanti onarımları yalnızca bayide"/>
-        <text name="ads_ws_badge_warranty_voided" text="garanti geçersiz: bakım aksadı"/>
+        <text name="ads_ws_badge_warranty_voided" text="garanti iptal: yetersiz bakım"/>
         <text name="ads_ws_badge_part_warranty" text="Garanti"/>
         <text name="ads_ws_hold_mobile_arrival" text="Teknisyen yolda"/>
         <text name="ads_ws_mobile_call_out_line" text="Yol ücreti"/>
@@ -1118,7 +1122,7 @@
         <text name="ads_ws_error_quickFixNoFault" text="Yamalanacak aktif arıza yok."/>
         <text name="ads_ws_error_quickFixNotAllowed" text="Bu bileşen sahada yamalanamaz: yalnızca onarım veya değişim işe yarar."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Bu arızaya hızlı onarım zaten yapıldı."/>
-        <text name="ads_warranty_notification_voided" text="%s: bakım aralığı aşıldığı için garanti geçersiz."/>
+        <text name="ads_warranty_notification_voided" text="%s: uygunsuz sarf malzemeleriyle çalıştırma nedeniyle ilgili parçaların garantisi kaybedildi."/>
         <text name="ads_ws_error_priceChanged" text="Bu işin fiyatı değişti. Lütfen iş emrini kontrol edip yeniden başlatın."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Seçilen bileşenlerden birinde kullanılmış yedek parça kullanılamaz."/>
         <text name="ads_ws_error_actionNotFound" text="Bu işlem kullanılamıyor."/>
@@ -1147,7 +1151,11 @@
         <text name="ads_sell_dialog_warranty" text="Garanti kapsamı"/>
         <text name="ads_sell_dialog_breakdown_penalty" text="Arızalı iade ek ücreti (%%%d)"/>
         <text name="ads_sell_dialog_consumables" text="Sarf malzemeleri / gecikmiş bakım"/>
-        <text name="ads_sell_dialog_service_penalty" text="Gecikmiş bakım cezaları"/>
+        <text name="ads_sell_dialog_consumable_penalty" text="İadede sarf malzemesi cezası (%d%%)"/>
+        <text name="ads_ws_badge_warranty_partial" text="fabrika garantisi: bazı parçalar kapsam dışı"/>
+        <text name="ads_maintenance_warning_overdue" text="%s: %s — çalışma sırasında uygunsuz durum. Bakım ihlallerini durdurmak için durumunu düzeltin."/>
+        <text name="ads_leasing_maintenance_penalty" text="%s: biriken yetersiz bakım cezası: %s."/>
+        <text name="ads_sell_dialog_service_penalty" text="Yetersiz bakım cezaları"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
         <text name="ads_spec_cold_engine_message" text="Motor soğuk! Yüksek devir aşınmaya neden olur!"/>
