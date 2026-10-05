@@ -8,6 +8,7 @@ local M = adsHandTools
 
 local MOD_NAME = g_currentModName
 local SPEC_NAME = "spec_" .. MOD_NAME .. ".adsHandTools"
+local LEGACY_GREASE_GUN_FILENAME = string.lower(g_currentModDirectory .. "objects/greaseGun/greaseGun.xml"):gsub("\\", "/")
 
 -- Refresh interval of the bottom hint line; every refresh costs a raycast.
 local ACTION_HINT_REFRESH_MS = 200
@@ -579,6 +580,16 @@ function M:onPostLoad(savegame)
     loadToolSamples(self, spec)
     initializeAirBlowerResources(self, spec)
     initializeJumperCablesResources(self, spec)
+
+    -- Keep the old type loadable so savegames resolve it without errors, then
+    -- remove it through normal server deletion after loading/holder callbacks.
+    -- Reuse the deferred tool deletion queue; deleting inside load corrupts
+    -- the game's registration and inventory loops.
+    local filename = string.lower(self.configFileName or ""):gsub("\\", "/")
+    if self.isServer and filename == LEGACY_GREASE_GUN_FILENAME then
+        self.canBeSaved = false
+        ADS_Canisters.deleteProxyDeferred(self)
+    end
 end
 
 -- ==========================================================
@@ -699,8 +710,8 @@ end
 -- fill unit in grams, one grease fill type per quality tier; it is bought
 -- empty and loaded from a cartridge (greaseCartridge.xml) or from a box of
 -- cartridges (greaseCartridgeBox.xml / greaseCartridgeBox5.xml, any vehicle
--- with the ADS_GreaseBox specialization). The legacy hand
--- tool has no item behind it and keeps unlimited Original grease.
+-- with the ADS_GreaseBox specialization). The retired inventory-only hand
+-- tool is removed on load and cannot supply grease without a physical item.
 
 local GREASE_FILL_UNIT = 1
 local GREASE_CARTRIDGE_XML = "objects/greasecartridge/greasecartridge.xml"
@@ -752,7 +763,7 @@ end
 --                    GREASE IN THE GUN
 -- ----------------------------------------------------------
 
---- The physical gun behind a firm-grip proxy, or nil (legacy hand tool).
+--- The physical gun behind a firm-grip proxy, or nil if it is unavailable.
 local function getGunItem(handTool)
     if handTool.getCanisterVehicle == nil then
         return nil
@@ -775,14 +786,14 @@ local function getItemGrease(item)
     return grams, capacity, tier, fillTypeIndex
 end
 
---- Grease in the gun: grams, capacity, tier, fill type, isLimited. The legacy
---- hand tool is unlimited Original grease. Clients prefer the values the
---- tool streams, the parked item may lag behind.
+--- Grease in the gun: grams, capacity, tier, fill type, isLimited. Without a
+--- physical item there is no grease. Clients prefer the values the tool
+--- streams, the parked item may lag behind.
 function M.getGunGrease(handTool)
     local spec = ensureSpec(handTool)
     local item = getGunItem(handTool)
     if item == nil then
-        return math.huge, 0, "ORIGINAL", nil, false
+        return 0, 0, nil, nil, true
     end
 
     local grams, capacity, tier, fillTypeIndex = getItemGrease(item)

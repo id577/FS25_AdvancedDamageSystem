@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsSparePartsBox" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- Hidden preview item. This filename fixes the physical size; label identity remains per instance. -->
+    <storeData>
+        <name>$l10n_ads_spare_parts_box_name</name>
+        <image>images/pictures/store/airFilterBox.dds</image>
+        <price>0</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>false</canBeSold>
+        <showInStore>false</showInStore>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>pallets</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+    <base>
+        <typeDesc>$l10n_ads_spare_parts_box_name</typeDesc>
+        <filename>objects/sparePartsBox/sparePartsBoxL.i3d</filename>
+        <size width="0.8" height="0.6" length="0.5" />
+        <input allowed="false" />
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>false</canBeReset>
+        <components>
+            <component centerOfMass="0 0.3 0" solverIterationCount="10" mass="20" />
+        </components>
+    </base>
+    <adsSparePartsBox visualNode="visual" collisionNode="collision" panelTemplate="panelTemplate" logoTemplate="logoTemplate" sourceSize="0.4 0.1344 0.1708" physicalSize="0.8 0.6 0.5" />
+    <i3dMappings>
+        <i3dMapping id="box" node="0>" />
+        <i3dMapping id="collision" node="0>" />
+        <i3dMapping id="visual" node="0>0" />
+        <i3dMapping id="panelTemplate" node="0>1" />
+        <i3dMapping id="logoTemplate" node="0>2" />
+    </i3dMappings>
+</vehicle>

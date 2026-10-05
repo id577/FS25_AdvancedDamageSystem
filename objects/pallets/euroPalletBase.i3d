@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="euroPalletBase" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Files>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.8 0.8 0.8 1">
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="euroPalletBase.i3d.shapes">
+  </Shapes>
+
+  <!-- Keep the original stock .shapes data so these meshes retain their cooked physics geometry. -->
+  <!-- Vanilla woolPallet floor collisions and fork trigger; cargo/deck remain in the owning model. -->
+  <Scene>
+    <TransformGroup name="euroPalletBase" nodeId="9">
+      <Shape name="floorCollision01" translation="0.3 0 0" shapeId="5" compoundChild="true" collisionFilterGroup="0x10000" collisionFilterMask="0xfe3dfb83" staticFriction="1" dynamicFriction="1" density="0" nodeId="10" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      <Shape name="floorCollision02" translation="-0.3 0 0" shapeId="6" compoundChild="true" collisionFilterGroup="0x10000" collisionFilterMask="0xfe3dfb83" staticFriction="1" dynamicFriction="1" density="0" nodeId="11" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      <Shape name="dynamicMountTrigger" translation="0 0.090475 0" shapeId="2" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="12" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

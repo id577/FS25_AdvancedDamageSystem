@@ -7,10 +7,13 @@
 --    * multipleItemPurchaseAmount - number of parts (configuration name = amount)
 --  Amount 1 is a single loose part; 2+ parts come stacked on a EUR pallet.
 --  Parts can be removed from that pallet one at a time through the same firm
---  grip action used by loose parts.
+--  grip action used by loose parts. Empty pallets share the barrel-pallet
+--  removal action (R), validated and deleted by the server.
 --  The i3d (objects/<part>/<part>_pack.i3d) holds every grade, slot and label;
 --  this specialization only shows the configured ones, switches the matching
 --  colliders on and sets the component mass. The price is set by ADS_Canisters.
+--  Pallets use the shared GIANTS euro pallet visual, floor collisions and fork
+--  trigger. Loose parts retain their own scaled trigger and no pallet physics.
 --  A single part can be picked up with the hands and taken into a firm grip
 --  (R) like a canister: ADS_Canisters parks it and hands out the visual proxy
 --  <part>Hand.xml, whose grade and label follow this part (applyHandVisuals).
@@ -52,6 +55,7 @@ function ADS_ConsumablePack.initSpecialization()
     schema:register(XMLValueType.NODE_INDEX, key .. "#palletCollision", "Parent of the pallet colliders")
     schema:register(XMLValueType.NODE_INDEX, key .. "#stacksNode", "Parent of all pallet stacks")
     schema:register(XMLValueType.VECTOR_3, key .. "#mountTriggerSize", "Unscaled mount trigger dimensions [m]")
+    schema:register(XMLValueType.NODE_INDEX, key .. "#palletMountTrigger", "Vanilla pallet fork trigger, used for stacked parts")
     schema:register(XMLValueType.STRING, key .. ".grade(?)#name", "Size grade (S, M, L)")
     schema:register(XMLValueType.FLOAT, key .. ".grade(?)#mass", "Mass of one part [kg]", 1)
     schema:register(XMLValueType.VECTOR_3, key .. ".grade(?)#size", "Loose part width, height and length [m]")
@@ -74,6 +78,7 @@ end
 function ADS_ConsumablePack.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoad", ADS_ConsumablePack)
     SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_ConsumablePack)
+    SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_ConsumablePack)
     SpecializationUtil.registerEventListener(vehicleType, "onWriteStream", ADS_ConsumablePack)
     SpecializationUtil.registerEventListener(vehicleType, "onReadStream", ADS_ConsumablePack)
     SpecializationUtil.registerEventListener(vehicleType, "onWriteUpdateStream", ADS_ConsumablePack)
@@ -84,6 +89,7 @@ end
 function ADS_ConsumablePack.registerOverwrittenFunctions(vehicleType)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "showInfo", ADS_ConsumablePack.showInfo)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getSellPrice", ADS_ConsumablePack.getSellPrice)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", ADS_ConsumablePack.getMeshNodes)
 end
 
 -- ==========================================================
@@ -97,15 +103,15 @@ local function newCollisionEntry(node)
 end
 
 --- Collision entries for a collider shape or for every shape below a group node.
-local function collectCollisions(node, entries)
-    if node == nil or node == 0 then
+local function collectCollisions(node, entries, excludedNode)
+    if node == nil or node == 0 or node == excludedNode then
         return entries
     end
     if getHasClassId(node, ClassIds.SHAPE) then
         table.insert(entries, newCollisionEntry(node))
     end
     for i = 0, getNumOfChildren(node) - 1 do
-        collectCollisions(getChildAt(node, i), entries)
+        collectCollisions(getChildAt(node, i), entries, excludedNode)
     end
     return entries
 end
@@ -257,8 +263,9 @@ function ADS_ConsumablePack:onLoad(savegame)
     spec.stacksNode = xml:getValue(key .. "#stacksNode", nil, self.components, self.i3dMappings)
     spec.mountTriggerSize = getVector3(xml, key .. "#mountTriggerSize")
     spec.mountTrigger = xml:getValue("vehicle.dynamicMount#triggerNode", nil, self.components, self.i3dMappings)
+    spec.palletMountTrigger = xml:getValue(key .. "#palletMountTrigger", nil, self.components, self.i3dMappings)
     spec.palletCollisions = collectCollisions(
-        xml:getValue(key .. "#palletCollision", nil, self.components, self.i3dMappings), {})
+        xml:getValue(key .. "#palletCollision", nil, self.components, self.i3dMappings), {}, spec.palletMountTrigger)
 
     spec.grades = {}
     for _, gradeKey in xml:iterator(key .. ".grade") do
@@ -288,6 +295,28 @@ function ADS_ConsumablePack:onLoad(savegame)
     spec.isPallet = configuredAmount > 1
     spec.remainingCount = configuredAmount
 
+    if spec.palletMountTrigger ~= nil and spec.palletMountTrigger ~= 0 then
+        -- Mountable has already registered the loose-part trigger. Choose the
+        -- carrier trigger before physics starts; stock changes keep this choice.
+        local unusedTrigger = spec.palletMountTrigger
+        if spec.isPallet and self.spec_mountable ~= nil then
+            local mountable = self.spec_mountable
+            unusedTrigger = mountable.dynamicMountTriggerId
+            if self.isServer then
+                if unusedTrigger ~= nil then
+                    removeTrigger(unusedTrigger)
+                end
+                addTrigger(spec.palletMountTrigger, "mountableTriggerCallback", self)
+            end
+            mountable.dynamicMountTriggerId = spec.palletMountTrigger
+            spec.mountTrigger = spec.palletMountTrigger
+        end
+        if unusedTrigger ~= nil and unusedTrigger ~= 0 then
+            setCollisionFilterGroup(unusedTrigger, 0)
+            setCollisionFilterMask(unusedTrigger, 0)
+        end
+    end
+
     -- Carried part state: a new part starts healthy. Old savegames without
     -- the attributes keep these defaults.
     spec.state = {}
@@ -306,6 +335,13 @@ function ADS_ConsumablePack:onLoadFinished(savegame)
     ADS_ConsumablePack.applyConfiguration(self)
     -- From here on the compound body is live in physics.
     self[SPEC].compoundLocked = true
+    if self[SPEC].isPallet and self.propertyState ~= VehiclePropertyState.SHOP_CONFIG then
+        ADS_OilBarrels.register(ADS_OilBarrels.pallets, self)
+    end
+end
+
+function ADS_ConsumablePack:onDelete()
+    ADS_OilBarrels.unregister(ADS_OilBarrels.pallets, self)
 end
 
 -- ==========================================================
@@ -320,6 +356,34 @@ function ADS_ConsumablePack.getSelection(vehicle)
     return gradeIndex, quality, spec.remainingCount
 end
 
+--- Belts follow the remaining cargo, including a single loose part.
+function ADS_ConsumablePack.getMeshNodes(self, superFunc)
+    local nodes = {}
+    local spec = self[SPEC]
+    local baseNodes = superFunc(self)
+    if spec == nil or spec.isPallet ~= false then
+        for _, node in ipairs(baseNodes) do
+            table.insert(nodes, node)
+        end
+    end
+    if spec ~= nil and spec.grades ~= nil and #spec.grades > 0 then
+        local gradeIndex, _, amount = ADS_ConsumablePack.getSelection(self)
+        local grade = spec.grades[gradeIndex]
+        if spec.isPallet then
+            for i = 1, math.min(amount, #grade.slots) do
+                for _, entry in ipairs(grade.slots[i].collisions) do
+                    table.insert(nodes, entry.collision)
+                end
+            end
+        else
+            for _, entry in ipairs(grade.singleCollisions) do
+                table.insert(nodes, entry.collision)
+            end
+        end
+    end
+    return nodes
+end
+
 function ADS_ConsumablePack.isPack(vehicle)
     return vehicle ~= nil and not vehicle.isDeleted and vehicle[SPEC] ~= nil
 end
@@ -328,6 +392,12 @@ end
 function ADS_ConsumablePack.isGrippable(vehicle)
     local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
     return spec ~= nil and not spec.isPallet and spec.remainingCount == 1 and spec.handToolFilename ~= nil
+end
+
+--- An empty base can be removed only after the last extraction has finished.
+function ADS_ConsumablePack.isEmptyPallet(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    return spec ~= nil and spec.isPallet and spec.remainingCount == 0 and not spec.extractionPending
 end
 
 function ADS_ConsumablePack.isExtractablePallet(vehicle)

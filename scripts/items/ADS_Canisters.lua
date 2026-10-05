@@ -197,7 +197,10 @@ local SHOP_ITEMS = {
 -- here the item is only parked like a canister. Paths are relative to the
 -- mod directory.
 local TOOL_ITEMS = {
-    ["objects/greaseGun/greaseGunItem.xml"] = { handTool = "objects/greaseGun/greaseGunHand.xml" }
+    ["objects/greaseGun/greaseGunItem.xml"] = {
+        handTool = "objects/greaseGun/greaseGunHand.xml",
+        materialSlotName = "adsGreaseGun_mat"
+    }
 }
 
 -- ==========================================================
@@ -627,9 +630,29 @@ function M.getBuyPrice(economyManager, superFunc, storeItem, configurations, sal
     return shopPrice, math.max(shopPrice - (storeItem.price or 0), 0)
 end
 
+local function prepareToolMaterialSlots(vehicle, configItem)
+    local definition = getToolItemDefinition(vehicle)
+    if definition == nil or definition.materialSlotName == nil or configItem.configName ~= "design"
+        or vehicle.components == nil or vehicle.i3dMappings == nil or vehicle.i3dMappings.body == nil then
+        return
+    end
+
+    -- Material slot names belong to mesh subsets, not the i3d material name.
+    -- The older gun mesh has no configured slot; assign it before the native
+    -- configuration loader applies the XML texture on this vehicle instance.
+    local body = I3DUtil.indexToObject(vehicle.components, "body", vehicle.i3dMappings)
+    if body ~= nil then
+        setMaterialSlotName(body, 0, definition.materialSlotName)
+    end
+end
+
 function M.installShopHooks()
     StoreItemUtil.getCosts = Utils.overwrittenFunction(StoreItemUtil.getCosts, M.getCosts)
     EconomyManager.getBuyPrice = Utils.overwrittenFunction(EconomyManager.getBuyPrice, M.getBuyPrice)
+    if VehicleConfigurationDataMaterial ~= nil then
+        VehicleConfigurationDataMaterial.onLoadFinished = Utils.prependedFunction(
+            VehicleConfigurationDataMaterial.onLoadFinished, prepareToolMaterialSlots)
+    end
 end
 
 -- ----------------------------------------------------------

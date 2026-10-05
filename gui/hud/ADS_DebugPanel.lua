@@ -2480,6 +2480,212 @@ end
 
 
 -- =====================================================================================
+--                              DRIVETRAIN
+-- =====================================================================================
+
+local DRIVETRAIN_LOAD_BAR_MAX = 1.5
+
+local function getNominalPtoDemandPower(vehicle)
+    local function sumConsumers(object)
+        local totalTorque, totalPower = 0, 0
+        if object.getConsumedPtoTorque ~= nil then
+            local torque = AdvancedDamageSystem.sanitizeNumber(object:getConsumedPtoTorque(nil, true), 0, 0)
+            if torque > 0 then
+                local consumer = object.spec_powerConsumer
+                local rpm = consumer ~= nil and consumer.ptoRpm
+                    or (object.getPtoRpm ~= nil and object:getPtoRpm())
+                rpm = AdvancedDamageSystem.sanitizeNumber(rpm, 0, 0)
+                if rpm <= 0.001 then
+                    return nil, nil
+                end
+                -- Each consumer defines torque at its own nominal shaft rpm.
+                totalTorque, totalPower = torque, torque * rpm * math.pi / 30
+            end
+        end
+        if object.getAttachedImplements ~= nil then
+            for _, implement in pairs(object:getAttachedImplements()) do
+                local torque, power = sumConsumers(implement.object)
+                if power == nil then
+                    return nil, nil
+                end
+                totalTorque, totalPower = totalTorque + torque, totalPower + power
+            end
+        end
+        return totalTorque, totalPower
+    end
+
+    local consumerTorque, consumerPower = sumConsumers(vehicle)
+    if consumerPower == nil then
+        return nil
+    end
+    local totalTorque = AdvancedDamageSystem.sanitizeNumber(
+        PowerConsumer.getTotalConsumedPtoTorque(vehicle, nil, nil, true), 0, 0
+    )
+    if consumerTorque <= 0 then
+        return totalTorque == 0 and 0 or nil
+    end
+    -- Preserve the aggregate torque modifier applied by ADS to PTO demand.
+    -- Virtual amplification is the API's second return value and is excluded.
+    return consumerPower * totalTorque / consumerTorque
+end
+
+local function buildDrivetrainDebugView(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local motor = vehicle:getMotor()
+    local function number(value, fallback, minimum, maximum)
+        return AdvancedDamageSystem.sanitizeNumber(value, fallback or 0, minimum, maximum)
+    end
+    local function text(key)
+        return g_i18n:getText("ads_debug_dt_" .. key)
+    end
+    local function power(value)
+        return string.format(text("power_format"), value, value * 1.36)
+    end
+    local rows = {}
+    local function metrics(firstLabel, firstValue, secondLabel, secondValue)
+        rows[#rows + 1] = {kind = "metrics", entries = {
+            {label = firstLabel, value = firstValue},
+            {label = secondLabel, value = secondValue}
+        }}
+    end
+
+    local motorLoad = number(vehicle:getMotorLoadPercentage(), 0, 0)
+    local dynamicMotorLoad = number(spec.dynamicMotorLoad, 0, 0)
+    rows[#rows + 1] = {kind = "load", label = "motorLoad", value = motorLoad, color = {1.0, 0.66, 0.30, 1}}
+    rows[#rows + 1] = {kind = "load", label = "dynamicMotorLoad", value = dynamicMotorLoad, color = {0.38, 0.82, 1.0, 1}}
+    local deltaPoints = (dynamicMotorLoad - motorLoad) * 100
+    local relativeDelta = motorLoad > 0.0001
+        and string.format("%+.1f%%", deltaPoints / motorLoad)
+        or "--"
+    metrics(text("difference"), string.format(text("difference_format"), deltaPoints, relativeDelta),
+        text("average_load"), string.format("%.1f%%", number(spec.avgDynamicMotorLoad, 0, 0) * 100))
+
+    local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+    local isEngineActive = motorState == MotorState.ON or motorState == MotorState.STARTING
+    local motorRotSpeed = isEngineActive and number(motor:getMotorRotSpeed(), 0, 0) or 0
+    -- The last* sample is before virtual PTO scaling. External torque also
+    -- contains ADS drivetrain losses, so show pure PTO demand separately.
+    local hasPhysicsSample = vehicle.isServer == true
+        and motor.lastMotorAvailableTorque ~= nil and motor.lastMotorExternalTorque ~= nil
+    local availableTorque = isEngineActive and number(motor.lastMotorAvailableTorque, 0, 0) or 0
+    local externalTorque = isEngineActive and number(motor.lastMotorExternalTorque, 0, 0) or 0
+    local externalPower = externalTorque * motorRotSpeed -- kNm * rad/s = kW
+    local externalLoad = availableTorque > 0.0001
+        and string.format("%.1f%%", externalTorque / availableTorque * 100) or "--"
+    local unavailable = vehicle.isServer == true and "--" or text("server_only")
+    metrics(text("external_power"), hasPhysicsSample and power(externalPower) or unavailable,
+        text("external_torque"), hasPhysicsSample
+            and string.format(text("torque_format"), externalTorque, externalLoad) or unavailable)
+
+    local ptoDemandPower = nil
+    local ptoRatio = motor.getPtoMotorRpmRatio ~= nil and number(motor:getPtoMotorRpmRatio(), 0, 0) or 0
+    if not isEngineActive then
+        ptoDemandPower = 0
+    elseif PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
+        local ok, requestedPower = pcall(getNominalPtoDemandPower, vehicle)
+        if ok then
+            ptoDemandPower = requestedPower
+        end
+    end
+    metrics(text("pto_demand"), ptoDemandPower ~= nil and power(ptoDemandPower) or "--",
+        text("virtual_factor"), string.format("x%.2f", isEngineActive
+            and number(motor.externalTorqueVirtualMultiplicator, 1, 0) or 1))
+    metrics(text("drive_power"), hasPhysicsSample
+            and power(math.max(availableTorque - externalTorque, 0) * motorRotSpeed) or unavailable,
+        text("rated_power"), power(number(motor.peakMotorPower, 0, 0)))
+    local physicalLoad = hasPhysicsSample and motor.lastMotorAppliedTorque ~= nil and availableTorque > 0.0001
+        and string.format("%.1f%%", number(motor.lastMotorAppliedTorque, 0, 0) / availableTorque * 100) or unavailable
+    metrics(text("physical_load"), physicalLoad,
+        text("available_power"), hasPhysicsSample and power(availableTorque * motorRotSpeed) or unavailable)
+
+    metrics(text("speed"), string.format(text("speed_format"), number(vehicle:getLastSpeed(), 0, 0),
+            number(spec.avgSpeed, 0, 0)),
+        text("rpm"), string.format(text("rpm_format"), number(motor:getLastModulatedMotorRpm(), 0, 0),
+            number(motor.maxRpm, 0, 0)))
+    local requiredPtoMotorRpm = nil
+    if not isEngineActive then
+        requiredPtoMotorRpm = 0
+    elseif ptoRatio > 0.0001 and PowerConsumer ~= nil and PowerConsumer.getMaxPtoRpm ~= nil then
+        local ok, rpm = pcall(PowerConsumer.getMaxPtoRpm, vehicle)
+        if ok then
+            requiredPtoMotorRpm = number(rpm, 0, 0) * ptoRatio
+        end
+    end
+    metrics(text("physical_rpm"), vehicle.isServer == true
+            and string.format(text("single_rpm_format"), motorRotSpeed * 30 / math.pi) or unavailable,
+        text("pto_motor_rpm"), requiredPtoMotorRpm ~= nil
+            and string.format(text("single_rpm_format"), requiredPtoMotorRpm) or "--")
+    metrics(text("throttle"), string.format("%.0f%%", number(motor.lastAcceleratorPedal, 0, 0, 1) * 100),
+        text("brake"), string.format("%.0f%%", number((spec.chassisBrakeState or {}).pedal, 0, 0, 1) * 100))
+    local targetGear = number(motor.targetGear) * number(motor.currentDirection, 1)
+    metrics(text("gear"), string.format(text("gear_format"), number(motor.gear), targetGear,
+            number(motor.activeGearGroupIndex)),
+        text("gear_ratio"), string.format("%.2f", number(motor:getGearRatio())))
+    metrics(text("draft"), string.format(text("draft_format"), number(spec.activeDraftMaxForce, 0, 0),
+            number(spec.activeDraftEffectiveForceCap, 0, 0)),
+        text("fluctuations"), string.format("%.3f", number(spec.avgAbsDiffAcc, 0, 0)))
+
+    local cvt = vehicle.spec_CVTaddon
+    if cvt ~= nil and AdvancedDamageSystem.hasCVTAddon(vehicle) then
+        local function flag(value)
+            return g_i18n:getText(value == 1 and "ads_ws_option_yes" or "ads_ws_option_no")
+        end
+        metrics(text("cvt_damage"), string.format("%.3f%%", number(cvt.CVTdamage)),
+            text("cvt_pressure"), flag(cvt.forDBL_highpressure))
+        metrics(text("cvt_warnings"), string.format(text("cvt_status_format"),
+                flag(cvt.forDBL_warndamage), flag(cvt.forDBL_warnheat)),
+            text("cvt_critical"), string.format(text("cvt_status_format"),
+                flag(cvt.forDBL_critdamage), flag(cvt.forDBL_critheat)))
+    end
+    rows[#rows + 1] = {kind = "note", text = text("external_note")}
+    rows[#rows + 1] = {kind = "note", text = text("power_note")}
+    return {rows = rows, lineCount = #rows}
+end
+
+local function drawDrivetrainSection(context, view)
+    local width = context.width
+    local textSize = context.textSize
+    local lineHeight = context.lineHeight
+    local mutedColor = {0.62, 0.66, 0.72, 1}
+    local function fittedText(x, y, maxWidth, value, color, bold, size)
+        size = size or textSize
+        local measuredWidth = getTextWidth(size, value)
+        if measuredWidth > maxWidth and measuredWidth > 0 then
+            size = size * maxWidth / measuredWidth
+        end
+        context.queueText(x, y, size, value, color, bold)
+    end
+    for index, row in ipairs(view.rows) do
+        local y = context.topY - (index - 1) * lineHeight
+        if row.kind == "load" then
+            local barX = context.x + width * 0.25
+            local barWidth = width * 0.59
+            local barY = y - lineHeight * 0.62
+            local barHeight = lineHeight * 0.35
+            fittedText(context.x, y, width * 0.24, row.label, row.color, true)
+            context.queueRectangle(barX, barY, barWidth, barHeight, {0.13, 0.14, 0.17, 0.95})
+            local progress = math.clamp(row.value / DRIVETRAIN_LOAD_BAR_MAX, 0, 1)
+            if progress > 0 then
+                context.queueRectangle(barX, barY, barWidth * progress, barHeight, row.color)
+            end
+            -- Both rows share a 0..150% scale; the white tick marks 100%.
+            context.queueRectangle(barX + barWidth / DRIVETRAIN_LOAD_BAR_MAX,
+                barY - barHeight * 0.35, width * 0.0015, barHeight * 1.7, {0.86, 0.89, 0.94, 0.9})
+            fittedText(context.x + width * 0.86, y, width * 0.14,
+                string.format("%.1f%%", row.value * 100), row.color, true)
+        elseif row.kind == "metrics" then
+            for column, entry in ipairs(row.entries) do
+                local columnX = context.x + (column - 1) * width * 0.5
+                fittedText(columnX, y, width * 0.17, entry.label, mutedColor, false)
+                fittedText(columnX + width * 0.18, y, width * 0.30, entry.value, {0.92, 0.95, 1, 1}, false)
+            end
+        else
+            fittedText(context.x, y, width, row.text, mutedColor, false, textSize * 0.85)
+        end
+    end
+end
+
+-- =====================================================================================
 --                              DEBUG HUD ACTIVE
 -- =====================================================================================
 
@@ -3352,63 +3558,8 @@ function M.drawActiveVehicleHUD(self)
     addLubricationPointSection("Loader Grease", "loaderEquipmentLubricationEnabled", "loaderLubricationLevel", "loader", "exposed")
     addLubricationPointSection("Hitch Grease", "hitchLubricationEnabled", "hitchLubricationLevel", "hitch", "exposed")
 
-    local hasActiveCVTAddon = AdvancedDamageSystem.hasCVTAddon(vehicle)
-
-    local availableTorque = motor:getMotorAvailableTorque() or 0
-    local motorPower = motor:getMotorRotSpeed() * (availableTorque - motor:getMotorExternalTorque()) * 1000
-    local peakPowerHp = (motor.peakMotorPower or 0) * 1.36
-    local lastRpm = motor:getLastModulatedMotorRpm()
-    local maxRpm = math.max(motor.maxRpm or 1, 1)
-    local rpmLoad = lastRpm / maxRpm
-    local motorLoad = vehicle:getMotorLoadPercentage() or 0
-    local dynamicMotorLoad = tonumber(spec.dynamicMotorLoad) or motorLoad
-    local avgDynamicMotorLoad = tonumber(spec.avgDynamicMotorLoad) or 0
-    local currentSpeed = tonumber(vehicle:getLastSpeed()) or 0
-    local avgSpeed = tonumber(spec.avgSpeed) or 0
-    local avgAbsDiffAcc = tonumber(spec.avgAbsDiffAcc) or 0
-    local acceleratorPedal = tonumber(motor.lastAcceleratorPedal or 0) or 0
-    local brakePedal = tonumber(((spec.chassisBrakeState or {}).pedal) or 0) or 0
-    local dynamicLoadDeltaPct = motorLoad > 0 and ((dynamicMotorLoad - motorLoad) / motorLoad) * 100 or 0
-    local targetGear = (motor.targetGear or 0) * (motor.currentDirection or 1)
-    local spec_CVTaddon = vehicle.spec_CVTaddon
-    local draftMaxForce = tonumber(spec.activeDraftMaxForce) or 0
-    local draftEffectiveForceCap = tonumber(spec.activeDraftEffectiveForceCap) or 0
-    local effectiveCapPerHp = peakPowerHp > 0 and (draftEffectiveForceCap / peakPowerHp) or 0
-    local drivetrainLines = {}
-    addLine(drivetrainLines, string.format(
-        "sp: %.1f (avg: %.1f) | ap: %.0f%% bp: %.0f%% | hp: %d/%d | ml/dml: %.0f/%.0f (+%.0f%%, ada: %.2f (avg: %.2f%%)) | rpm: %.0f%% | g: %d>%d(%d,%.2f) | max.f: %.2f, eff.c: %.2f | e/h: %.2f",
-        currentSpeed,
-        avgSpeed,
-        math.max(acceleratorPedal * 100, 0),
-        math.max(brakePedal * 100, 0),
-        motorPower / 735.5,
-        peakPowerHp,
-        math.max(motorLoad * 100, 0),
-        math.max(dynamicMotorLoad * 100, 0),
-        dynamicLoadDeltaPct,
-        avgAbsDiffAcc,
-        math.max(avgDynamicMotorLoad * 100, 0),
-        math.max(rpmLoad * 100, 0),
-        motor.gear or 0,
-        targetGear,
-        motor.activeGearGroupIndex or 0,
-        motor:getGearRatio() or 0,
-        draftMaxForce,
-        draftEffectiveForceCap,
-        effectiveCapPerHp
-    ), {1, 1, 1, 1}, 0.95)
-
-    if hasActiveCVTAddon then
-        addLine(drivetrainLines, string.format(
-            "CA: damage: %.6f%% | wd: %s, cd: %s | wh: %s, ch: %s | hp: %s",
-            tonumber(spec_CVTaddon.CVTdamage) or 0,
-            tostring(spec_CVTaddon.forDBL_warndamage == 1),
-            tostring(spec_CVTaddon.forDBL_critdamage == 1),
-            tostring(spec_CVTaddon.forDBL_warnheat == 1),
-            tostring(spec_CVTaddon.forDBL_critheat == 1),
-            tostring(spec_CVTaddon.forDBL_highpressure == 1)
-        ), {1, 0.92, 0.78, 1}, 0.95)
-    end
+    local drivetrainView = isSectionExpanded("drivetrain")
+        and buildDrivetrainDebugView(vehicle) or {rows = {}, lineCount = 0}
 
     local serviceDataLines = {}
     local states = AdvancedDamageSystem.STATUS
@@ -3487,7 +3638,8 @@ function M.drawActiveVehicleHUD(self)
         ), {0.92, 0.96, 1.0, 1}, 0.90)
     end
 
-    table.insert(sections, {title = "Drivetrain", lines = drivetrainLines, group = "drivetrain", groupTitle = "Drivetrain"})
+    table.insert(sections, {title = "Drivetrain", lines = {}, drivetrainView = drivetrainView,
+        lineCount = drivetrainView.lineCount, group = "drivetrain", groupTitle = "Drivetrain"})
     if isUnderService then
         table.insert(sections, {title = "Service Data", lines = serviceDataLines, group = "service", groupTitle = "Service Data"})
     end
@@ -3556,7 +3708,7 @@ function M.drawActiveVehicleHUD(self)
             totalSectionHeight = totalSectionHeight + activeLineHeight
             if isSectionExpanded(entry.group.id) then
                 for _, section in ipairs(entry.group.sections) do
-                    totalSectionHeight = totalSectionHeight + math.max(#section.lines, 1) * activeLineHeight
+                    totalSectionHeight = totalSectionHeight + (section.lineCount or math.max(#section.lines, 1)) * activeLineHeight
                 end
                 totalSectionHeight = totalSectionHeight + sectionGap
             end
@@ -3611,6 +3763,19 @@ function M.drawActiveVehicleHUD(self)
     currentY = currentY - activeHeaderSize - activeLineHeight
 
     local function drawSection(section)
+        if section.drivetrainView ~= nil then
+            drawDrivetrainSection({
+                x = textStartX,
+                topY = currentY,
+                width = panel.width - panel.padding * 2,
+                textSize = activeNormalSize,
+                lineHeight = activeLineHeight,
+                queueText = queueText,
+                queueRectangle = queueRectangle
+            }, section.drivetrainView)
+            currentY = currentY - section.drivetrainView.lineCount * activeLineHeight
+            return
+        end
         local sectionLines = section.lines or {}
         if #sectionLines == 0 then
             currentY = currentY - activeLineHeight

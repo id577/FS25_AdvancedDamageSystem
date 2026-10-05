@@ -3169,7 +3169,9 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         tonumber(ADS_Config.COMPONENTS.SYSTEM_STRESS_GLOBAL_MULTIPLIER) or 1.0,
         0
     )
-    local effectiveResource = 1.0
+    -- The remaining resource is the stress ceiling, including below the
+    -- effective floor used only for diagnostic stress ratios.
+    local effectiveResource = state.resource
     local breakdownStressToAdd = 0.0
     local unscaledFactorResourceLoss = factorWearRate
         * (referenceWearPerHour * lifespanStressScale / nominalLife)
@@ -3183,15 +3185,17 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
     local hasFailure = #componentFailures > 0
     local stressToAdd = hasFailure and 0.0 or factorStressToAdd
     if hasFailure then
-        state.stress = 1.0
+        state.stress = effectiveResource
     elseif stressToAdd > 0 then
         state.stress = math.clamp(
             (tonumber(state.stress) or 0) + stressToAdd,
             0,
-            1.0
+            effectiveResource
         )
         state.lastStressTime = simulationTime
-    elseif not hasFailure then
+    elseif state.stress < effectiveResource then
+        -- A reached ceiling must trigger before recovery can hide it, even
+        -- when the component is inactive or its state came from a savegame.
         local defaultRecoveryDelay = (tonumber(ADS_Config.COMPONENTS.STRESS_RECOVERY_DELAY_SECONDS) or 5.0) / 3600.0
         local recoveryDelay = math.max(tonumber(definition.stressRecoveryDelay) or defaultRecoveryDelay, 0)
         if simulationTime - (tonumber(state.lastStressTime) or 0) >= recoveryDelay then
@@ -3281,8 +3285,8 @@ local function updateComponent(vehicle, definition, state, dtHours, simulationTi
         if failureProgressed then
             ADS_VehiclePerformance.raiseDirty(vehicle)
         end
-    elseif state.stress >= 1.0 and not hasFailure then
-        state.stress = 1.0
+    elseif state.stress >= effectiveResource and not hasFailure then
+        state.stress = effectiveResource
         failureTriggered, affectedFailureId = triggerComponentFailure(vehicle, definition)
         breakdownEffectsChanged = breakdownEffectsChanged or failureTriggered
         breakdownLifecycleChanged = breakdownLifecycleChanged or failureTriggered

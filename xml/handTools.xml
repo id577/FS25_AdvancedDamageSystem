@@ -1,5 +1,6 @@
 <handTools>
     <types>
+        <!-- Retired type is loaded only so adsHandTools can remove it from old savegames. -->
         <type name="greaseGun" parent="base" xmlFile="objects/greaseGun/greaseGun.xml">
             <specialization name="adsHandTools"/>
         </type>

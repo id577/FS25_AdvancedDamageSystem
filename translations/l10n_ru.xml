@@ -1,6 +1,44 @@
 <l10n>
     <texts>
 
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - игра"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f п.п. (%s)"/>
+        <text name="ads_debug_dt_average_load" text="Средняя ADS"/>
+        <text name="ads_debug_dt_external_power" text="Внешний факт."/>
+        <text name="ads_debug_dt_external_torque" text="Внешний момент"/>
+        <text name="ads_debug_dt_power_format" text="%.1f кВт / %.1f л.с."/>
+        <text name="ads_debug_dt_torque_format" text="%.3f кНм | %s"/>
+        <text name="ads_debug_dt_server_only" text="На сервере"/>
+        <text name="ads_debug_dt_pto_demand" text="Запрос ВОМ"/>
+        <text name="ads_debug_dt_physical_load" text="Нагрузка момента"/>
+        <text name="ads_debug_dt_available_power" text="Доступно факт."/>
+        <text name="ads_debug_dt_virtual_factor" text="Множитель ВОМ"/>
+        <text name="ads_debug_dt_drive_power" text="Для движения"/>
+        <text name="ads_debug_dt_rated_power" text="Паспортная"/>
+        <text name="ads_debug_dt_speed" text="Скорость / ср."/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f км/ч"/>
+        <text name="ads_debug_dt_rpm" text="Показ. об. / макс."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f об/мин"/>
+        <text name="ads_debug_dt_physical_rpm" text="Физич. обороты"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="ВОМ: треб. двиг."/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f об/мин"/>
+        <text name="ads_debug_dt_throttle" text="Газ"/>
+        <text name="ads_debug_dt_brake" text="Тормоз"/>
+        <text name="ads_debug_dt_gear" text="Передача / цель"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | группа %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Передат. число"/>
+        <text name="ads_debug_dt_draft" text="Тяга макс. / эфф."/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f кН"/>
+        <text name="ads_debug_dt_fluctuations" text="Колебания ускор."/>
+        <text name="ads_debug_dt_cvt_damage" text="Износ CVT"/>
+        <text name="ads_debug_dt_cvt_pressure" text="Давление CVT"/>
+        <text name="ads_debug_dt_cvt_warnings" text="Предупр. CVT"/>
+        <text name="ads_debug_dt_cvt_critical" text="Критич. CVT"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Износ %s | нагрев %s"/>
+        <text name="ads_debug_dt_external_note" text="Бары: 0-150%, отметка: 100%. Внешний отбор = ВОМ + потери трансмиссии."/>
+        <text name="ads_debug_dt_power_note" text="Факт. мощность по физич. оборотам; запрос ВОМ по заданным оборотам каждого потребителя, без виртуального множителя."/>
+
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Осмотр техники"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>

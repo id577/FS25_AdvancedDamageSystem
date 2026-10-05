@@ -18,6 +18,7 @@
     <File fileId="17" filename="../../images/textures/battery/battery_label_S_premium.dds"/>
     <File fileId="10" filename="../../images/textures/battery/battery_normal.dds"/>
     <File fileId="11" filename="../../images/textures/battery/battery_specular.dds"/>
+    <File fileId="18" filename="../pallets/euroPalletBase.i3d"/>
   </Files>
 
 
@@ -65,13 +66,13 @@
   </Shapes>
 
   <Scene>
-    <Shape name="battery_pack" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="72" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+    <TransformGroup name="battery_pack" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="250" nodeId="72" staticFriction="1" dynamicFriction="1">
       <TransformGroup name="collisions" visibility="false" nodeId="73">
         <TransformGroup name="colPallet" nodeId="74">
-          <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="75" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-          <Shape name="colPalletRunner1" translation="-0.55 0.061 -4.60537e-09" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="76" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-          <Shape name="colPalletRunner2" translation="0 0.061 -4.60537e-09" shapeId="4" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="77" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-          <Shape name="colPalletRunner3" translation="0.55 0.061 -4.60537e-09" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="78" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+          <Shape name="colPalletDeck" translation="0 0.133 -1.00412e-08" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="75" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1"/>
+          <ReferenceNode name="colPalletRunner1" referenceId="18" referenceRuntimeLoaded="true" nodeId="76"/>
+          <TransformGroup name="colPalletRunner2" nodeId="77"/>
+          <TransformGroup name="colPalletRunner3" nodeId="78"/>
         </TransformGroup>
         <TransformGroup name="colSingle" nodeId="79">
           <Shape name="colSingle_L" translation="0 0.133637 -1.00893e-08" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="80" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
@@ -127,7 +128,7 @@
         <Shape name="dynamicMountTrigger" translation="0 0.5 -3.7749e-08" shapeId="26" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="124" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
       </TransformGroup>
       <TransformGroup name="vis" nodeId="125">
-        <Shape name="palletVis" visibility="false" shapeId="27" clipDistance="200" nodeId="126" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <TransformGroup name="palletVis" visibility="false" nodeId="126"/>
         <TransformGroup name="single" nodeId="127">
           <TransformGroup name="single_L" visibility="false" nodeId="128">
             <TransformGroup name="single_L_labels" nodeId="129">
@@ -451,7 +452,7 @@
           </TransformGroup>
         </TransformGroup>
       </TransformGroup>
-    </Shape>
+    </TransformGroup>
   </Scene>
 
 </i3D>

@@ -7,6 +7,8 @@
 --    so drums can be put back from the trolley.
 --  * Visible drums = ceil(fill level / 200). Hidden drums lose their collider.
 --  * Label per drum follows the fill type (fluid + quality).
+--  * The base uses the vanilla two-euro-pallet visual, floor collisions and
+--    fork trigger. Tension belts follow only the drums currently on it.
 --  * Drums are taken off / put on by ADS_OilBarrels (ADS_OilDispenser.lua). Every
 --    pallet supports all ADS drum fluids: an empty pallet stays in the world, takes
 --    any drum (fluids are never mixed) and can be removed by the player.
@@ -36,6 +38,10 @@ function ADS_BarrelPallet.registerEventListeners(vehicleType)
     SpecializationUtil.registerEventListener(vehicleType, "onLoadFinished", ADS_BarrelPallet)
     SpecializationUtil.registerEventListener(vehicleType, "onDelete", ADS_BarrelPallet)
     SpecializationUtil.registerEventListener(vehicleType, "onFillUnitFillLevelChanged", ADS_BarrelPallet)
+end
+
+function ADS_BarrelPallet.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "getMeshNodes", ADS_BarrelPallet.getMeshNodes)
 end
 
 function ADS_BarrelPallet:onLoad(savegame)
@@ -86,6 +92,24 @@ function ADS_BarrelPallet:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDel
     if fillUnitIndex == 1 then
         ADS_BarrelPallet.updateBarrels(self)
     end
+end
+
+--- Include the occupied cargo volume above the standard pallet belt meshes.
+function ADS_BarrelPallet.getMeshNodes(self, superFunc)
+    local nodes = {}
+    for _, node in ipairs(superFunc(self)) do
+        table.insert(nodes, node)
+    end
+    local spec = self[SPEC]
+    if spec ~= nil and spec.barrels ~= nil then
+        for i = 1, ADS_BarrelPallet.getBarrelCount(self) do
+            local node = spec.barrels[i].collision
+            if node ~= nil and node ~= 0 then
+                table.insert(nodes, node)
+            end
+        end
+    end
+    return nodes
 end
 
 --- Info box title (replaces the generic "Pallet", see ADS_Canisters). The

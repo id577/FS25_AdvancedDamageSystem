@@ -7,8 +7,9 @@
         <i3dMapping id="colRunner1" node="0>0|4"/>
         <i3dMapping id="colRunner2" node="0>0|5"/>
         <i3dMapping id="colRunner3" node="0>0|6"/>
+        <i3dMapping id="colDeck" node="0>0|7"/>
         <i3dMapping id="triggers" node="0>1"/>
-        <i3dMapping id="dynamicMountTrigger" node="0>1|0"/>
+        <i3dMapping id="dynamicMountTrigger" node="0>0|4|2"/>
         <i3dMapping id="vis" node="0>2"/>
         <i3dMapping id="barrels" node="0>2|0"/>
         <i3dMapping id="barrel1" node="0>2|0|0"/>
@@ -20,3 +21,5 @@
         <i3dMapping id="barrel4" node="0>2|0|3"/>
         <i3dMapping id="labels4" node="0>2|0|3|0"/>
         <i3dMapping id="palletVis" node="0>2|1"/>
+        <i3dMapping id="palletLeft" node="0>2|1|0"/>
+        <i3dMapping id="palletRight" node="0>2|1|1"/>

@@ -55,14 +55,14 @@ M.DIAGNOSTIC_FORMULAS = {
     lugging = "I = quadraticAbove(dynamic load - RPM ratio) x AI multiplier",
     airRestriction = "I = linearBelow(engine air supply) x dynamic motor load",
     coldEngine = "I = quadraticBelow(engine temperature) x quadraticAbove(RPM ratio)",
-    engineOverheat = "I = overheat severity x (minimum load influence + load severity)",
+    engineOverheat = "I = overheat severity x (minimum load influence + dynamic-load severity)",
     transmissionLubricationStress = "I = transmission-oil deficit x combined load/RPM/slip influence",
     finalDriveLubricationStress = "I = final-drive oil deficit x combined load/RPM/speed/slip influence",
     pullOverload = "I = overload timer / full-effect time x dynamic motor load",
-    heavyTrailer = "I = quadraticBelow(hp per tonne) x quadraticAbove(motor load)",
-    wheelSlip = "I = slip severity x ground friction^exponent x motor load",
+    heavyTrailer = "I = quadraticBelow(hp per tonne) x quadraticAbove(dynamic motor load)",
+    wheelSlip = "I = slip severity x ground friction^exponent x dynamic motor load",
     coldTransmission = "I = quadraticBelow(transmission temperature) x quadraticAbove(RPM ratio)",
-    transmissionOverheat = "I = heat severity x combined load/RPM/slip influence",
+    transmissionOverheat = "I = heat severity x combined dynamic-load/RPM/slip influence",
     hydraulicLubricationDeficit = "I = linearBelow(transmission-hydraulic oil level)",
     hydraulicMotionLoad = "I = operating-mass severity x accumulated motion-duration influence",
     coldHydraulicOil = "I = cold-oil severity x operating-mass influence",
@@ -80,8 +80,8 @@ M.DIAGNOSTIC_FORMULAS = {
     brakeLoad = "I = mass severity x speed severity x brake-pedal severity",
     steeringLoad = "I = low-speed severity x steering rate x ground-friction severity",
     steeringAxleGreaseDeficit = "I = linearBelow(steering-axle grease level)",
-    lowFuelStarvation = "I = low-fuel severity x load influence",
-    coldFuel = "I = cold-fuel severity x load influence",
+    lowFuelStarvation = "I = low-fuel severity x dynamic-load influence",
+    coldFuel = "I = cold-fuel severity x dynamic-load influence",
     engineDeposits = "I = engine deposit level",
     highFuelDemand = "I = quadraticAbove(smoothed fuel-usage ratio)",
     fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
@@ -322,8 +322,7 @@ end
 local function buildContext(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     local motor = vehicle.getMotor ~= nil and vehicle:getMotor() or nil
-    local motorLoad = vehicle.getMotorLoadPercentage ~= nil and sanitizeNumber(vehicle:getMotorLoadPercentage(), 0, 0, 2) or 0
-    local dynamicMotorLoad = sanitizeNumber(spec.dynamicMotorLoad, motorLoad, 0, 2)
+    local dynamicMotorLoad = sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 2)
     local lastRpm = motor ~= nil and motor.getLastModulatedMotorRpm ~= nil
         and sanitizeNumber(motor:getLastModulatedMotorRpm(), 0, 0)
         or 0
@@ -346,7 +345,6 @@ local function buildContext(vehicle, dt)
         isElectric = capabilities.isElectricVehicle == true,
         isAIActive = vehicle.getIsAIActive ~= nil and vehicle:getIsAIActive() == true,
         isTruck = isTruck,
-        motorLoad = motorLoad,
         dynamicMotorLoad = dynamicMotorLoad,
         rpmRatio = rpmRatio,
         speed = vehicle.getLastSpeed ~= nil and sanitizeNumber(vehicle:getLastSpeed(), 0, 0) or 0,
@@ -408,7 +406,7 @@ local function buildDiagnostics(context, runtime)
         lugging = string.format("L%.2f-R%.2f AI%d", context.dynamicMotorLoad, context.rpmRatio, aiValue),
         airRestriction = string.format("air%.2f x L%.2f", context.engineAirSupplyLevel, context.dynamicMotorLoad),
         coldEngine = string.format("T%.0f x R%.2f AI%d", context.engineTemperature, context.rpmRatio, aiValue),
-        engineOverheat = string.format("T%.0f x L%.2f", context.engineTemperature, context.motorLoad),
+        engineOverheat = string.format("T%.0f x L%.2f", context.engineTemperature, context.dynamicMotorLoad),
         transmissionLubricationStress = string.format(
             "oil%.2f L%.2f R%.2f S%.2f",
             context.transmissionHydraulicLubricationLevel,
@@ -424,12 +422,12 @@ local function buildDiagnostics(context, runtime)
             context.wheelSlipIntensity
         ),
         pullOverload = string.format("t%.1fs x L%.2f", runtime.pullOverloadTimer, context.dynamicMotorLoad),
-        heavyTrailer = string.format("%.1fhp/t %.1ft x L%.2f", context.hpMassRatio, context.trailerMass / 1000, context.motorLoad),
+        heavyTrailer = string.format("%.1fhp/t %.1ft x L%.2f", context.hpMassRatio, context.trailerMass / 1000, context.dynamicMotorLoad),
         wheelSlip = string.format(
             "S%.2f F%.2f L%.2f V%.1f",
             context.wheelSlipIntensity,
             context.groundFrictionCoefficient,
-            context.motorLoad,
+            context.dynamicMotorLoad,
             context.speed
         ),
         coldTransmission = string.format("T%.0f x R%.2f", context.transmissionTemperature, context.rpmRatio),
@@ -462,8 +460,8 @@ local function buildDiagnostics(context, runtime)
             context.groundFrictionCoefficient
         ),
         steeringAxleGreaseDeficit = string.format("grease%.2f", context.chassisLubricationLevel),
-        lowFuelStarvation = string.format("fuel%.2f x L%.2f", context.fuelLevel, context.motorLoad),
-        coldFuel = string.format("T%.0f x L%.2f", context.fuelTemperature, context.motorLoad),
+        lowFuelStarvation = string.format("fuel%.2f x L%.2f", context.fuelLevel, context.dynamicMotorLoad),
+        coldFuel = string.format("T%.0f x L%.2f", context.fuelTemperature, context.dynamicMotorLoad),
         engineDeposits = string.format("dep%.2f", context.engineDepositLevel),
         highFuelDemand = string.format("usage%.2f", context.fuelUsageRatio),
         fuelFilterRestriction = string.format("clog%.2f x use%.2f", context.fuelFilterClogging, context.fuelUsageRatio),
@@ -716,7 +714,7 @@ local function evaluateEngineFactors(frame, context, spec)
     )
     local loadSeverity = math.min(
         quadraticAbove(
-            context.motorLoad,
+            context.dynamicMotorLoad,
             overheatLoadThreshold,
             sanitizeNumber(engineOverheatC.FULL_EFFECT_LOAD, 1.0)
         ),
@@ -888,20 +886,20 @@ local function evaluateTransmissionFactors(frame, context, runtime, spec)
         loadThreshold + 0.001
     )
     if context.trailerMass > minimumAttachedMass and context.speed > speedThreshold
-        and context.hpMassRatio < hpPerTonneThreshold and context.motorLoad > loadThreshold then
+        and context.hpMassRatio < hpPerTonneThreshold and context.dynamicMotorLoad > loadThreshold then
         local massSeverity = quadraticBelow(
             context.hpMassRatio,
             hpPerTonneThreshold,
             hpPerTonneFullEffect
         )
-        local loadSeverity = quadraticAbove(context.motorLoad, loadThreshold, loadFullEffect)
+        local loadSeverity = quadraticAbove(context.dynamicMotorLoad, loadThreshold, loadFullEffect)
         setFactor(frame, "heavyTrailer", massSeverity * loadSeverity)
     end
 
     local wheelSlipC = F.WHEEL_SLIP
     local wheelSlipFactorIntensity = 0
     if context.speed < sanitizeNumber(wheelSlipC.MAXIMUM_SPEED, 20, 0)
-        and context.motorLoad > sanitizeNumber(wheelSlipC.MOTOR_LOAD_THRESHOLD, 0.5, 0) then
+        and context.dynamicMotorLoad > sanitizeNumber(wheelSlipC.MOTOR_LOAD_THRESHOLD, 0.5, 0) then
         local slipSeverity = quadraticAbove(
             context.wheelSlipIntensity,
             sanitizeNumber(wheelSlipC.SLIP_THRESHOLD, 0.05),
@@ -909,7 +907,7 @@ local function evaluateTransmissionFactors(frame, context, runtime, spec)
         )
         local groundFrictionExponent = sanitizeNumber(wheelSlipC.GROUND_FRICTION_EXPONENT, 2.0, 0)
         wheelSlipFactorIntensity = slipSeverity * (context.groundFrictionCoefficient ^ groundFrictionExponent)
-            * context.motorLoad
+            * context.dynamicMotorLoad
         setFactor(
             frame,
             "wheelSlip",
@@ -955,7 +953,7 @@ local function evaluateTransmissionFactors(frame, context, runtime, spec)
     )
     local loadSeverity = math.min(
         quadraticAbove(
-            context.motorLoad,
+            context.dynamicMotorLoad,
             sanitizeNumber(transmissionOverheatC.LOAD_THRESHOLD, 0.3),
             sanitizeNumber(transmissionOverheatC.FULL_EFFECT_LOAD, 1.0)
         ),
@@ -1304,7 +1302,7 @@ local function evaluateFuelFactors(frame, context)
         sanitizeNumber(lowFuelC.FULL_EFFECT_FUEL_LEVEL, 0.0)
     ), 1)
     local lowFuelLoadSeverity = math.min(quadraticAbove(
-        context.motorLoad,
+        context.dynamicMotorLoad,
         sanitizeNumber(lowFuelC.LOAD_THRESHOLD, 0.3),
         sanitizeNumber(lowFuelC.FULL_EFFECT_LOAD, 1.0)
     ), 1)
@@ -1325,7 +1323,7 @@ local function evaluateFuelFactors(frame, context)
         sanitizeNumber(coldFuelC.FULL_EFFECT_TEMPERATURE, 0)
     ), 1)
     local coldFuelLoadSeverity = math.min(quadraticAbove(
-        context.motorLoad,
+        context.dynamicMotorLoad,
         sanitizeNumber(coldFuelC.LOAD_THRESHOLD, 0.3),
         sanitizeNumber(coldFuelC.FULL_EFFECT_LOAD, 1.0)
     ), 1)

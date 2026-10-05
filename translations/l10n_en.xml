@@ -1,6 +1,49 @@
 <l10n>
     <texts>
 
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - game"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f pp (%s)"/>
+        <text name="ads_debug_dt_average_load" text="ADS average"/>
+        <text name="ads_debug_dt_external_power" text="External (actual)"/>
+        <text name="ads_debug_dt_external_torque" text="External torque"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f hp"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Server only"/>
+        <text name="ads_debug_dt_pto_demand" text="PTO demand"/>
+        <text name="ads_debug_dt_physical_load" text="Torque load"/>
+        <text name="ads_debug_dt_available_power" text="Available (actual)"/>
+        <text name="ads_debug_dt_virtual_factor" text="PTO multiplier"/>
+        <text name="ads_debug_dt_drive_power" text="Drive available"/>
+        <text name="ads_debug_dt_rated_power" text="Rated power"/>
+        <text name="ads_debug_dt_speed" text="Speed / avg."/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="Shown RPM / max."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f rpm"/>
+        <text name="ads_debug_dt_physical_rpm" text="Physical RPM"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="PTO engine RPM"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f rpm"/>
+        <text name="ads_debug_dt_throttle" text="Throttle"/>
+        <text name="ads_debug_dt_brake" text="Brake"/>
+        <text name="ads_debug_dt_gear" text="Gear / target"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | group %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Gear ratio"/>
+        <text name="ads_debug_dt_draft" text="Draft max. / eff."/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="Accel. fluctuations"/>
+        <text name="ads_debug_dt_cvt_damage" text="CVT damage"/>
+        <text name="ads_debug_dt_cvt_pressure" text="CVT high pressure"/>
+        <text name="ads_debug_dt_cvt_warnings" text="CVT warnings"/>
+        <text name="ads_debug_dt_cvt_critical" text="CVT critical"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Damage %s | heat %s"/>
+        <text name="ads_debug_dt_external_note" text="Bars: 0-150%, tick: 100%. External = PTO + drivetrain losses."/>
+        <text name="ads_debug_dt_power_note" text="Actual power uses physical RPM; PTO demand uses each consumer's nominal RPM, without virtual scaling."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Spare parts box"/>
+        <text name="ads_spare_parts_for_vehicle" text="For vehicle"/>
+        <text name="ads_spare_parts_for_model" text="FOR MODEL"/>
+
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Vehicle inspection"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
@@ -691,6 +734,10 @@
         <text name="ads_tutorial_self_service_message" text="By the way, you can maintain some parts of your vehicle yourself in ADS: replace eligible consumables, top up fluids, and lubricate components. It costs less than visiting a workshop, but takes your time. You can buy the materials, parts, and tools you need in the shop."/>
         <text name="ads_tutorial_grease_selection_title" text="Which Grease Should You Choose?"/>
         <text name="ads_tutorial_grease_selection_message" text="Did you know? Each grease in ADS has its own purpose.&#10;&#10;Universal — suitable everywhere, convenient for varied tasks.&#10;Heavy-duty (MoS2) — for loads and wet conditions: kingpins, the front axle, loader arms, and hitches. Less suitable for high-speed operation.&#10;Bearing — for fast-rotating parts: combine work units and PTO joints. Less suitable for shock loads.&#10;&#10;Unsuitable grease is consumed faster than universal grease. To replace it, keep pumping into the full point: fresh grease will push out the old grease."/>
+        <text name="ads_tutorial_part_tiers_title" text="How Do Spare Parts Differ?"/>
+        <text name="ads_tutorial_part_tiers_message" text="By the way, expensive parts are not always necessary — choose them to suit your vehicle's tasks.&#10;Used — the cheapest, but buying them is a bit of a lottery: hidden defects are more likely, and they handle loads less well.&#10;Aftermarket — cheaper than OEM, wears slightly faster, and is considerably more sensitive to loads.&#10;OEM — a balanced choice.&#10;Premium — more expensive, but wears more slowly, handles loads better, and is less likely to be defective.&#10;&#10;For light work, paying extra for Premium may not be worthwhile; under heavy loads, its advantages become more noticeable."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Which Consumables Should You Choose?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Did you know? Expensive consumables are not always better value. In ADS, the best choice depends on how intensively you use your vehicle. For example, Lizard consumables are perfectly suitable for light work — paying extra for Premium is not necessary. Under heavy use, the advantages of more expensive consumables become more noticeable. Choose them to suit your vehicle's tasks!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Consumables Wear"/>
         <text name="ads_tutorial_consumables_wear_message" text="Did you know? Working conditions affect more than your vehicle's components: they also affect consumables, each in its own way. For example, under heavy engine load and at high engine temperatures, engine oil burns off faster and loses quality more quickly. A worn engine can increase oil consumption even further.&#10;&#10;Check the condition of your consumables more often in the pre-operation inspection window: look at the vehicle and hold R."/>
         <text name="ads_tutorial_warranty_title" text="Warranty"/>

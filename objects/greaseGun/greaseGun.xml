@@ -1,6 +1,7 @@
 <handTool type="greaseGun" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
-    <!-- Legacy grease gun hand tool: no longer sold. The shop item is the physical grease gun
-         greaseGunItem.xml; this one only keeps loading and working in old savegames. -->
+    <!-- Retired inventory-only grease gun: kept registered to load old savegames without
+         missing-type errors, then deleted by adsHandTools on the server. The shop item is
+         the physical greaseGunItem.xml. This legacy tool must never be saved again. -->
     <storeData>
         <name>$l10n_ads_grease_gun_name</name>
         <functions>
@@ -17,7 +18,7 @@
         <showInStore>false</showInStore>
     </storeData>
 
-    <base canBeDropped="true" canBeSaved="true">
+    <base canBeDropped="true" canBeSaved="false">
         <filename>objects/greaseGun/greaseGun.i3d</filename>
         <typeDesc>$l10n_ads_grease_gun_name</typeDesc>
         <graphics node="graphics" lockFirstPerson="true"/>

@@ -52,6 +52,16 @@ M.BY_THE_WAY_TIPS = {
         titleKey = "ads_tutorial_grease_selection_title"
     },
     {
+        messageId = "PART_TIERS",
+        messageKey = "ads_tutorial_part_tiers_message",
+        titleKey = "ads_tutorial_part_tiers_title"
+    },
+    {
+        messageId = "CONSUMABLE_TIERS",
+        messageKey = "ads_tutorial_consumable_tiers_message",
+        titleKey = "ads_tutorial_consumable_tiers_title"
+    },
+    {
         messageId = "RELIABILITY_AND_MAINTAINABILITY",
         messageKey = "ads_tutorial_reliability_and_maintainability_message",
         titleKey = "ads_tutorial_reliability_and_maintainability_title"

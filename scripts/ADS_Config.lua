@@ -97,24 +97,28 @@ ADS_Config = {
         -- 0.24-0.36. It must stay above COMPONENT_STATUS_REPLACEMENT_RESOURCE
         -- so a vehicle cannot spawn already marked for replacement.
         MIN_INITIAL_RESOURCE = 0.30,
+        -- Base wear stays close across tiers; load stress is the main
+        -- quality difference. Cheap parts save money on light work,
+        -- while Premium trades a higher price for fewer load failures.
         PART_TIERS = {
             USED = {
+                -- Low price compensates for unknown remaining life and stress.
                 -- Chance that a newly installed part of this tier is defective.
-                DEFECT_CHANCE = 0.08,
-                PRICE_MULTIPLIER = 0.50,
+                DEFECT_CHANCE = 0.06,
+                PRICE_MULTIPLIER = 0.35,
                 WEAR_RATE_MULTIPLIER = 1.00,
-                STRESS_MULTIPLIER = 1.00,
-                MIN_INITIAL_RESOURCE = 0.40,
-                MAX_INITIAL_RESOURCE = 0.80,
+                STRESS_MULTIPLIER = 1.30,
+                MIN_INITIAL_RESOURCE = 0.50,
+                MAX_INITIAL_RESOURCE = 0.90,
                 MIN_INITIAL_STRESS = 0.00,
-                MAX_INITIAL_STRESS = 0.80,
+                MAX_INITIAL_STRESS = 0.50,
                 APPRAISAL_MULTIPLIER = 0.80,
             },
             AFTERMARKET = {
                 -- Chance that a newly installed part of this tier is defective.
-                DEFECT_CHANCE = 0.10,
-                PRICE_MULTIPLIER = 0.75,
-                WEAR_RATE_MULTIPLIER = 1.15,
+                DEFECT_CHANCE = 0.05,
+                PRICE_MULTIPLIER = 0.55,
+                WEAR_RATE_MULTIPLIER = 1.05,
                 STRESS_MULTIPLIER = 2.00,
                 INITIAL_RESOURCE = 1.00,
                 INITIAL_STRESS = 0.00,
@@ -122,7 +126,7 @@ ADS_Config = {
             },
             OEM = {
                 -- Chance that a newly installed part of this tier is defective.
-                DEFECT_CHANCE = 0.03,
+                DEFECT_CHANCE = 0.02,
                 PRICE_MULTIPLIER = 1.00,
                 WEAR_RATE_MULTIPLIER = 1.00,
                 STRESS_MULTIPLIER = 1.00,
@@ -132,10 +136,10 @@ ADS_Config = {
             },
             PREMIUM = {
                 -- Chance that a newly installed part of this tier is defective.
-                DEFECT_CHANCE = 0.01,
-                PRICE_MULTIPLIER = 1.50,
-                WEAR_RATE_MULTIPLIER = 0.75,
-                STRESS_MULTIPLIER = 0.60,
+                DEFECT_CHANCE = 0.005,
+                PRICE_MULTIPLIER = 1.60,
+                WEAR_RATE_MULTIPLIER = 0.90,
+                STRESS_MULTIPLIER = 0.40,
                 INITIAL_RESOURCE = 1.00,
                 INITIAL_STRESS = 0.00,
                 APPRAISAL_MULTIPLIER = 1.10,
@@ -143,10 +147,11 @@ ADS_Config = {
         },
         -- A defective part wears and accumulates stress this many times
         -- faster than a sound part of the same tier; the factors multiply the
-        -- part tier factors.
+        -- part tier factors. Early failure remains visible without making
+        -- the installed part nearly unusable at once.
         DEFECT = {
-            WEAR_RATE_MULTIPLIER = 10.0,
-            STRESS_MULTIPLIER = 10.0
+            WEAR_RATE_MULTIPLIER = 4.0,
+            STRESS_MULTIPLIER = 4.0
         },
         -- Event-wear reference for the starter. With nominalLife = 0.75 this gives
         -- about 300 ordinary starts at the default 100-hour vehicle lifespan.
@@ -1639,7 +1644,7 @@ ADS_Config = {
             -- missing here or set to 0 gets no warranty on the work.
             PART_TIER_COVERAGE = {
                 OEM = 1.0,
-                AFTERMARKET = 1.0,
+                AFTERMARKET = 0.5,
                 PREMIUM = 1.5,
                 USED = 0.0
             },
@@ -1960,12 +1965,8 @@ ADS_Config = {
             [2] = 0.0,  HIGH = 0.0,
         },
 
-        PARTS_PRICE_MULTIPLIERS = {
-            [1] = 1.0,  OEM         = 1.0,
-            [2] = 0.50, USED        = 0.50,
-            [3] = 0.75, AFTERMARKET = 0.75,
-            [4] = 1.50, PREMIUM     = 1.50,
-        },
+        -- Legacy string and numeric keys are populated from PART_TIERS below.
+        PARTS_PRICE_MULTIPLIERS = {},
         INSPECTION_PRICE_MULTIPLIERS = {
             [1] = 1.0, STANDARD = 1.0,
             [2] = 0.1, VISUAL   = 0.1,
@@ -2227,6 +2228,26 @@ ADS_Config = {
     },
 
 -- ==========================================================
+--                     SPARE PARTS BOX
+-- ==========================================================
+
+    -- Preview dimensions are independent of part pricing or repair rules.
+    -- S/M/L dimensions match baked I3D colliders and their hidden vehicle XMLs;
+    -- changing dimensions requires re-exporting those assets (dynamic roots
+    -- cannot be scaled by the FS25 engine). Mass remains configurable.
+    SPARE_PARTS_BOX = {
+        MIN_DIMENSION = 0.08,
+        MAX_DIMENSION = 2.0,
+        MIN_MASS_KG = 0.1,
+        MAX_MASS_KG = 200,
+        PREVIEW_SIZES = {
+            S = {width = 0.25, height = 0.20, length = 0.18, mass = 2},
+            M = {width = 0.45, height = 0.35, length = 0.30, mass = 8},
+            L = {width = 0.80, height = 0.60, length = 0.50, mass = 20}
+        }
+    },
+
+-- ==========================================================
 --                       HAND TOOLS
 -- ==========================================================
 
@@ -2389,6 +2410,8 @@ ADS_Config = {
             SELF_SERVICE = false,
             CONSUMABLES_WEAR = false,
             GREASE_SELECTION = false,
+            PART_TIERS = false,
+            CONSUMABLE_TIERS = false,
             RELIABILITY_AND_MAINTAINABILITY = false,
             WARRANTY = false,
             HOT_WEATHER = false,
@@ -2423,6 +2446,17 @@ ADS_Config = {
         }
     }
 }
+
+-- Keep legacy maintenance pricing and component replacement quotes on the
+-- same balance values. The numeric order is part of the existing public API.
+do
+    local prices = ADS_Config.MAINTENANCE.PARTS_PRICE_MULTIPLIERS
+    for index, tierKey in ipairs({"OEM", "USED", "AFTERMARKET", "PREMIUM"}) do
+        local multiplier = ADS_Config.COMPONENTS.PART_TIERS[tierKey].PRICE_MULTIPLIER
+        prices[index] = multiplier
+        prices[tierKey] = multiplier
+    end
+end
 
 -- The inspection call-out uses the same services and balance as the mobile
 -- workshop. Its own type id carries the arrival rule through saves and the

@@ -15,6 +15,7 @@
     <File fileId="14" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_lizard.dds"/>
     <File fileId="15" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_original.dds"/>
     <File fileId="16" filename="../../images/textures/oilDispenser/labels/label_barrel_transmission_oil_premium.dds"/>
+    <File fileId="17" filename="../pallets/barrelPalletBase.i3d"/>
   </Files>
 
 
@@ -63,18 +64,20 @@
   </Shapes>
 
   <Scene>
-    <Shape name="oilBarrelPallet" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="300" nodeId="38" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+    <TransformGroup name="oilBarrelPallet" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" clipDistance="300" nodeId="38" staticFriction="1" dynamicFriction="1">
       <TransformGroup name="collisions" visibility="false" nodeId="39">
         <Shape name="colBarrel1" translation="-0.297 0.5994 0.297" shapeId="2" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="40" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
         <Shape name="colBarrel2" translation="0.297 0.5994 0.297" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="41" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
         <Shape name="colBarrel3" translation="-0.297 0.5994 -0.297" shapeId="4" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="42" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
         <Shape name="colBarrel4" translation="0.297 0.5994 -0.297" shapeId="5" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="43" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-        <Shape name="colRunner1" translation="-0.55 0.061 -4.60537e-09" shapeId="6" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="44" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-        <Shape name="colRunner2" translation="0 0.061 -4.60537e-09" shapeId="7" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="45" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
-        <Shape name="colRunner3" translation="0.55 0.061 -4.60537e-09" shapeId="8" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nodeId="46" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <ReferenceNode name="colRunner1" referenceId="17" referenceRuntimeLoaded="true" nodeId="44"/>
+        <TransformGroup name="colRunner2" nodeId="45"/>
+        <TransformGroup name="colRunner3" nodeId="46"/>
+        <!-- Reuse the cargo deck, widened to the two vanilla euro pallets below it. -->
+        <Shape name="colDeck" shapeId="1" scale="1.333333 1 1" compoundChild="true" staticFriction="1" dynamicFriction="1" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" materialIds="1" nodeId="108"/>
       </TransformGroup>
       <TransformGroup name="triggers" nodeId="47">
-        <Shape name="dynamicMountTrigger" translation="0 0.5 -3.7749e-08" shapeId="9" kinematic="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x20000" nodeId="48" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <TransformGroup name="dynamicMountTrigger" nodeId="48"/>
       </TransformGroup>
       <TransformGroup name="vis" nodeId="49">
         <TransformGroup name="barrels" nodeId="50">
@@ -143,9 +146,12 @@
             </TransformGroup>
           </TransformGroup>
         </TransformGroup>
-        <Shape name="palletVis" shapeId="12" clipDistance="200" nodeId="107" castsShadows="true" receiveShadows="true" materialIds="14"/>
+        <TransformGroup name="palletVis" nodeId="107">
+          <TransformGroup name="palletLeft" translation="0.403861 0 0" rotation="0 90 0" nodeId="109"/>
+          <TransformGroup name="palletRight" translation="-0.404 0 0" rotation="0 90 0" nodeId="110"/>
+        </TransformGroup>
       </TransformGroup>
-    </Shape>
+    </TransformGroup>
   </Scene>
 
 </i3D>

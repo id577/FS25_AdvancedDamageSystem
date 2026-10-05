@@ -3,7 +3,8 @@
     <!-- ADS: lever grease gun as a physical object (like a canister or a battery). It lies in the
          world, can be picked up with the hands and loaded, and is taken into a firm grip (R):
          ADS_Canisters parks it and hands out the proxy greaseGunHand.xml, which lubricates the
-         vehicle under the crosshair. The legacy hand tool greaseGun.xml stays for old savegames only.
+         vehicle under the crosshair. The legacy hand tool greaseGun.xml is removed from old saves.
+         Body color is a native design configuration; the hand proxy copies the item's material.
          The gun is sold empty: its fill unit holds grease in grams, one fill type per quality tier,
          and is loaded from 400 g cartridges (objects/greaseCartridge). -->
     <storeData>
@@ -40,6 +41,24 @@
             <component centerOfMass="0 0.04 0" solverIterationCount="10" mass="2.5"/>
         </components>
     </base>
+
+    <designConfigurations title="$l10n_configuration_baseColor">
+        <designConfiguration name="$l10n_ui_colorYellow" price="0" isDefault="true">
+            <material materialSlotName="adsGreaseGun_mat">
+                <textures diffuse="images/textures/greaseGun/texture.dds"/>
+            </material>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ui_colorRed" price="0">
+            <material materialSlotName="adsGreaseGun_mat">
+                <textures diffuse="images/textures/greaseGun/texture_red.dds"/>
+            </material>
+        </designConfiguration>
+        <designConfiguration name="$l10n_ui_colorBlue" price="0">
+            <material materialSlotName="adsGreaseGun_mat">
+                <textures diffuse="images/textures/greaseGun/texture_blue.dds"/>
+            </material>
+        </designConfiguration>
+    </designConfigurations>
 
     <fillUnit>
         <fillUnitConfigurations>

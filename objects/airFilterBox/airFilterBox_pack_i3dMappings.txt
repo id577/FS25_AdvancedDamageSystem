@@ -2,6 +2,7 @@
         <i3dMapping id="collisions" node="0>0"/>
         <i3dMapping id="colPallet" node="0>0|0"/>
         <i3dMapping id="colPalletDeck" node="0>0|0|0"/>
+        <i3dMapping id="palletMountTrigger" node="0>0|0|1|2"/>
         <i3dMapping id="colPalletRunner1" node="0>0|0|1"/>
         <i3dMapping id="colPalletRunner2" node="0>0|0|2"/>
         <i3dMapping id="colPalletRunner3" node="0>0|0|3"/>

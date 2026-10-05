@@ -4,7 +4,8 @@
 --  ADS_OilBarrels        shared logic: labels, colliders, pairing a barrel
 --                        pallet with a trolley ("put drum on trolley" /
 --                        "put drum on pallet" / "remove empty pallet"
---                        activatable), the server actions, and pouring from
+--                        activatable, also used to remove empty part pallets),
+--                        the server actions, and pouring from
 --                        the gun into vehicles.
 --  ADS_OilDispenser      vehicle specialization of the trolley: shows the
 --                        drum / hose / label while its 200 l fill unit holds
@@ -39,7 +40,7 @@ local EPSILON = 0.01
 -- Pairing modes of the activatable
 M.MODE_LOAD = 1   -- pallet -> empty trolley
 M.MODE_UNLOAD = 2 -- trolley -> empty pallet, or one with the same fluid and a free place
-M.MODE_REMOVE = 3 -- empty pallet with no trolley nearby is removed from the world
+M.MODE_REMOVE = 3 -- empty part pallet, or drum pallet with no trolley nearby, is removed
 
 -- fill type prefix -> label key prefix (label nodes are named "..._label_<key>")
 M.LABEL_PREFIXES = {
@@ -189,6 +190,17 @@ function M.getPalletLiters(pallet)
     return pallet:getFillUnitFillLevel(1) or 0
 end
 
+--- Shared eligibility for the removal prompt and the server request.
+function M.isEmptyPallet(pallet)
+    if not isValidVehicle(pallet) then
+        return false
+    end
+    if pallet[M.PALLET_SPEC] ~= nil then
+        return M.getPalletLiters(pallet) < EPSILON
+    end
+    return ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isEmptyPallet(pallet)
+end
+
 function M.getDispenserLiters(trolley)
     local spec = trolley[M.DISPENSER_SPEC]
     return trolley:getFillUnitFillLevel(spec ~= nil and spec.fillUnitIndex or 1) or 0
@@ -294,9 +306,8 @@ function M.unregister(list, vehicle)
     end
 end
 
---- Finds the barrel pallet next to the local player and what can be done with it:
---- a trolley close by takes a drum from it or puts its drum on it; an empty
---- pallet with no trolley around can be removed.
+--- Finds a nearby pallet action: drum transfer, or removal of an empty base.
+--- Trolleys only affect barrel pallets; empty part pallets can always be removed.
 function M.findCandidate()
     local player = g_localPlayer
     if player == nil then
@@ -318,25 +329,29 @@ function M.findCandidate()
                 local distance = MathUtil.vector3Length(px - x, py - y, pz - z)
                 if distance <= M.PLAYER_RANGE and distance < bestDistance then
                     local trolley, mode, trolleyDistance = nil, nil, math.huge
-                    local hasTrolleyNearby = false
-                    for candidate in pairs(M.dispensers) do
-                        if isValidVehicle(candidate) then
-                            local tx, _, tz = getRootPosition(candidate)
-                            if tx ~= nil then
-                                local d = horizontalDistance(x, z, tx, tz)
-                                if d <= M.LOAD_RANGE then
-                                    hasTrolleyNearby = true
-                                    if d < trolleyDistance and canAccess(candidate) then
-                                        local candidateMode = M.getTransferMode(pallet, candidate)
-                                        if candidateMode ~= nil then
-                                            trolley, mode, trolleyDistance = candidate, candidateMode, d
+                    if pallet[M.PALLET_SPEC] ~= nil then
+                        local hasTrolleyNearby = false
+                        for candidate in pairs(M.dispensers) do
+                            if isValidVehicle(candidate) then
+                                local tx, _, tz = getRootPosition(candidate)
+                                if tx ~= nil then
+                                    local d = horizontalDistance(x, z, tx, tz)
+                                    if d <= M.LOAD_RANGE then
+                                        hasTrolleyNearby = true
+                                        if d < trolleyDistance and canAccess(candidate) then
+                                            local candidateMode = M.getTransferMode(pallet, candidate)
+                                            if candidateMode ~= nil then
+                                                trolley, mode, trolleyDistance = candidate, candidateMode, d
+                                            end
                                         end
                                     end
                                 end
                             end
                         end
-                    end
-                    if trolley == nil and not hasTrolleyNearby and M.getPalletLiters(pallet) < EPSILON then
+                        if trolley == nil and not hasTrolleyNearby and M.isEmptyPallet(pallet) then
+                            mode = M.MODE_REMOVE
+                        end
+                    elseif M.isEmptyPallet(pallet) then
                         mode = M.MODE_REMOVE
                     end
                     if mode ~= nil then
@@ -501,16 +516,17 @@ function M.transferBarrelServer(pallet, trolley, isUnload, connection)
     return false
 end
 
---- Removes an empty drum pallet on request (no refund: the pallet itself is free).
+--- Removes an empty ADS pallet on request (no refund: the base itself is free).
 function M.removePalletServer(pallet, connection)
-    if not isValidVehicle(pallet) or pallet[M.PALLET_SPEC] == nil then
-        return false
-    end
-    if M.getPalletLiters(pallet) >= EPSILON or not isConnectionOwner(connection, pallet) then
+    if not M.isEmptyPallet(pallet) or not isConnectionOwner(connection, pallet) then
         return false
     end
     if connection ~= nil then
         local player = g_currentMission.connectionsToPlayer ~= nil and g_currentMission.connectionsToPlayer[connection] or nil
+        if player == nil or (g_currentMission.accessHandler ~= nil
+            and not g_currentMission.accessHandler:canPlayerAccess(pallet, player)) then
+            return false
+        end
         local px, py, pz = getPlayerPosition(player)
         local x, y, z = getRootPosition(pallet)
         if px == nil or x == nil

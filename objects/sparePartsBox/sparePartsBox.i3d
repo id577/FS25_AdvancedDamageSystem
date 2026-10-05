@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<i3D xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="sparePartsBox" version="1.6" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+    <Files>
+        <File fileId="1" filename="../../images/textures/airFilterBox/airFilterBox_diffuse.dds" />
+        <File fileId="2" filename="../../images/textures/airFilterBox/airFilterBox_normal.dds" />
+        <File fileId="3" filename="../../images/textures/airFilterBox/airFilterBox_specular.dds" />
+        <File fileId="4" filename="../../images/textures/sparePartsBox/blank.dds" />
+        <File fileId="5" filename="../../images/textures/sparePartsBox/label_oem.dds" />
+    </Files>
+    <Materials>
+        <Material name="collision" materialId="1" diffuseColor="0.8 0.8 0.8 1" />
+        <Material name="cardboard" materialId="2">
+            <Texture fileId="1" />
+            <Normalmap fileId="2" />
+            <Glossmap fileId="3" />
+        </Material>
+        <Material name="paper" materialId="3" alphaBlending="true" specularColor="0.1 1 0">
+            <Texture fileId="5" />
+        </Material>
+        <Material name="brand" materialId="4" alphaBlending="true" specularColor="0.1 1 0">
+            <Texture fileId="4" />
+        </Material>
+    </Materials>
+    <Shapes externalShapesFile="sparePartsBox.i3d.shapes" />
+    <!-- Fixed dynamic collision mesh; only the visible model may be scaled at runtime. -->
+    <Scene>
+        <Shape name="sparePartsBox" shapeId="3" dynamic="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" solverIterationCount="10" nodeId="10" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1" staticFriction="1" dynamicFriction="1">
+            <Shape name="visual" shapeId="2" clipDistance="100" nodeId="11" castsShadows="true" receiveShadows="true" materialIds="2" collision="false" scale="1.125 2.60417 1.75644" />
+            <Shape name="panelTemplate" shapeId="2" collision="false" visibility="false" clipDistance="30" nodeId="30" materialIds="3" />
+            <Shape name="logoTemplate" shapeId="2" collision="false" visibility="false" clipDistance="30" nodeId="31" materialIds="4" />
+        </Shape>
+    </Scene>
+</i3D>

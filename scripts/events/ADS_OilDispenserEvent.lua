@@ -4,7 +4,7 @@ local ADS_OilDispenserEvent_mt = Class(ADS_OilDispenserEvent, Event)
 InitEventClass(ADS_OilDispenserEvent, "ADS_OilDispenserEvent")
 
 -- Client -> server: BARREL_TRANSFER (drum pallet <-> trolley), POUR_REQUEST (gun start/stop),
--- PALLET_REMOVE (empty drum pallet).
+-- PALLET_REMOVE (empty ADS drum or part pallet).
 -- Server -> client: FEEDBACK (requesting connection).
 ADS_OilDispenserEvent.ACTION = {
     BARREL_TRANSFER = 1,

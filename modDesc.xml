@@ -405,8 +405,12 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/canister/multipurchase/buy_motorOil.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_uttoOil.xml"/>
         <storeItem xmlFilename="objects/canister/multipurchase/buy_coolant.xml"/>
+        <storeItem xmlFilename="objects/sparePartsBox/sparePartsBox.xml"/>
+        <storeItem xmlFilename="objects/sparePartsBox/sparePartsBoxS.xml"/>
+        <storeItem xmlFilename="objects/sparePartsBox/sparePartsBoxL.xml"/>
     </storeItems>
     <specializations>
+        <specialization name="adsSparePartsBox" className="ADS_SparePartsBox" filename="scripts/items/ADS_SparePartsBox.lua"/>
         <specialization name="adsServiceMaterial" className="ADS_ServiceMaterial" filename="scripts/items/ADS_Canisters.lua"/>
         <specialization name="adsOilDispenser" className="ADS_OilDispenser" filename="scripts/items/ADS_OilDispenser.lua"/>
         <specialization name="adsBarrelPallet" className="ADS_BarrelPallet" filename="scripts/items/ADS_BarrelPallet.lua"/>
@@ -415,6 +419,9 @@ Changelog 0.9.0.0:
         <specialization name="adsGreasePurchase" className="ADS_GreasePurchase" filename="scripts/items/ADS_GreasePurchase.lua"/>
     </specializations>
     <vehicleTypes>
+        <type name="adsSparePartsBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="adsSparePartsBox"/>
+        </type>
         <type name="adsCanister" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsServiceMaterial"/>
         </type>

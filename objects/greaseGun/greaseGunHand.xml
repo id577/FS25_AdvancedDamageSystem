@@ -2,6 +2,7 @@
     <!-- Visual proxy of the physical grease gun (greaseGunItem.xml) held in a firm grip.
          adsCanisterHandTool keeps the parked item (put down, destroy); adsHandTools does the
          lubrication, as the legacy hand tool did. Spawned by ADS_Canisters; never sold or saved.
+         The body material follows the physical item's selected shop color.
          Same model and nodes as greaseGun.i3d, so handNode / firstPersonNode / raycastNode are shared. -->
     <storeData>
         <name>$l10n_ads_grease_gun_name</name>
@@ -27,6 +28,7 @@
 
     <i3dMappings>
         <i3dMapping id="graphics" node="0>0"/>
+        <i3dMapping id="body" node="0>0|0"/>
         <i3dMapping id="handNode" node="0>1"/>
         <i3dMapping id="firstPersonNode" node="0>2"/>
         <i3dMapping id="raycastNode" node="0>1|0"/>

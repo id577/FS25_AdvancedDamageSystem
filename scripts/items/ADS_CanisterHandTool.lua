@@ -17,6 +17,8 @@ local M = adsCanisterHandTool
 -- this proxy with adsHandTools: this specialization only keeps the parked
 -- item (put down, destroy), the tool's primary action, hint line and sounds
 -- belong to adsHandTools.
+-- Its body material is copied from the configured physical item, including
+-- shop colors, after the vehicle reference resolves on each client.
 
 local SPEC_NAME = "spec_" .. g_currentModName .. ".adsCanisterHandTool"
 
@@ -66,6 +68,18 @@ end
 local function updateVisuals(handTool)
     local spec = getSpec(handTool)
     if spec.isToolProxy then
+        local vehicle = spec.vehicle
+        if handTool.isClient and vehicle ~= nil and not vehicle.isDeleted
+            and vehicle.components ~= nil and vehicle.i3dMappings ~= nil
+            and vehicle.i3dMappings.body ~= nil then
+            local body = resolveMappedNode(handTool, "body")
+            local itemBody = I3DUtil.indexToObject(vehicle.components, "body", vehicle.i3dMappings)
+            if body ~= nil and itemBody ~= nil then
+                -- Share this item's configured material, never edit the shared
+                -- i3d default (other guns may have a different shop color).
+                setMaterial(body, getMaterial(itemBody, 0), 0)
+            end
+        end
         return
     end
 

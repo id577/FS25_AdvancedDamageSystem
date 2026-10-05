@@ -2209,6 +2209,58 @@ function AdvancedDamageSystem.ConsoleCommands:workshopState()
     end
 end
 
+-- ==========================================================
+--                    SPARE PARTS BOX PREVIEW
+-- ==========================================================
+
+function AdvancedDamageSystem.ConsoleCommands:previewPartsBoxes(rawArgs, ...)
+    if g_server == nil then
+        print("ADS: Run parts box previews on the host or in single player.")
+        return
+    end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local args = parseArguments(rawArgs, ...)
+    local componentId = args[1] or "alternator"
+    for i, sizeName in ipairs({"S", "M", "L"}) do
+        local success, message = ADS_SparePartsBox.spawnPreview(vehicle, componentId, sizeName, (i - 2) * 1.2, args[2])
+        if not success then
+            print("ADS: " .. message)
+            return
+        end
+    end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:spawnPartsBox(rawArgs, ...)
+    if g_server == nil then
+        print("ADS: Run parts box previews on the host or in single player.")
+        return
+    end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local args = parseArguments(rawArgs, ...)
+    local success, message = ADS_SparePartsBox.spawnPreview(vehicle, args[1] or "alternator",
+        string.upper(args[2] or "M"), nil, args[3])
+    if not success then print("ADS: " .. message) end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:clearPartsBoxPreviews()
+    if g_server == nil then
+        print("ADS: Run parts box previews on the host or in single player.")
+        return
+    end
+    local farmId = g_localPlayer ~= nil and g_localPlayer.farmId or nil
+    print(string.format("ADS: Removed %d preview boxes.", ADS_SparePartsBox.clearPreviews(farmId)))
+end
+
+-- ==========================================================
+--                        REGISTRATION
+-- ==========================================================
+
+addConsoleCommand("ads_previewPartsBoxes", "Creates S/M/L preview boxes beside the current vehicle. Usage: ads_previewPartsBoxes [componentId] [OEM|AFTERMARKET|PREMIUM|USED]", "previewPartsBoxes", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_spawnPartsBox", "Creates one preview box. Usage: ads_spawnPartsBox [componentId] [S|M|L] [OEM|AFTERMARKET|PREMIUM|USED]", "spawnPartsBox", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare parts preview boxes.", "clearPartsBoxPreviews", AdvancedDamageSystem.ConsoleCommands)
+
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentResource", "Sets component resource. Usage: ads_setComponentResource [componentId] [0.0-1.0]", "setComponentResource", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_setComponentStress", "Sets component stress. Usage: ads_setComponentStress [componentId] [>=0.0]", "setComponentStress", AdvancedDamageSystem.ConsoleCommands)

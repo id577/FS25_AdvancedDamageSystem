@@ -2,7 +2,7 @@
 <vehicle type="adsConsumablePack" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
     <!-- ADS: 12 V starter battery: S 110 Ah 353x177x191 mm, M 150 Ah 424x212x229 mm, L 225 Ah 494x248x267 mm.
          Configurations: design = size grade (S/M/L), design2 = quality tier, multipleItemPurchaseAmount = number of parts.
-         1 part = loose part on the ground, 2+ parts = stacked on a EUR pallet (ADS_ConsumablePack).
+         1 part = loose part on the ground, 2+ parts = stacked on a vanilla EUR pallet (ADS_ConsumablePack).
          A single part can be picked up with the hands and taken into a firm grip (R) like a canister.
          Shop price = ADS_Maintenance.getGradedConsumablePrice(grade, quality) x amount (ADS_Canisters);
          the static price below is only a fallback. -->
@@ -60,7 +60,10 @@
         <multipleItemPurchaseAmountConfiguration name="12" price="0"/>
     </multipleItemPurchaseAmountConfigurations>
 
-    <adsConsumablePack mountTriggerSize="1.3 1 0.9" targetId="battery" handTool="objects/battery/batteryHand.xml" palletNode="palletVis" palletCollision="colPallet" stacksNode="stacks">
+    <!-- Pallet loads the shared GIANTS visual below this visibility-controlled link node. -->
+    <pallet linkNode="palletVis"/>
+
+    <adsConsumablePack palletMountTrigger="palletMountTrigger" mountTriggerSize="1.3 1 0.9" targetId="battery" handTool="objects/battery/batteryHand.xml" palletNode="palletVis" palletCollision="colPallet" stacksNode="stacks">
         <grade name="S" mass="26" size="0.353 0.1909 0.1771" single="single_S" singleLabels="single_S_labels" singleCollision="colSingle_S" stack="stack_S">
             <slot node="slotS_01" labels="slotS_01_labels" collision="colSlotS_01"/>
             <slot node="slotS_02" labels="slotS_02_labels" collision="colSlotS_02"/>
@@ -105,13 +108,14 @@
         </grade>
     </adsConsumablePack>
 
-    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="5" additionalMountDistance="0.8" jointTransY="0.1" jointLimitToRotY="true"/>
+    <dynamicMount triggerNode="dynamicMountTrigger" triggerForceAcceleration="4" additionalMountDistance="0.8" jointTransY="0.106" jointLimitToRotY="true"/>
 
     <i3dMappings>
         <i3dMapping id="battery_pack" node="0>"/>
         <i3dMapping id="collisions" node="0>0"/>
         <i3dMapping id="colPallet" node="0>0|0"/>
         <i3dMapping id="colPalletDeck" node="0>0|0|0"/>
+        <i3dMapping id="palletMountTrigger" node="0>0|0|1|2"/>
         <i3dMapping id="colPalletRunner1" node="0>0|0|1"/>
         <i3dMapping id="colPalletRunner2" node="0>0|0|2"/>
         <i3dMapping id="colPalletRunner3" node="0>0|0|3"/>
