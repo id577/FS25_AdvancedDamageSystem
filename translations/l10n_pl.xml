@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Zużycie materiałów eksploatacyjnych"/>
         <text name="ads_tutorial_consumables_wear_message" text="Czy wiesz, że warunki pracy wpływają na więcej niż komponenty pojazdu? Dotyczą też materiałów eksploatacyjnych, każdy na swój sposób. Na przykład przy dużym obciążeniu i wysokiej temperaturze silnika olej silnikowy szybciej się wypala i traci jakość. Zużyty silnik może dodatkowo zwiększyć zużycie oleju.&#10;&#10;Częściej sprawdzaj stan materiałów eksploatacyjnych w oknie inspekcji przed pracą: patrz na pojazd i przytrzymaj R."/>
         <text name="ads_tutorial_warranty_title" text="Gwarancja"/>
-        <text name="ads_tutorial_warranty_message" text="Czy wiesz, że nowe pojazdy w ADS mają gwarancję na %s miesięcy gry lub %s godzin pracy, w zależności od tego, co nastąpi wcześniej? W tym okresie usterki objęte gwarancją są naprawiane bezpłatnie w warsztacie dealera.&#10;&#10;Gwarancja uwzględnia rzeczywisty stan materiałów eksploatacyjnych. Praca z poziomem płynu poniżej 75%%, stanem poniżej 45%% lub brakującym materiałem natychmiast pozbawia gwarancji powiązane części. Konserwacja samodzielna i w dowolnym warsztacie są równoważne; reset przypomnienia nie zmienia gwarancji."/>
+        <text name="ads_tutorial_warranty_message" text="Czy wiesz, że nowe pojazdy w ADS mają gwarancję na %s miesięcy gry lub %s godzin pracy, w zależności od tego, co nastąpi wcześniej? W tym okresie usterki objęte gwarancją są naprawiane bezpłatnie w warsztacie dealera.&#10;&#10;Praca z poziomem płynu poniżej 73%%, stanem poniżej 43%% lub brakującym materiałem natychmiast unieważnia całą gwarancję fabryczną. Oddzielne gwarancje zamontowanych części są unieważniane tylko przez zaniedbania dotyczące tych części. Konserwacja samodzielna i w dowolnym warsztacie są równoważne; reset przypomnienia nie zmienia gwarancji."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Niezawodność i łatwość serwisowania"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nawiasem mówiąc, w ADS liczy się marka i wiek pojazdu. Wiele modeli premium jest bardziej niezawodnych: ich komponenty wolniej się zużywają i rzadziej ulegają awariom. Serwis i naprawy bywają jednak droższe i trwają dłużej.&#10;&#10;Prostsze maszyny, zwłaszcza starsze modele, są zwykle tańsze i szybsze w serwisowaniu. Pojazdy o wyjątkowo wysokiej łatwości serwisowania można naprawić nawet w terenie warsztatem mobilnym."/>
         <text name="ads_tutorial_hot_weather_title" text="Upalna pogoda"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="gwarancja fabryczna: pozostało %d mies. / %d godz"/>
         <text name="ads_ws_badge_warranty_parts" text="części na gwarancji: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="naprawy gwarancyjne tylko u dealera"/>
-        <text name="ads_ws_badge_warranty_voided" text="gwarancja utracona: niewłaściwa konserwacja"/>
+        <text name="ads_ws_badge_warranty_voided" text="gwarancja fabryczna unieważniona: niewłaściwa konserwacja"/>
         <text name="ads_ws_badge_part_warranty" text="Gwarancja"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mechanik w drodze"/>
         <text name="ads_ws_mobile_call_out_line" text="Opłata za dojazd"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Tego komponentu nie można naprawić prowizorycznie w terenie: pomaga tylko naprawa lub wymiana."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Ta usterka miała już swoją szybką naprawę."/>
         <text name="ads_warranty_notification_voided" text="%s: gwarancja powiązanych części została utracona przez pracę z nieodpowiednimi materiałami eksploatacyjnymi."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: cała gwarancja fabryczna została unieważniona przez niewłaściwą konserwację."/>
         <text name="ads_ws_error_priceChanged" text="Cena tej pracy uległa zmianie. Sprawdź zlecenie i uruchom je ponownie."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Dla jednego z wybranych komponentów nie wolno użyć używanej części zamiennej."/>
         <text name="ads_ws_error_actionNotFound" text="Ta akcja jest niedostępna."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Zwrot z usterką (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Materiały / zaległy serwis"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Kara za materiały eksploatacyjne przy zwrocie (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="gwarancja fabryczna: niektóre części wykluczone"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="części z unieważnioną gwarancją: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — niewłaściwy stan podczas pracy. Przywróć właściwy stan, aby zakończyć naruszenia."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: naliczona kara za niewłaściwą konserwację: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Kary za niewłaściwą konserwację"/>

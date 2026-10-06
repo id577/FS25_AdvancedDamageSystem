@@ -41,24 +41,26 @@ for commandName in pairs(COMMAND_RULES) do
 end
 
 
+local REQUEST_TEXT_FIELDS = { "commandName", "argsOne", "argsTwo" }
+
 local function isAuthorized(connection)
-    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
-    local user = g_currentMission.userManager:getUserByUserId(userId)
+    local user, userId = ADS_Utils.getConnectionUser(connection)
     if user == nil then
         return false
-    end
-    if user:getIsMasterUser() then
+    elseif user:getIsMasterUser() then
         return true
     end
 
-    local success, isFarmManager = pcall(function()
-        local farm = g_farmManager:getFarmByUserId(userId)
-        local player = farm ~= nil and farm.userIdToPlayer ~= nil and farm.userIdToPlayer[userId] or nil
-        return player ~= nil and player.isFarmManager == true
-    end)
-    return success and isFarmManager == true
+    if g_farmManager == nil or g_farmManager.getFarmByUserId == nil then
+        return false
+    end
+    local success, farm = pcall(g_farmManager.getFarmByUserId, g_farmManager, userId)
+    if not success or farm == nil or type(farm.userIdToPlayer) ~= "table" then
+        return false
+    end
+    local player = farm.userIdToPlayer[userId]
+    return player ~= nil and player.isFarmManager == true
 end
-
 
 local function executeCommand(event, command)
     local commands = AdvancedDamageSystem.ConsoleCommands
@@ -81,18 +83,19 @@ end
 
 function ADS_ConsoleCommandEvent.new(commandName, argsOne, argsTwo, vehicle)
     local self = ADS_ConsoleCommandEvent.emptyNew()
-    self.commandName = commandName
-    self.argsOne = argsOne
-    self.argsTwo = argsTwo
+    local textValues = { commandName, argsOne, argsTwo }
+    for index, field in ipairs(REQUEST_TEXT_FIELDS) do
+        self[field] = textValues[index]
+    end
     self.vehicle = vehicle
     return self
 end
 
 
 function ADS_ConsoleCommandEvent:writeStream(streamId, connection)
-    streamWriteString(streamId, self.commandName or "")
-    streamWriteString(streamId, self.argsOne or "")
-    streamWriteString(streamId, self.argsTwo or "")
+    for _, field in ipairs(REQUEST_TEXT_FIELDS) do
+        streamWriteString(streamId, self[field] or "")
+    end
 
     local hasVehicle = self.vehicle ~= nil
     streamWriteBool(streamId, hasVehicle)
@@ -103,22 +106,27 @@ end
 
 
 function ADS_ConsoleCommandEvent:readStream(streamId, connection)
-    self.commandName = streamReadString(streamId)
-    self.argsOne = streamReadString(streamId)
-    self.argsTwo = streamReadString(streamId)
+    for index, field in ipairs(REQUEST_TEXT_FIELDS) do
+        local value = streamReadString(streamId)
+        if index > 1 and value == "" then
+            value = nil
+        end
+        self[field] = value
+    end
 
     if streamReadBool(streamId) then
         self.vehicle = NetworkUtil.readNodeObject(streamId)
     end
 
-    self.argsOne = self.argsOne ~= "" and self.argsOne or nil
-    self.argsTwo = self.argsTwo ~= "" and self.argsTwo or nil
     self:run(connection)
 end
 
 
 function ADS_ConsoleCommandEvent:run(connection)
-    if connection:getIsServer() or not isAuthorized(connection) then
+    if connection == nil or connection:getIsServer() then
+        return
+    end
+    if not isAuthorized(connection) then
         return
     end
 
@@ -133,19 +141,27 @@ function ADS_ConsoleCommandEvent:run(connection)
         AdvancedDamageSystem.raiseAllADSDirtyFlags(self.vehicle)
     end
     if rule.syncSettings then
-        g_server:broadcastEvent(ADS_SettingsSyncEvent.new())
+        ADS_SettingsSyncEvent.synchronize()
     end
 end
 
 
-function ADS_ConsoleCommandEvent.sendToServer(commandName, argsOne, argsTwo, vehicle)
+local function getRequestConnection()
     if g_client == nil then
-        return
+        return nil
     end
-    if not g_currentMission.isMasterUser then
-        print("ADS: Admin access required.")
-        return
+    if g_currentMission.isMasterUser then
+        return g_client:getServerConnection()
     end
+    print("ADS: Admin access required.")
+    return nil
+end
 
-    g_client:getServerConnection():sendEvent(ADS_ConsoleCommandEvent.new(commandName, argsOne, argsTwo, vehicle))
+function ADS_ConsoleCommandEvent.sendToServer(commandName, argsOne, argsTwo, vehicle)
+    local connection = getRequestConnection()
+    if connection == nil then
+        return
+    end
+    local request = ADS_ConsoleCommandEvent.new(commandName, argsOne, argsTwo, vehicle)
+    connection:sendEvent(request)
 end

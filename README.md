@@ -47,9 +47,11 @@ A huge thank you to **Frvetz** (https://github.com/Frvetz), creator of the Reali
 
 Special thanks to [Saibotsu](https://github.com/Saibotsu) ([The Mod Workshop](https://www.youtube.com/@TheModWorkshop)) for extensive balance testing, helpful feedback, and ongoing support throughout development.
 
-A huge special thanks to **Squallqt** (https://github.com/Squallqt) for his direct contributions to the project. He implemented multiplayer support and provided invaluable help with testing and technical advice.
-
 Also, a big thank you to **Derwen Modding** for testing the early builds.
+
+# Historical contributions
+
+[Squallqt](https://github.com/Squallqt) contributed multiplayer support to Advanced Damage System releases up to and including version **0.9.2.8**. He retains copyright in his original contributions included in those releases. The current release no longer contains his contributed implementation. This notice records historical contributions and does not identify him as an author or maintainer of the current release. Previously granted GNU GPLv3 permissions remain unchanged.
 
 # Quick Start
 

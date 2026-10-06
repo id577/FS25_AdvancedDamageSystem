@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Desgaste de consumíveis"/>
         <text name="ads_tutorial_consumables_wear_message" text="Você sabia? As condições de trabalho afetam mais do que os componentes do veículo: também afetam os consumíveis, cada um à sua maneira. Por exemplo, sob alta carga e altas temperaturas do motor, o óleo do motor queima mais rápido e perde qualidade mais rapidamente. Um motor gasto pode aumentar ainda mais o consumo de óleo.&#10;&#10;Verifique o estado dos consumíveis com mais frequência na janela de inspeção pré-operação: olhe para o veículo e segure R."/>
         <text name="ads_tutorial_warranty_title" text="Garantia"/>
-        <text name="ads_tutorial_warranty_message" text="Você sabia? Veículos novos no ADS têm garantia de %s meses no jogo ou %s horas de operação, o que ocorrer primeiro. Durante esse período, as falhas cobertas pela garantia são reparadas sem custo na oficina da concessionária.&#10;&#10;A garantia depende do estado real dos consumíveis. Trabalhar com nível de líquido abaixo de 75%%, estado abaixo de 45%% ou um consumível ausente anula imediatamente a cobertura das peças relacionadas. A manutenção própria e qualquer oficina são válidas; reiniciar o lembrete não altera a garantia."/>
+        <text name="ads_tutorial_warranty_message" text="Você sabia? Veículos novos no ADS têm garantia de %s meses no jogo ou %s horas de operação, o que ocorrer primeiro. Durante esse período, as falhas cobertas pela garantia são reparadas sem custo na oficina da concessionária.&#10;&#10;Trabalhar com nível de líquido abaixo de 73%%, estado abaixo de 43%% ou um consumível ausente anula imediatamente toda a garantia de fábrica. As garantias separadas de peças instaladas são anuladas apenas por falhas de manutenção que afetem essas peças. A manutenção própria e qualquer oficina são válidas; reiniciar o lembrete não altera a garantia."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Confiabilidade e manutenibilidade"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="A propósito, no ADS, a marca e a idade do veículo importam. Muitos modelos premium são mais confiáveis: seus componentes desgastam menos e falham com menos frequência. Porém, a manutenção e o reparo costumam custar mais e demorar mais.&#10;&#10;Máquinas mais simples, especialmente modelos antigos, costumam ser mais baratas e rápidas de manter. Veículos com manutenibilidade especialmente alta podem até ser reparados no campo com uma oficina móvel."/>
         <text name="ads_tutorial_hot_weather_title" text="Tempo quente"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="garantia de fábrica: %d meses / %d h restantes"/>
         <text name="ads_ws_badge_warranty_parts" text="peças na garantia: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="reparos na garantia apenas na concessionária"/>
-        <text name="ads_ws_badge_warranty_voided" text="garantia anulada: má manutenção"/>
+        <text name="ads_ws_badge_warranty_voided" text="garantia de fábrica anulada: manutenção inadequada"/>
         <text name="ads_ws_badge_part_warranty" text="Garantia"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mecânico a caminho"/>
         <text name="ads_ws_mobile_call_out_line" text="Taxa de deslocamento"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Este componente não pode ser reparado no campo: só ajuda um reparo ou uma substituição."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Esta falha já teve seu reparo rápido."/>
         <text name="ads_warranty_notification_voided" text="%s: a garantia das peças afetadas foi perdida por trabalhar com consumíveis inadequados."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: toda a garantia de fábrica foi anulada por manutenção inadequada."/>
         <text name="ads_ws_error_priceChanged" text="O preço deste trabalho mudou. Revise o pedido e inicie-o novamente."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Uma peça de reposição usada não é permitida para um dos componentes selecionados."/>
         <text name="ads_ws_error_actionNotFound" text="Esta ação não está disponível."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Devolução com defeito (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Consumíveis / manutenção atrasada"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Penalização por consumíveis na devolução (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="garantia de fábrica: algumas peças excluídas"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="peças com garantia anulada: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — estado inadequado para operação. Restaure o estado para parar as infrações."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: penalização acumulada por má manutenção: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Penalizações por má manutenção"/>

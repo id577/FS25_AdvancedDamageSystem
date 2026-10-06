@@ -1170,7 +1170,7 @@ function M.getMaintenanceCondition(vehicle, consumableKey, forOperation)
     local config = getMaintenanceConfig()
     local kind = M.getConsumableKind(consumableKey)
     local tolerance = forOperation
-        and sanitizeNumber(config.OPERATING_THRESHOLD_TOLERANCE, 0.05, 0, 1) or 0
+        and sanitizeNumber(config.OPERATING_THRESHOLD_TOLERANCE, 0.07, 0, 1) or 0
     local minimum = math.max(sanitizeNumber(config.MIN_CONDITION, 0.5, 0.001, 1) - tolerance, 0.001)
     local condition = 1
     if kind == "fluid" then

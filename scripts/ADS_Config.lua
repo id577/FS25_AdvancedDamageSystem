@@ -1659,8 +1659,9 @@ ADS_Config = {
         -- (lifespan x nominal life) for a part. Any failure of a covered
         -- component within the coverage is repaired free of charge at the
         -- dealer, and a defect revealed by the complete inspection entitles to
-        -- a free replacement. Poor consumable condition voids coverage only
-        -- of related components below CONDITION_MONITOR's operating thresholds.
+        -- a free replacement. Consumable violations below CONDITION_MONITOR's
+        -- operating thresholds void the entire factory warranty. Separate
+        -- warranties of installed parts are voided only by related exposure.
         WARRANTY = {
             ENABLED = true,
             DURATION_MONTHS = 12,
@@ -1678,11 +1679,11 @@ ADS_Config = {
         -- Shared actual-condition rules for leasing and warranty. Counters
         -- count system activity, not game time or replacement dates.
         CONDITION_MONITOR = {
-            -- Return requirements; operation tolerates five percentage points
+            -- Return requirements; operation tolerates seven percentage points
             -- below them, then accrues exposure immediately without a time grace.
             MIN_FLUID_LEVEL = 0.80,
             MIN_CONDITION = 0.50,
-            OPERATING_THRESHOLD_TOLERANCE = 0.05,
+            OPERATING_THRESHOLD_TOLERANCE = 0.07,
             NOTIFICATION_INTERVAL_MS = 60000,
             -- Existing component wear factors define which parts depend on
             -- each consumable; overlapping dependencies are charged once.
@@ -2564,12 +2565,11 @@ end
 --                         HELPERS
 -- ==========================================================
 
-local function log_dbg(...)
-    if ADS_Config.DEBUG then
-        local args = {...}
-        for i = 1, #args do args[i] = tostring(args[i]) end
-        print("[ADS_CFG] " .. table.concat(args, " "))
+local function traceSettingsOperation(operation, detail)
+    if not ADS_Config.DEBUG then
+        return
     end
+    print(string.format("[ADS_CFG] %s: %s", operation, tostring(detail)))
 end
 
 -- Consumable and wear rates are normalized to the effective wear interval
@@ -2732,16 +2732,32 @@ end
 --                    SAVEGAME WRITING
 -- ==========================================================
 
-local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
-    log_dbg("SAVE to:", xmlFileName)
+local CONFIG_XML_ROOT = "advancedDamageSystem"
 
-    local xmlFile = createXMLFile("advancedDamageSystem", xmlFileName, "advancedDamageSystem")
-    if xmlFile == nil or xmlFile == 0 then
-        log_dbg("SAVE ERROR - createXMLFile returned", tostring(xmlFile))
-        return false
+local function getSavegameSettingsFilePath()
+    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    if missionInfo == nil then
+        return nil
     end
 
-    local root = "advancedDamageSystem"
+    local directory = missionInfo.savegameDirectory
+    if directory == nil then
+        directory = string.format("%ssavegame%d", getUserProfileAppPath(), missionInfo.savegameIndex)
+    end
+    return directory .. "/" .. ADS_Config.savegameFile
+end
+
+local function canSaveSettings()
+    return g_currentMission ~= nil and g_currentMission:getIsServer()
+end
+
+local function writeSettingsDocument(fileName, includeTutorialMessages)
+    traceSettingsOperation("write", fileName)
+    local document = createXMLFile(CONFIG_XML_ROOT, fileName, CONFIG_XML_ROOT)
+    if document == nil or document == 0 then
+        traceSettingsOperation("write failed", fileName)
+        return false
+    end
 
     for _, field in ipairs(CONFIG_PERSISTENCE_FIELDS) do
         local value
@@ -2750,17 +2766,17 @@ local function saveConfigToXMLFile(xmlFileName, includeTutorialMessages)
         else
             value = getConfigPathValue(field.configPath)
         end
-        setXMLValue(xmlFile, root .. "." .. field.xmlKey, field.valueType, value)
+        setXMLValue(document, CONFIG_XML_ROOT .. "." .. field.xmlKey, field.valueType, value)
     end
 
     if includeTutorialMessages then
-        for messageId, isShown in pairs(ADS_Config.TUTORIAL.MESSAGES) do
-            setXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)), isShown == true)
+        for messageId, shown in pairs(ADS_Config.TUTORIAL.MESSAGES) do
+            setXMLBool(document, CONFIG_XML_ROOT .. ".tutorialMessages." .. tostring(messageId), shown == true)
         end
     end
 
-    saveXMLFile(xmlFile)
-    delete(xmlFile)
+    saveXMLFile(document)
+    delete(document)
     return true
 end
 
@@ -2769,35 +2785,29 @@ function ADS_Config.getSharedSettingsFilePath()
 end
 
 function ADS_Config.saveSharedSettingsToXMLFile()
-    if g_currentMission == nil or not g_currentMission:getIsServer() then
+    if not canSaveSettings() then
         return false
     end
 
-    local settingsDirectory = getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory
-    createFolder(settingsDirectory)
-
-    return saveConfigToXMLFile(ADS_Config.getSharedSettingsFilePath(), false)
+    createFolder(getUserProfileAppPath() .. ADS_Config.sharedSettingsDirectory)
+    return writeSettingsDocument(ADS_Config.getSharedSettingsFilePath(), false)
 end
 
 function ADS_Config.saveToXMLFile()
-    if g_currentMission == nil or not g_currentMission:getIsServer() then
+    if not canSaveSettings() then
         return false
     end
 
-    if g_currentMission.missionInfo == nil then
-        log_dbg("SAVE ABORT - missionInfo is nil")
+    local savegamePath = getSavegameSettingsFilePath()
+    if savegamePath == nil then
+        traceSettingsOperation("write skipped", "mission information unavailable")
         return false
     end
 
-    local savegameFolderPath = g_currentMission.missionInfo.savegameDirectory
-    if savegameFolderPath == nil then
-        savegameFolderPath = ('%ssavegame%d'):format(getUserProfileAppPath(), g_currentMission.missionInfo.savegameIndex)
-    end
-
-    local savegameSaved = saveConfigToXMLFile(savegameFolderPath .. "/" .. ADS_Config.savegameFile, true)
-    local sharedSettingsSaved = ADS_Config.saveSharedSettingsToXMLFile()
-
-    return savegameSaved and sharedSettingsSaved
+    -- Always attempt the shared write, even if the savegame file cannot be created.
+    local savegameWritten = writeSettingsDocument(savegamePath, true)
+    local sharedWritten = ADS_Config.saveSharedSettingsToXMLFile()
+    return savegameWritten and sharedWritten
 end
 
 -- ==========================================================
@@ -2818,7 +2828,7 @@ function ADS_Config.saveHudSettings()
 
     local xmlFile = createXMLFile("adsHudSettings", ADS_Config.getHudSettingsFilePath(), "adsHudSettings")
     if xmlFile == nil or xmlFile == 0 then
-        log_dbg("HUD SAVE ERROR - createXMLFile failed")
+        traceSettingsOperation("HUD write failed", ADS_Config.getHudSettingsFilePath())
         return false
     end
 
@@ -2860,81 +2870,76 @@ end
 --                    SAVEGAME READING
 -- ==========================================================
 
-function ADS_Config.loadFromXMLFile()
-    if ADS_Config._loaded then
-        log_dbg("LOAD SKIP - already loaded")
-        return
+local function selectSettingsDocument(savegamePath)
+    if fileExists(savegamePath) then
+        return savegamePath, true
+    end
+    local sharedPath = ADS_Config.getSharedSettingsFilePath()
+    if fileExists(sharedPath) then
+        return sharedPath, false
+    end
+    return nil
+end
+
+local function readSettingsDocument(fileName, includeTutorialMessages)
+    traceSettingsOperation("read", fileName)
+    local document = loadXMLFile(CONFIG_XML_ROOT, fileName)
+    if document == nil or document == 0 then
+        traceSettingsOperation("read failed", fileName)
+        return false
     end
 
-    log_dbg("LOAD - loadFromXMLFile() called")
-
-    if g_currentMission == nil then
-        log_dbg("LOAD SKIP - g_currentMission is nil")
-        return
-    end
-
-    if g_currentMission.missionInfo == nil then
-        log_dbg("LOAD SKIP - missionInfo is nil")
-        return
-    end
-
-    local savegameFolderPath = g_currentMission.missionInfo.savegameDirectory
-    if savegameFolderPath == nil then
-        savegameFolderPath = ('%ssavegame%d'):format(getUserProfileAppPath(), g_currentMission.missionInfo.savegameIndex)
-    end
-
-    local savegameXmlFileName = savegameFolderPath .. "/" .. ADS_Config.savegameFile
-    local sharedSettingsFileName = ADS_Config.getSharedSettingsFilePath()
-    local xmlFileName = savegameXmlFileName
-    local isSharedSettingsFile = false
-
-    if not fileExists(xmlFileName) and fileExists(sharedSettingsFileName) then
-        xmlFileName = sharedSettingsFileName
-        isSharedSettingsFile = true
-    end
-
-    log_dbg("LOAD from:", xmlFileName)
-
-    if not fileExists(xmlFileName) then
-        log_dbg("LOAD - savegame and shared settings files not found, using defaults")
-        return
-    end
-
-    local xmlFile = loadXMLFile("advancedDamageSystem", xmlFileName)
-    if xmlFile == nil or xmlFile == 0 then
-        log_dbg("LOAD ERROR - loadXMLFile returned", tostring(xmlFile))
-        return
-    end
-
-    local root = "advancedDamageSystem"
-    local versionField = CONFIG_PERSISTENCE_FIELDS[1]
-    local savedVersion = getXMLValue(xmlFile, root .. "." .. versionField.xmlKey, versionField.valueType)
+    -- VER marks an ADS settings document; different version numbers remain valid.
+    local version = CONFIG_PERSISTENCE_FIELDS[1]
+    local savedVersion = getXMLValue(document, CONFIG_XML_ROOT .. "." .. version.xmlKey, version.valueType)
     if savedVersion == nil then
-        log_dbg("LOAD - no VER in file, using defaults")
-        delete(xmlFile)
-        return
+        delete(document)
+        traceSettingsOperation("read rejected", "missing version in " .. fileName)
+        return false
     end
-    log_dbg("LOAD - saved VER=", tostring(savedVersion), "current VER=", tostring(ADS_Config.VER))
 
-    for fieldIndex = 2, #CONFIG_PERSISTENCE_FIELDS do
-        loadPersistentConfigField(xmlFile, root, CONFIG_PERSISTENCE_FIELDS[fieldIndex])
+    for index = 2, #CONFIG_PERSISTENCE_FIELDS do
+        loadPersistentConfigField(document, CONFIG_XML_ROOT, CONFIG_PERSISTENCE_FIELDS[index])
     end
 
     for messageId, defaultValue in pairs(ADS_Config.TUTORIAL.MESSAGE_DEFAULTS) do
-        if isSharedSettingsFile then
-            ADS_Config.TUTORIAL.MESSAGES[messageId] = defaultValue == true
-        else
-            local v = getXMLBool(xmlFile, string.format("%s.tutorialMessages.%s", root, tostring(messageId)))
-            if v ~= nil then
-                ADS_Config.TUTORIAL.MESSAGES[messageId] = v
-            else
-                ADS_Config.TUTORIAL.MESSAGES[messageId] = defaultValue == true
-            end
+        local shown
+        if includeTutorialMessages then
+            shown = getXMLBool(document, CONFIG_XML_ROOT .. ".tutorialMessages." .. tostring(messageId))
         end
+        if shown == nil then
+            shown = defaultValue == true
+        end
+        ADS_Config.TUTORIAL.MESSAGES[messageId] = shown
     end
 
-    delete(xmlFile)
+    delete(document)
+    return true
+end
+
+function ADS_Config.loadFromXMLFile()
+    if ADS_Config._loaded then
+        traceSettingsOperation("read skipped", "settings already loaded")
+        return
+    end
+
+    local savegamePath = getSavegameSettingsFilePath()
+    if savegamePath == nil then
+        traceSettingsOperation("read skipped", "mission information unavailable")
+        return
+    end
+
+    -- Select once: an existing but invalid savegame must not load shared settings.
+    local fileName, includeTutorialMessages = selectSettingsDocument(savegamePath)
+    if fileName == nil then
+        traceSettingsOperation("read skipped", "no settings document")
+        return
+    end
+    if not readSettingsDocument(fileName, includeTutorialMessages) then
+        return
+    end
+
     ADS_Config._loaded = true
     ADS_Config.notifyConfigValuesChanged()
-    log_dbg("LOAD OK - CONSUMABLES_WEAR_MULTIPLIER=", tostring(ADS_Config.MAINTENANCE.CONSUMABLES_WEAR_MULTIPLIER))
+    traceSettingsOperation("read complete", fileName)
 end

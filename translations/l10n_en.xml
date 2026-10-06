@@ -752,7 +752,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Consumables Wear"/>
         <text name="ads_tutorial_consumables_wear_message" text="Did you know? Working conditions affect more than your vehicle's components: they also affect consumables, each in its own way. For example, under heavy engine load and at high engine temperatures, engine oil burns off faster and loses quality more quickly. A worn engine can increase oil consumption even further.&#10;&#10;Check the condition of your consumables more often in the pre-operation inspection window: look at the vehicle and hold R."/>
         <text name="ads_tutorial_warranty_title" text="Warranty"/>
-        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Warranty follows actual consumable condition. Operation with fluid levels below 75%%, condition below 45%%, or a missing consumable immediately voids coverage of related parts. Maintenance performed yourself or at any workshop is equally valid; resetting the service reminder does not change coverage."/>
+        <text name="ads_tutorial_warranty_message" text="Did you know? New vehicles in ADS come with a warranty lasting %s in-game months or %s operating hours, whichever comes first. During this period, faults covered by the warranty are repaired free of charge at the dealer workshop.&#10;&#10;Operation with fluid levels below 73%%, condition below 43%%, or a missing consumable immediately voids the entire factory warranty. Separate warranties on installed parts are voided only by maintenance violations affecting those parts. Maintenance performed yourself or at any workshop is equally valid; resetting the service reminder does not change coverage."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Reliability and Maintainability"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="By the way, in ADS, a vehicle's brand and age matter. Many premium models are more reliable: their components wear more slowly and fail less often. However, servicing and repairing them often costs more and takes longer.&#10;&#10;Simpler machines, especially older models, are usually cheaper and faster to maintain. Vehicles with especially high maintainability can even be repaired in the field with a mobile workshop."/>
         <text name="ads_tutorial_hot_weather_title" text="Hot Weather"/>
@@ -1149,7 +1149,7 @@
         <text name="ads_ws_badge_warranty_factory" text="factory warranty: %d mo. / %d h left"/>
         <text name="ads_ws_badge_warranty_parts" text="parts under warranty: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="warranty repairs at dealer only"/>
-        <text name="ads_ws_badge_warranty_voided" text="warranty void: poor maintenance"/>
+        <text name="ads_ws_badge_warranty_voided" text="factory warranty void: poor maintenance"/>
         <text name="ads_ws_badge_part_warranty" text="Warranty"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mechanic en route"/>
         <text name="ads_ws_mobile_call_out_line" text="Call-out fee"/>
@@ -1181,6 +1181,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="This component cannot be patched in the field: only a repair or a replacement helps."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="This fault has already had its quick fix."/>
         <text name="ads_warranty_notification_voided" text="%s: warranty coverage of affected parts was lost through operation with unsuitable consumables."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: the entire factory warranty was voided due to poor maintenance."/>
         <text name="ads_ws_error_priceChanged" text="The price of this work has changed. Please review the order and start it again."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A used replacement part is not allowed for one of the selected components."/>
         <text name="ads_ws_error_actionNotFound" text="This action is not available."/>
@@ -1210,7 +1211,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Fault return surcharge (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Consumables / overdue service"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Consumable return penalty (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="factory warranty: some parts excluded"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="parts with voided warranty: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — poor operating condition. Restore its condition to stop maintenance violations."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: accrued poor-maintenance penalty: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Poor-maintenance penalties"/>

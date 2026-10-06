@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Sarf Malzemelerinin Aşınması"/>
         <text name="ads_tutorial_consumables_wear_message" text="Biliyor muydunuz? Çalışma koşulları yalnızca araç bileşenlerini değil, sarf malzemelerini de etkiler; her birini farklı şekilde. Örneğin ağır motor yükü ve yüksek motor sıcaklıklarında motor yağı daha hızlı yanar ve kalitesini daha çabuk kaybeder. Yıpranmış bir motor yağ tüketimini daha da artırabilir.&#10;&#10;Sarf malzemelerinizin durumunu vardiya öncesi denetim penceresinde daha sık kontrol edin: araca bakın ve R tuşuna basılı tutun."/>
         <text name="ads_tutorial_warranty_title" text="Garanti"/>
-        <text name="ads_tutorial_warranty_message" text="Biliyor muydunuz? ADS&apos;deki yeni araçlar, hangisi önce dolarsa ona göre %s oyun ayı veya %s çalışma saati garantilidir. Bu süre içinde garanti kapsamındaki arızalar bayi servisinde ücretsiz onarılır.&#10;&#10;Garanti, sarf malzemelerinin gerçek durumunu esas alır. Sıvı seviyesi %%75 altında, durum %%45 altında veya sarf malzemesi eksikken çalışma, ilgili parçaların garantisini hemen iptal eder. Kendi bakımınız ve tüm atölyeler eşdeğerdir; hatırlatıcıyı sıfırlamak garantiyi değiştirmez."/>
+        <text name="ads_tutorial_warranty_message" text="Biliyor muydunuz? ADS&apos;deki yeni araçlar, hangisi önce dolarsa ona göre %s oyun ayı veya %s çalışma saati garantilidir. Bu süre içinde garanti kapsamındaki arızalar bayi servisinde ücretsiz onarılır.&#10;&#10;Sıvı seviyesi %%73 altında, durum %%43 altında veya sarf malzemesi eksikken çalışma, tüm fabrika garantisini hemen iptal eder. Takılan parçaların ayrı garantileri yalnızca bu parçaları etkileyen bakım ihlalleriyle iptal edilir. Kendi bakımınız ve tüm atölyeler eşdeğerdir; hatırlatıcıyı sıfırlamak garantiyi değiştirmez."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Güvenilirlik ve Bakım Kolaylığı"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Bu arada ADS&apos;de aracın markası ve yaşı önemlidir. Birçok premium model daha güvenilirdir: bileşenleri daha yavaş aşınır ve daha az arızalanır. Ancak bakımları ve onarımları genellikle daha pahalıdır ve daha uzun sürer.&#10;&#10;Daha basit makineler, özellikle eski modeller, genellikle daha ucuz ve daha hızlı bakılır. Bakım kolaylığı özellikle yüksek olan araçlar mobil servisle sahada bile onarılabilir."/>
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="fabrika garantisi: %d ay / %d sa kaldı"/>
         <text name="ads_ws_badge_warranty_parts" text="garantili parça: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="garanti onarımları yalnızca bayide"/>
-        <text name="ads_ws_badge_warranty_voided" text="garanti iptal: yetersiz bakım"/>
+        <text name="ads_ws_badge_warranty_voided" text="fabrika garantisi iptal: kötü bakım"/>
         <text name="ads_ws_badge_part_warranty" text="Garanti"/>
         <text name="ads_ws_hold_mobile_arrival" text="Teknisyen yolda"/>
         <text name="ads_ws_mobile_call_out_line" text="Yol ücreti"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Bu bileşen sahada yamalanamaz: yalnızca onarım veya değişim işe yarar."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Bu arızaya hızlı onarım zaten yapıldı."/>
         <text name="ads_warranty_notification_voided" text="%s: uygunsuz sarf malzemeleriyle çalıştırma nedeniyle ilgili parçaların garantisi kaybedildi."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: kötü bakım nedeniyle tüm fabrika garantisi iptal edildi."/>
         <text name="ads_ws_error_priceChanged" text="Bu işin fiyatı değişti. Lütfen iş emrini kontrol edip yeniden başlatın."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Seçilen bileşenlerden birinde kullanılmış yedek parça kullanılamaz."/>
         <text name="ads_ws_error_actionNotFound" text="Bu işlem kullanılamıyor."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Arızalı iade ek ücreti (%%%d)"/>
         <text name="ads_sell_dialog_consumables" text="Sarf malzemeleri / gecikmiş bakım"/>
         <text name="ads_sell_dialog_consumable_penalty" text="İadede sarf malzemesi cezası (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="fabrika garantisi: bazı parçalar kapsam dışı"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="garantisi iptal edilen parçalar: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — çalışma sırasında uygunsuz durum. Bakım ihlallerini durdurmak için durumunu düzeltin."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: biriken yetersiz bakım cezası: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Yetersiz bakım cezaları"/>

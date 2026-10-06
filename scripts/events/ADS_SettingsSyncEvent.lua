@@ -176,13 +176,15 @@ end
 
 
 function ADS_SettingsSyncEvent:run(connection)
+    if connection == nil then
+        return
+    end
     if connection:getIsServer() then
         applyReceivedConfig(self)
         return
     end
 
-    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
-    local user = g_currentMission.userManager:getUserByUserId(userId)
+    local user = ADS_Utils.getConnectionUser(connection)
     if user == nil or not user:getIsMasterUser() then
         return
     end

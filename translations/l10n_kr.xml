@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="소모품 마모"/>
         <text name="ads_tutorial_consumables_wear_message" text="알고 계셨나요? 작업 환경은 차량 구성품에만 영향을 주는 것이 아닙니다. 소모품에도 각각 다른 방식으로 영향을 줍니다. 예를 들어 높은 엔진 부하와 높은 엔진 온도에서는 엔진오일이 더 빨리 연소되어 품질이 빨리 떨어집니다. 마모된 엔진은 오일 소비를 더욱 늘릴 수 있습니다.&#10;&#10;작업 전 점검 창에서 소모품 상태를 더 자주 확인하세요. 차량을 바라보며 R 키를 누르세요."/>
         <text name="ads_tutorial_warranty_title" text="보증"/>
-        <text name="ads_tutorial_warranty_message" text="알고 계셨나요? ADS의 새 차량에는 게임 내 %s개월 또는 %s 운행 시간 중 먼저 도래하는 조건의 보증이 있습니다. 이 기간 동안 보증이 적용되는 고장은 딜러 작업장에서 무료로 수리됩니다.&#10;&#10;보증은 실제 소모품 상태를 기준으로 합니다. 액체 수위 75%% 미만, 상태 45%% 미만 또는 소모품이 없는 상태로 작동하면 관련 부품의 보증이 즉시 무효화됩니다. 직접 정비와 모든 정비소는 동등하게 인정되며, 정비 알림 초기화는 보증에 영향을 주지 않습니다."/>
+        <text name="ads_tutorial_warranty_message" text="알고 계셨나요? ADS의 새 차량에는 게임 내 %s개월 또는 %s 운행 시간 중 먼저 도래하는 조건의 보증이 있습니다. 이 기간 동안 보증이 적용되는 고장은 딜러 작업장에서 무료로 수리됩니다.&#10;&#10;액체 수위 73%% 미만, 상태 43%% 미만 또는 소모품이 없는 상태로 작동하면 전체 제조사 보증이 즉시 무효화됩니다. 설치된 부품의 별도 보증은 해당 부품에 영향을 주는 정비 위반으로만 무효화됩니다. 직접 정비와 모든 정비소는 동등하게 인정되며, 정비 알림 초기화는 보증에 영향을 주지 않습니다."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="신뢰성과 정비 용이성"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="참고로 ADS에서는 차량의 브랜드와 연식이 중요합니다. 많은 프리미엄 모델이 더 신뢰할 수 있습니다. 구성품의 마모가 느리고 고장이 적습니다. 다만 정비와 수리는 종종 더 비싸고 오래 걸립니다.&#10;&#10;단순한 기계, 특히 구형 모델은 대개 더 저렴하고 빠르게 정비할 수 있습니다. 정비 용이성이 특히 높은 차량은 이동식 작업장으로 현장 수리도 가능합니다."/>
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="공장 보증: %d개월 / %d시간 남음"/>
         <text name="ads_ws_badge_warranty_parts" text="보증 부품: %d개"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="보증 수리는 딜러에서만"/>
-        <text name="ads_ws_badge_warranty_voided" text="보증 무효: 관리 불량"/>
+        <text name="ads_ws_badge_warranty_voided" text="제조사 보증 무효: 부적절한 정비"/>
         <text name="ads_ws_badge_part_warranty" text="보증"/>
         <text name="ads_ws_hold_mobile_arrival" text="정비사 이동 중"/>
         <text name="ads_ws_mobile_call_out_line" text="출장비"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="이 구성품은 현장에서 임시 수리할 수 없습니다. 수리나 교체만 가능합니다."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="이 고장에는 이미 임시 수리가 적용되었습니다."/>
         <text name="ads_warranty_notification_voided" text="%s: 부적합한 소모품으로 작동하여 관련 부품의 보증이 상실되었습니다."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: 부적절한 정비로 전체 제조사 보증이 무효화되었습니다."/>
         <text name="ads_ws_error_priceChanged" text="이 작업의 가격이 변경되었습니다. 작업 지시를 검토한 후 다시 시작하세요."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="선택한 구성품 중 하나에는 중고 교체 부품을 사용할 수 없습니다."/>
         <text name="ads_ws_error_actionNotFound" text="이 작업을 사용할 수 없습니다."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="고장 상태 반납 할증 (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="소모품 / 기한 초과 정비"/>
         <text name="ads_sell_dialog_consumable_penalty" text="반납 시 소모품 상태 벌금 (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="제조사 보증: 일부 부품 제외"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="보증이 무효화된 부품: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — 작동에 부적합한 상태입니다. 위반을 중단하려면 상태를 복구하세요."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: 누적 관리 불량 벌금: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="관리 불량 벌금"/>

@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Verschleiß des Verbrauchsmaterials"/>
         <text name="ads_tutorial_consumables_wear_message" text="Schon gewusst? Die Einsatzbedingungen wirken sich auf mehr aus als nur auf die Komponenten: Sie beeinflussen auch das Verbrauchsmaterial, jedes auf seine Weise. Bei hoher Motorlast und hohen Motortemperaturen verbrennt Motoröl schneller und verliert schneller an Qualität. Ein verschlissener Motor kann den Ölverbrauch weiter erhöhen.&#10;&#10;Prüfen Sie den Zustand Ihres Verbrauchsmaterials öfter im Fenster der Inspektion vor Schichtbeginn: Schauen Sie das Fahrzeug an und halten Sie R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Schon gewusst? Neue Fahrzeuge haben im ADS eine Garantie über %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst erreicht wird. In dieser Zeit werden garantierte Schäden in der Händlerwerkstatt kostenlos repariert.&#10;&#10;Die Garantie berücksichtigt den tatsächlichen Zustand der Verbrauchsmittel. Betrieb mit Flüssigkeitsstand unter 75%%, Zustand unter 45%% oder fehlendem Verbrauchsmittel lässt die Garantie zugehöriger Teile sofort erlöschen. Eigene Wartung und jede Werkstatt zählen gleichermaßen; das Zurücksetzen der Wartungserinnerung ändert die Garantie nicht."/>
+        <text name="ads_tutorial_warranty_message" text="Schon gewusst? Neue Fahrzeuge haben im ADS eine Garantie über %s Spielmonate oder %s Betriebsstunden, je nachdem, was zuerst erreicht wird. In dieser Zeit werden garantierte Schäden in der Händlerwerkstatt kostenlos repariert.&#10;&#10;Betrieb mit Flüssigkeitsstand unter 73%%, Zustand unter 43%% oder fehlendem Verbrauchsmittel lässt die gesamte Werksgarantie sofort erlöschen. Separate Garantien eingebauter Teile erlöschen nur bei Wartungsverstößen, die diese Teile betreffen. Eigene Wartung und jede Werkstatt zählen gleichermaßen; das Zurücksetzen der Wartungserinnerung ändert die Garantie nicht."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Zuverlässigkeit und Wartungsfreundlichkeit"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Nebenbei: Im ADS zählen Marke und Alter des Fahrzeugs. Viele Premiummodelle sind zuverlässiger: Ihre Komponenten verschleißen langsamer und fallen seltener aus. Dafür kosten Wartung und Reparatur oft mehr und dauern länger.&#10;&#10;Einfachere Maschinen, besonders ältere Modelle, sind meist günstiger und schneller zu warten. Fahrzeuge mit besonders hoher Wartungsfreundlichkeit lassen sich sogar im Feld mit einer mobilen Werkstatt reparieren."/>
         <text name="ads_tutorial_hot_weather_title" text="Heißes Wetter"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="Werksgarantie: %d Mon. / %d Std übrig"/>
         <text name="ads_ws_badge_warranty_parts" text="Teile in Garantie: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="Garantiereparaturen nur beim Händler"/>
-        <text name="ads_ws_badge_warranty_voided" text="Garantie erloschen: mangelhafte Wartung"/>
+        <text name="ads_ws_badge_warranty_voided" text="Werksgarantie erloschen: schlechte Wartung"/>
         <text name="ads_ws_badge_part_warranty" text="Garantie"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mechaniker unterwegs"/>
         <text name="ads_ws_mobile_call_out_line" text="Anfahrtspauschale"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Diese Komponente lässt sich im Feld nicht notlösen: Nur eine Reparatur oder ein Wechsel hilft."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Dieser Schaden hatte bereits seine Schnellreparatur."/>
         <text name="ads_warranty_notification_voided" text="%s: Die Garantie betroffener Teile ist durch Betrieb mit ungeeigneten Verbrauchsmitteln erloschen."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: die gesamte Werksgarantie ist wegen schlechter Wartung erloschen."/>
         <text name="ads_ws_error_priceChanged" text="Der Preis dieser Arbeit hat sich geändert. Prüfen Sie den Auftrag und starten Sie ihn erneut."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Für eine der gewählten Komponenten ist kein gebrauchtes Ersatzteil erlaubt."/>
         <text name="ads_ws_error_actionNotFound" text="Diese Aktion ist nicht verfügbar."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Rückgabe mit Defekt (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Verbrauchsmaterial / fällige Wartung"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Strafe für Verbrauchsmittel bei Rückgabe (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="Werksgarantie: einige Teile ausgeschlossen"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="Teile mit erloschener Garantie: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — unzulässiger Zustand im Betrieb. Zustand wiederherstellen, um weitere Wartungsverstöße zu vermeiden."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: aufgelaufene Strafe für mangelhafte Wartung: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Strafen für mangelhafte Wartung"/>

@@ -193,6 +193,54 @@ local function canChangeADSSettings()
         and (not isCurrentMissionMultiplayer() or g_currentMission:getIsServer() or g_currentMission.isMasterUser)
 end
 
+local SETTINGS_ACCESS_RULES = {
+    {"ads_resetSettings"},
+    {"ads_tutorialMode", "singlePlayer"},
+    {"ads_tutorialResetTips", "singlePlayer"},
+    {"ads_consumablesWear"},
+    {"ads_rescaleServiceIntervals"},
+    {"ads_vehicleLifespan"},
+    {"ads_passiveWear"},
+    {"ads_reinitializeVehicles"},
+    {"ads_systemStressRate"},
+    {"ads_batteryCapacity"},
+    {"ads_alternatorMaxOutput"},
+    {"ads_idleCurrent"},
+    {"ads_instantInspection"},
+    {"ads_parkVehicle"},
+    {"ads_maintenancePrice"},
+    {"ads_maintenanceDuration"},
+    {"ads_dealerWorkshopAvailable"},
+    {"ads_thermalSensitivity"},
+    {"ads_cloggingSpeed"},
+    {"ads_fieldInspectionDuration"},
+    {"ads_preShiftInspectionCache"},
+    {"ads_aiOverloadAndOverheatControl"},
+    {"ads_contractVehicleProtection"},
+    {"ads_aiWorkerTargetStress", "aiControl"},
+    {"ads_aiWorkerMinSpeed", "aiControl"},
+    {"ads_warningMessages"},
+    {"ads_debugMode"},
+    {"ads_workshopOpenHour", "dealerSchedule"},
+    {"ads_workshopCloseHour", "dealerSchedule"},
+}
+
+local function updateSettingsAccess(page, pending, multiplayer)
+    local permitted = canChangeADSSettings()
+    local availability = {
+        singlePlayer = not multiplayer,
+        aiControl = pending.aiOverloadControl == true,
+        dealerSchedule = pending.dealerAlwaysAvailable ~= true
+    }
+    for _, rule in ipairs(SETTINGS_ACCESS_RULES) do
+        local element = page[rule[1]]
+        if element ~= nil then
+            local dependencyAvailable = rule[2] == nil or availability[rule[2]]
+            element:setDisabled(not permitted or not dependencyAvailable)
+        end
+    end
+end
+
 local function refreshCurrentSettingsPage()
     local currentPage = getCurrentSettingsPage()
     if currentPage ~= nil then
@@ -837,46 +885,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
-    local dealerAlwaysAvailable = pending.dealerAlwaysAvailable == true
-
-    local canChangeSettings = canChangeADSSettings()
-    local disableAll = not canChangeSettings
-
-    currentPage.ads_resetSettings:setDisabled(disableAll)
-    if tutorialOption ~= nil then
-        tutorialOption:setDisabled(disableAll or isMultiplayer)
-    end
-    if tutorialResetButton ~= nil then
-        tutorialResetButton:setDisabled(disableAll or isMultiplayer)
-    end
-    currentPage.ads_consumablesWear:setDisabled(disableAll)
-    currentPage.ads_rescaleServiceIntervals:setDisabled(disableAll)
-    currentPage.ads_vehicleLifespan:setDisabled(disableAll)
-    currentPage.ads_passiveWear:setDisabled(disableAll)
-    currentPage.ads_reinitializeVehicles:setDisabled(disableAll)
-
-    currentPage.ads_systemStressRate:setDisabled(disableAll)
-    currentPage.ads_batteryCapacity:setDisabled(disableAll)
-    currentPage.ads_alternatorMaxOutput:setDisabled(disableAll)
-    currentPage.ads_idleCurrent:setDisabled(disableAll)
-    currentPage.ads_instantInspection:setDisabled(disableAll)
-    currentPage.ads_parkVehicle:setDisabled(disableAll)
-    currentPage.ads_maintenancePrice:setDisabled(disableAll)
-    currentPage.ads_maintenanceDuration:setDisabled(disableAll)
-    currentPage.ads_dealerWorkshopAvailable:setDisabled(disableAll)
-    currentPage.ads_thermalSensitivity:setDisabled(disableAll)
-    currentPage.ads_cloggingSpeed:setDisabled(disableAll)
-    currentPage.ads_fieldInspectionDuration:setDisabled(disableAll)
-    currentPage.ads_preShiftInspectionCache:setDisabled(disableAll)
-    currentPage.ads_aiOverloadAndOverheatControl:setDisabled(disableAll)
-    currentPage.ads_contractVehicleProtection:setDisabled(disableAll)
-    currentPage.ads_aiWorkerTargetStress:setDisabled(disableAll or not pending.aiOverloadControl)
-    currentPage.ads_aiWorkerMinSpeed:setDisabled(disableAll or not pending.aiOverloadControl)
-    currentPage.ads_warningMessages:setDisabled(disableAll)
-    currentPage.ads_debugMode:setDisabled(disableAll)
-
-    currentPage.ads_workshopOpenHour:setDisabled(disableAll or dealerAlwaysAvailable)
-    currentPage.ads_workshopCloseHour:setDisabled(disableAll or dealerAlwaysAvailable)
+    updateSettingsAccess(currentPage, pending, isMultiplayer)
 
     if tutorialContainer ~= nil or tutorialResetContainer ~= nil then
         currentPage.settingsLayout:invalidateLayout()

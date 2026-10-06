@@ -530,13 +530,12 @@ function M:updateBalanceDisplay()
         return
     end
 
-    local money = g_currentMission ~= nil and g_currentMission:getMoney() or 0
-    if money < 0 then
-        self.balanceElement:applyProfile(ShopMenu.GUI_PROFILE.SHOP_MONEY_NEGATIVE, nil, true)
-    else
-        self.balanceElement:applyProfile(ShopMenu.GUI_PROFILE.SHOP_MONEY, nil, true)
+    local money = 0
+    if g_currentMission ~= nil then
+        money = g_currentMission:getMoney()
     end
-
+    local moneyProfile = money < 0 and ShopMenu.GUI_PROFILE.SHOP_MONEY_NEGATIVE or ShopMenu.GUI_PROFILE.SHOP_MONEY
+    self.balanceElement:applyProfile(moneyProfile, nil, true)
     local balanceText = g_i18n:formatMoney(money, 0, true)
 
     ADS_Utils.updateMoneyBoxLayout(

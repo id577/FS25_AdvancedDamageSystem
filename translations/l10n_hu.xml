@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Fogyóeszközök kopása"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tudtad? Az üzemi körülmények többre is hatnak, mint a jármű alkatrészei: a fogyóeszközöket is érintik, minden másképp. Például nagy motorterhelésnél és magas motorhőmérsékletnél a motorolaj gyorsabban elég, és hamarabb romlik a minősége. A kopott motor tovább növelheti az olajfogyasztást.&#10;&#10;Gyakrabban ellenőrizd a fogyóeszközök állapotát a műszak előtti átvizsgálás ablakában: nézd a járművet, és tartsd lenyomva az R billentyűt."/>
         <text name="ads_tutorial_warranty_title" text="Garancia"/>
-        <text name="ads_tutorial_warranty_message" text="Tudtad? Az ADS új járművei %s játékhónapig vagy %s üzemóráig tartó garanciával rendelkeznek, attól függően, melyik telik el előbb. Ez idő alatt a garancia által fedett hibákat a kereskedő műhelyében ingyenesen javítják.&#10;&#10;A garancia a fogyóanyagok tényleges állapotától függ. A 75%% alatti folyadékszinttel, 45%% alatti állapottal vagy hiányzó fogyóanyaggal végzett munka azonnal megszünteti a kapcsolódó alkatrészek garanciáját. A saját karbantartás és bármely műhely egyenértékű; az emlékeztető nullázása nem módosítja a garanciát."/>
+        <text name="ads_tutorial_warranty_message" text="Tudtad? Az ADS új járművei %s játékhónapig vagy %s üzemóráig tartó garanciával rendelkeznek, attól függően, melyik telik el előbb. Ez idő alatt a garancia által fedett hibákat a kereskedő műhelyében ingyenesen javítják.&#10;&#10;A 73%% alatti folyadékszinttel, 43%% alatti állapottal vagy hiányzó fogyóanyaggal végzett munka azonnal megszünteti a teljes gyári garanciát. A beépített alkatrészek külön garanciáját csak az adott alkatrészt érintő karbantartási mulasztás szünteti meg. A saját karbantartás és bármely műhely egyenértékű; az emlékeztető nullázása nem módosítja a garanciát."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Megbízhatóság és javíthatóság"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Egyébként az ADS-ben számít a jármű márkája és kora. Sok prémium modell megbízhatóbb: az alkatrészei lassabban kopnak és ritkábban hibásodnak meg. Ugyanakkor a szervizelésük és javításuk gyakran többe kerül és tovább tart.&#10;&#10;Az egyszerűbb gépek, különösen a régebbi modellek, általában olcsóbban és gyorsabban karbantarthatók. A különösen jó javíthatóságú járművek akár terepen is javíthatók mobil műhellyel."/>
         <text name="ads_tutorial_hot_weather_title" text="Forró időjárás"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="gyári garancia: %d hó / %d óra van hátra"/>
         <text name="ads_ws_badge_warranty_parts" text="garanciás alkatrészek: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="garanciális javítás csak a kereskedőnél"/>
-        <text name="ads_ws_badge_warranty_voided" text="garancia megszűnt: rossz karbantartás"/>
+        <text name="ads_ws_badge_warranty_voided" text="gyári garancia megszűnt: rossz karbantartás"/>
         <text name="ads_ws_badge_part_warranty" text="Garancia"/>
         <text name="ads_ws_hold_mobile_arrival" text="Szerelő úton"/>
         <text name="ads_ws_mobile_call_out_line" text="Kiszállási díj"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Ez az alkatrész nem foltozható terepen: csak a javítás vagy a csere segít."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Ehhez a hibához már elkészült a gyorsjavítás."/>
         <text name="ads_warranty_notification_voided" text="%s: az érintett alkatrészek garanciája megszűnt a nem megfelelő fogyóanyagokkal végzett munka miatt."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: a teljes gyári garancia megszűnt a rossz karbantartás miatt."/>
         <text name="ads_ws_error_priceChanged" text="A munka ára megváltozott. Ellenőrizd a munkalapot, és indítsd újra."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="A kiválasztott alkatrészek egyikéhez nem megengedett a használt cserealkatrész."/>
         <text name="ads_ws_error_actionNotFound" text="Ez a művelet nem érhető el."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Hibás gép visszaadása (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Fogyóanyagok / késedelmes szerviz"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Bírság a fogyóanyagokért visszaadáskor (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="gyári garancia: egyes alkatrészek kizárva"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="megszűnt garanciájú alkatrészek: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — nem megfelelő állapot működés közben. Állítsd helyre az állapotát a további szabálysértések elkerüléséhez."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: felhalmozott bírság a rossz karbantartásért: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Bírságok a rossz karbantartásért"/>

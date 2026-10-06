@@ -1,6 +1,7 @@
 ADS_Main = ADS_Main or {}
 
 local M = ADS_Main
+local workshopUpdateElapsed
 local modDirectory = g_currentModDirectory
 local modName = g_currentModName
 
@@ -195,7 +196,7 @@ local function initializeState()
     M.numVehicles = 0
     M.previousKey = nil
     M.updateAlphaTimer = 0
-    M.workshopCheckTimer = 0
+    workshopUpdateElapsed = nil
     M.isWorkshopOpen = true
     M.currentWeather = WeatherType.SUN
     M.currentWeatherFactor = 1.0
@@ -911,6 +912,23 @@ function M:forceWorkshopUpdate(forceNotify)
     self:applyWorkshopState(self:evaluateWorkshopState(), forceNotify, true)
 end
 
+local function updateWorkshopAvailability(dt)
+    local needsInitialCheck = workshopUpdateElapsed == nil
+    local elapsed = (workshopUpdateElapsed or 0) + dt
+    local interval = ADS_Config.MAIN.UPDATE_DELAY
+    if not needsInitialCheck and elapsed < interval then
+        workshopUpdateElapsed = elapsed
+        return
+    end
+
+    -- One check per frame; carry the remainder instead of catching up repeatedly.
+    if elapsed >= interval then
+        elapsed = elapsed % interval
+    end
+    workshopUpdateElapsed = elapsed
+    M:forceWorkshopUpdate()
+end
+
 -- ==========================================================
 --                         CORE UPDATE
 -- ==========================================================
@@ -944,14 +962,7 @@ function M:update(dt)
         end
     end
 
-    self.workshopCheckTimer = self.workshopCheckTimer + dt
-    if self.workshopFirstEval == nil or self.workshopCheckTimer >= ADS_Config.MAIN.UPDATE_DELAY then
-        self.workshopFirstEval = true
-        self:forceWorkshopUpdate()
-        if self.workshopCheckTimer >= ADS_Config.MAIN.UPDATE_DELAY then
-            self.workshopCheckTimer = self.workshopCheckTimer % ADS_Config.MAIN.UPDATE_DELAY
-        end
-    end
+    updateWorkshopAvailability(dt)
 
     if not g_currentMission:getIsServer() or self.numVehicles == 0 then
         self.previousKey = nil
@@ -1012,6 +1023,7 @@ end
 -- ==========================================================
 
 function M:loadMap()
+    workshopUpdateElapsed = nil
     log_dbg("loadMap() called")
     self:tryInstallUEYCompatibility()
     ADS_Compat.tryInstallAll()
@@ -1031,6 +1043,7 @@ function M:loadMap()
 end
 
 function M:deleteMap()
+    workshopUpdateElapsed = nil
     if ADS_Workshop ~= nil and ADS_Workshop.detachMessageCenter ~= nil then
         ADS_Workshop.detachMessageCenter()
     end

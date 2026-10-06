@@ -1,5 +1,38 @@
 ADS_Utils = {}
 
+-- ==========================================================
+--                        NETWORK ACCESS
+-- ==========================================================
+
+local function getConnectionUserId(connection)
+    local users = g_currentMission ~= nil and g_currentMission.userManager or nil
+    if connection == nil or users == nil then
+        return nil
+    end
+    return users:getUserIdByConnection(connection)
+end
+
+function ADS_Utils.getConnectionUser(connection)
+    local userId = getConnectionUserId(connection)
+    if userId == nil then
+        return nil
+    end
+    return g_currentMission.userManager:getUserByUserId(userId), userId
+end
+
+function ADS_Utils.connectionOwnsVehicle(connection, vehicle)
+    if connection == nil or vehicle == nil or connection:getIsServer() then
+        return false
+    end
+    local userId = getConnectionUserId(connection)
+    if userId == nil or g_farmManager == nil then
+        return false
+    end
+    local farm = g_farmManager:getFarmByUserId(userId)
+    return farm ~= nil and vehicle:getOwnerFarmId() == farm.farmId
+end
+
+
 function ADS_Utils.getChancePerFrameFromMeanTime(dt, meanTimeInMinutes)
     if meanTimeInMinutes <= 0 then
         return 1.0

@@ -22,9 +22,14 @@ local function canRelay(connection, vehicle)
         return false
     end
 
-    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
-    local farm = g_farmManager:getFarmByUserId(userId)
-    return farm ~= nil and farm.farmId == vehicle:getOwnerFarmId()
+    return ADS_Utils.connectionOwnsVehicle(connection, vehicle)
+end
+
+
+local function broadcastStatus(event, excludedConnection)
+    if g_server ~= nil then
+        g_server:broadcastEvent(event, nil, excludedConnection, event.vehicle)
+    end
 end
 
 
@@ -182,20 +187,13 @@ function ADS_VehicleChangeStatusEvent:run(connection)
     -- existing owner relay path.
     if not isLocalizedNotification(self.notificationText)
         and canRelay(connection, self.vehicle) then
-        g_server:broadcastEvent(
-            ADS_VehicleChangeStatusEvent.new(self.vehicle, self.notificationText),
-            nil,
-            connection,
-            self.vehicle
-        )
+        broadcastStatus(ADS_VehicleChangeStatusEvent.new(self.vehicle, self.notificationText), connection)
     end
 end
 
 
 function ADS_VehicleChangeStatusEvent.send(vehicle, notificationText)
-    if g_server ~= nil then
-        g_server:broadcastEvent(ADS_VehicleChangeStatusEvent.new(vehicle, notificationText or ""), nil, nil, vehicle)
-    end
+    broadcastStatus(ADS_VehicleChangeStatusEvent.new(vehicle, notificationText))
 end
 
 
@@ -205,11 +203,6 @@ function ADS_VehicleChangeStatusEvent.sendLocalized(vehicle, textKey, arguments)
     end
 
     local payload = encodeLocalizedNotification(textKey, arguments)
-    g_server:broadcastEvent(
-        ADS_VehicleChangeStatusEvent.new(vehicle, payload),
-        nil,
-        nil,
-        vehicle
-    )
+    broadcastStatus(ADS_VehicleChangeStatusEvent.new(vehicle, payload))
     notifyOwner(vehicle, payload)
 end

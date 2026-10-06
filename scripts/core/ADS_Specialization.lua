@@ -1462,27 +1462,6 @@ local function syncBlinkingWarning(vehicle, dt)
     end
 end
 
-local function syncFuelConsumption(vehicle)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    if spec == nil then
-        return
-    end
-
-    if vehicle.isServer and vehicle.spec_motorized ~= nil then
-        if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
-            spec._fuelUsageRaw = AdvancedDamageSystem.sanitizeNumber(vehicle.spec_motorized.lastFuelUsage, 0, 0, 10000)
-        else
-            spec._fuelUsageRaw = 0
-        end
-    end
-    if vehicle.isClient and not vehicle.isServer and vehicle.spec_motorized ~= nil then
-        vehicle.spec_motorized.lastFuelUsage = AdvancedDamageSystem.sanitizeNumber(spec._fuelUsageRaw, 0, 0, 10000)
-    end
-    if vehicle.isClient and vehicle.spec_motorized ~= nil then
-        spec.fuelUsage = AdvancedDamageSystem.sanitizeNumber(vehicle.spec_motorized.lastFuelUsageDisplay, 0, 0, 10000)
-    end
-end
-
 local function syncTutorialMessages(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil or not vehicle.isClient or not ADS_Config.TUTORIAL.MODE then
@@ -1527,7 +1506,7 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
 
     self:getSmoothedTemperature(updateDt)
 
-    syncFuelConsumption(self)
+    ADS_VehicleState.updateFuelConsumption(self)
 
     ADS_VehiclePerformance.syncRuntimeStates(self, updateDt)
 
@@ -1576,8 +1555,10 @@ function AdvancedDamageSystem:adsUpdate(dt, options)
     self:updateComponents(dt)
 
     if self.isServer then
-        -- Establish new coverage baselines before the first immediate exposure.
-        if ADS_Warranty.getRecord(self).initialized ~= true then
+        -- Establish new or migrated coverage baselines before immediate exposure.
+        local warranty = ADS_Warranty.getRecord(self)
+        if warranty.initialized ~= true
+            or (type(warranty.factory) == "table" and warranty.factory.maintenanceBadMs == nil) then
             ADS_Warranty.refresh(self)
         end
         local exposure = ADS_Consumables.updateMaintenanceCondition(self, dt)

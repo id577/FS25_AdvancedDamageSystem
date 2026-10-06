@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Usure des consommables"/>
         <text name="ads_tutorial_consumables_wear_message" text="Le saviez-vous ? Les conditions de travail influent sur plus que les composants de votre véhicule : elles touchent aussi les consommables, chacun à sa manière. Par exemple, sous forte charge moteur et à hautes températures, l&apos;huile moteur brûle plus vite et perd plus rapidement sa qualité. Un moteur usé peut encore accroître la consommation d&apos;huile.&#10;&#10;Vérifiez plus souvent l&apos;état de vos consommables dans la fenêtre d&apos;inspection avant prise de service : regardez le véhicule et maintenez R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
-        <text name="ads_tutorial_warranty_message" text="Le saviez-vous ? Les véhicules neufs dans ADS bénéficient d&apos;une garantie de %s mois de jeu ou %s heures de fonctionnement, selon la première échéance. Pendant cette période, les pannes couvertes par la garantie sont réparées gratuitement à l&apos;atelier du concessionnaire.&#10;&#10;La garantie dépend de l’état réel des consommables. Une utilisation avec un niveau de liquide inférieur à 75%%, un état inférieur à 45%% ou un consommable absent annule immédiatement la couverture des pièces associées. L’entretien personnel ou dans tout atelier est reconnu ; réinitialiser le rappel ne change pas la garantie."/>
+        <text name="ads_tutorial_warranty_message" text="Le saviez-vous ? Les véhicules neufs dans ADS bénéficient d&apos;une garantie de %s mois de jeu ou %s heures de fonctionnement, selon la première échéance. Pendant cette période, les pannes couvertes par la garantie sont réparées gratuitement à l&apos;atelier du concessionnaire.&#10;&#10;Une utilisation avec un niveau de liquide inférieur à 73%%, un état inférieur à 43%% ou un consommable absent annule immédiatement toute la garantie constructeur. Les garanties distinctes des pièces installées sont annulées uniquement par les défauts d’entretien touchant ces pièces. L’entretien personnel ou dans tout atelier est reconnu ; réinitialiser le rappel ne change pas la garantie."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilité et facilité d&apos;entretien"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="À propos : dans ADS, la marque et l&apos;âge du véhicule comptent. Beaucoup de modèles premium sont plus fiables : leurs composants s&apos;usent plus lentement et tombent moins souvent en panne. En revanche, leur entretien et leurs réparations coûtent souvent plus cher et prennent plus de temps.&#10;&#10;Les machines plus simples, surtout les modèles anciens, sont généralement moins chères et plus rapides à entretenir. Les véhicules très faciles à entretenir peuvent même être réparés sur le terrain avec un atelier mobile."/>
         <text name="ads_tutorial_hot_weather_title" text="Temps chaud"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="garantie constructeur : %d mois / %d h restantes"/>
         <text name="ads_ws_badge_warranty_parts" text="pièces sous garantie : %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="réparations sous garantie uniquement chez le concessionnaire"/>
-        <text name="ads_ws_badge_warranty_voided" text="garantie annulée : mauvais entretien"/>
+        <text name="ads_ws_badge_warranty_voided" text="garantie constructeur annulée : mauvais entretien"/>
         <text name="ads_ws_badge_part_warranty" text="Garantie"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mécanicien en route"/>
         <text name="ads_ws_mobile_call_out_line" text="Frais de déplacement"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Ce composant ne peut pas être colmaté sur le terrain : seule une réparation ou un remplacement aide."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Cette panne a déjà reçu sa réparation rapide."/>
         <text name="ads_warranty_notification_voided" text="%s : la garantie des pièces concernées a été perdue suite à une utilisation avec des consommables inadaptés."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s : toute la garantie constructeur a été annulée pour mauvais entretien."/>
         <text name="ads_ws_error_priceChanged" text="Le prix de ce travail a changé. Vérifiez la commande et relancez-la."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Une pièce de rechange d&apos;occasion n&apos;est pas permise pour l&apos;un des composants choisis."/>
         <text name="ads_ws_error_actionNotFound" text="Cette action n&apos;est pas disponible."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Retour avec panne (%d %%)"/>
         <text name="ads_sell_dialog_consumables" text="Consommables / entretien en retard"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Pénalité pour consommables au retour (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="garantie constructeur : certaines pièces exclues"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="pièces avec garantie annulée : %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s : %s — état insuffisant en fonctionnement. Rétablissez son état pour arrêter les manquements à l’entretien."/>
         <text name="ads_leasing_maintenance_penalty" text="%s : pénalité cumulée pour mauvais entretien : %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Pénalités pour mauvais entretien"/>

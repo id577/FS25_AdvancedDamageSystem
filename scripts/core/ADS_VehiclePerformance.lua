@@ -6753,18 +6753,17 @@ M.EffectRegistry.ENGINE_TORQUE_MODIFIER.handler = {
     end
 }
 
+local function getAdsEngineTorque(motor, nextTorque, rpm)
+    local baseTorque = nextTorque(motor, rpm)
+    local vehicle = motor.vehicle
+    if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then
+        return baseTorque
+    end
+    return baseTorque * getMotorPerformanceScale(vehicle)
+end
+
 if VehicleMotor ~= nil and VehicleMotor.getTorqueCurveValue ~= nil then
-    VehicleMotor.getTorqueCurveValue = Utils.overwrittenFunction(VehicleMotor.getTorqueCurveValue, function(self, superFunc, rpm)
-        local torque = superFunc(self, rpm)
-        local vehicle = self.vehicle
-        if vehicle ~= nil then
-            local spec_ads = vehicle.spec_AdvancedDamageSystem
-            if spec_ads ~= nil then
-                torque = torque * getMotorPerformanceScale(vehicle)
-            end
-        end
-        return torque
-    end)
+    VehicleMotor.getTorqueCurveValue = Utils.overwrittenFunction(VehicleMotor.getTorqueCurveValue, getAdsEngineTorque)
 end
 
 -- ----------------------------------------------------------
@@ -6781,39 +6780,45 @@ M.EffectRegistry.PTO_TORQUE_TRANSFER_MODIFIER.handler = {
     end
 }
 
+local ptoAggregationActive = false
+
+local function evaluatePtoDemand(consumer, nextDemand, excludeVehicle, expected, ignoreTurnOnPeak, applyTransfer)
+    local succeeded, demand, virtualMultiplier = pcall(nextDemand, consumer, excludeVehicle, expected, ignoreTurnOnPeak)
+    if not succeeded then
+        log_dbg("ERROR in PowerConsumer.getTotalConsumedPtoTorque hook:", tostring(demand))
+        return 0, 1
+    end
+    if not applyTransfer then
+        return demand, virtualMultiplier
+    end
+
+    local root = consumer
+    if root ~= nil and root.getRootVehicle ~= nil then
+        root = root:getRootVehicle()
+    end
+    local effect = M.resolveEffect(root, "PTO_TORQUE_TRANSFER_MODIFIER")
+    if effect == nil then
+        return demand, virtualMultiplier
+    end
+    return demand * math.max(0, 1 + (tonumber(effect.value) or 0)), virtualMultiplier
+end
+
+local function getAdsPtoDemand(consumer, nextDemand, excludeVehicle, expected, ignoreTurnOnPeak)
+    local enclosingCalculation = ptoAggregationActive
+    ptoAggregationActive = true
+    -- Keep the whole aggregation protected, including root and effect resolution.
+    local succeeded, demand, virtualMultiplier = pcall(
+        evaluatePtoDemand, consumer, nextDemand, excludeVehicle, expected, ignoreTurnOnPeak, not enclosingCalculation
+    )
+    ptoAggregationActive = enclosingCalculation
+    if not succeeded then
+        error(demand, 0)
+    end
+    return demand, virtualMultiplier
+end
+
 if PowerConsumer ~= nil and PowerConsumer.getTotalConsumedPtoTorque ~= nil then
-    local adsPtoCallDepth = 0
-    PowerConsumer.getTotalConsumedPtoTorque = Utils.overwrittenFunction(PowerConsumer.getTotalConsumedPtoTorque, function(self, superFunc, excludeVehicle, expected, ignoreTurnOnPeak)
-        adsPtoCallDepth = adsPtoCallDepth + 1
-        local callDepth = adsPtoCallDepth
-
-        local ok, torque, virtualMultiplicator = pcall(superFunc, self, excludeVehicle, expected, ignoreTurnOnPeak)
-        if not ok then
-            adsPtoCallDepth = math.max(adsPtoCallDepth - 1, 0)
-            log_dbg("ERROR in PowerConsumer.getTotalConsumedPtoTorque hook:", tostring(torque))
-            return 0, 1
-        end
-
-        if callDepth == 1 then
-            local rootVehicle = self
-            if rootVehicle ~= nil and rootVehicle.getRootVehicle ~= nil then
-                rootVehicle = rootVehicle:getRootVehicle()
-            end
-
-            local spec = rootVehicle ~= nil and rootVehicle.spec_AdvancedDamageSystem or nil
-            local effect = M.resolveEffect(rootVehicle, "PTO_TORQUE_TRANSFER_MODIFIER")
-            if effect ~= nil then
-                local effectValue = tonumber(effect.value) or 0
-                local transferScale = math.max(0, 1 + effectValue)
-                local modifiedTorque = torque * transferScale
-
-                torque = modifiedTorque
-            end
-        end
-
-        adsPtoCallDepth = math.max(adsPtoCallDepth - 1, 0)
-        return torque, virtualMultiplicator
-    end)
+    PowerConsumer.getTotalConsumedPtoTorque = Utils.overwrittenFunction(PowerConsumer.getTotalConsumedPtoTorque, getAdsPtoDemand)
 end
 
 -- ----------------------------------------------------------
@@ -7877,95 +7882,97 @@ M.EffectRegistry.CVT_MAX_RATIO_MODIFIER.handler = {
     end
 }
 
-if VehicleMotor ~= nil and VehicleMotor.getMinMaxGearRatio ~= nil then
-    VehicleMotor.getMinMaxGearRatio = Utils.overwrittenFunction(VehicleMotor.getMinMaxGearRatio, function(self, superFunc)
-        local minRatio, maxRatio = superFunc(self)
-        local vehicle = self.vehicle
-        if vehicle == nil then return minRatio, maxRatio end
+local function getAdsGearRatioLimits(self, superFunc)
+    local minRatio, maxRatio = superFunc(self)
+    local vehicle = self.vehicle
+    if vehicle == nil then return minRatio, maxRatio end
 
-        local spec_ads = vehicle.spec_AdvancedDamageSystem
-        if spec_ads == nil then return minRatio, maxRatio end
+    local spec_ads = vehicle.spec_AdvancedDamageSystem
+    if spec_ads == nil then return minRatio, maxRatio end
 
-        local slipEffect = getEffectState(vehicle, "CLUTCH_SLIP_EFFECT")
-        if slipEffect ~= nil and slipEffect.value ~= nil then
-            local modifier = tonumber(slipEffect.value) or 0
+    local slipEffect = getEffectState(vehicle, "CLUTCH_SLIP_EFFECT")
+    if slipEffect ~= nil and slipEffect.value ~= nil then
+        local modifier = tonumber(slipEffect.value) or 0
 
-            if modifier >= 1 then
-                return minRatio * 100, maxRatio * 100
-            end
-
-            local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6), 1.0)
-
-            if modifier > 0 and minRatio ~= 0 and speedFactor > 0.5 then
-                local motorAccel = self.motorRotAccelerationSmoothed
-                local accelerationFactor = math.min(math.max(0, motorAccel / self.motorRotationAccelerationLimit * 5), 1.0)
-
-                slipEffect.extraData.accumulatedMod = slipEffect.extraData.accumulatedMod or 0
-                if slipEffect.extraData.accumulatedMod < accelerationFactor then
-                    slipEffect.extraData.accumulatedMod = math.min(slipEffect.extraData.accumulatedMod + 0.01 * (1 - math.min(speedFactor, 0.9)), 1.0)
-                else
-                    slipEffect.extraData.accumulatedMod = math.max(slipEffect.extraData.accumulatedMod - 0.01 * (1 - math.min(speedFactor, 0.9)), 0.0)
-                end
-
-                local dynamicModifier = modifier * slipEffect.extraData.accumulatedMod
-                minRatio = minRatio * (1 + dynamicModifier)
-                maxRatio = maxRatio * (1 + dynamicModifier)
-            end
+        if modifier >= 1 then
+            return minRatio * 100, maxRatio * 100
         end
 
-        local cvtSlipEffect = getEffectState(vehicle, "CVT_SLIP_EFFECT")
-        local isSliping = false
-        if cvtSlipEffect ~= nil and cvtSlipEffect.value ~= nil and self.minForwardGearRatio ~= nil then
-            local modifier = tonumber(cvtSlipEffect.value) or 0
+        local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6), 1.0)
 
-            if modifier >= 1 then
-                return minRatio * 100, maxRatio * 100
+        if modifier > 0 and minRatio ~= 0 and speedFactor > 0.5 then
+            local motorAccel = self.motorRotAccelerationSmoothed
+            local accelerationFactor = math.min(math.max(0, motorAccel / self.motorRotationAccelerationLimit * 5), 1.0)
+
+            slipEffect.extraData.accumulatedMod = slipEffect.extraData.accumulatedMod or 0
+            if slipEffect.extraData.accumulatedMod < accelerationFactor then
+                slipEffect.extraData.accumulatedMod = math.min(slipEffect.extraData.accumulatedMod + 0.01 * (1 - math.min(speedFactor, 0.9)), 1.0)
+            else
+                slipEffect.extraData.accumulatedMod = math.max(slipEffect.extraData.accumulatedMod - 0.01 * (1 - math.min(speedFactor, 0.9)), 0.0)
             end
 
-            local nowMs = (g_currentMission and g_currentMission.time) or 0
-            local lastUpdateMs = tonumber(cvtSlipEffect.extraData.lastUpdateMs) or nowMs
-            local dtSec = math.max((nowMs - lastUpdateMs) / 1000, 0)
-            if dtSec > 1 then dtSec = 1 end
-            cvtSlipEffect.extraData.lastUpdateMs = nowMs
+            local dynamicModifier = modifier * slipEffect.extraData.accumulatedMod
+            minRatio = minRatio * (1 + dynamicModifier)
+            maxRatio = maxRatio * (1 + dynamicModifier)
+        end
+    end
 
-            local lastAccelerationFactor = tonumber(cvtSlipEffect.extraData.lastAccelerationFactor) or 0
-            local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6 / 2), 1.0)
-            local loadFactor = vehicle:getMotorLoadPercentage() + 0.2
-            local massFactor = vehicle:getTotalMass() / vehicle:getTotalMass(true)
+    local cvtSlipEffect = getEffectState(vehicle, "CVT_SLIP_EFFECT")
+    local isSliping = false
+    if cvtSlipEffect ~= nil and cvtSlipEffect.value ~= nil and self.minForwardGearRatio ~= nil then
+        local modifier = tonumber(cvtSlipEffect.value) or 0
 
-            if modifier > 0 and minRatio ~= 0 and maxRatio ~= 0 and speedFactor < 0.5 then
-                local decatPerSecond = 0.01 / modifier * math.max(speedFactor, 0.1) * 1 / loadFactor * 1 / massFactor
-                local motorAccel = self.motorRotAccelerationSmoothed
-                local accelLimit = math.max(tonumber(self.motorRotationAccelerationLimit) or 0, 0.000001)
-                local accelerationFactor = math.clamp(motorAccel / accelLimit, 0, 1)
-                if accelerationFactor < lastAccelerationFactor then
-                    accelerationFactor = math.clamp(lastAccelerationFactor - decatPerSecond * dtSec, 0, 1)
-                end
-                cvtSlipEffect.extraData.lastAccelerationFactor = accelerationFactor
-                isSliping = accelerationFactor >= 0.98 and speedFactor < 0.8
-
-                local clampMin = math.min(minRatio, minRatio * 10)
-                local clampMax = math.max(minRatio, minRatio * 10)
-                minRatio = math.clamp(self.gearRatio * accelerationFactor, clampMin, clampMax)
-            end
+        if modifier >= 1 then
+            return minRatio * 100, maxRatio * 100
         end
 
-        local cvtMaxEffect = M.resolveEffect(vehicle, "CVT_MAX_RATIO_MODIFIER")
+        local nowMs = (g_currentMission and g_currentMission.time) or 0
+        local lastUpdateMs = tonumber(cvtSlipEffect.extraData.lastUpdateMs) or nowMs
+        local dtSec = math.max((nowMs - lastUpdateMs) / 1000, 0)
+        if dtSec > 1 then dtSec = 1 end
+        cvtSlipEffect.extraData.lastUpdateMs = nowMs
+
+        local lastAccelerationFactor = tonumber(cvtSlipEffect.extraData.lastAccelerationFactor) or 0
         local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6 / 2), 1.0)
-        if cvtMaxEffect ~= nil and cvtMaxEffect.value ~= nil and self.minForwardGearRatio ~= nil and not isSliping and speedFactor > 0.5 then
-            local value = tonumber(cvtMaxEffect.value) or 0
-            minRatio = minRatio + minRatio * value * speedFactor
-        end
+        local loadFactor = vehicle:getMotorLoadPercentage() + 0.2
+        local massFactor = vehicle:getTotalMass() / vehicle:getTotalMass(true)
 
-        local pressureDropEffect = getEffectState(vehicle, "CVT_PRESSURE_DROP_CHANCE")
-        if pressureDropEffect ~= nil and pressureDropEffect.extraData ~= nil
-            and pressureDropEffect.extraData.status == "PROGRESS"
-            and (pressureDropEffect.extraData.timer or 0) > 0 then
-            minRatio = minRatio * 1.5
-        end
+        if modifier > 0 and minRatio ~= 0 and maxRatio ~= 0 and speedFactor < 0.5 then
+            local decatPerSecond = 0.01 / modifier * math.max(speedFactor, 0.1) * 1 / loadFactor * 1 / massFactor
+            local motorAccel = self.motorRotAccelerationSmoothed
+            local accelLimit = math.max(tonumber(self.motorRotationAccelerationLimit) or 0, 0.000001)
+            local accelerationFactor = math.clamp(motorAccel / accelLimit, 0, 1)
+            if accelerationFactor < lastAccelerationFactor then
+                accelerationFactor = math.clamp(lastAccelerationFactor - decatPerSecond * dtSec, 0, 1)
+            end
+            cvtSlipEffect.extraData.lastAccelerationFactor = accelerationFactor
+            isSliping = accelerationFactor >= 0.98 and speedFactor < 0.8
 
-        return minRatio, maxRatio
-    end)
+            local clampMin = math.min(minRatio, minRatio * 10)
+            local clampMax = math.max(minRatio, minRatio * 10)
+            minRatio = math.clamp(self.gearRatio * accelerationFactor, clampMin, clampMax)
+        end
+    end
+
+    local cvtMaxEffect = M.resolveEffect(vehicle, "CVT_MAX_RATIO_MODIFIER")
+    local speedFactor = math.min(self.vehicle:getLastSpeed() / (self:getMaximumForwardSpeed() * 3.6 / 2), 1.0)
+    if cvtMaxEffect ~= nil and cvtMaxEffect.value ~= nil and self.minForwardGearRatio ~= nil and not isSliping and speedFactor > 0.5 then
+        local value = tonumber(cvtMaxEffect.value) or 0
+        minRatio = minRatio + minRatio * value * speedFactor
+    end
+
+    local pressureDropEffect = getEffectState(vehicle, "CVT_PRESSURE_DROP_CHANCE")
+    if pressureDropEffect ~= nil and pressureDropEffect.extraData ~= nil
+        and pressureDropEffect.extraData.status == "PROGRESS"
+        and (pressureDropEffect.extraData.timer or 0) > 0 then
+        minRatio = minRatio * 1.5
+    end
+
+    return minRatio, maxRatio
+end
+
+if VehicleMotor ~= nil and VehicleMotor.getMinMaxGearRatio ~= nil then
+    VehicleMotor.getMinMaxGearRatio = Utils.overwrittenFunction(VehicleMotor.getMinMaxGearRatio, getAdsGearRatioLimits)
 end
 
 -- ----------------------------------------------------------
@@ -8742,26 +8749,28 @@ M.EffectRegistry.TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT.handler = {
     end
 }
 
-if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
-    VehicleMotor.applyTargetGear = Utils.overwrittenFunction(VehicleMotor.applyTargetGear, function(self, superFunc)
-        local vehicle = self.vehicle
-        if vehicle ~= nil then
-            local spec_ads = vehicle.spec_AdvancedDamageSystem
-            if spec_ads ~= nil then
-                local effect = getEffectState(vehicle, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
-                if effect ~= nil and effect.value ~= nil and effect.extraData.status == "IDLE" then
-                    if effect.value >= 1.0 then
-                        self.targetGear = self.previousGear
-                        return superFunc(self)
-                    end
-                    effect.extraData.status = "DELAYED"
-                    effect.extraData.timer = 0
-                    return
+local function applyAdsDelayedTargetGear(self, superFunc)
+    local vehicle = self.vehicle
+    if vehicle ~= nil then
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads ~= nil then
+            local effect = getEffectState(vehicle, "TRANSMISSION_ENGAGEMENT_LAG_AND_HARSH_EFFECT")
+            if effect ~= nil and effect.value ~= nil and effect.extraData.status == "IDLE" then
+                if effect.value >= 1.0 then
+                    self.targetGear = self.previousGear
+                    return superFunc(self)
                 end
+                effect.extraData.status = "DELAYED"
+                effect.extraData.timer = 0
+                return
             end
         end
-        return superFunc(self)
-    end)
+    end
+    return superFunc(self)
+end
+
+if VehicleMotor ~= nil and VehicleMotor.applyTargetGear ~= nil then
+    VehicleMotor.applyTargetGear = Utils.overwrittenFunction(VehicleMotor.applyTargetGear, applyAdsDelayedTargetGear)
 end
 
 
@@ -10420,15 +10429,41 @@ M.EffectRegistry.GEAR_SHIFT_FAILURE_CHANCE.handler = {
     end
 }
 
+local function shiftAdsGear(self, superFunc, up)
+    local vehicle = self.vehicle
+    if vehicle ~= nil then
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads ~= nil then
+            local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
+            if effect ~= nil and effect.value ~= nil then
+                if effect.extraData.status == "FAILED" then return end
+                if vehicle.isServer and math.random() < effect.value then
+                    effect.extraData.status = "FAILED"
+                    ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
+                    if spec_ads and ADS_Audio ~= nil then
+                        ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
+                    end
+                    return
+                end
+            end
+        end
+    end
+    return superFunc(self, up)
+end
+
 if VehicleMotor ~= nil and VehicleMotor.shiftGear ~= nil then
-    VehicleMotor.shiftGear = Utils.overwrittenFunction(VehicleMotor.shiftGear, function(self, superFunc, up)
-        local vehicle = self.vehicle
-        if vehicle ~= nil then
-            local spec_ads = vehicle.spec_AdvancedDamageSystem
-            if spec_ads ~= nil then
-                local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
-                if effect ~= nil and effect.value ~= nil then
-                    if effect.extraData.status == "FAILED" then return end
+    VehicleMotor.shiftGear = Utils.overwrittenFunction(VehicleMotor.shiftGear, shiftAdsGear)
+end
+
+local function selectAdsGear(self, superFunc, gearIndex, activation)
+    local vehicle = self.vehicle
+    if vehicle ~= nil then
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads ~= nil then
+            local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
+            if effect ~= nil and effect.value ~= nil then
+                if effect.extraData.status == "FAILED" then return end
+                if activation then
                     if vehicle.isServer and math.random() < effect.value then
                         effect.extraData.status = "FAILED"
                         ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
@@ -10440,70 +10475,50 @@ if VehicleMotor ~= nil and VehicleMotor.shiftGear ~= nil then
                 end
             end
         end
-        return superFunc(self, up)
-    end)
+    end
+    return superFunc(self, gearIndex, activation)
 end
 
 if VehicleMotor ~= nil and VehicleMotor.selectGear ~= nil then
-    VehicleMotor.selectGear = Utils.overwrittenFunction(VehicleMotor.selectGear, function(self, superFunc, gearIndex, activation)
-        local vehicle = self.vehicle
-        if vehicle ~= nil then
-            local spec_ads = vehicle.spec_AdvancedDamageSystem
-            if spec_ads ~= nil then
-                local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
-                if effect ~= nil and effect.value ~= nil then
-                    if effect.extraData.status == "FAILED" then return end
-                    if activation then
-                        if vehicle.isServer and math.random() < effect.value then
-                            effect.extraData.status = "FAILED"
-                            ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, 0)
-                            if spec_ads and ADS_Audio ~= nil then
-                                ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
-                            end
-                            return
-                        end
+    VehicleMotor.selectGear = Utils.overwrittenFunction(VehicleMotor.selectGear, selectAdsGear)
+end
+
+local function updateAdsGearFailure(self, superFunc, acceleratorPedal, brakePedal, dt)
+    local vehicle = self.vehicle
+    local wasShifting = (self.gear == 0 and self.gearChangeTimer > 0)
+    local adjAcceleratorPedal, adjBrakePedal = superFunc(self, acceleratorPedal, brakePedal, dt)
+    local isShifting = (self.gear == 0 and self.gearChangeTimer > 0)
+
+    if vehicle ~= nil and isShifting and not wasShifting then
+        local spec_ads = vehicle.spec_AdvancedDamageSystem
+        if spec_ads ~= nil then
+            local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
+            if effect ~= nil and effect.value ~= nil then
+                if vehicle.isServer and math.random() < effect.value then
+                    effect.extraData.status = "FAILED"
+                    effect.extraData.timer = 0
+
+                    self.gearChangeTimer = effect.extraData.duration
+                    self.autoGearChangeTimer = effect.extraData.duration
+
+                    ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, effect.extraData.duration)
+
+                    if spec_ads and ADS_Audio ~= nil then
+                        ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
                     end
+                end
+                if effect.value >= 1.0 then
+                    self.targetGear = self.previousGear
                 end
             end
         end
-        return superFunc(self, gearIndex, activation)
-    end)
+    end
+
+    return adjAcceleratorPedal, adjBrakePedal
 end
 
 if VehicleMotor ~= nil and VehicleMotor.updateGear ~= nil then
-    VehicleMotor.updateGear = Utils.overwrittenFunction(VehicleMotor.updateGear, function(self, superFunc, acceleratorPedal, brakePedal, dt)
-        local vehicle = self.vehicle
-        local wasShifting = (self.gear == 0 and self.gearChangeTimer > 0)
-        local adjAcceleratorPedal, adjBrakePedal = superFunc(self, acceleratorPedal, brakePedal, dt)
-        local isShifting = (self.gear == 0 and self.gearChangeTimer > 0)
-
-        if vehicle ~= nil and isShifting and not wasShifting then
-            local spec_ads = vehicle.spec_AdvancedDamageSystem
-            if spec_ads ~= nil then
-                local effect = getEffectState(vehicle, "GEAR_SHIFT_FAILURE_CHANCE")
-                if effect ~= nil and effect.value ~= nil then
-                    if vehicle.isServer and math.random() < effect.value then
-                        effect.extraData.status = "FAILED"
-                        effect.extraData.timer = 0
-
-                        self.gearChangeTimer = effect.extraData.duration
-                        self.autoGearChangeTimer = effect.extraData.duration
-
-                        ADS_EffectSyncEvent.send(vehicle, "GEAR_SHIFT_FAILURE_CHANCE", "FAILED", 0, 0, effect.extraData.duration)
-
-                        if spec_ads and ADS_Audio ~= nil then
-                            ADS_Audio.playRandom(vehicle, "vehicle.transmission.shiftFailed")
-                        end
-                    end
-                    if effect.value >= 1.0 then
-                        self.targetGear = self.previousGear
-                    end
-                end
-            end
-        end
-
-        return adjAcceleratorPedal, adjBrakePedal
-    end)
+    VehicleMotor.updateGear = Utils.overwrittenFunction(VehicleMotor.updateGear, updateAdsGearFailure)
 end
 
 -- ----------------------------------------------------------

@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Desgaste de los consumibles"/>
         <text name="ads_tutorial_consumables_wear_message" text="¿Sabías que? Las condiciones de trabajo afectan a más que a los componentes de tu vehículo: también afectan a los consumibles, cada uno a su manera. Por ejemplo, con carga intensa del motor y temperaturas altas, el aceite del motor se quema más rápido y pierde calidad antes. Un motor gastado puede aumentar aún más el consumo de aceite.&#10;&#10;Comprueba el estado de tus consumibles más a menudo en la ventana de inspección preoperativa: mira el vehículo y mantén pulsada R."/>
         <text name="ads_tutorial_warranty_title" text="Garantía"/>
-        <text name="ads_tutorial_warranty_message" text="¿Sabías que? Los vehículos nuevos en ADS tienen una garantía de %s meses de juego o %s horas de funcionamiento, lo que ocurra antes. Durante este período, las averías cubiertas por la garantía se reparan gratis en el taller del concesionario.&#10;&#10;La garantía depende del estado real de los consumibles. Trabajar con un nivel de líquido inferior al 75%%, un estado inferior al 45%% o un consumible ausente anula inmediatamente la cobertura de las piezas relacionadas. El mantenimiento propio y cualquier taller son válidos; reiniciar el recordatorio no cambia la garantía."/>
+        <text name="ads_tutorial_warranty_message" text="¿Sabías que? Los vehículos nuevos en ADS tienen una garantía de %s meses de juego o %s horas de funcionamiento, lo que ocurra antes. Durante este período, las averías cubiertas por la garantía se reparan gratis en el taller del concesionario.&#10;&#10;Trabajar con un nivel de líquido inferior al 73%%, un estado inferior al 43%% o un consumible ausente anula inmediatamente toda la garantía de fábrica. Las garantías independientes de las piezas instaladas se anulan solo por incumplimientos de mantenimiento que afecten a esas piezas. El mantenimiento propio y cualquier taller son válidos; reiniciar el recordatorio no cambia la garantía."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Fiabilidad y mantenibilidad"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Por cierto, en ADS la marca y la edad del vehículo importan. Muchos modelos premium son más fiables: sus componentes se desgastan más despacio y fallan menos. Sin embargo, su servicio y reparación suelen costar más y llevar más tiempo.&#10;&#10;Las máquinas más sencillas, especialmente los modelos antiguos, suelen ser más baratas y rápidas de mantener. Los vehículos con una mantenibilidad especialmente alta pueden repararse incluso en el campo con un taller móvil."/>
         <text name="ads_tutorial_hot_weather_title" text="Tiempo caluroso"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="garantía de fábrica: %d meses / %d h restantes"/>
         <text name="ads_ws_badge_warranty_parts" text="piezas en garantía: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="reparaciones en garantía solo en el concesionario"/>
-        <text name="ads_ws_badge_warranty_voided" text="garantía anulada: mal mantenimiento"/>
+        <text name="ads_ws_badge_warranty_voided" text="garantía de fábrica anulada: mantenimiento inadecuado"/>
         <text name="ads_ws_badge_part_warranty" text="Garantía"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mecánico en camino"/>
         <text name="ads_ws_mobile_call_out_line" text="Tarifa de desplazamiento"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Este componente no se puede parchear en el campo: solo ayudan una reparación o una sustitución."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Esta falla ya tuvo su reparación rápida."/>
         <text name="ads_warranty_notification_voided" text="%s: la garantía de las piezas afectadas se perdió por trabajar con consumibles inadecuados."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: toda la garantía de fábrica se ha anulado por mantenimiento inadecuado."/>
         <text name="ads_ws_error_priceChanged" text="El precio de este trabajo ha cambiado. Revisa la orden e iníciala de nuevo."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="Para uno de los componentes seleccionados no se permite una pieza de repuesto usada."/>
         <text name="ads_ws_error_actionNotFound" text="Esta acción no está disponible."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Devolución con avería (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Consumibles / mantenimiento vencido"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Penalización por consumibles al devolver (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="garantía de fábrica: algunas piezas excluidas"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="piezas con garantía anulada: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — estado inadecuado durante el funcionamiento. Restablece su estado para detener las infracciones."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: penalización acumulada por mal mantenimiento: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Penalizaciones por mal mantenimiento"/>

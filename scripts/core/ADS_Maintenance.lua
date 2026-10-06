@@ -4,6 +4,8 @@
 -- Manual material use shares the history model and groups by calendar date;
 -- its price allocates an existing purchase and never charges the farm again.
 -- Manual receipts contain works and timestamps only, never inspection data.
+-- Service fields share an XML/network description; full log packets replace
+-- the client history only after every record has been read.
 
 ADS_Maintenance = ADS_Maintenance or {}
 
@@ -458,24 +460,101 @@ end
 --                    SCHEMA REGISTRATION
 -- ==========================================================
 
+local function nonNegativeValue(value)
+    return AdvancedDamageSystem.sanitizeNumber(value, 0, 0)
+end
+
+local function optionalStreamString(value)
+    if value ~= "" then
+        return value
+    end
+    return nil
+end
+
+-- XML defaults retain the initialized state; stream defaults describe the wire
+-- representation. The order of fields within each stream group is fixed.
+local SERVICE_STATE_FIELDS = {
+    { name = "currentState", xmlKey = "state", valueType = "STRING", description = "Current State",
+        getDefault = function() return M.DEFAULTS.CURRENT_STATE end, streamGroup = "state", streamDefault = "" },
+    { name = "plannedState", xmlKey = "plannedState", valueType = "STRING", description = "Planned State",
+        getDefault = function() return M.DEFAULTS.PLANNED_STATE end, streamGroup = "state", streamDefault = "" },
+    { name = "maintenanceTimer", valueType = "FLOAT", description = "Maintenance Timer", default = 0,
+        encodeXML = nonNegativeValue,
+        decodeXML = function(value, previous) return AdvancedDamageSystem.sanitizeNumber(value, previous or 0, 0) end,
+        streamGroup = "state", streamNormalize = nonNegativeValue },
+    { name = "lastInspectedPower", xmlKey = "lastInspPwr", valueType = "FLOAT", description = "Last Inspected Power", default = 1 },
+    { name = "lastInspectedBrake", xmlKey = "lastInspBrk", valueType = "FLOAT", description = "Last Inspected Brake", default = 1 },
+    { name = "lastInspectedYieldReduction", xmlKey = "lastInspYld", valueType = "FLOAT", description = "Last Inspected Yield Reduction", default = 1 },
+    { name = "serviceOptionOne", valueType = "STRING", description = "Current Service Option One", default = "",
+        streamGroup = "context", decodeStream = optionalStreamString },
+    { name = "serviceOptionTwo", valueType = "STRING", description = "Current Service Option Two", default = "",
+        streamGroup = "context", decodeStream = optionalStreamString },
+    { name = "serviceOptionThree", valueType = "BOOL", description = "Current Service Option Three", default = false, streamGroup = "context" },
+    { name = "workshopType", valueType = "STRING", description = "Workshop Type", default = "", xmlReadDefault = "",
+        decodeXML = function(value, previous)
+            if value == nil or value == "" then return previous end
+            return normalizeStoredWorkshopType(value)
+        end,
+        streamGroup = "context",
+        decodeStream = function(value) return optionalStreamString(normalizeStoredWorkshopType(value)) end },
+    { name = "pendingSelectedBreakdowns", valueType = "STRING", description = "Pending Selected Breakdowns", xmlReadDefault = "",
+        encodeXML = function(value) return table.concat(value or {}, ",") end, decodeXML = parseCsv },
+    { name = "pendingServicePrice", valueType = "FLOAT", description = "Pending Service Price",
+        encodeXML = function(value) return ADS_Utils.encodeOptionalFloat(value) end,
+        decodeXML = function(value) return ADS_Utils.decodeOptionalFloat(value) end },
+    { name = "pendingInspectionQueue", valueType = "STRING", description = "Pending Inspection Queue", xmlReadDefault = "",
+        encodeXML = function(value) return table.concat(value or {}, ",") end, decodeXML = parseCsv },
+    { name = "pendingRepairQueue", valueType = "STRING", description = "Pending Repair Queue", xmlReadDefault = "",
+        encodeXML = function(value) return table.concat(value or {}, ",") end, decodeXML = parseCsv },
+    { name = "pendingProgressStepIndex", valueType = "INT", description = "Pending Progress Step Index", default = 0, streamGroup = "progress" },
+    { name = "pendingProgressTotalTime", valueType = "FLOAT", description = "Pending Progress Total Time", default = 0,
+        streamGroup = "progress", streamNormalize = nonNegativeValue },
+    { name = "pendingProgressElapsedTime", valueType = "FLOAT", description = "Pending Progress Elapsed Time", default = 0,
+        streamGroup = "progress", streamNormalize = nonNegativeValue }
+}
+
+local LOG_HEADER_FIELDS = {
+    { name = "id", valueType = "INT", description = "Entry ID", default = 0 },
+    { name = "type", valueType = "STRING", description = "Maintenance Type", default = "" },
+    { name = "price", valueType = "FLOAT", description = "Price", default = 0 },
+    { name = "date", valueType = "STRING", description = "Date",
+        encodeXML = function(value) return ADS_Utils.serializeDate(value) end,
+        decodeXML = function(value) return ADS_Utils.deserializeDate(value) end }
+}
+
+local function registerXMLFields(schema, key, fields)
+    for _, field in ipairs(fields) do
+        schema:register(XMLValueType[field.valueType], key .. "#" .. (field.xmlKey or field.name), field.description)
+    end
+end
+
+local function writeXMLFields(record, xmlFile, key, fields)
+    for _, field in ipairs(fields) do
+        local value = record[field.name]
+        if field.encodeXML ~= nil then
+            value = field.encodeXML(value)
+        elseif field.getDefault ~= nil then
+            value = value or field.getDefault()
+        else
+            value = value or field.default
+        end
+        xmlFile:setValue(key .. "#" .. (field.xmlKey or field.name), value)
+    end
+end
+
+local function readXMLFields(record, xmlFile, key, fields, keepInitializedValues)
+    for _, field in ipairs(fields) do
+        local fallback
+        if keepInitializedValues then fallback = record[field.name] end
+        if field.xmlReadDefault ~= nil then fallback = field.xmlReadDefault end
+        local value = xmlFile:getValue(key .. "#" .. (field.xmlKey or field.name), fallback)
+        if field.decodeXML ~= nil then value = field.decodeXML(value, record[field.name]) end
+        record[field.name] = value
+    end
+end
+
 function M.registerSavegameSchema(schemaSavegame, baseKey)
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#state", "Current State")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#plannedState", "Planned State")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#maintenanceTimer", "Maintenance Timer")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastInspPwr", "Last Inspected Power")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastInspBrk", "Last Inspected Brake")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#lastInspYld", "Last Inspected Yield Reduction")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#serviceOptionOne", "Current Service Option One")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#serviceOptionTwo", "Current Service Option Two")
-    schemaSavegame:register(XMLValueType.BOOL, baseKey .. "#serviceOptionThree", "Current Service Option Three")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#workshopType", "Workshop Type")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingSelectedBreakdowns", "Pending Selected Breakdowns")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingServicePrice", "Pending Service Price")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingInspectionQueue", "Pending Inspection Queue")
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#pendingRepairQueue", "Pending Repair Queue")
-    schemaSavegame:register(XMLValueType.INT, baseKey .. "#pendingProgressStepIndex", "Pending Progress Step Index")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressTotalTime", "Pending Progress Total Time")
-    schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#pendingProgressElapsedTime", "Pending Progress Elapsed Time")
+    registerXMLFields(schemaSavegame, baseKey, SERVICE_STATE_FIELDS)
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalHours", "Player-selected service interval")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalWearMultiplier", "Server-only wear rate used for the service interval")
     schemaSavegame:register(XMLValueType.FLOAT, baseKey .. "#serviceIntervalResetOperatingHours", "Service counter origin (may be negative after scaling)")
@@ -484,10 +563,7 @@ function M.registerSavegameSchema(schemaSavegame, baseKey)
     schemaSavegame:register(XMLValueType.STRING, baseKey .. "#workOrder", "Active workshop work order")
 
     local logKey = baseKey .. ".maintenanceLog.entry(?)"
-    schemaSavegame:register(XMLValueType.INT, logKey .. "#id", "Entry ID")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#type", "Maintenance Type")
-    schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#price", "Price")
-    schemaSavegame:register(XMLValueType.STRING, logKey .. "#date", "Date")
+    registerXMLFields(schemaSavegame, logKey, LOG_HEADER_FIELDS)
     schemaSavegame:register(XMLValueType.FLOAT, logKey .. "#hours", "Operating Hours (OLD)")
     schemaSavegame:register(XMLValueType.BOOL, logKey .. "#aftermarket", "Is Aftermarket Parts (OLD)")
     schemaSavegame:register(XMLValueType.STRING, logKey .. "#breakdowns", "Selected Breakdowns List (OLD)")
@@ -989,23 +1065,7 @@ end
 
 function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
-    xmlFile:setValue(key .. "#state", spec.currentState or M.DEFAULTS.CURRENT_STATE)
-    xmlFile:setValue(key .. "#plannedState", spec.plannedState or M.DEFAULTS.PLANNED_STATE)
-    xmlFile:setValue(key .. "#maintenanceTimer", AdvancedDamageSystem.sanitizeNumber(spec.maintenanceTimer, 0, 0))
-    xmlFile:setValue(key .. "#lastInspPwr", spec.lastInspectedPower or 1)
-    xmlFile:setValue(key .. "#lastInspBrk", spec.lastInspectedBrake or 1)
-    xmlFile:setValue(key .. "#lastInspYld", spec.lastInspectedYieldReduction or 1)
-    xmlFile:setValue(key .. "#serviceOptionOne", spec.serviceOptionOne or "")
-    xmlFile:setValue(key .. "#serviceOptionTwo", spec.serviceOptionTwo or "")
-    xmlFile:setValue(key .. "#serviceOptionThree", spec.serviceOptionThree or false)
-    xmlFile:setValue(key .. "#workshopType", spec.workshopType or "")
-    xmlFile:setValue(key .. "#pendingSelectedBreakdowns", table.concat(spec.pendingSelectedBreakdowns or {}, ","))
-    xmlFile:setValue(key .. "#pendingServicePrice", ADS_Utils.encodeOptionalFloat(spec.pendingServicePrice))
-    xmlFile:setValue(key .. "#pendingInspectionQueue", table.concat(spec.pendingInspectionQueue or {}, ","))
-    xmlFile:setValue(key .. "#pendingRepairQueue", table.concat(spec.pendingRepairQueue or {}, ","))
-    xmlFile:setValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex or 0)
-    xmlFile:setValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime or 0)
-    xmlFile:setValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime or 0)
+    writeXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS)
     xmlFile:setValue(key .. "#serviceIntervalWearMultiplier", AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalWearMultiplier, getServiceIntervalWearMultiplier(), 0.005
     ))
@@ -1029,32 +1089,7 @@ end
 
 function M.loadState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
-    spec.currentState = xmlFile:getValue(key .. "#state", spec.currentState)
-    spec.plannedState = xmlFile:getValue(key .. "#plannedState", spec.plannedState)
-    spec.maintenanceTimer = AdvancedDamageSystem.sanitizeNumber(
-        xmlFile:getValue(key .. "#maintenanceTimer", spec.maintenanceTimer),
-        spec.maintenanceTimer or 0,
-        0
-    )
-    spec.lastInspectedPower = xmlFile:getValue(key .. "#lastInspPwr", spec.lastInspectedPower)
-    spec.lastInspectedBrake = xmlFile:getValue(key .. "#lastInspBrk", spec.lastInspectedBrake)
-    spec.lastInspectedYieldReduction = xmlFile:getValue(key .. "#lastInspYld", spec.lastInspectedYieldReduction)
-    spec.serviceOptionOne = xmlFile:getValue(key .. "#serviceOptionOne", spec.serviceOptionOne)
-    spec.serviceOptionTwo = xmlFile:getValue(key .. "#serviceOptionTwo", spec.serviceOptionTwo)
-    spec.serviceOptionThree = xmlFile:getValue(key .. "#serviceOptionThree", spec.serviceOptionThree)
-    local loadedWorkshopType = xmlFile:getValue(key .. "#workshopType", "")
-    if loadedWorkshopType ~= nil and loadedWorkshopType ~= "" then
-        spec.workshopType = normalizeStoredWorkshopType(loadedWorkshopType)
-    end
-    spec.pendingServicePrice = ADS_Utils.decodeOptionalFloat(
-        xmlFile:getValue(key .. "#pendingServicePrice", spec.pendingServicePrice)
-    )
-    spec.pendingSelectedBreakdowns = parseCsv(xmlFile:getValue(key .. "#pendingSelectedBreakdowns", ""))
-    spec.pendingInspectionQueue = parseCsv(xmlFile:getValue(key .. "#pendingInspectionQueue", ""))
-    spec.pendingRepairQueue = parseCsv(xmlFile:getValue(key .. "#pendingRepairQueue", ""))
-    spec.pendingProgressStepIndex = xmlFile:getValue(key .. "#pendingProgressStepIndex", spec.pendingProgressStepIndex)
-    spec.pendingProgressTotalTime = xmlFile:getValue(key .. "#pendingProgressTotalTime", spec.pendingProgressTotalTime)
-    spec.pendingProgressElapsedTime = xmlFile:getValue(key .. "#pendingProgressElapsedTime", spec.pendingProgressElapsedTime)
+    readXMLFields(spec, xmlFile, key, SERVICE_STATE_FIELDS, true)
     spec.serviceIntervalWearMultiplier = AdvancedDamageSystem.sanitizeNumber(
         xmlFile:getValue(key .. "#serviceIntervalWearMultiplier"),
         getServiceIntervalWearMultiplier(), 0.005
@@ -1113,10 +1148,7 @@ function M.saveLog(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
     for i, entry in ipairs(spec.maintenanceLog or {}) do
         local entryKey = string.format("%s.maintenanceLog.entry(%d)", key, i - 1)
-        xmlFile:setValue(entryKey .. "#id", entry.id or 0)
-        xmlFile:setValue(entryKey .. "#type", entry.type or "")
-        xmlFile:setValue(entryKey .. "#price", entry.price or 0)
-        xmlFile:setValue(entryKey .. "#date", ADS_Utils.serializeDate(entry.date))
+        writeXMLFields(entry, xmlFile, entryKey, LOG_HEADER_FIELDS)
         xmlFile:setValue(entryKey .. "#location", entry.location or "UNKNOWN")
         xmlFile:setValue(entryKey .. "#optionOne", entry.optionOne or "NONE")
         xmlFile:setValue(entryKey .. "#optionTwo", entry.optionTwo or "NONE")
@@ -1213,13 +1245,8 @@ function M.loadLog(vehicle, xmlFile, key)
             break
         end
 
-        local entry = {
-            id = xmlFile:getValue(entryKey .. "#id"),
-            type = xmlFile:getValue(entryKey .. "#type"),
-            price = xmlFile:getValue(entryKey .. "#price"),
-            date = ADS_Utils.deserializeDate(xmlFile:getValue(entryKey .. "#date")),
-            conditionData = {}
-        }
+        local entry = { conditionData = {} }
+        readXMLFields(entry, xmlFile, entryKey, LOG_HEADER_FIELDS, false)
         local conditionKey = entryKey .. ".conditionData"
 
         if xmlFile:hasProperty(conditionKey)
@@ -1469,44 +1496,43 @@ end
 --                       INITIAL STREAM
 -- ----------------------------------------------------------
 
-local function writeState(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteString(streamId, spec.currentState or "")
-    streamWriteString(streamId, spec.plannedState or "")
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.maintenanceTimer, 0, 0))
+local STREAM_VALUE_FUNCTIONS = {
+    STRING = { "streamWriteString", "streamReadString" },
+    BOOL = { "streamWriteBool", "streamReadBool" },
+    FLOAT = { "streamWriteFloat32", "streamReadFloat32" },
+    INT = { "streamWriteInt32", "streamReadInt32" }
+}
+
+local function writeServiceFields(spec, streamId, group)
+    for _, field in ipairs(SERVICE_STATE_FIELDS) do
+        if field.streamGroup == group then
+            local value = spec[field.name]
+            if field.streamNormalize ~= nil then
+                value = field.streamNormalize(value)
+            else
+                local fallback = field.default
+                if field.streamDefault ~= nil then fallback = field.streamDefault end
+                value = value or fallback
+            end
+            _G[STREAM_VALUE_FUNCTIONS[field.valueType][1]](streamId, value)
+        end
+    end
 end
 
-local function readState(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    spec.currentState = streamReadString(streamId)
-    spec.plannedState = streamReadString(streamId)
-    spec.maintenanceTimer = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-end
-
-local function writeContext(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteString(streamId, spec.serviceOptionOne or "")
-    streamWriteString(streamId, spec.serviceOptionTwo or "")
-    streamWriteBool(streamId, spec.serviceOptionThree or false)
-    streamWriteString(streamId, spec.workshopType or "")
-end
-
-local function readContext(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    spec.serviceOptionOne = streamReadString(streamId)
-    spec.serviceOptionTwo = streamReadString(streamId)
-    spec.serviceOptionThree = streamReadBool(streamId)
-    spec.workshopType = normalizeStoredWorkshopType(streamReadString(streamId))
-    if spec.serviceOptionOne == "" then spec.serviceOptionOne = nil end
-    if spec.serviceOptionTwo == "" then spec.serviceOptionTwo = nil end
-    if spec.workshopType == "" then spec.workshopType = nil end
+local function readServiceFields(spec, streamId, group)
+    for _, field in ipairs(SERVICE_STATE_FIELDS) do
+        if field.streamGroup == group then
+            local value = _G[STREAM_VALUE_FUNCTIONS[field.valueType][2]](streamId)
+            if field.streamNormalize ~= nil then value = field.streamNormalize(value) end
+            if field.decodeStream ~= nil then value = field.decodeStream(value) end
+            spec[field.name] = value
+        end
+    end
 end
 
 local function writeProgress(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteInt32(streamId, spec.pendingProgressStepIndex or 0)
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressTotalTime, 0, 0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.pendingProgressElapsedTime, 0, 0))
+    writeServiceFields(spec, streamId, "progress")
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(
         spec.serviceIntervalHours,
         getDefaultServiceInterval(),
@@ -1521,9 +1547,7 @@ end
 
 local function readProgress(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
-    spec.pendingProgressStepIndex = streamReadInt32(streamId)
-    spec.pendingProgressTotalTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
-    spec.pendingProgressElapsedTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0)
+    readServiceFields(spec, streamId, "progress")
     spec.serviceIntervalHours = AdvancedDamageSystem.sanitizeNumber(
         streamReadFloat32(streamId),
         getDefaultServiceInterval(),
@@ -1554,37 +1578,43 @@ local function readWorkOrder(vehicle, streamId)
 end
 
 function M.writeStream(vehicle, streamId)
-    writeState(vehicle, streamId)
-    writeContext(vehicle, streamId)
+    writeServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "state")
+    writeServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "context")
     writeProgress(vehicle, streamId)
     writeWorkOrder(vehicle, streamId)
 end
 
 function M.readStream(vehicle, streamId)
-    readState(vehicle, streamId)
-    readContext(vehicle, streamId)
+    readServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "state")
+    readServiceFields(vehicle.spec_AdvancedDamageSystem, streamId, "context")
     readProgress(vehicle, streamId)
     readWorkOrder(vehicle, streamId)
 end
 
 function M.writeLogStream(vehicle, streamId)
-    local maintenanceLog = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
-    streamWriteUInt16(streamId, #maintenanceLog)
-    for _, entry in ipairs(maintenanceLog) do
-        streamWriteString(streamId, ADS_Utils.serializeMaintenanceLogEntry(entry))
+    local log = vehicle.spec_AdvancedDamageSystem.maintenanceLog or {}
+    local payloads = {}
+    for index, entry in ipairs(log) do
+        payloads[index] = ADS_Utils.serializeMaintenanceLogEntry(entry)
+    end
+
+    streamWriteUInt16(streamId, #log)
+    for _, payload in ipairs(payloads) do
+        streamWriteString(streamId, payload)
     end
 end
 
 function M.readLogStream(vehicle, streamId)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local logCount = streamReadUInt16(streamId)
-    spec.maintenanceLog = {}
-    for _ = 1, logCount do
-        local entry = ADS_Utils.deserializeMaintenanceLogEntry(streamReadString(streamId))
-        if entry ~= nil then
-            table.insert(spec.maintenanceLog, entry)
+    local entries = {}
+    local count = streamReadUInt16(streamId)
+    for index = 1, count do
+        local payload = streamReadString(streamId)
+        local decoded = ADS_Utils.deserializeMaintenanceLogEntry(payload)
+        if decoded ~= nil then
+            entries[#entries + 1] = decoded
         end
     end
+    vehicle.spec_AdvancedDamageSystem.maintenanceLog = entries
 end
 
 -- ----------------------------------------------------------

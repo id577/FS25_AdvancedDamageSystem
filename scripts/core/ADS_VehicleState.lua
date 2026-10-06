@@ -3,6 +3,8 @@
 -- Compensation amounts are transient server diagnostics; the resulting load
 -- keeps its existing save/network contract. Nominal PTO demand is shared
 -- with wear factors and debug, excluding virtual scaling and drivetrain losses.
+-- Native fuel consumption and its client replica are owned here; initial and
+-- update streams share the fuel/load payload without legacy HUD caches.
 -- Turn-on tracking captures engine RPM before a command and groups nested
 -- harvester/header activation into one transient, server-side engagement.
 ADS_VehicleState = ADS_VehicleState or {}
@@ -296,10 +298,7 @@ function M.initializeState(vehicle)
     spec.avgDynamicMotorLoad = 0
     spec.avgSpeed = 0
     spec.avgAbsDiffAcc = 0
-    spec.fuelUsage = 0
     spec._fuelUsageRaw = 0
-    spec._netMotorLoad = 0
-    spec._netDynamicMotorLoad = 0
     spec.activeDraftMaxForce = 0
     spec.activeDraftEffectiveForceCap = 0
     spec.isCranking = false
@@ -1455,6 +1454,33 @@ end
 --                        FUEL STATE
 -- ==========================================================
 
+local function applyReplicatedFuelUsage(vehicle)
+    local motorized = vehicle.spec_motorized
+    if motorized ~= nil then
+        motorized.lastFuelUsage = AdvancedDamageSystem.sanitizeNumber(
+            vehicle.spec_AdvancedDamageSystem._fuelUsageRaw, 0, 0, 10000
+        )
+    end
+end
+
+function M.updateFuelConsumption(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local motorized = vehicle ~= nil and vehicle.spec_motorized or nil
+    if spec == nil or motorized == nil then
+        return
+    end
+
+    if vehicle.isServer then
+        local consumption = 0
+        if vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() then
+            consumption = motorized.lastFuelUsage
+        end
+        spec._fuelUsageRaw = AdvancedDamageSystem.sanitizeNumber(consumption, 0, 0, 10000)
+    elseif vehicle.isClient then
+        applyReplicatedFuelUsage(vehicle)
+    end
+end
+
 local function updateFuelState(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -1811,34 +1837,43 @@ function M.markDirty(vehicle)
     return false
 end
 
-function M.writeStream(vehicle, streamId)
+-- Keep all three legacy wire slots: raw load is still the fallback for an
+-- invalid dynamic load, but neither load needs a second cached spec field.
+local function writePowertrainMetrics(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
-    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, getSyncOperatingTime(vehicle), 0))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec._fuelUsageRaw, 0, 0, 10000))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncMotorLoad(vehicle), 0, 0, 1.5))
     streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 1.5))
 end
 
-function M.readStream(vehicle, streamId)
+local function readPowertrainMetrics(spec, streamId)
+    spec._fuelUsageRaw = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 10000)
+    local vanillaLoad = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1.5)
+    spec.dynamicMotorLoad = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), vanillaLoad, 0, 1.5)
+end
+
+local function readOperatingTimes(vehicle, streamId)
     local spec = vehicle.spec_AdvancedDamageSystem
-    local currentOperatingTime = getSyncOperatingTime(vehicle)
-
-    vehicle:setOperatingTime(AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentOperatingTime, 0), true)
-    spec.realOperatingTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentOperatingTime, 0)
-    if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
-        spec.realOperatingTime = currentOperatingTime
+    local currentTime = getSyncOperatingTime(vehicle)
+    vehicle:setOperatingTime(AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentTime, 0), true)
+    spec.realOperatingTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentTime, 0)
+    if spec.realOperatingTime <= 0 and currentTime > 0 then
+        spec.realOperatingTime = currentTime
     end
+end
 
-    local syncFuelRaw = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 10000)
-    spec._fuelUsageRaw = syncFuelRaw
-    spec.fuelUsage = syncFuelRaw
-    spec._netMotorLoad = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1.5)
-    spec._netDynamicMotorLoad = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), spec._netMotorLoad, 0, 1.5)
-    spec.dynamicMotorLoad = spec._netDynamicMotorLoad
+function M.writeStream(vehicle, streamId)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
+    streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, getSyncOperatingTime(vehicle), 0))
+    writePowertrainMetrics(vehicle, streamId)
+end
 
-    if not vehicle.isServer and vehicle.spec_motorized ~= nil then
-        vehicle.spec_motorized.lastFuelUsage = syncFuelRaw
+function M.readStream(vehicle, streamId)
+    readOperatingTimes(vehicle, streamId)
+    readPowertrainMetrics(vehicle.spec_AdvancedDamageSystem, streamId)
+    if not vehicle.isServer then
+        applyReplicatedFuelUsage(vehicle)
     end
 end
 
@@ -1847,30 +1882,15 @@ function M.writeUpdateStream(vehicle, streamId, dirtyMask)
     if streamWriteBool(streamId, bitAND(dirtyMask, spec.adsDirtyFlag_vehicleState) ~= 0) then
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncOperatingTime(vehicle), 0, 0))
         streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.realOperatingTime, 0, 0))
-        streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec._fuelUsageRaw, 0, 0, 10000))
-        streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(getSyncMotorLoad(vehicle), 0, 0, 1.5))
-        streamWriteFloat32(streamId, AdvancedDamageSystem.sanitizeNumber(spec.dynamicMotorLoad, 0, 0, 1.5))
+        writePowertrainMetrics(vehicle, streamId)
     end
 end
 
 function M.readUpdateStream(vehicle, streamId)
-    if not streamReadBool(streamId) then
-        return
+    if streamReadBool(streamId) then
+        readOperatingTimes(vehicle, streamId)
+        readPowertrainMetrics(vehicle.spec_AdvancedDamageSystem, streamId)
     end
-
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local currentOperatingTime = getSyncOperatingTime(vehicle)
-
-    vehicle:setOperatingTime(AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentOperatingTime, 0), true)
-    spec.realOperatingTime = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), currentOperatingTime, 0)
-    if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
-        spec.realOperatingTime = currentOperatingTime
-    end
-
-    spec._fuelUsageRaw = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 10000)
-    spec._netMotorLoad = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), 0, 0, 1.5)
-    spec._netDynamicMotorLoad = AdvancedDamageSystem.sanitizeNumber(streamReadFloat32(streamId), spec._netMotorLoad, 0, 1.5)
-    spec.dynamicMotorLoad = spec._netDynamicMotorLoad
 end
 
 -- ==========================================================

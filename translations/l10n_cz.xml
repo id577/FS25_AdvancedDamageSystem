@@ -694,7 +694,7 @@
         <text name="ads_tutorial_consumables_wear_title" text="Opotřebení spotřebního materiálu"/>
         <text name="ads_tutorial_consumables_wear_message" text="Věděli jste? Provozní podmínky ovlivňují více než jen komponenty vozidla: dopadají i na spotřební materiál, každý jiným způsobem. Například při velkém zatížení a vysoké teplotě motoru se motorový olej rychleji vypaluje a dříve ztrácí kvalitu. Ojetý motor může spotřebu oleje ještě zvýšit.&#10;&#10;Stav spotřebního materiálu proto častěji kontrolujte v okně předprovozní prohlídky: podívejte se na vozidlo a podržte R."/>
         <text name="ads_tutorial_warranty_title" text="Záruka"/>
-        <text name="ads_tutorial_warranty_message" text="Věděli jste? Nová vozidla mají v ADS záruku na %s herních měsíců nebo %s provozních hodin, podle toho, co nastane dříve. Po tuto dobu se záruční závady opraví v dílně prodejce zdarma.&#10;&#10;Záruka závisí na skutečném stavu spotřebního materiálu. Provoz s hladinou kapaliny pod 75%%, stavem pod 45%% nebo chybějícím materiálem okamžitě ruší záruku souvisejících dílů. Vlastní údržba a jakákoli dílna jsou rovnocenné; reset připomínky záruku nemění."/>
+        <text name="ads_tutorial_warranty_message" text="Věděli jste? Nová vozidla mají v ADS záruku na %s herních měsíců nebo %s provozních hodin, podle toho, co nastane dříve. Po tuto dobu se záruční závady opraví v dílně prodejce zdarma.&#10;&#10;Provoz s hladinou kapaliny pod 73%%, stavem pod 43%% nebo chybějícím materiálem okamžitě ruší celou tovární záruku. Samostatné záruky namontovaných dílů ruší pouze porušení údržby ovlivňující tyto díly. Vlastní údržba a jakákoli dílna jsou rovnocenné; reset připomínky záruku nemění."/>
         <text name="ads_tutorial_reliability_and_maintainability_title" text="Spolehlivost a udržovatelnost"/>
         <text name="ads_tutorial_reliability_and_maintainability_message" text="Mimochodem, v ADS záleží na značce a stáří vozidla. Mnoho prémiových modelů je spolehlivějších: jejich komponenty se opotřebovávají pomaleji a méně často selhávají. Servis a opravy je však často stojí více a trvají déle.&#10;&#10;Jednodušší stroje, zejména starší modely, bývají levnější a rychlejší na údržbu. Vozidla s mimořádně vysokou udržovatelností lze opravit i v terénu mobilní dílnou."/>
         <text name="ads_tutorial_hot_weather_title" text="Horké počasí"/>
@@ -1091,7 +1091,7 @@
         <text name="ads_ws_badge_warranty_factory" text="tovární záruka: %d měs. / %d h zbývá"/>
         <text name="ads_ws_badge_warranty_parts" text="díly v záruce: %d"/>
         <text name="ads_ws_badge_warranty_dealer_only" text="záruční opravy jen u prodejce"/>
-        <text name="ads_ws_badge_warranty_voided" text="záruka zrušena: špatná údržba"/>
+        <text name="ads_ws_badge_warranty_voided" text="tovární záruka zrušena: špatná údržba"/>
         <text name="ads_ws_badge_part_warranty" text="Záruka"/>
         <text name="ads_ws_hold_mobile_arrival" text="Mechanik na cestě"/>
         <text name="ads_ws_mobile_call_out_line" text="Výjezdní poplatek"/>
@@ -1123,6 +1123,7 @@
         <text name="ads_ws_error_quickFixNotAllowed" text="Tento komponent nelze provizorně opravit v terénu: pomůže jen oprava nebo výměna."/>
         <text name="ads_ws_error_quickFixAlreadyApplied" text="Tato závada už má svou rychlou opravu."/>
         <text name="ads_warranty_notification_voided" text="%s: záruka souvisejících dílů byla ztracena provozem s nevhodným spotřebním materiálem."/>
+        <text name="ads_warranty_notification_factory_voided" text="%s: celá tovární záruka byla zrušena kvůli špatné údržbě."/>
         <text name="ads_ws_error_priceChanged" text="Cena této práce se změnila. Zkontrolujte zakázku a spusťte ji znovu."/>
         <text name="ads_ws_error_usedPartNotAllowed" text="U jednoho ze zvolených komponentů není povolena použitá náhradní součástka."/>
         <text name="ads_ws_error_actionNotFound" text="Tato akce není k dispozici."/>
@@ -1152,7 +1153,7 @@
         <text name="ads_sell_dialog_breakdown_penalty" text="Vrácení s poruchou (%d%%)"/>
         <text name="ads_sell_dialog_consumables" text="Spotřební materiál / opožděný servis"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Pokuta za spotřební materiál při vrácení (%d%%)"/>
-        <text name="ads_ws_badge_warranty_partial" text="tovární záruka: některé díly vyloučeny"/>
+        <text name="ads_ws_badge_warranty_parts_voided" text="díly se zrušenou zárukou: %d"/>
         <text name="ads_maintenance_warning_overdue" text="%s: %s — nevyhovující stav při provozu. Obnovte stav, abyste zastavili porušování údržby."/>
         <text name="ads_leasing_maintenance_penalty" text="%s: nahromaděná pokuta za špatnou údržbu: %s."/>
         <text name="ads_sell_dialog_service_penalty" text="Pokuty za špatnou údržbu"/>

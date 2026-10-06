@@ -28,6 +28,23 @@ function AdvancedDamageSystem.ConsoleCommands:getTargetVehicle()
     return vehicle
 end
 
+local function forwardRemoteCommand(commands, commandName, argsOne, argsTwo)
+    if g_currentMission:getIsServer() then
+        return false
+    end
+
+    local vehicle = nil
+    if commandName ~= "setConfigVar" and commandName ~= "debug" then
+        vehicle = commands:getTargetVehicle()
+        if vehicle == nil then
+            return true
+        end
+    end
+
+    ADS_ConsoleCommandEvent.sendToServer(commandName, argsOne, argsTwo, vehicle)
+    return true
+end
+
 local function parseArguments(argString, ...)
     local args = {}
 
@@ -229,8 +246,7 @@ end
 -- ----------------------------------------------------------
 
 function AdvancedDamageSystem.ConsoleCommands:setConfigVar(rawArgs, rawValue)
-    if not g_currentMission:getIsServer() then
-        ADS_ConsoleCommandEvent.sendToServer("setConfigVar", rawArgs, rawValue, nil)
+    if forwardRemoteCommand(self, "setConfigVar", rawArgs, rawValue) then
         return
     end
     local path = nil
@@ -270,9 +286,7 @@ function AdvancedDamageSystem.ConsoleCommands:setConfigVar(rawArgs, rawValue)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setSpecVar(rawArgs, rawValue)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setSpecVar", rawArgs, rawValue, vehicle) end
+    if forwardRemoteCommand(self, "setSpecVar", rawArgs, rawValue) then
         return
     end
     local vehicle = self:getTargetVehicle()
@@ -327,9 +341,7 @@ function AdvancedDamageSystem.ConsoleCommands:setSpecVar(rawArgs, rawValue)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:printSpecVar(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("printSpecVar", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "printSpecVar", rawArgs, nil) then
         return
     end
 
@@ -412,9 +424,7 @@ local function applyComponentConsoleChanges(vehicle, recalculateEffects)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setComponentResource(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setComponentResource", rawArgs, rawArgTwo, vehicle) end
+    if forwardRemoteCommand(self, "setComponentResource", rawArgs, rawArgTwo) then
         return
     end
 
@@ -448,9 +458,7 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentResource(rawArgs, rawA
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setCondition(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setCondition", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "setCondition", rawArgs, nil) then
         return
     end
 
@@ -484,9 +492,7 @@ function AdvancedDamageSystem.ConsoleCommands:setCondition(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setComponentStress(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setComponentStress", rawArgs, rawArgTwo, vehicle) end
+    if forwardRemoteCommand(self, "setComponentStress", rawArgs, rawArgTwo) then
         return
     end
 
@@ -514,9 +520,7 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentStress(rawArgs, rawArg
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setComponentDefect(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setComponentDefect", rawArgs, rawArgTwo, vehicle) end
+    if forwardRemoteCommand(self, "setComponentDefect", rawArgs, rawArgTwo) then
         return
     end
 
@@ -544,9 +548,7 @@ function AdvancedDamageSystem.ConsoleCommands:setComponentDefect(rawArgs, rawArg
 end
 
 function AdvancedDamageSystem.ConsoleCommands:randomizeComponents()
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("randomizeComponents", nil, nil, vehicle) end
+    if forwardRemoteCommand(self, "randomizeComponents", nil, nil) then
         return
     end
 
@@ -575,9 +577,7 @@ function AdvancedDamageSystem.ConsoleCommands:randomizeComponents()
 end
 
 function AdvancedDamageSystem.ConsoleCommands:randomizeConsumables()
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("randomizeConsumables", nil, nil, vehicle) end
+    if forwardRemoteCommand(self, "randomizeConsumables", nil, nil) then
         return
     end
 
@@ -638,9 +638,7 @@ end
 
 
 function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("resetVehicle", nil, nil, vehicle) end
+    if forwardRemoteCommand(self, "resetVehicle", nil, nil) then
         return
     end
     local vehicle = self:getTargetVehicle()
@@ -666,9 +664,7 @@ function AdvancedDamageSystem.ConsoleCommands:resetVehicle()
 end
 
 function AdvancedDamageSystem.ConsoleCommands:reinitializeVehicle()
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("reinitializeVehicle", nil, nil, vehicle) end
+    if forwardRemoteCommand(self, "reinitializeVehicle", nil, nil) then
         return
     end
 
@@ -821,9 +817,7 @@ function AdvancedDamageSystem.ConsoleCommands:getDebugVehicleInfo(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setDirtAmount(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setDirtAmount", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "setDirtAmount", rawArgs, nil) then
         return
     end
     local vehicle = self:getTargetVehicle()
@@ -857,9 +851,7 @@ function AdvancedDamageSystem.ConsoleCommands:setDirtAmount(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setFuelLevel(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setFuelLevel", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "setFuelLevel", rawArgs, nil) then
         return
     end
     local vehicle = self:getTargetVehicle()
@@ -930,9 +922,7 @@ function AdvancedDamageSystem.ConsoleCommands:setFuelLevel(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setHorsePower(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setHorsePower", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "setHorsePower", rawArgs, nil) then
         return
     end
 
@@ -1063,9 +1053,7 @@ function AdvancedDamageSystem.ConsoleCommands:setHorsePower(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setOperatingTime(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setOperatingTime", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "setOperatingTime", rawArgs, nil) then
         return
     end
 
@@ -1105,9 +1093,7 @@ function AdvancedDamageSystem.ConsoleCommands:setOperatingTime(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setPlowMaxForce(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setPlowMaxForce", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "setPlowMaxForce", rawArgs, nil) then
         return
     end
 
@@ -1178,9 +1164,7 @@ function AdvancedDamageSystem.ConsoleCommands:setPlowMaxForce(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setExcluded", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "setExcluded", rawArgs, nil) then
         return
     end
 
@@ -1227,8 +1211,7 @@ function AdvancedDamageSystem.ConsoleCommands:setExcluded(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:debug()
-    if not g_currentMission:getIsServer() then
-        ADS_ConsoleCommandEvent.sendToServer("debug", nil, nil, nil)
+    if forwardRemoteCommand(self, "debug", nil, nil) then
         return
     end
     if ADS_Config.DEBUG then
@@ -1285,9 +1268,7 @@ function AdvancedDamageSystem.ConsoleCommands:breakdownsList()
 end
 
 function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("addBreakdown", rawArgs, rawArgTwo, vehicle) end
+    if forwardRemoteCommand(self, "addBreakdown", rawArgs, rawArgTwo) then
         return
     end
     local args = parseArguments(rawArgs, rawArgTwo)
@@ -1408,11 +1389,7 @@ end
 
 function AdvancedDamageSystem.ConsoleCommands:addEffect(...)
     local args = parseArguments(...)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then
-            ADS_ConsoleCommandEvent.sendToServer("addEffect", table.concat(args, " "), nil, vehicle)
-        end
+    if forwardRemoteCommand(self, "addEffect", table.concat(args, " "), nil) then
         return
     end
 
@@ -1495,11 +1472,7 @@ end
 
 function AdvancedDamageSystem.ConsoleCommands:removeEffect(rawArgs)
     local args = parseArguments(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then
-            ADS_ConsoleCommandEvent.sendToServer("removeEffect", table.concat(args, " "), nil, vehicle)
-        end
+    if forwardRemoteCommand(self, "removeEffect", table.concat(args, " "), nil) then
         return
     end
 
@@ -1519,9 +1492,7 @@ function AdvancedDamageSystem.ConsoleCommands:removeEffect(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("removeBreakdown", rawArgs, nil, vehicle) end
+    if forwardRemoteCommand(self, "removeBreakdown", rawArgs, nil) then
         return
     end
     local args = parseArguments(rawArgs)
@@ -1566,9 +1537,7 @@ function AdvancedDamageSystem.ConsoleCommands:removeBreakdown(rawArgs)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:setBreakdownProgress(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle then ADS_ConsoleCommandEvent.sendToServer("setBreakdownProgress", rawArgs, rawArgTwo, vehicle) end
+    if forwardRemoteCommand(self, "setBreakdownProgress", rawArgs, rawArgTwo) then
         return
     end
     local args = parseArguments(rawArgs, rawArgTwo)
@@ -1659,11 +1628,7 @@ end
 -- ----------------------------------------------------------
 
 function AdvancedDamageSystem.ConsoleCommands:startMaintance(rawArgs, rawArgTwo)
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle ~= nil then
-            ADS_ConsoleCommandEvent.sendToServer("startMaintance", rawArgs, rawArgTwo, vehicle)
-        end
+    if forwardRemoteCommand(self, "startMaintance", rawArgs, rawArgTwo) then
         return
     end
 
@@ -1783,11 +1748,7 @@ function AdvancedDamageSystem.ConsoleCommands:startMaintance(rawArgs, rawArgTwo)
 end
 
 function AdvancedDamageSystem.ConsoleCommands:finishMaintance()
-    if not g_currentMission:getIsServer() then
-        local vehicle = self:getTargetVehicle()
-        if vehicle ~= nil then
-            ADS_ConsoleCommandEvent.sendToServer("finishMaintance", nil, nil, vehicle)
-        end
+    if forwardRemoteCommand(self, "finishMaintance", nil, nil) then
         return
     end
 
@@ -2065,11 +2026,6 @@ function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
         ))
     else
         print("factory: none")
-    end
-    for _, definition in ipairs(ADS_Components.getApplicableComponents(vehicle)) do
-        if type(factory) == "table" and (factory.voidedComponents or {})[definition.id] == true then
-            print(string.format("factory part %s: maintenance coverage voided", definition.id))
-        end
     end
     local ids = {}
     for componentId in pairs(type(record.components) == "table" and record.components or {}) do
