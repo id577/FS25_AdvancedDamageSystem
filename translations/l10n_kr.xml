@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="부품이 차량에서 %d m보다 멀리 있습니다"/>
         <text name="ads_self_repair_stop_busy" text="다른 플레이어가 이미 작업 중입니다"/>
         <text name="ads_self_repair_stop_lost" text="부품을 잃어버렸습니다 — PARTS 메뉴에서 같은 부품을 구매하세요"/>
+        <text name="ads_self_repair_stop_outside" text="차량이 정비소를 떠났습니다"/>
         <text name="ads_self_repair_remaining" text="직접 수리: 남은 시간 %s"/>
         <text name="ads_field_inspection_cancelled" text="점검 취소됨"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="일시 중지: 공구함이 너무 멀리 있습니다"/>
         <text name="ads_ws_hold_player_pause_part" text="일시 중지: 부품이 차량에서 너무 멀리 있습니다"/>
         <text name="ads_ws_hold_player_pause_lost" text="일시 중지: 부품을 잃어버렸습니다"/>
+        <text name="ads_ws_hold_player_pause_outside" text="일시 중지: 차량이 정비소 밖에 있습니다"/>
         <text name="ads_ws_hold_player_pause_menu" text="일시 중지: 메뉴가 열려 있습니다"/>
         <text name="ads_ws_hold_player_pause_left" text="일시 중지: 플레이어가 게임을 나갔습니다"/>
         <text name="ads_ws_hold_player_pause_loaded" text="일시 중지: 게임을 불러왔습니다"/>
         <text name="ads_self_repair_resume_work" text="수리 계속"/>
         <text name="ads_self_repair_hint_resume" text="%s. 좌클릭 — 수리 계속, R 길게 누르기 — 메뉴"/>
         <text name="ads_ws_error_playerPartRequired" text="호환되는 예비 부품 없음"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="차량이 내 정비소 안에 없습니다: 정비소 구역으로 들어가세요."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="내 정비소 장비가 필요합니다: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="먼저 정비공을 고용하세요."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="이 종류의 작업 지시는 아직 사용할 수 없습니다."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="이 정비소는 이 소모품을 정비하지 않습니다."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="이 작업장은 선택한 작업을 제공하지 않습니다."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="이 업그레이드는 이미 시작되어 취소할 수 없습니다."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="이 업그레이드는 더 이상 계획에 없습니다."/>
         <text name="ads_ws_hold_own_bay" text="비어 있는 작업 공간 대기 중"/>
+        <text name="ads_ws_hold_part_storage" text="부품 대기 중: 정비소 창고에 없습니다"/>
+        <text name="ads_ws_hold_part_lost" text="부품 대기 중: 상자를 잃어버렸습니다"/>
         <text name="ads_ws_badge_own_garage" text="정비소: 직원 없음"/>
+        <text name="ads_ws_badge_own_no_staff" text="직원 없음"/>
+        <text name="ads_ws_executor" text="작업자"/>
+        <text name="ads_ws_executor_me" text="나"/>
+        <text name="ads_ws_executor_staff" text="직원"/>
         <text name="ads_ws_badge_own_staff" text="직원: %d명 · %s/월"/>
         <text name="ads_ws_badge_player_worker" text="직접 작업"/>
         <text name="ads_ws_badge_player_location_field" text="위치: 현장"/>

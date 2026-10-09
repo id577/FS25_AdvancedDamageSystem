@@ -1051,10 +1051,35 @@ function M.checkProcedure(ctx, vehicle, procedure, requirements, options)
     return true
 end
 
+-- Equipment by place: a resolver(ctx, vehicle) may raise the equipment level
+-- of a context for one vehicle (the player inside the own workshop works
+-- with its equipment). The highest level wins.
+local equipmentLevelResolvers = {}
+
+function M.registerEquipmentLevelResolver(id, resolver)
+    if id == nil then
+        return false
+    end
+    equipmentLevelResolvers[id] = type(resolver) == "function" and resolver or nil
+    return true
+end
+
+--- The equipment level of the context at this vehicle.
+function M.getEquipmentLevelAt(ctx, vehicle)
+    local level = M.getEquipmentLevel(ctx)
+    for _, resolver in pairs(equipmentLevelResolvers) do
+        local resolved = tonumber(resolver(ctx, vehicle))
+        if resolved ~= nil and resolved > level then
+            level = resolved
+        end
+    end
+    return level
+end
+
 M.registerRule("equipment", {priority = 10, check = function(ctx, vehicle, procedure, requirements)
     local required = requirements ~= nil
         and tonumber(requirements.equipmentLevel) or nil
-    if required ~= nil and required > M.getEquipmentLevel(ctx) then
+    if required ~= nil and required > M.getEquipmentLevelAt(ctx, vehicle) then
         return false, "workshopEquipmentInsufficient"
     end
     return true
@@ -1988,12 +2013,35 @@ function M.detectWorkshopType(workshopScreen)
     return AdvancedDamageSystem.WORKSHOP.DEALER
 end
 
+-- Location checks per canonical type: check(vehicle) returns ok, reason.
+-- A workshop type bound to a place on the map registers one, so the server
+-- accepts its orders only for a vehicle standing there (own workshop: C1).
+local typeLocationChecks = {}
+
+function M.registerTypeLocationCheck(typeId, check)
+    if typeId == nil then
+        return false
+    end
+    typeLocationChecks[typeId] = type(check) == "function" and check or nil
+    return true
+end
+
+--- Whether the vehicle stands where the workshop type works (true without a
+--- registered check or without a vehicle), and the reason when not.
+function M.checkTypeLocation(typeId, vehicle)
+    local check = typeLocationChecks[typeId]
+    if check == nil or vehicle == nil then
+        return true
+    end
+    return check(vehicle)
+end
+
 --- Server-side resolution of a client-requested workshop type. Returns the
---- canonical type id or nil with a reason code. Only the validity of the id
---- is checked for now.
---- TODO(workshop-trust): verify here that the vehicle really stands at a
---- workshop of the requested kind (location based check) before the order
---- is accepted.
+--- canonical type id or nil with a reason code: the id must be valid and
+--- submittable, and the vehicle must stand where the type works (a
+--- registered location check, e.g. the own workshop area).
+--- TODO(workshop-trust): the dealer and the mobile workshop have no location
+--- check yet.
 function M.resolveRequestedType(vehicle, requestedType, connection)
     if requestedType == nil then
         return AdvancedDamageSystem.WORKSHOP.DEALER
@@ -2004,6 +2052,10 @@ function M.resolveRequestedType(vehicle, requestedType, connection)
     end
     if not M.isSubmittable(canonicalType) then
         return nil, "workshopTypeNotSubmittable"
+    end
+    local atPlace, placeReason = M.checkTypeLocation(canonicalType, vehicle)
+    if not atPlace then
+        return nil, placeReason or "workshopNotInZone"
     end
     return canonicalType
 end

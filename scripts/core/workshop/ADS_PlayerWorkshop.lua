@@ -64,11 +64,39 @@ function M.isSelfService(ctx)
     return ctx ~= nil and ADS_Workshop.hasFeature(ctx, M.SELF_SERVICE_FEATURE)
 end
 
---- Where the player works on the vehicle (M.LOCATIONS).
---- TODO(self-service C1): OWN_WORKSHOP when the vehicle stands in the
---- trigger of an own workshop of its farm.
+--- Whether the work of this context takes its parts from physical boxes:
+--- the player, and the own workshop staff without a storekeeper (C3).
+function M.usesPhysicalParts(ctx, vehicle)
+    if M.isSelfService(ctx) then
+        return true
+    end
+    return ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.needsPhysicalParts ~= nil
+        and ADS_OwnWorkshop.needsPhysicalParts(ctx) == true
+end
+
+--- Where the player works on the vehicle (M.LOCATIONS): inside the area of
+--- an own workshop of its farm (ADS_OwnWorkshop.getSite), or in the field.
 function M.getLocation(vehicle)
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil
+        and ADS_OwnWorkshop.getSite(vehicle) ~= nil then
+        return M.LOCATIONS.OWN_WORKSHOP
+    end
     return M.LOCATIONS.FIELD
+end
+
+--- Metres from a point to where the parts of the vehicle's work may lie: the
+--- vehicle body in the field, the workshop area inside an own workshop (so
+--- parts can wait anywhere in a large workshop, e.g. on a shelf).
+function M.getPartsDistance(vehicle, x, y, z)
+    local site = ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getSite ~= nil
+        and ADS_OwnWorkshop.getSite(vehicle) or nil
+    if site ~= nil then
+        local distance = ADS_OwnWorkshop.getSiteDistance(site, x, y, z)
+        if distance ~= nil then
+            return distance
+        end
+    end
+    return ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
 end
 
 --- Real seconds one norm hour of work takes the player.
@@ -95,21 +123,53 @@ end)
 --                          RULES
 -- ==========================================================
 
--- Before the generic equipment rule: the player's field kit is not "this
--- workshop", the work needs a real workshop.
+-- Equipment level of the own workshop (its tools; the type's level).
+local function getWorkshopEquipmentLevel()
+    local types = ADS_Config.MAINTENANCE.WORKSHOP ~= nil and ADS_Config.MAINTENANCE.WORKSHOP.TYPES or {}
+    return tonumber(types.OWN ~= nil and types.OWN.equipmentLevel) or 3
+end
+
+--- Whether the player works inside an own workshop of the vehicle's farm.
+local function isInOwnWorkshop(vehicle)
+    return vehicle ~= nil and M.getLocation(vehicle) == M.LOCATIONS.OWN_WORKSHOP
+end
+
+-- Inside the own workshop the player works with its tools (C2): the
+-- context's field level rises to the workshop's for that vehicle.
+ADS_Workshop.registerEquipmentLevelResolver(M.PROVIDER_ID, function(ctx, vehicle)
+    if M.isSelfService(ctx) and isInOwnWorkshop(vehicle) then
+        return getWorkshopEquipmentLevel()
+    end
+    return nil
+end)
+
+-- Before the generic equipment rule. In the field the kit is not enough for
+-- workshop work; inside the own workshop that work also needs the bought
+-- equipment the staff would need (crane, diagnostic bench, paint booth),
+-- but no staff. Field work stays possible anywhere.
 ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx, vehicle, procedure, requirements)
     if not M.isSelfService(ctx) then
         return true
     end
     local required = requirements ~= nil and tonumber(requirements.equipmentLevel) or nil
-    if required ~= nil and required > ADS_Workshop.getEquipmentLevel(ctx) then
+    if required == nil or required <= ADS_Workshop.getEquipmentLevel(ctx) then
+        return true
+    end
+    if not isInOwnWorkshop(vehicle) or required > getWorkshopEquipmentLevel() then
         return false, "playerWorkshopRequired"
+    end
+    if ADS_OwnWorkshop ~= nil and ADS_OwnWorkshop.getWorkNeed ~= nil then
+        local need = ADS_OwnWorkshop.getWorkNeed(vehicle, procedure, requirements)
+        if need ~= nil and need.equipment ~= nil
+            and not ADS_OwnWorkshop.hasEquipment(ADS_OwnWorkshop.getRecord(vehicle:getOwnerFarmId()), need.equipment) then
+            return false, "playerNeedsEquipment", {"$l10n_ads_own_equipment_" .. need.equipment}
+        end
     end
     return true
 end})
 
 ADS_Workshop.registerRule("playerSparePart", {priority = 30, check = function(ctx, vehicle, procedure, requirements, options)
-    if not M.isSelfService(ctx) or requirements == nil or requirements.parts == nil then
+    if requirements == nil or requirements.parts == nil or not M.usesPhysicalParts(ctx, vehicle) then
         return true
     end
     local allowed, reason = M.checkOrderParts(vehicle, {procedure}, options ~= nil and options.partsInventory or nil)
@@ -146,7 +206,7 @@ function M.scanParts(vehicle)
             and box.rootNode ~= nil and box.rootNode ~= 0 then
             seen[box] = true
             local x, y, z = getWorldTranslation(box.rootNode)
-            local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+            local distance = M.getPartsDistance(vehicle, x, y, z)
             if distance ~= nil and distance <= radius then
                 inventory.boxes[#inventory.boxes + 1] = box
             end
@@ -361,6 +421,7 @@ local PAUSE_LABEL_KEYS = {
     toolBox = "ads_ws_hold_player_pause_tool_box",
     part = "ads_ws_hold_player_pause_part",
     lost = "ads_ws_hold_player_pause_lost",
+    outside = "ads_ws_hold_player_pause_outside",
     menu = "ads_ws_hold_player_pause_menu",
     left = "ads_ws_hold_player_pause_left"
 }
@@ -606,6 +667,7 @@ M.STOP_REASONS = {
     TOOL_BOX = "toolBox",
     PART = "part",
     LOST = "lost",       -- the box of the procedure is gone
+    OUTSIDE = "outside", -- workshop work, the vehicle left the workshop
     MENU = "menu",       -- a window opened (resumes when it closes)
     BUSY = "busy",
     ORDER = "order",     -- no running self-service order any more
@@ -620,6 +682,7 @@ local STOP_REASON_TEXT_KEYS = {
     toolBox = "ads_self_repair_stop_tool_box",
     part = "ads_self_repair_stop_part",
     lost = "ads_self_repair_stop_lost",
+    outside = "ads_self_repair_stop_outside",
     busy = "ads_self_repair_stop_busy"
 }
 
@@ -688,7 +751,7 @@ local function isBoxInRadius(vehicle, box)
         return false
     end
     local x, y, z = getWorldTranslation(box.rootNode)
-    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+    local distance = M.getPartsDistance(vehicle, x, y, z)
     return distance ~= nil and distance <= M.getPartsRadius(vehicle)
 end
 
@@ -759,6 +822,31 @@ local function notifyWorker(connection, vehicle, active, reason)
     end
 end
 
+-- Server: whether a procedure needs the workshop (its equipment level is
+-- above the field kit). Quoted once per procedure.
+local workshopNeeds = setmetatable({}, {__mode = "k"})
+
+local function needsWorkshop(ctx, vehicle, procedure)
+    if procedure == nil then
+        return false
+    end
+    local cached = workshopNeeds[procedure]
+    if cached == nil then
+        local ok, quote = pcall(ADS_Maintenance.quoteProcedure, vehicle, procedure, ctx)
+        local level = ok and type(quote) == "table" and quote.requirements ~= nil
+            and tonumber(quote.requirements.equipmentLevel) or nil
+        cached = level ~= nil and level > ADS_Workshop.getEquipmentLevel(ctx)
+        workshopNeeds[procedure] = cached
+    end
+    return cached
+end
+
+-- Workshop work runs only inside the own workshop.
+local function isOutsideForWork(ctx, vehicle, workOrder)
+    local procedure = workOrder ~= nil and workOrder.procedures ~= nil and workOrder.procedures[1] or nil
+    return needsWorkshop(ctx, vehicle, procedure) and not isInOwnWorkshop(vehicle)
+end
+
 --- Server: ends the session on the vehicle and tells its worker why.
 function M.stopSession(vehicle, reason)
     local session = vehicle ~= nil and sessions[vehicle] or nil
@@ -782,6 +870,9 @@ function M.startSession(vehicle, userId, connection)
     local current = sessions[vehicle]
     if current ~= nil and current.userId ~= userId then
         return false, M.STOP_REASONS.BUSY
+    end
+    if isOutsideForWork(ADS_Workshop.resolveContext(order.workshopType, vehicle), vehicle, order) then
+        return false, M.STOP_REASONS.OUTSIDE
     end
     local partOk, partReason = isPartAtHand(vehicle, order, order.procedures[1])
     if not partOk then
@@ -833,16 +924,23 @@ function M.onSessionRequest(vehicle, start, reason, connection)
 end
 
 --- Server, ADS_Maintenance.processWorkOrder: ends a session whose worker
---- left the game.
+--- left the game, or whose workshop work left the workshop.
 function M.updateServerSession(ctx, vehicle)
     local session = sessions[vehicle]
-    if session == nil or session.connection == nil or not M.isSelfService(ctx) then
+    if session == nil or not M.isSelfService(ctx) then
         return
     end
-    local userManager = g_currentMission ~= nil and g_currentMission.userManager or nil
-    if userManager ~= nil and userManager.getUserIdByConnection ~= nil
-        and userManager:getUserIdByConnection(session.connection) == nil then
-        M.stopSession(vehicle, M.STOP_REASONS.LEFT)
+    if session.connection ~= nil then
+        local userManager = g_currentMission ~= nil and g_currentMission.userManager or nil
+        if userManager ~= nil and userManager.getUserIdByConnection ~= nil
+            and userManager:getUserIdByConnection(session.connection) == nil then
+            M.stopSession(vehicle, M.STOP_REASONS.LEFT)
+            return
+        end
+    end
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if isOutsideForWork(ctx, vehicle, spec ~= nil and spec.workOrder or nil) then
+        M.stopSession(vehicle, M.STOP_REASONS.OUTSIDE)
     end
 end
 
@@ -850,23 +948,44 @@ end
 --- A procedure that has not started needs its parts box within the parts
 --- radius; otherwise the work stops with the reason.
 function M.canBeginProcedure(ctx, vehicle, workOrder, procedure, options)
-    if not M.isSelfService(ctx) or (type(options) == "table" and options.ignoreSchedule == true) then
+    if not M.usesPhysicalParts(ctx, vehicle) or (type(options) == "table" and options.ignoreSchedule == true) then
         return true
     end
     local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
     if partOk then
         return true
     end
-    M.stopSession(vehicle, partReason)
-    if sessions[vehicle] == nil then
-        pauseReasons[vehicle] = partReason
+    if M.isSelfService(ctx) then
+        M.stopSession(vehicle, partReason)
+        if sessions[vehicle] == nil then
+            pauseReasons[vehicle] = partReason
+        end
     end
     return false
 end
 
+-- The own workshop staff without a storekeeper waits while the box of the
+-- next procedure is not in the workshop storage (or is lost). The player's
+-- work is paused by its session instead (canBeginProcedure).
+ADS_Workshop.registerProgressRule("physicalParts", {priority = 21, check = function(ctx, vehicle, workOrder, options)
+    if vehicle == nil or not vehicle.isServer or M.isSelfService(ctx)
+        or (type(options) == "table" and options.ignoreSchedule == true)
+        or not M.usesPhysicalParts(ctx, vehicle) then
+        return true
+    end
+    local procedure = workOrder ~= nil and workOrder.procedures ~= nil and workOrder.procedures[1] or nil
+    local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
+    if partOk then
+        return true
+    end
+    local lost = partReason == M.STOP_REASONS.LOST
+    return false, lost and "partLost" or "partNotInStorage",
+        {labelKey = lost and "ads_ws_hold_part_lost" or "ads_ws_hold_part_storage"}
+end})
+
 -- The box of a completed procedure is used up.
 ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, function(ctx, vehicle, workOrder, procedure)
-    if not M.isSelfService(ctx) or vehicle == nil or not vehicle.isServer or procedure == nil
+    if vehicle == nil or not vehicle.isServer or procedure == nil or not M.usesPhysicalParts(ctx, vehicle)
         or ADS_Maintenance.getProcedurePartRequirement(procedure) == nil then
         return
     end

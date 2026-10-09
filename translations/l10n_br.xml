@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="a peça está a mais de %d m do veículo"/>
         <text name="ads_self_repair_stop_busy" text="outro jogador já está trabalhando nele"/>
         <text name="ads_self_repair_stop_lost" text="a peça foi perdida — compre uma igual no menu PARTS"/>
+        <text name="ads_self_repair_stop_outside" text="o veículo saiu da oficina"/>
         <text name="ads_self_repair_remaining" text="Reparo próprio: faltam %s"/>
         <text name="ads_field_inspection_cancelled" text="Inspeção cancelada"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Pausado: a caixa de ferramentas está longe demais"/>
         <text name="ads_ws_hold_player_pause_part" text="Pausado: a peça está longe demais do veículo"/>
         <text name="ads_ws_hold_player_pause_lost" text="Pausado: a peça foi perdida"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Pausado: o veículo está fora da oficina"/>
         <text name="ads_ws_hold_player_pause_menu" text="Pausado: há um menu aberto"/>
         <text name="ads_ws_hold_player_pause_left" text="Pausado: o jogador saiu do jogo"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Pausado: o jogo foi carregado"/>
         <text name="ads_self_repair_resume_work" text="Continuar o reparo"/>
         <text name="ads_self_repair_hint_resume" text="%s. Botão esq. — continuar o reparo, segure R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Nenhuma peça compatível"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="O veículo não está na sua oficina: leve-o para a área da oficina."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Precisa do equipamento da sua oficina: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Contrate um mecânico primeiro."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Ordens de serviço deste tipo ainda não estão disponíveis."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Esta oficina não atende este consumível."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Esta oficina não oferece o trabalho selecionado."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Esta melhoria já começou e não pode ser cancelada."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Esta melhoria não está mais planejada."/>
         <text name="ads_ws_hold_own_bay" text="Aguardando um box livre"/>
+        <text name="ads_ws_hold_part_storage" text="Aguardando uma peça: não está no estoque da oficina"/>
+        <text name="ads_ws_hold_part_lost" text="Aguardando uma peça: a caixa foi perdida"/>
         <text name="ads_ws_badge_own_garage" text="oficina: sem equipe"/>
+        <text name="ads_ws_badge_own_no_staff" text="sem funcionários"/>
+        <text name="ads_ws_executor" text="Executor"/>
+        <text name="ads_ws_executor_me" text="Eu"/>
+        <text name="ads_ws_executor_staff" text="Equipe"/>
         <text name="ads_ws_badge_own_staff" text="equipe: %d · %s/mês"/>
         <text name="ads_ws_badge_player_worker" text="você faz o trabalho"/>
         <text name="ads_ws_badge_player_location_field" text="local: campo"/>

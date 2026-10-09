@@ -354,10 +354,10 @@ ADS_Workshop.registerRule(M.STATE_MODULE, {priority = 45, check = function(ctx, 
     if not hasUpgrades(ctx) or requirements == nil then
         return true
     end
+    -- Without staff the workshop does nothing (C2): the simple work the
+    -- garage used to do needs a mechanic.
     local need = getWorkNeed(vehicle, procedure, requirements)
-    if need == nil then
-        return true
-    end
+        or {role = M.ROLES.MECHANIC, level = 1}
     local record = getContextRecord(ctx)
     local hasStaff = M.getStaffLevel(record, need.role) >= need.level
     local hasEquipment = need.equipment == nil or M.hasEquipment(record, need.equipment)
@@ -415,6 +415,14 @@ function M.priceItems(record, items, allowEmpty)
     local projection = getProjection(record)
     local priced = {}
     local total = 0
+    -- The mechanic is hired first (C2): other professions only once a
+    -- mechanic works here or is hired in the same plan.
+    local mechanicPlanned = (projection.staff[M.ROLES.MECHANIC] or 0) > 0
+    for _, item in ipairs(items) do
+        if type(item) == "table" and item.kind == M.PLAN_KINDS.HIRE and item.target == M.ROLES.MECHANIC then
+            mechanicPlanned = true
+        end
+    end
     for _, item in ipairs(items) do
         local kind = type(item) == "table" and item.kind or nil
         local target = type(item) == "table" and item.target or nil
@@ -427,6 +435,9 @@ function M.priceItems(record, items, allowEmpty)
             if kind == M.PLAN_KINDS.HIRE then
                 if level > 0 then
                     return false, "ownPlanAlreadyHired"
+                end
+                if target ~= M.ROLES.MECHANIC and not mechanicPlanned then
+                    return false, "ownPlanNeedsMechanic"
                 end
                 projection.staff[target] = 1
                 projection.roleBusy[target] = true
@@ -978,7 +989,7 @@ ADS_Workshop.registerBadge("ownStaff", {
         local record = getContextRecord(ctx)
         local count = M.getStaffCount(record)
         if count == 0 then
-            return {textKey = "ads_ws_badge_own_garage", tone = ADS_Workshop.BADGE_TONES.NEUTRAL}
+            return {textKey = "ads_ws_badge_own_no_staff", tone = ADS_Workshop.BADGE_TONES.NOTICE}
         end
         return {
             textKey = "ads_ws_badge_own_staff",
@@ -1005,3 +1016,114 @@ ADS_Workshop.registerBadge("ownBays", {
         }
     end
 })
+
+-- ==========================================================
+--                     WORKSHOP SITES (C1)
+-- ==========================================================
+--
+-- The own workshop stands on the map as a farm placeable with the vanilla
+-- workshop (PlaceableWorkshop): its VehicleSellingPoint has a vehicle area
+-- (sellTriggerNode) and ownWorkshop set. A vehicle whose body is in that
+-- area of a workshop of its own farm stands in the own workshop. The check
+-- reads the vanilla trigger list and is cached per vehicle for a second.
+-- Parts and storage around the workshop are measured from the area: the
+-- trigger origin minus the radius of its shape.
+
+local SITE_CACHE_MS = 1000
+local siteCache = setmetatable({}, {__mode = "k"})
+
+local function getOwnSellingPoints(farmId)
+    local points = {}
+    local mission = g_currentMission
+    local system = mission ~= nil and mission.placeableSystem or nil
+    for _, placeable in pairs(system ~= nil and system.placeables or {}) do
+        local spec = placeable.spec_workshop
+        local point = spec ~= nil and spec.sellingPoint or nil
+        if point ~= nil and point.ownWorkshop == true and point.sellTriggerNode ~= nil
+            and point.isEnabled ~= false
+            and placeable.getOwnerFarmId ~= nil and placeable:getOwnerFarmId() == farmId then
+            points[#points + 1] = point
+        end
+    end
+    return points
+end
+
+local function isVehicleInPoint(point, vehicle)
+    local mission = g_currentMission
+    local nodeToObject = mission ~= nil and mission.nodeToObject or {}
+    local root = vehicle.rootVehicle or vehicle
+    for shapeId in pairs(point.vehicleShapesInRange or {}) do
+        if entityExists == nil or entityExists(shapeId) then
+            local object = nodeToObject[shapeId]
+            if object ~= nil and (object == vehicle or object == root
+                or (object.rootVehicle ~= nil and object.rootVehicle == root)) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+--- The own workshop (vanilla selling point) the vehicle stands in, or nil.
+function M.getSite(vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.getOwnerFarmId == nil then
+        return nil
+    end
+    local now = g_time or 0
+    local cached = siteCache[vehicle]
+    if cached ~= nil and now - cached.time < SITE_CACHE_MS and now >= cached.time then
+        return cached.site
+    end
+    local site = nil
+    for _, point in ipairs(getOwnSellingPoints(vehicle:getOwnerFarmId())) do
+        if isVehicleInPoint(point, vehicle) then
+            site = point
+            break
+        end
+    end
+    siteCache[vehicle] = {time = now, site = site}
+    return site
+end
+
+--- Whether the vehicle stands in an own workshop of its farm.
+function M.isVehicleAtSite(vehicle)
+    return M.getSite(vehicle) ~= nil
+end
+
+--- Metres from a point to the vehicle area of the workshop (0 inside it).
+function M.getSiteDistance(site, x, y, z)
+    local node = site ~= nil and site.sellTriggerNode or nil
+    if node == nil or node == 0 or x == nil then
+        return nil
+    end
+    local radius = 0
+    if getShapeBoundingSphere ~= nil then
+        local _, _, _, shapeRadius = getShapeBoundingSphere(node)
+        radius = tonumber(shapeRadius) or 0
+    end
+    local cx, cy, cz = getWorldTranslation(node)
+    local dx, dy, dz = x - cx, y - cy, z - cz
+    return math.max(math.sqrt(dx * dx + dy * dy + dz * dz) - radius, 0)
+end
+
+-- Server trust: work orders for the staff only for a vehicle in the workshop.
+ADS_Workshop.registerTypeLocationCheck(AdvancedDamageSystem.WORKSHOP.OWN, function(vehicle)
+    if M.isVehicleAtSite(vehicle) then
+        return true
+    end
+    return false, "ownWorkshopNotInZone"
+end)
+
+-- ==========================================================
+--                  PARTS FROM STORAGE (C3)
+-- ==========================================================
+
+--- Whether the staff of this context works only with the parts boxes in
+--- the workshop storage: no storekeeper buys them. With a storekeeper the
+--- part is bought at the catalog price when the work starts.
+function M.needsPhysicalParts(ctx)
+    if not hasUpgrades(ctx) then
+        return false
+    end
+    return M.getStaffLevel(getContextRecord(ctx), M.ROLES.STOREKEEPER) <= 0
+end

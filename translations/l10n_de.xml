@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="das Ersatzteil ist weiter als %d m vom Fahrzeug entfernt"/>
         <text name="ads_self_repair_stop_busy" text="ein anderer Spieler arbeitet bereits daran"/>
         <text name="ads_self_repair_stop_lost" text="das Ersatzteil ist verloren — kaufe das gleiche im Menü PARTS"/>
+        <text name="ads_self_repair_stop_outside" text="das Fahrzeug hat die Werkstatt verlassen"/>
         <text name="ads_self_repair_remaining" text="Selbstreparatur: noch %s"/>
         <text name="ads_field_inspection_cancelled" text="Inspektion abgebrochen"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Pausiert: der Werkzeugkasten ist zu weit weg"/>
         <text name="ads_ws_hold_player_pause_part" text="Pausiert: das Ersatzteil ist zu weit vom Fahrzeug entfernt"/>
         <text name="ads_ws_hold_player_pause_lost" text="Pausiert: das Ersatzteil ist verloren"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Pausiert: das Fahrzeug ist außerhalb der Werkstatt"/>
         <text name="ads_ws_hold_player_pause_menu" text="Pausiert: ein Menü ist geöffnet"/>
         <text name="ads_ws_hold_player_pause_left" text="Pausiert: der Spieler hat das Spiel verlassen"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Pausiert: das Spiel wurde geladen"/>
         <text name="ads_self_repair_resume_work" text="Reparatur fortsetzen"/>
         <text name="ads_self_repair_hint_resume" text="%s. LMT — Reparatur fortsetzen, R halten — Menü"/>
         <text name="ads_ws_error_playerPartRequired" text="Kein passendes Ersatzteil"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="Das Fahrzeug steht nicht in deiner Werkstatt: fahre es in den Werkstattbereich."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Benötigt Ausrüstung deiner Werkstatt: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Stelle zuerst einen Mechaniker ein."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Aufträge dieser Art sind noch nicht verfügbar."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Diese Werkstatt wartet dieses Verbrauchsteil nicht."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Diese Werkstatt bietet die gewählte Arbeit nicht an."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Dieses Upgrade hat bereits begonnen und kann nicht abgebrochen werden."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Dieses Upgrade ist nicht mehr geplant."/>
         <text name="ads_ws_hold_own_bay" text="Wartet auf einen freien Arbeitsplatz"/>
+        <text name="ads_ws_hold_part_storage" text="Wartet auf ein Teil: nicht im Werkstattlager"/>
+        <text name="ads_ws_hold_part_lost" text="Wartet auf ein Teil: die Kiste ist verloren"/>
         <text name="ads_ws_badge_own_garage" text="Garage: kein Personal"/>
+        <text name="ads_ws_badge_own_no_staff" text="kein Personal"/>
+        <text name="ads_ws_executor" text="Ausführender"/>
+        <text name="ads_ws_executor_me" text="Ich"/>
+        <text name="ads_ws_executor_staff" text="Personal"/>
         <text name="ads_ws_badge_own_staff" text="Personal: %d · %s/Monat"/>
         <text name="ads_ws_badge_player_worker" text="du arbeitest selbst"/>
         <text name="ads_ws_badge_player_location_field" text="Ort: Feld"/>

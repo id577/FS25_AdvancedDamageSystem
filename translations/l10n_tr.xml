@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="yedek parça araçtan %d m'den daha uzakta"/>
         <text name="ads_self_repair_stop_busy" text="başka bir oyuncu zaten üzerinde çalışıyor"/>
         <text name="ads_self_repair_stop_lost" text="yedek parça kayboldu — PARTS menüsünden aynısını satın al"/>
+        <text name="ads_self_repair_stop_outside" text="araç atölyeden çıktı"/>
         <text name="ads_self_repair_remaining" text="Kendin onar: kalan %s"/>
         <text name="ads_field_inspection_cancelled" text="Denetim iptal edildi"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Duraklatıldı: alet kutusu çok uzakta"/>
         <text name="ads_ws_hold_player_pause_part" text="Duraklatıldı: yedek parça araçtan çok uzakta"/>
         <text name="ads_ws_hold_player_pause_lost" text="Duraklatıldı: yedek parça kayboldu"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Duraklatıldı: araç atölyenin dışında"/>
         <text name="ads_ws_hold_player_pause_menu" text="Duraklatıldı: bir menü açık"/>
         <text name="ads_ws_hold_player_pause_left" text="Duraklatıldı: oyuncu oyundan ayrıldı"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Duraklatıldı: oyun yüklendi"/>
         <text name="ads_self_repair_resume_work" text="Onarıma devam et"/>
         <text name="ads_self_repair_hint_resume" text="%s. Sol tık — onarıma devam et, R'yi basılı tut — menü"/>
         <text name="ads_ws_error_playerPartRequired" text="Uyumlu yedek parça yok"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="Araç kendi atölyende değil: atölye alanına sür."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Kendi atölyenin ekipmanı gerekli: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Önce bir tamirci işe al."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Bu türde iş emirleri henüz kullanılamıyor."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Bu atölye bu sarf malzemesine bakmıyor."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Bu servis seçilen işi sunmuyor."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Bu yükseltme zaten başladı ve iptal edilemez."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Bu yükseltme artık planlanmıyor."/>
         <text name="ads_ws_hold_own_bay" text="Boş istasyon bekleniyor"/>
+        <text name="ads_ws_hold_part_storage" text="Parça bekleniyor: atölye deposunda yok"/>
+        <text name="ads_ws_hold_part_lost" text="Parça bekleniyor: kutu kayboldu"/>
         <text name="ads_ws_badge_own_garage" text="garaj: personel yok"/>
+        <text name="ads_ws_badge_own_no_staff" text="personel yok"/>
+        <text name="ads_ws_executor" text="Yapan"/>
+        <text name="ads_ws_executor_me" text="Ben"/>
+        <text name="ads_ws_executor_staff" text="Personel"/>
         <text name="ads_ws_badge_own_staff" text="personel: %d · %s/ay"/>
         <text name="ads_ws_badge_player_worker" text="işi sen yapıyorsun"/>
         <text name="ads_ws_badge_player_location_field" text="konum: tarla"/>

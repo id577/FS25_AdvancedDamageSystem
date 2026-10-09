@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="varaosa on yli %d m päässä ajoneuvosta"/>
         <text name="ads_self_repair_stop_busy" text="toinen pelaaja työskentelee jo sen parissa"/>
         <text name="ads_self_repair_stop_lost" text="varaosa on kadonnut — osta samanlainen PARTS-valikosta"/>
+        <text name="ads_self_repair_stop_outside" text="ajoneuvo poistui korjaamosta"/>
         <text name="ads_self_repair_remaining" text="Oma korjaus: jäljellä %s"/>
         <text name="ads_field_inspection_cancelled" text="Tarkastus peruutettu"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Keskeytetty: työkalulaatikko on liian kaukana"/>
         <text name="ads_ws_hold_player_pause_part" text="Keskeytetty: varaosa on liian kaukana ajoneuvosta"/>
         <text name="ads_ws_hold_player_pause_lost" text="Keskeytetty: varaosa on kadonnut"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Keskeytetty: ajoneuvo on korjaamon ulkopuolella"/>
         <text name="ads_ws_hold_player_pause_menu" text="Keskeytetty: valikko on auki"/>
         <text name="ads_ws_hold_player_pause_left" text="Keskeytetty: pelaaja poistui pelistä"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Keskeytetty: peli ladattiin"/>
         <text name="ads_self_repair_resume_work" text="Jatka korjausta"/>
         <text name="ads_self_repair_hint_resume" text="%s. Hiiren vasen — jatka korjausta, pidä R pohjassa — valikko"/>
         <text name="ads_ws_error_playerPartRequired" text="Sopivaa varaosaa ei ole"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="Ajoneuvo ei ole omassa korjaamossasi: aja se korjaamon alueelle."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Tarvitsee oman korjaamon varusteita: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Palkkaa ensin mekaanikko."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Tämän tyyppiset työmääräykset eivät ole vielä saatavilla."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Tämä korjaamo ei huolla tätä kulutusosaa."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Tämä korjaamo ei tarjoa valittua työtä."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Tämä parannus on jo alkanut, eikä sitä voi peruuttaa."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Tätä parannusta ei enää suunnitella."/>
         <text name="ads_ws_hold_own_bay" text="Odottaa vapaata paikkaa"/>
+        <text name="ads_ws_hold_part_storage" text="Odottaa osaa: ei korjaamon varastossa"/>
+        <text name="ads_ws_hold_part_lost" text="Odottaa osaa: laatikko on kadonnut"/>
         <text name="ads_ws_badge_own_garage" text="halli: ei henkilökuntaa"/>
+        <text name="ads_ws_badge_own_no_staff" text="ei henkilökuntaa"/>
+        <text name="ads_ws_executor" text="Tekijä"/>
+        <text name="ads_ws_executor_me" text="Minä"/>
+        <text name="ads_ws_executor_staff" text="Henkilöstö"/>
         <text name="ads_ws_badge_own_staff" text="henkilökunta: %d · %s/kk"/>
         <text name="ads_ws_badge_player_worker" text="sinä teet työn"/>
         <text name="ads_ws_badge_player_location_field" text="paikka: pelto"/>

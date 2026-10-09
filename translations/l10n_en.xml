@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="the spare part is farther than %d m from the vehicle"/>
         <text name="ads_self_repair_stop_busy" text="another player is already working on it"/>
         <text name="ads_self_repair_stop_lost" text="the spare part is lost — buy the same one in the PARTS menu"/>
+        <text name="ads_self_repair_stop_outside" text="the vehicle left the workshop"/>
         <text name="ads_self_repair_remaining" text="Self-repair: %s left"/>
         <text name="ads_field_inspection_cancelled" text="Inspection cancelled"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Paused: the tool box is too far away"/>
         <text name="ads_ws_hold_player_pause_part" text="Paused: the spare part is too far from the vehicle"/>
         <text name="ads_ws_hold_player_pause_lost" text="Paused: the spare part is lost"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Paused: the vehicle is outside the workshop"/>
         <text name="ads_ws_hold_player_pause_menu" text="Paused: a menu is open"/>
         <text name="ads_ws_hold_player_pause_left" text="Paused: the player left the game"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Paused: the game was loaded"/>
         <text name="ads_self_repair_resume_work" text="Continue repair"/>
         <text name="ads_self_repair_hint_resume" text="%s. LMB — continue repair, hold R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="No compatible spare part"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="The vehicle is not in your own workshop: drive it into the workshop area."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Needs your workshop's equipment: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Hire a mechanic first."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Work orders of this kind are not available yet."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="This workshop does not service this consumable."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="This workshop does not offer the selected work."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="This upgrade has already started and cannot be cancelled."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="This upgrade is no longer planned."/>
         <text name="ads_ws_hold_own_bay" text="Waiting for a free bay"/>
+        <text name="ads_ws_hold_part_storage" text="Waiting for a part: no box in the workshop storage"/>
+        <text name="ads_ws_hold_part_lost" text="Waiting for a part: the box is lost"/>
         <text name="ads_ws_badge_own_garage" text="garage: no staff"/>
+        <text name="ads_ws_badge_own_no_staff" text="no staff"/>
+        <text name="ads_ws_executor" text="Executor"/>
+        <text name="ads_ws_executor_me" text="Me"/>
+        <text name="ads_ws_executor_staff" text="Staff"/>
         <text name="ads_ws_badge_own_staff" text="staff: %d · %s/month"/>
         <text name="ads_ws_badge_player_worker" text="you do the work"/>
         <text name="ads_ws_badge_player_location_field" text="location: field"/>

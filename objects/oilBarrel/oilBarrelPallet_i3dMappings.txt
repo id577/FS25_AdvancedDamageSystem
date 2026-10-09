@@ -8,6 +8,10 @@
         <i3dMapping id="colRunner2" node="0>0|5"/>
         <i3dMapping id="colRunner3" node="0>0|6"/>
         <i3dMapping id="colDeck" node="0>0|7"/>
+        <i3dMapping id="beltBarrel1" node="0>0|4|3"/>
+        <i3dMapping id="beltBarrel2" node="0>0|4|4"/>
+        <i3dMapping id="beltBarrel3" node="0>0|4|5"/>
+        <i3dMapping id="beltBarrel4" node="0>0|4|6"/>
         <i3dMapping id="triggers" node="0>1"/>
         <i3dMapping id="dynamicMountTrigger" node="0>0|4|2"/>
         <i3dMapping id="vis" node="0>2"/>

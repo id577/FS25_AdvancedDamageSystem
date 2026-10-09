@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="az alkatrész %d m-nél messzebb van a járműtől"/>
         <text name="ads_self_repair_stop_busy" text="egy másik játékos már dolgozik rajta"/>
         <text name="ads_self_repair_stop_lost" text="az alkatrész elveszett — vegyél ugyanilyet a PARTS menüben"/>
+        <text name="ads_self_repair_stop_outside" text="a jármű elhagyta a műhelyt"/>
         <text name="ads_self_repair_remaining" text="Saját javítás: még %s"/>
         <text name="ads_field_inspection_cancelled" text="Átvizsgálás megszakítva"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Szünetel: a szerszámosláda túl messze van"/>
         <text name="ads_ws_hold_player_pause_part" text="Szünetel: az alkatrész túl messze van a járműtől"/>
         <text name="ads_ws_hold_player_pause_lost" text="Szünetel: az alkatrész elveszett"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Szünetel: a jármű a műhelyen kívül van"/>
         <text name="ads_ws_hold_player_pause_menu" text="Szünetel: egy menü nyitva van"/>
         <text name="ads_ws_hold_player_pause_left" text="Szünetel: a játékos kilépett"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Szünetel: a játék betöltődött"/>
         <text name="ads_self_repair_resume_work" text="Javítás folytatása"/>
         <text name="ads_self_repair_hint_resume" text="%s. Bal klikk — javítás folytatása, tartsd lenyomva az R-t — menü"/>
         <text name="ads_ws_error_playerPartRequired" text="Nincs megfelelő pótalkatrész"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="A jármű nincs a saját műhelyedben: hajts be a műhely területére."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="A saját műhely felszerelése kell: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Először vegyél fel egy szerelőt."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Az ilyen munkalapok még nem érhetők el."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Ez a műhely nem szervizeli ezt a fogyóanyagot."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Ez a műhely nem kínálja a kiválasztott munkát."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Ez a fejlesztés már elkezdődött, és nem szakítható meg."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Ez a fejlesztés már nincs tervben."/>
         <text name="ads_ws_hold_own_bay" text="Szabad helyre vár"/>
+        <text name="ads_ws_hold_part_storage" text="Alkatrészre vár: nincs a műhely raktárában"/>
+        <text name="ads_ws_hold_part_lost" text="Alkatrészre vár: a doboz elveszett"/>
         <text name="ads_ws_badge_own_garage" text="garázs: nincs személyzet"/>
+        <text name="ads_ws_badge_own_no_staff" text="nincs személyzet"/>
+        <text name="ads_ws_executor" text="Végrehajtó"/>
+        <text name="ads_ws_executor_me" text="Én"/>
+        <text name="ads_ws_executor_staff" text="Személyzet"/>
         <text name="ads_ws_badge_own_staff" text="személyzet: %d · %s/hó"/>
         <text name="ads_ws_badge_player_worker" text="te dolgozol"/>
         <text name="ads_ws_badge_player_location_field" text="hely: terep"/>

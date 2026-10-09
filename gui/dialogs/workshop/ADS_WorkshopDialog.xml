@@ -669,6 +669,10 @@
                     </MultiTextOption>
                     <Button profile="adsWsApplyQualityButton" id="applyQualityButton" text="$l10n_ads_ws_quality_apply" onClick="onClickApplyQuality"><RoundCorner profile="adsWsApplyQualitySurface"/></Button>
                 </GuiElement>
+                <GuiElement profile="adsWsExecutorControls" id="executorControls" visible="false">
+                    <Text profile="adsWsExecutorLabel" text="$l10n_ads_ws_executor"/>
+                    <MultiTextOption profile="adsWsExecutorOption" id="executorOption" onClick="onClickExecutor" texts="Me|Staff"/>
+                </GuiElement>
                 <Bitmap profile="adsWsOrderEmptyIcon" id="orderEmptyIcon" visible="false"/>
                 <Text profile="adsWsOrderEmptyText" id="orderEmptyText" text="Nothing added yet" visible="false"/>
                 <SmoothList profile="adsWsOrderList" id="orderList">
@@ -1007,6 +1011,10 @@
         <Profile name="adsWsApplyQualitySurface" extends="baseReference" with="anchorStretchingYStretchingX"><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.66 0.82 0.16 1"/><colorHighlighted value="0.66 0.82 0.16 1"/><colorPressed value="0.30 0.38 0.07 1"/><colorDisabled value="0.12 0.12 0.11 1"/><cornerSize value="0.14"/></Profile>
         <Profile name="adsWsOrderEmptyIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="148px 344px"/><size value="64px 64px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.086 0.086 0.094 1"/></Profile>
         <Profile name="adsWsOrderEmptyText" extends="adsWsEmptyText"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 305px"/><size value="320px 64px"/><textColor value="0.086 0.086 0.094 1"/></Profile>
+        <Profile name="adsWsExecutorControls" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 198px"/><size value="320px 24px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsExecutorLabel" extends="adsWsQualityControlLabel"><position value="8px 1px"/><size value="140px 22px"/></Profile>
+        <Profile name="adsWsExecutorOption" extends="adsWsGlobalQualityOption"><position value="166px 1px"/><size value="150px 22px"/><defaultProfileText value="adsWsExecutorOptionText"/></Profile>
+        <Profile name="adsWsExecutorOptionText" extends="adsWsGlobalQualityOptionText"><size value="114px 22px"/></Profile>
         <Profile name="adsWsOrderList" extends="emptyPanel"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="20px 208px"/><size value="320px 260px"/><listItemSpacing value="4px"/></Profile>
         <Profile name="adsWsOrderListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="40px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsOrderRowSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="270px 40px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.14"/></Profile>

@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="запчастина далі ніж %d м від техніки"/>
         <text name="ads_self_repair_stop_busy" text="над нею вже працює інший гравець"/>
         <text name="ads_self_repair_stop_lost" text="запчастину втрачено — купіть таку саму в меню PARTS"/>
+        <text name="ads_self_repair_stop_outside" text="техніка виїхала з майстерні"/>
         <text name="ads_self_repair_remaining" text="Ремонт власноруч: залишилось %s"/>
         <text name="ads_field_inspection_cancelled" text="Огляд скасовано"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Пауза: ящик з інструментами далеко"/>
         <text name="ads_ws_hold_player_pause_part" text="Пауза: запчастина далеко від техніки"/>
         <text name="ads_ws_hold_player_pause_lost" text="Пауза: запчастину втрачено"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Пауза: техніка поза майстернею"/>
         <text name="ads_ws_hold_player_pause_menu" text="Пауза: відкрито меню"/>
         <text name="ads_ws_hold_player_pause_left" text="Пауза: гравець вийшов з гри"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Пауза: гру завантажено"/>
         <text name="ads_self_repair_resume_work" text="Продовжити ремонт"/>
         <text name="ads_self_repair_hint_resume" text="%s. ЛКМ — продовжити ремонт, утримуйте R — меню"/>
         <text name="ads_ws_error_playerPartRequired" text="Немає відповідної запчастини"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="Техніка не у власній майстерні: заїдьте в зону майстерні."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Потрібне обладнання власної майстерні: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Спершу найміть механіка."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Замовлення-наряди цього виду поки недоступні."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Ця майстерня не обслуговує цей витратний матеріал."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Ця майстерня не пропонує обрані роботи."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Це удосконалення вже розпочато, його не можна скасувати."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Це удосконалення більше не заплановане."/>
         <text name="ads_ws_hold_own_bay" text="Очікування вільного поста"/>
+        <text name="ads_ws_hold_part_storage" text="Чекає запчастину: її немає на складі майстерні"/>
+        <text name="ads_ws_hold_part_lost" text="Чекає запчастину: коробку втрачено"/>
         <text name="ads_ws_badge_own_garage" text="гараж: немає персоналу"/>
+        <text name="ads_ws_badge_own_no_staff" text="немає персоналу"/>
+        <text name="ads_ws_executor" text="Виконавець"/>
+        <text name="ads_ws_executor_me" text="Я"/>
+        <text name="ads_ws_executor_staff" text="Персонал"/>
         <text name="ads_ws_badge_own_staff" text="персонал: %d · %s/міс"/>
         <text name="ads_ws_badge_player_worker" text="виконавець: ви"/>
         <text name="ads_ws_badge_player_location_field" text="місце: у полі"/>

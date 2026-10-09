@@ -697,7 +697,10 @@ local function getWorkshopContext(self)
 end
 
 local function usesNearbyParts(self)
-    return ADS_Workshop.getQualitySource(getWorkshopContext(self)) == "nearbyParts"
+    local ctx = getWorkshopContext(self)
+    -- The player, and the own workshop staff without a storekeeper (C3).
+    return ADS_Workshop.getQualitySource(ctx) == "nearbyParts"
+        or (ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.usesPhysicalParts(ctx, self.vehicle))
 end
 
 local function getItemDescriptor(item, quality)
@@ -1793,10 +1796,80 @@ function ADS_WorkshopDialog.show(vehicle, workshopType)
     dialog.vehicle = vehicle
     dialog.workshopType = ADS_Workshop.normalizeType(workshopType)
         or ADS_Workshop.detectWorkshopType(g_workshopScreen)
+    ADS_WorkshopDialog.resolveExecutor(dialog, vehicle)
     dialog.lastObservedStatus = vehicle:getCurrentStatus()
 
     dialog:updateScreen()
     g_gui:showDialog("ADS_WorkshopDialog")
+end
+
+-- C4: in the own workshop the work is done either by the player or by the
+-- staff. The wrench opens the window with the player selected; the vanilla
+-- trigger opens it with the staff, or with the player when nobody is hired.
+function ADS_WorkshopDialog.resolveExecutor(dialog, vehicle)
+    local types = AdvancedDamageSystem.WORKSHOP
+    local workshopType = dialog.workshopType
+    local switchable = false
+    if ADS_OwnWorkshop ~= nil and vehicle ~= nil then
+        if workshopType == types.OWN then
+            switchable = true
+        elseif workshopType == types.PLAYER and ADS_OwnWorkshop.getSite ~= nil then
+            switchable = ADS_OwnWorkshop.getSite(vehicle) ~= nil
+        end
+    end
+    dialog.executorSwitch = switchable
+    if switchable and workshopType == types.OWN then
+        local farmId = vehicle.getOwnerFarmId ~= nil and vehicle:getOwnerFarmId() or nil
+        local record = ADS_OwnWorkshop.getRecord(farmId)
+        if ADS_OwnWorkshop.getStaffCount(record) == 0 then
+            dialog.workshopType = types.PLAYER
+        end
+    end
+    return switchable
+end
+
+function ADS_WorkshopDialog:setupExecutorControls()
+    if self.executorOption == nil then
+        return
+    end
+    self.executorOption:setTexts({
+        getLocalizedText("ads_ws_executor_me", "Me"),
+        getLocalizedText("ads_ws_executor_staff", "Staff")
+    })
+    self.executorOption:setState(
+        self.workshopType == AdvancedDamageSystem.WORKSHOP.OWN and 2 or 1)
+end
+
+function ADS_WorkshopDialog:onClickExecutor(state)
+    if not self.executorSwitch or getRunningWorkOrder(self.vehicle) ~= nil then
+        self:setupExecutorControls()
+        return
+    end
+    local option = self.executorOption
+    local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
+    local types = AdvancedDamageSystem.WORKSHOP
+    local workshopType = index == 2 and types.OWN or types.PLAYER
+    if workshopType == self.workshopType then
+        return
+    end
+    self.workshopType = workshopType
+    -- Prices, sources and the available work differ by executor, so the
+    -- cart starts over.
+    self.orderSelection = {}
+    self.orderQualityById = {}
+    self.orderListItems = {}
+    self.orderPartsById = {}
+    self.partsScanElapsed = 0
+    refreshWorkshopContext(self)
+    self.partsInventory = usesNearbyParts(self) and ADS_PlayerWorkshop.scanParts(self.vehicle) or nil
+    self:updateScreen()
+    self:buildServiceData()
+    self:setupServiceLists()
+    self:setupQualityControls()
+    self:updateInspectionState()
+    self:syncOrderControls()
+    self:refreshOrderSummary()
+    self:updateHeaderTime()
 end
 
 function ADS_WorkshopDialog:updateScreen()
@@ -4201,6 +4274,7 @@ function ADS_WorkshopDialog:onOpen()
         and #(spec.maintenanceLog or {}) or 0
     self:setupServiceLists()
     self:setupQualityControls()
+    self:setupExecutorControls()
     self:setActivePage(self.activePage)
     self:updateInspectionState()
     self:syncOrderControls()
@@ -4299,8 +4373,11 @@ local function isAdditionalWorksAvailable(self)
 end
 
 function ADS_WorkshopDialog:isManageAvailable()
+    -- With the player selected as executor the staff stays manageable,
+    -- otherwise nobody could be hired in a workshop without staff.
     return ADS_OwnWorkshop ~= nil
-        and ADS_Workshop.hasFeature(getWorkshopContext(self), ADS_OwnWorkshop.UPGRADES_FEATURE)
+        and (self.executorSwitch == true
+            or ADS_Workshop.hasFeature(getWorkshopContext(self), ADS_OwnWorkshop.UPGRADES_FEATURE))
 end
 
 function ADS_WorkshopDialog:updateNavigationAvailability()
@@ -5103,7 +5180,14 @@ function ADS_WorkshopDialog:syncOrderControls()
     if self.qualityControls ~= nil then
         self.qualityControls:setVisible(qualityChoice)
     end
-    setElementBoundsPx(self.orderList, 20, 208, 320, qualityChoice and 260 or 312)
+    -- The executor switch (C4) sits above the footer while no order runs.
+    local executorShown = self.executorSwitch == true and getRunningWorkOrder(self.vehicle) == nil
+    if self.executorControls ~= nil then
+        self.executorControls:setVisible(executorShown)
+    end
+    local listBottom = executorShown and 230 or 208
+    setElementBoundsPx(self.orderList, 20, listBottom, 320,
+        (qualityChoice and 468 or 520) - listBottom)
 
     local aggregate = {}
     for _, item in ipairs(ORDER_ITEMS) do

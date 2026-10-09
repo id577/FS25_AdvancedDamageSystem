@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="náhradní díl je dál než %d m od vozidla"/>
         <text name="ads_self_repair_stop_busy" text="na vozidle už pracuje jiný hráč"/>
         <text name="ads_self_repair_stop_lost" text="náhradní díl se ztratil — kupte stejný v nabídce PARTS"/>
+        <text name="ads_self_repair_stop_outside" text="vozidlo opustilo dílnu"/>
         <text name="ads_self_repair_remaining" text="Vlastní oprava: zbývá %s"/>
         <text name="ads_field_inspection_cancelled" text="Prohlídka zrušena"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Pozastaveno: bedna s nářadím je příliš daleko"/>
         <text name="ads_ws_hold_player_pause_part" text="Pozastaveno: náhradní díl je příliš daleko od vozidla"/>
         <text name="ads_ws_hold_player_pause_lost" text="Pozastaveno: náhradní díl se ztratil"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Pozastaveno: vozidlo je mimo dílnu"/>
         <text name="ads_ws_hold_player_pause_menu" text="Pozastaveno: je otevřené menu"/>
         <text name="ads_ws_hold_player_pause_left" text="Pozastaveno: hráč opustil hru"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Pozastaveno: hra byla načtena"/>
         <text name="ads_self_repair_resume_work" text="Pokračovat v opravě"/>
         <text name="ads_self_repair_hint_resume" text="%s. LTM — pokračovat v opravě, podržte R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Chybí vhodný náhradní díl"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="Vozidlo není ve vaší dílně: zajeďte do zóny dílny."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Potřebuje vybavení vaší dílny: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Nejdřív najměte mechanika."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Zakázky tohoto druhu zatím nejsou dostupné."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Tato dílna tento spotřební díl neobsluhuje."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Tato dílna nenabízí zvolenou práci."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Toto vylepšení už začalo a nelze jej zrušit."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Toto vylepšení už není v plánu."/>
         <text name="ads_ws_hold_own_bay" text="Čeká na volné stání"/>
+        <text name="ads_ws_hold_part_storage" text="Čeká na díl: není ve skladu dílny"/>
+        <text name="ads_ws_hold_part_lost" text="Čeká na díl: krabice se ztratila"/>
         <text name="ads_ws_badge_own_garage" text="garáž: bez personálu"/>
+        <text name="ads_ws_badge_own_no_staff" text="bez personálu"/>
+        <text name="ads_ws_executor" text="Provádí"/>
+        <text name="ads_ws_executor_me" text="Já"/>
+        <text name="ads_ws_executor_staff" text="Personál"/>
         <text name="ads_ws_badge_own_staff" text="personál: %d · %s/měsíc"/>
         <text name="ads_ws_badge_player_worker" text="pracujete vy"/>
         <text name="ads_ws_badge_player_location_field" text="místo: pole"/>

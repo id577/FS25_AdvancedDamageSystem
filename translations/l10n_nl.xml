@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="het onderdeel ligt verder dan %d m van het voertuig"/>
         <text name="ads_self_repair_stop_busy" text="een andere speler werkt er al aan"/>
         <text name="ads_self_repair_stop_lost" text="het onderdeel is kwijt — koop hetzelfde in het menu PARTS"/>
+        <text name="ads_self_repair_stop_outside" text="het voertuig heeft de werkplaats verlaten"/>
         <text name="ads_self_repair_remaining" text="Zelf repareren: nog %s"/>
         <text name="ads_field_inspection_cancelled" text="Inspectie geannuleerd"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="Gepauzeerd: de gereedschapskist staat te ver weg"/>
         <text name="ads_ws_hold_player_pause_part" text="Gepauzeerd: het onderdeel ligt te ver van het voertuig"/>
         <text name="ads_ws_hold_player_pause_lost" text="Gepauzeerd: het onderdeel is kwijt"/>
+        <text name="ads_ws_hold_player_pause_outside" text="Gepauzeerd: het voertuig staat buiten de werkplaats"/>
         <text name="ads_ws_hold_player_pause_menu" text="Gepauzeerd: er is een menu geopend"/>
         <text name="ads_ws_hold_player_pause_left" text="Gepauzeerd: de speler heeft het spel verlaten"/>
         <text name="ads_ws_hold_player_pause_loaded" text="Gepauzeerd: het spel is geladen"/>
         <text name="ads_self_repair_resume_work" text="Reparatie hervatten"/>
         <text name="ads_self_repair_hint_resume" text="%s. LMB — reparatie hervatten, houd R ingedrukt — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Geen passend reserveonderdeel"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="Het voertuig staat niet in je eigen werkplaats: rijd het werkplaatsgebied in."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Heeft uitrusting van je werkplaats nodig: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Neem eerst een monteur aan."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Werkorders van dit soort zijn nog niet beschikbaar."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Deze werkplaats onderhoudt dit verbruiksonderdeel niet."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Deze werkplaats biedt het gekozen werk niet aan."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Deze uitbreiding is al gestart en kan niet worden geannuleerd."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Deze uitbreiding staat niet meer gepland."/>
         <text name="ads_ws_hold_own_bay" text="Wacht op een vrije werkplek"/>
+        <text name="ads_ws_hold_part_storage" text="Wacht op een onderdeel: niet in het werkplaatsmagazijn"/>
+        <text name="ads_ws_hold_part_lost" text="Wacht op een onderdeel: de doos is kwijt"/>
         <text name="ads_ws_badge_own_garage" text="garage: geen personeel"/>
+        <text name="ads_ws_badge_own_no_staff" text="geen personeel"/>
+        <text name="ads_ws_executor" text="Uitvoerder"/>
+        <text name="ads_ws_executor_me" text="Ik"/>
+        <text name="ads_ws_executor_staff" text="Personeel"/>
         <text name="ads_ws_badge_own_staff" text="personeel: %d · %s/maand"/>
         <text name="ads_ws_badge_player_worker" text="jij doet het werk"/>
         <text name="ads_ws_badge_player_location_field" text="locatie: veld"/>

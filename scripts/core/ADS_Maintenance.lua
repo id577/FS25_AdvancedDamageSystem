@@ -4237,6 +4237,19 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
                 quote[key] = value
             end
         end
+        -- A part taken from a parts box was paid when the box was bought:
+        -- the player, and the own workshop without a storekeeper (C3).
+        if quote.requirements.parts ~= nil and ADS_PlayerWorkshop ~= nil
+            and ADS_PlayerWorkshop.usesPhysicalParts ~= nil
+            and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
+            local boxed = quote.partPrice
+            if quote.category == ADS_Workshop.WORK_CATEGORIES.CONSUMABLE then
+                boxed = boxed + quote.materialPrice
+                quote.materialPrice = 0
+            end
+            quote.partPrice = 0
+            quote.price = math.max(quote.price - boxed, 0)
+        end
     end
 
     -- Adjuster lines are added after the category rounding; the price never
@@ -5504,7 +5517,7 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     -- snapshot or count one box twice; the same allocation is reserved below.
     local partsInventory = nil
     local partsAllocation = nil
-    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(ctx) then
+    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.usesPhysicalParts(ctx, vehicle) then
         partsInventory = ADS_PlayerWorkshop.scanParts(vehicle)
         local partsOk, partsReason, allocation = ADS_PlayerWorkshop.checkOrderParts(
             vehicle, workOrder.procedures, partsInventory)

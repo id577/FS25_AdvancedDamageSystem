@@ -1070,6 +1070,7 @@
         <text name="ads_self_repair_stop_part" text="la pièce est à plus de %d m du véhicule"/>
         <text name="ads_self_repair_stop_busy" text="un autre joueur y travaille déjà"/>
         <text name="ads_self_repair_stop_lost" text="la pièce est perdue — achetez la même dans le menu PARTS"/>
+        <text name="ads_self_repair_stop_outside" text="le véhicule a quitté l'atelier"/>
         <text name="ads_self_repair_remaining" text="Réparation soi-même : encore %s"/>
         <text name="ads_field_inspection_cancelled" text="Inspection annulée"/>
 
@@ -1215,12 +1216,16 @@
         <text name="ads_ws_hold_player_pause_tool_box" text="En pause : la caisse à outils est trop loin"/>
         <text name="ads_ws_hold_player_pause_part" text="En pause : la pièce est trop loin du véhicule"/>
         <text name="ads_ws_hold_player_pause_lost" text="En pause : la pièce est perdue"/>
+        <text name="ads_ws_hold_player_pause_outside" text="En pause : le véhicule est hors de l'atelier"/>
         <text name="ads_ws_hold_player_pause_menu" text="En pause : un menu est ouvert"/>
         <text name="ads_ws_hold_player_pause_left" text="En pause : le joueur a quitté la partie"/>
         <text name="ads_ws_hold_player_pause_loaded" text="En pause : la partie a été chargée"/>
         <text name="ads_self_repair_resume_work" text="Reprendre la réparation"/>
         <text name="ads_self_repair_hint_resume" text="%s. Clic gauche — reprendre la réparation, maintenez R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Aucune pièce compatible"/>
+        <text name="ads_ws_error_ownWorkshopNotInZone" text="Le véhicule n'est pas dans votre atelier : entrez dans la zone de l'atelier."/>
+        <text name="ads_ws_error_playerNeedsEquipment" text="Nécessite l'équipement de votre atelier : %s."/>
+        <text name="ads_ws_error_ownPlanNeedsMechanic" text="Embauchez d'abord un mécanicien."/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Les ordres de travail de ce type ne sont pas encore disponibles."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Cet atelier n'entretient pas ce consommable."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Cet atelier ne propose pas le travail choisi."/>
@@ -1264,7 +1269,13 @@
         <text name="ads_ws_error_ownPlanItemStarted" text="Cette amélioration a déjà commencé et ne peut pas être annulée."/>
         <text name="ads_ws_error_ownPlanItemNotFound" text="Cette amélioration n&apos;est plus prévue."/>
         <text name="ads_ws_hold_own_bay" text="En attente d&apos;un poste libre"/>
+        <text name="ads_ws_hold_part_storage" text="En attente d'une pièce : absente du stock de l'atelier"/>
+        <text name="ads_ws_hold_part_lost" text="En attente d'une pièce : la caisse est perdue"/>
         <text name="ads_ws_badge_own_garage" text="garage : pas de personnel"/>
+        <text name="ads_ws_badge_own_no_staff" text="pas de personnel"/>
+        <text name="ads_ws_executor" text="Exécutant"/>
+        <text name="ads_ws_executor_me" text="Moi"/>
+        <text name="ads_ws_executor_staff" text="Personnel"/>
         <text name="ads_ws_badge_own_staff" text="personnel : %d · %s/mois"/>
         <text name="ads_ws_badge_player_worker" text="vous faites le travail"/>
         <text name="ads_ws_badge_player_location_field" text="lieu : champ"/>

@@ -73,8 +73,9 @@
         <ReferenceNode name="colRunner1" referenceId="17" referenceRuntimeLoaded="true" nodeId="44"/>
         <TransformGroup name="colRunner2" nodeId="45"/>
         <TransformGroup name="colRunner3" nodeId="46"/>
-        <!-- Reuse the cargo deck, widened to the two vanilla euro pallets below it. -->
-        <Shape name="colDeck" shapeId="1" scale="1.333333 1 1" compoundChild="true" staticFriction="1" dynamicFriction="1" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" nonRenderable="true" materialIds="1" nodeId="108"/>
+        <!-- The stock base supplies the floor contacts. The extra thin deck hull
+             lets this compound settle through them on impact; retain its mapping index only. -->
+        <TransformGroup name="colDeck" nodeId="108"/>
       </TransformGroup>
       <TransformGroup name="triggers" nodeId="47">
         <TransformGroup name="dynamicMountTrigger" nodeId="48"/>

@@ -8,7 +8,7 @@
 --  * Visible drums = ceil(fill level / 200). Hidden drums lose their collider.
 --  * Label per drum follows the fill type (fluid + quality).
 --  * The base uses the vanilla two-euro-pallet visual, floor collisions and
---    fork trigger. Tension belts follow only the drums currently on it.
+--    fork trigger. Tension belts use separate CPU meshes for occupied drums.
 --  * Drums are taken off / put on by ADS_OilBarrels (ADS_OilDispenser.lua). Every
 --    pallet supports all ADS drum fluids: an empty pallet stays in the world, takes
 --    any drum (fluids are never mixed) and can be removed by the player.
@@ -30,6 +30,7 @@ function ADS_BarrelPallet.initSpecialization()
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#node", "Drum visual root")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#labels", "Parent of the drum label shapes")
     schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#collision", "Drum collider")
+    schema:register(XMLValueType.NODE_INDEX, "vehicle.adsBarrelPallet.barrel(?)#tensionBeltNode", "CPU mesh for drum tension belts")
     schema:setXMLSpecializationType()
 end
 
@@ -52,7 +53,8 @@ function ADS_BarrelPallet:onLoad(savegame)
         local barrel = {
             node = self.xmlFile:getValue(key .. "#node", nil, self.components, self.i3dMappings),
             labels = self.xmlFile:getValue(key .. "#labels", nil, self.components, self.i3dMappings),
-            collision = self.xmlFile:getValue(key .. "#collision", nil, self.components, self.i3dMappings)
+            collision = self.xmlFile:getValue(key .. "#collision", nil, self.components, self.i3dMappings),
+            tensionBeltNode = self.xmlFile:getValue(key .. "#tensionBeltNode", nil, self.components, self.i3dMappings)
         }
         if barrel.node ~= nil then
             ADS_OilBarrels.initCollision(barrel)
@@ -94,7 +96,7 @@ function ADS_BarrelPallet:onFillUnitFillLevelChanged(fillUnitIndex, fillLevelDel
     end
 end
 
---- Include the occupied cargo volume above the standard pallet belt meshes.
+--- Physical colliders do not retain CPU geometry; use the dedicated drum hulls.
 function ADS_BarrelPallet.getMeshNodes(self, superFunc)
     local nodes = {}
     for _, node in ipairs(superFunc(self)) do
@@ -103,7 +105,7 @@ function ADS_BarrelPallet.getMeshNodes(self, superFunc)
     local spec = self[SPEC]
     if spec ~= nil and spec.barrels ~= nil then
         for i = 1, ADS_BarrelPallet.getBarrelCount(self) do
-            local node = spec.barrels[i].collision
+            local node = spec.barrels[i].tensionBeltNode
             if node ~= nil and node ~= 0 then
                 table.insert(nodes, node)
             end
