@@ -382,6 +382,8 @@ Changelog 0.9.0.0:
         <storeItem xmlFilename="objects/oilDispenser/oilGun.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/mobileCharger.xml"/>
         <storeItem xmlFilename="objects/mobileCharger/chargerJumperCables.xml"/>
+        <storeItem xmlFilename="objects/toolBox/toolBox.xml"/>
+        <storeItem xmlFilename="objects/toolBox/impactWrench.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/motorOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/uttoOil.xml"/>
         <storeItem xmlFilename="objects/oilBarrel/coolant.xml"/>
@@ -421,6 +423,8 @@ Changelog 0.9.0.0:
     <vehicleTypes>
         <type name="adsSparePartsBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsSparePartsBox"/>
+            <!-- purchase cost of the part, allocated once when the part is installed -->
+            <specialization name="adsServiceMaterial"/>
         </type>
         <type name="adsCanister" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsServiceMaterial"/>
@@ -434,6 +438,10 @@ Changelog 0.9.0.0:
         <!-- "pushable" in the name keeps the ADS damage specialization off this type (see getIsSupportedVehicleType) -->
         <type name="adsPushableMobileCharger" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="baseDrivable">
             <specialization name="pushHandTool"/>
+        </type>
+        <!-- tool box: pallet that holds the cordless impact wrench (hand tool holder on the lid) -->
+        <type name="adsToolBox" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
+            <specialization name="handToolHolders"/>
         </type>
         <type name="adsBarrelPallet" filename="$dataS/scripts/vehicles/Vehicle.lua" parent="pallet">
             <specialization name="adsBarrelPallet"/>

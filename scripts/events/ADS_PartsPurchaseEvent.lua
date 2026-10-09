@@ -1,0 +1,172 @@
+-- Parts menu purchase: the client sends the order and the total it showed,
+-- the server checks the buyer and runs ADS_PartsShop.purchase, the result
+-- goes back to the buyer only. The order is for a vehicle, or for a model in
+-- the vehicle shop: then only the store item travels, and the server builds
+-- the model target from its own store data.
+
+ADS_PartsPurchaseEvent = {}
+local ADS_PartsPurchaseEvent_mt = Class(ADS_PartsPurchaseEvent, Event)
+InitEventClass(ADS_PartsPurchaseEvent, "ADS_PartsPurchaseEvent")
+
+ADS_PartsPurchaseResultEvent = {}
+local ADS_PartsPurchaseResultEvent_mt = Class(ADS_PartsPurchaseResultEvent, Event)
+InitEventClass(ADS_PartsPurchaseResultEvent, "ADS_PartsPurchaseResultEvent")
+
+-- Stream bound of the order lines; ADS_PartsShop limits the parts count.
+local MAX_LINES = 64
+
+-- ==========================================================
+--                          RESULT
+-- ==========================================================
+
+function ADS_PartsPurchaseResultEvent.emptyNew()
+    return Event.new(ADS_PartsPurchaseResultEvent_mt)
+end
+
+function ADS_PartsPurchaseResultEvent.new(success, errorCode, units)
+    local self = ADS_PartsPurchaseResultEvent.emptyNew()
+    self.success = success == true
+    self.errorCode = errorCode or ""
+    self.units = math.max(math.min(math.floor(tonumber(units) or 0), 65535), 0)
+    return self
+end
+
+function ADS_PartsPurchaseResultEvent:writeStream(streamId, connection)
+    streamWriteBool(streamId, self.success)
+    streamWriteString(streamId, self.errorCode)
+    streamWriteUInt16(streamId, self.units)
+end
+
+function ADS_PartsPurchaseResultEvent:readStream(streamId, connection)
+    self.success = streamReadBool(streamId)
+    self.errorCode = streamReadString(streamId)
+    self.units = streamReadUInt16(streamId)
+    self:run(connection)
+end
+
+function ADS_PartsPurchaseResultEvent:run(connection)
+    if ADS_PartsDialog ~= nil and ADS_PartsDialog.onPurchaseResult ~= nil then
+        ADS_PartsDialog.onPurchaseResult(self.success, self.errorCode, self.units)
+    end
+end
+
+-- ==========================================================
+--                          REQUEST
+-- ==========================================================
+
+function ADS_PartsPurchaseEvent.emptyNew()
+    return Event.new(ADS_PartsPurchaseEvent_mt)
+end
+
+--- vehicle: the vehicle the parts are for, or nil with modelTarget (a model
+--- in the vehicle shop, ADS_PartsShop.createModelTarget). items:
+--- {{componentId, tier, count, grade}, ...}; expectedTotal: the total shown.
+function ADS_PartsPurchaseEvent.new(vehicle, items, expectedTotal, modelTarget)
+    local self = ADS_PartsPurchaseEvent.emptyNew()
+    self.vehicle = vehicle
+    self.items = items or {}
+    self.expectedTotal = tonumber(expectedTotal) or 0
+    if modelTarget ~= nil then
+        self.xmlFilename = modelTarget.configFileName
+    end
+    return self
+end
+
+local function clampUInt16(value)
+    return math.max(math.min(math.floor(tonumber(value) or 0), 65535), 0)
+end
+
+
+function ADS_PartsPurchaseEvent:writeStream(streamId, connection)
+    local isShop = self.xmlFilename ~= nil
+    streamWriteBool(streamId, isShop)
+    if isShop then
+        streamWriteString(streamId, NetworkUtil.convertToNetworkFilename(self.xmlFilename))
+    else
+        NetworkUtil.writeNodeObject(streamId, self.vehicle)
+    end
+    local count = math.min(#self.items, MAX_LINES)
+    streamWriteUInt8(streamId, count)
+    for index = 1, count do
+        local item = self.items[index]
+        streamWriteString(streamId, tostring(item.componentId or ""))
+        streamWriteString(streamId, tostring(item.tier or ""))
+        streamWriteString(streamId, tostring(item.grade or ""))
+        streamWriteUInt16(streamId, clampUInt16(item.count))
+    end
+    streamWriteFloat32(streamId, self.expectedTotal)
+end
+
+function ADS_PartsPurchaseEvent:readStream(streamId, connection)
+    if streamReadBool(streamId) then
+        self.xmlFilename = NetworkUtil.convertFromNetworkFilename(streamReadString(streamId))
+    else
+        self.vehicle = NetworkUtil.readNodeObject(streamId)
+    end
+    self.items = {}
+    local count = math.min(streamReadUInt8(streamId), MAX_LINES)
+    for _ = 1, count do
+        self.items[#self.items + 1] = {
+            componentId = streamReadString(streamId),
+            tier = streamReadString(streamId),
+            grade = streamReadString(streamId),
+            count = streamReadUInt16(streamId)
+        }
+    end
+    self.expectedTotal = streamReadFloat32(streamId)
+    self:run(connection)
+end
+
+-- Model target from the server's own store data; unknown models are refused.
+local function getModelTarget(xmlFilename)
+    local storeItem = xmlFilename ~= nil and g_storeManager:getItemByXMLFilename(xmlFilename) or nil
+    return ADS_PartsShop.createModelTarget(storeItem)
+end
+
+-- The buyer may buy for their farm; parts for a vehicle only for the farm
+-- that owns it.
+local function getBuyerFarmId(connection, vehicle, isShop)
+    if connection:getIsServer() then
+        return nil
+    end
+    if not isShop and (vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil
+        or (vehicle.getIsSynchronized ~= nil and not vehicle:getIsSynchronized())) then
+        return nil
+    end
+    local userId = g_currentMission.userManager:getUserIdByConnection(connection)
+    local farm = g_farmManager:getFarmByUserId(userId)
+    local farmId = farm ~= nil and farm.farmId or nil
+    if farmId == nil or farmId == FarmManager.SPECTATOR_FARM_ID
+        or (not isShop and vehicle:getOwnerFarmId() ~= farmId) then
+        return nil
+    end
+    if g_currentMission.getHasPlayerPermission ~= nil
+        and not g_currentMission:getHasPlayerPermission(Farm.PERMISSION.BUY_VEHICLE, connection, farmId) then
+        return nil
+    end
+    return farmId
+end
+
+function ADS_PartsPurchaseEvent:run(connection)
+    local isShop = self.xmlFilename ~= nil
+    local farmId = getBuyerFarmId(connection, self.vehicle, isShop)
+    local modelTarget = isShop and getModelTarget(self.xmlFilename) or nil
+    local success, result = false, ADS_PartsShop.ERRORS.NO_PERMISSION
+    if isShop and modelTarget == nil then
+        result = ADS_PartsShop.ERRORS.INVALID
+    elseif farmId ~= nil then
+        success, result = ADS_PartsShop.purchase(isShop and nil or self.vehicle, self.items, farmId,
+            self.expectedTotal, modelTarget)
+    end
+    connection:sendEvent(ADS_PartsPurchaseResultEvent.new(
+        success,
+        success and "" or tostring(result or ADS_PartsShop.ERRORS.INVALID),
+        success and result or 0
+    ))
+end
+
+function ADS_PartsPurchaseEvent.send(vehicle, items, expectedTotal, modelTarget)
+    if g_client ~= nil then
+        g_client:getServerConnection():sendEvent(ADS_PartsPurchaseEvent.new(vehicle, items, expectedTotal, modelTarget))
+    end
+end

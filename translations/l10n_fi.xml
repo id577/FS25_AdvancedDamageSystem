@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="NYT"/>
+        <text name="ads_hud_fuel_average_short" text="KA."/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Telakiristimet"/>
+        <text name="ads_component_assembly_track_running_gear" text="Tela-alusta"/>
+        <text name="ads_inspection_finding_track_tensioner" text="Tela on selvästi löysällä; kiristimen ympärillä näkyy rasvavuodon jälkiä."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="Puomin nivelet ovat jumittuneet. Korjaus on tarpeen."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="Puomin tappien ja holkkien ympärillä näkyy kuivakitkan jälkiä ja metallipölyä."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="Työlaitteen hydraulisylinterien vika"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="Työlaitteen hydraulisylintereissä ja puomissa näkyy öljyvuodon jälkiä."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Työlaite"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Puomin sylinterit"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Puomin nivelet"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Kuormaimen voitelun puute"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="Voimanoton kytkentäisku"/>
+        <text name="ads_debug_event_impact_format" text="%s [tapahtuma: -%.3f p.yks. käyttöikää / +%.3f p.yks. rasitusta; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="Voimanoton kuormitus"/>
+        <text name="ads_debug_dt_pto_load" text="Voimanoton kuormitus"/>
+        <text name="ads_debug_dt_pto_reference_power" text="Voimanoton vertailuteho"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - peli"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f p.yks. (%s)"/>
+        <text name="ads_debug_dt_average_load" text="ADS-keskiarvo"/>
+        <text name="ads_debug_dt_field_compensation" text="Lisä pellolla"/>
+        <text name="ads_debug_dt_released_compensation" text="Kaasu vapautettu"/>
+        <text name="ads_debug_dt_compensation_on" text="PÄÄLLÄ"/>
+        <text name="ads_debug_dt_compensation_off" text="POIS"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f p.yks."/>
+        <text name="ads_debug_dt_external_power" text="Ulkoinen (todellinen)"/>
+        <text name="ads_debug_dt_external_torque" text="Ulkoinen vääntömomentti"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f hv"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Vain palvelimella"/>
+        <text name="ads_debug_dt_pto_demand" text="Voimanoton tarve"/>
+        <text name="ads_debug_dt_physical_load" text="Vääntökuormitus"/>
+        <text name="ads_debug_dt_available_power" text="Saatavilla (todellinen)"/>
+        <text name="ads_debug_dt_virtual_factor" text="Voimanoton kerroin"/>
+        <text name="ads_debug_dt_drive_power" text="Ajolle käytettävissä"/>
+        <text name="ads_debug_dt_rated_power" text="Nimellisteho"/>
+        <text name="ads_debug_dt_speed" text="Nopeus / keskiarvo"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="Näytetyt kierrokset / maks."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f r/min"/>
+        <text name="ads_debug_dt_physical_rpm" text="Fyysiset kierrokset"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="Moottorin kierrokset voimanotolle"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f r/min"/>
+        <text name="ads_debug_dt_throttle" text="Kaasu"/>
+        <text name="ads_debug_dt_brake" text="Jarru"/>
+        <text name="ads_debug_dt_gear" text="Vaihde / tavoite"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | ryhmä %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Välityssuhde"/>
+        <text name="ads_debug_dt_draft" text="Vetovoima maks. / todellinen"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="Kiihtyvyyden vaihtelut"/>
+        <text name="ads_debug_dt_cvt_damage" text="CVT-vaurio"/>
+        <text name="ads_debug_dt_cvt_pressure" text="CVT:n korkea paine"/>
+        <text name="ads_debug_dt_cvt_warnings" text="CVT-varoitukset"/>
+        <text name="ads_debug_dt_cvt_critical" text="CVT kriittinen"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Vaurio %s | lämpö %s"/>
+        <text name="ads_debug_dt_external_note" text="Palkit: 0-150%, merkki: 100%. Ulkoinen = voimanotto + voimansiirron häviöt."/>
+        <text name="ads_debug_dt_power_note" text="Todellinen teho käyttää fyysisiä kierroksia; voimanoton tarve käyttää kunkin kuluttajan nimelliskierroksia ilman virtuaalista skaalausta."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Varaosalaatikko"/>
+        <text name="ads_spare_parts_for_vehicle" text="Ajoneuvolle"/>
+        <text name="ads_spare_parts_for_model" text="MALLILLE"/>
+        <text name="ads_spare_parts_quality" text="Laatu"/>
+        <text name="ads_spare_parts_reserved" text="Varattu"/>
+        <text name="ads_spare_parts_reserved_order" text="Työtilaus nro %d"/>
+        <text name="ads_spare_parts_sample" text="Näyte"/>
+        <text name="ads_parts_button" text="Varaosat"/>
+        <text name="ads_parts_title" text="Varaosat"/>
+        <text name="ads_parts_section_catalog" text="Varaosaluettelo"/>
+        <text name="ads_parts_section_order" text="Tilaus"/>
+        <text name="ads_parts_order_empty" text="Tilaus on tyhjä. Valitse osan laatu luettelosta."/>
+        <text name="ads_parts_summary_units" text="Osia tilauksessa"/>
+        <text name="ads_parts_units" text="%d kpl"/>
+        <text name="ads_parts_unit_price" text="%s / kpl"/>
+        <text name="ads_parts_buy" text="Osta"/>
+        <text name="ads_parts_add" text="Lisää"/>
+        <text name="ads_parts_clear" text="Tyhjennä tilaus"/>
+        <text name="ads_parts_total" text="Yhteensä"/>
+        <text name="ads_parts_confirm" text="Ostetaanko varaosat (%d kpl) hintaan %s? Ne toimitetaan kauppaan."/>
+        <text name="ads_parts_delivered" text="%d varaosaa toimitettiin kaupan toimituspisteeseen."/>
+        <text name="ads_parts_error_emptyOrder" text="Tilaus on tyhjä."/>
+        <text name="ads_parts_error_orderTooLarge" text="Enintään %d osaa tilausta kohden."/>
+        <text name="ads_parts_error_invalidOrder" text="Tilauksessa on osia, joita ei myydä tähän ajoneuvoon."/>
+        <text name="ads_parts_error_priceChanged" text="Hinnat ovat muuttuneet. Tarkista tilaus uudelleen."/>
+        <text name="ads_parts_error_noPermission" text="Sinulla ei ole oikeutta ostaa varaosia tähän ajoneuvoon."/>
+        <text name="ads_parts_error_insufficientFunds" text="Rahaa ei ole tarpeeksi."/>
+        <text name="ads_parts_error_paymentFailed" text="Maksu epäonnistui."/>
+        <text name="ads_parts_error_serverOnly" text="Vain palvelin voi myydä varaosia."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Ajoneuvon tarkastus"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Huoltoloki"/>
         <text name="ads_ws_age_unit" text="kuukautta"/>
         <text name="ads_ws_hours_unit" text="t"/>
+        <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Edistyksellinen vauriojärjestelmä"/>
         <text name="ads_ingame_menu_section_active" text="ADS-ajoneuvot"/>
         <text name="ads_ingame_menu_section_service" text="Huollossa"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Säätää kaikkien korjaamopalveluiden kustannuksia, mukaan lukien tarkastukset ja korjaukset. Suurempi arvo tekee kaikesta huoltotoiminnasta kalliimpaa."/>
         <text name="ads_maintenanceDuration_label" text="Huoltoajan kerroin"/>
         <text name="ads_maintenanceDuration_tooltip" text="Säätää kaikkien korjaamopalveluiden kestoa. Suurempi arvo pidentää aikaa, jonka ajoneuvo viettää huollossa tai korjauksessa."/>
+        <text name="ads_selfRepairDuration_label" text="Oman korjauksen kesto"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Todellinen aika, jonka yksi normitunti työtä kestää, kun korjaat ajoneuvon itse. Ajan nopeutus ei lyhennä sitä."/>
         <text name="ads_workshopOpenHour_label" text="Jakelijan aukioloaika"/>
         <text name="ads_workshopOpenHour_tooltip" text="Tunti, jolloin jakelijan korjaamo aukeaa. Jakelijan työt tehdään vain aukioloaikoina; liikkuva ja oma korjaamo toimivat ympäri vuorokauden."/>
         <text name="ads_workshopCloseHour_label" text="Jakelijan sulkeutumisaika"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Kuinka peittävä nopeusmittarin tausta on ADS-ajoneuvoilla. 58 % on pelin alkuperäinen ilme. Henkilökohtainen asetus, ei vaikuta muihin pelaajiin."/>
         <text name="ads_hudHideEngineLoad_label" text="Piilota moottorin kuormitus"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Piilottaa moottorin kuormitusluvun moottorin merkkivalon alta nopeusmittarissa. Henkilökohtainen asetus."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Lukemat sammuneiden merkkivalojen tilalla"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Kun merkkivalo ei pala, sen lukema (kuormitus, lämpötila, jännite) näkyy suurempana ruudun keskellä kuvakkeen tilalla. Kun valo syttyy, kuvake ja lukema palaavat paikoilleen. Henkilökohtainen asetus."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Jälleenmyyjän korjaamo 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Pitää jälleenmyyjän korjaamon käytettävissä mihin vuorokauden aikaan tahansa."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Liikkuva korjaamo 24/7"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="Tekniset nesteet"/>
         <text name="ads_inspection_section_cooling_air" text="Jäähdytys- ja ilmansyöttöjärjestelmä"/>
         <text name="ads_inspection_section_lubrication" text="Voitelupisteet"/>
-        <text name="ads_inspection_section_additional" text="Lisähuomiot"/>
+        <text name="ads_inspection_section_additional" text="Näkyvät havainnot"/>
         <text name="ads_inspection_action_drain" text="Tyhjennä"/>
         <text name="ads_inspection_action_remove" text="Irrota"/>
         <text name="ads_inspection_section_filters" text="Suodattimet ja akku"/>
@@ -619,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="Moottorin teho"/>
         <text name="ads_log_spec_desc_power" text="Moottorin saatavilla oleva teho tallennetussa kunnossa"/>
         <text name="ads_log_spec_desc_brakes" text="Tallennettu jarrutusteho"/>
-        <text name="ads_log_spec_desc_steering" text="Tallennettu ohjauksen tarkkuus ja vaste"/>
+        <text name="ads_log_spec_desc_steering" text="Palkki näyttää tallennetun ohjausvasteen; teksti ilmaisee heikentyneen herkkyyden tai ohjauksen vetelyn"/>
         <text name="ads_log_spec_desc_transmission" text="Tallennettu voimansiirron ja vaihtelun kunto"/>
         <text name="ads_log_spec_desc_harvest" text="Tallennettu sadon käsittelyn tehokkuus"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="Jäähdyttimen enimmäisjäähdytys suhteessa terveeseen järjestelmään, kun ajoneuvo on paikallaan, jäähdytin on puhdas ja jäähdytysnesteen taso ja laatu ovat nimelliset. Teksti kuvaa säätelyvikoja."/>
         <text name="ads_log_spec_desc_consumption" text="Polttoaineen käyttö suhteessa nimelliskulutukseen"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Palkki näyttää tallennetun hydrauliikan nopeuden; teksti ilmaisee hitaamman toiminnan, kuorman alla vajoamisen tai liikkeen puuttumisen"/>
+        <text name="ads_log_spec_desc_alternator" text="Laturin enimmäisteho verrattuna tämän ajoneuvon nimellisvirtaan; teksti ilmaisee latauskatkoksia tai täydellisen vian"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Akun varaus tarkastushetkellä mitattuna"/>
+        <text name="ads_log_spec_desc_battery_health" text="Jäljellä oleva kapasiteetti verrattuna samankokoiseen ja -laatuiseen uuteen akkuun"/>
+        <text name="ads_log_spec_desc_max_speed" text="Arvioitu enimmäisnopeus, mukaan lukien tallennettu viritys, verrattuna tehdasarvoon"/>
+        <text name="ads_log_spec_desc_pto" text="Palkki näyttää tallennetun voimanoton vääntömomentin siirron; teksti ilmaisee katkoksia tai vian"/>
+        <text name="ads_log_spec_desc_unloading" text="Tallennettu purkunopeus tai purkuruuvin täydellinen vika"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Arvioidut enimmäishäviöt tallennettujen vaikutusten perusteella"/>
         <text name="ads_log_spec_desc_engine_stability" text="Tallennettu moottorin käyntivakavuus"/>
         <text name="ads_log_spec_desc_starting" text="Tallennettu käynnistysluotettavuus"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Palkki näyttää vakavimman tallennetun nestehukan suhteessa sen viitearvoon; teksti ilmaisee jokaisen tallennetun jäähdytysnesteen, hydrauliöljyn ja moottoriöljyn häviön"/>
         <text name="ads_log_spec_desc_available_gears" text="Tallennetussa kunnossa käytettävissä olevat vaihteet"/>
         <text name="ads_ws_additional_work" text="Lisätyö"/>
 
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Jäähdyttimen ja ilmanottosuodattimen saastuminen"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Ajoneuvosi jäähdytin ja ilmanotot näyttävät olevan pahasti tukossa.&#10;&#10;Likainen jäähdytin ei voi luovuttaa lämpöä tehokkaasti, ja tukossa olevat ilmanotot voivat rajoittaa ilmavirtausta moottoriin. Tämä vähentää tehoa ja lisää polttoaineen kulutusta.&#10;&#10;Voit puhdistaa ne pesuasemalla tai kaupasta saatavalla paineilmapuhaltimella.&#10;&#10;Voit tarkistaa jäähdyttimen ja ilmanottojen kunnon tarkastuksen kautta: pidä R-näppäintä pohjassa ajoneuvoa katsoessasi."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Voitelu tarpeen"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="%s tarvitsee säännöllistä voitelua.&#10;&#10;ADS:ssä työskentelevien komponenttien voitelutaso laskee vähitellen joka päivä, mikä lisää kulumista.&#10;&#10;Osta rasvaruisku kaupasta ja voitele koneesi päivittäin tai ennen jokaista työvuoroa.&#10;&#10;Voit tarkistaa voitelutason tarkastuksen kautta: pidä R-näppäintä pohjassa ajoneuvoa katsoessasi."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Voitelu pian tarpeen"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="%s tarvitsee pian voitelua.&#10;&#10;ADS:ssä useiden osien voitelutaso laskee vähitellen, erityisesti kun kyseistä osaa käytetään paljon ja sateisella säällä.&#10;&#10;Osta kaupasta rasvaruisku ja voitele kone säännöllisesti.&#10;&#10;Voit tarkistaa voitelutason tarkastuksen kautta: pidä R-näppäintä pohjassa ajoneuvoa katsoessasi."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Kiireellistä voitelua tarvitaan"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s:si tarvitsee kiireellisesti voitelua.&#10;&#10;ADS:ssä eri komponenttien voitelun taso laskee ajan myötä, erityisesti kun kyseistä komponenttia käytetään paljon ja sää on märkä.&#10;&#10;Osta kaupasta rasvaprässi ja voitele koneesi säännöllisesti.&#10;&#10;Voit tarkistaa voitelun tason tarkastuksessa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Operatiivinen leasing-ajoneuvo"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="Muuten: ADS:ssä voit huoltaa joitakin ajoneuvon osia itse: vaihtaa sopivat kuluvat tarvikkeet, täydentää nesteitä ja voitella komponentteja. Se on halvempaa kuin korjaamossa käynti, mutta vie aikaasi. Tarvitsemasi materiaalit, osat ja työkalut saat kaupasta."/>
         <text name="ads_tutorial_grease_selection_title" text="Minkä rasvan valita?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tiesitkö? Jokaisella ADS:n rasvalla on oma tarkoituksensa.&#10;&#10;Yleisrasva — sopii kaikkeen, kätevä monipuolisiin töihin.&#10;Raskas (MoS2) — kuormitukseen ja kosteuteen: ohjaustapit, etuakseli, kuormaakkain varret ja kytkimet. Sopii huonommin nopeaan ajoon.&#10;Laakerirasva — nopeasti pyöriville osille: leikkuupuimurien työyksiköt ja VTO:n nivelit. Sopii huonommin iskukuormiin.&#10;&#10;Sopimaton rasva kuluu nopeammin kuin yleisrasva. Vaihtaaksesi jatka pumppausta myös täyteen pisteeseen: tuore rasva työntää vanhan pois."/>
+        <text name="ads_tutorial_part_tiers_title" text="Miten varaosat eroavat toisistaan?"/>
+        <text name="ads_tutorial_part_tiers_message" text="Kalliita osia ei aina tarvita — valitse osat ajoneuvosi tehtävien mukaan.&#10;Käytetty — halvin, mutta ostaminen on hieman arpapeliä: piilevät viat ovat todennäköisempiä ja kuormituksen sieto on heikompi.&#10;Jälkimarkkinointi — OEM-osaa halvempi, kuluu hieman nopeammin ja on huomattavasti herkempi kuormitukselle.&#10;OEM — tasapainoinen valinta.&#10;Premium — kalliimpi, mutta kuluu hitaammin, kestää kuormitusta paremmin ja on harvemmin viallinen.&#10;&#10;Kevyessä työssä Premiumin lisähinta ei välttämättä kannata; raskaassa kuormituksessa sen edut näkyvät selvemmin."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Mitä kulutustarvikkeita kannattaa valita?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Tiesitkö? Kalliit kulutustarvikkeet eivät aina tarjoa parasta vastinetta rahalle. ADS:ssä paras valinta riippuu ajoneuvosi käytön intensiteetistä. Esimerkiksi Lizard-tarvikkeet sopivat hyvin kevyeen työhön — Premiumista ei tarvitse maksaa lisää. Kovassa käytössä kalliimpien tarvikkeiden edut näkyvät selvemmin. Valitse ajoneuvosi tehtävien mukaan!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Kuluvien tarvikkeiden kuluminen"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tiesitkö? Työolot vaikuttavat enempään kuin ajoneuvon komponentteihin: ne vaikuttavat myös kuluvista tarvikkeisiin, kukin tavallaan. Esimerkiksi suurella moottorikuormalla ja korkeilla lämpötiloilla moottoriöljy palaa nopeammin ja menettää laatuansa nopeammin. Kulunut moottori voi lisätä öljynkulutusta entisestään.&#10;&#10;Tarkista kuluvien tarvikkeiden kunto useammin vuoroa edeltävän tarkastuksen ikkunassa: katso ajoneuvoa ja pidä R pohjassa."/>
         <text name="ads_tutorial_warranty_title" text="Takuu"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Kuuma sää"/>
         <text name="ads_tutorial_hot_weather_message" text="No, tänään on todella kuumaa. Tällaisella säällä täytyy seurata jäähdyttimen puhtautta erityisen tarkasti ja välttää moottorin ylikuormittamista — muuten ylikuumeneminen on vain ajan kysymys.&#10;&#10;Muista: voit aina tarkistaa jäähdyttimen kunnon visuaalisella tarkastuksella pitämällä R-näppäintä pohjassa konetta katsoessasi, ja voit myös puhdistaa sen paineilmapuhaltimella."/>
         <text name="ads_tutorial_wet_weather_title" text="Huhhuh mikä keli!"/>
-        <text name="ads_tutorial_wet_weather_message" text="Vitsi mikä keli tänään! Kosteus on haitallista johdotukselle ja sähkölaitteille, joten sähköjärjestelmän kuluminen on näissä olosuhteissa hieman suurempaa.&#10;&#10;Lisäksi tällaisessa säässä puintitiintyö on voimakkaasti suositeltavaa välttää — teet vain vahinkoa kombillesi."/>
+        <text name="ads_tutorial_wet_weather_message" text="Onpa kauhea ilma tänään. Kosteus on haitallista johdotukselle, laturille ja jäähdyttimelle, joten nämä osat kuluvat moottorin käydessä nopeammin.&#10;&#10;Tällaisella säällä voiteluaine myös vähenee nopeammin alttiissa osissa — liikkuvat osat, kiinnitykset ja kuormaajat. Muuten: koneen säilyttäminen katoksen alla moottori sammutettuna puolittaa voiteluaineen häviön ja estää sateen vaikutukset."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Moottoriöljyn taso on matala"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Moottoriöljyn taso laskee. Ennen kuin ongelma vakavuu, täydennä öljy itse tai korjaamossa. Vähäinen öljy huonontaa moottorin voitelua, jolloin se käy kuumemmin ja kuluu nopeammin.&#10;&#10;Voit tarkistaa nykyisen tason vuoroa edeltävän tarkastuksen ikkunassa: pidä R-näppäintä pohjassa katsoessasi ajoneuvoa."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Moottoriöljyn taso on kriittisen matala"/>
@@ -730,31 +838,31 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Polttoainesuodatin tukkeutunut"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Polttoainesuodatin on selvästi tukkeutunut. Se rajoittaa polttoaineen virtausta ja nopeuttaa korkeapainepolttoainepumpun kulumista, erityisesti suurella kuormalla. Jos vaihto viivästyy, moottori voi menettää tehoaan tai alkaa sammua. Vaihda suodatin korjaamossa."/>
         <text name="ads_tutorial_idle_deposit_title" text="Pitkä joutokäynti"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Näyttää siltä, että kone on käynyt joutokäynnillä liian kauan. Pitkät joutokäyntijaksot eivät ole vain hukkaan heitettyä polttoainetta: ajan myötä ne edistävät myös kerrostumien syntymistä polttoainejärjestelmässä ja heikentävät moottorin yleistä terveyttä.&#10;&#10;Jos konetta ei tarvita juuri nyt, on parempi sammuttaa moottori."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Näyttää siltä, että kone on käynyt joutokäynnillä liian kauan. Kun moottorin kuormitus on vähäinen, siihen kertyy kerrostumia. Ne tukkivat öljynsuodattimen nopeammin, heikentävät moottoriöljyä ja lisäävät joidenkin osien kulumista.&#10;&#10;Jos konetta ei tarvita juuri nyt, moottori kannattaa sammuttaa."/>
         <text name="ads_tutorial_engine_overheat_title" text="Moottorin ylikuumeneminen"/>
         <text name="ads_tutorial_engine_overheat_message" text="Moottori alkaa ylikuumentua. Tämä voi tapahtua yhdestä tai useammasta syystä: moottori on raskaassa kuormituksessa, jäähdytin on tukossa, sää on kuuma tai ajoneuvon jäähdytysjärjestelmässä on vika.&#10;&#10;Pysy valppaana: ylikuumeneminen on yksi tuhoisimmista tekijöistä mistä tahansa koneelle. Se ei vahingoita vain moottoria: jäähdytysjärjestelmä joutuu äärirajoilleen, ja lämpö moottoritilassa kiihdyttää johdotuksen ja sähkökomponenttien rapautumista."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT:n ylikuumeneminen"/>
         <text name="ads_tutorial_cvt_overheat_message" text="CVT alkaa ylikuumentua. Tämä voi tapahtua yhdestä tai useammasta syystä: vaihteisto on liiallisessa kuormituksessa, jäähdytin on tukossa tai sää on erittäin kuuma. Esimerkiksi saattaa olla, että vedät liian raskasta auraa tai hinaat ylikuormitettua perävaunua.&#10;&#10;Pysy valppaana: ylikuumeneminen on yksi tuhoisimmista asioista, joita CVT-vaihteistolle voi tapahtua."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Raskas perävaunu"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="Hinattava kuorma saattaa olla liian raskas tälle ajoneuvolle. Voit jatkaa ajamista, mutta vaihteisto ja voimansiirto kuormittuvat tavallista enemmän.&#10;&#10;ADS käyttää kahta ohjearvoa: traktori tarvitsee vähintään 10 hv hinattavan massan tonnia kohti ja kuorma-auto vähintään 6 hv yhdistelmän kokonaismassan tonnia kohti. Kun arvo alittuu moottorin suurella kuormituksella, vaihteiston kuluminen lisääntyy."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="Hinattava kuorma saattaa olla liian raskas tälle ajoneuvolle. Voit jatkaa ajamista, mutta vaihteisto ja voimansiirto kuormittuvat tavallista enemmän. Tällaisen painon jarruttaminen vauhdissa nopeuttaa myös jarrujen kulumista.&#10;&#10;ADS käyttää kahta ohjearvoa: traktori tarvitsee vähintään 10 hv hinattavan massan tonnia kohti ja kuorma-auto vähintään 6 hv yhdistelmän kokonaismassan tonnia kohti. Kun arvo alittuu moottorin suurella kuormituksella, vaihteiston kuluminen lisääntyy."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Jousitus rasituksessa"/>
         <text name="ads_tutorial_chassis_vibration_message" text="Hidasta! Nopea ajaminen epätasaisessa maastossa kuluttaa %s:n jousituksen nopeasti. ADS seuraa keskimääräistä jousitusta ja nopeutta: huolimaton arcade-tyylinen ajaminen johtaa lisääntyneeseen kulumiseen.&#10;&#10;Lisäksi nuo tärinät vahingoittavat muita järjestelmiä — erityisesti hydrauliikkaa ja sähköjärjestelmää. Aja tasaisesti ja rauhallisesti."/>
         <text name="ads_tutorial_steering_title" text="Ohjaaminen paikallaan"/>
         <text name="ads_tutorial_steering_message" text="On parasta olla ohjaamatta paikallaan seisottaessa. Tämä kuormittaa voimakkaasti ohjauskoneistoa, ohjaustehostinjärjestelmää ja etuakselin komponentteja, mikä lisää alustaan kulumista.&#10;&#10;Liikahda edes hieman eteenpäin, niin pyörät kääntyvät paljon helpommin."/>
         <text name="ads_tutorial_cranking_title" text="Toistuva käynnistäminen"/>
-        <text name="ads_tutorial_cranking_message" text="Näyttää siltä, että käynnistät moottoria liian usein. Jokainen moottorin käynnistys lähettää erittäin suuren virran sähköjärjestelmän läpi, mikä kiihdyttää johdotuksen, käynnistimen ja muiden sähkökomponenttien kulumista.&#10;&#10;Yritä olla käyttämättä käynnistintä liian usein äläkä sammuta moottoria ikään kuin koneessa olisi käynnistys-pysäytys-järjestelmä."/>
+        <text name="ads_tutorial_cranking_message" text="Näyttää siltä, että käynnistät moottoria liian usein. Jokainen moottorin käynnistys lähettää erittäin suuren virran käynnistimen läpi, mikä kiihdyttää sen kulumista.&#10;&#10;Yritä olla käyttämättä käynnistintä liian usein äläkä sammuta moottoria ikään kuin koneessa olisi käynnistys-pysäytys-järjestelmä."/>
         <text name="ads_tutorial_alternator_load_title" text="Laturi suuressa kuormassa"/>
         <text name="ads_tutorial_alternator_load_message" text="Syvästi purkautunut akku näyttää pakottavan laturin työskentelemään lähellä rajaansa, erityisesti matalilla kierroksilla. Tämä nopeuttaa laturin kulumista.&#10;&#10;Nosta moottorin kierroksia hieman kuorman vähentämiseksi. Vielä parempi: lataa akku käynnistysavustimella."/>
         <text name="ads_tutorial_hard_start_title" text="Vaikea käynnistys"/>
-        <text name="ads_tutorial_hard_start_message" text="%s:n moottorin käynnistäminen on vaikeaa. Tämä voi johtua heikosta akusta, pakkaasesta lämpötilasta, mekaanisista vioista tai käynnistimen kulumisesta. Käynnistä moottori pitämällä virta-avainta pohjassa. Huomio: sähköjärjestelmä kokee suuret kuormitukset käynnistyksen aikana korkeiden alkuvirtapiikkien vuoksi!"/>
+        <text name="ads_tutorial_hard_start_message" text="%s:n moottorin käynnistäminen on vaikeaa. Mahdollisia syitä ovat heikko akku, pakkaset tai jonkin ajoneuvon osan kuluminen tai vika. Käynnistä moottori pitämällä käynnistyspainiketta pohjassa. Muista: pitkä starttaus nopeuttaa käynnistimen kulumista."/>
         <text name="ads_tutorial_critical_failure_title" text="Kriittinen vika"/>
-        <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Ajoneuvo on palautettava ja korjattava kokonaan."/>
+        <text name="ads_tutorial_critical_failure_message" text="No, huonoa onnea. %s on täysin toimintakyvytön eikä enää pysty liikkumaan omalla voimallaan. Jos ajoneuvo on riittävän huollettavissa, liikkuva korjaamo voi korjata vian väliaikaisesti, jotta pääset korjaamolle täyskorjaukseen. Muussa tapauksessa voit maksaa ajoneuvon välittömästä hinauspalvelusta korjaamolle."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydrauliikka liiallisessa kuormassa"/>
         <text name="ads_tutorial_hydraulic_motion_load_message" text="Tämä työkone näyttää olevan liian suuri ajoneuvon hydrauliikalle. Lisäkuorma nopeuttaa hydraulipumpun, venttiililohkon ja kiinnityksen nostosylinterien kulumista. Käytä sopivampaa ajoneuvoa tai kevyempää työkonetta."/>
         <text name="ads_tutorial_heavy_lift_title" text="Kiinnike liian raskas"/>
         <text name="ads_tutorial_heavy_lift_message" text="Näyttää siltä, että tämä laite on liian raskas %s:lle. Hydrauliikka toimii äärirajoillaan, mikä vaikuttaa negatiivisesti sen käyttöikään.&#10;&#10;Noudata yksinkertaista sääntöä: kiinnitteen paino ei saa ylittää 60%% ajoneuvon omasta painosta."/>
         <text name="ads_tutorial_cold_engine_title" text="Lämmitä koneesi"/>
-        <text name="ads_tutorial_cold_engine_message" text="Lämmitä koneesi aina ennen töihin ryhtymistä. Moottorin lisäksi on monia muita osia, jotka tarvitsevat lämmitysajan: hydrauliöljy, CVT-vaihteisto ja jopa polttoaineen lämpötila — erityisesti pakkassäällä. Koneen käyttäminen kylmänä voi aiheuttaa ongelmia useissa järjestelmissä.&#10;&#10;Jos moottorin lämpötila on yli 50 astetta, kaikki on kunnolla lämmennyt ja konetta voidaan käyttää turvallisesti."/>
+        <text name="ads_tutorial_cold_engine_message" text="Lämmitä kone ennen työhön ryhtymistä. Kylmä moottori ja vaihteisto kuluvat suurilla kierroksilla nopeammin, ja työlaitteiden käyttö kylmällä hydrauliöljyllä nopeuttaa hydrauliikan kulumista.&#10;&#10;Tavoittele moottorille 50 °C ja vaihteistolle 45 °C. Ne lämpenevät erikseen, joten aloita rauhallisesti välttäen suuria kierroksia ja raskaita kuormia."/>
         <text name="ads_tutorial_pto_load_title" text="Voimanoton suuri kuormitus"/>
         <text name="ads_tutorial_pto_load_message" text="Liitetty työkone näyttää käyttävän lähes kaiken moottoritehon. Tämä kuormitus nopeuttaa voimanoton kytkimen ja vetoakselin kulumista. Käytä tehokkaampaa ajoneuvoa tai vähemmän tehoa vaativaa työkonetta."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Voimanoton kytkentä suurilla kierroksilla"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Voimanoton kulma liian suuri"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Ole varovainen: voimanoton kulma koneen ja laitteen välillä on liian suuri. Nivelakseli alkaa toimia voimakkailla pulssaatioilla, tärinä lisääntyy ja kuluminen kasvaa nopeasti.&#10;&#10;Pidä kulma alle 30 asteen ja yritä irrottaa voimanotto teräskääntöjen ja pääkäännösten aikana."/>
         <text name="ads_tutorial_engine_overload_title" text="Moottorin ylikuormitus"/>
-        <text name="ads_tutorial_engine_overload_message" text="Moottori on valtavassa rasituksessa. Voi olla, että yrittämäsi tehtävä on yksinkertaisesti liikaa tälle koneelle, ja kannattaa harkita tehokkaamman yksikön käyttöä. Tai voi riittää hidastaa ja vähentää moottorin kuormaa.&#10;&#10;Joka tapauksessa pidä mielessä, että kuluminen kasvaa havaittavasti tämänkaltaisessa rasituksessa."/>
+        <text name="ads_tutorial_engine_overload_message" text="Moottori on valtavassa rasituksessa. Voi olla, että yrittämäsi tehtävä on yksinkertaisesti liikaa tälle koneelle, ja kannattaa harkita tehokkaamman yksikön käyttöä. Tai voi riittää hidastaa tai rajoittaa kaasua kaasurajoituksella (W + T).&#10;&#10;Joka tapauksessa pidä mielessä, että kuluminen kasvaa havaittavasti tämänkaltaisessa rasituksessa."/>
         <text name="ads_tutorial_lugging_title" text="Moottorin lugging"/>
         <text name="ads_tutorial_lugging_message" text="Moottori, ja erityisesti vaihteisto, ei pidä luggingista: alhaisista kierroksista raskaassa moottorikuormituksessa. Olet ehkä kiinnittänyt jotain liian raskasta koneelle, tai valitset yksinkertaisesti huonoja vaihteita, jos vaihteisto on manuaalinen."/>
         <text name="ads_tutorial_wheel_slip_title" text="Pyörän luistaminen"/>
         <text name="ads_tutorial_wheel_slip_message" text="Näyttää siltä, että pyörät luistavat pahasti. Olet ehkä jumiutunut juuri nyt eikä sinua huvita neuvot, mutta pidä tämä mielessä: pyörän luistaminen on yksi tuhoisimmista tekijöistä vaihteistolle ja tuo seuraavan huoltokäynnin paljon lähemmäksi."/>
         <text name="ads_tutorial_battery_low_title" text="Heikko akku"/>
-        <text name="ads_tutorial_battery_low_message" text="Hups, näyttää siltä, että akku on lähellä kuolemistaan. Tämä voi tapahtua pitkän seisontajakson jälkeen, vakavan pakkasen vuoksi tai sähköjärjestelmän vikojen takia.&#10;&#10;Alhaisella varauksella käynnistäminen on vaikeaa tai jopa mahdotonta. Jos et saa sitä käynnistymään, voit käynnistää koneen toisesta ajoneuvosta käynnistyskaapeleilla."/>
+        <text name="ads_tutorial_battery_low_message" text="Näyttää siltä, että koneesi akku on lähes tyhjä. Syynä voi olla pitkä seisonta, kylmä sää, akun kuluminen tai sähkövika.&#10;&#10;Jos moottori ei käynnisty, käynnistä kone toisesta ajoneuvosta käynnistyskaapeleilla, käytä käynnistysavustinta tai vaihda akku."/>
         <text name="ads_tutorial_throttle_control_title" text="Kaasun hallinta"/>
         <text name="ads_tutorial_throttle_control_message" text="Näppäimistöllä pelatessasi voit rajoittaa kaasua, jotta poljinta ei tarvitse pitää pohjassa ja moottorin rasitus vähenee voimakkaissa kiihdytyksissä. Pidä W + T painettuina ja aseta haluamasi raja hiiren rullalla. Tämän jälkeen W-näppäimen painaminen noudattaa valittua rajaa. Jos haluat hetkeksi antaa kunnolla kaasua ja painaa polkimen pohjaan, pidä vain W + Ctrl painettuina."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Liikkuva 200 litran tynnyri pumpulla ja jakelupistoolilla ajoneuvon nesteiden täydentämiseen"/>
         <text name="ads_mobile_charger_name" text="Käynnistysavustin"/>
         <text name="ads_mobile_charger_function" text="Pyörillä varustettu akunlaturi ja käynnistysavustin"/>
+        <text name="ads_tool_box_name" text="Työkalulaatikko"/>
+        <text name="ads_tool_box_function" text="Punainen työkalulaatikko, jossa kaksi vetolaatikkoa, ja akkukäyttöinen iskuruuvinväännin"/>
+        <text name="ads_impact_wrench_name" text="Akkukäyttöinen iskuruuvinväännin"/>
+        <text name="ads_impact_wrench_range_warning" text="Liian kaukana työkalulaatikosta! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Johtovet ovat liian lyhyet! (%d m)"/>
         <text name="ads_oil_gun_name" text="Jakelupistooli"/>
         <text name="ads_oil_gun_range_warning" text="Letku on liian lyhyt! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Pidä pohjassa aloittaaksesi tarkastuksen"/>
+        <text name="ads_self_repair_hold_to_open" text="Oma korjaus (pidä pohjassa)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Varaosa on eri laatua"/>
+        <text name="ads_self_repair_part_available" text="Varaosa saatavilla"/>
+        <text name="ads_self_repair_part_missing" text="Ei varaosaa"/>
+        <text name="ads_self_repair_preparing" text="Korjauksen valmistelu"/>
+        <text name="ads_self_repair_hint" text="Pidä R pohjassa — omatoiminen korjaus"/>
+        <text name="ads_self_repair_tool_box_needed" text="Työkalulaatikko tarvitaan ajoneuvon lähelle (enintään %d m)"/>
+        <text name="ads_self_repair_hint_work" text="Hiiren vasen — aloita työ, pidä R pohjassa — valikko"/>
+        <text name="ads_self_repair_start_work" text="Aloita työ"/>
+        <text name="ads_self_repair_stop_work" text="Lopeta työ"/>
+        <text name="ads_self_repair_working" text="%s (%d/%d)"/>
+        <text name="ads_self_repair_stopped" text="Työ keskeytyi: %s"/>
+        <text name="ads_self_repair_stop_zone" text="siirryit pois ajoneuvon luota"/>
+        <text name="ads_self_repair_stop_wrench" text="iskuväännin laitettiin pois"/>
+        <text name="ads_self_repair_stop_vehicle" text="nousit ajoneuvoon"/>
+        <text name="ads_self_repair_stop_tool_box" text="työkalulaatikko on yli %d m päässä ajoneuvosta"/>
+        <text name="ads_self_repair_stop_part" text="varaosa on yli %d m päässä ajoneuvosta"/>
+        <text name="ads_self_repair_stop_busy" text="toinen pelaaja työskentelee jo sen parissa"/>
+        <text name="ads_self_repair_stop_lost" text="varaosa on kadonnut — osta samanlainen PARTS-valikosta"/>
+        <text name="ads_self_repair_remaining" text="Oma korjaus: jäljellä %s"/>
         <text name="ads_field_inspection_cancelled" text="Tarkastus peruutettu"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Liikkuva korjaamo ei voi huoltaa yhtä valituista komponenteista."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Liikkuva korjaamo ei voi tehdä täydellistä tarkastusta."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Tällä korjaamolla ei ole valitun työn välineitä."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Tarvitaan korjaamo: kenttävarustus ei riitä tähän työhön."/>
+        <text name="ads_ws_hold_player_work" text="Odottaa työn aloitusta"/>
+        <text name="ads_ws_hold_player_pause" text="Keskeytetty"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Keskeytetty: siirryit pois ajoneuvon luota"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Keskeytetty: iskuväännin laitettiin pois"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Keskeytetty: nousit ajoneuvoon"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Keskeytetty: työkalulaatikko on liian kaukana"/>
+        <text name="ads_ws_hold_player_pause_part" text="Keskeytetty: varaosa on liian kaukana ajoneuvosta"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Keskeytetty: varaosa on kadonnut"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Keskeytetty: valikko on auki"/>
+        <text name="ads_ws_hold_player_pause_left" text="Keskeytetty: pelaaja poistui pelistä"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Keskeytetty: peli ladattiin"/>
+        <text name="ads_self_repair_resume_work" text="Jatka korjausta"/>
+        <text name="ads_self_repair_hint_resume" text="%s. Hiiren vasen — jatka korjausta, pidä R pohjassa — valikko"/>
+        <text name="ads_ws_error_playerPartRequired" text="Sopivaa varaosaa ei ole"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Tämän tyyppiset työmääräykset eivät ole vielä saatavilla."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Tämä korjaamo ei huolla tätä kulutusosaa."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Tämä korjaamo ei tarjoa valittua työtä."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Tämä työ edellyttää tässä korjaamossa huollettavuutta %s."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Tämä korjaamo ei tarjoa valittua palveluluokkaa tai toimenpidettä."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Odottaa vapaata paikkaa"/>
         <text name="ads_ws_badge_own_garage" text="halli: ei henkilökuntaa"/>
         <text name="ads_ws_badge_own_staff" text="henkilökunta: %d · %s/kk"/>
+        <text name="ads_ws_badge_player_worker" text="sinä teet työn"/>
+        <text name="ads_ws_badge_player_location_field" text="paikka: pelto"/>
+        <text name="ads_ws_badge_player_location_workshop" text="paikka: oma korjaamo"/>
         <text name="ads_ws_badge_own_bays" text="paikat: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mekaanikko paikalla · työ +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Ei aktiivista vikaa korjattavaksi."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Oma"/>
         <text name="ads_spec_workshop_mobile" text="Liikkuva"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Liikkuva korjaamo"/>
+        <text name="ads_spec_workshop_player" text="Itse korjaus"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tämä ohjelmisto tai asetus on jo asennettu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tämä työ ei ole saatavilla tälle ajoneuvolle."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Tilaukseen voi lisätä vain yhden työn tästä osiosta."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Kulutustarvikkeet / myöhästynyt huolto"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Kulutustarvikkeiden palautusmaksu (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="osia, joiden takuu on rauennut: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — riittämätön kunto käytössä. Palauta kunto huoltolaiminlyöntien lopettamiseksi."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: kertynyt huonon huollon seuraamusmaksu: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Huoltoehtojen rikkominen"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Rikot parhaillaan koneen huoltoehtoja: nesteiden tai rasvan määrä on liian pieni, tai kulutusosat ovat kuluneet tai puuttuvat. Tällainen käyttö nopeuttaa kulumista, mitätöi voimassa olevan takuun ja aiheuttaa seuraamusmaksuja leasingkoneille. Tarkasta kone pitämällä R painettuna ja huolla se. Huolto lopettaa uudet rikkomukset, mutta ei palauta mitätöityä takuuta eikä poista kertyneitä seuraamusmaksuja."/>
         <text name="ads_sell_dialog_service_penalty" text="Huonon huollon seuraamusmaksut"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

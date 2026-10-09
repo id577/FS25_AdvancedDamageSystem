@@ -1,6 +1,7 @@
 ADS_VehiclePerformance = ADS_VehiclePerformance or {}
 
 local M = ADS_VehiclePerformance
+local modDirectory = g_currentModDirectory or ""
 
 local CONDITION_NAME_ALIASES = {
     TORQUE_CONVERTER_FAILURE = "TORQUE_CONVERTER_LOCKUP_CLUTCH_FAILURE"
@@ -133,15 +134,52 @@ local function deserializeDebugEffects(serialized)
     return debugEffects
 end
 
-local function serializePerformanceState(spec)
-    local breakdowns = ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {})
-    local debugEffects = serializeDebugEffects(spec.debugEffects)
-    if breakdowns == "" then
-        return debugEffects
-    elseif debugEffects == "" then
-        return breakdowns
+local function getHitchImplementIdentity(object)
+    return tostring((object.getUniqueId ~= nil and object:getUniqueId()) or object.uniqueId or object.configFileName or "-")
+end
+
+local function getHitchNetworkId(object)
+    return tonumber(NetworkUtil ~= nil and NetworkUtil.getObjectId ~= nil and NetworkUtil.getObjectId(object)
+        or object.id) or 0
+end
+
+local function serializeHitchHoldStates(states, forSave)
+    local records = {}
+    for index, state in pairs(states or {}) do
+        -- v6 keeps the same envelope/fields, distinguishing raised passive
+        -- strokes and completed lowered holds from legacy lower-command leakage.
+        table.insert(records, string.format("v6h,%d,%s,%d,%.6f,%.6f,%d,%d", index,
+            ADS_Utils.encodeDelimitedString(state.implementId), forSave and 0 or state.networkId,
+            state.alpha, state.speedRatio, state.forced and 1 or 0, state.moveDown and 1 or 0))
     end
-    return breakdowns .. ";" .. debugEffects
+    table.sort(records)
+    return table.concat(records, ";")
+end
+
+local function deserializeHitchHoldStates(serialized)
+    local states = {}
+    for record in string.gmatch(serialized or "", "([^;]+)") do
+        local version, index, id, networkId, alpha, speed, forced, moveDown = string.match(record,
+            "^v([56])h,(%d+),([^,]+),(%d+),([^,]+),([^,]+),([01]),([01])$")
+        index, networkId, alpha, speed = tonumber(index), tonumber(networkId), tonumber(alpha), tonumber(speed)
+        if index ~= nil and index > 0 and index <= 65535 and networkId ~= nil and networkId <= 4294967295
+            and alpha ~= nil and alpha >= 0 and alpha <= 1
+            and speed ~= nil and speed >= 0 and speed <= 1 then
+            states[index] = {implementId = ADS_Utils.decodeDelimitedString(id), networkId = networkId,
+                alpha = alpha, speedRatio = speed, forced = forced == "1", moveDown = moveDown == "1",
+                legacyMoveDown = version == "5" and forced == "1" and moveDown == "1"}
+        end
+    end
+    return states
+end
+
+local function serializePerformanceState(spec, forSave)
+    local parts = {}
+    for _, part in ipairs({ADS_Utils.serializeBreakdowns(spec.activeBreakdowns or {}),
+        serializeDebugEffects(spec.debugEffects), serializeHitchHoldStates(spec.hitchHoldDriftStates, forSave)}) do
+        if part ~= "" then table.insert(parts, part) end
+    end
+    return table.concat(parts, ";")
 end
 
 local function hasEnteredPlayerInVehicleChain(rootVehicle)
@@ -169,7 +207,7 @@ end
 -- ==========================================================
 
 function M.registerSavegameSchema(schemaSavegame, baseKey)
-    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#breakdowns", "Active Breakdowns")
+    schemaSavegame:register(XMLValueType.STRING, baseKey .. "#breakdowns", "Breakdowns, debug effects and authoritative hitch hold poses")
 end
 
 -- ==========================================================
@@ -178,9 +216,15 @@ end
 
 function M.initializeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
+    M.releaseExhaustSmokeTest(vehicle)
     spec.debugData = {}
     spec.activeBreakdowns = {}
     spec.debugEffects = {}
+    spec.hitchHoldDriftStates = {}
+    spec.hitchHoldRestorePending = {}
+    -- Derived server-only samples; poses remain the saved/networked state.
+    spec.hydraulicHoldDriftCache = nil
+    if vehicle.spec_cylindered ~= nil then vehicle.spec_cylindered.adsWorkEquipmentInput = nil end
     spec.effectRuntime = {}
     spec.effectRevision = 0
     spec.resolvedEffectCache = {}
@@ -192,6 +236,8 @@ function M.initializeState(vehicle)
     spec.originalFunctions = {}
     spec.pendingSideNotifications = {}
     spec.wheelSeizureTargetIndex = nil
+    spec.wheelSeizureTargetWheel = nil
+    spec.wheelSeizureTargetCrawlerOnly = nil
     spec.lastAppliedMotorPerformanceScale = nil
     spec.starterAttemptInProgress = false
     spec.starterAttemptNextAllowedTimeMs = 0
@@ -264,6 +310,8 @@ function M.normalizeState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec.activeBreakdowns = type(spec.activeBreakdowns) == "table" and spec.activeBreakdowns or {}
     spec.debugEffects = type(spec.debugEffects) == "table" and spec.debugEffects or {}
+    spec.hitchHoldDriftStates = type(spec.hitchHoldDriftStates) == "table" and spec.hitchHoldDriftStates or {}
+    spec.hitchHoldRestorePending = type(spec.hitchHoldRestorePending) == "table" and spec.hitchHoldRestorePending or {}
     spec.effectRuntime = type(spec.effectRuntime) == "table" and spec.effectRuntime or {}
     spec.effectRevision = math.max(math.floor(tonumber(spec.effectRevision) or 0), 0)
     spec.resolvedEffectCache = type(spec.resolvedEffectCache) == "table"
@@ -298,6 +346,11 @@ function M.normalizeState(vehicle)
             )
             breakdown.isVisible = breakdown.isVisible == true
             breakdown.isSelectedForRepair = breakdown.isSelectedForRepair == true
+            local definition = M.ConditionRegistry[canonicalId]
+            if definition ~= nil and definition.componentId ~= nil
+                and (breakdown.componentId == nil or breakdown.componentId == "") then
+                breakdown.componentId = definition.componentId
+            end
         end
         if breakdown ~= nil
             and (normalizedBreakdowns[canonicalId] == nil or id == canonicalId) then
@@ -371,7 +424,7 @@ end
 
 function M.saveState(vehicle, xmlFile, key)
     local spec = vehicle.spec_AdvancedDamageSystem
-    xmlFile:setValue(key .. "#breakdowns", serializePerformanceState(spec))
+    xmlFile:setValue(key .. "#breakdowns", serializePerformanceState(spec, true))
 end
 
 function M.loadState(vehicle, xmlFile, key)
@@ -381,6 +434,16 @@ function M.loadState(vehicle, xmlFile, key)
         and ADS_Utils.deserializeBreakdowns(serialized)
         or {}
     spec.debugEffects = deserializeDebugEffects(serialized)
+    spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
+    spec.hydraulicHoldDriftCache = nil
+    if vehicle.spec_cylindered ~= nil then vehicle.spec_cylindered.adsWorkEquipmentInput = nil end
+    spec.hitchHoldRestorePending = {}
+    for index, state in pairs(spec.hitchHoldDriftStates) do
+        -- Earlier saves used the native lower command for passive leakage.
+        -- Keep their pose, but restore the new raised command state on attach.
+        if state.legacyMoveDown then state.moveDown = false end
+        spec.hitchHoldRestorePending[index] = true
+    end
     M.normalizeState(vehicle)
     M.invalidateResolvedEffects(vehicle)
 end
@@ -405,6 +468,9 @@ function M.readStream(vehicle, streamId)
     local previousDebugEffects = spec.debugEffects or {}
     spec.activeBreakdowns = ADS_Utils.deserializeBreakdowns(serialized)
     spec.debugEffects = deserializeDebugEffects(serialized)
+    spec.hitchHoldDriftStates = deserializeHitchHoldStates(serialized)
+    spec.hitchHoldRestorePending = {}
+    for index in pairs(spec.hitchHoldDriftStates) do spec.hitchHoldRestorePending[index] = true end
     M.normalizeState(vehicle)
 
     local resolvedChanged, lifecycleChanged = M.getEffectChangeFlags(
@@ -468,6 +534,7 @@ function M.initializeSyncState(vehicle)
     local spec = vehicle.spec_AdvancedDamageSystem
     spec._lastSyncBreakdowns_serialized = serializeForDirtyCheck(spec.activeBreakdowns)
         .. "|" .. serializeDebugEffects(spec.debugEffects)
+        .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
 end
 
 function M.raiseDirty(vehicle)
@@ -489,6 +556,7 @@ function M.markDirty(vehicle)
 
     local serialized = serializeForDirtyCheck(spec.activeBreakdowns)
         .. "|" .. serializeDebugEffects(spec.debugEffects)
+        .. "|" .. serializeHitchHoldStates(spec.hitchHoldDriftStates)
     if spec._lastSyncBreakdowns_serialized ~= serialized then
         return M.raiseDirty(vehicle)
     end
@@ -498,6 +566,10 @@ end
 
 function M.updateActiveFunctions(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
+    -- The specialization calls this at its 100 ms cadence. Frame/physics hooks
+    -- only consume these samples and account for movement since sampling.
+    M.updateHydraulicHoldDriftStates(vehicle)
+    M.updateWorkEquipmentStickingStates(vehicle)
     for _, func in pairs(spec.activeFunctions or {}) do
         func(vehicle, dt)
     end
@@ -670,6 +742,8 @@ M.EffectRegistry = {
         upperSlipActive = false
     }),
     DARK_EXHAUST_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
+    -- Manual visual prototype only: no condition or component activates it.
+    EXHAUST_SMOKE_TEST_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ELECTRICAL_CONTACT_RESISTANCE_EFFECT = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 10, { timer = 0, status = "IDLE" }),
     EMPTY_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1),
     ENGINE_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1, { status = "IDLE" }),
@@ -720,6 +794,13 @@ M.EffectRegistry = {
     -- Fraction of the hydraulic heat added by mechanical issues such as bad lubrication.
     HYDRAULIC_HEAT_MODIFIER = defineEffect("max", valueDelivery, valueModes.NUMBER, 0, 1),
     HYDRAULIC_SPEED_MODIFIER = defineEffect("min", handledValueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    WORK_EQUIPMENT_SPEED_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    HITCH_SPEED_MODIFIER = defineEffect("min", valueDelivery, valueModes.ADDITIVE_SCALE, -1, 0),
+    WORK_EQUIPMENT_HOLD_DRIFT_EFFECT = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
+    -- Command reversal dead time in milliseconds; native poses stay authoritative.
+    WORK_EQUIPMENT_BACKLASH_EFFECT = defineEffect("max", valueDelivery, valueModes.NUMBER, 0,
+        ADS_Config.HYDRAULICS.WORK_EQUIPMENT_BACKLASH.MAX_DELAY_MS),
+    WORK_EQUIPMENT_STICKING_EFFECT = defineEffect("max", valueDelivery, valueModes.DIRECT_SCALE, 0, 1),
     IDLE_HUNTING_EFFECT = defineEffect("max", handledValueDelivery, valueModes.NUMBER, 0, 1, { timer = 0, rpmBackup = 0 }),
     LIGHTS_FAILURE = defineEffect("boolean_or", handledValueDelivery, valueModes.BOOLEAN, 0, 1),
     LIGHTS_FLICKER_CHANCE = defineEffect("min", handledValueDelivery, valueModes.NUMBER, 0, 100000, { timer = 0, status = "IDLE", maskBackup = 0 }),
@@ -877,7 +958,10 @@ local EFFECT_REGISTRY_NAMES = {
     "ENGINE_SEIZURE_CHANCE", "TRANSMISSION_HEAT_MODIFIER",
     "HYDRAULIC_HEAT_MODIFIER", "PAINT_WEAR_RATE_MODIFIER",
     "TRANSMISSION_RATIO_MODIFIER", "COMPONENT_WEAR_RATE_MODIFIER",
-    "LIGHTS_BROWNOUT_EFFECT", "ELECTRICAL_CONSUMER_LOAD_MODIFIER"
+    "LIGHTS_BROWNOUT_EFFECT", "ELECTRICAL_CONSUMER_LOAD_MODIFIER",
+    "WORK_EQUIPMENT_SPEED_MODIFIER", "HITCH_SPEED_MODIFIER",
+    "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT", "WORK_EQUIPMENT_BACKLASH_EFFECT",
+    "WORK_EQUIPMENT_STICKING_EFFECT", "EXHAUST_SMOKE_TEST_EFFECT"
 }
 
 local EFFECT_NAME_BY_REGISTRY_ID = {}
@@ -1186,6 +1270,10 @@ local function defineConsumerUndervoltageState(consumerId, definition)
         }
     }
 end
+
+local workEquipmentCylinderFailure = ADS_Config.COMPONENTS.WORK_EQUIPMENT.HYDRAULIC_CYLINDERS.FAILURE_EFFECTS
+local workEquipmentPinsFailure = ADS_Config.COMPONENTS.WORK_EQUIPMENT.PINS_BUSHINGS.FAILURE_EFFECTS
+local trackTensionerFailure = ADS_Config.COMPONENTS.TRACK_TENSIONER.FAILURE_EFFECTS
 
 M.ConditionRegistry = {
 
@@ -3335,13 +3423,107 @@ HITCH_LIFT_CYLINDERS_FAILURE = {
         }
     },
 
+    WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE = {
+        applicability = "workEquipment",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "WORK_EQUIPMENT_SPEED_MODIFIER",
+                startProgress = workEquipmentCylinderFailure.SPEED.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentCylinderFailure.SPEED.MIN_VALUE,
+                        max = workEquipmentCylinderFailure.SPEED.MAX_VALUE }
+                }
+            },
+            {
+                id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                startProgress = workEquipmentCylinderFailure.OIL_CONSUMPTION.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentCylinderFailure.OIL_CONSUMPTION.MIN_VALUE,
+                        max = workEquipmentCylinderFailure.OIL_CONSUMPTION.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT",
+                startProgress = workEquipmentCylinderFailure.HOLD_DRIFT.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentCylinderFailure.HOLD_DRIFT.MIN_VALUE,
+                        max = workEquipmentCylinderFailure.HOLD_DRIFT.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_SPEED_MODIFIER",
+                startProgress = workEquipmentCylinderFailure.TERMINAL_PROGRESS,
+                activationProgress = workEquipmentCylinderFailure.TERMINAL_PROGRESS,
+                curve = "quadratic",
+                parameters = { value = { min = -1.0, max = -1.0 } },
+                metadata = {
+                    message = "ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        -- Local cylinder wear/leakage has no dedicated sensor in this model.
+        indicators = {},
+        inspection = {
+            { startProgress = workEquipmentCylinderFailure.INSPECTION_PROGRESS,
+                additional = "ads_inspection_finding_work_equipment_hydraulic_cylinders" }
+        }
+    },
+
+    WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE = {
+        applicability = "workEquipment",
+        description = "ads_log_repair_desc_generic",
+        effects = {
+            {
+                id = "WORK_EQUIPMENT_BACKLASH_EFFECT",
+                startProgress = workEquipmentPinsFailure.BACKLASH.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentPinsFailure.BACKLASH.MIN_VALUE,
+                        max = workEquipmentPinsFailure.BACKLASH.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_STICKING_EFFECT",
+                startProgress = workEquipmentPinsFailure.STICKING.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = workEquipmentPinsFailure.STICKING.MIN_VALUE,
+                        max = workEquipmentPinsFailure.STICKING.MAX_VALUE }
+                }
+            },
+            {
+                id = "WORK_EQUIPMENT_SPEED_MODIFIER",
+                startProgress = workEquipmentPinsFailure.TERMINAL_PROGRESS,
+                activationProgress = workEquipmentPinsFailure.TERMINAL_PROGRESS,
+                curve = "quadratic",
+                parameters = { value = { min = -1.0, max = -1.0 } },
+                metadata = {
+                    message = "ads_breakdowns_work_equipment_pins_bushings_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true
+                }
+            }
+        },
+        indicators = {},
+        inspection = {
+            { startProgress = workEquipmentPinsFailure.INSPECTION_PROGRESS,
+                additional = "ads_inspection_finding_work_equipment_pins_bushings" }
+        }
+    },
+
 -- TODO: Revisit HYDRAULIC_HOLD_DRIFT_EFFECT tuning/behavior alongside wearEffects.
     HYDRAULIC_VALVE_BLOCK_FAILURE = {
         description = "ads_log_repair_desc_generic",
         effects = {
             {
                 id = "HYDRAULIC_HOLD_DRIFT_EFFECT",
-                startProgress = 0.00,
+                startProgress = ADS_Config.HYDRAULICS.VALVE_BLOCK.FAILURE_HOLD_DRIFT_START_PROGRESS,
                 curve = "quadratic",
                 parameters = {
                     value = { min = 0.15, max = 0.85 }
@@ -3669,78 +3851,47 @@ STEERING_MECHANISM_FAILURE = {
         }
     },
 
-    TRACK_TENSIONER_MALFUNCTION ={
+    TRACK_TENSIONER_MALFUNCTION = {
+        applicability = "crawlers",
         description = "ads_log_repair_desc_generic",
         effects = {
-        {
-            id = "STEERING_STATIC_BIAS_EFFECT",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.003, max = 0.05 },
+            {
+                id = "DRIVE_AXLE_DRAG_EFFECT",
+                startProgress = trackTensionerFailure.DRAG.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = trackTensionerFailure.DRAG.MIN_VALUE,
+                        max = trackTensionerFailure.DRAG.MAX_VALUE }
+                }
             },
-        },
-        {
-            id = "VIBRATION_NOISE_EFFECT",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 1.0, max = 2.0 },
+            {
+                id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
+                startProgress = trackTensionerFailure.GRIND_NOISE.START_PROGRESS,
+                curve = "quadratic",
+                parameters = {
+                    value = { min = trackTensionerFailure.GRIND_NOISE.MIN_VALUE,
+                        max = trackTensionerFailure.GRIND_NOISE.MAX_VALUE }
+                }
             },
+            {
+                id = "WHEEL_SEIZURE_EFFECT",
+                startProgress = trackTensionerFailure.TERMINAL_PROGRESS,
+                activationProgress = trackTensionerFailure.TERMINAL_PROGRESS,
+                curve = "quadratic",
+                parameters = { value = { min = 1.0, max = 1.0 } },
+                metadata = {
+                    message = "ads_breakdowns_track_tensioner_malfunction_stage4_message",
+                    reason = "BREAKDOWN",
+                    disableAi = true,
+                    crawlerOnly = true
+                }
+            }
         },
-        {
-            id = "WHEEL_SEIZURE_GRIND_NOISE_EFFECT",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.5, max = 2.5 },
-            },
-        },
-        {
-            id = "MAX_SPEED_MODIFIER",
-            startProgress = 0.00,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.03, max = 0.15 },
-            },
-        },
-        {
-            id = "ENGINE_HESITATION_CHANCE",
-            startProgress = 0.25,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 0.3, max = 0.1 },
-                duration = { min = 400, max = 500 },
-                amplitude = { min = 0.6, max = 0.6 },
-                motorLoad = { min = 0.2, max = 0.2 },
-            },
-        },
-        {
-            id = "ENGINE_TORQUE_MODIFIER",
-            startProgress = 0.25,
-            curve = "quadratic",
-            parameters = {
-                value = { min = -0.05, max = -0.1 },
-            },
-        },
-        {
-            id = "WHEEL_SEIZURE_EFFECT",
-            startProgress = 0.75,
-            curve = "quadratic",
-            parameters = {
-                value = { min = 1.0, max = 1.0 },
-            },
-            metadata = {
-                message = "ads_breakdowns_track_tensioner_malfunction_stage4_message",
-                disableAi = true,
-            },
-        },
-        },
-        indicators = {
-        { id = db.BRAKES, color = color.WARNING, switchOn = true, switchOff = false, startProgress = 0.50 },
-        { id = db.BRAKES, color = color.CRITICAL, switchOn = true, switchOff = false, startProgress = 0.75 }
-        },
-        inspection = {}
+        indicators = {},
+        inspection = {
+            { startProgress = trackTensionerFailure.INSPECTION_PROGRESS,
+                additional = "ads_inspection_finding_track_tensioner" }
+        }
     },
 
 -- ----------------------------------------------------------
@@ -4229,10 +4380,13 @@ local COMPONENT_FAILURE_IDS = {
     MAIN_HYDRAULIC_PUMP_FAILURE = "mainHydraulicPump",
     HYDRAULIC_VALVE_BLOCK_FAILURE = "hydraulicValveBlock",
     HITCH_LIFT_CYLINDERS_FAILURE = "hitchLiftCylinders",
+    WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE = "workEquipmentHydraulicCylinders",
+    WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE = "workEquipmentPinsBushings",
     THREE_POINT_HITCH_FAILURE = "threePointHitch",
     BRAKE_MECHANISMS_FAILURE = "brakeMechanisms",
     STEERING_MECHANISM_FAILURE = "steeringMechanism",
-    FRONT_DRIVE_AXLE_FAILURE = "frontDriveAxle"
+    FRONT_DRIVE_AXLE_FAILURE = "frontDriveAxle",
+    TRACK_TENSIONER_MALFUNCTION = "trackTensioner"
 }
 
 local function markEffectsApplicable(effects, applicability)
@@ -4348,7 +4502,8 @@ local BREAKDOWN_REGISTRY_NAMES = {
     "COOLING_FAN_DRIVE_FAILURE", "HIGH_PRESSURE_FUEL_PUMP_FAILURE", "INJECTOR_SET_FAILURE",
     "FUEL_FILTER_CLOGGING", "FUEL_LINE_AIR_LEAK", "UNLOADING_AUGER_MALFUNCTION",
     "HITCH_LIFT_CYLINDERS_FAILURE", "PTO_CLUTCH_FAILURE", "HARVEST_PROCESSING_SYSTEM_WEAR",
-    "ENGINE_SEIZURE"
+    "ENGINE_SEIZURE", "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE",
+    "WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE"
 }
 
 local RUNTIME_STATE_REGISTRY_NAMES = {
@@ -4418,6 +4573,8 @@ function M.getConditionDefinitionByNameOrId(conditionNameOrId)
 end
 
 local EFFECT_POSITIONAL_PARAMETERS = {
+    -- lifespan=seconds; size/rate=multipliers of the configured particle preset.
+    EXHAUST_SMOKE_TEST_EFFECT = { "value", "lifespan", "size", "rate" },
     ENGINE_HESITATION_CHANCE = { "value", "duration", "amplitude", "motorLoad" },
     DRIVE_AXLE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
     FINAL_DRIVE_TORQUE_INTERRUPTION_EFFECT = { "value", "duration", "amplitude" },
@@ -6343,7 +6500,7 @@ M.EffectRegistry.PTO_FAILURE.handler = {
 --                     WHEEL EFFECTS
 -- ----------------------------------------------------------
 
-local function getWheelSeizureTargetWheel(vehicle)
+local function getWheelSeizureTargetWheel(vehicle, crawlerOnly)
     local spec_ads = vehicle.spec_AdvancedDamageSystem
     local spec_wheels = vehicle.spec_wheels
     if spec_ads == nil or spec_wheels == nil or spec_wheels.wheels == nil then
@@ -6387,11 +6544,23 @@ local function getWheelSeizureTargetWheel(vehicle)
             and wd.wheelShape ~= nil and wd.wheelShape ~= 0
     end
     local cachedIndex = spec_ads.wheelSeizureTargetIndex
-    if cachedIndex ~= nil then
+    if cachedIndex ~= nil and spec_ads.wheelSeizureTargetCrawlerOnly == (crawlerOnly == true)
+        and wheels[cachedIndex] == spec_ads.wheelSeizureTargetWheel then
         local cachedWheel = wheels[cachedIndex]
         local cachedData = resolveWheelRuntime(cachedWheel)
         if isValidWheelData(cachedData) then
             return cachedData
+        end
+    end
+
+    -- Cache the target after selection. A tensioner failure on a mixed running
+    -- gear must seize a track wheel rather than an ordinary steering tire.
+    local crawlerWheels = {}
+    if crawlerOnly then
+        for _, crawler in pairs((vehicle.spec_crawlers or {}).crawlers or {}) do
+            for _, wheelData in ipairs(crawler.wheels or {}) do
+                if wheelData.wheel ~= nil then crawlerWheels[wheelData.wheel] = true end
+            end
         end
     end
 
@@ -6412,7 +6581,8 @@ local function getWheelSeizureTargetWheel(vehicle)
         local bestZ = -math.huge
         for i, wheel in ipairs(wheels) do
             local wheelData = resolveWheelRuntime(wheel)
-            if isValidWheelData(wheelData) and predicate(wheelData) then
+            if isValidWheelData(wheelData) and (not crawlerOnly or crawlerWheels[wheel])
+                and predicate(wheelData) then
                 local _, z = getWheelLocalPos(wheelData)
                 if bestIndex == nil or z > bestZ then
                     bestIndex = i
@@ -6447,7 +6617,9 @@ local function getWheelSeizureTargetWheel(vehicle)
         end)
     end
 
+    spec_ads.wheelSeizureTargetWheel = bestIndex ~= nil and wheels[bestIndex] or nil
     spec_ads.wheelSeizureTargetIndex = bestIndex
+    spec_ads.wheelSeizureTargetCrawlerOnly = crawlerOnly == true
     if bestIndex ~= nil then
         return resolveWheelRuntime(wheels[bestIndex])
     end
@@ -6516,6 +6688,8 @@ M.EffectRegistry.WHEEL_SEIZURE_EFFECT.handler = {
     remove = function(vehicle, handler)
         if vehicle.spec_AdvancedDamageSystem ~= nil then
             vehicle.spec_AdvancedDamageSystem.wheelSeizureTargetIndex = nil
+            vehicle.spec_AdvancedDamageSystem.wheelSeizureTargetWheel = nil
+            vehicle.spec_AdvancedDamageSystem.wheelSeizureTargetCrawlerOnly = nil
         end
     end
 }
@@ -6698,7 +6872,8 @@ function ADS_VehiclePerformance.updateVehiclePhysics(vehicle, superFunc, axisFor
     end
 
     if wheelSeizureEffect ~= nil and (tonumber(wheelSeizureEffect.value) or 0) > 0 and vehicle.isAddedToPhysics then
-        local wheelData = getWheelSeizureTargetWheel(vehicle)
+        local wheelData = getWheelSeizureTargetWheel(vehicle,
+            wheelSeizureEffect.metadata ~= nil and wheelSeizureEffect.metadata.crawlerOnly == true)
         if wheelData ~= nil and wheelData.node ~= nil and wheelData.node ~= 0 and wheelData.wheelShape ~= nil and wheelData.wheelShape ~= 0 then
             local intensity = math.clamp(tonumber(wheelSeizureEffect.value) or 1.0, 0, 1.0)
             local baseBrakeForce = 0
@@ -8876,34 +9051,19 @@ M.EffectRegistry.HYDRAULIC_HOLD_DRIFT_EFFECT.handler = {
     apply = function(vehicle, effectData, handler)
         log_dbg("Applying HYDRAULIC_HOLD_DRIFT_EFFECT:", effectData.value)
         local activeFunc = function(v, dt)
-            if v.spec_attacherJoints and v.spec_attacherJoints.attachedImplements and next(v.spec_attacherJoints.attachedImplements) ~= nil then
-                for _, implementData in pairs(v.spec_attacherJoints.attachedImplements) do
-                    if implementData.object ~= nil then
-                        local implement = implementData.object
-                        local jointDescIndex = implementData.jointDescIndex
-                        local jointDesc = v.spec_attacherJoints.attacherJoints[jointDescIndex]
-                        local jointTypeId = jointDesc ~= nil and jointDesc.jointType or nil
-                        if jointDesc ~= nil then
-                            local driftBlockedByFold = isHydraulicHoldDriftBlockedByFold(implement)
-                            local isLowered = implement:getIsLowered()
-                            if jointDesc.ads_holdDriftForced == true then
-                                if driftBlockedByFold or (isLowered and not jointDesc.isMoving) or jointDesc.moveDown == false then
-                                    jointDesc.ads_holdDriftForced = false
-                                end
-                            end
-
-                            if not driftBlockedByFold and not isLowered and not jointDesc.isMoving and jointDesc.moveDown == false and jointTypeId == 1 then
-                                jointDesc.ads_holdDriftForced = true
-                                v:setJointMoveDown(jointDescIndex, true, false)
-                            end
-
-                            local bypassWorkSpeedLimit = jointDesc.ads_holdDriftForced == true and jointDesc.moveDown == true and jointDesc.isMoving == true and not driftBlockedByFold
-                            if bypassWorkSpeedLimit then
-                                setHydraulicHoldDriftSpeedLimitBypass(implement, true)
-                            else
-                                restoreHydraulicHoldDriftSpeedLimitBypass(implement)
-                            end
-                        end
+            if v.isServer == false then return end
+            local joints = v.spec_attacherJoints
+            if joints == nil then return end
+            for _, entry in pairs(joints.attachedImplements or {}) do
+                local joint = joints.attacherJoints[entry.jointDescIndex]
+                if entry.object ~= nil and M.isRearThreePointHitchJoint(joint) and joint.allowsLowering
+                    and joint.moveDown == false and not joint.isMoving
+                    and (joint.moveAlpha or 0) <= (joint.upperAlpha or 0) + 0.0001 then
+                    local samples = v.spec_AdvancedDamageSystem.hydraulicHoldDriftCache
+                    local state = samples ~= nil and samples.hitches[entry.jointDescIndex] or nil
+                    if state ~= nil and state.speedRatio > 0 then
+                        joint.ads_holdDriftForced = true
+                        -- Leakage changes pose, not the player's lower command.
                     end
                 end
             end
@@ -8919,10 +9079,8 @@ M.EffectRegistry.HYDRAULIC_HOLD_DRIFT_EFFECT.handler = {
                     restoreHydraulicHoldDriftSpeedLimitBypass(implementData.object)
                 end
 
-                local jointDesc = vehicle.spec_attacherJoints.attacherJoints[implementData.jointDescIndex]
-                if jointDesc ~= nil then
-                    jointDesc.ads_holdDriftForced = false
-                end
+                -- Severity changes also invoke remove/apply. Preserve the pose
+                -- until the authoritative tick sees whether the effect still exists.
             end
         end
 
@@ -8930,117 +9088,1124 @@ M.EffectRegistry.HYDRAULIC_HOLD_DRIFT_EFFECT.handler = {
     end
 }
 
-function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, dt, ...)
-    local rootVehicle = self:getRootVehicle()
-    local spec = self.spec_attacherJoints
+-- ==========================================================
+--                 SCOPED HYDRAULIC SPEED
+-- ==========================================================
 
-    local hydraulicEffect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
-    local hydraulicHoldEffect = M.resolveEffect(rootVehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT")
-    local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
-    local hydraulicHoldModifier = (hydraulicHoldEffect and hydraulicHoldEffect.value) or 0
+local function getHydraulicEffectValue(vehicle, effectName)
+    local effect = M.resolveEffect(vehicle, effectName)
+    return effect ~= nil and (tonumber(effect.value) or 0) or 0
+end
 
-    if hydraulicModifier == 0 and hydraulicHoldModifier == 0 then
-        return superFunc(self, dt, ...)
-    end
+local function packHydraulicResults(...)
+    return { n = select("#", ...), ... }
+end
 
-    local raisePerformance = getHydraulicPerformance(hydraulicModifier)
-    local holdDriftPerformance = math.max(tonumber(hydraulicHoldModifier) or 0, 0.01)
-
-    for _, implement in ipairs(spec.attachedImplements) do
-        if implement.object ~= nil then
-            local jointDesc = spec.attacherJoints[implement.jointDescIndex]
-
-            if jointDesc.ads_originalMoveDefaultTime == nil then
-                jointDesc.ads_originalMoveDefaultTime = jointDesc.moveDefaultTime
-            end
-
-            if jointDesc.ads_holdDriftForced == true and jointDesc.moveDown == false then
-                jointDesc.ads_holdDriftForced = false
-            end
-
-            if jointDesc.moveDown == false and hydraulicModifier ~= 0 then
-                jointDesc.moveDefaultTime = jointDesc.ads_originalMoveDefaultTime / raisePerformance
-            elseif jointDesc.moveDown == true and jointDesc.ads_holdDriftForced == true and hydraulicHoldModifier > 0 then
-                jointDesc.moveDefaultTime = jointDesc.ads_originalMoveDefaultTime / holdDriftPerformance
-            else
-                jointDesc.moveDefaultTime = jointDesc.ads_originalMoveDefaultTime
-            end
+local function getWorkEquipmentWheelSupport(vehicle)
+    local known, missing = 0, 0
+    for _, wheel in ipairs((vehicle.spec_wheels or {}).wheels or {}) do
+        local physics = wheel.physics
+        local contact = nil
+        if physics ~= nil then
+            if physics.wheelShapeCreated ~= false then contact = physics.hasGroundContact end
+        else
+            contact = wheel.hasGroundContact
+        end
+        if contact ~= nil then
+            known = known + 1
+            if contact == false then missing = missing + 1 end
         end
     end
+    return missing, known
+end
 
-    local success, result = pcall(superFunc, self, dt, ...)
+local function hasHydraulicWheelSupportLost(vehicle, state)
+    if state == nil then return false end
+    local missing = getWorkEquipmentWheelSupport(vehicle)
+    local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    return missing > 0 and ((state.supportWheelCount or 0) > 0
+        or (state.groundClearance ~= nil and state.groundClearance <= groundConfig.GROUND_RAYCAST_OFFSET))
+end
 
-    for _, implement in ipairs(spec.attachedImplements) do
-        if implement.object ~= nil then
-            local jointDesc = spec.attacherJoints[implement.jointDescIndex]
+local function hitchHoldStateMatches(state, object, isServer)
+    if state == nil then return false end
+    if state.implement ~= nil then return state.implement == object end
+    if not isServer and state.networkId > 0 then return state.networkId == getHitchNetworkId(object) end
+    return state.implementId == getHitchImplementIdentity(object)
+end
 
-            if jointDesc.ads_originalMoveDefaultTime ~= nil then
-                jointDesc.moveDefaultTime = jointDesc.ads_originalMoveDefaultTime
-            end
+local function restoreHitchHoldPose(vehicle, joint, alpha, implement)
+    joint.moveAlpha = math.clamp(alpha, 0, 1)
+    local upper, lower = joint.upperAlpha or 0, joint.lowerAlpha or 1
+    joint.moveLimitAlpha = lower ~= upper and math.clamp((joint.moveAlpha - upper) / (lower - upper), 0, 1) or 1
+    vehicle:updateAttacherJointRotationNodes(joint, joint.moveAlpha)
+    vehicle:updateAttacherJointRotation(joint, implement)
+    joint.jointFrameInvalid = true
+end
+
+function M.setHydraulicHitchMoveDown(self, superFunc, index, moveDown, noEventSend)
+    local joint = (self.spec_attacherJoints.attacherJoints or {})[index]
+    if joint ~= nil and joint.ads_holdDriftLogicalMoveDown ~= nil then
+        joint.moveDown = joint.ads_holdDriftLogicalMoveDown
+        joint.ads_holdDriftLogicalMoveDown = nil
+    end
+    local wasDrifting = joint ~= nil and joint.ads_holdDriftForced == true
+    if wasDrifting then
+        joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha = false, nil
+        local ads = self.spec_AdvancedDamageSystem
+        if ads ~= nil then
+            if ads.hydraulicHoldDriftCache ~= nil then ads.hydraulicHoldDriftCache.hitches[index] = nil end
+            local state = ads.hitchHoldDriftStates[index]
+            if state ~= nil then state.forced, state.moveDown = false, moveDown == true end
+            ads.hitchHoldRestorePending[index] = nil
         end
+        if self.isServer == false then joint.ads_holdDriftCommandPending = moveDown == true end
     end
-
-    if not success then
-        print("ERROR in original AttacherJoints.onUpdateTick: " .. tostring(result))
+    local unchangedRaise = wasDrifting and moveDown == false and joint.moveDown == false
+    local result = superFunc(self, index, moveDown, noEventSend)
+    if unchangedRaise then
+        -- Explicit controller/AI raise commands can arrive while leakage still
+        -- has the raised status. Restart lifting and replicate their cancellation.
+        joint.isMoving = true
+        VehicleLowerImplementEvent.sendEvent(self, index, false, noEventSend)
     end
-
+    if wasDrifting and self.isServer ~= false then M.markDirty(self) end
     return result
 end
 
-
-function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc, dt, ...)
+function ADS_VehiclePerformance.applyHydraulicDamageToAttacher(self, superFunc, dt, ...)
+    local spec = self.spec_attacherJoints
+    if spec == nil then
+        return superFunc(self, dt, ...)
+    end
     local rootVehicle = self:getRootVehicle()
-    local spec = self.spec_cylindered
-
-    local hydraulicEffect = M.resolveEffect(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
-    local hydraulicModifier = (hydraulicEffect and hydraulicEffect.value) or 0
-    if hydraulicModifier == 0 then
+    local hydraulicModifier = getHydraulicEffectValue(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
+    local holdModifier = self == rootVehicle and getHydraulicEffectValue(rootVehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT") or 0
+    local hitchModifier = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "HITCH_SPEED_MODIFIER") or 0
+    local ads = self.spec_AdvancedDamageSystem
+    if holdModifier <= 0 then
+        for _, joint in pairs(spec.attacherJoints or {}) do
+            joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha, joint.ads_holdDriftCommandPending = nil, nil, nil
+        end
+        for _, entry in pairs(spec.attachedImplements or {}) do
+            if entry.object ~= nil then restoreHydraulicHoldDriftSpeedLimitBypass(entry.object) end
+        end
+        if ads ~= nil then
+            if next(ads.hitchHoldDriftStates) ~= nil then
+                ads.hitchHoldDriftStates, ads.hitchHoldRestorePending = {}, {}
+                M.markDirty(self)
+            end
+            if ads.hydraulicHoldDriftCache ~= nil then ads.hydraulicHoldDriftCache.hitches = {} end
+        end
+    end
+    if hydraulicModifier == 0 and holdModifier == 0 and hitchModifier == 0 then
         return superFunc(self, dt, ...)
     end
 
-    local performance = getHydraulicPerformance(hydraulicModifier)
-
-    for _, tool in ipairs(spec.movingTools) do
-        if tool.ads_originalSpeeds == nil then
-            tool.ads_originalSpeeds = {
-                rotSpeed = tool.rotSpeed,
-                transSpeed = tool.transSpeed,
-                animSpeed = tool.animSpeed
-            }
-        end
-
-        if tool.rotSpeed ~= nil then
-            tool.rotSpeed = tool.ads_originalSpeeds.rotSpeed * performance
-        end
-        if tool.transSpeed ~= nil then
-            tool.transSpeed = tool.ads_originalSpeeds.transSpeed * performance
-        end
-        if tool.animSpeed ~= nil then
-            tool.animSpeed = tool.ads_originalSpeeds.animSpeed * performance
+    local globalPerformance = getHydraulicPerformance(hydraulicModifier)
+    local hitchPerformance = math.clamp(1 + hitchModifier, 0, 1)
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
+    local originals, drifts, seen = {}, {}, {}
+    local paused = false
+    for _, implement in ipairs(spec.attachedImplements or {}) do
+        local joint = spec.attacherJoints[implement.jointDescIndex]
+        if implement.object ~= nil and joint ~= nil and originals[joint] == nil then
+            local index = implement.jointDescIndex
+            local rear = M.isRearThreePointHitchJoint(joint)
+            local cached = ads ~= nil and ads.hitchHoldDriftStates[index] or nil
+            if not hitchHoldStateMatches(cached, implement.object, self.isServer ~= false) then
+                if cached ~= nil then
+                    joint.ads_holdDriftForced, joint.ads_holdDriftPreviousAlpha, joint.ads_holdDriftCommandPending = nil, nil, nil
+                end
+                cached = nil
+                if ads ~= nil then ads.hitchHoldDriftStates[index], ads.hitchHoldRestorePending[index] = nil, nil end
+            elseif rear and holdModifier > 0 and ads.hitchHoldRestorePending[index] then
+                if joint.ads_holdDriftCommandPending ~= nil and not cached.forced
+                    and cached.moveDown == joint.ads_holdDriftCommandPending then
+                    joint.ads_holdDriftCommandPending = nil
+                end
+                if cached.legacyMoveDown and self.isServer ~= false and joint.moveDown then
+                    self:setJointMoveDown(index, false, false)
+                    cached.legacyMoveDown = nil
+                end
+                if cached.moveDown == joint.moveDown and joint.ads_holdDriftCommandPending == nil then
+                    restoreHitchHoldPose(self, joint, cached.alpha, implement.object)
+                    joint.ads_holdDriftForced = cached.forced
+                end
+                ads.hitchHoldRestorePending[index] = nil
+            end
+            local samples = ads ~= nil and ads.hydraulicHoldDriftCache or nil
+            local sample = samples ~= nil and samples.hitches[index] or nil
+            if sample ~= nil and (sample.implement ~= implement.object or sample.strength ~= holdModifier
+                or math.abs((joint.moveAlpha or 0) - sample.sampleAlpha) > 0.000001) then
+                samples.hitches[index], sample = nil, nil
+            end
+            local forcedDrift = rear and holdModifier > 0
+                and joint.ads_holdDriftCommandPending == nil
+                and (self.isServer ~= false and joint.ads_holdDriftForced == true
+                    or self.isServer == false and cached ~= nil and cached.moveDown == joint.moveDown and cached.forced)
+            local performance = 1
+            if forcedDrift then
+                if self.isServer == false then
+                    performance = cached.speedRatio
+                else
+                    local state = sample
+                    performance = not joint.moveDown and state ~= nil and state.speedRatio or 0
+                    local wheelSupportLost = hasHydraulicWheelSupportLost(self, state)
+                    if wheelSupportLost then performance = 0 end
+                    if state ~= nil and wheelSupportLost
+                        and joint.ads_holdDriftPreviousAlpha ~= nil then
+                        restoreHitchHoldPose(self, joint, joint.ads_holdDriftPreviousAlpha, implement.object)
+                        joint.ads_holdDriftPreviousAlpha = nil
+                        state.sampleAlpha = joint.moveAlpha
+                        state.speedRatio = 0
+                    end
+                    if state ~= nil and state.groundClearance ~= nil and dt > 0 then
+                        local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+                        local allowed = math.max(state.groundClearance - groundConfig.GROUND_STOP_CLEARANCE, 0)
+                            / state.heightPerAlpha
+                        performance = math.min(performance, allowed * math.max(joint.moveDefaultTime or 0, 0) / dt)
+                    end
+                end
+                if performance <= 0 then joint.ads_holdDriftPreviousAlpha = nil end
+                drifts[joint] = {alpha = joint.moveAlpha, performance = performance}
+                joint.isMoving = performance > 0
+            elseif joint.moveDown == false then
+                performance = globalPerformance
+            elseif self.isServer == false and rear and holdModifier > 0 and joint.moveDown == true
+                and joint.ads_holdDriftCommandPending == nil
+                and (cached == nil or not cached.moveDown) then
+                -- A native lower event can arrive before its ADS pose packet.
+                -- Wait for server authority rather than dropping at full speed.
+                performance = 0
+            end
+            -- A local lift-speed fault restricts commanded movement, not gravity
+            -- drift. Trailer and loader coupling joints are not three-point hitches.
+            if not forcedDrift and implementType ~= nil and joint.jointType == implementType then
+                performance = performance * hitchPerformance
+            end
+            if self.isServer ~= false and rear and holdModifier > 0 then seen[index] = implement end
+            if forcedDrift and performance > 0 then setHydraulicHoldDriftSpeedLimitBypass(implement.object, true)
+            else restoreHydraulicHoldDriftSpeedLimitBypass(implement.object) end
+            if not forcedDrift then joint.ads_holdDriftPreviousAlpha = nil end
+            if not forcedDrift and samples ~= nil then samples.hitches[index] = nil end
+            if performance ~= 1 and joint.allowsLowering == true then
+                originals[joint] = {
+                    moveDefaultTime = joint.moveDefaultTime, moveTime = joint.moveTime,
+                    allowsLowering = joint.allowsLowering, performance = performance
+                }
+                if forcedDrift then
+                    -- Native physics needs a downward direction for this step.
+                    -- Keep it transient so input, saves and work state stay raised.
+                    joint.ads_holdDriftLogicalMoveDown = joint.moveDown
+                    joint.moveDown = true
+                    paused = true
+                end
+                if performance == 0 then
+                    paused = true
+                    -- Skip only this joint's motion, avoiding infinite times and
+                    -- 0 * infinity when the ground-dependent travel range is zero.
+                    joint.allowsLowering = false
+                else
+                    joint.moveDefaultTime = joint.moveDefaultTime / performance
+                    if joint.moveTime ~= nil then
+                        joint.moveTime = joint.moveTime / performance
+                    end
+                end
+            end
         end
     end
 
-    local success, result = pcall(superFunc, self, dt, ...)
+    local results = packHydraulicResults(pcall(superFunc, self, dt, ...))
+    for joint, original in pairs(originals) do
+        joint.moveDefaultTime = original.moveDefaultTime
+        joint.allowsLowering = original.allowsLowering
+        if joint.ads_holdDriftLogicalMoveDown ~= nil then
+            joint.moveDown = joint.ads_holdDriftLogicalMoveDown
+            joint.ads_holdDriftLogicalMoveDown = nil
+        end
+        -- Vanilla recomputes moveTime while lowering as ground clearance changes.
+        -- Keep that updated range, but remove our temporary speed multiplier.
+        if original.performance > 0 and joint.moveTime ~= nil then
+            joint.moveTime = joint.moveTime * original.performance
+        else
+            joint.moveTime = original.moveTime
+        end
+    end
+    if not results[1] then
+        if paused then AttacherJoints.updateActionEvents(self) end
+        print("ERROR in original AttacherJoints.onUpdateTick: " .. tostring(results[2]))
+        return nil
+    end
+    if self.isServer ~= false and ads ~= nil then
+        local completed = false
+        for index in pairs(ads.hitchHoldDriftStates) do
+            if seen[index] == nil and not ads.hitchHoldRestorePending[index] then ads.hitchHoldDriftStates[index] = nil end
+        end
+        for index, entry in pairs(seen) do
+            local joint = spec.attacherJoints[index]
+            local drift = joint.ads_holdDriftForced == true and drifts[joint] or nil
+            if drift == nil and not joint.moveDown and math.abs(joint.moveAlpha - (joint.upperAlpha or 0)) <= 0.0001 then
+                -- Vanilla tests its previous alpha before assigning the final
+                -- pose. A large tick can otherwise leave a completed raise moving.
+                joint.isMoving = false
+            end
+            if drift ~= nil and joint.moveAlpha ~= drift.alpha then joint.ads_holdDriftPreviousAlpha = drift.alpha end
+            local samples = ads.hydraulicHoldDriftCache
+            local sample = samples ~= nil and samples.hitches[index] or nil
+            if sample ~= nil then
+                if drift ~= nil and sample.groundClearance ~= nil then
+                    sample.groundClearance = sample.groundClearance
+                        - math.abs(joint.moveAlpha - drift.alpha) * sample.heightPerAlpha
+                end
+                sample.sampleAlpha = joint.moveAlpha
+            end
+            local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+            -- A spent clearance budget predicts contact. Commit only after a
+            -- periodic sample confirms it, allowing next-frame wheel rollback.
+            local reachedGround = sample ~= nil and sample.isGroundSupported and sample.groundClearance ~= nil
+                and sample.groundClearance <= groundConfig.GROUND_STOP_CLEARANCE + 0.000001
+                and not hasHydraulicWheelSupportLost(self, sample)
+            if drift ~= nil and not joint.moveDown
+                and ((joint.moveAlpha or 0) >= (joint.lowerAlpha or 1) - 0.000001 or reachedGround) then
+                -- Commit the lowered work state once the passive stroke actually
+                -- finishes. Pin it there until a real raise/lower command arrives.
+                self:setJointMoveDown(index, true, false)
+                restoreHitchHoldPose(self, joint, joint.moveAlpha, entry.object)
+                joint.ads_holdDriftForced = true
+                joint.isMoving = false
+                drift.performance = 0
+                completed = true
+            end
+            ads.hitchHoldDriftStates[index] = {implement = entry.object,
+                implementId = getHitchImplementIdentity(entry.object), networkId = getHitchNetworkId(entry.object),
+                alpha = joint.moveAlpha, speedRatio = drift ~= nil and drift.performance or 1,
+                forced = drift ~= nil, moveDown = joint.moveDown == true}
+        end
+        -- Continuous poses use the regular ADS cadence. Completion is a
+        -- command-state change, so publish its final pose without waiting.
+        if completed then M.markDirty(self) end
+    end
+    if paused then
+        -- Refresh input with the real command and capabilities after the native
+        -- physics step, keeping the lower button available during passive drift.
+        AttacherJoints.updateActionEvents(self)
+    end
+    return unpack(results, 2, results.n)
+end
 
-    for _, tool in ipairs(spec.movingTools) do
-        if tool.ads_originalSpeeds ~= nil then
-            if tool.rotSpeed ~= nil then
-                tool.rotSpeed = tool.ads_originalSpeeds.rotSpeed
+local HYDRAULIC_SPEED_CHANNELS = { "rot", "trans", "anim" }
+
+-- ----------------------------------------------------------
+--              WORK_EQUIPMENT_HOLD_DRIFT_EFFECT
+-- ----------------------------------------------------------
+
+-- Keep physical underside queries separate from static-world support queries.
+local function isWorkEquipmentNodeUnder(node, roots)
+    while node ~= nil and node ~= 0 do
+        if roots[node] then return true end
+        if getParent == nil then break end
+        node = getParent(node)
+    end
+    return false
+end
+
+function M.workEquipmentGroundRaycastCallback(context, node, x, y, z, distance, nx, ny, nz, subShapeIndex, shapeId)
+    if node == nil or node == 0 or (getHasTrigger ~= nil and getHasTrigger(node)) then return true end
+    if shapeId ~= nil and shapeId ~= 0 and getHasTrigger ~= nil and getHasTrigger(shapeId) then return true end
+    if isWorkEquipmentNodeUnder(node, context.ignoredNodes)
+        or isWorkEquipmentNodeUnder(shapeId, context.ignoredNodes) then return true end
+    if ny == nil or ny > 0 then context.height = math.max(context.height or -math.huge, y) end
+    return true
+end
+
+-- The AABB is a broad-phase envelope, not a contact surface. Near the ground,
+-- upward rays locate the actual underside of this body, excluding triggers,
+-- other bodies and empty space at the corners of a rotated envelope.
+function M.workEquipmentBodyRaycastCallback(context, node, x, y, z, distance, nx, ny, nz, subShapeIndex, shapeId)
+    if (getHasTrigger ~= nil and node ~= nil and node ~= 0 and getHasTrigger(node))
+        or (getHasTrigger ~= nil and shapeId ~= nil and shapeId ~= 0 and getHasTrigger(shapeId)) then return true end
+    if not isWorkEquipmentNodeUnder(shapeId, context.bodyNodes)
+        and not isWorkEquipmentNodeUnder(node, context.bodyNodes) then return true end
+    if context.height == nil or y < context.height then context.height = y end
+    -- Native raycastAll uses true to keep reporting, including after rejected
+    -- hits. Keep the lowest body hit regardless of callback order.
+    return true
+end
+
+function M.workEquipmentBodyOverlapCallback(context, node)
+    if node ~= nil and node ~= 0 and not (getHasTrigger ~= nil and getHasTrigger(node))
+        and isWorkEquipmentNodeUnder(node, context.bodyNodes) then context.hasBody = true end
+    return true
+end
+
+-- Find the bottom of the actual body, including narrow tines and tilted pallet
+-- feet between ray samples. Queries are read-only and limited to nearby bodies.
+local function getWorkEquipmentBodyBottom(target, bounds, upperHeight, offset, config)
+    if overlapBox == nil then return nil end
+    local minX, maxX, minY, maxY, minZ, maxZ = unpack(bounds)
+    local baseY = minY - offset
+    local tolerance = math.max(tonumber(config.GROUND_QUERY_TOLERANCE) or 0.002, 0.0001)
+    local iterations = math.clamp(tonumber(config.GROUND_QUERY_MAX_ITERATIONS) or 12, 1, 20)
+    local context = {bodyNodes = {[target.node] = true},
+        workEquipmentBodyOverlapCallback = M.workEquipmentBodyOverlapCallback}
+    local function containsBody(x1, x2, y2, z1, z2)
+        context.hasBody = false
+        overlapBox((x1 + x2) * 0.5, (baseY + y2) * 0.5, (z1 + z2) * 0.5, 0, 0, 0,
+            math.max((x2 - x1) * 0.5, 0.0001), math.max((y2 - baseY) * 0.5, 0.0001),
+            math.max((z2 - z1) * 0.5, 0.0001), "workEquipmentBodyOverlapCallback", context,
+            nil, true, true, false, true)
+        return context.hasBody
+    end
+    local low, high = baseY, math.min(upperHeight or maxY, maxY) + tolerance
+    if not containsBody(minX, maxX, high, minZ, maxZ) then return nil end
+    for _ = 1, iterations do
+        if high - low <= tolerance then break end
+        local middle = (low + high) * 0.5
+        if containsBody(minX, maxX, middle, minZ, maxZ) then high = middle else low = middle end
+    end
+    -- Localize the supporting corner too: terrain/platform height must be
+    -- checked beneath this point, rather than beneath the envelope's center.
+    for _ = 1, iterations do
+        if maxX - minX <= tolerance then break end
+        local middle = (minX + maxX) * 0.5
+        if containsBody(minX, middle, high, minZ, maxZ) then maxX = middle else minX = middle end
+    end
+    for _ = 1, iterations do
+        if maxZ - minZ <= tolerance then break end
+        local middle = (minZ + maxZ) * 0.5
+        if containsBody(minX, maxX, high, minZ, middle) then maxZ = middle else minZ = middle end
+    end
+    -- The lower bound cannot overestimate available clearance.
+    return (minX + maxX) * 0.5, low, (minZ + maxZ) * 0.5
+end
+
+-- Tool/load collision surfaces, with bounds or authored references as a
+-- fallback when physics cannot provide underside hits.
+function M.getWorkEquipmentGroundClearance(vehicle, targets)
+    for _, target in ipairs(targets) do
+        if target.hasGroundContact == true then return 0, {} end
+    end
+    if getWorldTranslation == nil then return nil end
+    local config = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    local offset = math.max(tonumber(config.GROUND_RAYCAST_OFFSET) or 0.5, 0.01)
+    local stopClearance = math.max(tonumber(config.GROUND_STOP_CLEARANCE) or 0.02, 0)
+    local terrain = g_terrainNode or (g_currentMission ~= nil and g_currentMission.terrainRootNode)
+    if not (terrain ~= nil and terrain ~= 0 and getTerrainHeightAtWorldPos ~= nil)
+        and not ((raycastAll ~= nil or raycastClosest ~= nil) and CollisionFlag ~= nil) then return nil end
+    local ignored = {}
+    for _, component in ipairs(vehicle.components or {}) do
+        if component.node ~= nil then ignored[component.node] = true end
+    end
+    if vehicle.rootNode ~= nil then ignored[vehicle.rootNode] = true end
+    for _, target in ipairs(targets) do ignored[target.node] = true end
+    local context = { ignoredNodes = ignored }
+    context.workEquipmentGroundRaycastCallback = M.workEquipmentGroundRaycastCallback
+    local clearance, points, probe = nil, {}, nil
+    local function sample(result, target, reference, x, y, z)
+        local ground = nil
+        if terrain ~= nil and terrain ~= 0 and getTerrainHeightAtWorldPos ~= nil then
+            ground = getTerrainHeightAtWorldPos(terrain, x, y, z)
+        end
+        local cast = raycastAll or raycastClosest
+        if cast ~= nil and CollisionFlag ~= nil then
+            context.height = nil
+            -- Search below the underside. Starting half a meter above it can
+            -- mistake a nearby higher surface for support beneath the load.
+            cast(x, y + stopClearance, z, 0, -1, 0, offset + stopClearance,
+                "workEquipmentGroundRaycastCallback", context,
+                CollisionFlag.TERRAIN + CollisionFlag.STATIC_OBJECT + CollisionFlag.ROAD)
+            if context.height ~= nil then ground = math.max(ground or -math.huge, context.height) end
+        end
+        if ground ~= nil then
+            local gap = y - ground
+            if result.clearance == nil or gap < result.clearance then
+                result.clearance = gap
+                result.probe = {node = target.node, reference = reference,
+                    x = x, y = y, z = z, groundHeight = ground}
             end
-            if tool.transSpeed ~= nil then
-                tool.transSpeed = tool.ads_originalSpeeds.transSpeed
+            table.insert(result.points, {x = x, y = y, z = z})
+        end
+    end
+    for _, target in ipairs(targets) do
+        local result = {points = {}}
+        local minX, maxX, minY, maxY, minZ, maxZ
+        if target.useBodyBounds ~= false and getRigidBodyAABB ~= nil then
+            minX, maxX, minY, maxY, minZ, maxZ = getRigidBodyAABB(target.node)
+        end
+        if minX ~= nil and maxX ~= nil and minY ~= nil and maxY ~= nil and minZ ~= nil and maxZ ~= nil then
+            sample(result, target, "body bounds", (minX + maxX) * 0.5, minY, (minZ + maxZ) * 0.5)
+            sample(result, target, "body bounds", minX, minY, minZ)
+            sample(result, target, "body bounds", minX, minY, maxZ)
+            sample(result, target, "body bounds", maxX, minY, minZ)
+            sample(result, target, "body bounds", maxX, minY, maxZ)
+            if (raycastAll ~= nil or overlapBox ~= nil) and result.clearance ~= nil
+                and result.clearance <= offset + stopClearance then
+                local exact = {points = {}}
+                local body = {bodyNodes = {[target.node] = true},
+                    workEquipmentBodyRaycastCallback = M.workEquipmentBodyRaycastCallback}
+                local function sampleUnderside(x, z)
+                    if raycastAll == nil then return end
+                    body.height = nil
+                    -- No mask restriction: forks, pallets, bales and split
+                    -- shapes use different groups. The callback keeps this body only.
+                    raycastAll(x, minY - offset, z, 0, 1, 0, maxY - minY + offset * 2,
+                        "workEquipmentBodyRaycastCallback", body)
+                    if body.height ~= nil then sample(exact, target, "collision", x, body.height, z) end
+                end
+                for _, fx in ipairs({0.001, 0.5, 0.999}) do
+                    for _, fz in ipairs({0.001, 0.5, 0.999}) do
+                        sampleUnderside(minX + (maxX - minX) * fx, minZ + (maxZ - minZ) * fz)
+                    end
+                end
+                -- Thin fork tines can fall between the envelope's grid points.
+                local mount = target.object ~= nil and target.object.spec_dynamicMountAttacher or nil
+                for _, fork in ipairs(mount ~= nil and mount.forks or {}) do
+                    if fork.node ~= nil then
+                        local x, _, z = getWorldTranslation(fork.node)
+                        sampleUnderside(x, z)
+                    end
+                end
+                local upperHeight = nil
+                for _, point in ipairs(exact.points) do upperHeight = math.min(upperHeight or maxY, point.y) end
+                local x, y, z = getWorkEquipmentBodyBottom(target,
+                    {minX, maxX, minY, maxY, minZ, maxZ}, upperHeight, offset, config)
+                if x ~= nil then sample(exact, target, "collision corner", x, y, z) end
+                if exact.clearance ~= nil then result = exact end
             end
-            if tool.animSpeed ~= nil then
-                tool.animSpeed = tool.ads_originalSpeeds.animSpeed
+        else
+            local x, y, z = getWorldTranslation(target.node)
+            sample(result, target, "pivot", x, y, z)
+            -- Pickup-edge references cover shovel models without a live AABB.
+            local shovel = target.object ~= nil and target.object.spec_shovel or nil
+            for _, entry in ipairs(shovel ~= nil and shovel.shovelNodes or {}) do
+                if localToWorld ~= nil then
+                    for _, side in ipairs({-0.5, 0, 0.5}) do
+                        sample(result, target, "shovel edge", localToWorld(entry.node,
+                            side * (entry.width or 0), entry.yOffset or 0, entry.zOffset or 0))
+                    end
+                end
+            end
+        end
+        if result.clearance ~= nil and (clearance == nil or result.clearance < clearance) then
+            clearance, probe = result.clearance, result.probe
+        end
+        for _, point in ipairs(result.points) do table.insert(points, point) end
+    end
+    return clearance, points, probe
+end
+
+
+-- Both hydraulic circuits share the weight-only holding model. Geometry is
+-- used for ground safety, never for load amplification or balance tuning.
+local function getHydraulicHoldBalance(vehicle, strength, payloadMass, config, selfWeightRatio)
+    local ownMass = math.max(ADS_VehicleProfile.getOwnMassTons(vehicle), 0.001)
+    local loadRatio = math.max(tonumber(selfWeightRatio) or 0, 0) + payloadMass / ownMass
+    local healthyHoldRatio = math.max(tonumber(config.HEALTHY_HOLD_LOAD_RATIO) or 0, 0.001)
+    local holdRatio = healthyHoldRatio * (1 - strength)
+    local speedRatio = math.clamp(tonumber(config.MAX_SPEED_RATIO) or 0, 0, 1) * strength
+        * math.clamp(math.max(loadRatio - holdRatio, 0) / healthyHoldRatio, 0, 1)
+    return {strength = strength, ownMassTons = ownMass, payloadMassTons = payloadMass,
+        loadMassTons = loadRatio * ownMass, holdingMassTons = holdRatio * ownMass, speedRatio = speedRatio}
+end
+
+function M.isRearThreePointHitchJoint(joint)
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
+    return joint ~= nil and implementType ~= nil and joint.jointType == implementType
+        and (joint.attacherJointDirection == nil or joint.attacherJointDirection < 0)
+end
+
+local function getHitchDescentPerAlpha(joint, implement, points)
+    local descent = math.abs((joint.upperDistanceToGround or 1) - (joint.lowerDistanceToGround or 0))
+    if getWorldTranslation ~= nil then
+        for _, descriptor in ipairs({
+            {joint.rotationNode, joint.upperRotation, joint.lowerRotation},
+            {joint.rotationNode2, joint.upperRotation2, joint.lowerRotation2},
+            {joint.jointTransform, joint.upperRotationOffset, joint.lowerRotationOffset},
+            {joint.jointTransform, (implement.spec_attachable or {}).attacherJoint
+                and implement.spec_attachable.attacherJoint.upperRotationOffset,
+                (implement.spec_attachable or {}).attacherJoint and implement.spec_attachable.attacherJoint.lowerRotationOffset}
+        }) do
+            local node, upper, lower = descriptor[1], descriptor[2], descriptor[3]
+            if node ~= nil and upper ~= nil and lower ~= nil then
+                local angle = 0
+                if type(upper) == "table" and type(lower) == "table" then
+                    for i = 1, 3 do angle = angle + math.abs((upper[i] or 0) - (lower[i] or 0)) end
+                elseif tonumber(upper) ~= nil and tonumber(lower) ~= nil then
+                    -- Joint/implement pitch offsets are native scalar angles.
+                    angle = math.abs(tonumber(upper) - tonumber(lower))
+                end
+                local x, y, z = getWorldTranslation(node)
+                local reach = 0
+                for _, point in ipairs(points or {}) do
+                    reach = math.max(reach, math.sqrt((point.x - x)^2 + (point.y - y)^2 + (point.z - z)^2))
+                end
+                descent = descent + reach * angle
+            end
+        end
+    end
+    return math.max(descent, 0.001)
+end
+
+function M.getHitchHoldDriftState(vehicle, jointIndex, strength)
+    local joints = vehicle ~= nil and vehicle.spec_attacherJoints or nil
+    local joint = joints ~= nil and joints.attacherJoints[jointIndex] or nil
+    if not M.isRearThreePointHitchJoint(joint) then return nil end
+    local implement = nil
+    for _, entry in pairs(joints.attachedImplements or {}) do
+        if entry.jointDescIndex == jointIndex then implement = entry.object break end
+    end
+    if implement == nil then return nil end
+    strength = math.clamp(tonumber(strength) or getHydraulicEffectValue(vehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT"), 0, 1)
+    local config = ADS_Config.HYDRAULICS.HITCH_HOLD_DRIFT
+    local payload, targets, supportWheels = ADS_VehicleState.getHitchLoadMass(implement)
+    local loadScale = supportWheels > 0 and config.SUPPORTED_LOAD_RATIO or 1
+    local state = getHydraulicHoldBalance(vehicle, strength, payload * loadScale, config, config.SELF_WEIGHT_RATIO * loadScale)
+    state.payloadMassTons, state.supportedLoadRatio = payload, loadScale
+    local clearance, points, probe = M.getWorkEquipmentGroundClearance(vehicle, targets)
+    local groundConfig = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    -- Gauge wheels reduce the effective load; only body contact stops descent.
+    local supported = clearance ~= nil and clearance <= groundConfig.GROUND_STOP_CLEARANCE + 0.000001
+    local missingWheels, knownWheels = getWorkEquipmentWheelSupport(vehicle)
+    state.isWheelSupportLost = missingWheels > 0 and (supportWheels > 0
+        or (clearance ~= nil and clearance <= groundConfig.GROUND_RAYCAST_OFFSET))
+    state.supportWheelCount = supportWheels
+    state.missingSupportWheels, state.knownSupportWheels = missingWheels, knownWheels
+    state.isGroundSupported, state.groundClearance, state.groundProbe = supported, clearance, probe
+    state.isPassiveStrokeCompleted = joint.moveDown == true and joint.ads_holdDriftForced == true
+    state.isFoldBlocked = isHydraulicHoldDriftBlockedByFold(implement)
+    state.heightPerAlpha = getHitchDescentPerAlpha(joint, implement, points)
+    state.jointIndex, state.implement = jointIndex, implement
+    if supported or state.isWheelSupportLost or state.isFoldBlocked or state.isPassiveStrokeCompleted then state.speedRatio = 0 end
+    return state
+end
+
+-- Weight-only test model: increasing severity lowers the holding threshold
+-- and increases creep above it. Shared with diagnostics and focused tests.
+function M.getWorkEquipmentHoldDriftState(vehicle, strength)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local capabilities = spec ~= nil and spec.adsVehicleCapabilities or nil
+    if capabilities == nil or capabilities.hasWorkEquipment ~= true then
+        return nil
+    end
+    local config = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT
+    strength = strength ~= nil and strength
+        or getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT")
+    strength = math.clamp(tonumber(strength) or 0, 0, 1)
+    local payloadMass, supportTargets = ADS_VehicleState.getWorkEquipmentLoadMass(vehicle)
+    local state = getHydraulicHoldBalance(vehicle, strength, payloadMass, config, config.BOOM_SELF_WEIGHT_RATIO)
+    local clearance, groundPoints, groundProbe = M.getWorkEquipmentGroundClearance(vehicle, supportTargets)
+    local supported = clearance ~= nil
+        and clearance <= math.max(tonumber(config.GROUND_STOP_CLEARANCE) or 0.02, 0) + 0.000001
+    local missingWheels, knownWheels = getWorkEquipmentWheelSupport(vehicle)
+    local wheelSupportLost = missingWheels > 0 and clearance ~= nil
+        and clearance <= math.max(tonumber(config.GROUND_RAYCAST_OFFSET) or 0.5, 0.01)
+    if supported or wheelSupportLost then state.speedRatio = 0 end
+    state.groundClearance, state.groundPoints, state.groundProbe = clearance, groundPoints, groundProbe
+    state.isGroundSupported, state.isWheelSupportLost = supported, wheelSupportLost
+    state.missingSupportWheels, state.knownSupportWheels = missingWheels, knownWheels
+    return state
+end
+
+local function hasWorkEquipmentCommand(vehicle, scopes)
+    for _, tool in ipairs(vehicle.spec_cylindered.movingTools or {}) do
+        if scopes[tool] == "workEquipment" and ((tonumber(tool.move) or 0) ~= 0
+            or (tonumber(tool.externalMove) or 0) ~= 0 or tool.curTargetPosition ~= nil) then
+            return true
+        end
+    end
+    return false
+end
+
+-- ==========================================================
+--                  HYDRAULIC HOLD SAMPLING
+-- ==========================================================
+
+function M.updateHydraulicHoldDriftStates(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec == nil or vehicle.isServer == false then return end
+    local workStrength = getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT")
+    local hitchStrength = getHydraulicEffectValue(vehicle, "HYDRAULIC_HOLD_DRIFT_EFFECT")
+    if workStrength <= 0 and hitchStrength <= 0 then
+        spec.hydraulicHoldDriftCache = nil
+        return
+    end
+    local samples = {hitches = {}}
+    spec.hydraulicHoldDriftCache = samples
+    if workStrength > 0 and vehicle.spec_cylindered ~= nil then
+        local scopes = ADS_VehicleProfile.getHydraulicToolScopes(vehicle)
+        if not hasWorkEquipmentCommand(vehicle, scopes) then
+            samples.workEquipment = M.getWorkEquipmentHoldDriftState(vehicle, workStrength)
+        end
+    end
+    if hitchStrength > 0 then
+        local joints = vehicle.spec_attacherJoints
+        for _, entry in pairs(joints ~= nil and joints.attachedImplements or {}) do
+            local joint = joints.attacherJoints[entry.jointDescIndex]
+            if M.isRearThreePointHitchJoint(joint) and (joint.ads_holdDriftForced or joint.moveDown or not joint.isMoving) then
+                local state = M.getHitchHoldDriftState(vehicle, entry.jointDescIndex, hitchStrength)
+                if state ~= nil then
+                    state.sampleAlpha = joint.moveAlpha or 0
+                    samples.hitches[entry.jointDescIndex] = state
+                end
+            end
+        end
+        M.markDirty(vehicle)
+    end
+end
+
+local function getWorkEquipmentDriftDirection(vehicle, tool, groundPoints)
+    if localDirectionToWorld == nil or getWorldTranslation == nil or localToWorld == nil then
+        return 0
+    end
+    local endpoint = nil
+    for _, joint in ipairs(tool.attacherJoints or {}) do
+        if joint.jointTransform ~= nil then endpoint = joint.jointTransform break end
+    end
+    local easy = vehicle.spec_cylindered.easyArmControl
+    local harvester = vehicle.spec_woodHarvester
+    endpoint = endpoint or (easy ~= nil and easy.targetRefNode)
+        or (harvester ~= nil and harvester.cutNode)
+    local x, _, z = getWorldTranslation(tool.node)
+    local endX, endZ
+    if endpoint ~= nil then
+        endX, _, endZ = getWorldTranslation(endpoint)
+    else
+        -- Without an authored end point, the arm's local forward direction is
+        -- a conservative orientation fallback. Geometry chooses the sign and
+        -- safe ground step; it does not change the weight/speed formula.
+        endX, _, endZ = localToWorld(tool.node, 0, 0, 1)
+    end
+    local axis = tool.rotationAxis or 1
+    local axisX, _, axisZ = localDirectionToWorld(tool.node,
+        axis == 1 and 1 or 0, axis == 2 and 1 or 0, axis == 3 and 1 or 0)
+    local heightDerivative = axisZ * (endX - x) - axisX * (endZ - z)
+    if math.abs(heightDerivative) < 0.000001 then return 0 end
+    local direction = heightDerivative < 0 and 1 or -1
+    local heightPerRadian = math.abs(heightDerivative)
+    for _, point in ipairs(groundPoints or {}) do
+        local descent = (axisX * (point.z - z) - axisZ * (point.x - x)) * direction
+        heightPerRadian = math.max(heightPerRadian, descent)
+    end
+    return direction, heightPerRadian
+end
+
+local function canWorkEquipmentDrift(vehicle, tool)
+    if tool.curTargetPosition ~= nil or (tonumber(tool.lastRotSpeed) or 0) ~= 0 then
+        return false
+    end
+    if vehicle.getIsMovingToolActive ~= nil and not vehicle:getIsMovingToolActive(tool) then
+        return false
+    end
+    local fold = vehicle.spec_foldable
+    if fold ~= nil then
+        if (tonumber(fold.foldMoveDirection) or 0) ~= 0 then return false end
+        if vehicle.getFoldAnimTime ~= nil then
+            local time = vehicle:getFoldAnimTime()
+            local minimum = tool.foldMinLimit or 0
+            local maximum = tool.foldMaxLimit or 1
+            if time < minimum or time > maximum then return false end
+        end
+    end
+    return true
+end
+
+local function markWorkEquipmentDriftToolDirty(vehicle, tool)
+    for _, dependent in pairs(tool.dependentMovingTools or {}) do
+        Cylindered.updateRotationBasedLimits(vehicle, tool, dependent)
+        vehicle:updateDependentToolLimits(tool, dependent)
+    end
+    Cylindered.setDirty(vehicle, tool)
+    tool.networkPositionIsDirty = true
+    tool.networkDirtyNextFrame = true
+    vehicle:raiseDirtyFlags(tool.dirtyFlag)
+    vehicle:raiseDirtyFlags(vehicle.spec_cylindered.cylinderedDirtyFlag)
+    if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
+end
+
+local function applyWorkEquipmentHoldDrift(vehicle, dt, strength, hasCommand)
+    local cylindered = vehicle.spec_cylindered
+    local samples = vehicle.spec_AdvancedDamageSystem.hydraulicHoldDriftCache
+    if hasCommand then
+        if samples ~= nil then samples.workEquipment = nil end
+        cylindered.adsHoldDriftRemainders = nil
+        cylindered.adsHoldDriftPreviousRotations = nil
+        return
+    end
+    if dt <= 0 then return end
+    local state = samples ~= nil and samples.workEquipment or nil
+    if state ~= nil and state.strength ~= strength then state = nil end
+    local wheelSupportLost = hasHydraulicWheelSupportLost(vehicle, state)
+    if state == nil or state.speedRatio <= 0 or wheelSupportLost then
+        -- Physics can report wheel unloading one frame after contact. Undo
+        -- only our last passive step; never undo a player's control movement.
+        if wheelSupportLost and cylindered.adsHoldDriftPreviousRotations ~= nil then
+            local scopes = ADS_VehicleProfile.getHydraulicToolScopes(vehicle)
+            for tool, previous in pairs(cylindered.adsHoldDriftPreviousRotations) do
+                if scopes[tool] == "workEquipment" then
+                    local lastSpeed = tool.lastRotSpeed
+                    local changed = Cylindered.setToolRotation(vehicle, tool, nil, 0,
+                        previous - tool.curRot[tool.rotationAxis or 1])
+                    tool.lastRotSpeed = lastSpeed
+                    if changed then markWorkEquipmentDriftToolDirty(vehicle, tool) end
+                end
+            end
+        end
+        if wheelSupportLost and state ~= nil then state.speedRatio = 0 end
+        cylindered.adsHoldDriftRemainders = nil
+        cylindered.adsHoldDriftPreviousRotations = nil
+        return
+    end
+    -- Transient integration residue only: native poses remain the saved and
+    -- replicated state. Discard residue on commands, held loads or effect removal.
+    local remainders = cylindered.adsHoldDriftRemainders or {}
+    cylindered.adsHoldDriftRemainders = remainders
+    local previousRotations = {}
+    cylindered.adsHoldDriftPreviousRotations = previousRotations
+    local clearance = state.groundClearance
+    local stopClearance = math.max(tonumber(ADS_Config.HYDRAULICS.WORK_EQUIPMENT_HOLD_DRIFT.GROUND_STOP_CLEARANCE) or 0.02, 0)
+    for _, tool in ipairs(ADS_VehicleProfile.getWorkEquipmentLiftTools(vehicle)) do
+        if canWorkEquipmentDrift(vehicle, tool) then
+            local direction, heightPerRadian = getWorkEquipmentDriftDirection(vehicle, tool, state.groundPoints)
+            local speed = math.abs(tool.rotSpeed or 0) * state.speedRatio * direction
+            local delta = remainders[tool] or 0
+            if delta * speed < 0 then delta = 0 end
+            delta = direction ~= 0 and (delta + speed * dt) or 0
+            -- Spend the remaining clearance across all lifting joints in this
+            -- frame. Otherwise two individually safe steps can cross the floor.
+            if clearance ~= nil and heightPerRadian ~= nil and heightPerRadian > 0 then
+                local allowed = math.max(clearance - stopClearance, 0) / heightPerRadian
+                delta = math.clamp(delta, -allowed, allowed)
+            end
+            local lastSpeed = tool.lastRotSpeed
+            local previousPosition = tool.curRot[tool.rotationAxis or 1]
+            -- Native setters discard steps below 0.0001 radians. Integrate the
+            -- unapplied fraction, otherwise weak faults stop working at high FPS.
+            local changed = Cylindered.setToolRotation(vehicle, tool, delta / dt, dt)
+            -- Leakage is passive motion, not control-axis momentum. Feeding its
+            -- speed back into vanilla deceleration would add a second creep.
+            tool.lastRotSpeed = lastSpeed
+            if changed and clearance ~= nil and heightPerRadian ~= nil then
+                clearance = clearance - math.abs(tool.curRot[tool.rotationAxis or 1] - previousPosition) * heightPerRadian
+            end
+            local position = tool.curRot[tool.rotationAxis or 1]
+            local atLimit = (delta > 0 and tool.rotMax ~= nil and position >= tool.rotMax)
+                or (delta < 0 and tool.rotMin ~= nil and position <= tool.rotMin)
+            remainders[tool] = not changed and not atLimit and delta or nil
+            if changed then
+                previousRotations[tool] = previousPosition
+                markWorkEquipmentDriftToolDirty(vehicle, tool)
+            end
+        else
+            remainders[tool] = nil
+        end
+    end
+    -- Spend cached clearance across frames until the next 100 ms sample.
+    state.groundClearance = clearance
+end
+
+-- ----------------------------------------------------------
+--            WORK_EQUIPMENT INPUT INTERRUPTIONS
+-- ----------------------------------------------------------
+
+function M.updateWorkEquipmentStickingStates(vehicle)
+    if vehicle.isServer == false or vehicle.spec_cylindered == nil then return end
+    local runtime = vehicle.spec_cylindered.adsWorkEquipmentInput
+    if runtime == nil or runtime.stickingTools == nil then return end
+    local strength = getHydraulicEffectValue(vehicle, "WORK_EQUIPMENT_STICKING_EFFECT")
+    if strength <= 0 then
+        runtime.stickingTools = nil
+        return
+    end
+    local config = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_STICKING
+    local now = math.max(runtime.clock, tonumber(g_time) or 0)
+    for tool, state in pairs(runtime.stickingTools) do
+        local activeMs = state.activeMs
+        state.activeMs = 0
+        if activeMs > 0 and now >= (state.recoveryUntil or 0)
+            and tool.curTargetPosition == nil then
+            -- Use accumulated effective input time, including mouse impulses;
+            -- sampling raw input at this 100 ms tick would miss short commands.
+            local chance = 1 - math.exp(-activeMs * strength / config.MEAN_INTERVAL_MS)
+            if math.random() < chance then
+                local duration = config.MIN_DURATION_MS
+                    + math.random() * (config.MAX_DURATION_MS - config.MIN_DURATION_MS)
+                state.blockedUntil = now + duration
+                state.recoveryUntil = state.blockedUntil + config.RECOVERY_MS
+                -- Transient audio uses the existing event, not saved state;
+                -- the sample randomizes its tone and level on each playback.
+                playBreakdownSound(vehicle, "vehicle.boomPivot")
+            end
+        end
+    end
+end
+
+local function stopWorkEquipmentInputMomentum(vehicle, tool)
+    for _, channel in ipairs(HYDRAULIC_SPEED_CHANNELS) do
+        local key = "last" .. string.upper(string.sub(channel, 1, 1)) .. string.sub(channel, 2) .. "Speed"
+        if tool[key] ~= nil then tool[key] = 0 end
+    end
+    local easy = vehicle.spec_cylindered.easyArmControl
+    if easy ~= nil then
+        if easy.targetNodeY == tool.node then easy.lastSpeedY = 0 end
+        if easy.targetNodeZ == tool.node then easy.lastSpeedZ = 0 end
+    end
+end
+
+-- Keep the existing public hook name; both interruptions share one effective
+-- input and one restoration path for native coupled tools and easy arm control.
+function M.filterWorkEquipmentBacklashInput(self, superFunc, tool)
+    local runtime = self.spec_cylindered.adsWorkEquipmentInput
+    local frame = runtime ~= nil and runtime.frame or nil
+    if frame ~= nil and frame.originalMoves[tool] ~= nil then tool.move = frame.originalMoves[tool] end
+    local move = superFunc(self, tool)
+    if frame == nil or frame.scopes[tool] ~= "workEquipment" then return move end
+    if runtime.dependentInputs[tool] and tool.move == 0 then
+        -- Coupled telescope stages already receive the filtered parent input.
+        -- Applying another reversal delay here would stagger the same actuator.
+        runtime.tools[tool] = nil
+        if runtime.stickingTools ~= nil then runtime.stickingTools[tool] = nil end
+        return move
+    end
+    if tool.curTargetPosition ~= nil then
+        -- Folding/configuration and other absolute positioning scripts own their
+        -- targets. Discard lever history instead of delaying their positioning.
+        runtime.tools[tool] = nil
+        if runtime.stickingTools ~= nil then runtime.stickingTools[tool] = nil end
+        return move
+    end
+    local state = runtime.tools[tool]
+    if state == nil then
+        state = {engagedDirection = 0}
+        runtime.tools[tool] = state
+    end
+    local direction = move > 0 and 1 or (move < 0 and -1 or 0)
+    local scale
+    if state.frameSerial == runtime.serial and state.frameDirection == direction then
+        -- Easy arm control and the individual tool loop can read this input in
+        -- the same frame. Both must consume exactly the same time slice.
+        scale = state.frameScale
+    else
+        scale = 1
+        local commandTime = direction == 0 and frame.endTime or frame.startTime
+        if state.lastCommandTime ~= nil and commandTime - state.lastCommandTime >= frame.idleResetMs then
+            state.engagedDirection = 0
+            state.pendingDirection, state.pendingSince = nil, nil
+            state.lastCommandTime = nil
+        end
+        if direction ~= 0 then state.lastCommandTime = frame.endTime end
+        if frame.delayMs <= 0 then
+            state.engagedDirection = 0
+            state.pendingDirection, state.pendingSince = nil, nil
+        elseif direction == 0 then
+            -- Mouse deltas can be separated by neutral frames. Keep the same
+            -- deadline across short gaps, but never move without a command.
+        elseif direction == state.engagedDirection then
+            state.pendingDirection, state.pendingSince = nil, nil
+        elseif state.engagedDirection == 0 then
+            state.engagedDirection = direction
+        else
+            if state.pendingDirection ~= direction then
+                state.pendingDirection, state.pendingSince = direction, frame.startTime
+            end
+            local releaseTime = state.pendingSince + frame.delayMs
+            local activeTime = math.max(frame.endTime - math.max(frame.startTime, releaseTime), 0)
+            scale = frame.dt > 0 and math.clamp(activeTime / frame.dt, 0, 1) or 0
+            if scale > 0 then
+                state.engagedDirection = direction
+                state.pendingDirection, state.pendingSince = nil, nil
+            end
+        end
+        state.frameSerial, state.frameDirection, state.frameScale = runtime.serial, direction, scale
+    end
+    if frame.stickingStrength > 0 then
+        local sticking = runtime.stickingTools[tool]
+        if sticking == nil then
+            sticking = {activeMs = 0}
+            runtime.stickingTools[tool] = sticking
+        end
+        local blockedUntil = sticking.blockedUntil or 0
+        if blockedUntil > frame.startTime then
+            local activeTime = math.max(frame.endTime - blockedUntil, 0)
+            local stickingScale = frame.dt > 0 and math.clamp(activeTime / frame.dt, 0, 1) or 0
+            -- Both pauses occupy the start of this frame. Their durations
+            -- overlap; multiplying their scales would slow the release twice.
+            scale = math.min(scale, stickingScale)
+        end
+        if direction ~= 0 and sticking.frameSerial ~= runtime.serial then
+            sticking.activeMs = sticking.activeMs + frame.dt * scale
+            sticking.frameSerial = runtime.serial
+        end
+    end
+    if scale < 1 then
+        stopWorkEquipmentInputMomentum(self, tool)
+        -- Native dependent tools consume tool.move too. Propagate only the
+        -- effective command, then restore the player's request after the tick.
+        if frame.originalMoves[tool] == nil then frame.originalMoves[tool] = tool.move end
+        tool.move = tool.move * scale
+    end
+    return move * scale
+end
+
+local function beginWorkEquipmentInputFrame(vehicle, dt, delayMs, stickingStrength, scopes)
+    local spec = vehicle.spec_cylindered
+    if delayMs <= 0 and stickingStrength <= 0 then
+        spec.adsWorkEquipmentInput = nil
+        return nil
+    end
+    local runtime = spec.adsWorkEquipmentInput
+    if runtime == nil then
+        runtime = {clock = 0, serial = 0, tools = {}}
+        spec.adsWorkEquipmentInput = runtime
+    end
+    if runtime.scopes ~= scopes then
+        runtime.tools, runtime.scopes, runtime.dependentInputs = {}, scopes, {}
+        runtime.stickingTools = nil
+        for _, tool in ipairs(spec.movingTools or {}) do
+            for _, dependent in pairs(tool.dependentMovingTools or {}) do
+                if dependent.speedScale ~= nil and dependent.movingTool ~= nil then
+                    runtime.dependentInputs[dependent.movingTool] = true
+                end
+            end
+        end
+    end
+    if stickingStrength > 0 then
+        runtime.stickingTools = runtime.stickingTools or {}
+    else
+        runtime.stickingTools = nil
+    end
+    dt = math.max(tonumber(dt) or 0, 0)
+    -- Vehicles can stop receiving native updates while idle. Use mission time
+    -- as well so their first command after resting still expires the history.
+    local endTime = math.max(runtime.clock + dt, tonumber(g_time) or 0)
+    runtime.serial = runtime.serial + 1
+    runtime.frame = {startTime = endTime - dt, endTime = endTime,
+        dt = dt, delayMs = delayMs,
+        stickingStrength = stickingStrength,
+        idleResetMs = ADS_Config.HYDRAULICS.WORK_EQUIPMENT_BACKLASH.IDLE_RESET_MS,
+        scopes = scopes, originalMoves = {}}
+    runtime.clock = endTime
+    return runtime
+end
+
+function ADS_VehiclePerformance.applyHydraulicDamageToCylindered(self, superFunc, dt, ...)
+    local spec = self.spec_cylindered
+    if spec == nil or self.isServer == false then
+        return superFunc(self, dt, ...)
+    end
+    local rootVehicle = self:getRootVehicle()
+    local hydraulicModifier = getHydraulicEffectValue(rootVehicle, "HYDRAULIC_SPEED_MODIFIER")
+    local workModifier = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_SPEED_MODIFIER") or 0
+    local driftStrength = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_HOLD_DRIFT_EFFECT") or 0
+    local backlashDelayMs = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_BACKLASH_EFFECT") or 0
+    local stickingStrength = self == rootVehicle
+        and getHydraulicEffectValue(rootVehicle, "WORK_EQUIPMENT_STICKING_EFFECT") or 0
+    if backlashDelayMs <= 0 and stickingStrength <= 0 then spec.adsWorkEquipmentInput = nil end
+    if driftStrength <= 0 then
+        spec.adsHoldDriftRemainders = nil
+        spec.adsHoldDriftPreviousRotations = nil
+    end
+    if hydraulicModifier == 0 and workModifier == 0 and driftStrength == 0
+        and backlashDelayMs == 0 and stickingStrength == 0 then
+        return superFunc(self, dt, ...)
+    end
+
+    local globalPerformance = getHydraulicPerformance(hydraulicModifier)
+    local workPerformance = math.clamp(1 + workModifier, 0, 1)
+    local scopes = (workModifier ~= 0 or driftStrength > 0 or backlashDelayMs > 0 or stickingStrength > 0)
+        and ADS_VehicleProfile.getHydraulicToolScopes(self) or {}
+    local hasCommand = driftStrength > 0 and hasWorkEquipmentCommand(self, scopes)
+    local originals = {}
+    for _, tool in ipairs(spec.movingTools or {}) do
+        local isLocal = scopes[tool] == "workEquipment"
+        local performance = globalPerformance * (isLocal and workPerformance or 1)
+        if performance ~= 1 then
+            local original = {}
+            originals[tool] = original
+            for _, channel in ipairs(HYDRAULIC_SPEED_CHANNELS) do
+                local speedKey, accelerationKey = channel .. "Speed", channel .. "Acceleration"
+                local lastSpeedKey = "last" .. string.upper(string.sub(channel, 1, 1))
+                    .. string.sub(channel, 2) .. "Speed"
+                if tool[speedKey] ~= nil then
+                    original[speedKey] = tool[speedKey]
+                    tool[speedKey] = tool[speedKey] * performance
+                    if isLocal then
+                        if tool[accelerationKey] ~= nil then
+                            original[accelerationKey] = tool[accelerationKey]
+                            tool[accelerationKey] = tool[accelerationKey] * performance
+                        end
+                        -- Clamp actual velocity as well: setting the requested speed
+                        -- to zero alone leaves an accelerating actuator moving.
+                        if tool[lastSpeedKey] ~= nil then
+                            local limit = math.abs(tool[speedKey])
+                            tool[lastSpeedKey] = math.clamp(tool[lastSpeedKey], -limit, limit)
+                        end
+                    end
+                end
             end
         end
     end
 
-    if not success then
-        log_dbg("ERROR in original Cylindered.onUpdate: " .. tostring(result))
+    -- Easy arm control moves the end point with its own speed and then sets
+    -- absolute joint positions, bypassing the individual tools' speed fields.
+    local easy = spec.easyArmControl
+    local easyOriginal = nil
+    if easy ~= nil then
+        local nodes = spec.nodesToMovingTools or {}
+        local isLocal = scopes[nodes[easy.targetNodeY]] == "workEquipment"
+            or scopes[nodes[easy.targetNodeZ]] == "workEquipment"
+        local performance = globalPerformance * (isLocal and workPerformance or 1)
+        if performance ~= 1 then
+            easyOriginal = { moveSpeed = easy.moveSpeed, moveAcceleration = easy.moveAcceleration, state = easy.state }
+            easy.moveSpeed = easy.moveSpeed * performance
+            if easy.moveAcceleration ~= nil then
+                easy.moveAcceleration = easy.moveAcceleration * performance
+            end
+            for _, field in ipairs({ "lastSpeedY", "lastSpeedZ" }) do
+                if easy[field] ~= nil then
+                    local limit = math.abs(easy.moveSpeed)
+                    easy[field] = math.clamp(easy[field], -limit, limit)
+                end
+            end
+            if performance == 0 then
+                easy.state = false
+            end
+        end
     end
 
-    return result
+    -- Short pauses need native frame timing and partial release frames. Random
+    -- jams are sampled only by ADS's 100 ms cycle; this hook consumes deadlines
+    -- and accumulates effective input time without load/geometry scans.
+    local input = beginWorkEquipmentInputFrame(self, dt, backlashDelayMs, stickingStrength, scopes)
+    local results = packHydraulicResults(pcall(superFunc, self, dt, ...))
+    if input ~= nil then
+        for tool, move in pairs(input.frame.originalMoves) do tool.move = move end
+        input.frame = nil
+    end
+    -- Restore the current values, rather than a lifetime cache, so configuration
+    -- changes and other mods retain ownership of the normal speed parameters.
+    for tool, original in pairs(originals) do
+        for field, value in pairs(original) do
+            tool[field] = value
+        end
+    end
+    if easyOriginal ~= nil then
+        easy.moveSpeed = easyOriginal.moveSpeed
+        easy.moveAcceleration = easyOriginal.moveAcceleration
+        easy.state = easyOriginal.state
+    end
+    if not results[1] then
+        log_dbg("ERROR in original Cylindered.onUpdate: " .. tostring(results[2]))
+        return nil
+    end
+    if driftStrength > 0 then
+        applyWorkEquipmentHoldDrift(self, dt, driftStrength, hasCommand)
+    end
+    return unpack(results, 2, results.n)
 end
 
 
@@ -9138,7 +10303,9 @@ do
             { objectName = "Plow", field = "setRotationMax", wrapperName = "applyHydraulicDamageToPlowRotation" },
             { objectName = "Plow", field = "setRotationCenter", wrapperName = "applyHydraulicDamageToPlowCenterRotation" },
             { objectName = "AttacherJoints", field = "onUpdateTick", wrapperName = "applyHydraulicDamageToAttacher" },
+            { objectName = "AttacherJoints", field = "setJointMoveDown", wrapperName = "setHydraulicHitchMoveDown" },
             { objectName = "Cylindered", field = "onUpdate", wrapperName = "applyHydraulicDamageToCylindered" },
+            { objectName = "Cylindered", field = "getMovingToolMoveValue", wrapperName = "filterWorkEquipmentBacklashInput" },
             { objectName = "Foldable", field = "setFoldState", wrapperName = "applyHydraulicDamageToFoldable" }
         }
 
@@ -9548,6 +10715,435 @@ M.EffectRegistry.DARK_EXHAUST_EFFECT.handler = {
             vehicle.spec_AdvancedDamageSystem.originalFunctions[originalMaxRpmColorName] = nil
         end
         removeFuncFromActive(vehicle, "DARK_EXHAUST_EFFECT")
+    end
+}
+
+-- ----------------------------------------------------------
+--                 EXHAUST_SMOKE_TEST_EFFECT
+-- ----------------------------------------------------------
+
+-- Console-only world-space particles. The emitter follows each exhaust outlet,
+-- while emitted smoke keeps its own position and fades through the I3D preset.
+-- Visual resources stay out of effectRuntime: that table is reconciled/reset
+-- independently, and removal must let existing particles finish their lifespan.
+-- The effect registry owns the lifecycle. A configurable faster test interval
+-- evaluates demand through the existing frame presentation callback; 100 ms
+-- restores the normal specialization cycle; larger intervals accumulate in it.
+-- Particle motion stays engine-owned; counters expose actual control evaluation.
+-- Rpm-linked emission pulses need frame sampling to avoid the 100 ms alias.
+-- Density and a modest launch-speed boost follow throttle, with a decaying
+-- density burst on a pedal jab. Rpm controls pulse frequency. Stock exhaust
+-- is hidden after particles load and restored immediately on removal without
+-- editing its colors or geometry.
+-- One particle system and one fixed material serve idle and acceleration.
+-- The baseline and pedal pulses change particle count only, never opacity,
+-- color, size or lifetime when the pedal changes.
+-- Native drag and the preset's predominantly upward force bend the slowing plume;
+-- particle positions are not polled in Lua, so the braking distance is approximate.
+-- Particles inherit outlet motion before drag, preserving the moving jet's inertia.
+local EXHAUST_SMOKE_TEST_EFFECT_NAME = "EXHAUST_SMOKE_TEST_EFFECT"
+
+local function hideExhaustSmokeTestStockEffects(state)
+    for node in pairs(state.stockExhaustNodes or {}) do
+        if entityExists(node) then setVisibility(node, false) end
+    end
+    for _, ps in ipairs(state.stockParticleSystems or {}) do
+        ParticleUtil.setEmittingState(ps, false)
+    end
+end
+
+local function setExhaustSmokeTestStockSuppression(vehicle, state, suppressed)
+    if state.stockSuppressed == suppressed then return end
+    if suppressed then
+        state.stockExhaustNodes = {}
+        for _, exhaust in ipairs(vehicle.spec_motorized.exhaustEffects or {}) do
+            if exhaust.effectNode ~= nil and exhaust.effectNode ~= 0 then
+                state.stockExhaustNodes[exhaust.effectNode] = true
+            end
+        end
+        state.stockParticleSystems = vehicle.spec_motorized.exhaustParticleSystems or {}
+        hideExhaustSmokeTestStockEffects(state)
+    elseif state.stockSuppressed then
+        -- Motorized normally shows exhaust while starting/running. Use the
+        -- current engine state so stopping/restarting during a test restores
+        -- the right visibility rather than a stale pre-test snapshot.
+        local motorState = vehicle.getMotorState ~= nil and vehicle:getMotorState() or nil
+        local emitting = vehicle:getIsMotorStarted()
+            or (MotorState ~= nil and motorState == MotorState.STARTING)
+        for node in pairs(state.stockExhaustNodes or {}) do
+            if entityExists(node) then setVisibility(node, emitting) end
+        end
+        for _, ps in ipairs(state.stockParticleSystems or {}) do
+            ParticleUtil.setEmittingState(ps, emitting)
+        end
+        state.stockExhaustNodes, state.stockParticleSystems = nil, nil
+    end
+    state.stockSuppressed = suppressed
+end
+
+local function setMotorStateWithExhaustSmokeTest(vehicle, superFunc, ...)
+    local result = superFunc(vehicle, ...)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec ~= nil and spec.exhaustSmokeTest or nil
+    -- Native visibility is changed on engine state transitions. Suppress it
+    -- after that event instead of adding a per-frame visibility override.
+    if state ~= nil and state.stockSuppressed then hideExhaustSmokeTestStockEffects(state) end
+    return result
+end
+
+function M.releaseExhaustSmokeTest(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    local state = spec ~= nil and spec.exhaustSmokeTest or nil
+    if state == nil then return end
+
+    setExhaustSmokeTestStockSuppression(vehicle, state, false)
+    for _, system in ipairs(state.systems) do
+        if entityExists(system.node) then
+            ParticleUtil.deleteParticleSystem(system.particleSystem)
+        end
+        if entityExists(system.emitter) then delete(system.emitter) end
+    end
+    for _, system in ipairs(state.systems) do
+        g_i3DManager:releaseSharedI3DFile(system.sharedLoadRequestId)
+    end
+    spec.exhaustSmokeTest = nil
+    removeFuncFromActive(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME)
+end
+
+local function loadExhaustSmokeTestSystem(root, outlet, configuration)
+    local particleNode = getChildAt(root, 0)
+    local emitter = getChildAt(particleNode, 0)
+    local particleSystem = {}
+    ParticleUtil.loadParticleSystemFromNode(particleNode, particleSystem, false, true, true)
+    -- Only the emitter follows the outlet; smoke stays in world space. Preserve
+    -- the native mesh's quarter turn so its normal still points up.
+    link(getRootNode(), particleNode)
+    link(outlet, emitter)
+    setTranslation(emitter, 0, configuration.EMITTER_OFFSET, 0)
+    ParticleUtil.setEmitterShape(particleSystem, emitter)
+    local velocityScale = AdvancedDamageSystem.sanitizeNumber(configuration.EMITTER_VELOCITY_SCALE, 1, 0, 10)
+    ParticleUtil.setParticleSystemVelocityScale(particleSystem, velocityScale)
+    setParticleSystemDamping(getGeometry(particleNode), configuration.DAMPING)
+    local tangentSpeed = AdvancedDamageSystem.sanitizeNumber(configuration.TANGENT_SPEED, 0.18, 0, 1)
+    ParticleUtil.setParticleSystemTangentSpeed(particleSystem, tangentSpeed)
+    ParticleUtil.setParticleSystemSpeedRandom(particleSystem, configuration.SPEED_RANDOM_PER_MS)
+    local playX, playY, playZ, playW = getShaderParameter(particleNode, "playScale")
+    return { node = particleNode, emitter = emitter, particleSystem = particleSystem,
+        emitting = false, velocityScale = velocityScale, tangentSpeed = tangentSpeed, animationScale = 1,
+        playScale = { playX, playY, playZ, playW } }
+end
+
+local function loadExhaustSmokeTestSystems(vehicle, state, configuration)
+    local motorized = vehicle.spec_motorized
+    if motorized == nil or motorized.exhaustEffects == nil then return end
+    local seenNodes = {}
+    for _, exhaust in ipairs(motorized.exhaustEffects) do
+        local outlet = exhaust.node
+        if outlet ~= nil and outlet ~= 0 and entityExists(outlet) and not seenNodes[outlet] then
+            seenNodes[outlet] = true
+            local root, requestId = g_i3DManager:loadSharedI3DFile(
+                modDirectory .. configuration.FILENAME, false, false
+            )
+            if root == nil or root == 0 then
+                if requestId ~= nil then g_i3DManager:releaseSharedI3DFile(requestId) end
+                state.loadFailed = true
+                Logging.warning("[ADS] Unable to load exhaust smoke test particle preset")
+                return
+            end
+
+            local system = loadExhaustSmokeTestSystem(root, outlet, configuration)
+            system.sharedLoadRequestId = requestId
+            delete(root)
+            table.insert(state.systems, system)
+        end
+    end
+end
+
+local function setExhaustSmokeTestEmitting(state, emitting)
+    if not emitting then state.pulseActive = false end
+    for _, system in ipairs(state.systems) do
+        if entityExists(system.node) and system.emitting ~= emitting then
+            ParticleUtil.setEmittingState(system.particleSystem, emitting)
+            system.emitting = emitting
+        end
+    end
+end
+
+local updateExhaustSmokeTest
+
+local function getExhaustSmokeTestUpdateDelay()
+    local normalDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
+    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
+    local maximumDelay = AdvancedDamageSystem.sanitizeNumber(
+        configuration.MAX_UPDATE_DELAY, 10000, normalDelay
+    )
+    return AdvancedDamageSystem.sanitizeNumber(
+        configuration.UPDATE_DELAY, normalDelay, math.min(10, normalDelay), maximumDelay
+    )
+end
+
+local function advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
+    if state.controlUpdateDelay ~= updateDelay then
+        state.controlUpdateDelay = updateDelay
+        state.updateTimer, state.updateElapsedMs = 0, 0
+    end
+    state.updateTimer = (state.updateTimer or 0) + dt
+    state.updateElapsedMs = (state.updateElapsedMs or 0) + dt
+    local running = vehicle:getIsMotorStarted()
+    local motorChanged = state.controlMotorRunning ~= running
+    state.controlMotorRunning = running
+    -- Long diagnostic intervals must not delay engine gating or fade cleanup.
+    if state.updateTimer >= updateDelay or motorChanged or state.fadeUntil ~= nil then
+        local updateDt = state.updateElapsedMs
+        state.updateTimer = state.updateTimer % updateDelay
+        state.updateElapsedMs = 0
+        state.controlUpdateCount = (state.controlUpdateCount or 0) + 1
+        state.controlLastDtMs = updateDt
+        updateExhaustSmokeTest(vehicle, updateDt)
+    end
+end
+
+local function traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
+    if not configuration.TRACE_EMITTER_MOTION then
+        state.motionTrace = nil
+        return
+    end
+    local system = state.systems[1]
+    if system == nil or not state.pulseActive or not entityExists(system.emitter) then return end
+    -- Frame-by-frame pose reads are required to detect repeated transforms
+    -- hidden by render interpolation. Diagnostics never move either node.
+    local x, y, z = getWorldTranslation(system.emitter)
+    local trace = state.motionTrace or { frames = 0, movingFrames = 0, comparisons = 0, elapsedMs = 0,
+        maxStepM = 0, maxFrameDtMs = 0 }
+    if trace.x ~= nil then
+        trace.comparisons = trace.comparisons + 1
+        local dx, dy, dz = x - trace.x, y - trace.y, z - trace.z
+        local step = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if step > 0.000001 then trace.movingFrames = trace.movingFrames + 1 end
+        trace.maxStepM = math.max(trace.maxStepM, step)
+    end
+    trace.x, trace.y, trace.z = x, y, z
+    trace.frames = trace.frames + 1
+    trace.elapsedMs = trace.elapsedMs + dt
+    trace.maxFrameDtMs = math.max(trace.maxFrameDtMs, dt)
+    state.motionTrace = trace
+    local windowMs = AdvancedDamageSystem.sanitizeNumber(configuration.MOTION_TRACE_WINDOW_MS, 1000, 100, 10000)
+    if trace.elapsedMs >= windowMs then
+        local sample = { frameHz = trace.frames * 1000 / trace.elapsedMs,
+            movingPoseHz = trace.movingFrames * 1000 / trace.elapsedMs,
+            repeatedFrames = trace.comparisons - trace.movingFrames,
+            maxStepM = trace.maxStepM, maxFrameDtMs = trace.maxFrameDtMs,
+            controlUpdateDelay = state.controlUpdateDelay, controlUpdateCount = state.controlUpdateCount }
+        state.emitterMotionDiagnostics = sample
+        Logging.info("[ADS_SMOKE] outlet=%s frameHz=%.1f movingPoseHz=%.1f repeatedFrames=%d maxStepM=%.4f maxFrameDtMs=%.1f controlDelayMs=%.1f controlCount=%d",
+            tostring(system.emitter), sample.frameHz, sample.movingPoseHz, sample.repeatedFrames,
+            sample.maxStepM, sample.maxFrameDtMs, sample.controlUpdateDelay, sample.controlUpdateCount)
+        trace.frames, trace.movingFrames, trace.comparisons, trace.elapsedMs = 0, 0, 0, 0
+        trace.maxStepM, trace.maxFrameDtMs = 0, 0
+    end
+end
+
+function M.updateExhaustSmokeTestPulse(vehicle, dt)
+    local state = vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest
+    if state == nil or dt <= 0 then return end
+
+    local updateDelay = getExhaustSmokeTestUpdateDelay()
+    if updateDelay < ADS_Config.SPECIALIZATION.UPDATE_DELAY then
+        -- This temporary comparison needs finer timing than the owning 100 ms
+        -- cycle. Reuse the frame callback only for active prototype resources;
+        -- preserve the timer remainder and pass real elapsed time, not frame dt.
+        advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
+        if vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest ~= state then return end
+    end
+    if not state.pulseActive then
+        state.motionTrace = nil
+        return
+    end
+    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
+    traceExhaustSmokeTestMotion(vehicle, state, dt, configuration)
+
+    -- Average the wave over this frame: emission stays consistent across frame
+    -- rates and hitches. Only cached systems are touched; no effect/outlet scans.
+    local phase = state.phase
+    local step = dt * state.pulseFrequencyHz * math.pi * 2 / 1000
+    local nextPhase = phase + step
+    local sine = (math.cos(phase) - math.cos(nextPhase)) / step
+    local doubleCosine = (math.sin(nextPhase * 2) - math.sin(phase * 2)) / (step * 2)
+    state.phase = nextPhase % (math.pi * 2)
+    local puff = configuration.PUFF_MIN_EMISSION
+        + (1 - configuration.PUFF_MIN_EMISSION) * (0.375 + 0.5 * sine - 0.125 * doubleCosine)
+    local pulseDepth = AdvancedDamageSystem.sanitizeNumber(configuration.PULSE_DEPTH_SCALE, 1, 0, 1)
+    local meanPuff = configuration.PUFF_MIN_EMISSION + (1 - configuration.PUFF_MIN_EMISSION) * 0.375
+    puff = meanPuff + (puff - meanPuff) * pulseDepth
+    local idlePulse = 1 + configuration.IDLE_PULSE_DEPTH * sine * pulseDepth
+    local emission = state.idleEmission * idlePulse + state.mainEmission * puff
+    for _, system in ipairs(state.systems) do
+        if entityExists(system.node) then
+            ParticleUtil.setEmitCountScale(system.particleSystem, emission)
+            local emitting = emission > 0
+            if system.emitting ~= emitting then
+                ParticleUtil.setEmittingState(system.particleSystem, emitting)
+                system.emitting = emitting
+            end
+        end
+    end
+end
+
+local function getExhaustSmokeTestEmission(vehicle, state, configuration, dt)
+    local motor = vehicle.spec_motorized.motor
+    local throttle = math.abs(AdvancedDamageSystem.sanitizeNumber(motor.lastAcceleratorPedal, 0, -1, 1))
+    if vehicle.getAccelerationAxis ~= nil then
+        throttle = math.max(throttle, math.abs(AdvancedDamageSystem.sanitizeNumber(
+            vehicle:getAccelerationAxis(), 0, -1, 1
+        )))
+    end
+    throttle = math.clamp((throttle - configuration.THROTTLE_DEADZONE)
+        / (1 - configuration.THROTTLE_DEADZONE), 0, 1)
+    local dtMs = math.max(dt, 1)
+    local burst = (state.burst or 0) * math.exp(-dtMs / configuration.BURST_DECAY_MS)
+    if state.lastThrottle ~= nil then
+        local rise = math.max(throttle - state.lastThrottle, 0)
+        burst = math.max(burst, math.clamp(rise * 1000 / dtMs / configuration.BURST_RISE_PER_SECOND, 0, 1))
+    end
+    state.lastThrottle, state.burst = throttle, burst
+    local target = configuration.THROTTLE_EMISSION * throttle ^ configuration.THROTTLE_EMISSION_EXPONENT
+        + configuration.BURST_EMISSION * burst * throttle
+    local previous = state.emissionDemand or target
+    local smoothingMs = target > previous and configuration.EMISSION_RISE_MS or configuration.EMISSION_FALL_MS
+    state.emissionDemand = target + (previous - target) * math.exp(-dtMs / smoothingMs)
+    if target == 0 and state.emissionDemand < 0.0001 then state.emissionDemand = 0 end
+    return state.emissionDemand
+end
+
+updateExhaustSmokeTest = function(vehicle, dt)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    local state = spec.exhaustSmokeTest
+    if state == nil then return end
+    if state.fadeUntil ~= nil then
+        if g_time >= state.fadeUntil then
+            M.releaseExhaustSmokeTest(vehicle)
+        elseif vehicle.raiseActive ~= nil then
+            vehicle:raiseActive()
+        end
+        return
+    end
+
+    local effect = M.resolveEffect(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME)
+    local running = vehicle:getIsMotorStarted()
+    if effect == nil or not running or effect.value <= 0 then
+        setExhaustSmokeTestEmitting(state, false)
+        state.lastThrottle, state.burst, state.emissionDemand = nil, 0, nil
+        if effect == nil or effect.value <= 0 then setExhaustSmokeTestStockSuppression(vehicle, state, false) end
+        return
+    end
+
+    local configuration = ADS_Config.VEHICLE_PERFORMANCE.EXHAUST_SMOKE_TEST
+    if #state.systems == 0 and not state.loadFailed and g_time >= state.nextLoadTime then
+        state.nextLoadTime = g_time + configuration.LOAD_RETRY_MS
+        loadExhaustSmokeTestSystems(vehicle, state, configuration)
+    end
+    if #state.systems == 0 then return end
+
+    local metadata = effect.metadata or {}
+    local lifespanMs = AdvancedDamageSystem.sanitizeNumber(
+        metadata.lifespan, configuration.LIFESPAN, 0.5, configuration.MAX_LIFESPAN
+    ) * 1000
+    local size = AdvancedDamageSystem.sanitizeNumber(metadata.size, configuration.SIZE, 0.1, configuration.MAX_SIZE)
+    local rate = AdvancedDamageSystem.sanitizeNumber(metadata.rate, configuration.RATE, 0, configuration.MAX_RATE)
+    local strength = math.clamp(effect.value, 0, 1)
+    local rpm = vehicle:getMotorRpmReal()
+    local demand = getExhaustSmokeTestEmission(vehicle, state, configuration, dt)
+    local speedScale = 1 + configuration.THROTTLE_SPEED_GAIN * state.lastThrottle
+    local launchSpeed = configuration.SPEED_PER_MS * speedScale
+    local velocityScale = AdvancedDamageSystem.sanitizeNumber(configuration.EMITTER_VELOCITY_SCALE, 1, 0, 10)
+    local tangentSpeed = AdvancedDamageSystem.sanitizeNumber(configuration.TANGENT_SPEED, 0.18, 0, 1)
+    local animationScale = AdvancedDamageSystem.sanitizeNumber(configuration.ANIMATION_SPEED_SCALE, 1, 0, 4)
+    state.pulseFrequencyHz = math.clamp(rpm * configuration.PULSE_HZ_PER_RPM,
+        configuration.PULSE_MIN_HZ, configuration.PULSE_MAX_HZ)
+    -- Compensate the faster jet with matching particle flux so acceleration
+    -- does not spread the same particles farther apart right at the outlet.
+    state.mainEmission = rate * strength * demand * speedScale
+    state.idleEmission = rate * strength * configuration.IDLE_EMISSION * speedScale
+    state.pulseActive = rate > 0
+    setExhaustSmokeTestStockSuppression(vehicle, state, rate > 0)
+    state.maxLifespanMs = math.max(state.maxLifespanMs, lifespanMs)
+
+    for _, system in ipairs(state.systems) do
+        if entityExists(system.node) then
+            local ps = system.particleSystem
+            -- Allow live isolation of native motion inheritance without
+            -- reloading/reparenting the particles or changing their material.
+            if system.velocityScale ~= velocityScale then
+                ParticleUtil.setParticleSystemVelocityScale(ps, velocityScale)
+                system.velocityScale = velocityScale
+            end
+            -- Isolate the launch's lateral spread from inherited motion and
+            -- later buoyancy. Zero follows the emitter's normal without spread.
+            if system.tangentSpeed ~= tangentSpeed then
+                ParticleUtil.setParticleSystemTangentSpeed(ps, tangentSpeed)
+                system.tangentSpeed = tangentSpeed
+            end
+            -- Freeze texture evolution independently of emission and physics.
+            -- Keep the preset's timing and fixed color; do not edit a shared
+            -- material or recreate particles for this live diagnostic toggle.
+            if system.animationScale ~= animationScale then
+                local play = system.playScale
+                setShaderParameter(system.node, "playScale", play[1] * animationScale,
+                    play[2] * animationScale, play[3], play[4], false)
+                system.animationScale = animationScale
+            end
+            if system.lifespanMs ~= lifespanMs or system.size ~= size then
+                ParticleUtil.setParticleLifespan(ps, lifespanMs)
+                ParticleUtil.setParticleSystemSpriteScaleX(ps, configuration.INITIAL_SIZE * size)
+                ParticleUtil.setParticleSystemSpriteScaleY(ps, configuration.INITIAL_SIZE * size)
+                ParticleUtil.setParticleSystemSpriteScaleXGain(ps, configuration.SIZE_GAIN_PER_MS * size)
+                ParticleUtil.setParticleSystemSpriteScaleYGain(ps, configuration.SIZE_GAIN_PER_MS * size)
+                system.lifespanMs, system.size = lifespanMs, size
+            end
+            -- This changes the initial velocity of new particles; existing
+            -- clouds continue through the engine's drag/force simulation.
+            if system.launchSpeed ~= launchSpeed then
+                ParticleUtil.setParticleSystemSpeed(ps, launchSpeed)
+                system.launchSpeed = launchSpeed
+            end
+        end
+    end
+    if not state.pulseActive then setExhaustSmokeTestEmitting(state, false) end
+end
+
+local function updateExhaustSmokeTestPeriodic(vehicle, dt)
+    -- Exactly one cycle evaluates demand: skip the specialization callback
+    -- while the finer test interval is driven by the presentation callback.
+    local updateDelay = getExhaustSmokeTestUpdateDelay()
+    if updateDelay < ADS_Config.SPECIALIZATION.UPDATE_DELAY then return end
+    local state = vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest
+    if state ~= nil and dt > 0 then
+        advanceExhaustSmokeTestControl(vehicle, state, dt, updateDelay)
+    end
+end
+
+M.EffectRegistry.EXHAUST_SMOKE_TEST_EFFECT.handler = {
+    apply = function(vehicle, effectData, handler)
+        if not vehicle.isClient or vehicle.spec_motorized == nil then return end
+        local spec = vehicle.spec_AdvancedDamageSystem
+        spec.exhaustSmokeTest = spec.exhaustSmokeTest or {
+            systems = {}, phase = 0, nextLoadTime = 0, maxLifespanMs = 0
+        }
+        spec.exhaustSmokeTest.fadeUntil = nil
+        addFuncToActive(vehicle, EXHAUST_SMOKE_TEST_EFFECT_NAME, updateExhaustSmokeTestPeriodic)
+    end,
+
+    remove = function(vehicle, handler)
+        local state = vehicle.spec_AdvancedDamageSystem.exhaustSmokeTest
+        if state == nil then return end
+        setExhaustSmokeTestStockSuppression(vehicle, state, false)
+        if vehicle:getIsADSExcluded() or #state.systems == 0 then
+            M.releaseExhaustSmokeTest(vehicle)
+            return
+        end
+        setExhaustSmokeTestEmitting(state, false)
+        state.fadeUntil = g_time + state.maxLifespanMs + ADS_Config.SPECIALIZATION.UPDATE_DELAY
+        if vehicle.raiseActive ~= nil then vehicle:raiseActive() end
     end
 }
 
@@ -11013,6 +12609,7 @@ end
 -- ----------------------------------------------------------
 
 function M.registerOverwrittenFunctions(vehicleType)
+    SpecializationUtil.registerOverwrittenFunction(vehicleType, "setMotorState", setMotorStateWithExhaustSmokeTest)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "getCanMotorRun", M.getCanMotorRun)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "startMotor", M.startMotor)
     SpecializationUtil.registerOverwrittenFunction(vehicleType, "setLightsTypesMask", M.setLightsTypesMask)

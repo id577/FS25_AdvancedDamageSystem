@@ -855,6 +855,57 @@ function ADS_ConsumablePack.requestDismantleToHand(vehicle, consumableKey)
 end
 
 -- ==========================================================
+--                      NEW PART DELIVERY
+-- ==========================================================
+
+local function onNewPartLoaded(_, vehicles, loadingState, arguments)
+    if loadingState ~= VehicleLoadingState.OK or vehicles == nil or vehicles[1] == nil then
+        Logging.warning("ADS: Failed to deliver a new %s part", tostring(arguments.consumableKey))
+    end
+end
+
+--- Server only: delivers one new loose part (battery, air filter) of a size
+--- grade and quality, as bought from the parts menu. options: farmId, cost
+--- (purchase cost carried by the part, ADS_ServiceMaterial), atStore (a free
+--- shop delivery place, falling back to position), position {x, y, z}. The
+--- caller charges the farm. Returns false for an unknown part, grade or
+--- quality, or when there is nowhere to put it.
+function ADS_ConsumablePack.spawnNewPartServer(consumableKey, grade, quality, options)
+    options = options or {}
+    local filename = PART_ITEM_FILENAMES[consumableKey] ~= nil
+        and Utils.getFilename(PART_ITEM_FILENAMES[consumableKey], MOD_DIRECTORY) or nil
+    if g_server == nil or filename == nil
+        or indexOf(ADS_Canisters.QUALITY_BY_FILL_UNIT_CONFIG, quality) == nil then
+        return false
+    end
+    local configurations = getDismantledPartConfigurations(filename, {grade = grade, quality = quality})
+    if configurations == nil then
+        return false
+    end
+
+    local data = VehicleLoadingData.new()
+    data:setFilename(filename)
+    data:setConfigurations(configurations)
+    if options.cost ~= nil and ADS_ServiceMaterial ~= nil then
+        data:setCustomParameter(ADS_ServiceMaterial.LOAD_PARAMETER, math.max(tonumber(options.cost) or 0, 0))
+    end
+    if not (options.atStore and ADS_Utils.setStoreDeliveryPlace(data)) then
+        local position = options.position
+        if position == nil then
+            return false
+        end
+        if options.atStore then
+            Logging.warning("ADS: No free shop delivery place, part placed beside the vehicle")
+        end
+        data:setPosition(position[1], position[2], position[3])
+    end
+    data:setPropertyState(VehiclePropertyState.OWNED)
+    data:setOwnerFarmId(options.farmId)
+    data:load(onNewPartLoaded, ADS_ConsumablePack, {consumableKey = consumableKey})
+    return true
+end
+
+-- ==========================================================
 --                         PART STATE
 -- ==========================================================
 

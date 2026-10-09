@@ -345,7 +345,7 @@ function M.resetLoop(owner, id)
 end
 
 -- Built-in definitions preserve the existing XML/sample names.
-for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation"}) do
+for _, name in ipairs({"starter", "starterCranking", "starterCrankingEnd", "alarm", "warning", "turboWhistle", "fanNoice", "wheelHubBearingNoise", "vibrationNoice", "wheelSeizureGrind", "gearDisengage1", "engineKnocking", "valveTrainNoise", "engineSeizure", "inspection", "fluidDrain", "partRemoval", "partInstallation", "boomPivot"}) do
     M.register({id = "vehicle." .. name, xmlKey = name, scope = "vehicle"})
 end
 for _, entry in ipairs({
@@ -365,5 +365,14 @@ for _, entry in ipairs({
 end
 M.register({id = "vehicle.transmission.shiftFailed", scope = "vehicle", variants = {"transmissionShiftFailed1", "transmissionShiftFailed2", "transmissionShiftFailed3"}})
 M.register({id = "vehicle.brakes", scope = "vehicle", variants = {"brakes1", "brakes2", "brakes3"}})
+-- Self-service work (ADS_PlayerWorkshop): background loop and random accents.
+M.register({id = "vehicle.repair.background", xmlKey = "repairBackground", scope = "vehicle"})
+do
+    local repairAccents = {}
+    for index = 1, 20 do
+        repairAccents[index] = "repair" .. index
+    end
+    M.register({id = "vehicle.repair.accent", scope = "vehicle", variants = repairAccents})
+end
 M.register({id = "ui.notification", xmlKey = "notification2D", scope = "global2D", is2D = true})
 M.register({id = "ui.maintenance.completed", xmlKey = "maintenanceCompleted2D", scope = "global2D", is2D = true})

@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="AKT."/>
+        <text name="ads_hud_fuel_average_short" text="Ø"/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Kettenspanner"/>
+        <text name="ads_component_assembly_track_running_gear" text="Kettenlaufwerk"/>
+        <text name="ads_inspection_finding_track_tensioner" text="Die Kette hängt deutlich durch; am Kettenspanner sind Spuren von Fettaustritt sichtbar."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="Auslegergelenke festgefressen. Reparatur erforderlich."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="An den Bolzen und Buchsen des Auslegers sind Spuren trockener Reibung und Metallstaub sichtbar."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="Hydraulikzylinder der Arbeitsausrüstung ausgefallen"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="An den Hydraulikzylindern der Arbeitsausrüstung und am Ausleger sind Ölspuren sichtbar."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Arbeitsausrüstung"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Auslegerzylinder"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Auslegergelenke"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Schmiermangel am Ladegerät"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="Stoß beim Zuschalten der Zapfwelle"/>
+        <text name="ads_debug_event_impact_format" text="%s [Ereignis: -%.3f Pp. Lebensdauer / +%.3f Pp. Belastung; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="Zapfwellenlast"/>
+        <text name="ads_debug_dt_pto_load" text="Zapfwellenlast"/>
+        <text name="ads_debug_dt_pto_reference_power" text="Zapfwellenreferenz"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - Spiel"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f Pp. (%s)"/>
+        <text name="ads_debug_dt_average_load" text="ADS-Durchschnitt"/>
+        <text name="ads_debug_dt_field_compensation" text="Zuschlag im Feld"/>
+        <text name="ads_debug_dt_released_compensation" text="Gas losgelassen"/>
+        <text name="ads_debug_dt_compensation_on" text="EIN"/>
+        <text name="ads_debug_dt_compensation_off" text="AUS"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f Pp."/>
+        <text name="ads_debug_dt_external_power" text="Extern (tatsächlich)"/>
+        <text name="ads_debug_dt_external_torque" text="Externes Drehmoment"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f PS"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Nur auf dem Server"/>
+        <text name="ads_debug_dt_pto_demand" text="Zapfwellenbedarf"/>
+        <text name="ads_debug_dt_physical_load" text="Drehmomentlast"/>
+        <text name="ads_debug_dt_available_power" text="Verfügbar (tatsächlich)"/>
+        <text name="ads_debug_dt_virtual_factor" text="Zapfwellenmultiplikator"/>
+        <text name="ads_debug_dt_drive_power" text="Für Antrieb verfügbar"/>
+        <text name="ads_debug_dt_rated_power" text="Nennleistung"/>
+        <text name="ads_debug_dt_speed" text="Geschwindigkeit / Ø"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="Angezeigte Drehzahl / max."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f U/min"/>
+        <text name="ads_debug_dt_physical_rpm" text="Physische Drehzahl"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="Motordrehzahl für Zapfwelle"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f U/min"/>
+        <text name="ads_debug_dt_throttle" text="Gas"/>
+        <text name="ads_debug_dt_brake" text="Bremse"/>
+        <text name="ads_debug_dt_gear" text="Gang / Ziel"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | Gruppe %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Übersetzungsverhältnis"/>
+        <text name="ads_debug_dt_draft" text="Zugkraft max. / effektiv"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="Beschleunigungsschwankungen"/>
+        <text name="ads_debug_dt_cvt_damage" text="CVT-Schaden"/>
+        <text name="ads_debug_dt_cvt_pressure" text="CVT-Hochdruck"/>
+        <text name="ads_debug_dt_cvt_warnings" text="CVT-Warnungen"/>
+        <text name="ads_debug_dt_cvt_critical" text="CVT kritisch"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Schaden %s | Hitze %s"/>
+        <text name="ads_debug_dt_external_note" text="Balken: 0-150%, Markierung: 100%. Extern = Zapfwelle + Antriebsverluste."/>
+        <text name="ads_debug_dt_power_note" text="Die tatsächliche Leistung nutzt die physische Drehzahl; der Zapfwellenbedarf nutzt die Nenndrehzahl jedes Verbrauchers, ohne virtuelle Skalierung."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Ersatzteilkiste"/>
+        <text name="ads_spare_parts_for_vehicle" text="Für Fahrzeug"/>
+        <text name="ads_spare_parts_for_model" text="FÜR MODELL"/>
+        <text name="ads_spare_parts_quality" text="Qualität"/>
+        <text name="ads_spare_parts_reserved" text="Reserviert"/>
+        <text name="ads_spare_parts_reserved_order" text="Arbeitsauftrag Nr. %d"/>
+        <text name="ads_spare_parts_sample" text="Ausstellungsmuster"/>
+        <text name="ads_parts_button" text="Ersatzteile"/>
+        <text name="ads_parts_title" text="Ersatzteile"/>
+        <text name="ads_parts_section_catalog" text="Ersatzteilkatalog"/>
+        <text name="ads_parts_section_order" text="Bestellung"/>
+        <text name="ads_parts_order_empty" text="Die Bestellung ist leer. Wähle im Katalog die Qualität eines Teils."/>
+        <text name="ads_parts_summary_units" text="Teile in der Bestellung"/>
+        <text name="ads_parts_units" text="%d Stk."/>
+        <text name="ads_parts_unit_price" text="%s / Stk."/>
+        <text name="ads_parts_buy" text="Kaufen"/>
+        <text name="ads_parts_add" text="Hinzufügen"/>
+        <text name="ads_parts_clear" text="Bestellung leeren"/>
+        <text name="ads_parts_total" text="Gesamt"/>
+        <text name="ads_parts_confirm" text="%d Ersatzteile für %s kaufen? Sie werden zum Shop geliefert."/>
+        <text name="ads_parts_delivered" text="%d Ersatzteile wurden zum Lieferpunkt des Shops geliefert."/>
+        <text name="ads_parts_error_emptyOrder" text="Die Bestellung ist leer."/>
+        <text name="ads_parts_error_orderTooLarge" text="Höchstens %d Teile pro Bestellung."/>
+        <text name="ads_parts_error_invalidOrder" text="Die Bestellung enthält Teile, die für dieses Fahrzeug nicht erhältlich sind."/>
+        <text name="ads_parts_error_priceChanged" text="Die Preise haben sich geändert. Bitte prüfe die Bestellung erneut."/>
+        <text name="ads_parts_error_noPermission" text="Du darfst für dieses Fahrzeug keine Ersatzteile kaufen."/>
+        <text name="ads_parts_error_insufficientFunds" text="Nicht genug Geld."/>
+        <text name="ads_parts_error_paymentFailed" text="Die Zahlung ist fehlgeschlagen."/>
+        <text name="ads_parts_error_serverOnly" text="Nur der Server kann Ersatzteile verkaufen."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Fahrzeuginspektion"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Wartungsprotokoll"/>
         <text name="ads_ws_age_unit" text="Monate"/>
         <text name="ads_ws_hours_unit" text="Std"/>
+        <text name="ads_ws_minutes_unit" text="Min"/>
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
         <text name="ads_ingame_menu_section_active" text="ADS-Fahrzeuge"/>
         <text name="ads_ingame_menu_section_service" text="In Wartung"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Passt die Kosten für alle Werkstattleistungen an, einschließlich Inspektionen und Reparaturen. Ein höherer Wert macht alle Wartungsarbeiten teurer."/>
         <text name="ads_maintenanceDuration_label" text="Dauer-Multiplikator für Wartung"/>
         <text name="ads_maintenanceDuration_tooltip" text="Passt die Dauer aller Werkstattleistungen an. Ein höherer Wert erhöht die Zeit, die Ihr Fahrzeug in der Wartung oder Reparatur verbringt."/>
+        <text name="ads_selfRepairDuration_label" text="Dauer der Eigenreparatur"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Echtzeit, die eine Normstunde Arbeit dauert, wenn du ein Fahrzeug selbst reparierst. Die Zeitbeschleunigung verkürzt sie nicht."/>
         <text name="ads_workshopOpenHour_label" text="Öffnungszeit des Händlers"/>
         <text name="ads_workshopOpenHour_tooltip" text="Die Stunde, zu der die Händlerwerkstatt öffnet. Händlerarbeiten laufen nur während der Arbeitszeit; die mobile und die eigene Werkstatt arbeiten rund um die Uhr."/>
         <text name="ads_workshopCloseHour_label" text="Schließzeit des Händlers"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Wie deckend der Tachohintergrund bei Fahrzeugen mit ADS ist. 58% entspricht dem Originalspiel. Persönliche Einstellung, wirkt sich nicht auf andere Spieler aus."/>
         <text name="ads_hudHideEngineLoad_label" text="Motorlast ausblenden"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Blendet die Motorlastanzeige unter der Motorleuchte am Tacho aus. Persönliche Einstellung."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Werte statt erloschener Leuchten"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Solange eine Leuchte aus ist, wird statt ihres Symbols ihr Wert (Last, Temperatur, Spannung) größer in der Mitte ihres Feldes angezeigt. Sobald die Leuchte angeht, kehren Symbol und Wert an ihren Platz zurück. Persönliche Einstellung."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Haendlerwerkstatt 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Haelt die Haendlerwerkstatt zu jeder Tageszeit verfuegbar."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobile Werkstatt 24/7"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="Technische Flüssigkeiten"/>
         <text name="ads_inspection_section_cooling_air" text="Kühlsystem und Luftansaugung"/>
         <text name="ads_inspection_section_lubrication" text="Schmierstellen"/>
-        <text name="ads_inspection_section_additional" text="Zusätzliche Hinweise"/>
+        <text name="ads_inspection_section_additional" text="Sichtbare Befunde"/>
         <text name="ads_inspection_action_drain" text="Ablassen"/>
         <text name="ads_inspection_action_remove" text="Ausbauen"/>
         <text name="ads_inspection_section_filters" text="Filter und Batterie"/>
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Kühler und Lufteinlässe verschmutzt"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Der Kühler und die Lufteinlässe Ihres Fahrzeugs scheinen stark verschmutzt zu sein.&#10;&#10;Ein verschmutzter Kühler kann Wärme schlechter abführen, und zugesetzte Lufteinlässe können die Luftzufuhr zum Motor einschränken. Das reduziert die Leistung und erhöht den Kraftstoffverbrauch.&#10;&#10;Reinigen können Sie beides an einer Waschstation oder mit dem Air Blower aus dem Shop.&#10;&#10;Den Zustand von Kühler und Lufteinlässen können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Schmierung erforderlich"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="Ihr %s benötigt regelmäßige Schmierung.&#10;&#10;In ADS sinkt der Schmierzustand der Arbeitskomponenten jeden Tag ein Stück, wodurch der Verschleiß ansteigt.&#10;&#10;Kaufen Sie im Shop eine Grease Gun und schmieren Sie Ihre Maschine täglich oder vor jeder Arbeitsschicht.&#10;&#10;Den Schmierzustand können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Schmierung bald erforderlich"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="Ihr %s benötigt bald eine Schmierung.&#10;&#10;In ADS sinkt der Schmierzustand verschiedener Bauteile mit der Zeit, besonders wenn das betreffende Bauteil stark beansprucht wird und bei nassem Wetter.&#10;&#10;Kaufen Sie im Shop eine Fettpresse und schmieren Sie Ihre Maschine regelmäßig.&#10;&#10;Den Schmierzustand können Sie über die Inspektion prüfen: Halten Sie die Taste R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Dringendes Schmieren erforderlich"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Ihr %s braucht dringend eine Schmierung.&#10;&#10;Im ADS sinkt der Schmierstand verschiedener Komponenten mit der Zeit stetig, besonders wenn die entsprechende Komponente stark genutzt wird und bei nassem Wetter.&#10;&#10;Kaufen Sie im Shop eine Fettpresse und schmieren Sie Ihre Maschinen regelmäßig.&#10;&#10;Den Schmierstand prüfen Sie bei der Inspektion: Halten Sie die R-Taste gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Leasingfahrzeug"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="Nebenbei: Im ADS können Sie einige Teile Ihres Fahrzeugs selbst warten – Verbrauchsmaterial wechseln, Flüssigkeiten auffüllen und Komponenten schmieren. Das kostet weniger als ein Werkstattbesuch, nimmt aber Ihre Zeit in Anspruch. Materialien, Teile und Werkzeuge gibt es im Shop."/>
         <text name="ads_tutorial_grease_selection_title" text="Welches Fett sollen Sie wählen?"/>
         <text name="ads_tutorial_grease_selection_message" text="Wussten Sie? Jedes Fett in ADS hat seinen eigenen Zweck.&#10;&#10;Universal — überall einsetzbar, praktisch für unterschiedliche Aufgaben.&#10;Hochdruck (MoS2) — für Lasten und Nässe: Königszapfen, Vorderachse, Laderarme und Anbaugeräte. Weniger geeignet für schnellen Betrieb.&#10;Lagerfett — für schnell rotierende Teile: Mähdrescher-Aggregate und Gelenke der Zapfwelle. Weniger geeignet für Stoßlasten.&#10;&#10;Ungeeignetes Fett wird schneller verbraucht als Universal. Zum Austausch weiter in den bereits fetten Schmierpunkt pumpen: frisches Fett verdrängt das alte."/>
+        <text name="ads_tutorial_part_tiers_title" text="Wie unterscheiden sich Ersatzteile?"/>
+        <text name="ads_tutorial_part_tiers_message" text="Übrigens sind teure Teile nicht immer nötig — wählen Sie passend zu den Aufgaben Ihres Fahrzeugs.&#10;Gebraucht — am günstigsten, aber der Kauf ist eine kleine Lotterie: Versteckte Defekte sind wahrscheinlicher, und Belastungen werden schlechter vertragen.&#10;Nachbau — günstiger als Original, verschleißt etwas schneller und reagiert deutlich empfindlicher auf Belastungen.&#10;Original — eine ausgewogene Wahl.&#10;Premium — teurer, verschleißt aber langsamer, verträgt Belastungen besser und hat seltener Defekte.&#10;&#10;Für leichte Arbeiten lohnt sich der Aufpreis für Premium möglicherweise nicht; bei hoher Belastung werden die Vorteile deutlicher."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Welches Verbrauchsmaterial wählen?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Schon gewusst? Teures Verbrauchsmaterial bietet nicht immer das beste Preis-Leistungs-Verhältnis. In ADS hängt die beste Wahl davon ab, wie intensiv Sie Ihr Fahrzeug nutzen. Lizard-Verbrauchsmaterial eignet sich beispielsweise sehr gut für leichte Arbeiten — ein Aufpreis für Premium ist nicht nötig. Bei intensivem Einsatz werden die Vorteile teurerer Materialien deutlicher. Wählen Sie passend zu den Aufgaben Ihres Fahrzeugs!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Verschleiß des Verbrauchsmaterials"/>
         <text name="ads_tutorial_consumables_wear_message" text="Schon gewusst? Die Einsatzbedingungen wirken sich auf mehr aus als nur auf die Komponenten: Sie beeinflussen auch das Verbrauchsmaterial, jedes auf seine Weise. Bei hoher Motorlast und hohen Motortemperaturen verbrennt Motoröl schneller und verliert schneller an Qualität. Ein verschlissener Motor kann den Ölverbrauch weiter erhöhen.&#10;&#10;Prüfen Sie den Zustand Ihres Verbrauchsmaterials öfter im Fenster der Inspektion vor Schichtbeginn: Schauen Sie das Fahrzeug an und halten Sie R."/>
         <text name="ads_tutorial_warranty_title" text="Garantie"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Heißes Wetter"/>
         <text name="ads_tutorial_hot_weather_message" text="Ganz schön heiß heute. Bei solchem Wetter sollten Sie besonders auf einen sauberen Kühler achten und den Motor möglichst nicht überlasten, sonst ist Überhitzung nur eine Frage der Zeit.&#10;&#10;Denken Sie daran: Den Kühlerzustand können Sie jederzeit mit einer Sichtprüfung kontrollieren, indem Sie die Taste R gedrückt halten, während Sie das Fahrzeug ansehen. Reinigen lässt er sich außerdem mit dem Air Blower."/>
         <text name="ads_tutorial_wet_weather_title" text="Nasses Wetter"/>
-        <text name="ads_tutorial_wet_weather_message" text="Was für ein Wetter. Feuchtigkeit setzt Verkabelung und elektrischen Komponenten zu, deshalb steigt der Verschleiß des elektrischen Systems unter solchen Bedingungen leicht an.&#10;&#10;Außerdem ist es dringend nicht zu empfehlen, bei diesem Wetter zu dreschen. Ihrem Mähdrescher schadet das nur."/>
+        <text name="ads_tutorial_wet_weather_message" text="Was für ein furchtbares Wetter heute. Feuchtigkeit schadet Verkabelung, Lichtmaschine und Kühler, daher verschleißen diese Bauteile bei laufendem Motor schneller.&#10;&#10;Bei diesem Wetter geht auch die Schmierung in exponierten Bauteilen schneller zur Neige — bewegliche Teile, Anhängevorrichtungen und Lader. Übrigens halbiert das Abstellen der Maschine unter Dach bei ausgeschaltetem Motor den Schmierstoffverlust und verhindert die Folgen von Niederschlag."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motorölstand ist niedrig"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Ihr Motorölstand sinkt. Bevor das Problem ernst wird, füllen Sie das Öl selbst nach oder lassen es in der Werkstatt auffüllen. Wenig Öl schlechter schmiert den Motor, er läuft heißer und verschleißt schneller.&#10;&#10;Den aktuellen Stand prüfen Sie im Fenster der Inspektion vor Schichtbeginn: Halten Sie R gedrückt, während Sie das Fahrzeug ansehen."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motorölstand ist kritisch niedrig"/>
@@ -730,31 +838,31 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Kraftstofffilter verstopft"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Der Kraftstofffilter ist deutlich verstopft. Er drosselt den Kraftstofffluss und beschleunigt den Verschleiß der Hochdruck-Kraftstoffpumpe, besonders unter hoher Last. Wird der Wechsel hinausgezögert, kann der Motor Leistung verlieren oder ausgehen. Lassen Sie den Filter in einer Werkstatt wechseln."/>
         <text name="ads_tutorial_idle_deposit_title" text="Zu langer Leerlauf"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Die Maschine läuft offenbar schon zu lange im Leerlauf. Lange Leerlaufzeiten verschwenden nicht nur Kraftstoff: Mit der Zeit fördern sie auch Ablagerungen im Kraftstoffsystem und schaden der allgemeinen Gesundheit des Motors.&#10;&#10;Wenn die Maschine gerade nicht gebraucht wird, sollten Sie den Motor besser abstellen."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Die Maschine läuft offenbar schon zu lange im Leerlauf. Bei geringer Motorlast bilden sich Ablagerungen. Sie lassen den Ölfilter schneller zusetzen, verschlechtern das Motoröl und erhöhen den Verschleiß einiger Bauteile.&#10;&#10;Wenn die Maschine gerade nicht gebraucht wird, ist es besser, den Motor abzustellen."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motor überhitzt"/>
         <text name="ads_tutorial_engine_overheat_message" text="Der Motor beginnt zu überhitzen. Das kann einen oder mehrere Gründe haben: Der Motor steht unter hoher Last, der Kühler ist verschmutzt, das Wetter ist heiß oder es gibt einen Defekt im Kühlsystem des Fahrzeugs.&#10;&#10;Bleiben Sie wachsam: Überhitzung ist einer der zerstörerischsten Faktoren für jede Maschine. Nicht nur der Motor leidet darunter. Das Kühlsystem arbeitet am Limit, und die Hitze im Motorraum beschleunigt die Alterung von Verkabelung und elektrischen Komponenten."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT überhitzt"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Das CVT-Getriebe beginnt zu überhitzen. Das kann einen oder mehrere Gründe haben: Das Getriebe steht unter zu hoher Last, der Kühler ist verschmutzt oder das Wetter ist sehr heiß. Zum Beispiel ziehen Sie vielleicht einen zu schweren Pflug oder schleppen einen überladenen Anhänger.&#10;&#10;Bleiben Sie aufmerksam: Überhitzung gehört zu den zerstörerischsten Belastungen für ein CVT-Getriebe."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Schwerer Anhänger"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="Die gezogene Last scheint für dieses Fahrzeug zu hoch zu sein. Sie können weiterfahren, aber Getriebe und Antriebsstrang werden stärker belastet.&#10;&#10;ADS verwendet zwei Richtwerte: Traktoren benötigen mindestens 10 PS pro Tonne gezogener Masse, Lkw mindestens 6 PS pro Tonne Gesamtzuggewicht. Wird der jeweilige Wert bei hoher Motorlast unterschritten, steigt der Getriebeverschleiß."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="Die gezogene Last scheint für dieses Fahrzeug zu hoch zu sein. Sie können weiterfahren, aber Getriebe und Antriebsstrang werden stärker belastet. Bremsen bei hoher Geschwindigkeit mit diesem Gewicht beschleunigt zudem den Verschleiß der Bremsen.&#10;&#10;ADS verwendet zwei Richtwerte: Traktoren benötigen mindestens 10 PS pro Tonne gezogener Masse, Lkw mindestens 6 PS pro Tonne Gesamtzuggewicht. Wird der jeweilige Wert bei hoher Motorlast unterschritten, steigt der Getriebeverschleiß."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Fahrwerk unter Belastung"/>
         <text name="ads_tutorial_chassis_vibration_message" text="Langsamer! Schnelles Fahren über unebenes Gelände verschleißt das Fahrwerk Ihres %s sehr schnell. ADS überwacht den durchschnittlichen Federweg und die Geschwindigkeit: Rücksichtsloses Arcade-Fahren führt zu erhöhtem Verschleiß.&#10;&#10;Außerdem schaden diese Vibrationen auch anderen Systemen, vor allem der Hydraulik und der Elektrik. Fahren Sie ruhig und mit Gefühl."/>
         <text name="ads_tutorial_steering_title" text="Lenken im Stand"/>
         <text name="ads_tutorial_steering_message" text="Sie sollten möglichst nicht im Stand lenken. Dabei werden Lenkgetriebe, Servolenkung und Bauteile der Vorderachse stark belastet, was den Verschleiß des Fahrwerks erhöht.&#10;&#10;Fahren Sie einfach ein wenig an, dann lassen sich die Räder deutlich leichter einschlagen."/>
         <text name="ads_tutorial_cranking_title" text="Häufiges Starten"/>
-        <text name="ads_tutorial_cranking_message" text="Es sieht so aus, als würden Sie den Motor zu oft starten. Jeder Start schickt einen sehr hohen Strom durch das elektrische System, was den Verschleiß von Verkabelung, Anlasser und anderen elektrischen Komponenten beschleunigt.&#10;&#10;Versuchen Sie, den Anlasser nicht zu oft zu betätigen, und stellen Sie den Motor nicht dauernd ab, als hätte die Maschine ein Start-Stopp-System."/>
+        <text name="ads_tutorial_cranking_message" text="Es sieht so aus, als würden Sie den Motor zu oft starten. Jeder Start schickt einen sehr hohen Strom durch den Anlasser, was dessen Verschleiß beschleunigt.&#10;&#10;Versuchen Sie, den Anlasser nicht zu oft zu betätigen, und stellen Sie den Motor nicht dauernd ab, als hätte die Maschine ein Start-Stopp-System."/>
         <text name="ads_tutorial_alternator_load_title" text="Lichtmaschine unter hoher Last"/>
         <text name="ads_tutorial_alternator_load_message" text="Eine tiefentladene Batterie lässt die Lichtmaschine offenbar nahe ihrer Grenze arbeiten, besonders bei niedrigen Drehzahlen. Das beschleunigt ihren Verschleiß.&#10;&#10;Erhöhen Sie die Motordrehzahl etwas, um die Last zu senken. Besser noch: Laden Sie die Batterie mit einem Starterwagen wieder auf."/>
         <text name="ads_tutorial_hard_start_title" text="Schwieriger Start"/>
-        <text name="ads_tutorial_hard_start_message" text="Der Motor Ihres %s springt nur schwer an. Ursache können eine schwache Batterie, Frost, technische Defekte oder Verschleiß am Anlasser sein. Halten Sie zum Starten die Starttaste gedrückt. Beachten Sie: Beim Anlassen wird das elektrische System durch hohe Einschaltströme stark belastet."/>
+        <text name="ads_tutorial_hard_start_message" text="Der Motor Ihres %s springt nur schwer an. Mögliche Ursachen sind eine schwache Batterie, Frost oder Verschleiß bzw. Ausfall eines Bauteils des Fahrzeugs. Halten Sie zum Starten die Starttaste gedrückt. Denken Sie daran: Langes Orgeln beschleunigt den Verschleiß des Anlassers."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritischer Ausfall"/>
-        <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Das Fahrzeug muss geborgen und vollständig repariert werden."/>
+        <text name="ads_tutorial_critical_failure_message" text="Das ist wirklich Pech. Ihr %s ist vollständig ausgefallen und kann sich nicht mehr aus eigener Kraft bewegen. Ist das Fahrzeug wartungsfreundlich genug, kann eine mobile Werkstatt den Fehler vorübergehend beheben, sodass Sie zur vollständigen Reparatur in eine Werkstatt fahren können. Andernfalls können Sie die sofortige Bergung des Fahrzeugs in die Werkstatt bezahlen."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulik unter Überlast"/>
         <text name="ads_tutorial_hydraulic_motion_load_message" text="Dieses Anbaugerät scheint für die Hydraulik Ihres Fahrzeugs zu groß. Die zusätzliche Last beschleunigt den Verschleiß von Hydraulikpumpe, Steuerblock und Hubzylindern. Nutzen Sie ein geeigneteres Fahrzeug oder ein leichteres Anbaugerät."/>
         <text name="ads_tutorial_heavy_lift_title" text="Anbaugerät zu schwer"/>
         <text name="ads_tutorial_heavy_lift_message" text="Dieses Anbaugerät ist offenbar zu schwer für Ihren %s. Die Hydraulik arbeitet bereits am Limit, und das wirkt sich negativ auf ihre Lebensdauer aus.&#10;&#10;Eine einfache Faustregel: Das Gewicht des Anbaugeräts sollte 60%% des Eigengewichts des Fahrzeugs nicht überschreiten."/>
         <text name="ads_tutorial_cold_engine_title" text="Maschine aufwärmen"/>
-        <text name="ads_tutorial_cold_engine_message" text="Wärmen Sie Ihre Maschine immer auf, bevor Sie sie einsetzen. Nicht nur der Motor braucht Zeit auf Temperatur zu kommen, sondern auch viele andere Baugruppen: Hydrauliköl, das CVT-Getriebe und sogar der Kraftstoff, besonders bei Frost. Ein kalter Betrieb kann deshalb in mehreren Systemen Probleme verursachen.&#10;&#10;Liegt die Motortemperatur über 50 Grad (122°F), ist alles ausreichend warm und die Maschine kann bedenkenlos eingesetzt werden."/>
+        <text name="ads_tutorial_cold_engine_message" text="Wärmen Sie Ihre Maschine auf, bevor Sie sie einsetzen. Ein kalter Motor und ein kaltes Getriebe verschleißen bei hohen Drehzahlen schneller, und der Betrieb von Anbaugeräten mit kaltem Hydrauliköl beschleunigt den Verschleiß der Hydraulik.&#10;&#10;Streben Sie 50 °C für den Motor und 45 °C für das Getriebe an. Beide erwärmen sich getrennt, also beginnen Sie ruhig und vermeiden Sie hohe Drehzahlen und schwere Lasten."/>
         <text name="ads_tutorial_pto_load_title" text="Hohe Zapfwellenlast"/>
         <text name="ads_tutorial_pto_load_message" text="Das angehängte Gerät benötigt offenbar fast die gesamte Motorleistung. Diese Belastung beschleunigt den Verschleiß der Zapfwellenkupplung und Antriebswelle. Verwende ein leistungsstärkeres Fahrzeug oder ein Gerät mit geringerem Leistungsbedarf."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Zapfwelle bei hoher Drehzahl einschalten"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Zapfwellenwinkel zu groß"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Vorsicht: Der Zapfwellenwinkel zwischen Ihrer Maschine und dem Anbaugerät ist zu groß. Die Gelenkwelle läuft dann mit harten Impulsen, die Vibrationen nehmen zu und der Verschleiß steigt schnell an.&#10;&#10;Halten Sie den Winkel unter 30 Grad und schalten Sie die Zapfwelle bei scharfen Kurven und Wendemanövern möglichst aus."/>
         <text name="ads_tutorial_engine_overload_title" text="Motorüberlastung"/>
-        <text name="ads_tutorial_engine_overload_message" text="Der Motor steht unter enormer Belastung. Möglicherweise ist die aktuelle Arbeit einfach zu viel für diese Maschine, und Sie sollten über ein stärkeres Fahrzeug nachdenken. Vielleicht reicht es aber auch schon, langsamer zu fahren und damit die Last auf den Motor zu senken.&#10;&#10;Behalten Sie in jedem Fall im Hinterkopf: Unter solcher Belastung steigt der Verschleiß deutlich an."/>
+        <text name="ads_tutorial_engine_overload_message" text="Der Motor steht unter enormer Belastung. Möglicherweise ist die aktuelle Arbeit einfach zu viel für diese Maschine, und Sie sollten über ein stärkeres Fahrzeug nachdenken. Vielleicht reicht es aber auch schon, langsamer zu fahren oder das Gas mit der Gasbegrenzung (W + T) zu drosseln.&#10;&#10;Behalten Sie in jedem Fall im Hinterkopf: Unter solcher Belastung steigt der Verschleiß deutlich an."/>
         <text name="ads_tutorial_lugging_title" text="Motor im unteren Drehzahlbereich quälen"/>
         <text name="ads_tutorial_lugging_message" text="Der Motor und besonders das Getriebe mögen es nicht, wenn die Maschine bei niedriger Drehzahl unter hoher Last gefahren wird. Vielleicht haben Sie etwas zu Schweres angehängt, oder Sie wählen bei einem Schaltgetriebe einfach die falschen Gänge."/>
         <text name="ads_tutorial_wheel_slip_title" text="Radschlupf"/>
         <text name="ads_tutorial_wheel_slip_message" text="Ihre Räder scheinen stark durchzudrehen. Vielleicht stecken Sie gerade sogar fest und haben wenig Lust auf Hinweise, aber behalten Sie das im Kopf: Radschlupf gehört zu den zerstörerischsten Belastungen für das Getriebe und bringt Ihren nächsten Werkstattbesuch deutlich näher."/>
         <text name="ads_tutorial_battery_low_title" text="Schwache Batterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Hoppla, die Batterie ist offenbar fast leer. Das kann nach langer Standzeit, bei starkem Frost oder durch Defekte im elektrischen System passieren.&#10;&#10;Mit niedrigem Ladezustand wird das Starten schwierig oder sogar unmöglich. Wenn die Maschine nicht mehr anspringt, können Sie sie mit Jumper Cables von einem anderen Fahrzeug aus überbrücken."/>
+        <text name="ads_tutorial_battery_low_message" text="Die Batterie Ihrer Maschine ist offenbar fast leer. Ursachen können eine lange Standzeit, kaltes Wetter, Batterieverschleiß oder ein elektrischer Defekt sein.&#10;&#10;Wenn der Motor nicht anspringt, überbrücken Sie die Maschine mit Starthilfekabeln von einem anderen Fahrzeug, verwenden Sie ein Mobiles Starthilfegerät oder tauschen Sie die Batterie aus."/>
         <text name="ads_tutorial_throttle_control_title" text="Gasbegrenzung"/>
         <text name="ads_tutorial_throttle_control_message" text="Wenn Sie mit der Tastatur spielen, können Sie das Gas begrenzen, damit Sie das Pedal nicht ständig voll durchtreten müssen und der Motor bei starken Beschleunigungen weniger belastet wird. Halten Sie dazu W + T gedrückt und stellen Sie mit dem Mausrad den gewünschten Grenzwert ein. Beim Drücken von W wird nun die gewählte Begrenzung berücksichtigt. Wenn Sie kurzzeitig richtig Gas geben und das Pedal doch ganz durchtreten möchten, halten Sie einfach W + Ctrl gedrückt."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Fahrbares 200-l-Fass mit Pumpe und Zapfpistole zum Nachfüllen von Betriebsflüssigkeiten"/>
         <text name="ads_mobile_charger_name" text="Mobiles Starthilfegerät"/>
         <text name="ads_mobile_charger_function" text="Fahrbares Batterieladegerät mit Starthilfefunktion"/>
+        <text name="ads_tool_box_name" text="Werkzeugkasten"/>
+        <text name="ads_tool_box_function" text="Roter Werkzeugkasten mit zwei Schubladen und Akku-Schlagschrauber"/>
+        <text name="ads_impact_wrench_name" text="Akku-Schlagschrauber"/>
+        <text name="ads_impact_wrench_range_warning" text="Zu weit vom Werkzeugkasten entfernt! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Die Kabel sind zu kurz! (%d m)"/>
         <text name="ads_oil_gun_name" text="Zapfpistole"/>
         <text name="ads_oil_gun_range_warning" text="Der Schlauch ist zu kurz! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Gedrückt halten, um die Inspektion zu starten"/>
+        <text name="ads_self_repair_hold_to_open" text="Selbst reparieren (halten)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Ersatzteil anderer Qualität"/>
+        <text name="ads_self_repair_part_available" text="Ersatzteil vorhanden"/>
+        <text name="ads_self_repair_part_missing" text="Kein Ersatzteil"/>
+        <text name="ads_self_repair_preparing" text="Reparatur wird vorbereitet"/>
+        <text name="ads_self_repair_hint" text="R gedrückt halten — selbst reparieren"/>
+        <text name="ads_self_repair_tool_box_needed" text="Werkzeugkasten in der Nähe des Fahrzeugs nötig (bis %d m)"/>
+        <text name="ads_self_repair_hint_work" text="LMT — Arbeit beginnen, R halten — Menü"/>
+        <text name="ads_self_repair_start_work" text="Arbeit beginnen"/>
+        <text name="ads_self_repair_stop_work" text="Arbeit beenden"/>
+        <text name="ads_self_repair_working" text="%s (%d von %d)"/>
+        <text name="ads_self_repair_stopped" text="Arbeit gestoppt: %s"/>
+        <text name="ads_self_repair_stop_zone" text="du hast dich vom Fahrzeug entfernt"/>
+        <text name="ads_self_repair_stop_wrench" text="der Schlagschrauber wurde weggelegt"/>
+        <text name="ads_self_repair_stop_vehicle" text="du bist in ein Fahrzeug gestiegen"/>
+        <text name="ads_self_repair_stop_tool_box" text="der Werkzeugkasten ist weiter als %d m vom Fahrzeug entfernt"/>
+        <text name="ads_self_repair_stop_part" text="das Ersatzteil ist weiter als %d m vom Fahrzeug entfernt"/>
+        <text name="ads_self_repair_stop_busy" text="ein anderer Spieler arbeitet bereits daran"/>
+        <text name="ads_self_repair_stop_lost" text="das Ersatzteil ist verloren — kaufe das gleiche im Menü PARTS"/>
+        <text name="ads_self_repair_remaining" text="Selbstreparatur: noch %s"/>
         <text name="ads_field_inspection_cancelled" text="Inspektion abgebrochen"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Eine der gewählten Komponenten kann von einer mobilen Werkstatt nicht gewartet werden."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Eine vollständige Inspektion kann von einer mobilen Werkstatt nicht durchgeführt werden."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Diese Werkstatt verfügt nicht über die Ausrüstung für die gewählte Arbeit."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Werkstatt nötig: Die Feldausrüstung reicht für diese Arbeit nicht."/>
+        <text name="ads_ws_hold_player_work" text="Wartet auf Arbeitsbeginn"/>
+        <text name="ads_ws_hold_player_pause" text="Pausiert"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Pausiert: du hast dich vom Fahrzeug entfernt"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Pausiert: der Schlagschrauber wurde weggelegt"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Pausiert: du bist in ein Fahrzeug gestiegen"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Pausiert: der Werkzeugkasten ist zu weit weg"/>
+        <text name="ads_ws_hold_player_pause_part" text="Pausiert: das Ersatzteil ist zu weit vom Fahrzeug entfernt"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Pausiert: das Ersatzteil ist verloren"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Pausiert: ein Menü ist geöffnet"/>
+        <text name="ads_ws_hold_player_pause_left" text="Pausiert: der Spieler hat das Spiel verlassen"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Pausiert: das Spiel wurde geladen"/>
+        <text name="ads_self_repair_resume_work" text="Reparatur fortsetzen"/>
+        <text name="ads_self_repair_hint_resume" text="%s. LMT — Reparatur fortsetzen, R halten — Menü"/>
+        <text name="ads_ws_error_playerPartRequired" text="Kein passendes Ersatzteil"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Aufträge dieser Art sind noch nicht verfügbar."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Diese Werkstatt wartet dieses Verbrauchsteil nicht."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Diese Werkstatt bietet die gewählte Arbeit nicht an."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Diese Arbeit erfordert in dieser Werkstatt Wartungsfreundlichkeit %s."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Diese Werkstatt bietet die gewählte Serviceklasse oder den Vorgang nicht an."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Wartet auf einen freien Arbeitsplatz"/>
         <text name="ads_ws_badge_own_garage" text="Garage: kein Personal"/>
         <text name="ads_ws_badge_own_staff" text="Personal: %d · %s/Monat"/>
+        <text name="ads_ws_badge_player_worker" text="du arbeitest selbst"/>
+        <text name="ads_ws_badge_player_location_field" text="Ort: Feld"/>
+        <text name="ads_ws_badge_player_location_workshop" text="Ort: eigene Werkstatt"/>
         <text name="ads_ws_badge_own_bays" text="Arbeitsplätze: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="Mechaniker vor Ort · Arbeit +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Kein aktiver Schaden zum Notlösen."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Eigene"/>
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Mobile Werkstatt"/>
+        <text name="ads_spec_workshop_player" text="Selbst reparieren"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Diese Software oder Einstellung ist bereits installiert."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Diese Arbeit ist für dieses Fahrzeug nicht verfügbar."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Nur eine Arbeit aus diesem Bereich kann zur Bestellung hinzugefügt werden."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Verbrauchsmaterial / fällige Wartung"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Strafe für Verbrauchsmittel bei Rückgabe (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="Teile mit erloschener Garantie: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — unzulässiger Zustand im Betrieb. Zustand wiederherstellen, um weitere Wartungsverstöße zu vermeiden."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: aufgelaufene Strafe für mangelhafte Wartung: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Wartungsbedingungen verletzt"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Sie verletzen derzeit die Wartungsbedingungen der Maschine: Flüssigkeits- oder Schmierstoffstände sind zu niedrig, oder Verbrauchsmaterialien sind verschlissen oder fehlen. Dieser Betrieb beschleunigt den Verschleiß, hebt bestehende Garantien auf und führt bei Leasingmaschinen zu Strafgebühren. Prüfen Sie die Maschine, indem Sie R gedrückt halten, und warten Sie sie. Die Wartung beendet weitere Verstöße, stellt aber keine aufgehobene Garantie wieder her und erlässt keine bereits aufgelaufenen Strafgebühren."/>
         <text name="ads_sell_dialog_service_penalty" text="Strafen für mangelhafte Wartung"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

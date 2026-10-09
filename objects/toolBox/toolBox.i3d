@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="toolBox" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="3" filename="../../images/textures/toolBox/toolBox_diffuse.dds"/>
+    <File fileId="4" filename="../../images/textures/toolBox/toolBox_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="ads_collision" materialId="1" diffuseColor="0.501961 0.501961 0.501961 1" specularColor="0.6 1 0">
+    </Material>
+    <Material name="mat_toolBox" materialId="2">
+      <Texture fileId="3"/>
+      <Glossmap fileId="4"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="toolBox.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <Shape name="toolBox" shapeId="1" dynamic="true" compound="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" solverIterationCount="10" clipDistance="300" nodeId="10" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1">
+      <TransformGroup name="handToolHolder" nodeId="11">
+        <Shape name="playerTrigger" visibility="false" shapeId="2" kinematic="true" compound="true" trigger="true" collisionFilterGroup="0x20000000" collisionFilterMask="0x100000" nodeId="12" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+        <TransformGroup name="wrenchNode" translation="0.155 0.2505 -0.0378" nodeId="13"/>
+      </TransformGroup>
+      <Shape name="handleCol" shapeId="3" compoundChild="true" collisionFilterGroup="0x10004" collisionFilterMask="0xfe3ffb83" density="0.1" nodeId="14" castsShadows="true" receiveShadows="true" nonRenderable="true" materialIds="1"/>
+      <TransformGroup name="toolBox_vis" lodDistance="0 4 12" nodeId="15">
+        <Shape name="toolBox_lod0" shapeId="4" collision="false" clipDistance="150" nodeId="16" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="toolBox_lod1" shapeId="5" collision="false" clipDistance="150" nodeId="17" castsShadows="true" receiveShadows="true" materialIds="2"/>
+        <Shape name="toolBox_lod2" shapeId="6" collision="false" clipDistance="150" nodeId="18" castsShadows="true" receiveShadows="true" materialIds="2"/>
+      </TransformGroup>
+    </Shape>
+  </Scene>
+
+</i3D>

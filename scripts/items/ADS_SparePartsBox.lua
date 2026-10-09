@@ -11,8 +11,16 @@
 -- (or .png). Game UI logos use a dark backing so white artwork stays visible.
 -- Identity and dimensions are immutable after creation, written through one
 -- field list to loading data, the savegame and the initial network stream.
+-- A real box (isPreview false) is the physical package of one new part: it
+-- fits the vehicle model it was made for (vehicleModel, the network filename
+-- of the vehicle XML), its purchase cost lives in ADS_ServiceMaterial, and
+-- its size follows the component (SPARE_PARTS_BOX.COMPONENT_SIZES).
+-- The reservation is the only mutable state: a running work order holds the
+-- box (vehicle uniqueId + work order id), set and cleared by the server and
+-- synchronized through the update stream. A reserved box reports itself in
+-- use, so it cannot be sold.
 -- No ordering, installation or repair rules belong to this physical item.
--- ads_previewPartsBoxes creates free, non-saleable samples for visual checks.
+-- ads_previewPartsBoxes creates free samples for visual checks.
 
 ADS_SparePartsBox = ADS_SparePartsBox or {}
 local M = ADS_SparePartsBox
@@ -46,8 +54,15 @@ local STATE_FIELDS = {
     {name = "height", type = "FLOAT", default = 0.35},
     {name = "length", type = "FLOAT", default = 0.30},
     {name = "mass", type = "FLOAT", default = 8},
-    {name = "tier", type = "STRING", default = "OEM"}
+    {name = "tier", type = "STRING", default = "OEM"},
+    -- Appended last; older savegames load the default (fits no vehicle).
+    {name = "vehicleModel", type = "STRING", default = ""}
 }
+local RESERVED_VEHICLE_KEY = "#reservedVehicle"
+local RESERVED_ORDER_KEY = "#reservedOrder"
+-- Saves written before 08.10.2026 repeated the specialization key: the game
+-- already passes it to saveToXMLFile. They are still read from there.
+local LEGACY_SAVE_KEY = SAVE_KEY .. "." .. SAVE_KEY
 
 local function getConfig()
     return ADS_Config.SPARE_PARTS_BOX
@@ -101,6 +116,24 @@ local function writeState(state, writeValue)
     end
 end
 
+-- A reservation names both the vehicle and its work order, or neither.
+local function normalizeReservation(vehicleId, workOrderId)
+    workOrderId = math.floor(tonumber(workOrderId) or 0)
+    if type(vehicleId) ~= "string" or vehicleId == "" or workOrderId <= 0 then
+        return {vehicleId = "", workOrderId = 0}
+    end
+    return {vehicleId = vehicleId, workOrderId = workOrderId}
+end
+
+-- The labels stay English; the in-game info box follows the game language.
+local function getLocalizedText(key)
+    local text = g_i18n ~= nil and g_i18n:getText(key) or nil
+    if text == nil or text == "" then
+        return key
+    end
+    return text
+end
+
 -- The preview deliberately uses English labels, regardless of game language.
 -- Reuse existing component names rather than maintain a second naming table.
 local function getEnglishText(key)
@@ -120,9 +153,27 @@ local function getEnglishText(key)
     return englishTexts[key] or key
 end
 
+-- Item name of a part id: a component, or a consumable boxed like a part
+-- (SPARE_PARTS_BOX.CONSUMABLE_PARTS, e.g. filters); nil for an unknown id.
+local function getPartIdNameKey(partId)
+    local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition(partId) or nil
+    if definition ~= nil then
+        return definition.name
+    end
+    for _, part in ipairs(getConfig().CONSUMABLE_PARTS or {}) do
+        if part.id == partId then
+            return part.nameKey
+        end
+    end
+    return nil
+end
+
+local function getPartNameKey(state)
+    return getPartIdNameKey(state.componentId) or "ads_spare_parts_box_name"
+end
+
 local function getPartName(state)
-    local definition = ADS_Components ~= nil and ADS_Components.getComponentDefinition(state.componentId) or nil
-    return getEnglishText(definition ~= nil and definition.name or "ads_spare_parts_box_name")
+    return getEnglishText(getPartNameKey(state))
 end
 
 -- ==========================================================
@@ -146,17 +197,28 @@ function M.initSpecialization()
     for _, field in ipairs(STATE_FIELDS) do
         Vehicle.xmlSchemaSavegame:register(XMLValueType[field.type],
             "vehicles.vehicle(?)." .. SAVE_KEY .. "#" .. field.name, "Box " .. field.name)
+        Vehicle.xmlSchemaSavegame:register(XMLValueType[field.type],
+            "vehicles.vehicle(?)." .. LEGACY_SAVE_KEY .. "#" .. field.name, "Box " .. field.name .. " (legacy path)")
     end
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.STRING,
+        "vehicles.vehicle(?)." .. SAVE_KEY .. RESERVED_VEHICLE_KEY, "uniqueId of the vehicle whose work order holds the box")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.INT,
+        "vehicles.vehicle(?)." .. SAVE_KEY .. RESERVED_ORDER_KEY, "Work order id that holds the box")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.STRING,
+        "vehicles.vehicle(?)." .. LEGACY_SAVE_KEY .. RESERVED_VEHICLE_KEY, "Reserving vehicle (legacy path)")
+    Vehicle.xmlSchemaSavegame:register(XMLValueType.INT,
+        "vehicles.vehicle(?)." .. LEGACY_SAVE_KEY .. RESERVED_ORDER_KEY, "Reserving work order (legacy path)")
 end
 
 function M.registerEventListeners(vehicleType)
-    for _, name in ipairs({"onLoad", "onLoadFinished", "onUpdate", "saveToXMLFile", "onWriteStream", "onReadStream"}) do
+    for _, name in ipairs({"onLoad", "onLoadFinished", "onUpdate", "saveToXMLFile", "onWriteStream", "onReadStream",
+        "onWriteUpdateStream", "onReadUpdateStream"}) do
         SpecializationUtil.registerEventListener(vehicleType, name, M)
     end
 end
 
 function M.registerOverwrittenFunctions(vehicleType)
-    for _, name in ipairs({"getName", "showInfo", "getMeshNodes"}) do
+    for _, name in ipairs({"getName", "showInfo", "getMeshNodes", "getIsInUse", "getSellPrice"}) do
         SpecializationUtil.registerOverwrittenFunction(vehicleType, name, M[name])
     end
 end
@@ -192,6 +254,11 @@ end
 --                       DYNAMIC LABELS
 -- ==========================================================
 
+local LABEL_CLIP_DISTANCE = 25
+local LABEL_LAYERS = {PANEL = 1, BACKING = 2, LOGO = 3, TEXT = 3}
+local LABEL_BACKING_OFFSET = 0.001
+local LABEL_CONTENT_OFFSET = 0.002
+
 local function getLabelFont()
     local base = g_materialManager ~= nil and g_materialManager:getFontMaterial("GENERIC_BOLD") or nil
     if base == nil or base.characterShape == nil then
@@ -207,7 +274,7 @@ local function createGroup(parent, name, x, y, z)
     return node
 end
 
-local function createPlane(parent, font, material, width, height)
+local function createPlane(parent, font, material, width, height, decalLayer)
     local node = font:getClonedShape(parent, false)
     -- The font's template is offset in its resource scene.
     setTranslation(node, 0, 0, 0)
@@ -216,7 +283,11 @@ local function createPlane(parent, font, material, width, height)
     setScale(node, width, height, 1)
     setVisibility(node, true)
     setShapeCastShadowmap(node, false)
-    setClipDistance(node, 25)
+    -- The I3D paper/brand templates use cutout alpha, so depth resolves
+    -- overlap instead of camera-distance sorting of transparent shapes.
+    -- Explicit decal layers also replace the layer inherited from the font.
+    setShapeDecalLayer(node, decalLayer)
+    setClipDistance(node, LABEL_CLIP_DISTANCE)
     return node
 end
 
@@ -246,16 +317,22 @@ local function getTextWidthRatio(font, text)
     return math.max(width, 0.001)
 end
 
-local function createText(parent, font, text, x, y, width, height, color, centered)
+local function createText(parent, font, text, x, y, width, height, color, centered, emissiveScale)
     text = shortenText(text or "", 48)
     local count = utf8Strlen(text)
     if count == 0 then
         return
     end
-    local holder = createGroup(parent, "labelText", x, y, 0.0006)
+    local holder = createGroup(parent, "labelText", x, y, LABEL_CONTENT_OFFSET)
     local line = CharacterLine.new(holder, font, count)
     line:setUseNormalMap(false)
-    line:setColor(color or {0.015, 0.018, 0.018, 1})
+    -- GENERIC_BOLD has a grey diffuse material; colorScale alone cannot make
+    -- white ink bright. Only the badge uses the alphabet shader's emission.
+    line:setColor(color or {0.015, 0.018, 0.018, 1}, nil, emissiveScale or 0)
+    line:setDecalLayer(LABEL_LAYERS.TEXT)
+    for _, character in ipairs(line.characters) do
+        setClipDistance(character, LABEL_CLIP_DISTANCE)
+    end
     line:setTextAlignment(centered and RenderText.ALIGN_CENTER or RenderText.ALIGN_LEFT)
     line:setTextVerticalAlignment(RenderText.VERTICAL_ALIGN_MIDDLE)
     line:setCharacterSpacing(CHARACTER_SPACING)
@@ -331,15 +408,17 @@ local function buildLabels(vehicle)
         local face = createGroup(spec.labelRoot, "labelFace", 0, state.height * 0.53,
             side * (state.length * 0.5 + 0.001))
         setRotation(face, 0, side == 1 and 0 or math.pi, 0)
-        createPlane(face, font, panelMaterial, width, height)
+        createPlane(face, font, panelMaterial, width, height, LABEL_LAYERS.PANEL)
         if logoMaterial ~= nil then
             if backingMaterial ~= nil then
-                local backing = createGroup(face, "brandBacking", width * 0.35, height * 0.18, 0.0004)
-                createPlane(backing, font, backingMaterial, width * 0.26, height * 0.50)
+                -- Keep a full millimetre between surfaces as well as ordering
+                -- their decal layers; submillimetre gaps lose depth precision.
+                local backing = createGroup(face, "brandBacking", width * 0.35, height * 0.18, LABEL_BACKING_OFFSET)
+                createPlane(backing, font, backingMaterial, width * 0.26, height * 0.50, LABEL_LAYERS.BACKING)
             end
             local logoHeight = math.min(height * 0.44, width * 0.115)
-            local holder = createGroup(face, "brandLogo", width * 0.35, height * 0.18, 0.0005)
-            createPlane(holder, font, logoMaterial, logoHeight * 2, logoHeight)
+            local holder = createGroup(face, "brandLogo", width * 0.35, height * 0.18, LABEL_CONTENT_OFFSET)
+            createPlane(holder, font, logoMaterial, logoHeight * 2, logoHeight, LABEL_LAYERS.LOGO)
         else
             createText(face, font, brand ~= nil and brand.title or state.brandName,
                 width * 0.35, height * 0.18, width * 0.25, height * 0.20, nil, true)
@@ -351,7 +430,7 @@ local function buildLabels(vehicle)
             -height * 0.36, width * 0.60, height * 0.18)
         if state.tier ~= "USED" then
             createText(face, font, string.upper(getEnglishText("ads_spec_part_types_" .. string.lower(state.tier))),
-                width * 0.35, -height * 0.325, width * 0.225, height * 0.205, {1, 1, 1, 1}, true)
+                width * 0.35, -height * 0.325, width * 0.225, height * 0.205, {1, 1, 1, 1}, true, 0.5)
         end
     end
     return true
@@ -372,11 +451,23 @@ function M:onLoad(savegame)
     local initialState = self.vehicleLoadingData ~= nil
         and self.vehicleLoadingData:getCustomParameter(LOAD_PARAMETER) or nil
     spec.state = normalizeState(initialState)
+    spec.reservation = normalizeReservation(nil, nil)
     if savegame ~= nil then
+        local key = savegame.key .. "." .. SAVE_KEY
+        local xmlFile = savegame.xmlFile
+        if xmlFile.hasProperty ~= nil and not xmlFile:hasProperty(key .. "#componentId")
+            and xmlFile:hasProperty(savegame.key .. "." .. LEGACY_SAVE_KEY .. "#componentId") then
+            key = savegame.key .. "." .. LEGACY_SAVE_KEY
+        end
         spec.state = readState(function(field)
-            return savegame.xmlFile:getValue(savegame.key .. "." .. SAVE_KEY .. "#" .. field.name, field.default)
+            return savegame.xmlFile:getValue(key .. "#" .. field.name, field.default)
         end)
+        spec.reservation = normalizeReservation(
+            savegame.xmlFile:getValue(key .. RESERVED_VEHICLE_KEY),
+            savegame.xmlFile:getValue(key .. RESERVED_ORDER_KEY)
+        )
     end
+    spec.dirtyFlag = self.getNextDirtyFlag ~= nil and self:getNextDirtyFlag() or 0
     applyGeometry(self)
     spec.labelsPending = self.isClient
 end
@@ -385,16 +476,34 @@ function M:onLoadFinished(savegame)
     self[SPEC].labelsPending = not buildLabels(self)
 end
 
+-- Only runs while the deferred labels wait for the font material; the
+-- specialization does no periodic work after that.
 function M:onUpdate(dt)
     if self[SPEC].labelsPending then
         self[SPEC].labelsPending = not buildLabels(self)
     end
 end
 
+-- key is already the specialization key (vehicles.vehicle(i).<SAVE_KEY>).
 function M:saveToXMLFile(xmlFile, key, usedModNames)
-    writeState(self[SPEC].state, function(field, value)
-        xmlFile:setValue(key .. "." .. SAVE_KEY .. "#" .. field.name, value)
+    local spec = self[SPEC]
+    writeState(spec.state, function(field, value)
+        xmlFile:setValue(key .. "#" .. field.name, value)
     end)
+    if spec.reservation.vehicleId ~= "" then
+        xmlFile:setValue(key .. RESERVED_VEHICLE_KEY, spec.reservation.vehicleId)
+        xmlFile:setValue(key .. RESERVED_ORDER_KEY, spec.reservation.workOrderId)
+    end
+end
+
+local function writeReservation(spec, streamId)
+    streamWriteString(streamId, spec.reservation.vehicleId)
+    streamWriteInt32(streamId, spec.reservation.workOrderId)
+end
+
+local function readReservation(streamId)
+    local vehicleId = streamReadString(streamId)
+    return normalizeReservation(vehicleId, streamReadInt32(streamId))
 end
 
 function M:onWriteStream(streamId, connection)
@@ -407,6 +516,7 @@ function M:onWriteStream(streamId, connection)
             streamWriteFloat32(streamId, value)
         end
     end)
+    writeReservation(self[SPEC], streamId)
 end
 
 function M:onReadStream(streamId, connection)
@@ -418,73 +528,289 @@ function M:onReadStream(streamId, connection)
         end
         return streamReadFloat32(streamId)
     end)
+    self[SPEC].reservation = readReservation(streamId)
     applyGeometry(self)
     self[SPEC].labelsPending = not buildLabels(self)
 end
 
+function M:onWriteUpdateStream(streamId, connection, dirtyMask)
+    if connection:getIsServer() then
+        return
+    end
+    local spec = self[SPEC]
+    if streamWriteBool(streamId, bit32.btest(dirtyMask, spec.dirtyFlag)) then
+        writeReservation(spec, streamId)
+    end
+end
+
+function M:onReadUpdateStream(streamId, timestamp, connection)
+    if not connection:getIsServer() then
+        return
+    end
+    if streamReadBool(streamId) then
+        self[SPEC].reservation = readReservation(streamId)
+    end
+end
+
 function M:getName(superFunc)
-    return getPartName(self[SPEC].state)
+    return getLocalizedText(getPartNameKey(self[SPEC].state))
 end
 
 function M:showInfo(superFunc, box)
     superFunc(self, box)
-    box:addLine(getEnglishText("ads_spare_parts_for_vehicle"), self[SPEC].state.vehicleName)
+    local spec = self[SPEC]
+    local state = spec.state
+    box:addLine(getLocalizedText("ads_spare_parts_for_vehicle"), state.vehicleName)
+    box:addLine(getLocalizedText("ads_spare_parts_quality"),
+        getLocalizedText("ads_spec_part_types_" .. string.lower(state.tier)))
+    if state.isPreview then
+        box:addLine(getLocalizedText("ads_spare_parts_box_name"), getLocalizedText("ads_spare_parts_sample"))
+    elseif spec.reservation.vehicleId ~= "" then
+        box:addLine(getLocalizedText("ads_spare_parts_reserved"),
+            string.format(getLocalizedText("ads_spare_parts_reserved_order"), spec.reservation.workOrderId))
+    end
 end
 
 function M:getMeshNodes(superFunc)
     return {self[SPEC].collisionNode}
 end
 
+--- A reserved box belongs to a running work order: reporting it in use makes
+--- the server refuse to sell it (SellVehicleEvent checks getIsInUse).
+function M:getIsInUse(superFunc, connection)
+    if M.isReserved(self) then
+        return true
+    end
+    return superFunc(self, connection)
+end
+
+--- An unused part sells back for a share of its remaining purchase cost; a
+--- preview sample has no value.
+function M:getSellPrice(superFunc)
+    local state = self[SPEC].state
+    if state.isPreview or ADS_ServiceMaterial == nil then
+        return 0
+    end
+    local ratio = math.clamp(tonumber(getConfig().SELL_PRICE_RATIO) or 0, 0, 1)
+    return ADS_ServiceMaterial.getCost(self) * ratio
+end
+
 -- ==========================================================
---                        VISUAL PREVIEW
+--                     PARTS AND RESERVATION
 -- ==========================================================
 
-local function onPreviewLoaded(_, vehicles, loadingState, arguments)
+--- Compatibility key of a vehicle model: the network filename of its XML,
+--- stable across installations and savegames.
+function M.getVehicleModelKey(vehicle)
+    local filename = vehicle ~= nil and vehicle.configFileName or nil
+    if type(filename) ~= "string" or filename == "" then
+        return ""
+    end
+    if NetworkUtil ~= nil and NetworkUtil.convertToNetworkFilename ~= nil then
+        return NetworkUtil.convertToNetworkFilename(filename)
+    end
+    return filename
+end
+
+--- Box size (S, M or L) of a real part of a component.
+function M.getComponentSizeName(componentId)
+    local config = getConfig()
+    local sizeName = (config.COMPONENT_SIZES or {})[componentId] or config.DEFAULT_SIZE or "M"
+    return config.PREVIEW_SIZES[sizeName] ~= nil and sizeName or "M"
+end
+
+function M.isBox(object)
+    return type(object) == "table" and object[SPEC] ~= nil and object[SPEC].state ~= nil
+end
+
+--- The immutable identity of a box (componentId, tier, vehicleModel, ...).
+--- The returned table is shared and must not be changed.
+function M.getState(box)
+    return M.isBox(box) and box[SPEC].state or nil
+end
+
+--- Whether a real box holds a part of the component for this vehicle's
+--- model; tier (OEM, AFTERMARKET, PREMIUM, USED) is checked when given.
+function M.isCompatible(box, vehicle, componentId, tier)
+    local state = M.getState(box)
+    if state == nil or state.isPreview or state.componentId ~= componentId then
+        return false
+    end
+    local modelKey = M.getVehicleModelKey(vehicle)
+    if modelKey == "" or state.vehicleModel ~= modelKey then
+        return false
+    end
+    return tier == nil or state.tier == string.upper(tier)
+end
+
+--- The work order holding the box: vehicle uniqueId and work order id, or
+--- nil for a free box.
+function M.getReservation(box)
+    if not M.isBox(box) or box[SPEC].reservation.vehicleId == "" then
+        return nil
+    end
+    return box[SPEC].reservation.vehicleId, box[SPEC].reservation.workOrderId
+end
+
+function M.isReserved(box)
+    return M.getReservation(box) ~= nil
+end
+
+local function setReservation(box, vehicleId, workOrderId)
+    if not M.isBox(box) or not box.isServer then
+        return false, "serverOnly"
+    end
+    local spec = box[SPEC]
+    local reservation = normalizeReservation(vehicleId, workOrderId)
+    if reservation.vehicleId == spec.reservation.vehicleId
+        and reservation.workOrderId == spec.reservation.workOrderId then
+        return true
+    end
+    spec.reservation = reservation
+    if box.raiseDirtyFlags ~= nil then
+        box:raiseDirtyFlags(spec.dirtyFlag)
+    end
+    return true
+end
+
+--- Server only: a running work order takes the box. A box already held by
+--- another order, or a preview sample, cannot be reserved.
+function M.reserve(box, vehicleUniqueId, workOrderId)
+    local state = M.getState(box)
+    if state == nil or state.isPreview then
+        return false, "invalidPartsBox"
+    elseif type(vehicleUniqueId) ~= "string" or vehicleUniqueId == ""
+        or (tonumber(workOrderId) or 0) <= 0 then
+        return false, "invalidReservation"
+    end
+    local heldVehicle, heldOrder = M.getReservation(box)
+    if heldVehicle ~= nil and (heldVehicle ~= vehicleUniqueId or heldOrder ~= math.floor(workOrderId)) then
+        return false, "partsBoxReserved"
+    end
+    return setReservation(box, vehicleUniqueId, workOrderId)
+end
+
+--- Server only: frees the box again.
+function M.release(box)
+    return setReservation(box, nil, nil)
+end
+
+-- ==========================================================
+--                     SPAWNING AND PREVIEW
+-- ==========================================================
+
+local function onBoxLoaded(_, vehicles, loadingState, arguments)
     if loadingState ~= VehicleLoadingState.OK then
-        Logging.error("ADS: Could not load spare parts box preview (%s)", tostring(loadingState))
+        Logging.error("ADS: Could not load spare parts box (%s)", tostring(loadingState))
         for _, vehicle in ipairs(vehicles or {}) do
             if not vehicle.isDeleted then
                 vehicle:delete()
             end
         end
+        if arguments.callback ~= nil then
+            arguments.callback(nil)
+        end
         return
     end
     print(string.format("ADS: Parts box %s created for %s", arguments.sizeName, arguments.vehicleName))
+    if arguments.callback ~= nil then
+        arguments.callback(vehicles ~= nil and vehicles[1] or nil)
+    end
 end
 
+-- Name of the vehicle a box is for; a shop target (ADS_PartsShop) has no
+-- vehicle instance, only its store item.
+local function getTargetName(vehicle)
+    if vehicle.isShopTarget then
+        return ADS_PartsShop.getShopTargetName(vehicle)
+    end
+    return vehicle.getFullName ~= nil and vehicle:getFullName() or vehicle:getName()
+end
+
+-- Identity of a new box for a part of the target vehicle; nil and an error
+-- text for an unknown component, size or tier.
+local function createBoxState(vehicle, componentId, sizeName, tier, isPreview)
+    local profile = getConfig().PREVIEW_SIZES[sizeName]
+    if profile == nil or PREVIEW_XML_FILES[sizeName] == nil or getPartIdNameKey(componentId) == nil then
+        return nil, "Unknown component or size."
+    end
+    tier = string.upper(tier or "OEM")
+    if LABEL_TEXTURES[tier] == nil or ADS_Config.COMPONENTS.PART_TIERS[tier] == nil then
+        return nil, "Unknown tier. Use OEM, AFTERMARKET, PREMIUM or USED."
+    end
+    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
+    local brand = storeItem ~= nil and g_brandManager:getBrandByIndex(storeItem.brandIndex) or nil
+    return normalizeState({
+        componentId = componentId,
+        vehicleName = getTargetName(vehicle),
+        brandName = brand ~= nil and brand.name or "LIZARD",
+        isPreview = isPreview,
+        tier = tier,
+        width = profile.width, height = profile.height, length = profile.length, mass = profile.mass,
+        vehicleModel = isPreview and "" or M.getVehicleModelKey(vehicle)
+    })
+end
+
+local function loadBox(state, sizeName, farmId, position, cost, callback, atStore)
+    local data = VehicleLoadingData.new()
+    data:setFilename(MOD_DIRECTORY .. PREVIEW_XML_FILES[sizeName])
+    data:setCustomParameter(LOAD_PARAMETER, state)
+    if cost ~= nil and ADS_ServiceMaterial ~= nil then
+        data:setCustomParameter(ADS_ServiceMaterial.LOAD_PARAMETER, math.max(tonumber(cost) or 0, 0))
+    end
+    if not (atStore and ADS_Utils.setStoreDeliveryPlace(data)) then
+        if atStore then
+            Logging.warning("ADS: No free shop delivery place, parts box placed beside the vehicle")
+        end
+        data:setPosition(position[1], position[2], position[3])
+    end
+    data:setPropertyState(VehiclePropertyState.OWNED)
+    data:setOwnerFarmId(farmId)
+    data:load(onBoxLoaded, M, {sizeName = sizeName, vehicleName = state.vehicleName, callback = callback})
+end
+
+--- Server only: creates the box of one new part of a component for the
+--- vehicle's model; vehicle may be a shop target of ADS_PartsShop (a model
+--- without an instance, which then needs options.position). options: cost (purchase cost carried by the box, default
+--- 0), farmId (default: the vehicle owner), atStore (deliver to a free shop
+--- delivery place like a bought item; falls back to the position below),
+--- position {x, y, z} (default: beside the vehicle), offset (along the
+--- vehicle for the default position), callback(box or nil) once loaded. The caller charges the farm; the box
+--- only carries the cost so installing it never bills the part again.
+function M.spawnBox(vehicle, componentId, tier, options)
+    if g_server == nil or vehicle == nil or vehicle.isDeleted then
+        return false, "A parts box requires a server and a vehicle."
+    end
+    options = options or {}
+    local sizeName = M.getComponentSizeName(componentId)
+    local state, errorText = createBoxState(vehicle, componentId, sizeName, tier, false)
+    if state == nil then
+        return false, errorText
+    end
+    if state.vehicleModel == "" then
+        return false, "The vehicle has no model file."
+    end
+    local position = options.position
+    if position == nil and vehicle.isShopTarget then
+        return false, "A box for a shop model needs a fallback position."
+    elseif position == nil then
+        position = {ADS_Utils.getDropPositionBesideVehicle(vehicle, options.offset)}
+    end
+    loadBox(state, sizeName, options.farmId or vehicle:getOwnerFarmId(), position,
+        options.cost or 0, options.callback, options.atStore == true)
+    return true
+end
+
+--- Free display sample of any size for visual checks; it fits no vehicle.
 function M.spawnPreview(vehicle, componentId, sizeName, offset, tier)
     if g_server == nil or vehicle == nil or vehicle.isDeleted then
         return false, "Preview creation requires a server and a vehicle."
     end
-    local profile = getConfig().PREVIEW_SIZES[sizeName]
-    local definition = ADS_Components.getComponentDefinition(componentId)
-    if profile == nil or PREVIEW_XML_FILES[sizeName] == nil or definition == nil then
-        return false, "Unknown component or size."
+    local state, errorText = createBoxState(vehicle, componentId, sizeName, tier, true)
+    if state == nil then
+        return false, errorText
     end
-    tier = string.upper(tier or "OEM")
-    if LABEL_TEXTURES[tier] == nil or ADS_Config.COMPONENTS.PART_TIERS[tier] == nil then
-        return false, "Unknown tier. Use OEM, AFTERMARKET, PREMIUM or USED."
-    end
-    local storeItem = g_storeManager:getItemByXMLFilename(vehicle.configFileName)
-    local brand = storeItem ~= nil and g_brandManager:getBrandByIndex(storeItem.brandIndex) or nil
-    local state = normalizeState({
-        componentId = componentId,
-        vehicleName = vehicle.getFullName ~= nil and vehicle:getFullName() or vehicle:getName(),
-        brandName = brand ~= nil and brand.name or "LIZARD",
-        tier = tier,
-        width = profile.width, height = profile.height, length = profile.length, mass = profile.mass
-    })
-    local root = vehicle.components[1].node
-    local halfWidth = vehicle.size ~= nil and (vehicle.size.width or 4) * 0.5 or 2
-    local x, _, z = localToWorld(root, halfWidth + 1.5, 0, offset or 0)
-    local y = getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z) + 0.15
-    local data = VehicleLoadingData.new()
-    data:setFilename(MOD_DIRECTORY .. PREVIEW_XML_FILES[sizeName])
-    data:setCustomParameter(LOAD_PARAMETER, state)
-    data:setPosition(x, y, z)
-    data:setPropertyState(VehiclePropertyState.OWNED)
-    data:setOwnerFarmId(vehicle:getOwnerFarmId())
-    data:load(onPreviewLoaded, M, {sizeName = sizeName, vehicleName = state.vehicleName})
+    loadBox(state, sizeName, vehicle:getOwnerFarmId(), {ADS_Utils.getDropPositionBesideVehicle(vehicle, offset)}, nil, nil)
     return true
 end
 

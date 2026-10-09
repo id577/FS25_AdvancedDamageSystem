@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="순간"/>
+        <text name="ads_hud_fuel_average_short" text="평균"/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="궤도 장력 조절기"/>
+        <text name="ads_component_assembly_track_running_gear" text="궤도 주행 장치"/>
+        <text name="ads_inspection_finding_track_tensioner" text="궤도가 눈에 띄게 처져 있으며, 장력 조절기 주변에 그리스 누출 흔적이 보입니다."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="붐 관절이 고착되었습니다. 수리가 필요합니다."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="붐의 핀과 부싱 주변에 건식 마찰 흔적과 금속 가루가 보입니다."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="작업 장치 유압 실린더 고장"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="작업 장치 유압 실린더와 붐에 누유 흔적이 보입니다."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="작업 장치"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="붐 실린더"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="붐 관절"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="로더 윤활 부족"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="PTO 연결 충격"/>
+        <text name="ads_debug_event_impact_format" text="%s [이벤트: 수명 -%.3f pp / 스트레스 +%.3f pp; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="PTO 부하"/>
+        <text name="ads_debug_dt_pto_load" text="PTO 부하"/>
+        <text name="ads_debug_dt_pto_reference_power" text="PTO 기준 출력"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - 게임"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f pp (%s)"/>
+        <text name="ads_debug_dt_average_load" text="ADS 평균"/>
+        <text name="ads_debug_dt_field_compensation" text="밭 작업 추가분"/>
+        <text name="ads_debug_dt_released_compensation" text="가속 페달 해제"/>
+        <text name="ads_debug_dt_compensation_on" text="켜짐"/>
+        <text name="ads_debug_dt_compensation_off" text="꺼짐"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f pp"/>
+        <text name="ads_debug_dt_external_power" text="외부 (실제)"/>
+        <text name="ads_debug_dt_external_torque" text="외부 토크"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f 마력"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="서버 전용"/>
+        <text name="ads_debug_dt_pto_demand" text="PTO 요구 출력"/>
+        <text name="ads_debug_dt_physical_load" text="토크 부하"/>
+        <text name="ads_debug_dt_available_power" text="가용 출력 (실제)"/>
+        <text name="ads_debug_dt_virtual_factor" text="PTO 배율"/>
+        <text name="ads_debug_dt_drive_power" text="주행 가용 출력"/>
+        <text name="ads_debug_dt_rated_power" text="정격 출력"/>
+        <text name="ads_debug_dt_speed" text="속도 / 평균"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="표시 RPM / 최대"/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f rpm"/>
+        <text name="ads_debug_dt_physical_rpm" text="물리 RPM"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="PTO용 엔진 RPM"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f rpm"/>
+        <text name="ads_debug_dt_throttle" text="가속 페달"/>
+        <text name="ads_debug_dt_brake" text="브레이크"/>
+        <text name="ads_debug_dt_gear" text="기어 / 목표"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | 그룹 %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="기어비"/>
+        <text name="ads_debug_dt_draft" text="최대 / 유효 견인력"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="가속 변동"/>
+        <text name="ads_debug_dt_cvt_damage" text="CVT 손상"/>
+        <text name="ads_debug_dt_cvt_pressure" text="CVT 고압"/>
+        <text name="ads_debug_dt_cvt_warnings" text="CVT 경고"/>
+        <text name="ads_debug_dt_cvt_critical" text="CVT 위험 상태"/>
+        <text name="ads_debug_dt_cvt_status_format" text="손상 %s | 열 %s"/>
+        <text name="ads_debug_dt_external_note" text="막대: 0-150%, 눈금: 100%. 외부 = PTO + 구동계 손실."/>
+        <text name="ads_debug_dt_power_note" text="실제 출력은 물리 RPM을 사용하며, PTO 요구 출력은 가상 배율 없이 각 소비 장치의 정격 RPM을 사용합니다."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="예비 부품 상자"/>
+        <text name="ads_spare_parts_for_vehicle" text="대상 차량"/>
+        <text name="ads_spare_parts_for_model" text="대상 모델"/>
+        <text name="ads_spare_parts_quality" text="품질"/>
+        <text name="ads_spare_parts_reserved" text="예약됨"/>
+        <text name="ads_spare_parts_reserved_order" text="작업 지시서 #%d"/>
+        <text name="ads_spare_parts_sample" text="견본"/>
+        <text name="ads_parts_button" text="부품"/>
+        <text name="ads_parts_title" text="예비 부품"/>
+        <text name="ads_parts_section_catalog" text="부품 카탈로그"/>
+        <text name="ads_parts_section_order" text="주문"/>
+        <text name="ads_parts_order_empty" text="주문이 비어 있습니다. 카탈로그에서 부품 품질을 선택하세요."/>
+        <text name="ads_parts_summary_units" text="주문한 부품"/>
+        <text name="ads_parts_units" text="%d개"/>
+        <text name="ads_parts_unit_price" text="%s / 개"/>
+        <text name="ads_parts_buy" text="구매"/>
+        <text name="ads_parts_add" text="추가"/>
+        <text name="ads_parts_clear" text="주문 비우기"/>
+        <text name="ads_parts_total" text="합계"/>
+        <text name="ads_parts_confirm" text="부품 %d개를 %s에 구매하시겠습니까? 상점으로 배송됩니다."/>
+        <text name="ads_parts_delivered" text="부품 %d개가 상점 배송 지점에 도착했습니다."/>
+        <text name="ads_parts_error_emptyOrder" text="주문이 비어 있습니다."/>
+        <text name="ads_parts_error_orderTooLarge" text="한 번에 최대 %d개까지 주문할 수 있습니다."/>
+        <text name="ads_parts_error_invalidOrder" text="이 차량에 판매하지 않는 부품이 주문에 포함되어 있습니다."/>
+        <text name="ads_parts_error_priceChanged" text="가격이 변경되었습니다. 주문을 다시 확인하세요."/>
+        <text name="ads_parts_error_noPermission" text="이 차량의 부품을 구매할 권한이 없습니다."/>
+        <text name="ads_parts_error_insufficientFunds" text="돈이 부족합니다."/>
+        <text name="ads_parts_error_paymentFailed" text="결제에 실패했습니다."/>
+        <text name="ads_parts_error_serverOnly" text="부품은 서버만 판매할 수 있습니다."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="차량 점검"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="정비 기록"/>
         <text name="ads_ws_age_unit" text="개월"/>
         <text name="ads_ws_hours_unit" text="시간"/>
+        <text name="ads_ws_minutes_unit" text="분"/>
         <text name="ads_ingame_menu_title" text="고급 손상 시스템"/>
         <text name="ads_ingame_menu_section_active" text="ADS 차량"/>
         <text name="ads_ingame_menu_section_service" text="정비 중"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="점검 및 수리를 포함한 모든 정비소 서비스 비용을 조정합니다. 값이 클수록 모든 정비 활동 비용이 비싸집니다."/>
         <text name="ads_maintenanceDuration_label" text="정비 소요 시간 배율"/>
         <text name="ads_maintenanceDuration_tooltip" text="모든 정비소 서비스의 소요 시간을 조정합니다. 값이 클수록 차량이 정비나 수리를 받는 데 걸리는 시간이 늘어납니다."/>
+        <text name="ads_selfRepairDuration_label" text="직접 수리 시간"/>
+        <text name="ads_selfRepairDuration_tooltip" text="차량을 직접 수리할 때 표준 작업 1시간이 실제로 걸리는 시간입니다. 시간 가속으로 줄어들지 않습니다."/>
         <text name="ads_workshopOpenHour_label" text="딜러 여는 시간"/>
         <text name="ads_workshopOpenHour_tooltip" text="딜러 정비소가 여는 시간입니다. 딜러 작업은 업무 시간에만 진행되며, 이동식 정비소와 자체 정비소는 24시간 운영됩니다."/>
         <text name="ads_workshopCloseHour_label" text="딜러 닫는 시간"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="ADS 차량의 속도계 배경이 얼마나 덮이는지 설정합니다. 58%는 기본 게임의 외형입니다. 개인 설정이며 다른 플레이어에게 영향을 주지 않습니다."/>
         <text name="ads_hudHideEngineLoad_label" text="엔진 부하 숨기기"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="속도계의 엔진 표시등 아래에 있는 엔진 부하 표시를 숨깁니다. 개인 설정입니다."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="꺼진 경고등 대신 수치 표시"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="경고등이 꺼져 있는 동안 아이콘 대신 해당 수치(부하, 온도, 전압)가 칸 중앙에 크게 표시됩니다. 경고등이 켜지면 아이콘과 수치가 원래 위치로 돌아갑니다. 개인 설정입니다."/>
         <text name="ads_dealerWorkshopAvailable_label" text="판매점 정비소 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="판매점 정비소를 하루 종일 언제든 이용할 수 있게 합니다."/>
         <text name="ads_mobileWorkshopAvailable_label" text="이동식 정비소 24/7"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="작동 유체"/>
         <text name="ads_inspection_section_cooling_air" text="냉각 및 흡기 시스템"/>
         <text name="ads_inspection_section_lubrication" text="윤활 부위"/>
-        <text name="ads_inspection_section_additional" text="추가 참고 사항"/>
+        <text name="ads_inspection_section_additional" text="육안 확인 사항"/>
         <text name="ads_inspection_action_drain" text="배출"/>
         <text name="ads_inspection_action_remove" text="탈거"/>
         <text name="ads_inspection_section_filters" text="필터 및 배터리"/>
@@ -619,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="엔진 출력"/>
         <text name="ads_log_spec_desc_power" text="기록된 상태에서의 엔진 가용 출력"/>
         <text name="ads_log_spec_desc_brakes" text="기록된 제동 효율"/>
-        <text name="ads_log_spec_desc_steering" text="기록된 조향 정밀도 및 응답"/>
+        <text name="ads_log_spec_desc_steering" text="막대는 기록된 조향 반응을 보여 주며, 텍스트는 감도 저하나 한쪽으로 쏠림을 나타냅니다"/>
         <text name="ads_log_spec_desc_transmission" text="기록된 구동계 및 변속 상태"/>
         <text name="ads_log_spec_desc_harvest" text="기록된 작물 처리 효율"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="정상 시스템 대비 라디에이터의 최대 냉각 성능입니다. 차량이 정지 상태이고 라디에이터가 깨끗하며 냉각수 수준과 품질이 정상일 때를 기준으로 합니다. 텍스트는 조절 장치의 이상을 설명합니다."/>
         <text name="ads_log_spec_desc_consumption" text="명목 소비 대비 연료 사용량"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_hydraulic" text="막대는 기록된 유압 속도를 보여 주며, 텍스트는 느린 작동, 부하 시 처짐 또는 움직임 없음을 나타냅니다"/>
+        <text name="ads_log_spec_desc_alternator" text="이 차량의 정격 전류 대비 최대 발전기 출력입니다. 텍스트는 충전 중단 또는 완전 고장을 나타냅니다"/>
+        <text name="ads_log_spec_desc_battery_charge" text="점검 시점에 측정한 배터리 충전량"/>
+        <text name="ads_log_spec_desc_battery_health" text="같은 크기와 품질의 새 배터리와 비교한 잔여 용량"/>
+        <text name="ads_log_spec_desc_max_speed" text="기록된 튜닝을 포함한 예상 최고 속도를 공장 값과 비교한 수치"/>
+        <text name="ads_log_spec_desc_pto" text="막대는 기록된 PTO 토크 전달을 보여 주며, 텍스트는 중단 또는 고장을 나타냅니다"/>
+        <text name="ads_log_spec_desc_unloading" text="기록된 배출 속도 또는 배출 오거의 완전 고장"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="기록된 영향도를 바탕으로 추정한 최대 손실"/>
         <text name="ads_log_spec_desc_engine_stability" text="기록된 엔진 운전 안정성"/>
         <text name="ads_log_spec_desc_starting" text="기록된 시동 신뢰성"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="막대는 기준 대비 가장 심각하게 기록된 유체 손실을 보여 주며, 텍스트는 기록된 냉각수, 유압 오일, 엔진 오일 손실을 모두 나타냅니다"/>
         <text name="ads_log_spec_desc_available_gears" text="기록된 상태에서 사용 가능한 기어"/>
         <text name="ads_ws_additional_work" text="추가 작업"/>
 
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="라디에이터 및 흡기구 오염"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="차량의 라디에이터와 흡기구가 심하게 막힌 것 같습니다.&#10;&#10;라디에이터가 더러우면 열을 제대로 방출하지 못하고, 흡기구가 막히면 엔진으로 들어가는 공기 흐름이 제한될 수 있습니다. 그러면 출력이 떨어지고 연료 소비가 증가합니다.&#10;&#10;세차장에서 청소하거나 상점에서 구입한 Air Blower로 청소할 수 있습니다.&#10;&#10;라디에이터와 흡기구 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="윤활 필요"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 정기적인 윤활이 필요합니다.&#10;&#10;ADS에서는 작업 부품의 윤활 상태가 매일 조금씩 감소하며, 그에 따라 마모가 증가합니다.&#10;&#10;상점에서 Grease Gun을 구입해 매일 또는 작업 시작 전마다 차량에 윤활을 해 주세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="곧 윤활 필요"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="%s 차량은 곧 윤활이 필요합니다.&#10;&#10;ADS에서는 여러 부품의 윤활 수준이 시간이 지나면서 꾸준히 낮아지며, 특히 해당 부품을 혹독하게 사용하거나 비 오는 날씨에 더 빠르게 떨어집니다.&#10;&#10;상점에서 그리스 건을 구입해 기계를 정기적으로 윤활하세요.&#10;&#10;윤활 상태는 점검을 통해 확인할 수 있습니다. 차량을 바라보며 R 키를 길게 누르세요."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="긴급 윤활 필요"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s에 긴급히 윤활이 필요합니다.&#10;&#10;ADS에서는 다양한 구성품의 윤활 수준이 시간이 지남에 따라 꾸준히 줄어듭니다. 특히 해당 구성품을 많이 사용하거나 날씨가 습할 때 더욱 그렇습니다.&#10;&#10;상점에서 그리스건을 구입해 장비를 정기적으로 윤활하세요.&#10;&#10;윤활 수준은 점검으로 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_leased_vehicle_title" text="리스 차량"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="참고로 ADS에서는 차량의 일부를 직접 정비할 수 있습니다. 해당되는 소모품을 교체하고, 유체를 보충하고, 구성품에 윤활을 합니다. 작업장을 방문하는 것보다 저렴하지만 시간이 듭니다. 필요한 자재, 부품, 공구는 상점에서 구입할 수 있습니다."/>
         <text name="ads_tutorial_grease_selection_title" text="어떤 그리스를 선택해야 할까요?"/>
         <text name="ads_tutorial_grease_selection_message" text="알고 계셨나요? ADS의 각 그리스에는 고유한 용도가 있습니다.&#10;&#10;범용 — 어디에나 적합하며 다양한 작업에 편리합니다.&#10;고하중 (MoS2) — 하중과 습기 환경용: 킹핀, 전방 액슬, 로더 암, 연결 장치. 고속 운행에는 적합하지 않습니다.&#10;베어링 — 고속 회전 부품용: 콤바인 작업부와 PTO 조인트. 충격 하중에는 적합하지 않습니다.&#10;&#10;부적합한 그리스는 범용 그리스보다 더 빨리 소모됩니다. 교체하려면 포화 지점까지 계속 주입하세요: 새 그리스가 오래된 그리스를 밀어냅니다."/>
+        <text name="ads_tutorial_part_tiers_title" text="예비 부품은 어떻게 다를까요?"/>
+        <text name="ads_tutorial_part_tiers_message" text="비싼 부품이 항상 필요한 것은 아닙니다. 차량의 작업에 맞게 선택하세요.&#10;중고 — 가장 저렴하지만 구매는 다소 운에 달려 있습니다. 숨은 결함이 있을 가능성이 높고 부하를 견디는 능력이 떨어집니다.&#10;애프터마켓 — OEM보다 저렴하지만 조금 더 빨리 마모되며 부하에 훨씬 민감합니다.&#10;OEM (순정) — 균형 잡힌 선택입니다.&#10;프리미엄 — 더 비싸지만 마모가 느리고 부하를 더 잘 견디며 결함 가능성이 낮습니다.&#10;&#10;가벼운 작업에서는 프리미엄에 추가 비용을 지불할 필요가 없을 수 있습니다. 높은 부하에서는 장점이 더 두드러집니다."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="어떤 소모품을 선택해야 할까요?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="알고 계셨나요? 비싼 소모품이 항상 가성비가 더 좋은 것은 아닙니다. ADS에서는 차량을 얼마나 집중적으로 사용하는지에 따라 최선의 선택이 달라집니다. 예를 들어, Lizard 소모품은 가벼운 작업에 충분히 적합하므로 프리미엄에 추가 비용을 지불할 필요가 없습니다. 집중적으로 사용할 때는 더 비싼 소모품의 장점이 더 두드러집니다. 차량의 작업에 맞게 선택하세요!"/>
         <text name="ads_tutorial_consumables_wear_title" text="소모품 마모"/>
         <text name="ads_tutorial_consumables_wear_message" text="알고 계셨나요? 작업 환경은 차량 구성품에만 영향을 주는 것이 아닙니다. 소모품에도 각각 다른 방식으로 영향을 줍니다. 예를 들어 높은 엔진 부하와 높은 엔진 온도에서는 엔진오일이 더 빨리 연소되어 품질이 빨리 떨어집니다. 마모된 엔진은 오일 소비를 더욱 늘릴 수 있습니다.&#10;&#10;작업 전 점검 창에서 소모품 상태를 더 자주 확인하세요. 차량을 바라보며 R 키를 누르세요."/>
         <text name="ads_tutorial_warranty_title" text="보증"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="더운 날씨"/>
         <text name="ads_tutorial_hot_weather_message" text="오늘은 정말 덥네요. 이런 날씨에는 라디에이터 청결 상태를 더욱 세심하게 확인하고 엔진 과부하를 피해야 합니다. 그렇지 않으면 과열은 시간문제입니다.&#10;&#10;기억하세요. 차량을 바라보며 R 키를 길게 눌러 시각 점검으로 라디에이터 상태를 확인할 수 있고, Air Blower로 청소도 할 수 있습니다."/>
         <text name="ads_tutorial_wet_weather_title" text="정말 궂은 날씨"/>
-        <text name="ads_tutorial_wet_weather_message" text="오늘 날씨가 참 안 좋네요. 습기는 배선과 전기 장비에 좋지 않기 때문에 이런 조건에서는 전기 시스템의 마모가 약간 더 빨라집니다.&#10;&#10;게다가 이런 날씨에 수확 작업을 하는 것은 강력히 권장되지 않습니다. 콤바인만 망가뜨리게 될 것입니다."/>
+        <text name="ads_tutorial_wet_weather_message" text="오늘 날씨가 정말 안 좋네요. 습기는 배선, 발전기, 라디에이터에 좋지 않아 엔진이 돌아가는 동안 이 부품들이 더 빨리 마모됩니다.&#10;&#10;이런 날씨에는 노출된 부품 — 움직이는 부분, 견인 장치, 로더 — 의 윤활도 더 빨리 소모됩니다. 참고로 엔진을 끄고 실내에 보관하면 윤활 손실이 절반으로 줄고 강수의 영향도 막을 수 있습니다."/>
         <text name="ads_tutorial_motor_oil_level_title" text="엔진오일 수준이 낮음"/>
         <text name="ads_tutorial_motor_oil_level_message" text="엔진오일 수준이 떨어지고 있습니다. 문제가 심각해지기 전에 직접 또는 작업장에서 오일을 보충하세요. 오일이 부족하면 엔진 윤활이 부족해져 더 뜨겁게 작동하고 마모가 빨라집니다.&#10;&#10;현재 수준은 작업 전 점검 창에서 확인할 수 있습니다. 차량을 바라보는 상태에서 R 키를 누르고 계세요."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="엔진오일 수준이 위험 수준으로 낮음"/>
@@ -730,23 +838,23 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="연료 필터 막힘"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="연료 필터가 눈에 띄게 막혀 있습니다. 연료 흐름을 제한하고 고압 연료 펌프의 마모를 가속합니다. 특히 부하가 클 때 그렇습니다. 교체가 지연되면 엔진이 출력을 잃거나 시동이 꺼지기 시작할 수 있습니다. 작업장에서 필터를 교체하세요."/>
         <text name="ads_tutorial_idle_deposit_title" text="장시간 공회전"/>
-        <text name="ads_tutorial_idle_deposit_message" text="차량이 너무 오래 공회전한 것 같습니다. 긴 공회전은 단지 연료만 낭비하는 것이 아닙니다. 시간이 지나면 연료 계통에 침전물이 쌓이고 엔진 상태 전반에도 악영향을 줍니다.&#10;&#10;지금 차량이 필요하지 않다면 엔진을 끄는 것이 좋습니다."/>
+        <text name="ads_tutorial_idle_deposit_message" text="차량이 너무 오래 공회전한 것 같습니다. 엔진 부하가 낮으면 침전물이 쌓입니다. 침전물은 오일 필터를 더 빨리 막히게 하고, 엔진 오일을 열화시키며, 일부 부품의 마모를 증가시킵니다.&#10;&#10;지금 차량이 필요하지 않다면 엔진을 끄는 것이 좋습니다."/>
         <text name="ads_tutorial_engine_overheat_title" text="엔진 과열"/>
         <text name="ads_tutorial_engine_overheat_message" text="엔진이 과열되기 시작했습니다. 원인은 하나 이상일 수 있습니다. 엔진이 큰 부하를 받고 있거나, 라디에이터가 막혔거나, 날씨가 덥거나, 차량 냉각 시스템에 이상이 있을 수 있습니다.&#10;&#10;주의하세요. 과열은 모든 기계에 가장 치명적인 요인 중 하나입니다. 엔진만 손상되는 것이 아닙니다. 냉각 시스템은 한계까지 밀리며, 엔진룸의 열은 배선과 전기 부품의 열화를 가속합니다."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT 과열"/>
         <text name="ads_tutorial_cvt_overheat_message" text="CVT 변속기가 과열되기 시작했습니다. 원인은 하나 이상일 수 있습니다. 변속기에 과도한 부하가 걸렸거나, 라디에이터가 막혔거나, 날씨가 매우 덥기 때문일 수 있습니다. 예를 들어 너무 무거운 쟁기를 끌고 있거나 과적된 트레일러를 견인하고 있을 수도 있습니다.&#10;&#10;주의하세요. 과열은 CVT 변속기에 일어날 수 있는 가장 치명적인 문제 중 하나입니다."/>
         <text name="ads_tutorial_heavy_trailer_title" text="무거운 트레일러"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="견인 하중이 이 차량에 비해 너무 무거울 수 있습니다. 계속 주행할 수는 있지만 변속기와 구동계의 부담이 증가합니다.&#10;&#10;ADS는 두 가지 기준을 사용합니다. 트랙터는 견인 중량 1톤당 최소 10마력, 트럭은 총 조합 중량 1톤당 최소 6마력이 필요합니다. 엔진 부하가 높은 상태에서 해당 기준보다 낮으면 변속기 마모가 증가합니다."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="견인 하중이 이 차량에 비해 너무 무거울 수 있습니다. 계속 주행할 수는 있지만 변속기와 구동계의 부담이 증가합니다. 이만한 중량으로 고속에서 제동하면 브레이크 마모도 빨라집니다.&#10;&#10;ADS는 두 가지 기준을 사용합니다. 트랙터는 견인 중량 1톤당 최소 10마력, 트럭은 총 조합 중량 1톤당 최소 6마력이 필요합니다. 엔진 부하가 높은 상태에서 해당 기준보다 낮으면 변속기 마모가 증가합니다."/>
         <text name="ads_tutorial_chassis_vibration_title" text="서스펜션 부담 증가"/>
         <text name="ads_tutorial_chassis_vibration_message" text="잠깐, 속도를 줄이세요. 거친 지형을 빠르게 달리면 %s 차량의 서스펜션이 금방 닳아버립니다. ADS는 평균 서스펜션 스트로크와 속도를 모니터링합니다. 무모한 아케이드식 주행은 마모를 증가시킵니다.&#10;&#10;게다가 이런 진동은 유압계와 전기계통 같은 다른 시스템에도 해를 줍니다. 부드럽고 차분하게 운전하세요."/>
         <text name="ads_tutorial_steering_title" text="정지 상태 조향"/>
         <text name="ads_tutorial_steering_message" text="정지 상태에서는 가급적 조향하지 않는 것이 좋습니다. 이때 조향기어, 파워스티어링 시스템, 앞차축 부품에 큰 부담이 걸리며, 그 결과 하부 주행계의 마모가 증가합니다.&#10;&#10;조금만 움직이기 시작해도 바퀴는 훨씬 쉽게 돌아갑니다."/>
         <text name="ads_tutorial_cranking_title" text="잦은 시동"/>
-        <text name="ads_tutorial_cranking_message" text="엔진을 너무 자주 시동 거는 것 같습니다. 엔진을 시동할 때마다 전기 시스템에는 매우 높은 전류가 흐르며, 이로 인해 배선, 스타터, 기타 전기 부품의 마모가 빨라집니다.&#10;&#10;스타터를 너무 자주 돌리지 말고, 차량에 스타트-스톱 시스템이 달린 것처럼 엔진을 계속 껐다 켰다 하지 마세요."/>
+        <text name="ads_tutorial_cranking_message" text="엔진을 너무 자주 시동 거는 것 같습니다. 엔진을 시동할 때마다 스타터에는 매우 높은 전류가 흐르며, 이로 인해 스타터 마모가 빨라집니다.&#10;&#10;스타터를 너무 자주 돌리지 말고, 차량에 스타트-스톱 시스템이 달린 것처럼 엔진을 계속 껐다 켰다 하지 마세요."/>
         <text name="ads_tutorial_alternator_load_title" text="발전기 과부하 상태"/>
         <text name="ads_tutorial_alternator_load_message" text="깊이 방전된 배터리로 인해 발전기가 한계 근처에서 작동하는 것으로 보이며, 특히 저속에서 그렇습니다. 이는 발전기 마모를 가속합니다.&#10;&#10;엔진 속도를 조금 올려 부하를 줄이세요. 더 좋은 방법은 휴대용 시동 보조기로 배터리를 충전하는 것입니다."/>
         <text name="ads_tutorial_hard_start_title" text="시동 어려움"/>
-        <text name="ads_tutorial_hard_start_message" text="%s 차량의 엔진 시동이 어렵습니다. 배터리 부족, 심한 추위, 기계적 고장, 스타터 마모 등이 원인일 수 있습니다. 엔진을 시동하려면 시동 버튼을 길게 누르세요. 참고: 시동 시 큰 돌입 전류로 인해 전기 시스템에는 큰 부하가 걸립니다."/>
+        <text name="ads_tutorial_hard_start_message" text="%s 차량의 엔진 시동이 어렵습니다. 배터리 부족, 영하의 기온, 또는 차량 부품의 마모나 고장이 원인일 수 있습니다. 엔진을 시동하려면 시동 버튼을 길게 누르세요. 기억하세요. 시동을 오래 걸면 스타터 마모가 빨라집니다."/>
         <text name="ads_tutorial_critical_failure_title" text="치명적 고장"/>
         <text name="ads_tutorial_critical_failure_message" text="정말 운이 없군요. %s 차량이 더 이상 스스로 움직일 수 없습니다. 차량의 정비 용이성이 충분하면 이동식 작업장이 고장을 임시로 수리해 작업장까지 직접 이동해 완전한 수리를 받을 수 있습니다. 그렇지 않으면 차량을 작업장으로 즉시 회수하는 비용을 지불할 수 있습니다."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="유압 과부하 상태"/>
@@ -754,7 +862,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="너무 무거운 작업기"/>
         <text name="ads_tutorial_heavy_lift_message" text="이 작업기는 %s 차량에 너무 무거운 것 같습니다. 유압 시스템이 한계까지 일하고 있으며, 이는 수명에 부정적인 영향을 줍니다.&#10;&#10;간단한 기준을 따르세요. 작업기 무게는 차량 자체 중량의 60%%를 넘지 않아야 합니다."/>
         <text name="ads_tutorial_cold_engine_title" text="차량 예열하기"/>
-        <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 항상 차량을 예열하세요. 엔진뿐만 아니라 다른 여러 부품들도 예열 시간이 필요합니다. 유압 오일, CVT 변속기, 심지어 연료 온도까지도 그렇습니다. 특히 혹한기에는 더욱 그렇습니다. 차가운 상태로 차량을 운행하면 여러 시스템에 문제가 생길 수 있습니다.&#10;&#10;엔진 온도가 50도(122°F)를 넘으면 모든 것이 충분히 예열된 것이며 차량을 안전하게 사용할 수 있습니다."/>
+        <text name="ads_tutorial_cold_engine_message" text="작업에 투입하기 전에 차량을 예열하세요. 차가운 엔진과 변속기는 높은 회전수에서 더 빨리 마모되며, 차가운 유압 오일로 작업기를 작동하면 유압 시스템의 마모가 빨라집니다.&#10;&#10;엔진은 50 °C, 변속기는 45 °C를 목표로 하세요. 두 부품은 따로 데워지므로, 높은 회전수와 무거운 부하를 피하고 천천히 작업을 시작하세요."/>
         <text name="ads_tutorial_pto_load_title" text="높은 PTO 부하"/>
         <text name="ads_tutorial_pto_load_message" text="연결된 작업기가 엔진 출력의 거의 전부를 사용하는 것으로 보입니다. 이러한 부하는 PTO 클러치와 구동축의 마모를 가속합니다. 더 강력한 차량이나 출력 요구량이 적은 작업기를 사용하세요."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="높은 회전수에서 PTO 작동"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="PTO 각도 과다"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="주의하세요. 차량과 작업기 사이의 PTO 각도가 너무 큽니다. 프로펠러 샤프트가 강한 맥동과 함께 작동하기 시작하고, 진동이 증가하며 마모가 빠르게 쌓입니다.&#10;&#10;각도를 30도 이하로 유지하고, 급회전이나 두렁 끝 선회 시에는 가능하면 PTO를 해제하세요."/>
         <text name="ads_tutorial_engine_overload_title" text="엔진 과부하"/>
-        <text name="ads_tutorial_engine_overload_message" text="엔진이 엄청난 부담을 받고 있습니다. 지금 하고 있는 작업이 이 기계에게는 너무 벅찰 수도 있으니 더 강한 장비를 고려해야 할 수도 있습니다. 혹은 단순히 속도를 줄이는 것만으로도 엔진 부하를 낮출 수 있습니다.&#10;&#10;어쨌든 이런 부담 아래에서는 마모가 눈에 띄게 증가한다는 점을 꼭 기억하세요."/>
+        <text name="ads_tutorial_engine_overload_message" text="엔진이 엄청난 부담을 받고 있습니다. 지금 하고 있는 작업이 이 기계에게는 너무 벅찰 수도 있으니 더 강한 장비를 고려해야 할 수도 있습니다. 혹은 속도를 줄이거나 가속 제한(W + T)으로 가속을 제한하는 것만으로도 충분할 수 있습니다.&#10;&#10;어쨌든 이런 부담 아래에서는 마모가 눈에 띄게 증가한다는 점을 꼭 기억하세요."/>
         <text name="ads_tutorial_lugging_title" text="저회전 고부하 운전"/>
         <text name="ads_tutorial_lugging_message" text="엔진, 특히 변속기는 저회전에서 높은 부하로 운행되는 것을 좋아하지 않습니다. 차량에 너무 무거운 장비를 연결했거나, 수동 변속기라면 단순히 기어 선택이 좋지 않을 수도 있습니다."/>
         <text name="ads_tutorial_wheel_slip_title" text="휠 슬립"/>
         <text name="ads_tutorial_wheel_slip_message" text="바퀴가 심하게 헛돌고 있는 것 같습니다. 지금 이미 빠져서 조언을 들을 기분이 아닐 수도 있지만, 이것만은 기억하세요. 휠 슬립은 변속기에 가장 치명적인 요인 중 하나이며, 다음 정비소 방문 시점을 훨씬 앞당기게 됩니다."/>
         <text name="ads_tutorial_battery_low_title" text="배터리 약함"/>
-        <text name="ads_tutorial_battery_low_message" text="앗, 배터리가 거의 방전될 것 같습니다. 장기간 방치, 심한 추위, 전기 시스템 이상 등이 원인일 수 있습니다.&#10;&#10;충전량이 낮으면 시동이 어렵거나 아예 걸리지 않을 수 있습니다. 시동이 되지 않으면 Jumper Cables를 사용해 다른 차량에서 점프 시동을 걸 수 있습니다."/>
+        <text name="ads_tutorial_battery_low_message" text="차량 배터리가 거의 방전된 것 같습니다. 장기간 방치, 추운 날씨, 배터리 마모 또는 전기 계통 이상이 원인일 수 있습니다.&#10;&#10;엔진이 걸리지 않으면 점프 케이블로 다른 차량에서 시동을 걸거나, 휴대용 시동 보조기를 사용하거나, 배터리를 교체하세요."/>
         <text name="ads_tutorial_throttle_control_title" text="스로틀 제어"/>
         <text name="ads_tutorial_throttle_control_message" text="키보드로 플레이할 때 스로틀을 제한하면 가속 페달을 끝까지 밟지 않아도 되어 강하게 가속할 때 엔진의 부담을 줄일 수 있습니다. W + T를 누른 상태에서 마우스 휠로 원하는 제한값을 설정하세요. 이제 W를 누르면 선택한 제한값이 적용됩니다. 잠시 최대한 힘껏 가속하고 페달을 끝까지 밟고 싶다면 W + Ctrl을 누르고 있으면 됩니다."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="차량 유체 보충용 펌프 및 분배건 장착 이동식 200 l 드럼"/>
         <text name="ads_mobile_charger_name" text="휴대용 시동 보조기"/>
         <text name="ads_mobile_charger_function" text="바퀴 달린 배터리 충전기 및 시동 보조기"/>
+        <text name="ads_tool_box_name" text="공구함"/>
+        <text name="ads_tool_box_function" text="빨간색 2단 서랍 공구함과 충전식 임팩트 렌치"/>
+        <text name="ads_impact_wrench_name" text="충전식 임팩트 렌치"/>
+        <text name="ads_impact_wrench_range_warning" text="공구함에서 너무 멀리 떨어져 있습니다! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="케이블이 너무 짧습니다! (%d m)"/>
         <text name="ads_oil_gun_name" text="분배건"/>
         <text name="ads_oil_gun_range_warning" text="호스가 너무 짧습니다! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="길게 눌러 점검 시작"/>
+        <text name="ads_self_repair_hold_to_open" text="직접 수리 (길게 누르기)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="품질이 다른 예비 부품"/>
+        <text name="ads_self_repair_part_available" text="부품 있음"/>
+        <text name="ads_self_repair_part_missing" text="부품 없음"/>
+        <text name="ads_self_repair_preparing" text="수리 준비 중"/>
+        <text name="ads_self_repair_hint" text="R 길게 누르기 — 직접 수리"/>
+        <text name="ads_self_repair_tool_box_needed" text="차량 근처에 공구함이 필요합니다 (최대 %d m)"/>
+        <text name="ads_self_repair_hint_work" text="좌클릭 — 작업 시작, R 길게 누르기 — 메뉴"/>
+        <text name="ads_self_repair_start_work" text="작업 시작"/>
+        <text name="ads_self_repair_stop_work" text="작업 중지"/>
+        <text name="ads_self_repair_working" text="%s (%d/%d)"/>
+        <text name="ads_self_repair_stopped" text="작업 중지됨: %s"/>
+        <text name="ads_self_repair_stop_zone" text="차량에서 멀어졌습니다"/>
+        <text name="ads_self_repair_stop_wrench" text="임팩트 렌치를 내려놓았습니다"/>
+        <text name="ads_self_repair_stop_vehicle" text="차량에 탑승했습니다"/>
+        <text name="ads_self_repair_stop_tool_box" text="공구함이 차량에서 %d m보다 멀리 있습니다"/>
+        <text name="ads_self_repair_stop_part" text="부품이 차량에서 %d m보다 멀리 있습니다"/>
+        <text name="ads_self_repair_stop_busy" text="다른 플레이어가 이미 작업 중입니다"/>
+        <text name="ads_self_repair_stop_lost" text="부품을 잃어버렸습니다 — PARTS 메뉴에서 같은 부품을 구매하세요"/>
+        <text name="ads_self_repair_remaining" text="직접 수리: 남은 시간 %s"/>
         <text name="ads_field_inspection_cancelled" text="점검 취소됨"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="선택한 구성품 중 하나는 이동식 작업장에서 정비할 수 없습니다."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="정밀 점검은 이동식 작업장에서 수행할 수 없습니다."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="이 작업장에는 선택한 작업에 필요한 장비가 없습니다."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="정비소 필요: 이 작업에는 현장 공구로 부족합니다."/>
+        <text name="ads_ws_hold_player_work" text="작업 시작 대기 중"/>
+        <text name="ads_ws_hold_player_pause" text="일시 중지"/>
+        <text name="ads_ws_hold_player_pause_zone" text="일시 중지: 차량에서 멀어졌습니다"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="일시 중지: 임팩트 렌치를 내려놓았습니다"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="일시 중지: 차량에 탑승했습니다"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="일시 중지: 공구함이 너무 멀리 있습니다"/>
+        <text name="ads_ws_hold_player_pause_part" text="일시 중지: 부품이 차량에서 너무 멀리 있습니다"/>
+        <text name="ads_ws_hold_player_pause_lost" text="일시 중지: 부품을 잃어버렸습니다"/>
+        <text name="ads_ws_hold_player_pause_menu" text="일시 중지: 메뉴가 열려 있습니다"/>
+        <text name="ads_ws_hold_player_pause_left" text="일시 중지: 플레이어가 게임을 나갔습니다"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="일시 중지: 게임을 불러왔습니다"/>
+        <text name="ads_self_repair_resume_work" text="수리 계속"/>
+        <text name="ads_self_repair_hint_resume" text="%s. 좌클릭 — 수리 계속, R 길게 누르기 — 메뉴"/>
+        <text name="ads_ws_error_playerPartRequired" text="호환되는 예비 부품 없음"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="이 종류의 작업 지시는 아직 사용할 수 없습니다."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="이 정비소는 이 소모품을 정비하지 않습니다."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="이 작업장은 선택한 작업을 제공하지 않습니다."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="이 작업에는 이 작업장에서 %s 정비 용이성이 필요합니다."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="이 작업장은 선택한 서비스 등급이나 작업을 제공하지 않습니다."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="비어 있는 작업 공간 대기 중"/>
         <text name="ads_ws_badge_own_garage" text="정비소: 직원 없음"/>
         <text name="ads_ws_badge_own_staff" text="직원: %d명 · %s/월"/>
+        <text name="ads_ws_badge_player_worker" text="직접 작업"/>
+        <text name="ads_ws_badge_player_location_field" text="위치: 현장"/>
+        <text name="ads_ws_badge_player_location_workshop" text="위치: 자체 정비소"/>
         <text name="ads_ws_badge_own_bays" text="작업 공간: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="정비사 현장 · 수고비 +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="임시 수리할 활성 고장이 없습니다."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="자가 정비"/>
         <text name="ads_spec_workshop_mobile" text="이동식"/>
         <text name="ads_spec_workshop_mobile_call_out" text="이동식 정비소"/>
+        <text name="ads_spec_workshop_player" text="직접 수리"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="이 소프트웨어 또는 설정은 이미 설치되어 있습니다."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="이 작업은 이 차량에 사용할 수 없습니다."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="이 섹션에서는 하나의 작업만 주문에 추가할 수 있습니다."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="소모품 / 기한 초과 정비"/>
         <text name="ads_sell_dialog_consumable_penalty" text="반납 시 소모품 상태 벌금 (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="보증이 무효화된 부품: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — 작동에 부적합한 상태입니다. 위반을 중단하려면 상태를 복구하세요."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: 누적 관리 불량 벌금: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="정비 조건 위반"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="현재 장비의 정비 조건을 위반하고 있습니다. 유체나 그리스가 부족하거나 소모품이 마모되었거나 없습니다. 이런 상태로 사용하면 마모가 빨라지고 유효한 보증이 취소되며 리스 장비에는 벌금이 부과됩니다. R을 길게 눌러 장비를 점검하고 정비하세요. 정비하면 추가 위반은 중단되지만 취소된 보증은 복구되지 않으며 누적된 벌금도 없어지지 않습니다."/>
         <text name="ads_sell_dialog_service_penalty" text="관리 불량 벌금"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

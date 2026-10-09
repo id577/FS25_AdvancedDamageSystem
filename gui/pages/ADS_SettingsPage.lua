@@ -210,6 +210,7 @@ local SETTINGS_ACCESS_RULES = {
     {"ads_parkVehicle"},
     {"ads_maintenancePrice"},
     {"ads_maintenanceDuration"},
+    {"ads_selfRepairDuration"},
     {"ads_dealerWorkshopAvailable"},
     {"ads_thermalSensitivity"},
     {"ads_cloggingSpeed"},
@@ -558,6 +559,14 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_maintenanceDuration_tooltip")
     )
 
+    page.ads_selfRepairDuration = M:addMultiTextOption(
+        page,
+        "onSelfRepairDurationChanged",
+        M.steps.selfRepairDuration.texts,
+        g_i18n:getText("ads_selfRepairDuration_label"),
+        g_i18n:getText("ads_selfRepairDuration_tooltip")
+    )
+
     page.ads_dealerWorkshopAvailable = M:addBinaryOption(
         page,
         "onDealerWorkshopAvailableChanged",
@@ -746,6 +755,12 @@ function M:initializeSettingsPageControls(targetPage)
         g_i18n:getText("ads_hudHideEngineLoad_label"),
         g_i18n:getText("ads_hudHideEngineLoad_tooltip")
     )
+    page.ads_hudReadingsReplaceUnlitLamps = M:addBinaryOption(
+        page,
+        "onHudReadingsReplaceUnlitLampsChanged",
+        g_i18n:getText("ads_hudReadingsReplaceUnlitLamps_label"),
+        g_i18n:getText("ads_hudReadingsReplaceUnlitLamps_tooltip")
+    )
 
     deleteElementById(page, "subTitlePrefab")
     deleteElementById(page, "binaryPrefab")
@@ -859,6 +874,7 @@ function M:updateADSSettings(currentPage)
     setIndex(currentPage.ads_vehicleLifespan, steps.vehicleLifespan.values, pending.vehicleLifespan)
     setIndex(currentPage.ads_maintenancePrice, steps.maintPrice.values, pending.globalPriceMultiplier * 100)
     setIndex(currentPage.ads_maintenanceDuration, steps.maintDuration.values, pending.globalTimeMultiplier * 100)
+    setIndex(currentPage.ads_selfRepairDuration, steps.selfRepairDuration.values, pending.selfRepairSecondsPerNormHour)
     setIndex(currentPage.ads_thermalSensitivity, steps.thermalSensitivity.values, pending.engineMaxHeat)
     setIndex(currentPage.ads_temperatureChangeSpeed, steps.temperatureChangeSpeed.values, pending.temperatureChangeSpeed)
     setIndex(currentPage.ads_radiatorDirtInfluence, steps.radiatorDirtInfluence.values, pending.maxDirtInfluence)
@@ -882,6 +898,7 @@ function M:updateADSSettings(currentPage)
     currentPage.ads_debugMode:setIsChecked(pending.debugMode, false, false)
     setIndex(currentPage.ads_hudBackgroundOpacity, steps.hudBackgroundOpacity.values, ADS_Config.HUD.BACKGROUND_OPACITY_BOOST)
     currentPage.ads_hudHideEngineLoad:setIsChecked(ADS_Config.HUD.HIDE_ENGINE_LOAD == true, false, false)
+    currentPage.ads_hudReadingsReplaceUnlitLamps:setIsChecked(ADS_Config.HUD.READINGS_REPLACE_UNLIT_LAMPS == true, false, false)
     setIndex(currentPage.ads_workshopOpenHour, steps.hours.values, pending.openHour)
     setIndex(currentPage.ads_workshopCloseHour, steps.hours.values, pending.closeHour)
 
@@ -1028,6 +1045,10 @@ end
 
 function M:onMaintenanceDurationChanged(state)
     setPendingValue("globalTimeMultiplier", M.steps.maintDuration.values[state] / 100)
+end
+
+function M:onSelfRepairDurationChanged(state)
+    setPendingValue("selfRepairSecondsPerNormHour", M.steps.selfRepairDuration.values[state])
 end
 
 function M:onDealerWorkshopAvailableChanged(state)
@@ -1231,6 +1252,10 @@ end
 
 function M:onHudHideEngineLoadChanged(state)
     applyHudPreferences({ HIDE_ENGINE_LOAD = (state == BinaryOptionElement.STATE_RIGHT) })
+end
+
+function M:onHudReadingsReplaceUnlitLampsChanged(state)
+    applyHudPreferences({ READINGS_REPLACE_UNLIT_LAMPS = (state == BinaryOptionElement.STATE_RIGHT) })
 end
 
 -- ==========================================================
@@ -1456,6 +1481,11 @@ function M:generateAllSteps()
 
     self.steps.maintDuration = createSteps(10, 30, 10, function(v)
         return string.format("%.0f%%", v)
+    end)
+
+    -- Real seconds per norm hour of self-service work: 30 s to 3 min.
+    self.steps.selfRepairDuration = createSteps(30, 11, 15, function(v)
+        return string.format("%d s", v)
     end)
 
     self.steps.hours = createSteps(0, 24, 1, function(v)

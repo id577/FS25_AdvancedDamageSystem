@@ -1,12 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <vehicle xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" type="adsSparePartsBox" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
-    <!-- Hidden preview item. This filename fixes the physical size; label identity remains per instance. -->
+    <!-- Hidden item of one size: a real spare part (sold back for part of its cost unless reserved) or a preview
+         sample (no value). This filename fixes the physical size; label identity remains per instance. -->
     <storeData>
         <name>$l10n_ads_spare_parts_box_name</name>
         <image>images/pictures/store/airFilterBox.dds</image>
         <price>0</price>
         <allowLeasing>false</allowLeasing>
-        <canBeSold>false</canBeSold>
+        <canBeSold>true</canBeSold>
         <showInStore>false</showInStore>
         <rotation>0</rotation>
         <brand>LIZARD</brand>

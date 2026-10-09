@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<handTool type="adsImpactWrench" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/handTool.xsd">
+    <!-- ADS: cordless 1/2" impact wrench of the tool box (i3d: 1_other_data/impactWrench/_claude/prep_impactWrench.py).
+         Spawned by the box hand tool holder on the lid and tethered to the box (required for spawned holder tools);
+         never sold or saved on its own. No gameplay function yet. Grip/camera nodes copy the oil dispenser gun. -->
+    <storeData>
+        <name>$l10n_ads_impact_wrench_name</name>
+        <image>images/icons/mod/icon_ads.dds</image>
+        <price>0</price>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <species>HANDTOOL</species>
+        <category>misc</category>
+        <showInStore>false</showInStore>
+        <canBeSold>false</canBeSold>
+    </storeData>
+
+    <base canCrouch="true" mustBeHeld="true" canBeSaved="false">
+        <typeDesc>$l10n_ads_impact_wrench_name</typeDesc>
+        <filename>objects/toolBox/impactWrench.i3d</filename>
+        <graphics node="graphics" lockFirstPerson="true"/>
+        <handNode node="handNode"/>
+        <firstPersonNode node="firstPersonNode"/>
+    </base>
+
+    <storable>
+        <holderType type="ADSIMPACTWRENCH" node="holderNode"/>
+    </storable>
+
+    <tethered warningText="$l10n_ads_impact_wrench_range_warning" actionRange="10" range="15"/>
+
+    <i3dMappings>
+        <i3dMapping id="impactWrench" node="0>"/>
+        <i3dMapping id="firstPersonNode" node="0>0"/>
+        <i3dMapping id="graphics" node="0>1"/>
+        <i3dMapping id="wrench_vis" node="0>1|0"/>
+        <i3dMapping id="handNode" node="0>2"/>
+        <i3dMapping id="holderNode" node="0>3"/>
+        <i3dMapping id="raycast" node="0>4"/>
+    </i3dMappings>
+</handTool>

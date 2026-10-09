@@ -656,7 +656,7 @@
                 <Text profile="adsWsOrderTitle" text="Work Order"/>
                 <Button profile="adsWsClearButton" id="clearOrderButton" onClick="onClickClearOrder"><RoundCorner profile="adsWsClearButtonSurface"/><Bitmap profile="adsWsClearButtonIcon" id="clearOrderIcon"/></Button>
                 <Bitmap profile="adsWsOrderHeader"/>
-                <GuiElement profile="adsWsQualityControls">
+                <GuiElement profile="adsWsQualityControls" id="qualityControls">
                     <Text profile="adsWsQualityControlLabelLeft" text="$l10n_ads_ws_quality_consumables"/>
                     <Text profile="adsWsQualityControlLabelCenter" text="$l10n_ads_ws_quality_components"/>
                     <MultiTextOption profile="adsWsGlobalConsumableQuality" id="globalConsumableQuality" onClick="onClickGlobalConsumableQuality" texts="Lizard|Original|Premium">
@@ -677,6 +677,7 @@
                         <Bitmap profile="adsWsOrderPartIcon" name="orderIcon"/>
                         <Text profile="adsWsOrderName" name="orderName"/>
                         <Text profile="adsWsOrderPrice" name="orderPrice"/>
+                        <Text profile="adsWsOrderPartStatus" name="orderPartStatus" visible="false"/>
                         <MultiTextOption profile="adsWsOrderQualityOption" name="orderQuality" onClick="onClickOrderQuality" texts="1|2|3|4">
                             <RoundCorner profile="ads_tierBadge" name="sizeBadge" position="18px 3px" visible="false"/>
                             <Text profile="ads_tierBadgeText" name="sizeBadgeText" position="18px 3px" visible="false"/>
@@ -707,6 +708,7 @@
                         </GuiElement>
                     </GuiElement>
                     <Button profile="adsWsInspectionButton" id="inspectionButton" text="INSPECT" onClick="onClickInspection"><ThreePartBitmap profile="adsWsInspectionButtonBg"/><Bitmap profile="adsWsFooterInspectionIcon" id="footerInspectionIcon"/></Button>
+                    <Button profile="adsWsPartsButton" id="partsButton" text="PARTS" onClick="onClickParts" visible="false"><ThreePartBitmap profile="adsWsInspectionButtonBg"/><Bitmap profile="adsWsFooterInspectionIcon" id="footerPartsIcon"/></Button>
                     <Button profile="adsWsStartWorkButton" id="startWorkButton" text="START WORK" onClick="onClickStartWork"><ThreePartBitmap profile="adsWsPrimaryButtonBg" id="startWorkButtonBg"/><ThreePartBitmap profile="adsWsCancelButtonBg" id="cancelWorkButtonBg" visible="false"/><Bitmap profile="adsWsStartWorkIcon" id="startWorkIcon"/></Button>
                 </GuiElement>
             </GuiElement>
@@ -883,6 +885,8 @@
         <Profile name="adsWsOverviewRows" extends="adsWsRows"/>
         <Profile name="adsWsInspectionButton" extends="adsWsActionButton"><position value="10px 56px"/><size value="340px 36px"/><textSize value="13px"/><textColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textOffset value="12px 0px"/><updateChildrenState value="true"/></Profile>
         <Profile name="adsWsInspectionButtonBg" extends="adsWsButtonBg"/>
+        <!-- Parts menu of the self-service window, right half of the inspection row. -->
+        <Profile name="adsWsPartsButton" extends="adsWsInspectionButton"><position value="184px 56px"/><size value="166px 36px"/></Profile>
         <Profile name="adsWsFooterInspectionIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 9px"/><size value="18px 18px"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="$preset_fs25_colorMainLight"/><imageFocusedColor value="$preset_fs25_colorMainDark"/><imageHighlightedColor value="$preset_fs25_colorMainDark"/></Profile>
         <Profile name="adsWsServicePackageDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="241px 0.5px"/></Profile>
 
@@ -1007,8 +1011,9 @@
         <Profile name="adsWsOrderListItem" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="40px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsOrderRowSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="270px 40px"/><color value="0.025 0.025 0.025 0.98"/><cornerSize value="0.14"/></Profile>
         <Profile name="adsWsOrderPartIcon" extends="adsWsPartIcon"><position value="5px 4px"/><size value="32px 32px"/></Profile>
-        <Profile name="adsWsOrderName" extends="adsWsCell"><position value="44px 11px"/><size value="158px 17px"/><textSize value="11px"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsWsOrderPrice" extends="adsWsCell"><position value="205px 11px"/><size value="58px 17px"/><textSize value="9px"/><textAlignment value="right"/></Profile>
+        <Profile name="adsWsOrderName" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="44px 11px"/><size value="158px 17px"/><textSize value="11px"/><textLayoutMode value="scrolling"/></Profile>
+        <Profile name="adsWsOrderPrice" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="205px 11px"/><size value="58px 17px"/><textSize value="9px"/><textAlignment value="right"/></Profile>
+        <Profile name="adsWsOrderPartStatus" extends="adsWsCell"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="185px 3px"/><size value="78px 18px"/><textSize value="9px"/><textLayoutMode value="scrolling"/><textAlignment value="right"/></Profile>
         <Profile name="adsWsOrderQualityOption" extends="fs25_multiTextOption"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="44px 3px"/><size value="140px 18px"/><defaultProfileText value="adsWsOrderQualityOptionText"/></Profile>
         <Profile name="adsWsOrderQualityOptionText" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="18px 0px"/><size value="104px 18px"/><textSize value="9px"/><textColor value="$preset_fs25_colorMainLight"/><textFocusedColor value="$preset_fs25_colorMainLight"/><textHighlightedColor value="$preset_fs25_colorMainLight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
         <Profile name="adsWsRemoveButton" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="276px 0px"/><size value="44px 40px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><iconSize value="18px 18px"/><iconUVs value="0 0 1 1"/><iconColor value="0.78 0.78 0.78 1"/><iconFocusedColor value="1 1 1 1"/><iconHighlightedColor value="1 1 1 1"/></Profile>

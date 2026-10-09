@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="ANLIK"/>
+        <text name="ads_hud_fuel_average_short" text="ORT."/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Palet gergileri"/>
+        <text name="ads_component_assembly_track_running_gear" text="Paletli yürüyüş takımı"/>
+        <text name="ads_inspection_finding_track_tensioner" text="Palet gözle görülür şekilde gevşek; gergi çevresinde gres sızıntısı izleri var."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="Bom mafsalları sıkıştı. Onarım gerekli."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="Bom pimleri ve burçlarının çevresinde kuru sürtünme izleri ve metal tozu görülüyor."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="İş ekipmanı hidrolik silindirleri arızalandı"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="İş ekipmanının hidrolik silindirlerinde ve bomda yağ sızıntısı izleri görülüyor."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Çalışma ekipmanı"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Bom silindirleri"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Bom mafsalları"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Yükleyici yağlama eksikliği"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="PTO devreye alma darbesi"/>
+        <text name="ads_debug_event_impact_format" text="%s [olay: -%.3f yüzde puan ömür / +%.3f yüzde puan zorlanma; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="PTO yükü"/>
+        <text name="ads_debug_dt_pto_load" text="PTO yükü"/>
+        <text name="ads_debug_dt_pto_reference_power" text="PTO referans gücü"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - oyun"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f yüzde puan (%s)"/>
+        <text name="ads_debug_dt_average_load" text="ADS ortalaması"/>
+        <text name="ads_debug_dt_field_compensation" text="Tarla ilavesi"/>
+        <text name="ads_debug_dt_released_compensation" text="Gaz bırakıldı"/>
+        <text name="ads_debug_dt_compensation_on" text="AÇIK"/>
+        <text name="ads_debug_dt_compensation_off" text="KAPALI"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f yüzde puan"/>
+        <text name="ads_debug_dt_external_power" text="Harici (gerçek)"/>
+        <text name="ads_debug_dt_external_torque" text="Harici tork"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f bg"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Yalnızca sunucuda"/>
+        <text name="ads_debug_dt_pto_demand" text="PTO ihtiyacı"/>
+        <text name="ads_debug_dt_physical_load" text="Tork yükü"/>
+        <text name="ads_debug_dt_available_power" text="Kullanılabilir (gerçek)"/>
+        <text name="ads_debug_dt_virtual_factor" text="PTO çarpanı"/>
+        <text name="ads_debug_dt_drive_power" text="Sürüş için kullanılabilir"/>
+        <text name="ads_debug_dt_rated_power" text="Nominal güç"/>
+        <text name="ads_debug_dt_speed" text="Hız / ortalama"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="Gösterilen devir / maks."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f dev/dk"/>
+        <text name="ads_debug_dt_physical_rpm" text="Fiziksel devir"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="PTO için motor devri"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f dev/dk"/>
+        <text name="ads_debug_dt_throttle" text="Gaz"/>
+        <text name="ads_debug_dt_brake" text="Fren"/>
+        <text name="ads_debug_dt_gear" text="Vites / hedef"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | grup %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Vites oranı"/>
+        <text name="ads_debug_dt_draft" text="Çekiş maks. / etkin"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="İvme dalgalanmaları"/>
+        <text name="ads_debug_dt_cvt_damage" text="CVT hasarı"/>
+        <text name="ads_debug_dt_cvt_pressure" text="CVT yüksek basınç"/>
+        <text name="ads_debug_dt_cvt_warnings" text="CVT uyarıları"/>
+        <text name="ads_debug_dt_cvt_critical" text="CVT kritik"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Hasar %s | ısı %s"/>
+        <text name="ads_debug_dt_external_note" text="Çubuklar: 0-150%, işaret: 100%. Harici = PTO + aktarma organı kayıpları."/>
+        <text name="ads_debug_dt_power_note" text="Gerçek güç fiziksel devri kullanır; PTO ihtiyacı, sanal ölçekleme olmadan her tüketicinin nominal devrini kullanır."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Yedek parça kutusu"/>
+        <text name="ads_spare_parts_for_vehicle" text="Araç için"/>
+        <text name="ads_spare_parts_for_model" text="MODEL İÇİN"/>
+        <text name="ads_spare_parts_quality" text="Kalite"/>
+        <text name="ads_spare_parts_reserved" text="Ayrıldı"/>
+        <text name="ads_spare_parts_reserved_order" text="İş emri no. %d"/>
+        <text name="ads_spare_parts_sample" text="Numune"/>
+        <text name="ads_parts_button" text="Parçalar"/>
+        <text name="ads_parts_title" text="Yedek parçalar"/>
+        <text name="ads_parts_section_catalog" text="Parça kataloğu"/>
+        <text name="ads_parts_section_order" text="Sipariş"/>
+        <text name="ads_parts_order_empty" text="Sipariş boş. Katalogdan bir parçanın kalitesini seçin."/>
+        <text name="ads_parts_summary_units" text="Siparişteki parçalar"/>
+        <text name="ads_parts_units" text="%d adet"/>
+        <text name="ads_parts_unit_price" text="%s / adet"/>
+        <text name="ads_parts_buy" text="Satın al"/>
+        <text name="ads_parts_add" text="Ekle"/>
+        <text name="ads_parts_clear" text="Siparişi temizle"/>
+        <text name="ads_parts_total" text="Toplam"/>
+        <text name="ads_parts_confirm" text="%d parça %s karşılığında satın alınsın mı? Mağazaya teslim edilecekler."/>
+        <text name="ads_parts_delivered" text="%d parça mağazanın teslim noktasına teslim edildi."/>
+        <text name="ads_parts_error_emptyOrder" text="Sipariş boş."/>
+        <text name="ads_parts_error_orderTooLarge" text="Bir siparişte en fazla %d parça olabilir."/>
+        <text name="ads_parts_error_invalidOrder" text="Sipariş bu araç için satılmayan parçalar içeriyor."/>
+        <text name="ads_parts_error_priceChanged" text="Fiyatlar değişti. Siparişi tekrar kontrol edin."/>
+        <text name="ads_parts_error_noPermission" text="Bu araç için parça satın alma izniniz yok."/>
+        <text name="ads_parts_error_insufficientFunds" text="Yeterli para yok."/>
+        <text name="ads_parts_error_paymentFailed" text="Ödeme başarısız oldu."/>
+        <text name="ads_parts_error_serverOnly" text="Parçaları yalnızca sunucu satabilir."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Araç muayenesi"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Bakım Kaydı"/>
         <text name="ads_ws_age_unit" text="ay"/>
         <text name="ads_ws_hours_unit" text="sa"/>
+        <text name="ads_ws_minutes_unit" text="dk"/>
         <text name="ads_ingame_menu_title" text="Gelişmiş Hasar Sistemi"/>
         <text name="ads_ingame_menu_section_active" text="GHS Araçları"/>
         <text name="ads_ingame_menu_section_service" text="Hizmet İçinde"/>
@@ -23,7 +123,7 @@
         <text name="ads_ingame_menu_header_age" text="Yaş"/>
         <text name="ads_ingame_menu_header_working_hours" text="Çalışma Saatleri"/>
         <text name="ads_ingame_menu_header_condition" text="Durum"/>
-        <text name="ads_ingame_menu_header_last_inspection" text="Kontrol edin."/>
+        <text name="ads_ingame_menu_header_last_inspection" text="Kontrol"/>
         <text name="ads_ingame_menu_header_last_maintenance" text="Hizmet."/>
         <text name="ads_ingame_menu_header_cost" text="Bakım"/>
         <text name="ads_ingame_menu_header_leasing_price" text="Kiralama"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Muayeneler ve onarımlar dahil olmak üzere tüm atölye hizmetlerinin maliyetini ayarlar. Daha yüksek bir değer, tüm bakım faaliyetlerinin maliyetini artırır."/>
         <text name="ads_maintenanceDuration_label" text="Bakım Süresi Çarpanı"/>
         <text name="ads_maintenanceDuration_tooltip" text="Tüm atölye hizmetlerinin süresini ayarlar. Daha yüksek bir değer, aracınızın bakım veya onarım işlemlerinde geçireceği süreyi uzatır."/>
+        <text name="ads_selfRepairDuration_label" text="Kendin onarma süresi"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Aracı kendin onardığında bir norm saat işin gerçek zamanda ne kadar sürdüğü. Zaman hızlandırma bunu kısaltmaz."/>
         <text name="ads_workshopOpenHour_label" text="Bayi Açılış Saati"/>
         <text name="ads_workshopOpenHour_tooltip" text="Bayi atölyesinin açıldığı saat. Bayi çalışmaları yalnızca çalışma saatlerinde yapılır; mobil ve kendi atölyeniz günün her saati çalışır."/>
         <text name="ads_workshopCloseHour_label" text="Bayi Kapanış Saati"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="ADS araçlarında hız göstergesi arka planının ne kadar kaplayıcı olduğu. %58, oyunun orijinal görünümüdür. Kişisel ayardır, diğer oyuncuları etkilemez."/>
         <text name="ads_hudHideEngineLoad_label" text="Motor Yükünü Gizle"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Hız göstergesindeki motor lambasının altındaki motor yükü göstergesini gizler. Kişisel ayardır."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Sönük lambalar yerine değerler"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Bir lamba sönükken simgesi yerine değeri (yük, sıcaklık, voltaj) hücresinin ortasında daha büyük gösterilir. Lamba yandığında simge ve değer kendi yerlerine döner. Kişisel ayar."/>
         <text name="ads_dealerWorkshopAvailable_label" text="24/7 Bayi Atölyesi"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Bayi atölyesinin günün her saatinde hizmet verebilir durumda olmasını sağlar."/>
         <text name="ads_mobileWorkshopAvailable_label" text="7/24 Mobil Servis"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="Teknik Sıvılar"/>
         <text name="ads_inspection_section_cooling_air" text="Soğutma ve Hava Emme Sistemi"/>
         <text name="ads_inspection_section_lubrication" text="Yağlama Noktaları"/>
-        <text name="ads_inspection_section_additional" text="Ek Notlar"/>
+        <text name="ads_inspection_section_additional" text="Görsel Bulgular"/>
         <text name="ads_inspection_action_drain" text="Boşalt"/>
         <text name="ads_inspection_action_remove" text="Sök"/>
         <text name="ads_inspection_section_filters" text="Filtreler ve akü"/>
@@ -619,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="Motor gücü"/>
         <text name="ads_log_spec_desc_power" text="Kayıtlı durumdaki kullanılabilir motor gücü"/>
         <text name="ads_log_spec_desc_brakes" text="Kayıtlı fren etkinliği"/>
-        <text name="ads_log_spec_desc_steering" text="Kaydedilen direksiyon hassasiyeti ve tepkisi"/>
+        <text name="ads_log_spec_desc_steering" text="Çubuk, kayıtlı direksiyon tepkisini gösterir; metin azalan hassasiyeti veya bir tarafa çekmeyi belirtir"/>
         <text name="ads_log_spec_desc_transmission" text="Kayıtlı aktarma ve vites durumu"/>
         <text name="ads_log_spec_desc_harvest" text="Kayıtlı ürün işleme verimliliği"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="Sağlıklı bir sisteme göre radyatörün maksimum soğutma kapasitesi; araç dururken, radyatör temizken ve soğutma sıvısı seviyesi ile kalitesi nominalken geçerlidir. Metin regülasyon arızalarını açıklar."/>
         <text name="ads_log_spec_desc_consumption" text="Nominal tükete göre yakıt kullanımı"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Çubuk, kayıtlı hidrolik hızı gösterir; metin daha yavaş çalışmayı, yük altında kaymayı veya hareket olmamasını belirtir"/>
+        <text name="ads_log_spec_desc_alternator" text="Bu aracın nominal akımına kıyasla maksimum alternatör çıkışı; metin şarj kesintilerini veya tam arızayı belirtir"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Muayene sırasında ölçülen akü şarjı"/>
+        <text name="ads_log_spec_desc_battery_health" text="Aynı boyut ve kalitedeki yeni bir aküye kıyasla kalan kapasite"/>
+        <text name="ads_log_spec_desc_max_speed" text="Kayıtlı ayarlama dahil tahmini maksimum hız; fabrika değeriyle karşılaştırılır"/>
+        <text name="ads_log_spec_desc_pto" text="Çubuk, kayıtlı PTO tork aktarımını gösterir; metin kesintileri veya arızayı belirtir"/>
+        <text name="ads_log_spec_desc_unloading" text="Kayıtlı boşaltma hızı veya helezonun tamamen arızalanması"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Kayıtlı etkilere göre tahmini maksimum kayıplar"/>
         <text name="ads_log_spec_desc_engine_stability" text="Kayıtlı motor çalışma kararlılığı"/>
         <text name="ads_log_spec_desc_starting" text="Kayıtlı marş güvenilirliği"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Çubuk, referans değerine göre kaydedilen en ciddi sıvı kaybını gösterir; metin kaydedilen her soğutma sıvısı, hidrolik yağ ve motor yağı kaybını belirtir"/>
         <text name="ads_log_spec_desc_available_gears" text="Kayıtlı durumda kullanılabilir dişliler"/>
         <text name="ads_ws_additional_work" text="Ek iş"/>
 
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radyatör ve Hava Girişinde Kirlenme"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Aracınızın radyatörü ve hava girişleri oldukça tıkanmış görünüyor.&#10;&#10;Kirli bir radyatör ısıyı verimli bir şekilde dağıtamaz ve tıkanmış hava girişleri motora giden hava akışını kısıtlayabilir. Bu durum, gücü düşürür ve yakıt tüketimini artırır.&#10;&#10;Bunları bir yıkama istasyonunda veya mağazadan alacağınız Hava Üfleyici ile temizleyebilirsiniz.&#10;&#10;R tuşunu basılı tutarken araca bakarak radyatör ve hava girişlerinin durumunu kontrol edebilirsiniz."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Yağlama Gerekiyor"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="%s'nizin düzenli olarak yağlanması gerekiyor.&#10;&#10;GHS'de, çalışan parçaların yağlama seviyesi her gün kademeli olarak düşer ve bu da aşınmayı artırır.&#10;&#10;Mağazadan bir gres tabancası satın alın ve makinenizi her gün veya her vardiya öncesinde yağlayın.&#10;&#10;Yağlama seviyesini inceleme yoluyla kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Yakında Yağlama Gerekli"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="%s yakında yağlama gerektirecek.&#10;&#10;GHS'de çeşitli parçaların yağlama seviyesi zamanla azalır; özellikle ilgili parça yoğun kullanıldığında ve yağmurlu havalarda daha hızlı düşer.&#10;&#10;Mağazadan bir Gres Tabancası alın ve makinenizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini inceleme yoluyla kontrol edebilirsiniz: araca bakarken R tuşunu basılı tutun."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Acil Yağlama Gerekli"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="%s aracınızın acilen yağlamaya ihtiyacı var.&#10;&#10;ADS&apos;de çeşitli bileşenlerin yağlama seviyesi zamanla istikrarlı biçimde düşer; özellikle ilgili bileşen çok kullanıldığında ve hava nemliyken.&#10;&#10;Mağazadan bir gres tabancası alın ve makinelerinizi düzenli olarak yağlayın.&#10;&#10;Yağlama seviyesini denetimle kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Kiralık Araç"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="Bu arada ADS&apos;de aracınızın bazı bölümlerine kendiniz bakabilirsiniz: uygun sarf malzemelerini değiştirebilir, sıvıları tamamlayabilir ve bileşenleri yağlayabilirsiniz. Servise gitmekten daha ucuzdur ama zamanınızı alır. İhtiyacınız olan malzeme, parça ve aletleri mağazadan alabilirsiniz."/>
         <text name="ads_tutorial_grease_selection_title" text="Hangi Gresi Seçmelisiniz?"/>
         <text name="ads_tutorial_grease_selection_message" text="Biliyor muydunuz? ADS&apos;deki her gresin kendine özgü bir amacı vardır.&#10;&#10;Evrensel — her yerde uygundur, çeşitli işler için pratiktir.&#10;Ağır hizmet (MoS2) — yükler ve ıslak koşullar için: mafsal pimleri, ön aks, yükleyici kolları ve askılar. Yüksek hızlı çalışmaya daha az uygundur.&#10;Rulman — hızlı dönen parçalar için: biçerdöver iş üniteleri ve PTO mafsalları. Darbe yüklerine daha az uygundur.&#10;&#10;Uygun olmayan gres evrensel grese göre daha hızlı tüketilir. Değiştirmek için dolu noktaya basmaya devam edin: yeni gres eskisini dışarı iter."/>
+        <text name="ads_tutorial_part_tiers_title" text="Yedek parçalar nasıl farklılık gösterir?"/>
+        <text name="ads_tutorial_part_tiers_message" text="Pahalı parçalar her zaman gerekli değildir — aracınızın işlerine uygun olanları seçin.&#10;Kullanılmış — en ucuz seçenektir, ancak satın almak biraz şansa bağlıdır: gizli kusur olasılığı daha yüksektir ve yükleri daha kötü karşılar.&#10;Yedek parça pazarı — OEÜ parçalarından daha ucuzdur, biraz daha hızlı aşınır ve yüklere çok daha hassastır.&#10;OEÜ — dengeli bir seçimdir.&#10;Premium — daha pahalıdır, ancak daha yavaş aşınır, yükleri daha iyi karşılar ve kusurlu olma olasılığı daha düşüktür.&#10;&#10;Hafif işlerde Premium için fazladan ödeme yapmak değmeyebilir; ağır yükler altında avantajları daha belirgin olur."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Hangi sarf malzemelerini seçmelisiniz?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Biliyor muydunuz? Pahalı sarf malzemeleri her zaman daha iyi fiyat-performans sunmaz. ADS&apos;de en iyi seçim, aracınızı ne kadar yoğun kullandığınıza bağlıdır. Örneğin Lizard sarf malzemeleri hafif işler için tamamen uygundur — Premium için fazladan ödeme yapmanız gerekmez. Yoğun kullanımda daha pahalı sarf malzemelerinin avantajları daha belirgin olur. Aracınızın işlerine uygun olanları seçin!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Sarf Malzemelerinin Aşınması"/>
         <text name="ads_tutorial_consumables_wear_message" text="Biliyor muydunuz? Çalışma koşulları yalnızca araç bileşenlerini değil, sarf malzemelerini de etkiler; her birini farklı şekilde. Örneğin ağır motor yükü ve yüksek motor sıcaklıklarında motor yağı daha hızlı yanar ve kalitesini daha çabuk kaybeder. Yıpranmış bir motor yağ tüketimini daha da artırabilir.&#10;&#10;Sarf malzemelerinizin durumunu vardiya öncesi denetim penceresinde daha sık kontrol edin: araca bakın ve R tuşuna basılı tutun."/>
         <text name="ads_tutorial_warranty_title" text="Garanti"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Sıcak Hava"/>
         <text name="ads_tutorial_hot_weather_message" text="Bugün hava gerçekten çok sıcak. Böyle havalarda, radyatörün temizliğine özellikle dikkat etmeli ve motoru aşırı yüklemekten kaçınmalısınız — aksi takdirde motorun aşırı ısınması an meselesi olur.&#10;&#10;Unutmayın: Makineye bakarken R tuşunu basılı tutarak radyatörün durumunu her zaman gözle kontrol edebilirsiniz; ayrıca Hava Üfleyici ile de temizleyebilirsiniz."/>
         <text name="ads_tutorial_wet_weather_title" text="Ne hava ama!"/>
-        <text name="ads_tutorial_wet_weather_message" text="Bugün hava ne de kötü. Nem, kablolara ve elektrikli ekipmanlara zarar verir; bu nedenle bu koşullarda elektrik sistemindeki aşınma biraz daha fazla olur.&#10;&#10;Üstelik, bu tür havalarda hasat yapmanız kesinlikle tavsiye edilmez — biçerdöverinize sadece zarar verirsiniz."/>
+        <text name="ads_tutorial_wet_weather_message" text="Bugün hava berbat. Nem; kablolara, alternatöre ve radyatöre zarar verir, bu yüzden motor çalışırken bu parçalar daha hızlı aşınır.&#10;&#10;Bu havada açıkta kalan parçalarda — hareketli aksam, askı düzenekleri ve yükleyiciler — yağlama da daha hızlı tükenir. Bu arada, makineyi motor kapalıyken kapalı bir alanda saklamak yağ kaybını yarıya indirir ve yağışın etkilerini önler."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Motor Yağı Seviyesi Düşük"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Motor yağı seviyeniz düşüyor. Sorun ciddileşmeden yağı kendiniz veya bir serviste tamamlayın. Az yağ motorun yağlanmasını azaltır; motor daha sıcak çalışır ve daha hızlı aşınır.&#10;&#10;Mevcut seviyeyi vardiya öncesi denetim penceresinde kontrol edebilirsiniz: araca bakarken R tuşuna basılı tutun."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Motor Yağı Seviyesi Kritik Düzeyde Düşük"/>
@@ -730,23 +838,23 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Yakıt Filtresi Tıkalı"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Yakıt filtresi belirgin şekilde tıkalı. Yakıt akışını kısıtlar ve yüksek basınçlı pompanın aşınmasını hızlandırır; özellikle ağır yük altında. Değişim gecikirse motor güç kaybetmeye veya stop etmeye başlayabilir. Filtreyi bir serviste değiştirin."/>
         <text name="ads_tutorial_idle_deposit_title" text="Uzun Süreli Rölantide Çalışma"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Görünüşe göre makine çok uzun süredir rölantide çalışıyor. Uzun süreli rölanti sadece yakıt israfı anlamına gelmez: zamanla yakıt sisteminde birikintilere yol açar ve motorun genel sağlığını da olumsuz etkiler.&#10;&#10;Makineye şu anda ihtiyaç duyulmuyorsa, motoru kapatmak daha iyidir."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Görünüşe göre makine çok uzun süredir rölantide çalışıyor. Motordaki yük azken birikintiler oluşur. Bunlar yağ filtresini daha hızlı tıkar, motor yağını bozar ve bazı parçaların aşınmasını artırır.&#10;&#10;Makineye şu anda ihtiyaç duyulmuyorsa, motoru kapatmak daha iyidir."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motorun Aşırı Isınması"/>
         <text name="ads_tutorial_engine_overheat_message" text="Motor aşırı ısınmaya başlıyor. Bunun bir veya birkaç nedeni olabilir: motorun aşırı yüklenmesi, radyatörün tıkanması, havanın sıcak olması veya aracın soğutma sisteminde bir arıza olması.&#10;&#10;Dikkatli olun: Aşırı ısınma, herhangi bir makine için en yıkıcı faktörlerden biridir. Bu durum sadece motora zarar vermekle kalmaz: soğutma sistemi sınırlarına kadar zorlanır ve motor bölmesindeki ısı, kabloların ve elektrikli bileşenlerin aşınmasını hızlandırır."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Otomatik Şanzıman(CVT) Aşırı Isınması"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Otomatik Şanzıman(CVT) aşırı ısınmaya başlıyor. Bunun bir veya birkaç nedeni olabilir: şanzıman aşırı yük altında, radyatör tıkanmış ya da hava çok sıcak. Örneğin, çok ağır bir kar küreyici çekiyor ya da aşırı yüklü bir römork çekiyor olabilirsiniz.&#10;&#10;Dikkatli olun: Aşırı ısınma, bir Otomatik Şanzımana(CVT) olabilecek en yıkıcı sorunlardan biridir."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Ağır Römork"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="Çekilen yük bu araç için fazla ağır olabilir. Sürmeye devam edebilirsiniz, ancak şanzıman ve aktarma organları daha fazla zorlanacaktır.&#10;&#10;ADS iki ölçüt kullanır: traktörlerde çekilen her ton için en az 10 HP, kamyonlarda ise toplam kombinasyon ağırlığının her tonu için en az 6 HP gerekir. Motor yükü yüksekken ilgili değerin altına düşülürse şanzıman aşınması artar."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="Çekilen yük bu araç için fazla ağır olabilir. Sürmeye devam edebilirsiniz, ancak şanzıman ve aktarma organları daha fazla zorlanacaktır. Bu ağırlıkla yüksek hızda frenlemek de fren aşınmasını hızlandırır.&#10;&#10;ADS iki ölçüt kullanır: traktörlerde çekilen her ton için en az 10 HP, kamyonlarda ise toplam kombinasyon ağırlığının her tonu için en az 6 HP gerekir. Motor yükü yüksekken ilgili değerin altına düşülürse şanzıman aşınması artar."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Süspansiyon Gerilim Altında "/>
         <text name="ads_tutorial_chassis_vibration_message" text="Hey, biraz yavaşla! Engebeli arazide hızlı sürmek, %s’nizin süspansiyonunu çabucak yıpratır. ADS ortalama süspansiyon strokunu ve hızı izler: pervasız, arcade tarzı sürüş aşınmayı artırır.&#10;&#10;Üstelik bu titreşimler diğer sistemlere de zarar verir — özellikle hidrolik ve elektrik sistemlerine. Yumuşak sürün ve acele etmeyin."/>
         <text name="ads_tutorial_steering_title" text="Dururken Direksiyon Kullanımı"/>
         <text name="ads_tutorial_steering_message" text="Araç dururken direksiyonu çevirmemek en iyisidir. Bu durum, direksiyon mekanizmasına, hidrolik direksiyon sistemine ve ön aks bileşenlerine aşırı yük bindirir ve bu da şasi sistemindeki aşınmayı artırır.&#10;&#10;En azından biraz hareket etmeye başladığınızda, tekerlekler çok daha kolay dönecektir."/>
         <text name="ads_tutorial_cranking_title" text="Sık Marş Verme"/>
-        <text name="ads_tutorial_cranking_message" text="Görünüşe göre motoru çok sık çalıştırıyorsunuz. Her motor çalıştırma işlemi, elektrik sisteminden çok yüksek bir akım geçmesine neden olur ve bu da kabloların, marş motorunun ve diğer elektrikli bileşenlerin daha hızlı aşınmasına yol açar.&#10;&#10;Marş motorunu çok sık çalıştırmamaya özen gösterin ve sanki araçta bir start-stop sistemi varmış gibi motoru kapatmayın."/>
+        <text name="ads_tutorial_cranking_message" text="Görünüşe göre motoru çok sık çalıştırıyorsunuz. Her motor çalıştırma işlemi marş motorundan çok yüksek bir akım geçmesine neden olur ve bu da onun daha hızlı aşınmasına yol açar.&#10;&#10;Marş motorunu çok sık çalıştırmamaya özen gösterin ve sanki araçta bir start-stop sistemi varmış gibi motoru kapatmayın."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternatör Ağır Yük Altında"/>
         <text name="ads_tutorial_alternator_load_message" text="Derin deşarj olmuş bir akü, alternatörü sınırında çalıştırmaya yol açıyor gibi; özellikle düşük devirlerde. Bu onun aşınmasını hızlandırır.&#10;&#10;Yükü azaltmak için motor devrini biraz artırın. Daha da iyisi: aküyü bir marş yardımıyla yeniden şarj edin."/>
         <text name="ads_tutorial_hard_start_title" text="Zor Başlangıç"/>
-        <text name="ads_tutorial_hard_start_message" text="%s modelinde motoru çalıştırmak zordur. Bunun nedeni akü şarjının düşük olması, donma derecesindeki sıcaklıklar, mekanik arızalar veya marş motorunun aşınması olabilir. Motoru çalıştırmak için kontak düğmesini basılı tutun. Not: Yüksek başlangıç akımları nedeniyle, çalıştırma sırasında elektrik sistemi ağır yüklerle karşı karşıya kalır!"/>
+        <text name="ads_tutorial_hard_start_message" text="%s modelinde motoru çalıştırmak zordur. Olası nedenler arasında düşük akü şarjı, donma sıcaklıkları veya aracın bir parçasının aşınması ya da arızalanması yer alır. Motoru çalıştırmak için kontak düğmesini basılı tutun. Unutmayın: uzun süre marş basmak marş motorunun aşınmasını hızlandırır."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritik Arıza"/>
         <text name="ads_tutorial_critical_failure_message" text="Eh, bu tam bir talihsizlik. %s’niz artık kendi gücüyle hareket edemiyor. Araç yeterince onarılabilir durumdaysa, bir mobil servis arızayı geçici olarak giderebilir; böylece tam onarım için servise gidebilirsiniz. Aksi halde aracın servise anında kurtarılması için ödeme yapabilirsiniz."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Hidrolik Aşırı Yük Altında"/>
@@ -754,7 +862,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Ek Çok Ağır"/>
         <text name="ads_tutorial_heavy_lift_message" text="Görünüşe göre bu ekipman, %s'niz için fazla ağır. Hidrolik sistem sınırında çalışıyor ve bu durum sistemin kullanım ömrünü olumsuz etkileyecektir.&#10;&#10;Basit bir kurala uyun: Ekipmanın ağırlığı, aracın kendi ağırlığının %%60'ını aşmamalıdır."/>
         <text name="ads_tutorial_cold_engine_title" text="Makinenizi Isıtın"/>
-        <text name="ads_tutorial_cold_engine_message" text="Makinenizi çalıştırmadan önce daima ısıtın. Motorun yanı sıra, ısınması için zamana ihtiyaç duyan birçok başka parça da vardır: hidrolik yağı, Otomatik Şanzıman(CVT) ve hatta yakıt sıcaklığı — özellikle dondurucu soğuklarda. Makineyi soğukken çalıştırmak, birçok sistemde sorunlara yol açabilir.&#10;&#10;Motor sıcaklığı 50 derecenin üzerindeyse, her şey düzgün bir şekilde ısınmıştır ve makine güvenle kullanılabilir."/>
+        <text name="ads_tutorial_cold_engine_message" text="Makineyi çalıştırmaya başlamadan önce ısıtın. Soğuk motor ve şanzıman yüksek devirde daha hızlı aşınır; soğuk hidrolik yağıyla ekipman çalıştırmak da hidrolik sistemin aşınmasını hızlandırır.&#10;&#10;Motor için 50 °C, şanzıman için 45 °C hedefleyin. İkisi ayrı ayrı ısınır; bu yüzden yüksek devirden ve ağır yüklerden kaçınarak işe yavaş başlayın."/>
         <text name="ads_tutorial_pto_load_title" text="Yüksek PTO yükü"/>
         <text name="ads_tutorial_pto_load_message" text="Bağlı ekipman motor gücünün neredeyse tamamını kullanıyor gibi görünüyor. Bu yük, PTO kavramasının ve tahrik milinin aşınmasını hızlandırır. Daha güçlü bir araç veya daha az güç isteyen bir ekipman kullanın."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="PTO'yu yüksek devirde devreye alma"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Kuyruk Mili(PTO) Açısı Çok Keskin"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Dikkat edin: Makineniz ile ek ekipman arasındaki Kuyruk Mili(PTO) açısı çok geniş. Kuyruk mili sert titreşimlerle çalışmaya başlıyor, titreşim artıyor ve aşınma hızla artıyor.&#10;&#10;Açıyı 30 derecenin altında tutun ve keskin dönüşler ile tarla kenarı manevraları sırasında Kuyruk Mili(PTO)’ni devre dışı bırakmaya çalışın."/>
         <text name="ads_tutorial_engine_overload_title" text="Motor Aşırı Yüklemesi"/>
-        <text name="ads_tutorial_engine_overload_message" text="Motor çok büyük bir yük altında. Yapmaya çalıştığınız iş, bu makine için çok ağır olabilir; bu durumda daha güçlü bir ünite kullanmayı düşünmelisiniz. Ya da hızınızı düşürmek ve motora binen yükü azaltmak yeterli olabilir.&#10;&#10;Her halükarda, bu tür bir yük altında aşınmanın belirgin şekilde arttığını unutmayın."/>
+        <text name="ads_tutorial_engine_overload_message" text="Motor çok büyük bir yük altında. Yapmaya çalıştığınız iş, bu makine için çok ağır olabilir; bu durumda daha güçlü bir ünite kullanmayı düşünmelisiniz. Ya da hızınızı düşürmek veya Gaz sınırı (W + T) ile gazı kısmak yeterli olabilir.&#10;&#10;Her halükarda, bu tür bir yük altında aşınmanın belirgin şekilde arttığını unutmayın."/>
         <text name="ads_tutorial_lugging_title" text="Motorun Aşırı Yük Altında Çalışması"/>
         <text name="ads_tutorial_lugging_message" text="Motor ve özellikle şanzıman, ağır motor yükü altında düşük devirde çalışmaktan hoşlanmaz. Makineye ağırlığına göre fazla ağır bir yük takmış olabilirsiniz ya da şanzıman manuel ise sadece yanlış vites seçimi yapıyor olabilirsiniz."/>
         <text name="ads_tutorial_wheel_slip_title" text="Tekerlek Kayması"/>
         <text name="ads_tutorial_wheel_slip_message" text="Görünüşe göre tekerlekleriniz ciddi şekilde kayıyor. Şu anda sıkışmış durumda olabilirsiniz ve tavsiye dinleyecek havada olmayabilirsiniz, ancak şunu unutmayın: Tekerlek kayması, şanzıman için en yıkıcı faktörlerden biridir ve bir sonraki servis ziyaretinizi çok daha yakına çekecektir."/>
         <text name="ads_tutorial_battery_low_title" text="Pil Zayıf"/>
-        <text name="ads_tutorial_battery_low_message" text="Oops, görünüşe göre akü bitmek üzere. Bu durum, aracın uzun süre hareketsiz kalması, aşırı soğuk hava veya elektrik sistemindeki arızalar nedeniyle ortaya çıkabilir.&#10;&#10;Şarj seviyesi düşük olduğunda, aracı çalıştırmak zorlaşır, hatta imkansız hale gelebilir. Aracı çalıştıramıyorsanız, akü kablosu kullanarak başka bir araçtan akü şarjı yapabilirsiniz."/>
+        <text name="ads_tutorial_battery_low_message" text="Makinenizin aküsü neredeyse boşalmış görünüyor. Bunun nedeni uzun süre bekletme, soğuk hava, akü aşınması veya elektriksel bir arıza olabilir.&#10;&#10;Motor çalışmazsa, Akü Kablosu ile başka bir araçtan takviye yapın, Marş Yardımı kullanın veya aküyü değiştirin."/>
         <text name="ads_tutorial_throttle_control_title" text="Gaz kontrolü"/>
         <text name="ads_tutorial_throttle_control_message" text="Klavye ile oynarken gazı sınırlayabilir, böylece pedala sürekli sonuna kadar basmadan sert hızlanmalarda motorun üzerindeki yükü azaltabilirsiniz. Bunun için W + T tuşlarını basılı tutun ve fare tekerleğiyle istediğiniz sınırı ayarlayın. Bundan sonra W tuşuna bastığınızda seçtiğiniz sınır uygulanır. Kısa bir süreliğine tüm gücü kullanmak ve pedala sonuna kadar basmak isterseniz W + Ctrl tuşlarını basılı tutmanız yeterlidir."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Araç sıvılarını tamamlamak için pompa ve dağıtım tabancalı hareketli 200 l varil"/>
         <text name="ads_mobile_charger_name" text="Marş Yardımı"/>
         <text name="ads_mobile_charger_function" text="Tekerlekli akü şarj cihazı ve marş yardımı"/>
+        <text name="ads_tool_box_name" text="Takım çantası"/>
+        <text name="ads_tool_box_function" text="Kırmızı, iki çekmeceli takım çantası ve akülü darbeli somun sıkma"/>
+        <text name="ads_impact_wrench_name" text="Akülü darbeli somun sıkma"/>
+        <text name="ads_impact_wrench_range_warning" text="Takım çantasından çok uzaktasınız! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Kabolar çok kısa! (%d m)"/>
         <text name="ads_oil_gun_name" text="Dağıtım Tabancası"/>
         <text name="ads_oil_gun_range_warning" text="Hortum çok kısa! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Denetime başlamak için basılı tutun"/>
+        <text name="ads_self_repair_hold_to_open" text="Kendin onar (basılı tut)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Farklı kalitede yedek parça"/>
+        <text name="ads_self_repair_part_available" text="Yedek parça mevcut"/>
+        <text name="ads_self_repair_part_missing" text="Parça yok"/>
+        <text name="ads_self_repair_preparing" text="Onarım hazırlanıyor"/>
+        <text name="ads_self_repair_hint" text="R tuşunu basılı tut — kendin onar"/>
+        <text name="ads_self_repair_tool_box_needed" text="Aracın yanında takım çantası gerekli (en fazla %d m)"/>
+        <text name="ads_self_repair_hint_work" text="Sol tık — işe başla, R'yi basılı tut — menü"/>
+        <text name="ads_self_repair_start_work" text="İşe başla"/>
+        <text name="ads_self_repair_stop_work" text="İşi durdur"/>
+        <text name="ads_self_repair_working" text="%s (%d / %d)"/>
+        <text name="ads_self_repair_stopped" text="İş durdu: %s"/>
+        <text name="ads_self_repair_stop_zone" text="araçtan uzaklaştın"/>
+        <text name="ads_self_repair_stop_wrench" text="darbeli somun sıkma bırakıldı"/>
+        <text name="ads_self_repair_stop_vehicle" text="bir araca bindin"/>
+        <text name="ads_self_repair_stop_tool_box" text="alet kutusu araçtan %d m'den daha uzakta"/>
+        <text name="ads_self_repair_stop_part" text="yedek parça araçtan %d m'den daha uzakta"/>
+        <text name="ads_self_repair_stop_busy" text="başka bir oyuncu zaten üzerinde çalışıyor"/>
+        <text name="ads_self_repair_stop_lost" text="yedek parça kayboldu — PARTS menüsünden aynısını satın al"/>
+        <text name="ads_self_repair_remaining" text="Kendin onar: kalan %s"/>
         <text name="ads_field_inspection_cancelled" text="Denetim iptal edildi"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Seçilen bileşenlerden biri mobil servisle bakılamıyor."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Mobil servisle tam denetim yapılamıyor."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Bu serviste seçilen iş için ekipman yok."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Atölye gerekli: saha takımı bu iş için yetmez."/>
+        <text name="ads_ws_hold_player_work" text="İşin başlamasını bekliyor"/>
+        <text name="ads_ws_hold_player_pause" text="Duraklatıldı"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Duraklatıldı: araçtan uzaklaştın"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Duraklatıldı: darbeli somun sıkma bırakıldı"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Duraklatıldı: bir araca bindin"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Duraklatıldı: alet kutusu çok uzakta"/>
+        <text name="ads_ws_hold_player_pause_part" text="Duraklatıldı: yedek parça araçtan çok uzakta"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Duraklatıldı: yedek parça kayboldu"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Duraklatıldı: bir menü açık"/>
+        <text name="ads_ws_hold_player_pause_left" text="Duraklatıldı: oyuncu oyundan ayrıldı"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Duraklatıldı: oyun yüklendi"/>
+        <text name="ads_self_repair_resume_work" text="Onarıma devam et"/>
+        <text name="ads_self_repair_hint_resume" text="%s. Sol tık — onarıma devam et, R'yi basılı tut — menü"/>
+        <text name="ads_ws_error_playerPartRequired" text="Uyumlu yedek parça yok"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Bu türde iş emirleri henüz kullanılamıyor."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Bu atölye bu sarf malzemesine bakmıyor."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Bu servis seçilen işi sunmuyor."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Bu iş bu serviste %s bakım kolaylığı gerektiriyor."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Bu servis seçilen hizmet sınıfını veya işlemi sunmuyor."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Boş istasyon bekleniyor"/>
         <text name="ads_ws_badge_own_garage" text="garaj: personel yok"/>
         <text name="ads_ws_badge_own_staff" text="personel: %d · %s/ay"/>
+        <text name="ads_ws_badge_player_worker" text="işi sen yapıyorsun"/>
+        <text name="ads_ws_badge_player_location_field" text="konum: tarla"/>
+        <text name="ads_ws_badge_player_location_workshop" text="konum: kendi atölyen"/>
         <text name="ads_ws_badge_own_bays" text="istasyonlar: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="sahada teknisyen · işçilik +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Yamalanacak aktif arıza yok."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Sahip olunan"/>
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Mobil atölye"/>
+        <text name="ads_spec_workshop_player" text="Kendin yap"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Bu yazılım veya ayar zaten kurulu."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Bu iş bu araç için uygun değil."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Bu bölümden siparişe yalnızca bir iş eklenebilir."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Sarf malzemeleri / gecikmiş bakım"/>
         <text name="ads_sell_dialog_consumable_penalty" text="İadede sarf malzemesi cezası (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="garantisi iptal edilen parçalar: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — çalışma sırasında uygunsuz durum. Bakım ihlallerini durdurmak için durumunu düzeltin."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: biriken yetersiz bakım cezası: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Bakım koşullarının ihlali"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Şu anda makinenin bakım koşullarını ihlal ediyorsunuz: sıvı veya gres seviyeleri yetersiz ya da sarf malzemeleri aşınmış veya eksik. Bu şekilde çalıştırmak aşınmayı hızlandırır, geçerli garantiyi iptal eder ve kiralık makineler için ceza birikmesine neden olur. R tuşunu basılı tutarak makineyi inceleyin ve bakım yapın. Bakım yeni ihlalleri durdurur ancak iptal edilen garantiyi geri getirmez veya birikmiş cezaları silmez."/>
         <text name="ads_sell_dialog_service_penalty" text="Yetersiz bakım cezaları"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

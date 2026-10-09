@@ -49,6 +49,9 @@ local QUALITY_TYPE_COMPONENT = "component"
 -- shifted by half of the icon and gap width so the icon and the label read as
 -- one group centered in the button, and the icon has to follow that shift.
 local INSPECTION_BUTTON_TEXT_SHIFT_PX = 12
+-- Footer button row: one full-width button, or two halves with a gap.
+local FOOTER_BUTTON_WIDTH_PX = 340
+local FOOTER_HALF_BUTTON_WIDTH_PX = 166
 
 -- Text slots of the quality selectors that the tier badge replaces.
 local GLOBAL_QUALITY_BADGE_SLOT = {X = 18, WIDTH = 80}
@@ -693,11 +696,76 @@ local function getWorkshopContext(self)
     return self.workshopContext
 end
 
+local function usesNearbyParts(self)
+    return ADS_Workshop.getQualitySource(getWorkshopContext(self)) == "nearbyParts"
+end
+
+local function getItemDescriptor(item, quality)
+    return {type = item.procedureType, targetId = item.targetId,
+        partType = item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
+            and (quality or item.partType) or item.partType,
+        consumableQuality = item.qualityType == QUALITY_TYPE_CONSUMABLE
+            and (quality or item.consumableQuality) or item.consumableQuality}
+end
+
 local function getOrderItemQuality(self, item)
     if item == nil or item.qualityType == nil then
         return nil
     end
-    return self.orderQualityById[item.id] or getDefaultQualityForType(self, item.qualityType, item)
+    local selected = self.orderQualityById[item.id]
+    if selected ~= nil then
+        return selected
+    end
+    if usesNearbyParts(self) then
+        local available = ADS_PlayerWorkshop.getAvailableQualities(self.vehicle,
+            getItemDescriptor(item), self.partsInventory)
+        if #available > 0 then
+            return available[1].value
+        end
+    end
+    return getDefaultQualityForType(self, item.qualityType, item)
+end
+
+local function getItemQualityOptions(self, item)
+    local options = getQualityOptions(item.qualityType)
+    if not usesNearbyParts(self) then
+        return options
+    end
+    local allocation = self.orderPartsById ~= nil and self.orderPartsById[item.id] or nil
+    local choices = ADS_PlayerWorkshop.getSelectableQualities(self.vehicle,
+        getItemDescriptor(item, getOrderItemQuality(self, item)), self.partsInventory,
+        allocation ~= nil and not allocation.allowed)
+    local filtered = {}
+    for _, option in ipairs(options) do
+        for _, choice in ipairs(choices) do
+            if choice.value == option.value then
+                filtered[#filtered + 1] = option
+                break
+            end
+        end
+    end
+    return filtered
+end
+
+-- Catalog and cart use the same quality: a wishlist never silently switches
+-- to another tier when stock changes.
+local function quoteDialogProcedure(self, descriptor, ctx)
+    if usesNearbyParts(self) and ADS_Maintenance.getProcedurePartRequirement(descriptor) ~= nil then
+        local component = descriptor.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
+        local item = {id = (component and "component_" or "consumable_")
+                .. tostring(descriptor.targetId) .. "_replace",
+            procedureType = descriptor.type, targetId = descriptor.targetId,
+            qualityType = component and QUALITY_TYPE_COMPONENT or QUALITY_TYPE_CONSUMABLE}
+        local quality = getOrderItemQuality(self, item)
+        if component then descriptor.partType = quality else descriptor.consumableQuality = quality end
+    end
+    return ADS_Maintenance.quoteProcedure(self.vehicle, descriptor, ctx,
+        {partsInventory = self.partsInventory})
+end
+
+local function canAddQuotedItem(self, quote)
+    return quote.allowed or (usesNearbyParts(self) and quote.blockedByWorkshop
+        and ADS_PlayerWorkshop.isPartShortageReason(quote.reason))
 end
 
 -- One quote entry point for the order items: the descriptor carries the
@@ -708,20 +776,14 @@ local function getOrderItemQuote(self, item, quality, orderOptions)
     if item == nil or item.procedureType == nil or ADS_Maintenance == nil then
         return nil
     end
-    local descriptor = {
-        type = item.procedureType,
-        targetId = item.targetId
-    }
-    if item.procedureType == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT then
-        descriptor.partType = quality or item.partType
-    elseif item.qualityType == QUALITY_TYPE_CONSUMABLE then
-        descriptor.consumableQuality = quality or item.consumableQuality
-    else
-        descriptor.partType = item.partType
-        descriptor.consumableQuality = item.consumableQuality
+    local quote = ADS_Maintenance.quoteProcedure(self.vehicle, getItemDescriptor(item, quality),
+        getWorkshopContext(self), {orderOptions = orderOptions or {}, partsInventory = self.partsInventory})
+    local parts = self.orderSelection[item.id] == true and self.orderPartsById ~= nil
+        and self.orderPartsById[item.id] or nil
+    if quote.allowed and parts ~= nil and not parts.allowed then
+        quote.allowed, quote.reason, quote.blockedByWorkshop = false, parts.reason, true
     end
-    return ADS_Maintenance.quoteProcedure(self.vehicle, descriptor,
-        getWorkshopContext(self), {orderOptions = orderOptions or {}})
+    return quote
 end
 
 local function getWorkshopBlockReason(quote)
@@ -1174,12 +1236,31 @@ local function populatePerformanceRow(cell, row, masked)
     end
 end
 
-local function formatOrderItemHours(item)
-    local unit = getLocalizedText("ads_ws_hours_unit", "h")
-    local hours = tonumber(item ~= nil and item.hours) or 0
-    local roundedToTenth = math.floor(hours * 10 + 0.5) / 10
-    local format = math.abs(hours - roundedToTenth) < 0.001 and "%.1f %s" or "%.2f %s"
-    return string.format(format, hours, string.upper(unit))
+-- Work time as the window shows it: game hours, or real minutes when the
+-- player does the work in person (ADS_Workshop realSecondsPerWorkHour).
+local function formatWorkHours(self, hours)
+    hours = tonumber(hours) or 0
+    local realSeconds = ADS_Workshop.getRealSecondsPerWorkHour(getWorkshopContext(self))
+    local unitKey, unitFallback, value = "ads_ws_hours_unit", "h", hours
+    if realSeconds > 0 then
+        unitKey, unitFallback, value = "ads_ws_minutes_unit", "min", hours * realSeconds / 60
+    end
+    local unit = getLocalizedText(unitKey, unitFallback)
+    local roundedToTenth = math.floor(value * 10 + 0.5) / 10
+    local format = math.abs(value - roundedToTenth) < 0.001 and "%.1f %s" or "%.2f %s"
+    return string.format(format, value, string.upper(unit))
+end
+
+local function formatOrderItemHours(self, item)
+    return formatWorkHours(self, item ~= nil and item.hours or 0)
+end
+
+local function setQualityOptionArrowsVisible(option, visible)
+    for _, arrow in ipairs({option.leftButtonElement, option.rightButtonElement}) do
+        if arrow ~= nil then
+            arrow:setVisible(visible)
+        end
+    end
 end
 
 local function formatClock(hourValue)
@@ -1294,7 +1375,7 @@ local function registerAdditionalWorkOrderItems(self)
 
     local workshopContext = getWorkshopContext(self)
     for _, definition in ipairs(getAdditionalWorkDefinitions()) do
-        local quote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+        local quote = quoteDialogProcedure(self, {
             type = procedureTypes.ADDITIONAL_WORK,
             targetId = definition.id
         }, workshopContext)
@@ -1399,7 +1480,7 @@ local function registerProviderOrderItems(self)
                 if item.type ~= nil then
                     local itemId = "provider_" .. tostring(providerId)
                         .. "_" .. tostring(item.type) .. "_" .. tostring(item.targetId or "")
-                    local quote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+                    local quote = quoteDialogProcedure(self, {
                         type = item.type,
                         targetId = item.targetId,
                         partType = item.partType,
@@ -1418,7 +1499,7 @@ local function registerProviderOrderItems(self)
                         consumableQuality = item.consumableQuality,
                         procedureType = item.type,
                         targetId = item.targetId,
-                        disabled = not quote.allowed
+                        disabled = not canAddQuotedItem(self, quote)
                     })
                     self.providerCards[#self.providerCards + 1] = {
                         itemId = itemId,
@@ -2052,8 +2133,10 @@ function ADS_WorkshopDialog:buildServiceData()
         end
     end
     local applicableConsumables = {}
+    local catalogContext = getWorkshopContext(self)
     for _, definition in ipairs(CONSUMABLE_CATALOG) do
-        if ADS_Consumables.isConsumableApplicable(self.vehicle, definition.id) then
+        if ADS_Consumables.isConsumableApplicable(self.vehicle, definition.id)
+            and ADS_Workshop.isConsumableOffered(catalogContext, definition.id) then
             applicableConsumables[#applicableConsumables + 1] = definition
         end
     end
@@ -2090,7 +2173,7 @@ function ADS_WorkshopDialog:buildServiceData()
             local replaceProcedureType = definition.fluid
                 and ADS_Maintenance.PROCEDURE_TYPES.REPLACE_FLUID
                 or ADS_Maintenance.PROCEDURE_TYPES.REPLACE_CONSUMABLE
-            local replaceQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+            local replaceQuote = quoteDialogProcedure(self, {
                 type = replaceProcedureType,
                 targetId = definition.id,
                 consumableQuality = self.defaultConsumableQuality
@@ -2103,11 +2186,12 @@ function ADS_WorkshopDialog:buildServiceData()
                 icon = "consumables/" .. definition.id .. ".dds",
                 qualityType = QUALITY_TYPE_CONSUMABLE,
                 procedureType = replaceProcedureType,
-                targetId = definition.id
+                targetId = definition.id,
+                disabled = not canAddQuotedItem(self, replaceQuote)
             })
         end
         if topUpId ~= nil and not isLubrication then
-            topUpQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+            topUpQuote = quoteDialogProcedure(self, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.TOP_UP_FLUID,
                 targetId = definition.id,
                 consumableQuality = self.defaultConsumableQuality
@@ -2127,7 +2211,7 @@ function ADS_WorkshopDialog:buildServiceData()
         end
         local lubricationId = "consumable_" .. definition.id .. "_lubricate"
         if isLubrication then
-            lubricationQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+            lubricationQuote = quoteDialogProcedure(self, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.LUBRICATE,
                 targetId = definition.id,
                 consumableQuality = ADS_Consumables.getRecommendedGreaseType(definition.id)
@@ -2382,11 +2466,11 @@ function ADS_WorkshopDialog:buildServiceData()
         local liveState = ADS_Components.getComponentState(self.vehicle, definition.id)
         local repairId = "component_" .. definition.id .. "_repair"
         local replaceId = "component_" .. definition.id .. "_replace"
-        local repairQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+        local repairQuote = quoteDialogProcedure(self, {
             type = ADS_Maintenance.PROCEDURE_TYPES.REPAIR_COMPONENT,
             targetId = definition.id
         }, workshopContext)
-        local replaceQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+        local replaceQuote = quoteDialogProcedure(self, {
             type = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
             targetId = definition.id,
             partType = AdvancedDamageSystem.PART_TYPES.OEM
@@ -2438,7 +2522,7 @@ function ADS_WorkshopDialog:buildServiceData()
             qualityType = QUALITY_TYPE_COMPONENT,
             procedureType = ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT,
             targetId = definition.id,
-            disabled = not replaceQuote.allowed
+            disabled = not canAddQuotedItem(self, replaceQuote)
         })
         -- A workshop with the quick fix offers it on every component row, first
         -- in the row. It can be ordered for a confirmed, active fault only; a
@@ -2450,7 +2534,7 @@ function ADS_WorkshopDialog:buildServiceData()
         if ADS_MobileWorkshop ~= nil
             and ADS_MobileWorkshop.isQuickFixOffered(workshopContext) then
             quickFixId = "component_" .. definition.id .. "_quickFix"
-            local quickFixQuote = ADS_Maintenance.quoteProcedure(self.vehicle, {
+            local quickFixQuote = quoteDialogProcedure(self, {
                 type = ADS_Maintenance.PROCEDURE_TYPES.QUICK_FIX_COMPONENT,
                 targetId = definition.id
             }, workshopContext)
@@ -3339,7 +3423,7 @@ local function populateServiceDetails(self, cell, row, masked)
             setCellAttributeTextColor(cell, action.prefix .. "ActionPrice",
                 isOrderItemWarrantyCovered(self, action.item)
                     and ADS_Utils.COLOR_WORKSHOP_POSITIVE or ACTION_PRICE_COLOR)
-            setCellAttributeText(cell, action.prefix .. "ActionDuration", formatOrderItemHours(action.item))
+            setCellAttributeText(cell, action.prefix .. "ActionDuration", formatOrderItemHours(self, action.item))
             setCellAttributeText(cell, action.prefix .. "Action", self.orderSelection[action.actionId]
                 and getLocalizedText("ads_ws_additional_remove", "Remove from order")
                 or getLocalizedText("ads_ws_detail_add", "Add"))
@@ -3497,7 +3581,7 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     end
     local duration = cell:getAttribute(prefix .. "Duration")
     if duration ~= nil then
-        duration:setText(not installedOnly and item ~= nil and formatOrderItemHours(item) or "-")
+        duration:setText(not installedOnly and item ~= nil and formatOrderItemHours(self, item) or "-")
         setHoverlessTextColors(duration, installedOnly)
     end
     local action = cell:getAttribute(prefix .. "Action")
@@ -3551,6 +3635,12 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         local qualityOption = cell:getAttribute("orderQuality")
         local removeButton = cell:getAttribute("removeOrder")
         local removeIcon = cell:getAttribute("removeOrderIcon")
+        local partStatus = cell:getAttribute("orderPartStatus")
+        if partStatus ~= nil then
+            partStatus:setVisible(false)
+        end
+        setElementBoundsPx(name, 44, 11, 158, 17)
+        setElementBoundsPx(price, 205, 11, 58, 17)
 
         if item.isAdjustment == true then
             if icon ~= nil and item.icon ~= nil then
@@ -3602,17 +3692,51 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
         end
 
         local hasQuality = item.qualityType ~= nil
+        if usesNearbyParts(self) then
+            local quote = getOrderItemQuote(self, item, getOrderItemQuality(self, item))
+            if quote ~= nil and quote.requirements.parts ~= nil then
+                if partStatus ~= nil then
+                    partStatus:setVisible(true)
+                    -- Stock status is independent of other work restrictions.
+                    local allocation = self.orderPartsById ~= nil and self.orderPartsById[item.id] or nil
+                    if allocation == nil then
+                        local _, _, results = ADS_PlayerWorkshop.checkOrderParts(self.vehicle,
+                            {quote.procedure}, self.partsInventory)
+                        allocation = results[1]
+                    end
+                    local available = allocation.allowed
+                    partStatus:setText(g_i18n:getText(available and "ads_self_repair_part_available"
+                        or "ads_self_repair_part_missing"))
+                    local color = available and {1, 1, 1, 1} or ADS_Utils.COLOR_ORANGE
+                    partStatus:setTextColor(color[1], color[2], color[3], color[4])
+                end
+                setElementBoundsPx(name, 44, 22, 158, 17)
+                setElementBoundsPx(price, 205, 22, 58, 17)
+            end
+        end
         if qualityOption ~= nil then
-            qualityOption:setVisible(hasQuality)
-            qualityOption:setDisabled(not getIsWorkshopOpen(self)
+            -- Without a quality choice the row shows the quality of the
+            -- part at hand as a plain chip: no arrows, no switching.
+            local nearby = usesNearbyParts(self)
+            local options = getItemQualityOptions(self, item)
+            local qualityChoice = nearby and #options > 1
+                or (not nearby and ADS_Workshop.allowsQualityChoice(getWorkshopContext(self)))
+            setQualityOptionArrowsVisible(qualityOption, qualityChoice)
+            qualityOption:setVisible(hasQuality and (not nearby or #options > 0))
+            qualityOption:setDisabled(not qualityChoice or not getIsWorkshopOpen(self)
                 or getRunningWorkOrder(self.vehicle) ~= nil)
             qualityOption.adsOrderId = hasQuality and item.id or nil
             qualityOption.adsQualityType = hasQuality and item.qualityType or nil
             if hasQuality then
                 local quality = getOrderItemQuality(self, item)
                 self.orderQualityById[item.id] = quality
-                qualityOption:setTexts(getLocalizedQualityTexts(item.qualityType))
-                qualityOption:setState(getQualityOptionIndex(item.qualityType, quality))
+                local texts, state = {}, 1
+                for index, definition in ipairs(options) do
+                    texts[index] = getLocalizedText(definition.textKey, definition.fallback)
+                    if definition.value == quality then state = index end
+                end
+                qualityOption:setTexts(texts)
+                qualityOption:setState(state)
                 self:applyQualityBadge(
                     qualityOption,
                     item.qualityType,
@@ -4057,6 +4181,9 @@ function ADS_WorkshopDialog:onOpen()
     self.headerTimeElapsed = 0
     self.workOrderRequestPending = false
     self.lastWorkshopOpen = nil
+    self.partsScanElapsed = 0
+    self.partsInventory = usesNearbyParts(self) and ADS_PlayerWorkshop.scanParts(self.vehicle) or nil
+    self.orderPartsById = {}
     self:buildServiceData()
     local workOrder = getRunningWorkOrder(self.vehicle)
     if workOrder ~= nil then
@@ -4105,6 +4232,7 @@ function ADS_WorkshopDialog:loadWorkshopIcons()
         {self.clearOrderIcon, "workshop_cart.dds"},
         {self.orderEmptyIcon, "workshop_cart_empty.dds"},
         {self.footerInspectionIcon, "workshop_diagnostics.dds"},
+        {self.footerPartsIcon, "workshop_part_replacement.dds"},
         {self.overviewDataWarningIcon, "workshop_status_attention.dds"},
         {self.maintenanceDataWarningIcon, "workshop_status_attention.dds"},
         {self.repairDataWarningIcon, "workshop_status_attention.dds"},
@@ -4149,6 +4277,8 @@ function ADS_WorkshopDialog:loadPrototypeIcons()
 end
 
 function ADS_WorkshopDialog:onClose()
+    self.partsInventory = nil
+    self.orderPartsById = nil
     self.isDialogOpen = false
     self.lastObservedStatus = nil
     self.vehicle = nil
@@ -4539,10 +4669,15 @@ function ADS_WorkshopDialog:updateInspectionState()
     setElementBoundsPx(self.overviewList, 20, 20, 770, overviewListHeight)
     local sideListHeight = warningText ~= nil and 460 or 498
     setElementBoundsPx(self.repairList, 20, 20, 770, sideListHeight)
+    -- Without service packages the maintenance list takes their space.
+    local showPackages = ADS_Workshop.offersServicePackages(getWorkshopContext(self))
     setElementBoundsPx(self.maintenanceList, 20, 20, 770,
-        warningText ~= nil and 310 or 351)
+        showPackages and (warningText ~= nil and 310 or 351) or sideListHeight)
     setElementBoundsPx(self.servicePackagesContainer, 20,
         warningText ~= nil and 338 or 379, 770, 142)
+    if self.servicePackagesContainer ~= nil then
+        self.servicePackagesContainer:setVisible(showPackages)
+    end
 
     if self.overviewList ~= nil then
         self.overviewList:setVisible(showOverview)
@@ -4561,14 +4696,44 @@ function ADS_WorkshopDialog:updateInspectionState()
             "ads_ws_inspection_button",
             "Inspection"
         )
+        -- The self-service window shares the row with the parts menu.
+        local showParts = self.partsButton ~= nil and ADS_PlayerWorkshop ~= nil
+            and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self))
+        local inspectionWidth = showParts and FOOTER_HALF_BUTTON_WIDTH_PX or FOOTER_BUTTON_WIDTH_PX
+        setElementBoundsPx(self.inspectionButton, 10, 56, inspectionWidth, 36)
         self.inspectionButton:setText(utf8ToUpper(buttonText))
-        self.inspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress)
+        self.inspectionButton:setDisabled(not workshopOpen or inProgress or workInProgress
+            or not ADS_Workshop.isSubmittable(getActiveWorkshopType(self)))
         alignIconToCenteredText(
             self.footerInspectionIcon,
             self.inspectionButton,
-            340, 18, 6, 9, utf8ToUpper(buttonText), 13,
+            inspectionWidth, 18, 6, 9, utf8ToUpper(buttonText), 13,
             INSPECTION_BUTTON_TEXT_SHIFT_PX
         )
+        if self.partsButton ~= nil then
+            self.partsButton:setVisible(showParts)
+            if showParts then
+                local partsText = utf8ToUpper(getLocalizedText("ads_parts_button", "Parts"))
+                self.partsButton:setText(partsText)
+                alignIconToCenteredText(
+                    self.footerPartsIcon,
+                    self.partsButton,
+                    FOOTER_HALF_BUTTON_WIDTH_PX, 18, 6, 9, partsText, 13,
+                    INSPECTION_BUTTON_TEXT_SHIFT_PX
+                )
+            end
+        end
+    end
+end
+
+--- Parts menu of the vehicle (self-service window).
+function ADS_WorkshopDialog:onClickParts()
+    if self.vehicle ~= nil and ADS_PartsDialog ~= nil then
+        -- Stock may have moved since the last poll: buy only the fresh shortage.
+        local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
+        local missing = ADS_PlayerWorkshop.getMissingParts(self.vehicle,
+            getSelectedProcedureDescriptors(self), inventory)
+        ADS_PartsDialog.show(self.vehicle, missing)
     end
 end
 
@@ -4604,6 +4769,23 @@ function ADS_WorkshopDialog:update(dt)
         if self.manageRefreshElapsed >= 1000 then
             self.manageRefreshElapsed = 0
             self:refreshManagePage(false)
+        end
+    end
+
+    if self.isDialogOpen and usesNearbyParts(self) then
+        self.partsScanElapsed = (self.partsScanElapsed or 0) + dt
+        local interval = ADS_PlayerWorkshop.getPartsScanInterval()
+        if self.partsScanElapsed >= interval then
+            self.partsScanElapsed = self.partsScanElapsed % interval
+            local inventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
+            local changed = self.partsInventory == nil or inventory.signature ~= self.partsInventory.signature
+            self.partsInventory = inventory
+            if changed then
+                self:buildServiceData()
+                self:syncOrderControls()
+                self:setupServiceLists()
+                self:refreshOrderSummary()
+            end
         end
     end
 
@@ -4764,7 +4946,7 @@ function ADS_WorkshopDialog:updateServicePackageControls()
                     priceText:setText(g_i18n:formatMoney(totalPrice, 0, true, false))
                 end
                 if durationText ~= nil then
-                    durationText:setText(formatOrderItemHours({hours = totalHours}))
+                    durationText:setText(formatOrderItemHours(self, {hours = totalHours}))
                 end
                 if actionText ~= nil then
                     actionText:setText(getLocalizedText("ads_ws_package_add_set", "Add set"))
@@ -4896,6 +5078,32 @@ end
 
 function ADS_WorkshopDialog:syncOrderControls()
     self.orderListItems = {}
+    self.orderPartsById = {}
+    self.orderPartsAllowed = true
+    if usesNearbyParts(self) then
+        local procedures, ids = {}, {}
+        for _, item in ipairs(ORDER_ITEMS) do
+            if self.orderSelection[item.id] == true then
+                local quality = getOrderItemQuality(self, item)
+                self.orderQualityById[item.id] = quality
+                procedures[#procedures + 1] = getItemDescriptor(item, quality)
+                ids[#ids + 1] = item.id
+            end
+        end
+        local allowed, _, results = ADS_PlayerWorkshop.checkOrderParts(self.vehicle, procedures, self.partsInventory)
+        self.orderPartsAllowed = allowed
+        for index, result in ipairs(results) do
+            self.orderPartsById[ids[index]] = result
+        end
+    end
+
+    -- Without a quality choice the default quality row is hidden and the
+    -- order list takes its space.
+    local qualityChoice = ADS_Workshop.allowsQualityChoice(getWorkshopContext(self))
+    if self.qualityControls ~= nil then
+        self.qualityControls:setVisible(qualityChoice)
+    end
+    setElementBoundsPx(self.orderList, 20, 208, 320, qualityChoice and 260 or 312)
 
     local aggregate = {}
     for _, item in ipairs(ORDER_ITEMS) do
@@ -4950,7 +5158,9 @@ function ADS_WorkshopDialog:syncOrderControls()
             or getLocalizedText("ads_ws_start_work", "Start work")
         self.startWorkButton:setText(utf8ToUpper(buttonText))
         self.startWorkButton:setDisabled((not running
-            and (#self.orderListItems == 0 or self.inspectionInProgress == true))
+            and (#self.orderListItems == 0 or self.inspectionInProgress == true
+                or self.orderPartsAllowed == false
+                or not ADS_Workshop.isSubmittable(getActiveWorkshopType(self))))
             or not workshopOpen
             or self.workOrderRequestPending == true)
     end
@@ -5004,7 +5214,7 @@ function ADS_WorkshopDialog:refreshOrderSummary()
     end
 
     self.orderTotalText:setText(g_i18n:formatMoney(totalPrice, 0, true, false))
-    self.orderTimeText:setText(string.format("%.1f H", totalHours))
+    self.orderTimeText:setText(formatWorkHours(self, totalHours))
 end
 
 function ADS_WorkshopDialog:onClickOrderAction(button)
@@ -5024,7 +5234,7 @@ function ADS_WorkshopDialog:onClickOrderAction(button)
     end
     self.orderSelection[id] = selected
     if selected and item ~= nil and item.qualityType ~= nil then
-        self.orderQualityById[id] = getDefaultQualityForType(self, item.qualityType, item)
+        self.orderQualityById[id] = getOrderItemQuality(self, item)
     elseif not selected then
         self.orderQualityById[id] = nil
     end
@@ -5149,16 +5359,23 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
     if not getIsWorkshopOpen(self) or getRunningWorkOrder(self.vehicle) ~= nil then
         return
     end
+    if not usesNearbyParts(self) and not ADS_Workshop.allowsQualityChoice(getWorkshopContext(self)) then
+        if self.orderList ~= nil then
+            self.orderList:reloadData()
+        end
+        return
+    end
     refreshWorkshopContext(self)
     local actionId = option ~= nil and option.adsOrderId or nil
     local qualityType = option ~= nil and option.adsQualityType or nil
     local index = tonumber(state) or (option ~= nil and tonumber(option:getState())) or 1
-    local definition = getQualityOptions(qualityType)[index]
+    local item = ORDER_ITEM_BY_ID[actionId]
+    local options = item ~= nil and getItemQualityOptions(self, item) or {}
+    local definition = options[index]
     if actionId == nil or definition == nil then
         return
     end
     self.orderQualityById[actionId] = definition.value
-    local item = ORDER_ITEM_BY_ID[actionId]
     self:applyQualityBadge(
         option,
         qualityType,
@@ -5172,6 +5389,7 @@ function ADS_WorkshopDialog:onClickOrderQuality(state, option)
     if price ~= nil and item ~= nil then
         price:setText(g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false))
     end
+    self:syncOrderControls()
     self:refreshOrderSummary()
     self:setupServiceLists()
 end
@@ -5339,8 +5557,17 @@ function ADS_WorkshopDialog:onClickStartWork()
     end
 
     local descriptors = getSelectedProcedureDescriptors(self)
-    if #descriptors == 0 then
+    if #descriptors == 0 or not ADS_Workshop.isSubmittable(self.workshopType) then
         return
+    end
+    if usesNearbyParts(self) then
+        self.partsInventory = ADS_PlayerWorkshop.scanParts(self.vehicle)
+        local allowed, reason = ADS_PlayerWorkshop.checkOrderParts(self.vehicle, descriptors, self.partsInventory)
+        if not allowed then
+            self:syncOrderControls()
+            InfoDialog.show(ADS_Workshop.formatReason(reason))
+            return
+        end
     end
     for _, descriptor in ipairs(descriptors) do
         local valid, errorCode = ADS_Maintenance.validateWorkOrderProcedure(
@@ -5438,10 +5665,16 @@ function ADS_WorkshopDialog:onClickStartWork()
                 if g_server ~= nil then
                     self:clearOrderSelection()
                 end
-                self:setActivePage("overview")
+                -- The self-service work runs at the vehicle: the window closes.
+                if not ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+                    self:setActivePage("overview")
+                end
             end
             self:syncOrderControls()
             self:updateInspectionState()
+            if success and ADS_PlayerWorkshop.isSelfService(getWorkshopContext(self)) then
+                self:close()
+            end
             return success
         end
     })
@@ -5475,6 +5708,7 @@ end
 -- (gui/dialogs/workshop/ADS_WorkshopManagePage.lua).
 ADS_WorkshopDialog.helpers = {
     getLocalizedText = getLocalizedText,
+    getProcedureOperationText = getProcedureOperationText,
     getWorkshopContext = getWorkshopContext,
     setElementBoundsPx = setElementBoundsPx,
     alignIconToCenteredText = alignIconToCenteredText,

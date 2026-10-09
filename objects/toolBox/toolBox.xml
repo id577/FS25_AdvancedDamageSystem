@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<vehicle type="adsToolBox" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../../../shared/xml/schema/vehicle.xsd">
+    <!-- ADS: red plastic tool box with two drawers (450 x 314 x 250 mm, 319 mm with the handle).
+         Can be bought, picked up and carried. A cordless impact wrench stands on the lid: take it / put it back like the
+         oil dispenser gun (hand tool holder, objects/toolBox/impactWrench.xml). No gameplay function yet.
+         i3d: 1_other_data/toolBox/_claude/prep_toolBox.py (Meshy AI model: LOD0 300k (exporter limit), LOD1 80k from 4 m, LOD2 20k from 12 m; logo painted out of the texture).
+         Price: a two-drawer modular tool box is about 100-150 EUR. -->
+    <storeData>
+        <name>$l10n_ads_tool_box_name</name>
+        <functions>
+            <function>$l10n_ads_tool_box_function</function>
+        </functions>
+        <image>images/pictures/store/toolBox.dds</image>
+        <price>150</price>
+        <allowLeasing>false</allowLeasing>
+        <canBeSold>true</canBeSold>
+        <lifetime>1000</lifetime>
+        <dailyUpkeep>0</dailyUpkeep>
+        <rotation>0</rotation>
+        <brand>LIZARD</brand>
+        <category>handtoolsMisc</category>
+        <financeCategory>OTHER</financeCategory>
+    </storeData>
+
+    <base>
+        <typeDesc>$l10n_ads_tool_box_name</typeDesc>
+        <filename>objects/toolBox/toolBox.i3d</filename>
+        <size width="0.45" length="0.32" height="0.32"/>
+        <input allowed="false"/>
+        <supportsPickUp>true</supportsPickUp>
+        <canBeReset>true</canBeReset>
+        <components>
+            <component centerOfMass="0 0.12 0" solverIterationCount="10" mass="12"/>
+        </components>
+    </base>
+
+    <handToolHolders>
+        <handToolHolder>
+            <actions takeText="$l10n_action_takeHandTool" storeText="$l10n_action_returnHandTool"/>
+            <holder type="ADSIMPACTWRENCH" node="wrenchNode"/>
+            <trigger node="playerTrigger"/>
+            <spawnedHandToolFilename>objects/toolBox/impactWrench.xml</spawnedHandToolFilename>
+        </handToolHolder>
+    </handToolHolders>
+
+    <i3dMappings>
+        <i3dMapping id="toolBox" node="0&gt;"/>
+        <i3dMapping id="handToolHolder" node="0&gt;0"/>
+        <i3dMapping id="playerTrigger" node="0&gt;0|0"/>
+        <i3dMapping id="wrenchNode" node="0&gt;0|1"/>
+        <i3dMapping id="handleCol" node="0&gt;1"/>
+        <i3dMapping id="toolBox_vis" node="0&gt;2"/>
+        <i3dMapping id="toolBox_lod0" node="0&gt;2|0"/>
+        <i3dMapping id="toolBox_lod1" node="0&gt;2|1"/>
+        <i3dMapping id="toolBox_lod2" node="0&gt;2|2"/>
+    </i3dMappings>
+</vehicle>

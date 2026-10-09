@@ -27,8 +27,7 @@ ADS_Config = {
         BREAKDOWN_RETURN_SURCHARGE = 0.20,
         CONSUMABLE_RETURN_SURCHARGE = 0.25,
         -- Estimated penalty, not a second simulation of component wear.
-        MAINTENANCE_PRICE_SHARE_PER_HOUR = 0.01,
-        MAINTENANCE_NOTIFICATION_INTERVAL_MS = 60000
+        MAINTENANCE_PRICE_SHARE_PER_HOUR = 0.01
     },
 
 -- ==========================================================
@@ -48,6 +47,13 @@ ADS_Config = {
         UPDATE_DELAY_ONE = 50,
         UPDATE_DELAY_TWO = 200,
         UPDATE_DELAY_THREE = 500,
+        FUEL_READINGS = {
+            -- Five minutes of nonzero fuel samples; stopped/zero-usage time is excluded.
+            AVERAGE_WINDOW_MS = 300000,
+            MIN_WORK_SPEED = 0.5
+        },
+        -- Track belt speed in m/s; ignores resting physics jitter.
+        CRAWLER_MOVEMENT_SPEED_LIMIT = 0.01,
         RELEASED_THROTTLE_COMPENSATION = {
             ENABLED = true,
             -- Fade the correction out over the first 5% of accelerator travel.
@@ -92,6 +98,98 @@ ADS_Config = {
             VEHICLE_TYPES = { tractor = true, tractorReverseDriving = true },
             -- Vehicles below this peak engine power are treated as naturally aspirated.
             MIN_ENGINE_POWER_HP = 90
+        },
+        -- Only self-propelled machines carrying their own boom. Vanilla also
+        -- uses teleHandler for mast forklifts, so shared types require exact
+        -- shop categories. Mounting brackets and trailer cranes do not qualify.
+        WORK_EQUIPMENT = {
+            VEHICLE_TYPES = {
+                forestryExcavator = true,
+                forestryExcavatorGrapple = true,
+                forestryExcavatorHarvester = true,
+                forestryExcavatorHarvesterGrapple = true,
+                selfPropelledFellerBuncher = true,
+                woodHarvester = true,
+                forwarder = true,
+                tractorForestry = true,
+                woodTruck = true
+            },
+            VEHICLE_TYPE_CATEGORIES = {
+                tractor = { "frontLoaderVehicles", "wheelLoaderVehicles", "teleLoaderVehicles" },
+                tractorReverseDriving = { "wheelLoaderVehicles" },
+                teleHandler = { "frontLoaderVehicles", "teleLoaderVehicles", "skidSteerVehicles" }
+            },
+            HYDRAULIC_CYLINDERS = {
+                NOMINAL_LIFE = 0.80,
+                IDLE_WEAR = 0.10,
+                PASSIVE_WEAR = 0.03,
+                STRESS_MULTIPLIER = 20.0,
+                WEAR_FACTORS = {
+                    hydraulicLubricationDeficit = 3.0,
+                    coldHydraulicOil = 21.0
+                },
+                DIAGNOSTIC_DIFFICULTY = 0.45,
+                REPAIR_HOURS = 2.0,
+                REPLACEMENT_HOURS = 1.5,
+                PRICE_RATIO = 0.020,
+                EQUIPMENT_LEVEL = 1,
+                WEAR_EFFECTS = {
+                    SPEED = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = -0.20 },
+                    OIL_CONSUMPTION = { START_PROGRESS = 0.60, MIN_VALUE = 1.00, MAX_VALUE = 5.00 }
+                },
+                FAILURE_EFFECTS = {
+                    SPEED = { START_PROGRESS = 0.00, MIN_VALUE = -0.15, MAX_VALUE = -0.75 },
+                    OIL_CONSUMPTION = { START_PROGRESS = 0.20, MIN_VALUE = 5.00, MAX_VALUE = 30.00 },
+                    HOLD_DRIFT = { START_PROGRESS = 0.25, MIN_VALUE = 0.15, MAX_VALUE = 0.85 },
+                    INSPECTION_PROGRESS = 0.25,
+                    TERMINAL_PROGRESS = 1.00
+                }
+            },
+            PINS_BUSHINGS = {
+                NOMINAL_LIFE = 0.90,
+                IDLE_WEAR = 0.05,
+                PASSIVE_WEAR = 0.02,
+                STRESS_MULTIPLIER = 16.0,
+                WEAR_FACTORS = {
+                    loaderLubricationDeficit = 5.0,
+                    vibration = 12.0
+                },
+                DIAGNOSTIC_DIFFICULTY = 0.25,
+                REPAIR_HOURS = 2.5,
+                REPLACEMENT_HOURS = 2.0,
+                PRICE_RATIO = 0.012,
+                EQUIPMENT_LEVEL = 2,
+                WEAR_EFFECTS = {
+                    BACKLASH = { START_PROGRESS = 0.70, MIN_VALUE = 0, MAX_VALUE = 150 }
+                },
+                FAILURE_EFFECTS = {
+                    BACKLASH = { START_PROGRESS = 0.00, MIN_VALUE = 150, MAX_VALUE = 500 },
+                    STICKING = { START_PROGRESS = 0.25, MIN_VALUE = 0.10, MAX_VALUE = 1.00 },
+                    INSPECTION_PROGRESS = 0.25,
+                    TERMINAL_PROGRESS = 1.00
+                }
+            }
+        },
+        TRACK_TENSIONER = {
+            NOMINAL_LIFE = 1.00,
+            IDLE_WEAR = 0.05,
+            PASSIVE_WEAR = 0.03,
+            STRESS_MULTIPLIER = 16.0,
+            WEAR_FACTORS = { vibration = 20.0, wheelSlip = 6.0 },
+            DIAGNOSTIC_DIFFICULTY = 0.25,
+            REPAIR_HOURS = 2.5,
+            REPLACEMENT_HOURS = 2.0,
+            PRICE_RATIO = 0.015,
+            EQUIPMENT_LEVEL = 2,
+            WEAR_EFFECTS = {
+                DRAG = { START_PROGRESS = 0.70, MIN_VALUE = 0.00, MAX_VALUE = 0.10 }
+            },
+            FAILURE_EFFECTS = {
+                DRAG = { START_PROGRESS = 0.00, MIN_VALUE = 0.15, MAX_VALUE = 0.65 },
+                GRIND_NOISE = { START_PROGRESS = 0.25, MIN_VALUE = 0.20, MAX_VALUE = 1.20 },
+                INSPECTION_PROGRESS = 0.25,
+                TERMINAL_PROGRESS = 1.00
+            }
         },
         -- An active failure escalates from 0% to 100% in
         -- VEHICLE_LIFESPAN / BREAKDOWN_PROGRESSION_DIVISOR operating hours
@@ -357,6 +455,11 @@ ADS_Config = {
             FULL_EFFECT_TEMPERATURE = 0,
             MINIMUM_MASS_INFLUENCE = 0.5,
             FULL_EFFECT_MASS_RATIO = 1.0
+        },
+
+        LOADER_LUBRICATION_DEFICIT = {
+            LEVEL_THRESHOLD = 0.5,
+            FULL_EFFECT_LEVEL = 0.0
         },
 
         PTO_LOAD = {
@@ -695,6 +798,56 @@ ADS_Config = {
         -- paint wear rate by this fraction, so value 1.0 means paint degrades
         -- ten times slower (multiplier 0.1).
         PAINT_WEAR_REDUCTION = 0.9,
+
+        -- Console-only particle prototype; DARK_EXHAUST_EFFECT keeps its
+        -- existing behavior. Lifespan is in seconds, size/rate are multipliers.
+        EXHAUST_SMOKE_TEST = {
+            FILENAME = "effects/exhaust/exhaustSmokeTest.i3d",
+            -- Temporary timing comparison; 100 restores the specialization cycle.
+            UPDATE_DELAY = 20,
+            LIFESPAN = 3.5,
+            SIZE = 1.0,
+            RATE = 1.0,
+            MAX_LIFESPAN = 8.0,
+            MAX_SIZE = 3.0,
+            MAX_RATE = 3.0,
+            INITIAL_SIZE = 0.16,
+            SIZE_GAIN_PER_MS = 0.00045,
+            SPEED_PER_MS = 0.0025,
+            SPEED_RANDOM_PER_MS = 0.0006,
+            THROTTLE_SPEED_GAIN = 0.20,
+            -- Drag loses the outlet's launch momentum while the preset's
+            -- upward buoyancy approximation takes over, with mild lateral drift.
+            DAMPING = 0.65,
+            -- Random lateral launch spread; zero removes it for a live comparison.
+            TANGENT_SPEED = 0.18,
+            -- Exhaust starts with the vehicle's velocity; drag then dissipates it.
+            EMITTER_VELOCITY_SCALE = 1.0,
+            -- Diagnostic control: zero freezes atlas animation only.
+            ANIMATION_SPEED_SCALE = 1.0,
+            -- One fixed material and particle system for every engine regime.
+            -- The 96/s preset gives 24 overlapping sprites/s at default idle.
+            IDLE_EMISSION = 0.25,
+            THROTTLE_EMISSION = 2.0,
+            THROTTLE_EMISSION_EXPONENT = 1.25,
+            BURST_EMISSION = 1.10,
+            THROTTLE_DEADZONE = 0.05,
+            BURST_RISE_PER_SECOND = 2.0,
+            BURST_DECAY_MS = 650,
+            EMISSION_RISE_MS = 100,
+            EMISSION_FALL_MS = 300,
+            -- Group firing pulses into the audible engine rhythm rather than
+            -- trying to display every cylinder firing. 800 rpm gives 6.4 Hz.
+            PULSE_HZ_PER_RPM = 0.008,
+            PULSE_MIN_HZ = 5,
+            PULSE_MAX_HZ = 24,
+            -- Diagnostic control: zero keeps mean density but removes pulses.
+            PULSE_DEPTH_SCALE = 1.0,
+            IDLE_PULSE_DEPTH = 0.25,
+            PUFF_MIN_EMISSION = 0.2,
+            LOAD_RETRY_MS = 1000,
+            EMITTER_OFFSET = 0.03
+        },
 
         -- Engine performance scale bounds. Failures pull the multiplier down,
         -- performance firmware raises it, and the final scale is always taken
@@ -1418,6 +1571,8 @@ ADS_Config = {
             -- itself is resolved through the ADS_Workshop API.
             MOBILE_ALWAYS_AVAILABLE = true,
             OWN_ALWAYS_AVAILABLE = false,
+            -- The player works whenever they like.
+            PLAYER_ALWAYS_AVAILABLE = true,
             -- Dealer working hours; only the dealer workshop follows them.
             OPEN_HOUR = 8,
             CLOSE_HOUR = 19,
@@ -1540,6 +1695,45 @@ ADS_Config = {
                     },
                     maintainabilityLimits = {},
                     serviceLimits = {}
+                },
+                -- Self-service: the player does the work in person
+                -- (scripts/core/workshop/ADS_PlayerWorkshop.lua). No labor
+                -- and no shop supplies are billed; a component comes from a
+                -- parts box bought in the parts menu, so its part price is
+                -- zero here. Fluids and consumables are paid as materials.
+                -- Field kit only (level 1); the time runs in real seconds
+                -- (PLAYER_WORKSHOP.SECONDS_PER_NORM_HOUR). Of the
+                -- consumables the player changes only the boxed filters
+                -- (the fluids, the grease, the battery and the air filter
+                -- have their own physical items); no service packages; the
+                -- present parts constrain quality; missing parts form a wishlist. Work
+                -- orders are not accepted yet (submittable = false): the
+                -- window shows the quotes while the self-service stages are
+                -- built.
+                PLAYER = {
+                    id = "ads_spec_workshop_player",
+                    order = 5,
+                    titleKey = "ads_spec_workshop_player",
+                    icon = "workshop_repair.dds",
+                    color = {0.820, 0.420, 0.180, 1},
+                    schedule = {alwaysAvailableSetting = "PLAYER_ALWAYS_AVAILABLE"},
+                    equipmentLevel = 1,
+                    submittable = true,
+                    consumables = {"oilFilter", "fuelFilter", "transmissionHydraulicOilFilter"},
+                    servicePackages = false,
+                    qualityChoice = false,
+                    qualitySource = "nearbyParts",
+                    features = {selfService = true},
+                    pricing = {
+                        priceMultiplier = {default = 1.0, inspection = 0},
+                        laborRatePerHour = 0,
+                        -- Nothing is charged for the work itself: the boxed part is paid when
+                        -- bought, and the box disappears when its procedure finishes.
+                        materialPriceMultiplier = 0,
+                        partPriceMultiplier = 0,
+                        laborPriceMultiplier = 0,
+                        suppliesPriceMultiplier = 0
+                    },
                 }
             },
 
@@ -1684,7 +1878,6 @@ ADS_Config = {
             MIN_FLUID_LEVEL = 0.80,
             MIN_CONDITION = 0.50,
             OPERATING_THRESHOLD_TOLERANCE = 0.07,
-            NOTIFICATION_INTERVAL_MS = 60000,
             -- Existing component wear factors define which parts depend on
             -- each consumable; overlapping dependencies are charged once.
             COMPONENT_FACTORS = {
@@ -1758,6 +1951,22 @@ ADS_Config = {
                 PRICE_SHARE = 0.25,
                 LABOR_HOURS = 0.5
             }
+        },
+
+        -- Self-service (scripts/core/workshop/ADS_PlayerWorkshop.lua): real
+        -- seconds one norm hour of work takes the player (settings menu);
+        -- the work zone around the vehicle body where the player with the
+        -- impact wrench opens the window, and how far from the body its
+        -- tool box may stand (metres). Window preparation takes real ms;
+        -- physical parts are scanned on a timer, within the location radius.
+        PLAYER_WORKSHOP = {
+            SECONDS_PER_NORM_HOUR = 60,
+            WORK_ZONE = 3,
+            TOOL_BOX_DISTANCE = 6,
+            OPEN_DURATION = 1000, -- ms after the hold starts the preparation
+            PARTS_RADIUS_FIELD = 10,
+            PARTS_RADIUS_WORKSHOP = 30,
+            PARTS_SCAN_INTERVAL = 1000
         },
 
         -- Own workshop upgrades (scripts/core/workshop/ADS_OwnWorkshop.lua). Without
@@ -2167,7 +2376,75 @@ ADS_Config = {
     HYDRAULICS = {
         -- Lowest hydraulic performance multiplier; 0.01 is a virtual stop that
         -- still keeps the attacher move-time division safe.
-        MIN_SPEED_PERFORMANCE = 0.01
+        MIN_SPEED_PERFORMANCE = 0.01,
+        WORK_EQUIPMENT_BACKLASH = {
+            -- Console effect value is reversal dead time in milliseconds.
+            MAX_DELAY_MS = 1000,
+            -- A fresh command after resting starts without a reversal delay.
+            IDLE_RESET_MS = 3000
+        },
+        WORK_EQUIPMENT_STICKING = {
+            -- Strength 1: mean active command time between intermittent jams.
+            MEAN_INTERVAL_MS = 2000,
+            MIN_DURATION_MS = 200,
+            MAX_DURATION_MS = 500,
+            -- Always give control back before another jam can be sampled.
+            RECOVERY_MS = 1000
+        },
+        VALVE_BLOCK = {
+            WEAR_SPEED_START_PROGRESS = 0.70,
+            WEAR_SPEED_MAX_MODIFIER = -0.15,
+            FAILURE_HOLD_DRIFT_START_PROGRESS = 0.25
+        },
+        HITCH_HOLD_DRIFT = {
+            SELF_WEIGHT_RATIO = 0.05,
+            HEALTHY_HOLD_LOAD_RATIO = 0.35,
+            MAX_SPEED_RATIO = 0.15,
+            -- Grounded gauge wheels share the load but do not lock the hitch.
+            SUPPORTED_LOAD_RATIO = 0.5
+        },
+        -- Local boom effects use authored controls, not every Cylindered tool:
+        -- supports, blades, cab adjustment and hitch nodes have other roles.
+        WORK_EQUIPMENT_CONTROL_ICONS = {
+            CRANE_ARM1_ROTATE_X = true,
+            CRANE_ARM1_ROTATE_Y = true,
+            CRANE_ARM2_ROTATE_X = true,
+            CRANE_ARM2_TRANSLATE = true,
+            CRANE_ARM2_ROTATE_TOOL = true,
+            CRANE_EC_TRANSLATE_Y = true,
+            CRANE_EC_TRANSLATE_Z = true,
+            GRABBER_ROTATE_Y = true,
+            GRABBER_OPEN_CLOSE = true
+        },
+        WORK_EQUIPMENT_CONTROL_GROUPS = {
+            ["$l10n_controlGroup_crane"] = true
+        },
+        -- The 1270G reuses a grabber icon for transport cab adjustment.
+        WORK_EQUIPMENT_EXCLUDED_TOOL_NODES = { cabinFold = true },
+        WORK_EQUIPMENT_HOLD_DRIFT = {
+            -- Test balance: weight only, normalized by the machine's own mass.
+            BOOM_SELF_WEIGHT_RATIO = 0.05,
+            HEALTHY_HOLD_LOAD_RATIO = 0.35,
+            MAX_SPEED_RATIO = 0.15,
+            -- Stop before physics penetration can turn passive creep into a jack.
+            GROUND_STOP_CLEARANCE = 0.02,
+            GROUND_RAYCAST_OFFSET = 0.5,
+            -- Geometric query accuracy, independent of the holding-load balance.
+            GROUND_QUERY_TOLERANCE = 0.002,
+            GROUND_QUERY_MAX_ITERATIONS = 12,
+            GROUND_CONTROL_ICONS = {
+                CRANE_ARM2_ROTATE_TOOL = true,
+                GRABBER_ROTATE_Y = true,
+                GRABBER_OPEN_CLOSE = true
+            },
+            -- Only vertical lifting joints creep. Swing, head tilt, grab opening
+            -- and extension remain outside this initial hold-loss model.
+            LIFT_CONTROL_ICONS = {
+                CRANE_ARM1_ROTATE_X = true,
+                CRANE_ARM2_ROTATE_X = true,
+                CRANE_EC_TRANSLATE_Y = true
+            }
+        }
     },
 
 -- ==========================================================
@@ -2291,11 +2568,62 @@ ADS_Config = {
         MAX_DIMENSION = 2.0,
         MIN_MASS_KG = 0.1,
         MAX_MASS_KG = 200,
+        -- Size profiles of both the preview samples and the real parts boxes.
         PREVIEW_SIZES = {
             S = {width = 0.25, height = 0.20, length = 0.18, mass = 2},
             M = {width = 0.45, height = 0.35, length = 0.30, mass = 8},
             L = {width = 0.80, height = 0.60, length = 0.50, mass = 20}
-        }
+        },
+        -- Box size of a real part per component; components without an
+        -- entry use DEFAULT_SIZE.
+        DEFAULT_SIZE = "M",
+        COMPONENT_SIZES = {
+            cylinderPistonCranktrain = "L",
+            cylinderHeadValveTrain = "L",
+            radiator = "L",
+            torqueConverter = "L",
+            cvtVariator = "L",
+            manualGearSet = "L",
+            powershiftGearSet = "L",
+            automaticGearSet = "L",
+            differentialFinalDrive = "L",
+            finalReductionSet = "L",
+            ptoDriveShaft = "L",
+            workEquipmentHydraulicCylinders = "L",
+            hitchLiftCylinders = "L",
+            threePointHitch = "L",
+            frontDriveAxle = "L",
+            trackTensioner = "L",
+            injectorSet = "S",
+            thermostat = "S",
+            engineControlUnit = "S",
+            workEquipmentPinsBushings = "S",
+            oilFilter = "S",
+            fuelFilter = "S",
+            transmissionHydraulicOilFilter = "M"
+        },
+        -- Consumables sold boxed like parts (the inspection replaces the
+        -- other ones in place), in parts menu order, with their item name.
+        CONSUMABLE_PARTS = {
+            {id = "oilFilter", nameKey = "ads_ws_consumable_oil_filter"},
+            {id = "fuelFilter", nameKey = "ads_ws_consumable_fuel_filter"},
+            {id = "transmissionHydraulicOilFilter", nameKey = "ads_ws_consumable_transmission_hydraulic_filter"}
+        },
+        -- Fixed-size parts sold in the vehicle's size grade, delivered as
+        -- their own shop item (ADS_ConsumablePack) instead of a parts box;
+        -- listed first in the parts menu.
+        GRADED_PARTS = {
+            {id = "battery", nameKey = "ads_ws_consumable_battery"},
+            {id = "airFilter", nameKey = "ads_ws_consumable_air_filter"}
+        },
+        -- Tier of a consumable quality (boxed and graded parts): Original is
+        -- the OEM part, Lizard the aftermarket one. There are no used consumables.
+        CONSUMABLE_PART_QUALITIES = {OEM = "ORIGINAL", AFTERMARKET = "LIZARD", PREMIUM = "PREMIUM"},
+        -- An unused, unreserved part sells back for this share of its
+        -- remaining purchase cost.
+        SELL_PRICE_RATIO = 0.7,
+        -- Parts menu: most parts in one order (scripts/core/ADS_PartsShop.lua).
+        MAX_ORDER_UNITS = 20
     },
 
 -- ==========================================================
@@ -2408,6 +2736,8 @@ ADS_Config = {
         MOBILE_CHARGER_MAX_OUTPUT_A = 60,
         MOBILE_CHARGER_CRANK_CURRENT_A = 350,
         MOBILE_CHARGER_CHARGE_CURRENT_A = 40,
+        -- Maximum SOC gain per integration step, independent of time scale.
+        MOBILE_CHARGER_MAX_SOC_STEP = 0.001,
         -- Reference alternator output for the reference battery capacity. The
         -- electrical owner scales it by battery size and rounds the result.
         ALT_MAX_OUTPUT = 100,
@@ -2455,6 +2785,7 @@ ADS_Config = {
             RAD_OR_INTAKE_CLOGGED = false,
             NEEDS_LUBRICATION = false,
             NEEDS_REPAIR = false,
+            MAINTENANCE_VIOLATION = false,
             LEASED_VEHICLE = false,
             IDLE_AND_DOWNTIME = false,
             SERVICE_INTERVAL = false,
@@ -2549,7 +2880,10 @@ ADS_Config.HUD = {
     -- Extra passes of the speedometer background: 0 is vanilla, every whole
     -- step draws all background layers once more, the fraction a partial pass.
     BACKGROUND_OPACITY_BOOST = 0.5,
-    HIDE_ENGINE_LOAD = false
+    HIDE_ENGINE_LOAD = false,
+    -- While a lamp with a reading is unlit, the reading alone fills its cell
+    -- in a larger size; the lamp returns to its place as soon as it lights up.
+    READINGS_REPLACE_UNLIT_LAMPS = false
 }
 ADS_Config.HUD_DEFAULTS = {}
 for key, value in pairs(ADS_Config.HUD) do
@@ -2613,6 +2947,7 @@ local CONFIG_PERSISTENCE_FIELDS = {
     { xmlKey = "PARK_VEHICLE", valueType = "bool", configPath = "MAINTENANCE.PARK_VEHICLE" },
     { xmlKey = "PRICE_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER" },
     { xmlKey = "TIME_MULTIPLIER", valueType = "float", configPath = "MAINTENANCE.GLOBAL_SERVICE_TIME_MULTIPLIER" },
+    { xmlKey = "SELF_REPAIR_SECONDS_PER_NORM_HOUR", valueType = "float", configPath = "MAINTENANCE.PLAYER_WORKSHOP.SECONDS_PER_NORM_HOUR" },
     { xmlKey = "DEALER_ALWAYS_AVAILABLE", valueType = "bool", configPath = "MAINTENANCE.WORKSHOP.DEALER_ALWAYS_AVAILABLE", aliases = { "ALWAYS_AVAILABLE" } },
     -- TODO(workshop-differentiation): restore together with the commented-out
     -- ADS_SettingsPage rows once mobile and owned workshops stop being 24/7;
@@ -2816,7 +3151,8 @@ end
 
 local HUD_PERSISTENCE_FIELDS = {
     { xmlKey = "backgroundOpacityBoost", valueType = "float", key = "BACKGROUND_OPACITY_BOOST" },
-    { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" }
+    { xmlKey = "hideEngineLoad", valueType = "bool", key = "HIDE_ENGINE_LOAD" },
+    { xmlKey = "readingsReplaceUnlitLamps", valueType = "bool", key = "READINGS_REPLACE_UNLIT_LAMPS" }
 }
 
 function ADS_Config.getHudSettingsFilePath()

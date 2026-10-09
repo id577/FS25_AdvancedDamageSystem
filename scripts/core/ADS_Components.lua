@@ -2,6 +2,9 @@ ADS_Components = ADS_Components or {}
 
 local M = ADS_Components
 
+-- Self-propelled boom components share the loader-grease activity window.
+-- Track tensioners use cached belt motion, including stationary turns.
+
 -- ==========================================================
 --                         CONSTANTS
 -- ==========================================================
@@ -19,10 +22,12 @@ M.ACTIVITY_MODES = {
     ENGINE_IDLE = "engineIdle",
     THERMOSTAT_REGULATING = "thermostatRegulating",
     VEHICLE_MOVING = "vehicleMoving",
+    CRAWLER_MOVING = "crawlerMoving",
     CRANKING = "cranking",
     ELECTRICAL_ACTIVE = "electricalActive",
     PTO_ACTIVE = "ptoActive",
     HYDRAULICS_ACTIVE = "hydraulicsActive",
+    WORK_EQUIPMENT_ACTIVE = "workEquipmentActive",
     HITCH_ACTIVE = "hitchActive",
     BRAKING = "braking",
     STEERING_ACTIVE = "steeringActive"
@@ -46,6 +51,8 @@ M.APPLICABILITY = {
     TRANSMISSION_HYDRAULIC_CONTROL = "transmissionHydraulicControl",
     PTO = "pto",
     HYDRAULICS = "hydraulics",
+    WORK_EQUIPMENT = "workEquipment",
+    CRAWLERS = "crawlers",
     THREE_POINT_HITCH = "threePointHitch",
     BRAKES = "brakes",
     STEERING = "steering",
@@ -398,6 +405,10 @@ M.ACTIVITY_RULES = {
         local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
         return spec ~= nil and spec.isCranking == true
     end,
+    [M.ACTIVITY_MODES.CRAWLER_MOVING] = function(vehicle)
+        local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+        return spec ~= nil and spec.isCrawlerMoving == true
+    end,
     [M.ACTIVITY_MODES.ELECTRICAL_ACTIVE] = function(vehicle)
         if vehicle == nil then
             return false
@@ -426,6 +437,9 @@ M.ACTIVITY_RULES = {
             end
         end
         return false
+    end,
+    [M.ACTIVITY_MODES.WORK_EQUIPMENT_ACTIVE] = function(vehicle)
+        return ADS_Consumables.isLoaderEquipmentActive(vehicle)
     end,
     [M.ACTIVITY_MODES.HITCH_ACTIVE] = function(vehicle)
         if not isEngineRunning(vehicle) then
@@ -578,12 +592,15 @@ M.APPLICABILITY_RULES = {
         return AdvancedDamageSystem.getVehicleCapability ~= nil
             and AdvancedDamageSystem.getVehicleCapability(vehicle, "hydraulicsEnabled") == true
     end,
+    [M.APPLICABILITY.WORK_EQUIPMENT] = function(vehicle)
+        return getCapabilities(vehicle).hasWorkEquipment == true
+    end,
+    [M.APPLICABILITY.CRAWLERS] = function(vehicle)
+        return vehicle ~= nil and vehicle.spec_motorized ~= nil
+            and AdvancedDamageSystem.getHasCrawlerTracks(vehicle)
+    end,
     [M.APPLICABILITY.THREE_POINT_HITCH] = function(vehicle)
-        local capabilities = getCapabilities(vehicle)
-        local attacherJoints = vehicle ~= nil and vehicle.spec_attacherJoints or nil
-        return capabilities.hitchLubricationEnabled == true
-            or (attacherJoints ~= nil and type(attacherJoints.attacherJoints) == "table"
-                and next(attacherJoints.attacherJoints) ~= nil)
+        return getCapabilities(vehicle).hasThreePointHitch == true
     end,
     [M.APPLICABILITY.BRAKES] = function(vehicle)
         return hasWheels(vehicle) and vehicle ~= nil and vehicle.getMotor ~= nil
@@ -613,6 +630,12 @@ M.APPLICABILITY_RULES = {
 -- ==========================================================
 --                     COMPONENT REGISTRY
 -- ==========================================================
+
+local workEquipmentConfig = ADS_Config.COMPONENTS.WORK_EQUIPMENT
+local workEquipmentCylinderWear = workEquipmentConfig.HYDRAULIC_CYLINDERS.WEAR_EFFECTS
+local workEquipmentPinsWear = workEquipmentConfig.PINS_BUSHINGS.WEAR_EFFECTS
+local trackTensionerConfig = ADS_Config.COMPONENTS.TRACK_TENSIONER
+local trackTensionerWear = trackTensionerConfig.WEAR_EFFECTS
 
 M.REGISTRY = {
     system("engine", "ads_spec_system_engine", M.APPLICABILITY.COMBUSTION_ENGINE, {
@@ -2093,6 +2116,14 @@ M.REGISTRY = {
                 },
                 wearEffects = {
                     {
+                        id = "HYDRAULIC_SPEED_MODIFIER",
+                        startProgress = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_SPEED_START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = 0.00, max = ADS_Config.HYDRAULICS.VALVE_BLOCK.WEAR_SPEED_MAX_MODIFIER }
+                        }
+                    },
+                    {
                         id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
                         startProgress = 0.60,
                         curve = "quadratic",
@@ -2115,6 +2146,97 @@ M.REGISTRY = {
                     requiredEquipmentLevel = {
                         repair = 2,
                         replacement = 2
+                    }
+                }
+            })
+        }),
+        assembly("workEquipment", "ads_component_assembly_work_equipment", M.APPLICABILITY.WORK_EQUIPMENT, {
+            component({
+                id = "workEquipmentHydraulicCylinders",
+                name = "ads_component_work_equipment_hydraulic_cylinders",
+                applicability = M.APPLICABILITY.WORK_EQUIPMENT,
+                activityMode = M.ACTIVITY_MODES.WORK_EQUIPMENT_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = workEquipmentConfig.HYDRAULIC_CYLINDERS.IDLE_WEAR,
+                passiveWear = workEquipmentConfig.HYDRAULIC_CYLINDERS.PASSIVE_WEAR,
+                nominalLife = workEquipmentConfig.HYDRAULIC_CYLINDERS.NOMINAL_LIFE,
+                stressMultiplier = workEquipmentConfig.HYDRAULIC_CYLINDERS.STRESS_MULTIPLIER,
+                wearFactors = workEquipmentConfig.HYDRAULIC_CYLINDERS.WEAR_FACTORS,
+                wearEffects = {
+                    {
+                        id = "HYDRAULIC_OIL_CONSUMPTION_MODIFIER",
+                        startProgress = workEquipmentCylinderWear.OIL_CONSUMPTION.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = workEquipmentCylinderWear.OIL_CONSUMPTION.MIN_VALUE,
+                                max = workEquipmentCylinderWear.OIL_CONSUMPTION.MAX_VALUE }
+                        }
+                    },
+                    {
+                        id = "WORK_EQUIPMENT_SPEED_MODIFIER",
+                        startProgress = workEquipmentCylinderWear.SPEED.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = workEquipmentCylinderWear.SPEED.MIN_VALUE,
+                                max = workEquipmentCylinderWear.SPEED.MAX_VALUE }
+                        }
+                    }
+                },
+                failureModes = { "WORK_EQUIPMENT_HYDRAULIC_CYLINDERS_FAILURE" },
+                workshop = {
+                    repairAllowed = true,
+                    quickFixAllowed = true,
+                    diagnosticDifficulty = workEquipmentConfig.HYDRAULIC_CYLINDERS.DIAGNOSTIC_DIFFICULTY,
+                    laborHours = {
+                        repair = workEquipmentConfig.HYDRAULIC_CYLINDERS.REPAIR_HOURS,
+                        replacement = workEquipmentConfig.HYDRAULIC_CYLINDERS.REPLACEMENT_HOURS
+                    },
+                    priceRatio = workEquipmentConfig.HYDRAULIC_CYLINDERS.PRICE_RATIO,
+                    usedPartAllowed = false,
+                    serviceClass = "field",
+                    requiredEquipmentLevel = {
+                        repair = workEquipmentConfig.HYDRAULIC_CYLINDERS.EQUIPMENT_LEVEL,
+                        replacement = workEquipmentConfig.HYDRAULIC_CYLINDERS.EQUIPMENT_LEVEL
+                    }
+                }
+            }),
+            component({
+                id = "workEquipmentPinsBushings",
+                name = "ads_component_work_equipment_pins_bushings",
+                applicability = M.APPLICABILITY.WORK_EQUIPMENT,
+                activityMode = M.ACTIVITY_MODES.WORK_EQUIPMENT_ACTIVE,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = workEquipmentConfig.PINS_BUSHINGS.IDLE_WEAR,
+                passiveWear = workEquipmentConfig.PINS_BUSHINGS.PASSIVE_WEAR,
+                nominalLife = workEquipmentConfig.PINS_BUSHINGS.NOMINAL_LIFE,
+                stressMultiplier = workEquipmentConfig.PINS_BUSHINGS.STRESS_MULTIPLIER,
+                wearFactors = workEquipmentConfig.PINS_BUSHINGS.WEAR_FACTORS,
+                wearEffects = {
+                    {
+                        id = "WORK_EQUIPMENT_BACKLASH_EFFECT",
+                        startProgress = workEquipmentPinsWear.BACKLASH.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = workEquipmentPinsWear.BACKLASH.MIN_VALUE,
+                                max = workEquipmentPinsWear.BACKLASH.MAX_VALUE }
+                        }
+                    }
+                },
+                failureModes = { "WORK_EQUIPMENT_PINS_BUSHINGS_FAILURE" },
+                workshop = {
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    diagnosticDifficulty = workEquipmentConfig.PINS_BUSHINGS.DIAGNOSTIC_DIFFICULTY,
+                    laborHours = {
+                        repair = workEquipmentConfig.PINS_BUSHINGS.REPAIR_HOURS,
+                        replacement = workEquipmentConfig.PINS_BUSHINGS.REPLACEMENT_HOURS
+                    },
+                    priceRatio = workEquipmentConfig.PINS_BUSHINGS.PRICE_RATIO,
+                    usedPartAllowed = false,
+                    serviceClass = "shop",
+                    requiredEquipmentLevel = {
+                        repair = workEquipmentConfig.PINS_BUSHINGS.EQUIPMENT_LEVEL,
+                        replacement = workEquipmentConfig.PINS_BUSHINGS.EQUIPMENT_LEVEL
                     }
                 }
             })
@@ -2331,6 +2453,50 @@ M.REGISTRY = {
                     }
                 }
             })
+        }),
+        assembly("trackRunningGear", "ads_component_assembly_track_running_gear", M.APPLICABILITY.CRAWLERS, {
+            component({
+                id = "trackTensioner",
+                name = "ads_component_track_tensioner",
+                applicability = M.APPLICABILITY.CRAWLERS,
+                activityMode = M.ACTIVITY_MODES.CRAWLER_MOVING,
+                idleMode = M.ACTIVITY_MODES.ENGINE_RUNNING,
+                idleWear = trackTensionerConfig.IDLE_WEAR,
+                passiveWear = trackTensionerConfig.PASSIVE_WEAR,
+                nominalLife = trackTensionerConfig.NOMINAL_LIFE,
+                stressMultiplier = trackTensionerConfig.STRESS_MULTIPLIER,
+                wearFactors = trackTensionerConfig.WEAR_FACTORS,
+                wearEffects = {
+                    {
+                        id = "DRIVE_AXLE_DRAG_EFFECT",
+                        startProgress = trackTensionerWear.DRAG.START_PROGRESS,
+                        curve = "quadratic",
+                        parameters = {
+                            value = { min = trackTensionerWear.DRAG.MIN_VALUE,
+                                max = trackTensionerWear.DRAG.MAX_VALUE }
+                        }
+                    }
+                },
+                -- Retain the existing failure's public name and wire ID.
+                primaryFailureId = "TRACK_TENSIONER_MALFUNCTION",
+                failureModes = { "TRACK_TENSIONER_MALFUNCTION" },
+                workshop = {
+                    repairAllowed = true,
+                    quickFixAllowed = false,
+                    diagnosticDifficulty = trackTensionerConfig.DIAGNOSTIC_DIFFICULTY,
+                    laborHours = {
+                        repair = trackTensionerConfig.REPAIR_HOURS,
+                        replacement = trackTensionerConfig.REPLACEMENT_HOURS
+                    },
+                    priceRatio = trackTensionerConfig.PRICE_RATIO,
+                    usedPartAllowed = false,
+                    serviceClass = "shop",
+                    requiredEquipmentLevel = {
+                        repair = trackTensionerConfig.EQUIPMENT_LEVEL,
+                        replacement = trackTensionerConfig.EQUIPMENT_LEVEL
+                    }
+                }
+            })
         })
     })
 }
@@ -2376,16 +2542,16 @@ local function indexRegistry()
                     ))
                     componentDefinition.wearBehavior = M.WEAR_BEHAVIORS.TIME
                 end
-                -- The generated failure is the component's primary stress
-                -- failure; extra condition-triggered failures are allowed.
+                -- Wear-only components may have no implemented failures yet.
+                -- When present, the generated primary failure must be stress-triggered.
                 local failureModes = componentDefinition.failureModes or {}
-                if failureModes[1] ~= expectedFailureId then
+                if failureModes[1] ~= nil and failureModes[1] ~= expectedFailureId then
                     print(string.format(
                         "[ADS_COMPONENTS] Component '%s' must use failure '%s'",
                         tostring(componentDefinition.id),
                         expectedFailureId
                     ))
-                elseif ADS_VehiclePerformance ~= nil
+                elseif failureModes[1] ~= nil and ADS_VehiclePerformance ~= nil
                     and ADS_VehiclePerformance.isFailureRandomlyTriggerable ~= nil
                     and not ADS_VehiclePerformance.isFailureRandomlyTriggerable(failureModes[1]) then
                     print(string.format(
@@ -2407,14 +2573,16 @@ indexRegistry()
 --                    SYSTEM RESOURCE CACHE
 -- ==========================================================
 
-function M.recalculateSystemResources(vehicle)
+-- An explicit snapshot lets migration calculate condition before filling
+-- missing components, using the same price weights as the normal cache.
+function M.recalculateSystemResources(vehicle, components)
     local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
     if spec == nil then
         return {}
     end
 
     local resources = {}
-    local components = spec.components or {}
+    components = components or spec.components or {}
     local overallWeightedResource = 0.0
     local overallPriceRatio = 0.0
     local overallResourceSum = 0.0
@@ -2544,12 +2712,38 @@ end
 local function reconcileApplicableState(vehicle, loadedState)
     local applicableDefinitions = M.getApplicableComponents(vehicle)
     local nextState = {}
+    local missingDefinitions = {}
     for _, definition in ipairs(applicableDefinitions) do
         local componentId = definition.id
-        nextState[componentId] = normalizeComponentState(
-            componentId,
-            type(loadedState) == "table" and loadedState[componentId] or nil
-        )
+        local savedState = type(loadedState) == "table" and loadedState[componentId] or nil
+        if type(savedState) == "table" then
+            nextState[componentId] = normalizeComponentState(componentId, savedState)
+        else
+            table.insert(missingDefinitions, definition)
+        end
+    end
+
+    local initialResource
+    if #missingDefinitions > 0 and next(nextState) ~= nil then
+        -- Take one snapshot before inserting any new part; otherwise each
+        -- default resource would inflate the average for the next component.
+        M.recalculateSystemResources(vehicle, nextState)
+        initialResource = vehicle.spec_AdvancedDamageSystem.conditionLevel
+    end
+    -- A nonempty save can contain only components no longer applicable to
+    -- this vehicle. With no usable condition, fall back to operating hours.
+    local fallbackHours = initialResource == nil and vehicle.isServer
+        and type(loadedState) == "table" and next(loadedState) ~= nil
+        and getVehicleOperatingHours(vehicle) or nil
+    for _, definition in ipairs(missingDefinitions) do
+        local state
+        if fallbackHours ~= nil then
+            state = createComponentStateFromOperatingHours(definition, fallbackHours)
+        else
+            state = createComponentState(definition.id)
+            state.resource = initialResource or state.resource
+        end
+        nextState[definition.id] = state
     end
     return nextState
 end

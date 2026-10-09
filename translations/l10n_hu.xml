@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="PILL."/>
+        <text name="ads_hud_fuel_average_short" text="ÁTL."/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Lánctalpfeszítők"/>
+        <text name="ads_component_assembly_track_running_gear" text="Lánctalpas futómű"/>
+        <text name="ads_inspection_finding_track_tensioner" text="A lánctalp láthatóan meglazult; a feszítő körül zsír szivárgásának nyomai láthatók."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="A gém csuklói megszorultak. Javítás szükséges."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="A gém csapjai és perselyei körül száraz súrlódás nyomai és fémpor látható."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="A munkaberendezés hidraulikus munkahengerei meghibásodtak"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="Olajfolyás nyomai láthatók a munkaberendezés hidraulikus munkahengerein és a gémen."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Munkaeszköz"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Gém munkahengerei"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Gém csuklói"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="A rakodó kenéshiánya"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="TLT bekapcsolási lökés"/>
+        <text name="ads_debug_event_impact_format" text="%s [esemény: -%.3f sz.p. élettartam / +%.3f sz.p. igénybevétel; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="TLT-terhelés"/>
+        <text name="ads_debug_dt_pto_load" text="TLT-terhelés"/>
+        <text name="ads_debug_dt_pto_reference_power" text="TLT-referenciateljesítmény"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - játék"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f sz.p. (%s)"/>
+        <text name="ads_debug_dt_average_load" text="ADS-átlag"/>
+        <text name="ads_debug_dt_field_compensation" text="Mezei kiegészítés"/>
+        <text name="ads_debug_dt_released_compensation" text="Felengedett gáz"/>
+        <text name="ads_debug_dt_compensation_on" text="BE"/>
+        <text name="ads_debug_dt_compensation_off" text="KI"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f sz.p."/>
+        <text name="ads_debug_dt_external_power" text="Külső (tényleges)"/>
+        <text name="ads_debug_dt_external_torque" text="Külső nyomaték"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f LE"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Csak a szerveren"/>
+        <text name="ads_debug_dt_pto_demand" text="TLT-igény"/>
+        <text name="ads_debug_dt_physical_load" text="Nyomatékterhelés"/>
+        <text name="ads_debug_dt_available_power" text="Elérhető (tényleges)"/>
+        <text name="ads_debug_dt_virtual_factor" text="TLT-szorzó"/>
+        <text name="ads_debug_dt_drive_power" text="Hajtáshoz elérhető"/>
+        <text name="ads_debug_dt_rated_power" text="Névleges teljesítmény"/>
+        <text name="ads_debug_dt_speed" text="Sebesség / átlag"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="Kijelzett fordulat / max."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f f/perc"/>
+        <text name="ads_debug_dt_physical_rpm" text="Fizikai fordulatszám"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="Motorfordulat a TLT-hez"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f f/perc"/>
+        <text name="ads_debug_dt_throttle" text="Gáz"/>
+        <text name="ads_debug_dt_brake" text="Fék"/>
+        <text name="ads_debug_dt_gear" text="Fokozat / cél"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | csoport %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Áttételi arány"/>
+        <text name="ads_debug_dt_draft" text="Vonóerő max. / tényleges"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="Gyorsulási ingadozások"/>
+        <text name="ads_debug_dt_cvt_damage" text="CVT-károsodás"/>
+        <text name="ads_debug_dt_cvt_pressure" text="CVT magas nyomás"/>
+        <text name="ads_debug_dt_cvt_warnings" text="CVT-figyelmeztetések"/>
+        <text name="ads_debug_dt_cvt_critical" text="CVT kritikus"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Károsodás %s | hő %s"/>
+        <text name="ads_debug_dt_external_note" text="Sávok: 0-150%, jelölés: 100%. Külső = TLT + hajtáslánc-veszteségek."/>
+        <text name="ads_debug_dt_power_note" text="A tényleges teljesítmény a fizikai fordulatszámot használja; a TLT-igény az egyes fogyasztók névleges fordulatszámát használja, virtuális skálázás nélkül."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Pótalkatrészláda"/>
+        <text name="ads_spare_parts_for_vehicle" text="Járműhöz"/>
+        <text name="ads_spare_parts_for_model" text="EHHEZ A MODELLHEZ"/>
+        <text name="ads_spare_parts_quality" text="Minőség"/>
+        <text name="ads_spare_parts_reserved" text="Lefoglalva"/>
+        <text name="ads_spare_parts_reserved_order" text="Munkalap #%d"/>
+        <text name="ads_spare_parts_sample" text="Bemutatópéldány"/>
+        <text name="ads_parts_button" text="Alkatrészek"/>
+        <text name="ads_parts_title" text="Pótalkatrészek"/>
+        <text name="ads_parts_section_catalog" text="Alkatrészkatalógus"/>
+        <text name="ads_parts_section_order" text="Rendelés"/>
+        <text name="ads_parts_order_empty" text="A rendelés üres. Válaszd ki egy alkatrész minőségét a katalógusban."/>
+        <text name="ads_parts_summary_units" text="Alkatrészek a rendelésben"/>
+        <text name="ads_parts_units" text="%d db"/>
+        <text name="ads_parts_unit_price" text="%s / db"/>
+        <text name="ads_parts_buy" text="Vásárlás"/>
+        <text name="ads_parts_add" text="Hozzáadás"/>
+        <text name="ads_parts_clear" text="Rendelés törlése"/>
+        <text name="ads_parts_total" text="Összesen"/>
+        <text name="ads_parts_confirm" text="Megveszed az alkatrészeket (%d db) %s összegért? A boltba szállítják őket."/>
+        <text name="ads_parts_delivered" text="%d alkatrészt szállítottak a bolt átvételi pontjára."/>
+        <text name="ads_parts_error_emptyOrder" text="A rendelés üres."/>
+        <text name="ads_parts_error_orderTooLarge" text="Egy rendelésben legfeljebb %d alkatrész lehet."/>
+        <text name="ads_parts_error_invalidOrder" text="A rendelés olyan alkatrészt tartalmaz, amely ehhez a járműhöz nem kapható."/>
+        <text name="ads_parts_error_priceChanged" text="Az árak megváltoztak. Ellenőrizd újra a rendelést."/>
+        <text name="ads_parts_error_noPermission" text="Nincs jogod alkatrészt vásárolni ehhez a járműhöz."/>
+        <text name="ads_parts_error_insufficientFunds" text="Nincs elég pénz."/>
+        <text name="ads_parts_error_paymentFailed" text="A fizetés sikertelen."/>
+        <text name="ads_parts_error_serverOnly" text="Alkatrészt csak a szerver árusíthat."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Jármű átvizsgálása"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Karbantartási napló"/>
         <text name="ads_ws_age_unit" text="hónap"/>
         <text name="ads_ws_hours_unit" text="ó"/>
+        <text name="ads_ws_minutes_unit" text="perc"/>
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
         <text name="ads_ingame_menu_section_active" text="ADS járművek"/>
         <text name="ads_ingame_menu_section_service" text="Szervizben"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Módosítja az összes műhelyszolgáltatás költségét, beleértve az átvizsgálásokat és javításokat. Magasabb értéknél minden karbantartási munka drágább lesz."/>
         <text name="ads_maintenanceDuration_label" text="Karbantartási idő szorzója"/>
         <text name="ads_maintenanceDuration_tooltip" text="Módosítja az összes műhelyszolgáltatás időtartamát. Magasabb értéknél a jármű hosszabb ideig lesz karbantartás vagy javítás alatt."/>
+        <text name="ads_selfRepairDuration_label" text="Saját javítás időtartama"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Valós idő, amennyi egy normaóra munka, ha saját magad javítod a járművet. Az időgyorsítás nem rövidíti."/>
         <text name="ads_workshopOpenHour_label" text="Kereskedő nyitvatartási ideje"/>
         <text name="ads_workshopOpenHour_tooltip" text="Az az óra, amikor a kereskedő műhelye kinyit. A kereskedőnél csak munkaidőben folynak a munkák; a mobil és a saját műhely a nap 24 órájában működik."/>
         <text name="ads_workshopCloseHour_label" text="Kereskedő zárásának ideje"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Mennyire takarja a sebességmérő háttere az ADS-es járműveket. Az 58 % az alapjáték kinézete. Személyes beállítás, nem érinti a többi játékost."/>
         <text name="ads_hudHideEngineLoad_label" text="Motor terhelésének elrejtése"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Elrejti a motor terhelésének kijelzését a sebességmérő motor jelzőlámpája alatt. Személyes beállítás."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Értékek a kialudt lámpák helyén"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Amíg egy lámpa nem világít, az értéke (terhelés, hőmérséklet, feszültség) az ikon helyett nagyobb méretben, a cellája közepén jelenik meg. Amikor a lámpa felgyullad, az ikon és az érték visszatér a helyére. Személyes beállítás."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Kereskedői műhely 0–24"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="A kereskedő műhelye a nap bármely szakában elérhető marad."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobil műhely 0–24"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="Műszaki folyadékok"/>
         <text name="ads_inspection_section_cooling_air" text="Hűtés és levegőbeömlő rendszer"/>
         <text name="ads_inspection_section_lubrication" text="Kenési pontok"/>
-        <text name="ads_inspection_section_additional" text="További megjegyzések"/>
+        <text name="ads_inspection_section_additional" text="Vizuális észrevételek"/>
         <text name="ads_inspection_action_drain" text="Leengedés"/>
         <text name="ads_inspection_action_remove" text="Leszerelés"/>
         <text name="ads_inspection_section_filters" text="Szűrők és akkumulátor"/>
@@ -619,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="Motorteljesítmény"/>
         <text name="ads_log_spec_desc_power" text="A motor elérhető teljesítménye a rögzített állapotban"/>
         <text name="ads_log_spec_desc_brakes" text="Rögzített fékhatás"/>
-        <text name="ads_log_spec_desc_steering" text="Rögzített kormányzási pontosság és reakció"/>
+        <text name="ads_log_spec_desc_steering" text="A sáv a rögzített kormányreakciót mutatja; a szöveg csökkent érzékenységet vagy oldalra húzást jelez"/>
         <text name="ads_log_spec_desc_transmission" text="Rögzített erőátviteli és váltási állapot"/>
         <text name="ads_log_spec_desc_harvest" text="Rögzített betakarítás-feldolgozási hatékonyság"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="A radiátor maximális hűtése egy egészséges rendszerhez viszonyítva, álló járművel, tiszta radiátorral, valamint névleges hűtőfolyadék-szinttel és -minőséggel. A szöveg a szabályozási hibákat írja le."/>
         <text name="ads_log_spec_desc_consumption" text="Üzemanyag-felhasználás a névleges fogyasztáshoz képest"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_hydraulic" text="A sáv a rögzített hidraulikasebességet mutatja; a szöveg lassabb működést, terhelés alatti elmozdulást vagy mozgás hiányát jelzi"/>
+        <text name="ads_log_spec_desc_alternator" text="A generátor maximális teljesítménye a jármű névleges áramához viszonyítva; a szöveg töltéskimaradásokat vagy teljes meghibásodást jelez"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Az akkumulátor töltöttsége az átvizsgálás időpontjában mérve"/>
+        <text name="ads_log_spec_desc_battery_health" text="A megmaradt kapacitás egy azonos méretű és minőségű új akkumulátorhoz viszonyítva"/>
+        <text name="ads_log_spec_desc_max_speed" text="Becsült maximális sebesség a rögzített hangolással együtt, a gyári értékhez viszonyítva"/>
+        <text name="ads_log_spec_desc_pto" text="A sáv a rögzített TLT-nyomatékátvitelt mutatja; a szöveg megszakításokat vagy meghibásodást jelez"/>
+        <text name="ads_log_spec_desc_unloading" text="Rögzített kirakodási sebesség vagy a szállítócsiga teljes meghibásodása"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="A rögzített hatások alapján becsült maximális veszteségek"/>
         <text name="ads_log_spec_desc_engine_stability" text="Rögzített motorjárási stabilitás"/>
         <text name="ads_log_spec_desc_starting" text="Rögzített indítási megbízhatóság"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="A sáv a legnagyobb rögzített folyadékveszteséget mutatja a referenciarátájához viszonyítva; a szöveg minden rögzített hűtőfolyadék-, hidraulikaolaj- és motorolaj-veszteséget jelez"/>
         <text name="ads_log_spec_desc_available_gears" text="A rögzített állapotban elérhető fokozatok"/>
         <text name="ads_ws_additional_work" text="Kiegészítő munka"/>
 
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Hűtő és levegőbeömlő szennyeződése"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Úgy tűnik, a jármű hűtője és levegőbeömlői erősen eltömődtek.&#10;&#10;A koszos hűtő nem tud hatékonyan hőt leadni, az eltömődött levegőbeömlők pedig korlátozhatják a motor légellátását. Ez csökkenti a teljesítményt és növeli az üzemanyag-fogyasztást.&#10;&#10;Megtisztíthatod őket egy mosóállomáson vagy a boltban vásárolható Légfúvóval.&#10;&#10;A hűtő és a levegőbeömlők állapotát átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Kenés szükséges"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="%s rendszeres kenést igényel.&#10;&#10;Az ADS-ben a munkakomponensek kenési szintje napról napra fokozatosan csökken, ami növeli a kopást.&#10;&#10;Vásárolj zsírzópisztolyt a boltban, és kend meg a gépet naponta vagy minden műszak előtt.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Hamarosan kenés szükséges"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="%s hamarosan kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrészt erősen használod, és nedves időben.&#10;&#10;Vásárolj zsírzópisztolyt a boltban, és rendszeresen kend meg a gépet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: nézz a járműre, és tartsd nyomva az R billentyűt."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Sürgős kenés szükséges"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="A(z) %s sürgősen kenést igényel.&#10;&#10;Az ADS-ben a különböző alkatrészek kenési szintje idővel folyamatosan csökken, különösen ha az adott alkatrész erősen dolgozik, és nedves az idő.&#10;&#10;Vásárolj zsírzót a boltban, és rendszeresen kend át a gépeidet.&#10;&#10;A kenési szintet átvizsgálással ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Bérelt jármű"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="Egyébként az ADS-ben a jármű egyes részeit magad is karbantarthatod: kicserélheted a megfelelő fogyóeszközöket, utántöltheted a folyadékokat és kenheted az alkatrészeket. Ez olcsóbb, mint a műhely, de a te idődet veszi igénybe. A szükséges anyagokat, alkatrészeket és szerszámokat megveheted a boltban."/>
         <text name="ads_tutorial_grease_selection_title" text="Melyik zsírt válassza?"/>
         <text name="ads_tutorial_grease_selection_message" text="Tudta? Az ADS minden zsírjának megvan a maga célja.&#10;&#10;Univerzális — mindenhol jó, változatos munkákhoz kényelmes.&#10;Nagynyomású (MoS2) — terheléshez és nedvességhez: kormánycsapszegek, első tengely, rakodógémek és vonószerkezetek. Kevésbé alkalmas gyors üzemeltetéshez.&#10;Csapágyzsír — gyorsan forgó alkatrészekhez: kombájn munkagépek és a TLT csuklói. Kevésbé alkalmas ütésszerű terhelésre.&#10;&#10;A nem megfelelő zsír gyorsabban fogy, mint az univerzális. A cseréhez pumpáljon tovább a teljes pontra: a friss zsír kinyomja a régit."/>
+        <text name="ads_tutorial_part_tiers_title" text="Miben különböznek a pótalkatrészek?"/>
+        <text name="ads_tutorial_part_tiers_message" text="A drága alkatrészek nem mindig szükségesek — válassz a jármű feladataihoz illően.&#10;Használt — a legolcsóbb, de a vásárlása kissé lutri: gyakoribbak a rejtett hibák, és rosszabbul viseli a terhelést.&#10;Utángyártott — olcsóbb az OEM-nél, kissé gyorsabban kopik, és jóval érzékenyebb a terhelésre.&#10;OEM — kiegyensúlyozott választás.&#10;Prémium — drágább, de lassabban kopik, jobban bírja a terhelést, és kisebb a hibák valószínűsége.&#10;&#10;Könnyű munkához nem feltétlenül éri meg a Prémium felára; nagy terhelésnél jobban megmutatkoznak az előnyei."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Milyen fogyóanyagokat válassz?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Tudtad? A drága fogyóanyagok nem mindig adják a legjobb ár-érték arányt. Az ADS-ben az ideális választás a jármű használatának intenzitásától függ. Például a Lizard fogyóanyagok teljesen megfelelnek könnyű munkához — nem szükséges többet fizetni a Prémiumért. Intenzív használatnál jobban megmutatkoznak a drágább fogyóanyagok előnyei. Válassz a jármű feladataihoz illően!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Fogyóeszközök kopása"/>
         <text name="ads_tutorial_consumables_wear_message" text="Tudtad? Az üzemi körülmények többre is hatnak, mint a jármű alkatrészei: a fogyóeszközöket is érintik, minden másképp. Például nagy motorterhelésnél és magas motorhőmérsékletnél a motorolaj gyorsabban elég, és hamarabb romlik a minősége. A kopott motor tovább növelheti az olajfogyasztást.&#10;&#10;Gyakrabban ellenőrizd a fogyóeszközök állapotát a műszak előtti átvizsgálás ablakában: nézd a járművet, és tartsd lenyomva az R billentyűt."/>
         <text name="ads_tutorial_warranty_title" text="Garancia"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Forró időjárás"/>
         <text name="ads_tutorial_hot_weather_message" text="Hát, ma igazán meleg van. Ilyen időben különösen figyelned kell a hűtő tisztaságára, és kerülnöd kell a motor túlterhelését — különben a túlmelegedés csak idő kérdése.&#10;&#10;Ne feledd: a hűtő állapotát bármikor ellenőrizheted vizuális átvizsgálással, ha a gépre nézve nyomva tartod az R billentyűt, és meg is tisztíthatod a Légfúvóval."/>
         <text name="ads_tutorial_wet_weather_title" text="Micsoda idő!"/>
-        <text name="ads_tutorial_wet_weather_message" text="Micsoda idő van ma. A nedvesség rosszat tesz a kábelezésnek és az elektromos berendezéseknek, ezért ilyen körülmények között az elektromos rendszer kopása kissé magasabb.&#10;&#10;Ráadásul ilyen időben az aratás erősen ellenjavallt — csak kárt teszel a kombájnban."/>
+        <text name="ads_tutorial_wet_weather_message" text="Micsoda szörnyű idő van ma. A nedvesség káros a kábelezésre, a generátorra és a radiátorra, ezért ezek az alkatrészek gyorsabban kopnak járó motor mellett.&#10;&#10;Ilyen időben a kitett alkatrészekben — mozgó részek, vonószerkezetek, rakodók — a kenés is gyorsabban fogy. Egyébként a gép fedett helyen, leállított motorral való tárolása felére csökkenti a kenőanyag-veszteséget, és megvédi a csapadék hatásaitól."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Alacsony a motorolaj szintje"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Csökken a motorolaj szintje. Mielőtt a probléma súlyossá válna, töltsd fel magad vagy a műhelyben. A kevés olaj miatt a motor kevésbé kenődik, melegebben jár és gyorsabban kopik.&#10;&#10;Az aktuális szintet a műszak előtti átvizsgálás ablakában ellenőrizheted: tartsd lenyomva az R billentyűt, miközben a járművet nézed."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Kritikusan alacsony a motorolaj szintje"/>
@@ -730,31 +838,31 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Eldugult üzemanyagszűrő"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Az üzemanyagszűrő láthatóan eldugult. Korlátozza az üzemanyag áramlását, és gyorsítja a nagynyomású szivattyú kopását, különösen nagy terhelésnél. Ha a csere késik, a motor veszíthet a teljesítményéből, vagy elkezd dadogni. Cseréltesd ki a szűrőt egy műhelyben."/>
         <text name="ads_tutorial_idle_deposit_title" text="Hosszan tartó alapjárat"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Úgy tűnik, a gép túl sokáig járt alapjáraton. A hosszú alapjárati idő nemcsak üzemanyagpazarlás: idővel lerakódásokat okoz az üzemanyagrendszerben, és rontja a motor általános állapotát.&#10;&#10;Ha most nincs szükség a gépre, jobb leállítani a motort."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Úgy tűnik, a gép túl sokáig járt alapjáraton. Kis motorterhelésnél lerakódások képződnek. Ezek gyorsabban eltömítik az olajszűrőt, rontják a motorolajat, és növelik egyes alkatrészek kopását.&#10;&#10;Ha most nincs szükség a gépre, jobb leállítani a motort."/>
         <text name="ads_tutorial_engine_overheat_title" text="Motor túlmelegedése"/>
         <text name="ads_tutorial_engine_overheat_message" text="A motor kezd túlmelegedni. Ennek egy vagy több oka is lehet: a motor nagy terhelés alatt van, a hűtő eltömődött, forró az időjárás, vagy hiba van a jármű hűtőrendszerében.&#10;&#10;Légy résen: a túlmelegedés az egyik legpusztítóbb tényező bármilyen gépnél. Nemcsak a motort károsítja: a hűtőrendszert is a határára kényszeríti, és a motortér hője felgyorsítja a kábelezés és az elektromos alkatrészek öregedését."/>
         <text name="ads_tutorial_cvt_overheat_title" text="CVT túlmelegedés"/>
         <text name="ads_tutorial_cvt_overheat_message" text="A CVT kezd túlmelegedni. Ennek egy vagy több oka is lehet: a váltó túlzott terhelés alatt van, a hűtő eltömődött, vagy nagyon meleg az idő. Például lehet, hogy túl nehéz ekét húzol, vagy túlterhelt pótkocsit vontatsz.&#10;&#10;Légy résen: a túlmelegedés az egyik legpusztítóbb dolog, ami egy CVT váltóval történhet."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Nehéz pótkocsi"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="A vontatott terhelés túl nehéz lehet ehhez a járműhöz. Tovább haladhatsz, de a sebességváltó és a hajtáslánc nagyobb terhelést kap.&#10;&#10;Az ADS két irányértéket használ: traktoroknál legalább 10 LE szükséges a vontatott tömeg minden tonnájára, teherautóknál pedig legalább 6 LE a járműszerelvény össztömegének minden tonnájára. A megfelelő érték alatt, nagy motorterhelésnél nő a sebességváltó kopása."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="A vontatott terhelés túl nehéz lehet ehhez a járműhöz. Tovább haladhatsz, de a sebességváltó és a hajtáslánc nagyobb terhelést kap. Ekkora tömeggel nagy sebességről fékezni szintén gyorsítja a fékek kopását.&#10;&#10;Az ADS két irányértéket használ: traktoroknál legalább 10 LE szükséges a vontatott tömeg minden tonnájára, teherautóknál pedig legalább 6 LE a járműszerelvény össztömegének minden tonnájára. A megfelelő érték alatt, nagy motorterhelésnél nő a sebességváltó kopása."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Futómű terhelés alatt"/>
         <text name="ads_tutorial_chassis_vibration_message" text="Hé, lassíts! A gyors haladás egyenetlen terepen gyorsan elkoptatja ennek a járműnek a futóművét: %s. Az ADS figyeli a futómű átlagos útját és a sebességet: a meggondolatlan, arcade stílusú vezetés fokozott kopáshoz vezet.&#10;&#10;Ráadásul a vibrációk más rendszereket is károsítanak — különösen a hidraulikát és az elektromos rendszert. Vezess finoman, ne kapkodj."/>
         <text name="ads_tutorial_steering_title" text="Kormányzás álló helyzetben"/>
         <text name="ads_tutorial_steering_message" text="A legjobb, ha álló helyzetben nem kormányzol. Ez erősen terheli a kormányművet, a szervokormányt és az első tengely alkatrészeit, ami növeli a futómű kopását.&#10;&#10;Indulj el legalább egy kicsit, és a kerekek sokkal könnyebben fordulnak majd."/>
         <text name="ads_tutorial_cranking_title" text="Gyakori indítózás"/>
-        <text name="ads_tutorial_cranking_message" text="Úgy tűnik, túl gyakran indítod a motort. Minden indítás nagyon nagy áramot küld át az elektromos rendszeren, ami gyorsítja a kábelezés, az önindító és más elektromos alkatrészek kopását.&#10;&#10;Próbáld nem túl gyakran indítózni, és ne úgy állítgasd le a motort, mintha start-stop rendszer lenne a gépben."/>
+        <text name="ads_tutorial_cranking_message" text="Úgy tűnik, túl gyakran indítod a motort. Minden indítás nagyon nagy áramot küld át az önindítón, ami gyorsítja annak kopását.&#10;&#10;Próbáld nem túl gyakran indítózni, és ne úgy állítgasd le a motort, mintha start-stop rendszer lenne a gépben."/>
         <text name="ads_tutorial_alternator_load_title" text="A generátor nagy terhelés alatt"/>
         <text name="ads_tutorial_alternator_load_message" text="A mélyen lemerült akkumulátor miatt a generátor a határai közelében dolgozik, különösen alacsony fordulatszámnál. Ez gyorsítja a kopását.&#10;&#10;Emeld meg egy kicsit a motor fordulatszámát a terhelés csökkentéséhez. Még jobb: töltsd fel az akkumulátort egy indító-segédberendezéssel."/>
         <text name="ads_tutorial_hard_start_title" text="Nehéz indítás"/>
-        <text name="ads_tutorial_hard_start_message" text="Nehéz beindítani ezt: %s. Ezt okozhatja alacsony akkumulátortöltöttség, fagyos hőmérséklet, mechanikai hiba vagy az önindító kopása. A motor indításához tartsd nyomva az indítógombot. Megjegyzés: indítás közben az elektromos rendszer nagy terhelést kap a magas indulóáramok miatt!"/>
+        <text name="ads_tutorial_hard_start_message" text="Nehéz beindítani ezt: %s. Lehetséges okok: gyenge akkumulátor, fagyos hőmérséklet, vagy a jármű valamely alkatrészének kopása vagy meghibásodása. A motor indításához tartsd nyomva az indítógombot. Ne feledd: a hosszú indítózás gyorsítja az önindító kopását."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritikus meghibásodás"/>
-        <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. A járművet el kell szállítani és teljesen meg kell javítani."/>
+        <text name="ads_tutorial_critical_failure_message" text="Hát, ez pech. %s teljesen működésképtelen, és saját erejéből már nem tud mozogni. Ha a jármű elég jól javítható, egy mobil műhely ideiglenesen elhárítja a hibát, hogy eljuthass a műhelybe a teljes javításra. Ellenkező esetben fizethetsz a jármű azonnali műhelybe szállításáért."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Hidraulika túlterhelés alatt"/>
         <text name="ads_tutorial_hydraulic_motion_load_message" text="Ez a munkagép túl nagynak tűnik a jármű hidraulikájához. A plusz terhelés gyorsítja a hidraulikus szivattyú, a szeleptömb és a függesztés hengereinek kopását. Használj megfelelőbb járművet vagy könnyebb munkagépet."/>
         <text name="ads_tutorial_heavy_lift_title" text="Túl nehéz munkagép"/>
         <text name="ads_tutorial_heavy_lift_message" text="Úgy tűnik, ez a munkagép túl nehéz ehhez: %s. A hidraulika a határán dolgozik, ami negatívan befolyásolja az élettartamát.&#10;&#10;Kövess egy egyszerű szabályt: a csatlakoztatott eszköz tömege ne haladja meg a jármű saját tömegének 60%%-át."/>
         <text name="ads_tutorial_cold_engine_title" text="Melegítsd be a gépet"/>
-        <text name="ads_tutorial_cold_engine_message" text="Munka előtt mindig melegítsd be a gépet. A motoron kívül sok más alkatrésznek is idő kell a bemelegedéshez: a hidraulikaolajnak, a CVT váltónak, sőt még az üzemanyag hőmérsékletének is — különösen fagyos időben. Hidegen terhelni a gépet több rendszerben is problémákat okozhat.&#10;&#10;Ha a motor hőmérséklete 50 fok (122°F) felett van, minden megfelelően bemelegedett, és a gép biztonságosan használható."/>
+        <text name="ads_tutorial_cold_engine_message" text="Melegítsd be a gépet, mielőtt munkára fognád. A hideg motor és váltó nagy fordulatszámon gyorsabban kopik, a hideg hidraulikaolajjal végzett munka pedig gyorsítja a hidraulikarendszer kopását.&#10;&#10;Törekedj 50 °C-ra a motornál és 45 °C-ra a váltónál. Külön melegszenek fel, ezért fokozatosan kezdd a munkát, kerülve a nagy fordulatszámot és a nehéz terhelést."/>
         <text name="ads_tutorial_pto_load_title" text="Nagy TLT-terhelés"/>
         <text name="ads_tutorial_pto_load_message" text="A csatlakoztatott munkagép láthatóan szinte a motor teljes teljesítményét felhasználja. Ez a terhelés gyorsítja a TLT tengelykapcsolójának és hajtótengelyének kopását. Használjon erősebb járművet vagy kisebb teljesítményigényű munkagépet."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="TLT bekapcsolása magas fordulatszámon"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Túl nagy TLT-szög"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Vigyázz: a géped és a munkagép közötti TLT-szög túl nagy. A kardántengely erős lüktetéssel kezd dolgozni, nő a vibráció, és gyorsan halmozódik a kopás.&#10;&#10;Tartsd a szöget 30 fok alatt, és próbáld kikapcsolni a TLT-t éles fordulókban és táblavégi manővereknél."/>
         <text name="ads_tutorial_engine_overload_title" text="Motor túlterhelése"/>
-        <text name="ads_tutorial_engine_overload_message" text="A motor hatalmas igénybevétel alatt van. Lehet, hogy az elvégzendő munka egyszerűen túl sok ennek a gépnek, és érdemes erősebb gépet használni. Vagy az is elég lehet, ha lassítasz és csökkented a motor terhelését.&#10;&#10;Mindenesetre tartsd észben, hogy ilyen terhelés mellett a kopás érezhetően megnő."/>
+        <text name="ads_tutorial_engine_overload_message" text="A motor hatalmas igénybevétel alatt van. Lehet, hogy az elvégzendő munka egyszerűen túl sok ennek a gépnek, és érdemes erősebb gépet használni. Vagy az is elég lehet, ha lassítasz, vagy a gázkorláttal (W + T) visszafogod a gázt.&#10;&#10;Mindenesetre tartsd észben, hogy ilyen terhelés mellett a kopás érezhetően megnő."/>
         <text name="ads_tutorial_lugging_title" text="Motor erőltetése alacsony fordulaton"/>
         <text name="ads_tutorial_lugging_message" text="A motor, és különösen a váltó, nem szereti az alacsony fordulaton történő erőltetést: alacsony RPM nagy motorterhelés mellett. Lehet, hogy túl nehéz eszközt csatlakoztattál a géphez, vagy manuális váltónál egyszerűen rossz fokozatot választasz."/>
         <text name="ads_tutorial_wheel_slip_title" text="Kerékcsúszás"/>
         <text name="ads_tutorial_wheel_slip_message" text="Úgy tűnik, a kerekek erősen csúsznak. Lehet, hogy épp el is akadtál, és most nincs kedved tanácsokat hallgatni, de ezt tartsd észben: a kerékcsúszás az egyik legpusztítóbb tényező a váltó számára, és sokkal közelebb hozza a következő szervizlátogatást."/>
         <text name="ads_tutorial_battery_low_title" text="Gyenge akkumulátor"/>
-        <text name="ads_tutorial_battery_low_message" text="Hoppá, úgy tűnik, az akkumulátor mindjárt lemerül. Ez hosszú állásidő, erős hideg vagy az elektromos rendszer hibái miatt is előfordulhat.&#10;&#10;Alacsony töltöttségnél az indítás nehéz vagy akár lehetetlen lesz. Ha nem tudod beindítani, indítókábellel bebikázhatod a gépet egy másik járműről."/>
+        <text name="ads_tutorial_battery_low_message" text="Úgy tűnik, a gép akkumulátora majdnem lemerült. Ezt okozhatja hosszú állásidő, hideg idő, az akkumulátor kopása vagy elektromos hiba.&#10;&#10;Ha a motor nem indul be, indítsd be egy másik járműről indítókábellel, használj indító-segédberendezést, vagy cseréld ki az akkumulátort."/>
         <text name="ads_tutorial_throttle_control_title" text="Gázpedál szabályozása"/>
         <text name="ads_tutorial_throttle_control_message" text="Billentyűzettel játszva korlátozhatod a gázt, így nem kell mindig padlóig nyomnod a pedált, és csökkentheted a motor terhelését az intenzív gyorsítások során. Ehhez tartsd lenyomva a W + T billentyűket, és az egér görgőjével állítsd be a kívánt határértéket. Ettől kezdve a W megnyomásakor a kiválasztott korlátozás érvényesül. Ha egy rövid időre mégis teljes gázt szeretnél adni és padlóig nyomni a pedált, egyszerűen tartsd lenyomva a W + Ctrl billentyűket."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Mozgó 200 l-es hordó szivattyúval és adagolópisztollyal a jármű folyadékainak utántöltéséhez"/>
         <text name="ads_mobile_charger_name" text="Indító-segédberendezés"/>
         <text name="ads_mobile_charger_function" text="Kerekes akkumulátortöltő és indító-segédberendezés"/>
+        <text name="ads_tool_box_name" text="Szerszámosláda"/>
+        <text name="ads_tool_box_function" text="Piros, kétfiókos szerszámosláda és akkumulátoros ütvecsavarozó"/>
+        <text name="ads_impact_wrench_name" text="Akkumulátoros ütvecsavarozó"/>
+        <text name="ads_impact_wrench_range_warning" text="Túl messze a szerszámosládától! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="A kábelek túl rövidek! (%d m)"/>
         <text name="ads_oil_gun_name" text="Adagolópisztoly"/>
         <text name="ads_oil_gun_range_warning" text="A tömlő túl rövid! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Tartsd nyomva az átvizsgálás indításához"/>
+        <text name="ads_self_repair_hold_to_open" text="Saját javítás (nyomva tartás)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Más minőségű pótalkatrész"/>
+        <text name="ads_self_repair_part_available" text="Alkatrész rendelkezésre áll"/>
+        <text name="ads_self_repair_part_missing" text="Nincs alkatrész"/>
+        <text name="ads_self_repair_preparing" text="Javítás előkészítése"/>
+        <text name="ads_self_repair_hint" text="Tartsd lenyomva az R-t — saját javítás"/>
+        <text name="ads_self_repair_tool_box_needed" text="Szerszámosláda kell a jármű közelébe (legfeljebb %d m)"/>
+        <text name="ads_self_repair_hint_work" text="Bal klikk — munka indítása, tartsd lenyomva az R-t — menü"/>
+        <text name="ads_self_repair_start_work" text="Munka indítása"/>
+        <text name="ads_self_repair_stop_work" text="Munka leállítása"/>
+        <text name="ads_self_repair_working" text="%s (%d / %d)"/>
+        <text name="ads_self_repair_stopped" text="A munka leállt: %s"/>
+        <text name="ads_self_repair_stop_zone" text="eltávolodtál a járműtől"/>
+        <text name="ads_self_repair_stop_wrench" text="elraktad az ütvecsavarozót"/>
+        <text name="ads_self_repair_stop_vehicle" text="beszálltál egy járműbe"/>
+        <text name="ads_self_repair_stop_tool_box" text="a szerszámosláda %d m-nél messzebb van a járműtől"/>
+        <text name="ads_self_repair_stop_part" text="az alkatrész %d m-nél messzebb van a járműtől"/>
+        <text name="ads_self_repair_stop_busy" text="egy másik játékos már dolgozik rajta"/>
+        <text name="ads_self_repair_stop_lost" text="az alkatrész elveszett — vegyél ugyanilyet a PARTS menüben"/>
+        <text name="ads_self_repair_remaining" text="Saját javítás: még %s"/>
         <text name="ads_field_inspection_cancelled" text="Átvizsgálás megszakítva"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="A kiválasztott alkatrészek egyikét nem szervizelheti mobil műhely."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Teljes átvizsgálást mobil műhely nem végezhet."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Ebben a műhelyben nincs meg a kiválasztott munkához szükséges felszerelés."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Műhely kell: a terepi készlet nem elég ehhez a munkához."/>
+        <text name="ads_ws_hold_player_work" text="Munka indítására vár"/>
+        <text name="ads_ws_hold_player_pause" text="Szünetel"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Szünetel: eltávolodtál a járműtől"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Szünetel: elraktad az ütvecsavarozót"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Szünetel: beszálltál egy járműbe"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Szünetel: a szerszámosláda túl messze van"/>
+        <text name="ads_ws_hold_player_pause_part" text="Szünetel: az alkatrész túl messze van a járműtől"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Szünetel: az alkatrész elveszett"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Szünetel: egy menü nyitva van"/>
+        <text name="ads_ws_hold_player_pause_left" text="Szünetel: a játékos kilépett"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Szünetel: a játék betöltődött"/>
+        <text name="ads_self_repair_resume_work" text="Javítás folytatása"/>
+        <text name="ads_self_repair_hint_resume" text="%s. Bal klikk — javítás folytatása, tartsd lenyomva az R-t — menü"/>
+        <text name="ads_ws_error_playerPartRequired" text="Nincs megfelelő pótalkatrész"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Az ilyen munkalapok még nem érhetők el."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Ez a műhely nem szervizeli ezt a fogyóanyagot."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Ez a műhely nem kínálja a kiválasztott munkát."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Ehhez a munkához ebben a műhelyben %s javíthatóság szükséges."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Ez a műhely nem kínálja a kiválasztott szolgáltatási osztályt vagy műveletet."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Szabad helyre vár"/>
         <text name="ads_ws_badge_own_garage" text="garázs: nincs személyzet"/>
         <text name="ads_ws_badge_own_staff" text="személyzet: %d · %s/hó"/>
+        <text name="ads_ws_badge_player_worker" text="te dolgozol"/>
+        <text name="ads_ws_badge_player_location_field" text="hely: terep"/>
+        <text name="ads_ws_badge_player_location_workshop" text="hely: saját műhely"/>
         <text name="ads_ws_badge_own_bays" text="helyek: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="szerelő a helyszínen · munkadíj +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Nincs aktív hiba foltozásra."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Saját"/>
         <text name="ads_spec_workshop_mobile" text="Mobil"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Mobil műhely"/>
+        <text name="ads_spec_workshop_player" text="Saját kezűleg"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ez a szoftver vagy beállítás már telepítve van."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ez a munka nem érhető el ehhez a járműhöz."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Ebből a szakaszból csak egy munka adható a rendeléshez."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Fogyóanyagok / késedelmes szerviz"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Bírság a fogyóanyagokért visszaadáskor (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="megszűnt garanciájú alkatrészek: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — nem megfelelő állapot működés közben. Állítsd helyre az állapotát a további szabálysértések elkerüléséhez."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: felhalmozott bírság a rossz karbantartásért: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="A karbantartási feltételek megsértése"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Jelenleg megsérted a gép karbantartási feltételeit: a folyadék- vagy kenőanyagszint túl alacsony, illetve a fogyóalkatrészek elhasználódtak vagy hiányoznak. Az ilyen használat gyorsítja a kopást, megszünteti az érvényes garanciát, és lízingelt gépeknél bírságot eredményez. Vizsgáld meg a gépet az R nyomva tartásával, majd végezd el a karbantartást. Ez megszünteti a további szabálysértéseket, de nem állítja vissza a megszűnt garanciát, és nem törli a felhalmozott bírságokat."/>
         <text name="ads_sell_dialog_service_penalty" text="Bírságok a rossz karbantartásért"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

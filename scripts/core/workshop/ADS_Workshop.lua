@@ -54,8 +54,9 @@ local M = ADS_Workshop
 --     end)
 --
 -- Access to a single procedure is decided by rules. A rule only sees the
--- resolved context, the vehicle, the procedure and the requirements of its
--- procedure type handler (ADS_Maintenance.registerProcedureType):
+-- resolved context, the vehicle, the procedure, its requirements and the
+-- optional quote options (transient input such as a nearby parts snapshot).
+-- Requirements come from ADS_Maintenance.registerProcedureType:
 --
 --     ADS_Workshop.registerRule("partnerTrucks", {priority = 50, check = function(ctx, vehicle, procedure, requirements)
 --         if requirements.category == ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
@@ -187,6 +188,7 @@ AdvancedDamageSystem.WORKSHOP = {
     MOBILE = "ads_spec_workshop_mobile",
     MOBILE_CALL_OUT = "ads_spec_workshop_mobile_call_out",
     OWN = "ads_spec_workshop_own",
+    PLAYER = "ads_spec_workshop_player",
     [1] = "ads_spec_workshop_dealer",
     [2] = "ads_spec_workshop_mobile",
     [3] = "ads_spec_workshop_own"
@@ -319,6 +321,16 @@ function M.registerType(key, definition)
                 and definition.schedule.closeHour or nil
         },
         equipmentLevel = tonumber(definition.equipmentLevel) or 0,
+        -- false: work orders of this type are not accepted yet (the window
+        -- only shows the quotes; see M.isSubmittable).
+        submittable = definition.submittable ~= false,
+        -- Consumable targets the type services (a set; nil = all), whether
+        -- it offers the service packages and whether the customer picks the
+        -- part quality (false: the quality of the part at hand is shown).
+        consumables = nil,
+        servicePackages = definition.servicePackages ~= false,
+        qualityChoice = definition.qualityChoice ~= false,
+        qualitySource = definition.qualitySource,
         features = {},
         pricing = type(definition.pricing) == "table" and definition.pricing or {},
         timing = type(definition.timing) == "table" and definition.timing or {},
@@ -331,6 +343,12 @@ function M.registerType(key, definition)
     for feature, enabled in pairs(definition.features or {}) do
         if enabled then
             normalized.features[feature] = true
+        end
+    end
+    if type(definition.consumables) == "table" then
+        normalized.consumables = {}
+        for _, targetId in ipairs(definition.consumables) do
+            normalized.consumables[targetId] = true
         end
     end
     typesByKey[key] = normalized
@@ -352,6 +370,46 @@ end
 function M.getTypeKey(workshopType)
     local definition = M.getType(workshopType)
     return definition ~= nil and definition.key or nil
+end
+
+local function getTypeDefinition(typeOrCtx)
+    if type(typeOrCtx) == "table" then
+        return typeOrCtx.definition
+    end
+    return M.getType(typeOrCtx)
+end
+
+--- Whether a type services a consumable target (a fluid, filter, battery or
+--- lubrication point); types without a consumables list service all.
+function M.isConsumableOffered(typeOrCtx, targetId)
+    local definition = getTypeDefinition(typeOrCtx)
+    return definition == nil or definition.consumables == nil
+        or definition.consumables[targetId] == true
+end
+
+--- Whether a type offers the service packages of the workshop window.
+function M.offersServicePackages(typeOrCtx)
+    local definition = getTypeDefinition(typeOrCtx)
+    return definition == nil or definition.servicePackages ~= false
+end
+
+--- Whether the customer picks the part quality at this type.
+function M.allowsQualityChoice(typeOrCtx)
+    local definition = getTypeDefinition(typeOrCtx)
+    return definition == nil or definition.qualityChoice ~= false
+end
+
+--- Where procedure quality choices come from (nil: the workshop catalog).
+function M.getQualitySource(typeOrCtx)
+    local definition = getTypeDefinition(typeOrCtx)
+    return definition ~= nil and definition.qualitySource or nil
+end
+
+--- Whether work orders of a type are accepted (a type may be shown before
+--- its work can start, as the self-service type is during its build-up).
+function M.isSubmittable(typeOrKey)
+    local definition = M.getType(typeOrKey)
+    return definition == nil or definition.submittable ~= false
 end
 
 function M.isValidType(workshopType)
@@ -422,6 +480,9 @@ M.registerParameter("startDelayHours", {default = 0})
 -- closeHour <= openHour marks a shift running through the midnight.
 M.registerParameter("openHour", {default = 8})
 M.registerParameter("closeHour", {default = 19})
+-- Real seconds one hour of work takes when the player does it in person
+-- (ADS_PlayerWorkshop); 0 = the work runs on the game clock.
+M.registerParameter("realSecondsPerWorkHour", {default = 0})
 
 -- ==========================================================
 --                 MODIFIERS AND CONTEXTS
@@ -828,6 +889,11 @@ function M.getEquipmentLevel(ctx)
     return tonumber(M.getValue(ctx, "equipmentLevel")) or 0
 end
 
+--- Real seconds per work hour, or 0 when the work follows the game clock.
+function M.getRealSecondsPerWorkHour(ctx)
+    return math.max(tonumber(M.getValue(ctx, "realSecondsPerWorkHour")) or 0, 0)
+end
+
 --- Resolved limit for one service class and operation: number, false or nil.
 function M.getServiceLimit(ctx, serviceClass, operation)
     if serviceClass == nil or operation == nil then
@@ -971,11 +1037,12 @@ end
 
 --- Runs the registered rules for one procedure. Requirements come from the
 --- procedure type handler: {category, equipmentLevel, serviceClass,
---- operation, trade, features = {...}}.
-function M.checkProcedure(ctx, vehicle, procedure, requirements)
+--- operation, trade, features = {...}, parts = {componentId, tier, quantity}}.
+--- Optional quote options are forwarded to rules without changing the cached context.
+function M.checkProcedure(ctx, vehicle, procedure, requirements, options)
     for _, rule in ipairs(sortedEntries(ruleDefinitions, ruleOrder)) do
         if rule.check ~= nil then
-            local ok, reason, reasonArgs = rule.check(ctx, vehicle, procedure, requirements)
+            local ok, reason, reasonArgs = rule.check(ctx, vehicle, procedure, requirements, options)
             if ok ~= true then
                 return false, reason, reasonArgs
             end
@@ -989,6 +1056,21 @@ M.registerRule("equipment", {priority = 10, check = function(ctx, vehicle, proce
         and tonumber(requirements.equipmentLevel) or nil
     if required ~= nil and required > M.getEquipmentLevel(ctx) then
         return false, "workshopEquipmentInsufficient"
+    end
+    return true
+end})
+
+-- Consumable work only on the targets the type services.
+local CONSUMABLE_CATEGORIES = {
+    [M.WORK_CATEGORIES.FLUID] = true,
+    [M.WORK_CATEGORIES.CONSUMABLE] = true,
+    [M.WORK_CATEGORIES.LUBRICATION] = true
+}
+
+M.registerRule("consumables", {priority = 15, check = function(ctx, vehicle, procedure, requirements)
+    if requirements ~= nil and CONSUMABLE_CATEGORIES[requirements.category]
+        and procedure ~= nil and not M.isConsumableOffered(ctx, procedure.targetId) then
+        return false, "workshopConsumableNotOffered"
     end
     return true
 end})
@@ -1919,6 +2001,9 @@ function M.resolveRequestedType(vehicle, requestedType, connection)
     local canonicalType = M.normalizeType(requestedType)
     if canonicalType == nil then
         return nil, "invalidWorkshopType"
+    end
+    if not M.isSubmittable(canonicalType) then
+        return nil, "workshopTypeNotSubmittable"
     end
     return canonicalType
 end

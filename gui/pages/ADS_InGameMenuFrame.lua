@@ -378,6 +378,14 @@ local function buildServiceRow(vehicle)
     baseRow.finishTime = workOrder ~= nil and workOrder.hold ~= nil
         and ADS_Workshop.formatHoldStatus(workOrder.hold)
         or ADS_Utils.formatFinishTime(finishTime, daysToAdd)
+    -- Self-service work runs in real time only while the player works.
+    local selfServiceSeconds = ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.getRemainingRealSeconds(vehicle) or nil
+    if selfServiceSeconds ~= nil then
+        baseRow.remainingTime = ADS_PlayerWorkshop.formatRealDuration(selfServiceSeconds)
+        if workOrder.hold == nil then
+            baseRow.finishTime = ADS_PlayerWorkshop.getRemainingWorkText(vehicle)
+        end
+    end
     baseRow.serviceCost = g_i18n:formatMoney(pendingServicePrice or 0, 0, true)
     baseRow.serviceCostValue = pendingServicePrice or 0
 

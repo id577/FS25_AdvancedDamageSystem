@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="INST."/>
+        <text name="ads_hud_fuel_average_short" text="MÉD."/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Tensores das lagartas"/>
+        <text name="ads_component_assembly_track_running_gear" text="Material rodante de lagartas"/>
+        <text name="ads_inspection_finding_track_tensioner" text="A lagarta está visivelmente frouxa; há sinais de fuga de massa lubrificante à volta do tensor."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="As articulações da lança griparam. É necessária uma reparação."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="São visíveis sinais de atrito a seco e pó metálico em redor dos pinos e casquilhos da lança."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="Falha nos cilindros hidráulicos do equipamento de trabalho"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="São visíveis vestígios de óleo nos cilindros hidráulicos do equipamento de trabalho e na lança."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Equipamento de trabalho"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Cilindros da lança"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Articulações da lança"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Lubrificação insuficiente da carregadeira"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="Impacto ao engatar a TDF"/>
+        <text name="ads_debug_event_impact_format" text="%s [evento: -%.3f p.p. de vida útil / +%.3f p.p. de esforço; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="Carga da TDF"/>
+        <text name="ads_debug_dt_pto_load" text="Carga da TDF"/>
+        <text name="ads_debug_dt_pto_reference_power" text="Referência da TDF"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - jogo"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f p.p. (%s)"/>
+        <text name="ads_debug_dt_average_load" text="Média ADS"/>
+        <text name="ads_debug_dt_field_compensation" text="Acréscimo no campo"/>
+        <text name="ads_debug_dt_released_compensation" text="Acelerador solto"/>
+        <text name="ads_debug_dt_compensation_on" text="LIGADO"/>
+        <text name="ads_debug_dt_compensation_off" text="DESLIGADO"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f p.p."/>
+        <text name="ads_debug_dt_external_power" text="Externa (real)"/>
+        <text name="ads_debug_dt_external_torque" text="Binário externo"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f cv"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Apenas no servidor"/>
+        <text name="ads_debug_dt_pto_demand" text="Necessidade da TDF"/>
+        <text name="ads_debug_dt_physical_load" text="Carga de binário"/>
+        <text name="ads_debug_dt_available_power" text="Disponível (real)"/>
+        <text name="ads_debug_dt_virtual_factor" text="Multiplicador da TDF"/>
+        <text name="ads_debug_dt_drive_power" text="Disponível para tração"/>
+        <text name="ads_debug_dt_rated_power" text="Potência nominal"/>
+        <text name="ads_debug_dt_speed" text="Velocidade / média"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="RPM indicada / máx."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f rpm"/>
+        <text name="ads_debug_dt_physical_rpm" text="RPM física"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="RPM do motor para TDF"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f rpm"/>
+        <text name="ads_debug_dt_throttle" text="Acelerador"/>
+        <text name="ads_debug_dt_brake" text="Travão"/>
+        <text name="ads_debug_dt_gear" text="Mudança / alvo"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | grupo %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Relação de transmissão"/>
+        <text name="ads_debug_dt_draft" text="Tração máx. / efetiva"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="Oscilações da aceleração"/>
+        <text name="ads_debug_dt_cvt_damage" text="Danos na CVT"/>
+        <text name="ads_debug_dt_cvt_pressure" text="Alta pressão da CVT"/>
+        <text name="ads_debug_dt_cvt_warnings" text="Avisos da CVT"/>
+        <text name="ads_debug_dt_cvt_critical" text="CVT crítica"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Danos %s | calor %s"/>
+        <text name="ads_debug_dt_external_note" text="Barras: 0-150%, marca: 100%. Externa = TDF + perdas na transmissão."/>
+        <text name="ads_debug_dt_power_note" text="A potência real usa a RPM física; a necessidade da TDF usa a RPM nominal de cada consumidor, sem ajuste virtual."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Caixa de peças sobresselentes"/>
+        <text name="ads_spare_parts_for_vehicle" text="Para veículo"/>
+        <text name="ads_spare_parts_for_model" text="PARA O MODELO"/>
+        <text name="ads_spare_parts_quality" text="Qualidade"/>
+        <text name="ads_spare_parts_reserved" text="Reservada"/>
+        <text name="ads_spare_parts_reserved_order" text="Ordem de trabalho n.º %d"/>
+        <text name="ads_spare_parts_sample" text="Amostra"/>
+        <text name="ads_parts_button" text="Peças"/>
+        <text name="ads_parts_title" text="Peças sobresselentes"/>
+        <text name="ads_parts_section_catalog" text="Catálogo de peças"/>
+        <text name="ads_parts_section_order" text="Encomenda"/>
+        <text name="ads_parts_order_empty" text="A encomenda está vazia. Escolha a qualidade de uma peça no catálogo."/>
+        <text name="ads_parts_summary_units" text="Peças na encomenda"/>
+        <text name="ads_parts_units" text="%d un."/>
+        <text name="ads_parts_unit_price" text="%s / un."/>
+        <text name="ads_parts_buy" text="Comprar"/>
+        <text name="ads_parts_add" text="Adicionar"/>
+        <text name="ads_parts_clear" text="Limpar encomenda"/>
+        <text name="ads_parts_total" text="Total"/>
+        <text name="ads_parts_confirm" text="Comprar %d peças por %s? Serão entregues na loja."/>
+        <text name="ads_parts_delivered" text="%d peças foram entregues no ponto de entrega da loja."/>
+        <text name="ads_parts_error_emptyOrder" text="A encomenda está vazia."/>
+        <text name="ads_parts_error_orderTooLarge" text="No máximo %d peças por encomenda."/>
+        <text name="ads_parts_error_invalidOrder" text="A encomenda contém peças indisponíveis para este veículo."/>
+        <text name="ads_parts_error_priceChanged" text="Os preços mudaram. Verifique a encomenda novamente."/>
+        <text name="ads_parts_error_noPermission" text="Não tem permissão para comprar peças para este veículo."/>
+        <text name="ads_parts_error_insufficientFunds" text="Dinheiro insuficiente."/>
+        <text name="ads_parts_error_paymentFailed" text="O pagamento falhou."/>
+        <text name="ads_parts_error_serverOnly" text="Só o servidor pode vender peças."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Inspeção do veículo"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Registo de manutenção"/>
         <text name="ads_ws_age_unit" text="meses"/>
         <text name="ads_ws_hours_unit" text="h"/>
+        <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Sistema de Danos Avançado"/>
         <text name="ads_ingame_menu_section_active" text="Veículos ADS"/>
         <text name="ads_ingame_menu_section_service" text="Em manutencao"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Ajusta o custo de todos os serviços de oficina, incluindo inspeções e reparos. Um valor mais alto torna todas as atividades de manutenção mais caras."/>
         <text name="ads_maintenanceDuration_label" text="Multiplicador de duração da manutenção"/>
         <text name="ads_maintenanceDuration_tooltip" text="Define a duração de todas as manutenções na oficina. Quanto maior o valor, mais tempo leva o reparo ou a manutenção do seu veículo."/>
+        <text name="ads_selfRepairDuration_label" text="Duração da reparação própria"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Tempo real que uma hora-padrão de trabalho demora quando repara um veículo sozinho. A aceleração do tempo não a reduz."/>
         <text name="ads_workshopOpenHour_label" text="Hora de abertura do concessionário"/>
         <text name="ads_workshopOpenHour_tooltip" text="Hora a que a oficina do concessionário abre. Os trabalhos do concessionário só decorrem no horário de trabalho; a oficina móvel e a oficina própria funcionam 24 horas."/>
         <text name="ads_workshopCloseHour_label" text="Hora de fecho do concessionário"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Quão sólido é o fundo do velocímetro nos veículos com ADS. 58% é o aspeto original. Definição pessoal, não afeta os outros jogadores."/>
         <text name="ads_hudHideEngineLoad_label" text="Ocultar carga do motor"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Oculta a leitura da carga do motor sob o aviso do motor no velocímetro. Definição pessoal."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Leituras em vez de luzes apagadas"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Enquanto uma luz estiver apagada, a sua leitura (carga, temperatura, tensão) aparece maior no centro da célula, em vez do ícone. Quando a luz se acende, o ícone e a leitura voltam às suas posições. Definição pessoal."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Oficina do concessionário 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Mantém a oficina do concessionário disponível a qualquer hora do dia."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Oficina móvel 24/7"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="Fluidos técnicos"/>
         <text name="ads_inspection_section_cooling_air" text="Sistema de arrefecimento e admissão de ar"/>
         <text name="ads_inspection_section_lubrication" text="Pontos de lubrificação"/>
-        <text name="ads_inspection_section_additional" text="Observações complementares"/>
+        <text name="ads_inspection_section_additional" text="Achados visuais"/>
         <text name="ads_inspection_action_drain" text="Drenar"/>
         <text name="ads_inspection_action_remove" text="Remover"/>
         <text name="ads_inspection_section_filters" text="Filtros e bateria"/>
@@ -619,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="Potência do motor"/>
         <text name="ads_log_spec_desc_power" text="Potência disponível do motor no estado registado"/>
         <text name="ads_log_spec_desc_brakes" text="Eficácia de travagem registada"/>
-        <text name="ads_log_spec_desc_steering" text="Precisão e resposta da direção registadas"/>
+        <text name="ads_log_spec_desc_steering" text="A barra mostra a resposta da direção registada; o texto indica sensibilidade reduzida ou desvio da direção"/>
         <text name="ads_log_spec_desc_transmission" text="Estado registado da transmissão e das mudanças"/>
         <text name="ads_log_spec_desc_harvest" text="Rendimento registado do processamento da colheita"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="Arrefecimento máximo do radiador em relação a um sistema saudável, com o veículo parado, o radiador limpo e o nível e a qualidade nominais do líquido de refrigeração. O texto descreve falhas de regulação."/>
         <text name="ads_log_spec_desc_consumption" text="Consumo de combustível face ao consumo nominal"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_hydraulic" text="A barra mostra a velocidade hidráulica registada; o texto indica funcionamento mais lento, deslocamento sob carga ou ausência de movimento"/>
+        <text name="ads_log_spec_desc_alternator" text="Débito máximo do alternador comparado com a corrente nominal deste veículo; o texto indica interrupções de carga ou falha total"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Carga da bateria medida no momento da inspeção"/>
+        <text name="ads_log_spec_desc_battery_health" text="Capacidade restante comparada com uma bateria nova do mesmo tamanho e qualidade"/>
+        <text name="ads_log_spec_desc_max_speed" text="Velocidade máxima estimada, incluindo a afinação registada, comparada com o valor de fábrica"/>
+        <text name="ads_log_spec_desc_pto" text="A barra mostra a transferência de binário da TDF registada; o texto indica interrupções ou falha"/>
+        <text name="ads_log_spec_desc_unloading" text="Velocidade de descarga registada ou falha total do sem-fim"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Perdas máximas estimadas com base nos efeitos registados"/>
         <text name="ads_log_spec_desc_engine_stability" text="Estabilidade de funcionamento registada do motor"/>
         <text name="ads_log_spec_desc_starting" text="Fiabilidade de arranque registada"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="A barra mostra a perda de fluido mais grave registada em relação à sua taxa de referência; o texto indica cada perda registada de líquido de refrigeração, óleo hidráulico e óleo do motor"/>
         <text name="ads_log_spec_desc_available_gears" text="Marchas disponíveis no estado registado"/>
         <text name="ads_ws_additional_work" text="Trabalho adicional"/>
 
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Radiador e entradas de ar obstruídos"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="O radiador e as entradas de ar do seu veículo parecem estar muito obstruídos.&#10;&#10;Um radiador sujo não consegue dissipar o calor com eficiência, e entradas de ar obstruídas podem restringir o fluxo de ar para o motor. Isto reduz a potência e aumenta o consumo de combustível.&#10;&#10;Pode limpá-los numa estação de lavagem ou com o Air Blower da loja.&#10;&#10;Pode verificar o estado do radiador e das entradas de ar através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="O seu %s precisa de lubrificação regular.&#10;&#10;No ADS, o nível de lubrificação dos componentes de trabalho diminui gradualmente todos os dias, o que aumenta o desgaste.&#10;&#10;Compre uma Grease Gun na loja e lubrifique a sua máquina diariamente ou antes de cada turno de trabalho.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Lubrificação necessária em breve"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="O seu %s vai precisar de lubrificação em breve.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui ao longo do tempo, sobretudo quando o componente em questão é muito usado e com tempo chuvoso.&#10;&#10;Compre uma Pistola de graxa na loja e lubrifique a sua máquina regularmente.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto olha para o veículo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Lubrificação urgente necessária"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="O seu %s precisa urgentemente de lubrificação.&#10;&#10;No ADS, o nível de lubrificação de vários componentes diminui com o tempo, sobretudo quando o componente em causa é muito solicitado e com tempo húmido.&#10;&#10;Compre uma pistola de engraxe na loja e lubrifique a sua maquinaria regularmente.&#10;&#10;Pode verificar o nível de lubrificação através da inspeção: mantenha premida a tecla R enquanto observa o veículo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Veículo em locação financeira"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="A propósito: no ADS pode manter algumas partes do veículo por conta própria: substituir os consumíveis elegíveis, completar fluidos e lubrificar componentes. Fica mais barato do que ir à oficina, mas ocupa o seu tempo. Os materiais, peças e ferramentas necessários encontram-se na loja."/>
         <text name="ads_tutorial_grease_selection_title" text="Qual graxa escolher?"/>
         <text name="ads_tutorial_grease_selection_message" text="Sabia que cada graxa do ADS tem a sua finalidade?&#10;&#10;Universal — serve para tudo, prática para trabalhos variados.&#10;Alta carga (MoS2) — para cargas e ambientes húmidos: fusos de direção, eixo dianteiro, braços do carregador e engates. Menos indicada para uso a alta velocidade.&#10;Rolamentos — para peças em rotação rápida: conjuntos de trabalho das ceifeiras e juntas do cardan da TDF. Menos indicada para cargas de impacto.&#10;&#10;Uma graxa inadequada consome-se mais depressa que a universal. Para a substituir, continue a bombear no ponto já cheio: a graxa nova empurrará a velha."/>
+        <text name="ads_tutorial_part_tiers_title" text="Em que diferem as peças sobresselentes?"/>
+        <text name="ads_tutorial_part_tiers_message" text="A propósito, nem sempre são necessárias peças caras — escolha-as de acordo com as tarefas do veículo.&#10;Usado — a opção mais barata, mas a compra é uma lotaria: os defeitos ocultos são mais prováveis e a resistência às cargas é menor.&#10;Adaptável — mais barato do que o Original, desgasta-se um pouco mais depressa e é bastante mais sensível às cargas.&#10;Original — uma escolha equilibrada.&#10;Superior — mais caro, mas desgasta-se mais devagar, suporta melhor as cargas e tem menor probabilidade de defeitos.&#10;&#10;Em trabalhos leves, pode não compensar pagar mais por peças Superiores; sob cargas elevadas, as suas vantagens tornam-se mais evidentes."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Que consumíveis escolher?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Sabia que os consumíveis caros nem sempre oferecem a melhor relação qualidade-preço? No ADS, a melhor escolha depende da intensidade de utilização do veículo. Por exemplo, os consumíveis Lizard são perfeitamente adequados para trabalhos leves — não é necessário pagar mais por Premium. Em utilização intensa, as vantagens dos consumíveis mais caros tornam-se mais evidentes. Escolha-os de acordo com as tarefas do veículo!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Desgaste dos consumíveis"/>
         <text name="ads_tutorial_consumables_wear_message" text="Sabia que as condições de trabalho afetam mais do que os componentes do veículo? Também afetam os consumíveis, cada um à sua maneira. Por exemplo, com carga elevada do motor e temperaturas altas, o óleo do motor queima mais depressa e perde qualidade mais depressa. Um motor gasto pode ainda aumentar o consumo de óleo.&#10;&#10;Verifique mais vezes o estado dos seus consumíveis na janela da inspeção antes do turno: olhe para o veículo e mantenha R premido."/>
         <text name="ads_tutorial_warranty_title" text="Garantia"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Tempo quente"/>
         <text name="ads_tutorial_hot_weather_message" text="Está realmente muito calor hoje. Com um clima assim, precisa de vigiar a limpeza do radiador com ainda mais atenção e evitar sobrecarregar o motor, caso contrário o sobreaquecimento será apenas uma questão de tempo.&#10;&#10;Lembre-se: pode sempre verificar o estado do radiador com uma inspeção visual, mantendo premida a tecla R enquanto olha para a máquina, e também pode limpá-lo com o Air Blower."/>
         <text name="ads_tutorial_wet_weather_title" text="Que tempo!"/>
-        <text name="ads_tutorial_wet_weather_message" text="Que tempo hoje. A humidade faz mal à cablagem e ao equipamento elétrico, por isso o desgaste do sistema elétrico é um pouco maior nestas condições.&#10;&#10;Além disso, é fortemente desaconselhado colher com um tempo assim, pois só vai prejudicar a sua ceifeira-debulhadora."/>
+        <text name="ads_tutorial_wet_weather_message" text="Que tempo horrível hoje. A humidade é má para a cablagem, o alternador e o radiador, por isso estes componentes desgastam-se mais depressa com o motor a trabalhar.&#10;&#10;Com este tempo, a lubrificação também se esgota mais depressa nos componentes expostos — peças móveis, engates e carregadores. A propósito, guardar a máquina sob cobertura com o motor desligado reduz para metade a perda de lubrificante e evita os efeitos da precipitação."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Nível do óleo do motor baixo"/>
         <text name="ads_tutorial_motor_oil_level_message" text="O nível do óleo do motor está a descer. Antes de o problema se tornar sério, complete o óleo por conta própria ou numa oficina. Pouco óleo deixa o motor pior lubrificado, fazendo com que trabalhe mais quente e se desgate mais depressa.&#10;&#10;Pode verificar o nível atual na janela da inspeção antes do turno: mantenha premida a tecla R enquanto observa o veículo."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Nível do óleo do motor criticamente baixo"/>
@@ -730,23 +838,23 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Filtro de combustível obstruído"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="O filtro de combustível está visivelmente obstruído. Restringe o caudal de combustível e acelera o desgaste da bomba de alta pressão, sobretudo com carga elevada. Se a substituição for adiada, o motor pode perder potência ou começar a falhar. Substitua o filtro numa oficina."/>
         <text name="ads_tutorial_idle_deposit_title" text="Ralenti prolongado"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Parece que a máquina ficou demasiado tempo ao ralenti. Longos períodos ao ralenti não desperdiçam apenas combustível: com o tempo, também favorecem a formação de depósitos no sistema de combustível e prejudicam o estado geral do motor.&#10;&#10;Se a máquina não for necessária agora, é melhor desligar o motor."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Parece que a máquina ficou demasiado tempo ao ralenti. Com pouca carga no motor formam-se depósitos. Estes entopem mais depressa o filtro de óleo, degradam o óleo do motor e aumentam o desgaste de alguns componentes.&#10;&#10;Se a máquina não for necessária agora, é melhor desligar o motor."/>
         <text name="ads_tutorial_engine_overheat_title" text="Sobreaquecimento do motor"/>
         <text name="ads_tutorial_engine_overheat_message" text="O motor está a começar a sobreaquecer. Isto pode acontecer por um ou vários motivos: o motor está sob carga pesada, o radiador está obstruído, o clima está quente ou há uma falha no sistema de arrefecimento do veículo.&#10;&#10;Fique atento: o sobreaquecimento é um dos fatores mais destrutivos para qualquer máquina. Ele não prejudica só o motor: o sistema de arrefecimento é levado ao limite, e o calor no compartimento do motor acelera a degradação da cablagem e dos componentes elétricos."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Sobreaquecimento da CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="A transmissão CVT está a começar a sobreaquecer. Isto pode acontecer por um ou vários motivos: a transmissão está sob carga excessiva, o radiador está obstruído ou o clima está muito quente. Por exemplo, pode estar a puxar um arado demasiado pesado ou a rebocar um atrelado sobrecarregado.&#10;&#10;Fique atento: o sobreaquecimento é uma das coisas mais destrutivas que podem acontecer a uma transmissão CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Atrelado pesado"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="A carga rebocada parece ser demasiado pesada para este veículo. Pode continuar a conduzir, mas a transmissão e o sistema de tração ficarão sob maior esforço.&#10;&#10;O ADS usa duas referências: os tratores precisam de pelo menos 10 HP por tonelada rebocada, enquanto os camiões precisam de pelo menos 6 HP por tonelada de peso bruto combinado. Abaixo do valor aplicável, com elevada carga do motor, o desgaste da transmissão aumenta."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="A carga rebocada parece ser demasiado pesada para este veículo. Pode continuar a conduzir, mas a transmissão e o sistema de tração ficarão sob maior esforço. Travar a alta velocidade com este peso também acelera o desgaste dos travões.&#10;&#10;O ADS usa duas referências: os tratores precisam de pelo menos 10 HP por tonelada rebocada, enquanto os camiões precisam de pelo menos 6 HP por tonelada de peso bruto combinado. Abaixo do valor aplicável, com elevada carga do motor, o desgaste da transmissão aumenta."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Suspensão sob esforço"/>
         <text name="ads_tutorial_chassis_vibration_message" text="Ei, vá com calma! Conduzir depressa em terreno irregular vai desgastar rapidamente a suspensão do seu %s. O ADS vigia a curso médio da suspensão e a velocidade: uma condução imprudente, estilo arcade, traduz-se em maior desgaste.&#10;&#10;Além disso, essas vibrações também prejudicam outros sistemas, sobretudo a hidráulica e a parte elétrica. Conduza de forma suave e sem pressa."/>
         <text name="ads_tutorial_steering_title" text="Virar parado"/>
         <text name="ads_tutorial_steering_message" text="O ideal é não virar a direção com a máquina parada. Isso coloca uma carga pesada sobre a caixa de direção, a direção assistida e os componentes do eixo dianteiro, aumentando o desgaste do conjunto rodante.&#10;&#10;Basta começar a mover-se um pouco e as rodas vão virar com muito mais facilidade."/>
         <text name="ads_tutorial_cranking_title" text="Arranques frequentes"/>
-        <text name="ads_tutorial_cranking_message" text="Parece que está a ligar o motor com demasiada frequência. Cada arranque envia uma corrente muito alta pelo sistema elétrico, o que acelera o desgaste da cablagem, do motor de arranque e de outros componentes elétricos.&#10;&#10;Tente não acionar o motor de arranque tantas vezes e não desligue o motor constantemente como se a máquina tivesse sistema start-stop."/>
+        <text name="ads_tutorial_cranking_message" text="Parece que está a ligar o motor com demasiada frequência. Cada arranque envia uma corrente muito alta pelo motor de arranque, o que acelera o seu desgaste.&#10;&#10;Tente não acionar o motor de arranque tantas vezes e não desligue o motor constantemente como se a máquina tivesse sistema start-stop."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternador sob carga elevada"/>
         <text name="ads_tutorial_alternator_load_message" text="Uma bateria profundamente descarregada parece fazer o alternador trabalhar perto do limite, sobretudo a baixas rotações. Tal acelera o seu desgaste.&#10;&#10;Aumente um pouco as rotações do motor para reduzir a carga. Melhor ainda: recarregue a bateria com um arrancador auxiliar."/>
         <text name="ads_tutorial_hard_start_title" text="Arranque difícil"/>
-        <text name="ads_tutorial_hard_start_message" text="Está difícil ligar o motor do %s. Isto pode ser causado por bateria fraca, gelo, falhas mecânicas ou desgaste do motor de arranque. Para ligar o motor, mantenha premido o botão de arranque. Nota: o sistema elétrico sofre cargas elevadas durante o arranque devido às altas correntes de pico."/>
+        <text name="ads_tutorial_hard_start_message" text="Está difícil ligar o motor do %s. As causas possíveis incluem bateria fraca, temperaturas negativas ou o desgaste ou a falha de um componente do veículo. Para ligar o motor, mantenha premido o botão de arranque. Lembre-se: um arranque prolongado acelera o desgaste do motor de arranque."/>
         <text name="ads_tutorial_critical_failure_title" text="Falha crítica"/>
         <text name="ads_tutorial_critical_failure_message" text="Bem, que azar. O seu %s já não consegue mover-se pelos seus próprios meios. Se o veículo tiver facilidade de manutenção suficiente, uma oficina móvel pode reparar temporariamente a falha para chegar a uma oficina e fazer uma reparação completa. Caso contrário, pode pagar o recupero imediato do veículo para a oficina."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Hidráulica sob carga excessiva"/>
@@ -754,7 +862,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Alfaias demasiado pesadas"/>
         <text name="ads_tutorial_heavy_lift_message" text="Parece que esta alfaia está pesada demais para o seu %s. A hidráulica está a trabalhar no limite, e isso vai afetar negativamente a sua vida útil.&#10;&#10;Siga uma regra simples: o peso da alfaia não deve exceder 60%% do peso próprio do veículo."/>
         <text name="ads_tutorial_cold_engine_title" text="Aqueça a sua máquina"/>
-        <text name="ads_tutorial_cold_engine_message" text="Aqueça sempre a sua máquina antes de a pôr a trabalhar. Além do motor, há várias outras partes que também precisam de tempo para aquecer: o óleo hidráulico, a transmissão CVT e até a temperatura do combustível, especialmente com geada. Operar a máquina a frio pode causar problemas em vários sistemas.&#10;&#10;Se a temperatura do motor estiver acima dos 50 graus (122°F), tudo já está suficientemente aquecido e a máquina pode ser usada em segurança."/>
+        <text name="ads_tutorial_cold_engine_message" text="Aqueça a máquina antes de a pôr a trabalhar. Um motor e uma transmissão frios desgastam-se mais depressa em rotações altas, e usar alfaias com óleo hidráulico frio acelera o desgaste do sistema hidráulico.&#10;&#10;Procure 50 °C para o motor e 45 °C para a transmissão. Aquecem separadamente, por isso comece com calma, evitando rotações altas e cargas pesadas."/>
         <text name="ads_tutorial_pto_load_title" text="Carga elevada na TDF"/>
         <text name="ads_tutorial_pto_load_message" text="A alfaia ligada parece consumir quase toda a potência do motor. Esta carga acelera o desgaste da embraiagem e do veio de acionamento da TDF. Utilize um veículo mais potente ou uma alfaia menos exigente."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Engate da TDF a altas rotações"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Ângulo da TDF demasiado acentuado"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Cuidado: o ângulo da TDF entre a sua máquina e a alfaia é demasiado grande. O veio de transmissão começa a trabalhar com pulsações fortes, a vibração aumenta e o desgaste cresce rapidamente.&#10;&#10;Mantenha o ângulo abaixo dos 30 graus e tente desengatar a TDF em curvas fechadas e manobras de cabeceira."/>
         <text name="ads_tutorial_engine_overload_title" text="Sobrecarga do motor"/>
-        <text name="ads_tutorial_engine_overload_message" text="O motor está sob enorme esforço. Pode ser que a tarefa que está a tentar fazer seja simplesmente demais para esta máquina e que deva pensar em usar uma unidade mais potente. Ou talvez seja suficiente apenas reduzir a velocidade e aliviar a carga sobre o motor.&#10;&#10;De qualquer forma, tenha em mente que o desgaste aumenta de forma perceptível sob este tipo de esforço."/>
+        <text name="ads_tutorial_engine_overload_message" text="O motor está sob enorme esforço. Pode ser que a tarefa que está a tentar fazer seja simplesmente demais para esta máquina e que deva pensar em usar uma unidade mais potente. Ou talvez seja suficiente apenas reduzir a velocidade ou limitar o acelerador com o Limite do acelerador (W + T).&#10;&#10;De qualquer forma, tenha em mente que o desgaste aumenta de forma perceptível sob este tipo de esforço."/>
         <text name="ads_tutorial_lugging_title" text="Motor a forçar em baixa rotação"/>
         <text name="ads_tutorial_lugging_message" text="O motor, e sobretudo a transmissão, não gostam de trabalhar em baixa rotação sob carga elevada. Talvez tenha engatado algo pesado demais para a máquina, ou talvez esteja a escolher mal as mudanças se a caixa for manual."/>
         <text name="ads_tutorial_wheel_slip_title" text="Patinagem das rodas"/>
         <text name="ads_tutorial_wheel_slip_message" text="Parece que as suas rodas estão a patinar bastante. Talvez até esteja atolado agora e sem muita paciência para conselhos, mas lembre-se disto: a patinagem das rodas é um dos fatores mais destrutivos para a transmissão e vai aproximar bastante a sua próxima visita à oficina."/>
         <text name="ads_tutorial_battery_low_title" text="Bateria fraca"/>
-        <text name="ads_tutorial_battery_low_message" text="Opa, parece que a bateria está prestes a acabar. Isto pode acontecer depois de muito tempo parado, por frio intenso ou devido a falhas no sistema elétrico.&#10;&#10;Com pouca carga, dar à chave será difícil ou até impossível. Se não conseguir ligá-la, pode fazer uma chupeta a partir de outro veículo usando os Jumper Cables."/>
+        <text name="ads_tutorial_battery_low_message" text="Parece que a bateria da sua máquina está quase descarregada. Isto pode ser causado por um longo período parada, tempo frio, desgaste da bateria ou uma falha elétrica.&#10;&#10;Se o motor não pegar, faça uma chupeta a partir de outro veículo com os Cabos de ligação, use um Arrancador auxiliar ou substitua a bateria."/>
         <text name="ads_tutorial_throttle_control_title" text="Controlo do acelerador"/>
         <text name="ads_tutorial_throttle_control_message" text="Ao jogar com o teclado, pode limitar o acelerador para não ter de manter o pedal a fundo e reduzir o esforço do motor durante acelerações intensas. Para isso, mantenha W + T premidos e use a roda do rato para definir o limite pretendido. A partir daí, ao premir W será respeitado o limite escolhido. Se quiser dar tudo por um momento e carregar o pedal a fundo, basta manter W + Ctrl premidos."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Fusto móvel de 200 l com bomba e pistola de fornecimento para completar os fluidos do veículo"/>
         <text name="ads_mobile_charger_name" text="Arrancador auxiliar"/>
         <text name="ads_mobile_charger_function" text="Carregador de baterias e arrancador auxiliar sobre rodas"/>
+        <text name="ads_tool_box_name" text="Caixa de ferramentas"/>
+        <text name="ads_tool_box_function" text="Caixa de ferramentas vermelha com duas gavetas e chave de impacto a bateria"/>
+        <text name="ads_impact_wrench_name" text="Chave de impacto a bateria"/>
+        <text name="ads_impact_wrench_range_warning" text="Demasiado longe da caixa de ferramentas! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Os cabos são curtos demais! (%d m)"/>
         <text name="ads_oil_gun_name" text="Pistola de fornecimento"/>
         <text name="ads_oil_gun_range_warning" text="A mangueira é curta demais! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Manter para iniciar a inspeção"/>
+        <text name="ads_self_repair_hold_to_open" text="Reparação própria (manter)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Peça de outra qualidade"/>
+        <text name="ads_self_repair_part_available" text="Peça disponível"/>
+        <text name="ads_self_repair_part_missing" text="Sem peça"/>
+        <text name="ads_self_repair_preparing" text="A preparar a reparação"/>
+        <text name="ads_self_repair_hint" text="Mantenha R premido — reparação própria"/>
+        <text name="ads_self_repair_tool_box_needed" text="Caixa de ferramentas necessária perto do veículo (até %d m)"/>
+        <text name="ads_self_repair_hint_work" text="Botão esq. — iniciar o trabalho, segure R — menu"/>
+        <text name="ads_self_repair_start_work" text="Iniciar o trabalho"/>
+        <text name="ads_self_repair_stop_work" text="Parar o trabalho"/>
+        <text name="ads_self_repair_working" text="%s (%d de %d)"/>
+        <text name="ads_self_repair_stopped" text="Trabalho parado: %s"/>
+        <text name="ads_self_repair_stop_zone" text="afastou-se do veículo"/>
+        <text name="ads_self_repair_stop_wrench" text="a chave de impacto foi guardada"/>
+        <text name="ads_self_repair_stop_vehicle" text="entrou num veículo"/>
+        <text name="ads_self_repair_stop_tool_box" text="a caixa de ferramentas está a mais de %d m do veículo"/>
+        <text name="ads_self_repair_stop_part" text="a peça está a mais de %d m do veículo"/>
+        <text name="ads_self_repair_stop_busy" text="outro jogador já está a trabalhar nele"/>
+        <text name="ads_self_repair_stop_lost" text="a peça perdeu-se — compre uma igual no menu PARTS"/>
+        <text name="ads_self_repair_remaining" text="Reparação própria: faltam %s"/>
         <text name="ads_field_inspection_cancelled" text="Inspeção cancelada"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1046,7 +1178,7 @@
         <text name="ads_spec_maintenance_cancelled_notification" text="cancelado"/>
         <text name="ads_spec_inspection_issues_detected_notification" text="%s problema(s) detectado(s)"/>
         <text name="ads_spec_inspection_no_issues_detected_notification" text="Nenhum problema detectado"/>
-        <text name="ads_spec_next_planned_service_notification" text="%s realizado"/>
+        <text name="ads_spec_next_planned_service_notification" text="Procedimento programado iniciado: %s"/>
         <text name="ads_spec_next_planned_service_not_enouth_money_notification" text="O %s planejado foi cancelado por falta de fundos suficientes"/>
         <text name="ads_ws_notification_inspection_all_good" text="%s: Inspeção concluída. Não foram encontrados problemas."/>
         <text name="ads_ws_notification_inspection_all_good_followup" text="%s: Inspeção concluída. Não foram encontrados problemas. %s"/>
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Um dos componentes escolhidos não pode ser assistido por uma oficina móvel."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Uma inspeção completa não pode ser efetuada por uma oficina móvel."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Esta oficina não dispõe do equipamento para o trabalho escolhido."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="É necessária uma oficina: o kit de campo não chega para este trabalho."/>
+        <text name="ads_ws_hold_player_work" text="Aguardando o início do trabalho"/>
+        <text name="ads_ws_hold_player_pause" text="Em pausa"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Em pausa: afastou-se do veículo"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Em pausa: a chave de impacto foi guardada"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Em pausa: entrou num veículo"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Em pausa: a caixa de ferramentas está demasiado longe"/>
+        <text name="ads_ws_hold_player_pause_part" text="Em pausa: a peça está demasiado longe do veículo"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Em pausa: a peça perdeu-se"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Em pausa: há um menu aberto"/>
+        <text name="ads_ws_hold_player_pause_left" text="Em pausa: o jogador saiu do jogo"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Em pausa: o jogo foi carregado"/>
+        <text name="ads_self_repair_resume_work" text="Continuar a reparação"/>
+        <text name="ads_self_repair_hint_resume" text="%s. Botão esq. — continuar a reparação, segure R — menu"/>
+        <text name="ads_ws_error_playerPartRequired" text="Não há uma peça compatível"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Ordens de trabalho deste tipo ainda não estão disponíveis."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Esta oficina não trata deste consumível."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Esta oficina não oferece o trabalho escolhido."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Este trabalho exige nesta oficina uma facilidade de manutenção de %s."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Esta oficina não oferece a classe de serviço ou a operação escolhida."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="À espera de um posto livre"/>
         <text name="ads_ws_badge_own_garage" text="garagem: sem pessoal"/>
         <text name="ads_ws_badge_own_staff" text="pessoal: %d · %s/mês"/>
+        <text name="ads_ws_badge_player_worker" text="você faz o trabalho"/>
+        <text name="ads_ws_badge_player_location_field" text="local: campo"/>
+        <text name="ads_ws_badge_player_location_workshop" text="local: oficina própria"/>
         <text name="ads_ws_badge_own_bays" text="postos: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mecânico no local · mão de obra +%d %%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Não há nenhuma avaria ativa para reparação rápida."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Privado"/>
         <text name="ads_spec_workshop_mobile" text="Móvel"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Oficina móvel"/>
+        <text name="ads_spec_workshop_player" text="Por conta própria"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Este software ou afinação já está instalado."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Este trabalho não está disponível para este veículo."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Só é possível adicionar um trabalho desta secção ao pedido."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Consumíveis / manutenção em atraso"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Penalização por consumíveis na devolução (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="peças com garantia anulada: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — estado inadequado para operação. Restaure o estado para parar as infrações."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: penalização acumulada por má manutenção: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Violação das condições de manutenção"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Neste momento está a violar as condições de manutenção da máquina: os níveis de fluidos ou massa lubrificante são insuficientes, ou os consumíveis estão gastos ou em falta. Esta utilização acelera o desgaste, anula a garantia em vigor e gera penalizações para máquinas em leasing. Inspecione a máquina mantendo R premido e efetue a manutenção. Isso impede novas infrações, mas não restabelece a garantia anulada nem cancela as penalizações acumuladas."/>
         <text name="ads_sell_dialog_service_penalty" text="Penalizações por má manutenção"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

@@ -1,5 +1,24 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="МГН."/>
+        <text name="ads_hud_fuel_average_short" text="СР."/>
+        <text name="ads_hud_fuel_hectare_short" text="НА ГА"/>
+        <text name="ads_hud_fuel_unit_hour" text="л/ч"/>
+        <text name="ads_hud_fuel_unit_hectare" text="л/га"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Натяжители гусениц"/>
+        <text name="ads_component_assembly_track_running_gear" text="Гусеничная ходовая"/>
+        <text name="ads_inspection_finding_track_tensioner" text="Гусеница заметно провисает; вокруг натяжителя видны следы утечки смазки."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="Шарниры стрелы заклинили. Требуется ремонт."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="На шарнирах стрелы заметны следы сухого трения и металлическая пыль вокруг пальцев и втулок."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="Отказ гидроцилиндров рабочего оборудования"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="На гидроцилиндрах рабочего оборудования и стреле видны подтёки масла."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Рабочее оборудование"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Цилиндры стрелы"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Шарниры стрелы"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Недостаток смазки погрузочного оборудования"/>
 
         <text name="ads_factor_pto_engagement_shock" text="Ударное включение ВОМ"/>
         <text name="ads_debug_event_impact_format" text="%s [разово: -%.3f п.п. ресурса / +%.3f п.п. стресса; I=%.2f]"/>
@@ -50,6 +69,37 @@
         <text name="ads_debug_dt_external_note" text="Бары: 0-150%, отметка: 100%. Внешний отбор = ВОМ + потери трансмиссии."/>
         <text name="ads_debug_dt_power_note" text="Факт. мощность по физич. оборотам; запрос ВОМ по заданным оборотам каждого потребителя, без виртуального множителя."/>
 
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Ящик с запчастями"/>
+        <text name="ads_spare_parts_for_vehicle" text="Для техники"/>
+        <text name="ads_spare_parts_for_model" text="ДЛЯ МОДЕЛИ"/>
+        <text name="ads_spare_parts_quality" text="Качество"/>
+        <text name="ads_spare_parts_reserved" text="Зарезервирована"/>
+        <text name="ads_spare_parts_reserved_order" text="Заказ-наряд №%d"/>
+        <text name="ads_spare_parts_sample" text="Образец"/>
+        <text name="ads_parts_button" text="Запчасти"/>
+        <text name="ads_parts_title" text="Запчасти"/>
+        <text name="ads_parts_section_catalog" text="Каталог запчастей"/>
+        <text name="ads_parts_section_order" text="Заказ"/>
+        <text name="ads_parts_order_empty" text="Заказ пуст. Выберите качество детали в каталоге."/>
+        <text name="ads_parts_summary_units" text="Запчастей в заказе"/>
+        <text name="ads_parts_units" text="%d шт."/>
+        <text name="ads_parts_unit_price" text="%s / шт."/>
+        <text name="ads_parts_buy" text="Купить"/>
+        <text name="ads_parts_add" text="Добавить"/>
+        <text name="ads_parts_clear" text="Очистить заказ"/>
+        <text name="ads_parts_total" text="Итого"/>
+        <text name="ads_parts_confirm" text="Купить запчасти (%d шт.) за %s? Они будут доставлены в магазин."/>
+        <text name="ads_parts_delivered" text="Запчасти (%d шт.) доставлены в точку доставки магазина."/>
+        <text name="ads_parts_error_emptyOrder" text="Заказ пуст."/>
+        <text name="ads_parts_error_orderTooLarge" text="В одном заказе не больше %d деталей."/>
+        <text name="ads_parts_error_invalidOrder" text="В заказе есть детали, которые нельзя купить для этой техники."/>
+        <text name="ads_parts_error_priceChanged" text="Цены изменились. Проверьте заказ ещё раз."/>
+        <text name="ads_parts_error_noPermission" text="У вас нет прав покупать запчасти для этой техники."/>
+        <text name="ads_parts_error_insufficientFunds" text="Недостаточно денег."/>
+        <text name="ads_parts_error_paymentFailed" text="Оплата не прошла."/>
+        <text name="ads_parts_error_serverOnly" text="Запчасти продаёт только сервер."/>
+
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Осмотр техники"/>
         <text name="input_ADS_CLOSE_NOTIFICATION" text="OK"/>
@@ -64,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Журнал ТО"/>
         <text name="ads_ws_age_unit" text="мес."/>
         <text name="ads_ws_hours_unit" text="ч"/>
+        <text name="ads_ws_minutes_unit" text="мин"/>
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
         <text name="ads_ingame_menu_section_active" text="Техника ADS"/>
         <text name="ads_ingame_menu_section_service" text="На обслуживании"/>
@@ -96,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Изменяет стоимость всех услуг мастерской, включая осмотр и ремонт. Более высокое значение делает все виды обслуживания дороже."/>
         <text name="ads_maintenanceDuration_label" text="Множитель длительности обслуживания"/>
         <text name="ads_maintenanceDuration_tooltip" text="Изменяет продолжительность всех услуг мастерской. Более высокое значение увеличивает время, которое техника проведет на обслуживании или в ремонте."/>
+        <text name="ads_selfRepairDuration_label" text="Длительность ремонта своими руками"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Сколько реального времени занимает один норма-час работы, когда вы ремонтируете технику сами. Ускорение игрового времени его не сокращает."/>
         <text name="ads_workshopOpenHour_label" text="Время открытия дилера"/>
         <text name="ads_workshopOpenHour_tooltip" text="Час, когда открывается дилерская мастерская. Работы у дилера идут только в рабочее время; мобильная и собственная мастерские работают круглосуточно."/>
         <text name="ads_workshopCloseHour_label" text="Время закрытия дилера"/>
@@ -117,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Насколько плотный фон спидометра у техники с ADS. 58% — как в оригинальной игре. Личная настройка, на других игроков не влияет."/>
         <text name="ads_hudHideEngineLoad_label" text="Скрыть нагрузку двигателя"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Убирает показание нагрузки под лампой двигателя на спидометре. Личная настройка."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Показания вместо погасших ламп"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Пока лампа не горит, вместо её иконки в центре ячейки крупно показывается значение (нагрузка, температура, напряжение). Когда лампа загорается, иконка и значение возвращаются на свои места. Личная настройка."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Дилерская мастерская 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Делает дилерскую мастерскую доступной в любое время суток."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Мобильная мастерская 24/7"/>
@@ -146,7 +201,7 @@
         <text name="ads_consumablesWear_label" text="Множитель износа расходников"/>
         <text name="ads_vehicleLifespan_label" text="Примерный ресурс компонентов"/>
         <text name="ads_passiveWear_label" text="Пассивный износ"/>
-        <text name="ads_systemStressRate_label" text="Стресс от факторов"/>
+        <text name="ads_systemStressRate_label" text="Множитель стресса от факторов"/>
         <text name="ads_batteryCapacity_label" text="Емкость батареи"/>
         <text name="ads_thermalSensitivity_label" text="Термическая чувствительность"/>
         <text name="ads_option_off" text="Выкл."/>
@@ -487,7 +542,7 @@
         <text name="ads_ws_confirm_charged_completed" text="УДЕРЖАНО ПРИ ОТМЕНЕ"/>
         <text name="ads_ws_confirm_refund" text="К ВОЗВРАТУ"/>
         <text name="ads_ws_order_total" text="ИТОГО"/>
-        <text name="ads_ws_order_duration" text="ДЛИТЕЛЬНОСТЬ РАБОТ"/>
+        <text name="ads_ws_order_duration" text="РАБОЧЕЕ ВРЕМЯ"/>
         <text name="ads_ws_order_wait" text="ОЖИДАНИЕ НАЧАЛА"/>
         <text name="ads_ws_order_finish" text="ВРЕМЯ ЗАВЕРШЕНИЯ"/>
 
@@ -668,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="Мощность двигателя"/>
         <text name="ads_log_spec_desc_power" text="Доступная мощность двигателя на момент записи"/>
         <text name="ads_log_spec_desc_brakes" text="Зафиксированная эффективность тормозов"/>
-        <text name="ads_log_spec_desc_steering" text="Записанная отзывчивость и точность рулевого управления"/>
+        <text name="ads_log_spec_desc_steering" text="Полоса показывает зафиксированную реакцию рулевого управления; текст указывает на снижение чувствительности или увод в сторону"/>
         <text name="ads_log_spec_desc_transmission" text="Состояние трансмиссии и переключения передач"/>
         <text name="ads_log_spec_desc_harvest" text="Эффективность обработки урожая на момент записи"/>
-        <text name="ads_log_spec_desc_cooling" text="Эффективность системы охлаждения на момент записи"/>
+        <text name="ads_log_spec_desc_cooling" text="Максимальное охлаждение радиатора относительно исправной системы: техника стоит, радиатор чистый, уровень и качество охлаждающей жидкости в норме. Текст описывает неисправности регулирования."/>
         <text name="ads_log_spec_desc_consumption" text="Расход топлива относительно номинального"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Производительность гидросистемы на момент записи"/>
-        <text name="ads_log_spec_desc_alternator" text="Доступный ток зарядки на момент записи"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Сохранённый уровень заряда аккумулятора"/>
-        <text name="ads_log_spec_desc_battery_health" text="Эффективная ёмкость аккумулятора на момент записи"/>
-        <text name="ads_log_spec_desc_max_speed" text="Максимальная скорость движения на момент записи"/>
-        <text name="ads_log_spec_desc_pto" text="Передача момента ВОМ на момент записи"/>
-        <text name="ads_log_spec_desc_unloading" text="Скорость выгрузки на момент записи"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Мощность, теряемая в трансмиссии на пути к колёсам"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Полоса показывает зафиксированную скорость гидравлики; текст указывает на замедление, просадку под нагрузкой или отсутствие движения"/>
+        <text name="ads_log_spec_desc_alternator" text="Максимальная отдача генератора в сравнении с номинальным током этой техники; текст указывает на перебои зарядки или полный отказ"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Заряд аккумулятора, измеренный во время осмотра"/>
+        <text name="ads_log_spec_desc_battery_health" text="Остаточная ёмкость в сравнении с новым аккумулятором того же размера и качества"/>
+        <text name="ads_log_spec_desc_max_speed" text="Расчётная максимальная скорость с учётом зафиксированной настройки в сравнении с заводским значением"/>
+        <text name="ads_log_spec_desc_pto" text="Полоса показывает зафиксированную передачу момента ВОМ; текст указывает на перебои или отказ"/>
+        <text name="ads_log_spec_desc_unloading" text="Зафиксированная скорость выгрузки или полный отказ выгрузного шнека"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Расчётные максимальные потери по зафиксированным воздействиям"/>
         <text name="ads_log_spec_desc_engine_stability" text="Стабильность работы двигателя на момент записи"/>
         <text name="ads_log_spec_desc_starting" text="Надёжность пуска на момент записи"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Потери моторного масла, гидравлического масла и охлаждающей жидкости на момент записи"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Полоса показывает самую серьёзную зафиксированную потерю жидкости относительно её нормы; текст перечисляет все зафиксированные потери охлаждающей жидкости, гидравлического масла и моторного масла"/>
         <text name="ads_log_spec_desc_available_gears" text="Доступные передачи на момент записи"/>
         <text name="ads_ws_additional_work" text="Дополнительная работа"/>
 
@@ -724,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Загрязнение радиатора и воздухозаборников"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Похоже, радиатор и воздухозаборники вашей техники сильно загрязнены.&#10;&#10;Грязный радиатор хуже отводит тепло, а забитые воздухозаборники могут вызывать нехватку воздуха для двигателя. Это приводит к снижению мощности и повышенному расходу топлива.&#10;&#10;Очистить их можно на мойке или с помощью специального Air Blower, который продаётся в магазине.&#10;&#10;Проверить состояние радиатора и воздухозаборников можно через осмотр: удерживайте клавишу R, глядя на технику."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Смазка техники"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="Ваш %s нуждается в периодической смазке.&#10;&#10;В ADS уровень смазки рабочих агрегатов постепенно снижается каждый день, что приводит к их повышенному износу.&#10;&#10;Приобретите Grease Gun в магазине и смазывайте технику ежедневно или перед рабочей сменой.&#10;&#10;Проверить уровень смазки можно через осмотр: удерживайте клавишу R, глядя на технику."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Скоро потребуется смазка"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="Ваш %s скоро потребует смазки.&#10;&#10;В ADS уровень смазки разных узлов постепенно снижается, особенно при интенсивном использовании этого узла и в дождливую погоду.&#10;&#10;Купите в магазине смазочный шприц и смазывайте технику регулярно.&#10;&#10;Проверить уровень смазки можно через осмотр: удерживайте клавишу R, глядя на технику."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Требуется срочная смазка"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Вашей технике %s срочно требуется смазка.&#10;&#10;В ADS уровень смазки различных узлов со временем неуклонно падает, особенно когда соответствующий узел интенсивно работает и в сырую погоду.&#10;&#10;Купите в магазине смазочный пистолет и регулярно смазывайте свою технику.&#10;&#10;Проверить уровень смазки можно при осмотре: удерживайте клавишу R, глядя на технику."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Техника в лизинг"/>
@@ -740,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="Кстати, в ADS некоторые узлы техники можно обслуживать самому: менять подходящие расходные материалы, доливать жидкости и смазывать узлы. Это дешевле поездки в мастерскую, но отнимает ваше время. Материалы, детали и инструменты можно купить в магазине."/>
         <text name="ads_tutorial_grease_selection_title" text="Какую смазку выбрать?"/>
         <text name="ads_tutorial_grease_selection_message" text="Вы знали? Каждая смазка в ADS имеет своё назначение.&#10;&#10;Универсальная — подходит везде, удобна для разнообразных задач.&#10;Высоконагруженная (MoS2) — для нагрузок и сырости: шкворни, передний мост, стрелы погрузчика и навески. Менее подходит для работы на высоких скоростях.&#10;Подшипниковая — для быстро вращающихся деталей: рабочие органы комбайнов и шарниры ВОМ. Менее подходит для ударных нагрузок.&#10;&#10;Неподходящая смазка расходуется быстрее универсальной. Чтобы заменить её, продолжайте прокачивать уже заполненную точку: свежая смазка вытеснит старую."/>
+        <text name="ads_tutorial_part_tiers_title" text="Чем отличаются запчасти?"/>
+        <text name="ads_tutorial_part_tiers_message" text="Кстати, дорогие запчасти нужны не всегда — выбирайте их под задачи вашей техники.&#10;Б/У — самые дешёвые, но покупка немного напоминает лотерею: скрытые дефекты встречаются чаще, а нагрузки они выдерживают хуже.&#10;Неоригинал — дешевле оригинальных, изнашивается чуть быстрее и заметно чувствительнее к нагрузкам.&#10;Оригинальные — сбалансированный выбор.&#10;Премиум — дороже, но изнашиваются медленнее, лучше выдерживают нагрузки и реже имеют дефекты.&#10;&#10;Для лёгкой работы доплата за Премиум может быть неоправданной; при больших нагрузках его преимущества становятся заметнее."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Какие расходники выбрать?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="А вы знали? Дорогие расходники не всегда выгоднее. В ADS лучший выбор зависит от интенсивности использования техники. Например, расходники Lizard вполне подходят для лёгкой работы — доплачивать за Premium необязательно. При интенсивном использовании преимущества более дорогих расходников становятся заметнее. Выбирайте их под задачи вашей техники!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Износ расходных материалов"/>
         <text name="ads_tutorial_consumables_wear_message" text="Вы знали? Условия работы влияют не только на узлы техники: они сказываются и на расходных материалах, каждый по-своему. Например, при большой нагрузке на двигатель и высоких температурах моторное масло сгорает быстрее и раньше теряет качество. Изношенный двигатель может ещё сильнее увеличить расход масла.&#10;&#10;Проверяйте состояние расходных материалов чаще в окне предсменного осмотра: посмотрите на технику и удерживайте R."/>
         <text name="ads_tutorial_warranty_title" text="Гарантия"/>
@@ -749,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Жаркая погода"/>
         <text name="ads_tutorial_hot_weather_message" text="Ох, ну и жара сегодня. В такую погоду особенно тщательно нужно следить за чистотой радиатора и стараться не перегружать двигатель — иначе перегрев не заставит себя ждать.&#10;&#10;Помните: вы всегда можете проверить состояние радиатора с помощью визуального осмотра, удерживая клавишу R, глядя на технику, а также продуть его с помощью Air Blower."/>
         <text name="ads_tutorial_wet_weather_title" text="Ну и погодка!"/>
-        <text name="ads_tutorial_wet_weather_message" text="Ну и погодка! Влага плохо влияет на проводку и электрооборудование, поэтому износ электрической системы в такую погоду немного повышен.&#10;&#10;Кроме того, строго не рекомендуется убирать урожай в такую погоду — так вы только навредите своему комбайну."/>
+        <text name="ads_tutorial_wet_weather_message" text="Ну и погодка сегодня. Влага плохо влияет на проводку, генератор и радиатор, поэтому при работающем двигателе эти детали изнашиваются быстрее.&#10;&#10;В такую погоду быстрее расходуется и смазка в открытых узлах — подвижных деталях, навеске и погрузчиках. Кстати, хранение техники под крышей с заглушенным двигателем вдвое снижает потери смазки и защищает от осадков."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Низкий уровень моторного масла"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Уровень моторного масла падает. Прежде чем проблема станет серьёзной, долейте масло сами или в мастерской. Мало масла — двигатель хуже смазывается, работает горячее и изнашивается быстрее.&#10;&#10;Текущий уровень можно проверить в окне предсменного осмотра: удерживайте клавишу R, глядя на технику."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Критически низкий уровень моторного масла"/>
@@ -779,23 +838,23 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Забит топливный фильтр"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Топливный фильтр заметно забит. Он ограничивает подачу топлива и ускоряет износ ТНВД, особенно под большой нагрузкой. Если замену отложить, двигатель может терять мощность или начать глохнуть. Замените фильтр в мастерской."/>
         <text name="ads_tutorial_idle_deposit_title" text="Долгий холостой ход"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Похоже, техника слишком долго работает на холостом ходу. Длительная работа без нагрузки вредна не только из-за пустой траты топлива: со временем это способствует образованию отложений в топливной системе и ухудшает работу двигателя.&#10;&#10;Если техника сейчас не нужна в работе, лучше заглушить мотор."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Похоже, техника слишком долго работает на холостом ходу. При малой нагрузке на двигатель образуются отложения. Они быстрее забивают масляный фильтр, ухудшают моторное масло и ускоряют износ некоторых деталей.&#10;&#10;Если техника сейчас не нужна, лучше заглушить двигатель."/>
         <text name="ads_tutorial_engine_overheat_title" text="Перегрев двигателя"/>
         <text name="ads_tutorial_engine_overheat_message" text="Двигатель начинает перегреваться. Это может происходить по одной или сразу по нескольким причинам: двигатель сильно нагружен, радиатор загрязнён, на улице жарко или в системе охлаждения техники есть неисправность.&#10;&#10;Будьте начеку: перегрев — один из самых разрушительных факторов для техники. Страдает не только двигатель: система охлаждения работает на пределе, а нагрев подкапотного пространства ускоряет деградацию проводки и электрики."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Перегрев CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="CVT начинает перегреваться. Это может происходить по одной или сразу по нескольким причинам: на коробку идёт слишком большая нагрузка, радиатор загрязнён или на улице стоит сильная жара. Например, вы можете тянуть слишком тяжёлый плуг или буксировать слишком тяжёлый прицеп.&#10;&#10;Будьте начеку: перегрев - одна из самых разрушительных вещей для коробки CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Тяжёлый прицеп"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="Похоже, буксируемая нагрузка может быть слишком велика для этой техники. Вы можете продолжать движение, но трансмиссия и привод будут испытывать повышенную нагрузку.&#10;&#10;ADS использует два правила: трактору требуется не менее 10 л.с. на тонну буксируемой массы, а тягачу — не менее 6 л.с. на тонну полной массы автопоезда. Если при высокой нагрузке двигателя соответствующее значение ниже нормы, износ трансмиссии увеличивается."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="Похоже, буксируемая нагрузка может быть слишком велика для этой техники. Вы можете продолжать движение, но трансмиссия и привод будут испытывать повышенную нагрузку. Торможение на скорости с такой массой также ускоряет износ тормозов.&#10;&#10;ADS использует два правила: трактору требуется не менее 10 л.с. на тонну буксируемой массы, а тягачу — не менее 6 л.с. на тонну полной массы автопоезда. Если при высокой нагрузке двигателя соответствующее значение ниже нормы, износ трансмиссии увеличивается."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Подвеска под ударом"/>
         <text name="ads_tutorial_chassis_vibration_message" text="Воу, сбавьте темп! Быстрая езда по пересечённой местности быстро приведёт подвеску вашего %s в негодность. ADS отслеживает средний ход подвески и скорость: необдуманная «аркадная» езда оборачивается повышенным износом.&#10;&#10;Кроме того, такие вибрации вредят и другим системам — в первую очередь гидравлике и электрике. Двигайтесь плавно и не спешите."/>
         <text name="ads_tutorial_steering_title" text="Руление на месте"/>
         <text name="ads_tutorial_steering_message" text="Не стоит крутить руль на месте. В этот момент сильно нагружаются рулевой механизм, гидроусилитель и элементы передней оси, а вместе с этим повышается и износ ходовой части.&#10;&#10;Достаточно начать движение хотя бы на небольшой скорости — и колёсам поворачиваться станет заметно легче."/>
         <text name="ads_tutorial_cranking_title" text="Частый запуск"/>
-        <text name="ads_tutorial_cranking_message" text="Похоже, вы слишком часто запускаете двигатель. Во время запуска по электросистеме проходит очень высокий ток, а это ускоряет износ проводки, стартера и других электрических компонентов.&#10;&#10;Старайтесь не крутить стартер слишком часто и не глушить мотор так, будто на технике стоит система старт-стоп."/>
+        <text name="ads_tutorial_cranking_message" text="Похоже, вы слишком часто запускаете двигатель. Во время запуска через стартер проходит очень высокий ток, а это ускоряет его износ.&#10;&#10;Старайтесь не крутить стартер слишком часто и не глушить мотор так, будто на технике стоит система старт-стоп."/>
         <text name="ads_tutorial_alternator_load_title" text="Генератор под большой нагрузкой"/>
         <text name="ads_tutorial_alternator_load_message" text="Глубоко разряженный аккумулятор, похоже, заставляет генератор работать на пределе, особенно на низких оборотах. Это ускоряет его износ.&#10;&#10;Чуть поднимите обороты двигателя, чтобы снизить нагрузку. Ещё лучше — зарядите аккумулятор пускозарядным устройством."/>
         <text name="ads_tutorial_hard_start_title" text="Запуск затруднен"/>
-        <text name="ads_tutorial_hard_start_message" text="Запуск двигателя %s затруднён. Это может быть вызвано низким зарядом аккумулятора, морозом, техническими неисправностями или износом стартера. Чтобы запустить двигатель, удерживайте кнопку запуска. Имейте в виду: электросистема подвергается высоким нагрузкам из-за больших пусковых токов!"/>
+        <text name="ads_tutorial_hard_start_message" text="Запуск двигателя %s затруднён. Возможные причины: низкий заряд аккумулятора, мороз либо износ или отказ одного из узлов техники. Чтобы запустить двигатель, удерживайте кнопку запуска. Помните: долгий запуск ускоряет износ стартера."/>
         <text name="ads_tutorial_critical_failure_title" text="Критическая поломка"/>
         <text name="ads_tutorial_critical_failure_message" text="Вот это не повезло. Ваш %s больше не может передвигаться своим ходом. Если техника достаточно ремонтопригодна, мобильная мастерская может временно устранить неисправность, чтобы вы смогли доехать до мастерской для полноценного ремонта. В противном случае можно оплатить мгновенную эвакуацию техники в мастерскую."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Гидравлика под чрезмерной нагрузкой"/>
@@ -803,7 +862,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Слишком тяжёлая навеска"/>
         <text name="ads_tutorial_heavy_lift_message" text="Похоже, данная навеска слишком тяжёлая для вашего %s. Гидравлика работает на пределе, а это не может положительно сказаться на сроке её службы.&#10;&#10;Ориентируйтесь на простое правило: масса навески должна составлять не более 60%% массы самой техники."/>
         <text name="ads_tutorial_cold_engine_title" text="Прогревайте свою технику"/>
-        <text name="ads_tutorial_cold_engine_message" text="Всегда прогревайте свою технику перед использованием. Помимо двигателя, в машине есть и другие узлы, которым требуется прогрев: гидравлическое масло, коробка CVT и даже топливо — особенно в мороз. Поэтому эксплуатация на холодную чревата проблемами сразу в нескольких системах.&#10;&#10;Если температура двигателя выше 50 градусов (122°F), значит всё уже прогрелось как следует, и технику можно смело эксплуатировать."/>
+        <text name="ads_tutorial_cold_engine_message" text="Прогревайте технику перед работой. Холодный двигатель и трансмиссия быстрее изнашиваются на высоких оборотах, а работа с холодным гидравлическим маслом ускоряет износ гидравлики.&#10;&#10;Ориентируйтесь на 50 °C для двигателя и 45 °C для трансмиссии. Они прогреваются по отдельности, поэтому начинайте работу плавно, избегая высоких оборотов и тяжёлых нагрузок."/>
         <text name="ads_tutorial_pto_load_title" text="Высокая нагрузка на ВОМ"/>
         <text name="ads_tutorial_pto_load_message" text="Похоже, подключённый агрегат забирает почти всю мощность двигателя. Такая нагрузка ускоряет износ муфты и приводного вала ВОМ. Используйте более мощную технику или менее требовательный агрегат."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Включение ВОМ на высоких оборотах"/>
@@ -811,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Слишком большой угол ВОМ"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Аккуратнее: угол ВОМ между вашей техникой и агрегатом слишком большой. Кардан начинает работать с рывками, растут вибрации и быстро увеличивается износ вала.&#10;&#10;Держите угол не более 30 градусов и старайтесь отключать ВОМ на резких поворотах и разворотах."/>
         <text name="ads_tutorial_engine_overload_title" text="Перегрузка двигателя"/>
-        <text name="ads_tutorial_engine_overload_message" text="Двигатель испытывает колоссальные нагрузки. Возможно, то, чем вы сейчас занимаетесь, просто не совсем по силам вашей технике, и вам стоит задуматься о покупке более мощного агрегата. Или, возможно, достаточно просто снизить скорость и тем самым уменьшить нагрузку на двигатель.&#10;&#10;Во всяком случае имейте в виду: износ техники под такими нагрузками заметно выше."/>
+        <text name="ads_tutorial_engine_overload_message" text="Двигатель испытывает колоссальные нагрузки. Возможно, то, чем вы сейчас занимаетесь, просто не совсем по силам вашей технике, и вам стоит задуматься о покупке более мощного агрегата. Или, возможно, достаточно просто снизить скорость либо ограничить газ через ограничение газа (W + T).&#10;&#10;Во всяком случае имейте в виду: износ техники под такими нагрузками заметно выше."/>
         <text name="ads_tutorial_lugging_title" text="Езда в натяг"/>
         <text name="ads_tutorial_lugging_message" text="Двигатель и особенно коробка передач не любят езду в натяг: низкие обороты при высокой нагрузке на двигатель. Либо вы прицепили к технике что-то слишком тяжёлое, либо просто неудачно выбираете передачи, если коробка у вас ручная."/>
         <text name="ads_tutorial_wheel_slip_title" text="Пробуксовка колёс"/>
         <text name="ads_tutorial_wheel_slip_message" text="Похоже, ваши колёса сильно буксуют. Возможно, вы даже застряли и вам сейчас не до нравоучений, но учтите: пробуксовка — один из самых разрушительных факторов для трансмиссии, который заметно ускорит ваш визит в сервис."/>
         <text name="ads_tutorial_battery_low_title" text="Слабый аккумулятор"/>
-        <text name="ads_tutorial_battery_low_message" text="Упс, похоже аккумулятор на технике вот-вот сядет. Такое может случиться после долгой стоянки, из-за сильного мороза или при неисправностях в электросистеме.&#10;&#10;Из-за низкого заряда запуск будет затруднён или вообще невозможен. Если завестись не получится, вы можете прикурить технику от другой машины с помощью Jumper Cables."/>
+        <text name="ads_tutorial_battery_low_message" text="Похоже, аккумулятор вашей техники почти разряжен. Причинами могут быть долгая стоянка, холодная погода, износ аккумулятора или неисправность электросистемы.&#10;&#10;Если двигатель не запускается, прикурите технику от другой машины пусковыми проводами, используйте пуско-зарядное устройство или замените аккумулятор."/>
         <text name="ads_tutorial_throttle_control_title" text="Управление тягой"/>
         <text name="ads_tutorial_throttle_control_message" text="Играя на клавиатуре, вы можете ограничить газ, чтобы не давить педаль в пол и снизить нагрузку на двигатель во время интенсивных разгонов. Для этого удерживайте W + T и колесом мыши установите нужный предел. Теперь при нажатии W будет учитываться выбранное ограничение. Если же вы хотите ненадолго дать жару и всё-таки утопить педаль в пол — просто зажмите W + Ctrl."/>
 
@@ -855,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Передвижная бочка 200 л с насосом и раздаточным пистолетом для доливки жидкостей в технику"/>
         <text name="ads_mobile_charger_name" text="Пуско-зарядное устройство"/>
         <text name="ads_mobile_charger_function" text="Передвижное пуско-зарядное устройство для аккумуляторов техники"/>
+        <text name="ads_tool_box_name" text="Ящик для инструментов"/>
+        <text name="ads_tool_box_function" text="Красный ящик с двумя выдвижными ящиками и аккумуляторным гайковёртом"/>
+        <text name="ads_impact_wrench_name" text="Аккумуляторный гайковёрт"/>
+        <text name="ads_impact_wrench_range_warning" text="Слишком далеко от ящика с инструментами! (%d м)"/>
         <text name="ads_charger_cables_range_warning" text="Кабели не дотягиваются! (%d м)"/>
         <text name="ads_oil_gun_name" text="Раздаточный пистолет"/>
         <text name="ads_oil_gun_range_warning" text="Шланг не дотягивается! (%d м)"/>
@@ -988,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Удерживайте для начала осмотра"/>
+        <text name="ads_self_repair_hold_to_open" text="Ремонт своими руками (удерживать)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Запчасть другого качества"/>
+        <text name="ads_self_repair_part_available" text="Запчасть есть"/>
+        <text name="ads_self_repair_part_missing" text="Нет запчасти"/>
+        <text name="ads_self_repair_preparing" text="Подготовка к ремонту"/>
+        <text name="ads_self_repair_hint" text="Удерживайте R — ремонт своими руками"/>
+        <text name="ads_self_repair_tool_box_needed" text="Нужен ящик с инструментами рядом с техникой (до %d м)"/>
+        <text name="ads_self_repair_hint_work" text="ЛКМ — начать работу, удерживайте R — меню"/>
+        <text name="ads_self_repair_start_work" text="Начать работу"/>
+        <text name="ads_self_repair_stop_work" text="Остановить работу"/>
+        <text name="ads_self_repair_working" text="%s (%d из %d)"/>
+        <text name="ads_self_repair_stopped" text="Работа остановлена: %s"/>
+        <text name="ads_self_repair_stop_zone" text="вы отошли от техники"/>
+        <text name="ads_self_repair_stop_wrench" text="гайковёрт убран"/>
+        <text name="ads_self_repair_stop_vehicle" text="вы сели в технику"/>
+        <text name="ads_self_repair_stop_tool_box" text="ящик с инструментами дальше %d м от техники"/>
+        <text name="ads_self_repair_stop_part" text="запчасть дальше %d м от техники"/>
+        <text name="ads_self_repair_stop_busy" text="над ней уже работает другой игрок"/>
+        <text name="ads_self_repair_stop_lost" text="запчасть утеряна — купите такую же в меню PARTS"/>
+        <text name="ads_self_repair_remaining" text="Ремонт своими руками: осталось %s"/>
         <text name="ads_field_inspection_cancelled" text="Осмотр отменен"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1123,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Один из выбранных компонентов нельзя обслужить в мобильной мастерской."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Полную дефектоскопию нельзя выполнить в мобильной мастерской."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="У этой мастерской нет оборудования для выбранной работы."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Нужна мастерская: полевого набора инструментов для этой работы мало."/>
+        <text name="ads_ws_hold_player_work" text="Ожидает начала работы"/>
+        <text name="ads_ws_hold_player_pause" text="Пауза"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Пауза: вы отошли от техники"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Пауза: гайковёрт убран"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Пауза: вы сели в технику"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Пауза: ящик с инструментами далеко"/>
+        <text name="ads_ws_hold_player_pause_part" text="Пауза: запчасть далеко от техники"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Пауза: запчасть утеряна"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Пауза: открыто меню"/>
+        <text name="ads_ws_hold_player_pause_left" text="Пауза: игрок вышел из игры"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Пауза: игра загружена"/>
+        <text name="ads_self_repair_resume_work" text="Продолжить ремонт"/>
+        <text name="ads_self_repair_hint_resume" text="%s. ЛКМ — продолжить ремонт, удерживайте R — меню"/>
+        <text name="ads_ws_error_playerPartRequired" text="Нет подходящей запчасти"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Заказ-наряды этого вида пока недоступны."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Эта мастерская не обслуживает этот расходник."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Эта мастерская не выполняет выбранную работу."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Для этой работы требуется ремонтопригодность не ниже «%s»."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Эта мастерская не обслуживает выбранный класс или операцию."/>
@@ -1166,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Ожидание свободного поста"/>
         <text name="ads_ws_badge_own_garage" text="гараж: без персонала"/>
         <text name="ads_ws_badge_own_staff" text="персонал: %d · %s/мес"/>
+        <text name="ads_ws_badge_player_worker" text="исполнитель: вы"/>
+        <text name="ads_ws_badge_player_location_field" text="место: в поле"/>
+        <text name="ads_ws_badge_player_location_workshop" text="место: своя мастерская"/>
         <text name="ads_ws_badge_own_bays" text="посты: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="мастер на месте · работа +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Нет активной неисправности."/>
@@ -1190,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Собственный"/>
         <text name="ads_spec_workshop_mobile" text="Мобильный"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Мобильная мастерская"/>
+        <text name="ads_spec_workshop_player" text="Своими руками"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Эта прошивка или настройка уже установлена."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Эта работа недоступна для данной техники."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="В заказ можно добавить только одну работу из этого раздела."/>
@@ -1203,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Расходники / просроченное ТО"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Штраф за расходники (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="детали со снятой гарантией: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — недопустимое состояние при эксплуатации. Обслужите расходник, чтобы прекратить нарушения."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: накопленный штраф за плохое обслуживание: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Нарушение условий обслуживания"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="В данный момент вы нарушаете условия обслуживания техники: уровень жидкостей или смазки недостаточен, расходники изношены либо отсутствуют. Такая эксплуатация ускоряет износ, приводит к снятию действующей гарантии и начислению штрафов за лизинговую технику. Проверьте состояние техники через осмотр, удерживая R, и проведите обслуживание. Оно прекратит дальнейшие нарушения, но не восстановит снятую гарантию и не отменит накопленные штрафы."/>
         <text name="ads_sell_dialog_service_penalty" text="Штрафы за плохое обслуживание"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

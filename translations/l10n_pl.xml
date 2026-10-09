@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="CHW."/>
+        <text name="ads_hud_fuel_average_short" text="ŚR."/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Napinacze gąsienic"/>
+        <text name="ads_component_assembly_track_running_gear" text="Podwozie gąsienicowe"/>
+        <text name="ads_inspection_finding_track_tensioner" text="Gąsienica wyraźnie zwisa; wokół napinacza widać ślady wycieku smaru."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="Przeguby wysięgnika zatarły się. Wymagana naprawa."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="Wokół sworzni i tulei wysięgnika widoczne są ślady suchego tarcia i pył metaliczny."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="Awaria siłowników hydraulicznych osprzętu roboczego"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="Na siłownikach hydraulicznych osprzętu roboczego i wysięgniku widać ślady oleju."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Osprzęt roboczy"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Siłowniki wysięgnika"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Przeguby wysięgnika"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Niedostateczne smarowanie ładowacza"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="Udar przy załączaniu WOM"/>
+        <text name="ads_debug_event_impact_format" text="%s [zdarzenie: -%.3f p.p. trwałości / +%.3f p.p. naprężeń; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="Obciążenie WOM"/>
+        <text name="ads_debug_dt_pto_load" text="Obciążenie WOM"/>
+        <text name="ads_debug_dt_pto_reference_power" text="Moc odniesienia WOM"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - gra"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f p.p. (%s)"/>
+        <text name="ads_debug_dt_average_load" text="Średnia ADS"/>
+        <text name="ads_debug_dt_field_compensation" text="Dodatek na polu"/>
+        <text name="ads_debug_dt_released_compensation" text="Zwolniony gaz"/>
+        <text name="ads_debug_dt_compensation_on" text="WŁ."/>
+        <text name="ads_debug_dt_compensation_off" text="WYŁ."/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f p.p."/>
+        <text name="ads_debug_dt_external_power" text="Zewnętrzna (rzeczywista)"/>
+        <text name="ads_debug_dt_external_torque" text="Zewnętrzny moment obrotowy"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f KM"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Tylko na serwerze"/>
+        <text name="ads_debug_dt_pto_demand" text="Zapotrzebowanie WOM"/>
+        <text name="ads_debug_dt_physical_load" text="Obciążenie momentem"/>
+        <text name="ads_debug_dt_available_power" text="Dostępna (rzeczywista)"/>
+        <text name="ads_debug_dt_virtual_factor" text="Mnożnik WOM"/>
+        <text name="ads_debug_dt_drive_power" text="Dostępna do napędu"/>
+        <text name="ads_debug_dt_rated_power" text="Moc znamionowa"/>
+        <text name="ads_debug_dt_speed" text="Prędkość / średnia"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="Pokazywane obroty / maks."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f obr/min"/>
+        <text name="ads_debug_dt_physical_rpm" text="Fizyczne obroty"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="Obroty silnika dla WOM"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f obr/min"/>
+        <text name="ads_debug_dt_throttle" text="Gaz"/>
+        <text name="ads_debug_dt_brake" text="Hamulec"/>
+        <text name="ads_debug_dt_gear" text="Bieg / docelowy"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | grupa %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Przełożenie"/>
+        <text name="ads_debug_dt_draft" text="Uciąg maks. / rzeczywisty"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="Wahania przyspieszenia"/>
+        <text name="ads_debug_dt_cvt_damage" text="Uszkodzenie CVT"/>
+        <text name="ads_debug_dt_cvt_pressure" text="Wysokie ciśnienie CVT"/>
+        <text name="ads_debug_dt_cvt_warnings" text="Ostrzeżenia CVT"/>
+        <text name="ads_debug_dt_cvt_critical" text="Stan krytyczny CVT"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Uszkodzenie %s | ciepło %s"/>
+        <text name="ads_debug_dt_external_note" text="Paski: 0-150%, znacznik: 100%. Zewnętrzna = WOM + straty układu napędowego."/>
+        <text name="ads_debug_dt_power_note" text="Rzeczywista moc korzysta z fizycznych obrotów; zapotrzebowanie WOM korzysta z obrotów znamionowych każdego odbiornika, bez wirtualnego skalowania."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Skrzynia z częściami zamiennymi"/>
+        <text name="ads_spare_parts_for_vehicle" text="Do pojazdu"/>
+        <text name="ads_spare_parts_for_model" text="DO MODELU"/>
+        <text name="ads_spare_parts_quality" text="Jakość"/>
+        <text name="ads_spare_parts_reserved" text="Zarezerwowana"/>
+        <text name="ads_spare_parts_reserved_order" text="Zlecenie nr %d"/>
+        <text name="ads_spare_parts_sample" text="Próbka"/>
+        <text name="ads_parts_button" text="Części"/>
+        <text name="ads_parts_title" text="Części zamienne"/>
+        <text name="ads_parts_section_catalog" text="Katalog części"/>
+        <text name="ads_parts_section_order" text="Zamówienie"/>
+        <text name="ads_parts_order_empty" text="Zamówienie jest puste. Wybierz jakość części w katalogu."/>
+        <text name="ads_parts_summary_units" text="Części w zamówieniu"/>
+        <text name="ads_parts_units" text="%d szt."/>
+        <text name="ads_parts_unit_price" text="%s / szt."/>
+        <text name="ads_parts_buy" text="Kup"/>
+        <text name="ads_parts_add" text="Dodaj"/>
+        <text name="ads_parts_clear" text="Wyczyść zamówienie"/>
+        <text name="ads_parts_total" text="Razem"/>
+        <text name="ads_parts_confirm" text="Kupić części (%d szt.) za %s? Zostaną dostarczone do sklepu."/>
+        <text name="ads_parts_delivered" text="Części (%d szt.) dostarczono do punktu dostaw sklepu."/>
+        <text name="ads_parts_error_emptyOrder" text="Zamówienie jest puste."/>
+        <text name="ads_parts_error_orderTooLarge" text="Maksymalnie %d części w jednym zamówieniu."/>
+        <text name="ads_parts_error_invalidOrder" text="Zamówienie zawiera części niedostępne dla tego pojazdu."/>
+        <text name="ads_parts_error_priceChanged" text="Ceny się zmieniły. Sprawdź zamówienie ponownie."/>
+        <text name="ads_parts_error_noPermission" text="Nie masz uprawnień do kupowania części dla tego pojazdu."/>
+        <text name="ads_parts_error_insufficientFunds" text="Za mało pieniędzy."/>
+        <text name="ads_parts_error_paymentFailed" text="Płatność nie powiodła się."/>
+        <text name="ads_parts_error_serverOnly" text="Części może sprzedawać tylko serwer."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Badanie stanu technicznego pojazdu"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Rejestr konserwacji"/>
         <text name="ads_ws_age_unit" text="Miesiące"/>
         <text name="ads_ws_hours_unit" text="godz"/>
+        <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Zaawansowany system uszkodzeń"/>
         <text name="ads_ingame_menu_section_active" text="Pojazdy ADS"/>
         <text name="ads_ingame_menu_section_service" text="W serwisie"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Dostosuj koszt wszystkich usług warsztatowych, w tym przeglądów i napraw. Wyższa wartość sprawia, że wszystkie czynności związane z utrzymaniem stają się droższe."/>
         <text name="ads_maintenanceDuration_label" text="Współczynnik czasu trwania konserwacji"/>
         <text name="ads_maintenanceDuration_tooltip" text="Dostosuj czas trwania wszystkich usług warsztatowych. Wyższa wartość wydłuża czas, jaki pojazd spędza na konserwacji lub naprawach."/>
+        <text name="ads_selfRepairDuration_label" text="Czas samodzielnej naprawy"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Czas rzeczywisty jednej normogodziny pracy, gdy naprawiasz pojazd samodzielnie. Przyspieszenie czasu gry go nie skraca."/>
         <text name="ads_workshopOpenHour_label" text="Godzina otwarcia dealera"/>
         <text name="ads_workshopOpenHour_tooltip" text="Godzina, o której otwiera się warsztat dealera. Prace u dealera trwają tylko w godzinach pracy; warsztat mobilny i własny działają całodobowo."/>
         <text name="ads_workshopCloseHour_label" text="Godzina zamknięcia dealera"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Jak bardzo tło prędkościomierza zakrywa pojazdy z ADS. 58% to wygląd z gry bazowej. Ustawienie osobiste, nie wpływa na innych graczy."/>
         <text name="ads_hudHideEngineLoad_label" text="Ukryj obciążenie silnika"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Ukrywa wskaźnik obciążenia silnika pod kontrolką silnika na prędkościomierzu. Ustawienie osobiste."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Wartości zamiast zgaszonych kontrolek"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Gdy kontrolka nie świeci, jej wartość (obciążenie, temperatura, napięcie) jest wyświetlana w większym rozmiarze na środku pola zamiast ikony. Gdy kontrolka się zapala, ikona i wartość wracają na swoje miejsca. Ustawienie osobiste."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Warsztat dealera 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Utrzymuje warsztat dealera dostępny o każdej porze dnia."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobilny warsztat 24/7"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="Płyny eksploatacyjne"/>
         <text name="ads_inspection_section_cooling_air" text="System chłodzenia i wlot powietrza"/>
         <text name="ads_inspection_section_lubrication" text="Punkty smarowania"/>
-        <text name="ads_inspection_section_additional" text="Uwagi dodatkowe"/>
+        <text name="ads_inspection_section_additional" text="Ustalenia z oględzin"/>
         <text name="ads_inspection_action_drain" text="Spuścić"/>
         <text name="ads_inspection_action_remove" text="Wymontować"/>
         <text name="ads_inspection_section_filters" text="Filtry i akumulator"/>
@@ -619,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="Moc silnika"/>
         <text name="ads_log_spec_desc_power" text="Dostępna moc silnika w zapisanym stanie"/>
         <text name="ads_log_spec_desc_brakes" text="Zapisana skuteczność hamowania"/>
-        <text name="ads_log_spec_desc_steering" text="Zarejestrowana precyzja i reakcja układu kierowniczego"/>
+        <text name="ads_log_spec_desc_steering" text="Pasek pokazuje zapisaną reakcję układu kierowniczego; tekst wskazuje zmniejszoną czułość lub ściąganie kierownicy"/>
         <text name="ads_log_spec_desc_transmission" text="Zapisany stan napędu i zmiany biegów"/>
         <text name="ads_log_spec_desc_harvest" text="Zapisana wydajność przetwarzania plonów"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="Maksymalne chłodzenie chłodnicy w porównaniu ze sprawnym układem, przy stojącym pojeździe, czystej chłodnicy oraz nominalnym poziomie i jakości płynu chłodzącego. Tekst opisuje usterki regulacji."/>
         <text name="ads_log_spec_desc_consumption" text="Zużycie paliwa względem zużycia znamionowego"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Pasek pokazuje zapisaną prędkość hydrauliki; tekst wskazuje wolniejszą pracę, opadanie pod obciążeniem lub brak ruchu"/>
+        <text name="ads_log_spec_desc_alternator" text="Maksymalny prąd alternatora w porównaniu z prądem znamionowym tego pojazdu; tekst wskazuje przerwy w ładowaniu lub całkowitą awarię"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Poziom naładowania akumulatora zmierzony w momencie przeglądu"/>
+        <text name="ads_log_spec_desc_battery_health" text="Pozostała pojemność w porównaniu z nowym akumulatorem o tym samym rozmiarze i jakości"/>
+        <text name="ads_log_spec_desc_max_speed" text="Szacowana prędkość maksymalna z uwzględnieniem zapisanego dostrojenia, w porównaniu z wartością fabryczną"/>
+        <text name="ads_log_spec_desc_pto" text="Pasek pokazuje zapisany przenos momentu WOM; tekst wskazuje przerwy lub awarię"/>
+        <text name="ads_log_spec_desc_unloading" text="Zapisana prędkość rozładunku lub całkowita awaria ślimaka"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Szacowane maksymalne straty na podstawie zapisanych efektów"/>
         <text name="ads_log_spec_desc_engine_stability" text="Zapisana stabilność pracy silnika"/>
         <text name="ads_log_spec_desc_starting" text="Zapisana niezawodność rozruchu"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Pasek pokazuje największą zapisaną utratę płynu względem jego wartości odniesienia; tekst wskazuje każdą zapisaną utratę płynu chłodzącego, oleju hydraulicznego i oleju silnikowego"/>
         <text name="ads_log_spec_desc_available_gears" text="Biegi dostępne w zapisanym stanie"/>
         <text name="ads_ws_additional_work" text="Praca dodatkowa"/>
 
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Zanieczyszczona chłodnica i dolot powietrza"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Wygląda na to, że chłodnica i wloty powietrza w Twoim pojeździe są mocno zabrudzone.&#10;&#10;Brudna chłodnica gorzej odprowadza ciepło, a zapchane wloty powietrza mogą ograniczać dopływ powietrza do silnika. To obniża moc i zwiększa zużycie paliwa.&#10;&#10;Możesz je wyczyścić na myjni lub za pomocą Air Blowera ze sklepu.&#10;&#10;Stan chłodnicy i wlotów powietrza sprawdzisz przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Wymagane smarowanie"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="Twój %s wymaga regularnego smarowania.&#10;&#10;W ADS poziom smarowania podzespołów roboczych stopniowo spada każdego dnia, co zwiększa ich zużycie.&#10;&#10;Kup w sklepie Grease Gun i smaruj maszynę codziennie albo przed każdą zmianą roboczą.&#10;&#10;Poziom smarowania możesz sprawdzić przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Wkrótce wymagane smarowanie"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="Twój %s wkrótce będzie wymagał smarowania.&#10;&#10;W ADS poziom smarowania różnych podzespołów stopniowo spada, zwłaszcza gdy dany podzespół jest mocno eksploatowany i podczas deszczowej pogody.&#10;&#10;Kup w sklepie ręczną smarownicę i regularnie smaruj maszynę.&#10;&#10;Poziom smarowania możesz sprawdzić przez inspekcję: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Wymagane pilne smarowanie"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Twój %s pilnie wymaga smarowania.&#10;&#10;W ADS poziom smarowania różnych komponentów stopniowo spada z czasem, zwłaszcza gdy dany komponent jest intensywnie używany i przy wilgotnej pogodzie.&#10;&#10;Kup smarownicę w sklepie i regularnie smaruj swój sprzęt.&#10;&#10;Poziom smarowania sprawdzisz w inspekcji: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Pojazd w leasingu"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="Nawiasem mówiąc, w ADS niektóre części pojazdu możesz serwisować sam: wymieniać odpowiednie materiały eksploatacyjne, uzupełniać płyny i smarować komponenty. Kosztuje to mniej niż wizyta w warsztacie, ale zajmuje twój czas. Materiały, części i narzędzia kupisz w sklepie."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaki smar wybrać?"/>
         <text name="ads_tutorial_grease_selection_message" text="Czy wiesz? Każdy smar w ADS ma swoje zastosowanie.&#10;&#10;Uniwersalny — sprawdza się wszędzie, wygodny przy różnych zadaniach.&#10;Wysokociśnieniowy (MoS2) — do obciążeń i wilgoci: czopy skrętu, oś przednia, ramiona ładowarki i zaczepy. Mniej odpowiedni do jazdy z dużą prędkością.&#10;Łożyskowy — do szybko obracających się części: zespoły robocze kombajnów i przegłady WOM. Mniej odpowiedni na obciążenia udarowe.&#10;&#10;Niewłaściwy smar zużywa się szybciej niż uniwersalny. Aby go wymienić, pompuj dalej w pełny punkt: świeży smar wypchnie stary."/>
+        <text name="ads_tutorial_part_tiers_title" text="Czym różnią się części zamienne?"/>
+        <text name="ads_tutorial_part_tiers_message" text="Drogie części nie zawsze są potrzebne — wybieraj je zgodnie z zadaniami pojazdu.&#10;Używany — najtańszy, ale zakup to trochę loteria: ukryte wady są bardziej prawdopodobne, a odporność na obciążenia jest niższa.&#10;Części zamienne nieoryginalne — tańsze od oryginalnych, zużywają się nieco szybciej i są znacznie bardziej wrażliwe na obciążenia.&#10;Część oryginalna — zrównoważony wybór.&#10;Wyższa jakość — droższa, ale zużywa się wolniej, lepiej znosi obciążenia i rzadziej ma wady.&#10;&#10;Przy lekkiej pracy dopłata do wyższej jakości może się nie opłacać; pod dużym obciążeniem jej zalety stają się bardziej widoczne."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Jakie materiały eksploatacyjne wybrać?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Czy wiesz? Drogie materiały eksploatacyjne nie zawsze oferują najlepszy stosunek jakości do ceny. W ADS najlepszy wybór zależy od intensywności użytkowania pojazdu. Na przykład materiały Lizard doskonale nadają się do lekkiej pracy — dopłata do Premium nie jest konieczna. Przy intensywnym użytkowaniu zalety droższych materiałów stają się bardziej widoczne. Wybieraj je zgodnie z zadaniami pojazdu!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Zużycie materiałów eksploatacyjnych"/>
         <text name="ads_tutorial_consumables_wear_message" text="Czy wiesz, że warunki pracy wpływają na więcej niż komponenty pojazdu? Dotyczą też materiałów eksploatacyjnych, każdy na swój sposób. Na przykład przy dużym obciążeniu i wysokiej temperaturze silnika olej silnikowy szybciej się wypala i traci jakość. Zużyty silnik może dodatkowo zwiększyć zużycie oleju.&#10;&#10;Częściej sprawdzaj stan materiałów eksploatacyjnych w oknie inspekcji przed pracą: patrz na pojazd i przytrzymaj R."/>
         <text name="ads_tutorial_warranty_title" text="Gwarancja"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Upalna pogoda"/>
         <text name="ads_tutorial_hot_weather_message" text="Dziś jest naprawdę gorąco. Przy takiej pogodzie trzeba szczególnie pilnować czystości chłodnicy i unikać przeciążania silnika, bo przegrzanie będzie tylko kwestią czasu.&#10;&#10;Pamiętaj: stan chłodnicy zawsze możesz sprawdzić wizualnie, przytrzymując klawisz R i patrząc na maszynę, a także oczyścić ją za pomocą Air Blowera."/>
         <text name="ads_tutorial_wet_weather_title" text="Co za pogoda"/>
-        <text name="ads_tutorial_wet_weather_message" text="Ale dziś pogoda. Wilgoć szkodzi przewodom i osprzętowi elektrycznemu, więc w takich warunkach zużycie instalacji elektrycznej jest nieco większe.&#10;&#10;Co więcej, zdecydowanie nie zaleca się prowadzenia zbiorów przy takiej pogodzie, bo tylko zaszkodzisz swojemu kombajnowi."/>
+        <text name="ads_tutorial_wet_weather_message" text="Ale dziś paskudna pogoda. Wilgoć szkodzi przewodom, alternatorowi i chłodnicy, więc te elementy zużywają się szybciej przy pracującym silniku.&#10;&#10;W taką pogodę smar także szybciej ubywa z odsłoniętych podzespołów — części ruchomych, zaczepów i ładowarek. Nawiasem mówiąc, trzymanie maszyny pod dachem przy wyłączonym silniku o połowę zmniejsza ubytek smaru i zapobiega skutkom opadów."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Niski poziom oleju silnikowego"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Poziom oleju silnikowego spada. Zanim problem stanie się poważny, uzupełnij olej sam lub w warsztacie. Mało oleju oznacza gorsze smarowanie silnika, który pracuje cieplej i szybciej się zużywa.&#10;&#10;Aktualny poziom sprawdzisz w oknie inspekcji przed pracą: przytrzymaj klawisz R, patrząc na pojazd."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Krytycznie niski poziom oleju silnikowego"/>
@@ -730,23 +838,23 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Zapchany filtr paliwa"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Filtr paliwa jest wyraźnie zapchany. Ogranicza przepływ paliwa i przyspiesza zużycie pompy wysokiego ciśnienia, zwłaszcza przy dużym obciążeniu. Jeśli wymiana się opóźni, silnik może tracić moc lub zacząć gasnąć. Wymień filtr w warsztacie."/>
         <text name="ads_tutorial_idle_deposit_title" text="Długa praca na biegu jałowym"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Wygląda na to, że maszyna zbyt długo pracowała na biegu jałowym. Długie okresy pracy bez obciążenia to nie tylko marnowanie paliwa: z czasem sprzyjają też odkładaniu się osadów w układzie paliwowym i pogarszają ogólną kondycję silnika.&#10;&#10;Jeśli maszyna nie jest teraz potrzebna, lepiej wyłączyć silnik."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Wygląda na to, że maszyna zbyt długo pracowała na biegu jałowym. Przy małym obciążeniu silnika tworzą się osady. Zatykają one szybciej filtr oleju, pogarszają olej silnikowy i zwiększają zużycie niektórych podzespołów.&#10;&#10;Jeśli maszyna nie jest teraz potrzebna, lepiej wyłączyć silnik."/>
         <text name="ads_tutorial_engine_overheat_title" text="Przegrzewanie silnika"/>
         <text name="ads_tutorial_engine_overheat_message" text="Silnik zaczyna się przegrzewać. Może się to zdarzyć z jednego lub kilku powodów: silnik pracuje pod dużym obciążeniem, chłodnica jest zapchana, jest gorąco albo w układzie chłodzenia pojazdu występuje usterka.&#10;&#10;Zachowaj czujność: przegrzanie to jeden z najbardziej niszczących czynników dla każdej maszyny. Nie szkodzi tylko silnikowi: układ chłodzenia pracuje na granicy swoich możliwości, a ciepło w komorze silnika przyspiesza degradację przewodów i podzespołów elektrycznych."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Przegrzewanie CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Przekładnia CVT zaczyna się przegrzewać. Może się to zdarzyć z jednego lub kilku powodów: skrzynia jest nadmiernie obciążona, chłodnica jest zapchana albo pogoda jest bardzo gorąca. Na przykład możesz ciągnąć zbyt ciężki pług lub holować przeładowaną przyczepę.&#10;&#10;Uważaj: przegrzanie to jedna z najbardziej niszczących rzeczy, jakie mogą spotkać przekładnię CVT."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Ciężka przyczepa"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="Holowany ładunek może być zbyt ciężki dla tego pojazdu. Możesz jechać dalej, ale skrzynia biegów i układ napędowy będą pracować pod większym obciążeniem.&#10;&#10;ADS stosuje dwie wartości: ciągnik potrzebuje co najmniej 10 HP na tonę holowanej masy, a ciężarówka co najmniej 6 HP na tonę całkowitej masy zestawu. Poniżej odpowiedniej wartości i przy dużym obciążeniu silnika zużycie przekładni wzrasta."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="Holowany ładunek może być zbyt ciężki dla tego pojazdu. Możesz jechać dalej, ale skrzynia biegów i układ napędowy będą pracować pod większym obciążeniem. Hamowanie z dużej prędkości z takim ciężarem również przyspiesza zużycie hamulców.&#10;&#10;ADS stosuje dwie wartości: ciągnik potrzebuje co najmniej 10 HP na tonę holowanej masy, a ciężarówka co najmniej 6 HP na tonę całkowitej masy zestawu. Poniżej odpowiedniej wartości i przy dużym obciążeniu silnika zużycie przekładni wzrasta."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Zawieszenie pod obciążeniem"/>
         <text name="ads_tutorial_chassis_vibration_message" text="Hej, zwolnij. Szybka jazda po nierównym terenie szybko zużyje zawieszenie Twojego %s. ADS monitoruje średni skok zawieszenia i prędkość: brawurowa jazda w stylu arcade skutkuje zwiększonym zużyciem.&#10;&#10;Co więcej, takie drgania szkodzą też innym układom, zwłaszcza hydraulice i elektryce. Jedź płynnie i spokojnie."/>
         <text name="ads_tutorial_steering_title" text="Skręcanie na postoju"/>
         <text name="ads_tutorial_steering_message" text="Najlepiej nie skręcać kołami, gdy maszyna stoi w miejscu. To mocno obciąża przekładnię kierowniczą, wspomaganie i elementy przedniej osi, zwiększając zużycie układu jezdnego.&#10;&#10;Wystarczy, że ruszysz choć trochę, a koła będą skręcać znacznie łatwiej."/>
         <text name="ads_tutorial_cranking_title" text="Częste rozruchy"/>
-        <text name="ads_tutorial_cranking_message" text="Wygląda na to, że zbyt często uruchamiasz silnik. Każdy rozruch powoduje przepływ bardzo wysokiego prądu przez instalację elektryczną, co przyspiesza zużycie przewodów, rozrusznika i innych elementów elektrycznych.&#10;&#10;Staraj się nie kręcić rozrusznikiem zbyt często i nie wyłączaj silnika co chwilę, jakby maszyna miała system start-stop."/>
+        <text name="ads_tutorial_cranking_message" text="Wygląda na to, że zbyt często uruchamiasz silnik. Każdy rozruch powoduje przepływ bardzo wysokiego prądu przez rozrusznik, co przyspiesza jego zużycie.&#10;&#10;Staraj się nie kręcić rozrusznikiem zbyt często i nie wyłączaj silnika co chwilę, jakby maszyna miała system start-stop."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternator pod dużym obciążeniem"/>
         <text name="ads_tutorial_alternator_load_message" text="Głęboko rozładowany akumulator sprawia, że alternator pracuje blisko granicy możliwości, zwłaszcza na niskich obrotach. Przyspiesza to jego zużycie.&#10;&#10;Podnieś nieco obroty silnika, aby zmniejszyć obciążenie. Jeszcze lepiej: doładuj akumulator prostownikiem rozruchowym."/>
         <text name="ads_tutorial_hard_start_title" text="Trudny rozruch"/>
-        <text name="ads_tutorial_hard_start_message" text="Uruchomienie silnika w %s jest utrudnione. Może to być spowodowane słabym akumulatorem, mrozem, usterkami mechanicznymi albo zużyciem rozrusznika. Aby uruchomić silnik, przytrzymaj przycisk zapłonu. Uwaga: podczas rozruchu instalacja elektryczna jest mocno obciążona z powodu wysokich prądów rozruchowych."/>
+        <text name="ads_tutorial_hard_start_message" text="Uruchomienie silnika w %s jest utrudnione. Możliwe przyczyny to słaby akumulator, ujemne temperatury albo zużycie lub awaria któregoś podzespołu pojazdu. Aby uruchomić silnik, przytrzymaj przycisk zapłonu. Pamiętaj: długie kręcenie rozrusznikiem przyspiesza jego zużycie."/>
         <text name="ads_tutorial_critical_failure_title" text="Krytyczna awaria"/>
         <text name="ads_tutorial_critical_failure_message" text="No cóż, to pech. Twój %s nie może już poruszać się o własnych siłach. Jeśli pojazd ma wystarczającą łatwość serwisowania, warsztat mobilny może tymczasowo usunąć usterkę, żebyś dojechał do warsztatu na pełną naprawę. W przeciwnym razie możesz zapłacić za natychmiastowe odholowanie pojazdu do warsztatu."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulika pod nadmiernym obciążeniem"/>
@@ -754,7 +862,7 @@
         <text name="ads_tutorial_heavy_lift_title" text="Zbyt ciężki osprzęt"/>
         <text name="ads_tutorial_heavy_lift_message" text="Wygląda na to, że ten osprzęt jest za ciężki dla Twojego %s. Hydraulika pracuje na granicy możliwości, co negatywnie wpłynie na jej żywotność.&#10;&#10;Trzymaj się prostej zasady: masa osprzętu nie powinna przekraczać 60%% masy własnej pojazdu."/>
         <text name="ads_tutorial_cold_engine_title" text="Rozgrzej maszynę"/>
-        <text name="ads_tutorial_cold_engine_message" text="Zawsze rozgrzewaj maszynę przed rozpoczęciem pracy. Oprócz silnika wiele innych podzespołów także potrzebuje czasu, aby osiągnąć właściwą temperaturę: olej hydrauliczny, przekładnia CVT, a nawet paliwo, szczególnie podczas mrozu. Praca na zimno może powodować problemy w wielu układach.&#10;&#10;Jeśli temperatura silnika przekracza 50 stopni (122°F), wszystko jest już odpowiednio rozgrzane i maszyna może być bezpiecznie używana."/>
+        <text name="ads_tutorial_cold_engine_message" text="Rozgrzej maszynę przed rozpoczęciem pracy. Zimny silnik i skrzynia biegów zużywają się szybciej przy wysokich obrotach, a praca osprzętem na zimnym oleju hydraulicznym przyspiesza zużycie hydrauliki.&#10;&#10;Dąż do 50 °C dla silnika i 45 °C dla skrzyni biegów. Rozgrzewają się osobno, więc zaczynaj spokojnie, unikając wysokich obrotów i dużych obciążeń."/>
         <text name="ads_tutorial_pto_load_title" text="Wysokie obciążenie WOM"/>
         <text name="ads_tutorial_pto_load_message" text="Podłączona maszyna wydaje się wykorzystywać niemal całą moc silnika. Takie obciążenie przyspiesza zużycie sprzęgła i wału napędowego WOM. Użyj mocniejszego pojazdu lub mniej wymagającej maszyny."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Włączanie WOM przy wysokich obrotach"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Zbyt duży kąt WOM"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Uważaj: kąt WOM między Twoją maszyną a osprzętem jest zbyt duży. Wał napędowy zaczyna pracować z mocnymi pulsacjami, rosną drgania i szybko narasta zużycie.&#10;&#10;Utrzymuj kąt poniżej 30 stopni i staraj się wyłączać WOM podczas ostrych skrętów oraz nawrotów na uwrociach."/>
         <text name="ads_tutorial_engine_overload_title" text="Przeciążenie silnika"/>
-        <text name="ads_tutorial_engine_overload_message" text="Silnik pracuje pod ogromnym obciążeniem. Być może zadanie, które próbujesz wykonać, jest po prostu zbyt wymagające dla tej maszyny i warto pomyśleć o mocniejszym sprzęcie. A może wystarczy zwolnić i w ten sposób zmniejszyć obciążenie silnika.&#10;&#10;W każdym razie pamiętaj, że przy takim obciążeniu zużycie wyraźnie wzrasta."/>
+        <text name="ads_tutorial_engine_overload_message" text="Silnik pracuje pod ogromnym obciążeniem. Być może zadanie, które próbujesz wykonać, jest po prostu zbyt wymagające dla tej maszyny i warto pomyśleć o mocniejszym sprzęcie. A może wystarczy zwolnić lub ograniczyć gaz za pomocą ograniczenia gazu (W + T).&#10;&#10;W każdym razie pamiętaj, że przy takim obciążeniu zużycie wyraźnie wzrasta."/>
         <text name="ads_tutorial_lugging_title" text="Dławienie silnika na niskich obrotach"/>
         <text name="ads_tutorial_lugging_message" text="Silnik, a zwłaszcza przekładnia, nie lubią pracy na niskich obrotach pod dużym obciążeniem. Być może podpiąłeś do maszyny coś zbyt ciężkiego, albo po prostu źle dobierasz biegi, jeśli skrzynia jest manualna."/>
         <text name="ads_tutorial_wheel_slip_title" text="Poślizg kół"/>
         <text name="ads_tutorial_wheel_slip_message" text="Wygląda na to, że koła mocno się ślizgają. Może właśnie utknąłeś i nie masz nastroju na porady, ale zapamiętaj jedno: poślizg kół to jeden z najbardziej destrukcyjnych czynników dla przekładni i znacząco przybliża następną wizytę w warsztacie."/>
         <text name="ads_tutorial_battery_low_title" text="Słaby akumulator"/>
-        <text name="ads_tutorial_battery_low_message" text="Ups, wygląda na to, że akumulator zaraz padnie. Może się tak stać po długim postoju, podczas silnych mrozów albo z powodu usterek instalacji elektrycznej.&#10;&#10;Przy niskim poziomie naładowania rozruch będzie trudny albo wręcz niemożliwy. Jeśli nie uda się uruchomić maszyny, możesz odpalić ją z innego pojazdu przy pomocy Jumper Cables."/>
+        <text name="ads_tutorial_battery_low_message" text="Wygląda na to, że akumulator maszyny jest prawie rozładowany. Może to być spowodowane długim postojem, zimną pogodą, zużyciem akumulatora lub usterką elektryczną.&#10;&#10;Jeśli silnik nie uruchomi się, odpal maszynę z innego pojazdu przy pomocy przewodów rozruchowych, użyj prostownika rozruchowego albo wymień akumulator."/>
         <text name="ads_tutorial_throttle_control_title" text="Sterowanie gazem"/>
         <text name="ads_tutorial_throttle_control_message" text="Grając na klawiaturze, możesz ograniczyć gaz, aby nie trzymać pedału wciśniętego do końca i zmniejszyć obciążenie silnika podczas intensywnego przyspieszania. W tym celu przytrzymaj W + T i ustaw odpowiedni limit kółkiem myszy. Od tej pory naciśnięcie W będzie uwzględniać wybrane ograniczenie. Jeśli chcesz na chwilę dać pełny gaz i mimo wszystko wcisnąć pedał do końca, po prostu przytrzymaj W + Ctrl."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Mobilna beczka 200 l z pompą i pistoletem do uzupełniania płynów pojazdu"/>
         <text name="ads_mobile_charger_name" text="Prostownik rozruchowy"/>
         <text name="ads_mobile_charger_function" text="Kołowy prostownik akumulatorowy z rozruchem"/>
+        <text name="ads_tool_box_name" text="Skrzynka narzędziowa"/>
+        <text name="ads_tool_box_function" text="Czerwona skrzynka z dwiema szufladami i akumulatorowym kluczem udarowym"/>
+        <text name="ads_impact_wrench_name" text="Akumulatorowy klucz udarowy"/>
+        <text name="ads_impact_wrench_range_warning" text="Za daleko od skrzynki narzędziowej! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Przewody są za krótkie! (%d m)"/>
         <text name="ads_oil_gun_name" text="Pistolet dystrybucyjny"/>
         <text name="ads_oil_gun_range_warning" text="Wąż jest za krótki! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Przytrzymaj, aby rozpocząć przegląd"/>
+        <text name="ads_self_repair_hold_to_open" text="Samodzielna naprawa (przytrzymaj)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Część zamienna innej jakości"/>
+        <text name="ads_self_repair_part_available" text="Część dostępna"/>
+        <text name="ads_self_repair_part_missing" text="Brak części"/>
+        <text name="ads_self_repair_preparing" text="Przygotowanie naprawy"/>
+        <text name="ads_self_repair_hint" text="Przytrzymaj R — samodzielna naprawa"/>
+        <text name="ads_self_repair_tool_box_needed" text="Potrzebna skrzynka z narzędziami przy pojeździe (do %d m)"/>
+        <text name="ads_self_repair_hint_work" text="LPM — rozpocznij pracę, przytrzymaj R — menu"/>
+        <text name="ads_self_repair_start_work" text="Rozpocznij pracę"/>
+        <text name="ads_self_repair_stop_work" text="Zatrzymaj pracę"/>
+        <text name="ads_self_repair_working" text="%s (%d z %d)"/>
+        <text name="ads_self_repair_stopped" text="Praca zatrzymana: %s"/>
+        <text name="ads_self_repair_stop_zone" text="odszedłeś od pojazdu"/>
+        <text name="ads_self_repair_stop_wrench" text="klucz udarowy został odłożony"/>
+        <text name="ads_self_repair_stop_vehicle" text="wsiadłeś do pojazdu"/>
+        <text name="ads_self_repair_stop_tool_box" text="skrzynka z narzędziami jest dalej niż %d m od pojazdu"/>
+        <text name="ads_self_repair_stop_part" text="część jest dalej niż %d m od pojazdu"/>
+        <text name="ads_self_repair_stop_busy" text="inny gracz już nad nim pracuje"/>
+        <text name="ads_self_repair_stop_lost" text="część zaginęła — kup taką samą w menu PARTS"/>
+        <text name="ads_self_repair_remaining" text="Samodzielna naprawa: pozostało %s"/>
         <text name="ads_field_inspection_cancelled" text="Inspekcja anulowana"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Jeden z wybranych komponentów nie może być obsłużony przez warsztat mobilny."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Peilna inspekcja nie może być wykonana przez warsztat mobilny."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Ten warsztat nie ma wyposażenia do wybranej pracy."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Potrzebny warsztat: zestaw polowy nie wystarczy do tej pracy."/>
+        <text name="ads_ws_hold_player_work" text="Czeka na rozpoczęcie pracy"/>
+        <text name="ads_ws_hold_player_pause" text="Wstrzymano"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Wstrzymano: odszedłeś od pojazdu"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Wstrzymano: klucz udarowy został odłożony"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Wstrzymano: wsiadłeś do pojazdu"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Wstrzymano: skrzynka z narzędziami jest za daleko"/>
+        <text name="ads_ws_hold_player_pause_part" text="Wstrzymano: część jest za daleko od pojazdu"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Wstrzymano: część zaginęła"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Wstrzymano: otwarte jest menu"/>
+        <text name="ads_ws_hold_player_pause_left" text="Wstrzymano: gracz opuścił grę"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Wstrzymano: gra została wczytana"/>
+        <text name="ads_self_repair_resume_work" text="Kontynuuj naprawę"/>
+        <text name="ads_self_repair_hint_resume" text="%s. LPM — kontynuuj naprawę, przytrzymaj R — menu"/>
+        <text name="ads_ws_error_playerPartRequired" text="Brak pasującej części zamiennej"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Zlecenia tego rodzaju nie są jeszcze dostępne."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Ten warsztat nie obsługuje tego materiału eksploatacyjnego."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Ten warsztat nie oferuje wybranej pracy."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Ta praca wymaga w tym warsztacie łatwości serwisowania %s."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Ten warsztat nie oferuje wybranej klasy usługi ani operacji."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Oczekiwanie na wolne stanowisko"/>
         <text name="ads_ws_badge_own_garage" text="garaż: brak personelu"/>
         <text name="ads_ws_badge_own_staff" text="personel: %d · %s/mies."/>
+        <text name="ads_ws_badge_player_worker" text="pracujesz ty"/>
+        <text name="ads_ws_badge_player_location_field" text="miejsce: pole"/>
+        <text name="ads_ws_badge_player_location_workshop" text="miejsce: własny warsztat"/>
         <text name="ads_ws_badge_own_bays" text="stanowiska: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanik na miejscu · robocizna +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Brak aktywnej usterki do prowizorycznej naprawy."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Będący własnością"/>
         <text name="ads_spec_workshop_mobile" text="Mobilny warsztat."/>
         <text name="ads_spec_workshop_mobile_call_out" text="Warsztat mobilny"/>
+        <text name="ads_spec_workshop_player" text="Samodzielnie"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Ten software lub ustawienie jest już zainstalowane."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Ta praca nie jest dostępna dla tego pojazdu."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Do zlecenia można dodać tylko jedną pracę z tej sekcji."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Materiały / zaległy serwis"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Kara za materiały eksploatacyjne przy zwrocie (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="części z unieważnioną gwarancją: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — niewłaściwy stan podczas pracy. Przywróć właściwy stan, aby zakończyć naruszenia."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: naliczona kara za niewłaściwą konserwację: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Naruszenie warunków konserwacji"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Obecnie naruszasz warunki konserwacji maszyny: poziom płynów lub smaru jest zbyt niski albo materiały eksploatacyjne są zużyte lub ich brakuje. Taka praca przyspiesza zużycie, unieważnia obowiązującą gwarancję i powoduje naliczanie kar za maszyny w leasingu. Sprawdź maszynę, przytrzymując R, i przeprowadź konserwację. Zatrzyma to dalsze naruszenia, ale nie przywróci unieważnionej gwarancji ani nie usunie naliczonych kar."/>
         <text name="ads_sell_dialog_service_penalty" text="Kary za niewłaściwą konserwację"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

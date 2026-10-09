@@ -861,6 +861,188 @@ function M.detectHasTurbocharger(vehicle, capabilities)
 end
 
 -- ==========================================================
+--                  THREE-POINT HITCH PROFILE
+-- ==========================================================
+
+-- Resolve at onPostLoad from the live output joints: the game has already
+-- added joints from selected configurations and normalized omitted XML
+-- jointType values to JOINTTYPE_IMPLEMENT. Input joints and attached tools
+-- do not describe a hitch installed on this machine.
+function M.detectHasThreePointHitch(vehicle)
+    local attacherSpec = vehicle ~= nil and vehicle.spec_attacherJoints or nil
+    local joints = attacherSpec ~= nil and attacherSpec.attacherJoints or nil
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
+    if type(joints) ~= "table" or implementType == nil then
+        return false
+    end
+
+    for _, joint in ipairs(joints) do
+        if joint.jointType == implementType then
+            return true
+        end
+    end
+    return false
+end
+
+-- ==========================================================
+--                  WORK EQUIPMENT PROFILE
+-- ==========================================================
+
+-- A derived profile, not saved state: server and clients use the same exact
+-- type/category rules. Attachment capabilities never install these parts.
+function M.detectHasWorkEquipment(vehicle, capabilities)
+    if vehicle == nil or vehicle.spec_motorized == nil then
+        return false, "notMotorized"
+    end
+    local cylindered = vehicle.spec_cylindered
+    if cylindered == nil or next(cylindered.movingTools or {}) == nil then
+        return false, "noMovingTools"
+    end
+
+    capabilities = capabilities or {}
+    if AdvancedDamageSystem.hasStoreCategory(capabilities, "forklifts") then
+        return false, "forkliftMast"
+    end
+
+    local config = ADS_Config.COMPONENTS.WORK_EQUIPMENT
+    local vehicleType = capabilities.resolvedVehicleType or capabilities.baseVehicleType or ""
+    if config.VEHICLE_TYPES[vehicleType] == true then
+        return true, "vehicleType"
+    end
+    for _, category in ipairs(config.VEHICLE_TYPE_CATEGORIES[vehicleType] or {}) do
+        if AdvancedDamageSystem.hasStoreCategory(capabilities, category) then
+            return true, "typeAndCategory"
+        end
+    end
+    return false, "outsideScope"
+end
+
+-- Derived tool roles for local hydraulic effects. Actual IMPLEMENT hitch nodes
+-- take precedence over control icons (PmTrac uses crane icons for hitch shifts).
+-- Dependency links also cover unbound telescopic stages such as Merlo's arm03.
+local EMPTY_HYDRAULIC_JOINTS = {}
+
+function M.getHydraulicToolScopes(vehicle)
+    local cylindered = vehicle ~= nil and vehicle.spec_cylindered or nil
+    if cylindered == nil then
+        return {}
+    end
+    local tools = cylindered.movingTools or {}
+    local joints = vehicle.spec_attacherJoints ~= nil
+        and vehicle.spec_attacherJoints.attacherJoints or EMPTY_HYDRAULIC_JOINTS
+    local ads = vehicle.spec_AdvancedDamageSystem
+    local capabilities = ads ~= nil and ads.adsVehicleCapabilities or nil
+    local hasWorkEquipment = capabilities ~= nil and capabilities.hasWorkEquipment == true
+    local cache = cylindered.adsHydraulicToolScopes
+    if cache ~= nil and cache.movingTools == tools and cache.attacherJoints == joints
+        and cache.toolCount == #tools and cache.jointCount == #joints
+        and cache.hasWorkEquipment == hasWorkEquipment then
+        return cache.scopes
+    end
+
+    local scopes, hitchNodes, excluded, icons = {}, {}, {}, {}
+    local implementType = AttacherJoints ~= nil and AttacherJoints.JOINTTYPE_IMPLEMENT or nil
+    local function addHitchNode(node)
+        if node ~= nil and node ~= 0 then
+            hitchNodes[node] = true
+        end
+    end
+    for _, joint in ipairs(joints) do
+        if implementType ~= nil and joint.jointType == implementType then
+            addHitchNode(joint.rotationNode)
+            addHitchNode(joint.rotationNode2)
+            addHitchNode(joint.transNode)
+            addHitchNode(joint.jointTransform)
+            if joint.bottomArm ~= nil then
+                addHitchNode(joint.bottomArm.rotationNode)
+                addHitchNode(joint.bottomArm.translationNode)
+                addHitchNode(joint.bottomArm.jointPositionNode)
+            end
+        end
+    end
+
+    local config = ADS_Config.HYDRAULICS
+    for _, tool in ipairs(tools) do
+        if hitchNodes[tool.node] then
+            scopes[tool] = "hitch"
+        elseif hasWorkEquipment then
+            local icon, nodeName, groupName = tool.axisActionIcon, nil, nil
+            if vehicle.xmlFile ~= nil and tool.key ~= nil then
+                -- Read authored strings: getValue resolves NODE_INDEX/L10N_STRING
+                -- through the schema, losing the node name or raw group key.
+                local readString = vehicle.xmlFile.getString or vehicle.xmlFile.getValue
+                icon = readString(vehicle.xmlFile, tool.key .. ".controls#iconName", icon)
+                nodeName = readString(vehicle.xmlFile, tool.key .. "#node")
+                local groupIndex = tonumber(tool.controlGroupIndex) or 0
+                local baseKey = string.match(tool.key, "^(.*)%.movingTool%(%d+%)$")
+                if groupIndex > 0 and baseKey ~= nil then
+                    groupName = readString(vehicle.xmlFile, string.format(
+                        "%s.controlGroups.controlGroup(%d)#name", baseKey, groupIndex - 1))
+                end
+            end
+            excluded[tool] = (config.WORK_EQUIPMENT_EXCLUDED_TOOL_NODES or {})[nodeName] == true
+                or (groupName ~= nil and (config.WORK_EQUIPMENT_CONTROL_GROUPS or {})[groupName] ~= true)
+            icons[tool] = icon
+            if not excluded[tool] and (config.WORK_EQUIPMENT_CONTROL_ICONS or {})[icon] == true then
+                scopes[tool] = "workEquipment"
+            end
+        end
+    end
+
+    -- Only speed-driven children inherit a role; limit-only links can connect
+    -- otherwise independent controls and must not expand the affected equipment.
+    local changed = true
+    while changed do
+        changed = false
+        for _, tool in ipairs(tools) do
+            if scopes[tool] ~= nil then
+                for _, dependent in pairs(tool.dependentMovingTools or {}) do
+                    local child = dependent.movingTool
+                    if dependent.speedScale ~= nil and child ~= nil
+                        and scopes[child] == nil and not excluded[child] then
+                        scopes[child] = scopes[tool]
+                        changed = true
+                    end
+                end
+            end
+        end
+    end
+    local liftTools, contactTools = {}, {}
+    local liftIcons = (config.WORK_EQUIPMENT_HOLD_DRIFT or {}).LIFT_CONTROL_ICONS or {}
+    local contactIcons = (config.WORK_EQUIPMENT_HOLD_DRIFT or {}).GROUND_CONTROL_ICONS or {}
+    for _, tool in ipairs(tools) do
+        if scopes[tool] == "workEquipment" and liftIcons[icons[tool]] == true
+            and tool.rotSpeed ~= nil and tool.isEasyControlTarget ~= true then
+            table.insert(liftTools, tool)
+        end
+        if scopes[tool] == "workEquipment" and contactIcons[icons[tool]] == true then
+            table.insert(contactTools, tool)
+        end
+    end
+    cylindered.adsHydraulicToolScopes = {
+        movingTools = tools, attacherJoints = joints,
+        toolCount = #tools, jointCount = #joints,
+        hasWorkEquipment = hasWorkEquipment, scopes = scopes,
+        liftTools = liftTools, contactTools = contactTools
+    }
+    return scopes
+end
+
+function M.getWorkEquipmentLiftTools(vehicle)
+    M.getHydraulicToolScopes(vehicle)
+    local cylindered = vehicle ~= nil and vehicle.spec_cylindered or nil
+    local cache = cylindered ~= nil and cylindered.adsHydraulicToolScopes or nil
+    return cache ~= nil and cache.liftTools or {}
+end
+
+function M.getWorkEquipmentContactTools(vehicle)
+    M.getHydraulicToolScopes(vehicle)
+    local cylindered = vehicle ~= nil and vehicle.spec_cylindered or nil
+    local cache = cylindered ~= nil and cylindered.adsHydraulicToolScopes or nil
+    return cache ~= nil and cache.contactTools or {}
+end
+
+-- ==========================================================
 --                     STATE INITIALIZATION
 -- ==========================================================
 

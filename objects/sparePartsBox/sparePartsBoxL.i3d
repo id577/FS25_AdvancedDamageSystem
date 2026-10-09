@@ -14,10 +14,10 @@
             <Normalmap fileId="2" />
             <Glossmap fileId="3" />
         </Material>
-        <Material name="paper" materialId="3" alphaBlending="true" specularColor="0.1 1 0">
+        <Material name="paper" materialId="3" alphaBlending="false" specularColor="0.1 1 0">
             <Texture fileId="5" />
         </Material>
-        <Material name="brand" materialId="4" alphaBlending="true" specularColor="0.1 1 0">
+        <Material name="brand" materialId="4" alphaBlending="false" specularColor="0.1 1 0">
             <Texture fileId="4" />
         </Material>
     </Materials>

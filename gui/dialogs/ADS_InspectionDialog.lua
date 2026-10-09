@@ -1049,6 +1049,13 @@ function ADS_InspectionDialog:onClickServiceInterval()
     end
 end
 
+--- Parts menu of the inspected vehicle, opened above this dialog.
+function ADS_InspectionDialog:onClickParts()
+    if self.vehicle ~= nil and ADS_PartsDialog ~= nil then
+        ADS_PartsDialog.show(self.vehicle)
+    end
+end
+
 function ADS_InspectionDialog:onClickMobileWorkshop()
     local vehicle = self.vehicle
     if vehicle == nil or vehicle.spec_AdvancedDamageSystem == nil then

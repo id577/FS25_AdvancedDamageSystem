@@ -29,6 +29,8 @@ local COMMAND_RULES = {
     setPlowMaxForce = {},
     reinitializeVehicle = {},
     printSpecVar = {},
+    workEquipmentDrift = {},
+    hitchHoldDrift = {},
     setSpecVar = {},
     setConfigVar = { syncSettings = true },
     setExcluded = {},

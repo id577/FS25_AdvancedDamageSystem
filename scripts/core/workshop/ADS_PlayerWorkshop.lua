@@ -1,0 +1,1288 @@
+ADS_PlayerWorkshop = ADS_PlayerWorkshop or {}
+
+local M = ADS_PlayerWorkshop
+
+-- ==========================================================
+--                    PLAYER WORKSHOP
+-- ==========================================================
+--
+-- Built on the workshop API only (ADS_Config.MAINTENANCE.PLAYER_WORKSHOP).
+-- A workshop type with the "selfService" feature is the player doing the
+-- work in person (type PLAYER in WORKSHOP.TYPES). Its pricing is plain type
+-- data: no labor, no shop supplies, no part price (a component comes from
+-- a parts box bought in the parts menu, ADS_PartsShop), materials paid. On
+-- top of that this module:
+--   - runs the work time in real seconds: one hour of work takes
+--     SECONDS_PER_NORM_HOUR (a setting), whatever the game time scale
+--     (parameter realSecondsPerWorkHour, read by the workshop window);
+--   - names the field kit as the reason a work needs a workshop;
+--   - checks free compatible boxes for replacements and boxed filters;
+--   - tells the player where the work happens and who does it on the
+--     workshop type plate (badges).
+-- What the player services is plain type data as well: only the boxed
+-- filters (TYPES.PLAYER.consumables), no service packages, and the quality
+-- comes from nearby boxes; missing parts keep a chosen purchasable tier
+-- in the wishlist and prefill PARTS (qualitySource = nearbyParts).
+-- The player opens the window with the impact wrench in the hands at a
+-- vehicle of their farm (WORK_ZONE metres from its body), with the tool box
+-- the wrench belongs to near the vehicle (TOOL_BOX_DISTANCE); the input
+-- lives in ADS_PlayerInput, the rules below (M.findWorkVehicle,
+-- M.getWorkBlockText).
+-- The type accepts work orders (submittable = true): the start reserves the
+-- boxes (B4), the order then waits for a work session ("playerWork" progress
+-- rule). The session, the progress and the pause follow in the next stages.
+
+M.SELF_SERVICE_FEATURE = "selfService"
+M.PROVIDER_ID = "playerWorkshop"
+
+-- Where the player works: in the field (field kit) or inside the own
+-- workshop of the farm (its equipment, stage C1).
+M.LOCATIONS = {
+    FIELD = "field",
+    OWN_WORKSHOP = "ownWorkshop"
+}
+
+local DEFAULT_SECONDS_PER_NORM_HOUR = 60
+local DEFAULT_WORK_ZONE = 3
+local DEFAULT_TOOL_BOX_DISTANCE = 6
+
+-- Store XML of the impact wrench and the tool box (lower case, both slash
+-- styles are matched).
+local WRENCH_FILE_PATTERN = "toolbox[/\\]impactwrench%.xml$"
+local TOOL_BOX_FILE_PATTERN = "toolbox[/\\]toolbox%.xml$"
+
+-- ==========================================================
+--                          HELPERS
+-- ==========================================================
+
+local function getConfig()
+    return ADS_Config.MAINTENANCE.PLAYER_WORKSHOP or {}
+end
+
+--- Whether a workshop context is the player working in person.
+function M.isSelfService(ctx)
+    return ctx ~= nil and ADS_Workshop.hasFeature(ctx, M.SELF_SERVICE_FEATURE)
+end
+
+--- Where the player works on the vehicle (M.LOCATIONS).
+--- TODO(self-service C1): OWN_WORKSHOP when the vehicle stands in the
+--- trigger of an own workshop of its farm.
+function M.getLocation(vehicle)
+    return M.LOCATIONS.FIELD
+end
+
+--- Real seconds one norm hour of work takes the player.
+function M.getSecondsPerNormHour()
+    return math.max(tonumber(getConfig().SECONDS_PER_NORM_HOUR) or DEFAULT_SECONDS_PER_NORM_HOUR, 1)
+end
+
+-- ==========================================================
+--                        REAL TIME
+-- ==========================================================
+
+ADS_Workshop.registerModifierProvider(M.PROVIDER_ID, function(ctx)
+    if not M.isSelfService(ctx) then
+        return nil
+    end
+    return {
+        {id = "playerRealTime", source = M.PROVIDER_ID, priority = 10, effects = {
+            {param = "realSecondsPerWorkHour", op = "set", value = M.getSecondsPerNormHour()}
+        }}
+    }
+end)
+
+-- ==========================================================
+--                          RULES
+-- ==========================================================
+
+-- Before the generic equipment rule: the player's field kit is not "this
+-- workshop", the work needs a real workshop.
+ADS_Workshop.registerRule("playerEquipment", {priority = 9, check = function(ctx, vehicle, procedure, requirements)
+    if not M.isSelfService(ctx) then
+        return true
+    end
+    local required = requirements ~= nil and tonumber(requirements.equipmentLevel) or nil
+    if required ~= nil and required > ADS_Workshop.getEquipmentLevel(ctx) then
+        return false, "playerWorkshopRequired"
+    end
+    return true
+end})
+
+ADS_Workshop.registerRule("playerSparePart", {priority = 30, check = function(ctx, vehicle, procedure, requirements, options)
+    if not M.isSelfService(ctx) or requirements == nil or requirements.parts == nil then
+        return true
+    end
+    local allowed, reason = M.checkOrderParts(vehicle, {procedure}, options ~= nil and options.partsInventory or nil)
+    return allowed, reason
+end})
+
+-- ==========================================================
+--                       PHYSICAL PARTS
+-- ==========================================================
+
+function M.getPartsScanInterval()
+    return math.max(tonumber(getConfig().PARTS_SCAN_INTERVAL) or 1000, 1)
+end
+
+function M.getPartsRadius(vehicle)
+    if M.getLocation(vehicle) == M.LOCATIONS.OWN_WORKSHOP then
+        return math.max(tonumber(getConfig().PARTS_RADIUS_WORKSHOP) or 30, 0)
+    end
+    return math.max(tonumber(getConfig().PARTS_RADIUS_FIELD) or 10, 0)
+end
+
+--- A local, transient snapshot. The dialog refreshes it once per second;
+--- server callers omit it to scan the authoritative world afresh.
+function M.scanParts(vehicle)
+    local inventory = {boxes = {}}
+    local radius = M.getPartsRadius(vehicle)
+    local mission = g_currentMission
+    local vehicles = mission ~= nil and mission.vehicleSystem ~= nil
+        and mission.vehicleSystem.vehicles or {}
+    local seen = {}
+    for _, box in pairs(vehicles) do
+        if not seen[box] and not box.isDeleted and ADS_SparePartsBox ~= nil
+            and ADS_SparePartsBox.isBox(box) and not ADS_SparePartsBox.isReserved(box)
+            and box.rootNode ~= nil and box.rootNode ~= 0 then
+            seen[box] = true
+            local x, y, z = getWorldTranslation(box.rootNode)
+            local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+            if distance ~= nil and distance <= radius then
+                inventory.boxes[#inventory.boxes + 1] = box
+            end
+        end
+    end
+    local signature = {tostring(radius)}
+    for _, box in ipairs(inventory.boxes) do
+        local state = ADS_SparePartsBox.getState(box)
+        signature[#signature + 1] = table.concat({tostring(box), state.componentId, state.tier, state.vehicleModel}, ":")
+    end
+    table.sort(signature)
+    inventory.signature = table.concat(signature, "|")
+    return inventory
+end
+
+local function matchesPart(box, vehicle, componentId, tier)
+    return not box.isDeleted and not ADS_SparePartsBox.isReserved(box)
+        and ADS_SparePartsBox.isCompatible(box, vehicle, componentId, tier)
+end
+
+--- Quality values in the procedure's own domain (part types or filter
+--- qualities), with counts of free compatible boxes. GUI only formats them.
+function M.getAvailableQualities(vehicle, procedure, inventory)
+    local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+    if requirement == nil then
+        return {}
+    end
+    inventory = inventory or M.scanParts(vehicle)
+    local counts = {}
+    for _, box in ipairs(inventory.boxes) do
+        if matchesPart(box, vehicle, requirement.componentId, nil) then
+            local tier = ADS_SparePartsBox.getState(box).tier
+            counts[tier] = (counts[tier] or 0) + 1
+        end
+    end
+    local values = procedure.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
+        and AdvancedDamageSystem.PART_TYPES or ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES
+    local options = {}
+    for _, tier in ipairs({"USED", "AFTERMARKET", "OEM", "PREMIUM"}) do
+        local usedAllowed = true
+        if tier == "USED" and ADS_Components ~= nil then
+            local definition = ADS_Components.getComponentDefinition(requirement.componentId)
+            usedAllowed = definition ~= nil and definition.workshop ~= nil
+                and definition.workshop.usedPartAllowed == true
+        end
+        if counts[tier] ~= nil and values[tier] ~= nil and usedAllowed then
+            options[#options + 1] = {value = values[tier], tier = tier, count = counts[tier]}
+        end
+    end
+    return options
+end
+
+--- Stock errors block execution, but allow planning and buying the part.
+function M.isPartShortageReason(reason)
+    return reason == "playerPartRequired" or reason == "playerPartQualityMismatch"
+end
+
+--- Available qualities normally constrain the switch. A missing requested
+--- tier (or exhausted order allocation) opens the new-part catalog instead,
+--- so a wishlist keeps its quality until that exact part is obtained.
+function M.getSelectableQualities(vehicle, procedure, inventory, missingAllocation)
+    local available = M.getAvailableQualities(vehicle, procedure, inventory)
+    local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+    if requirement == nil then
+        return {}
+    end
+    for _, option in ipairs(available) do
+        if option.tier == requirement.tier and not missingAllocation then
+            return available
+        end
+    end
+    local values = procedure.type == ADS_Maintenance.PROCEDURE_TYPES.REPLACE_COMPONENT
+        and AdvancedDamageSystem.PART_TYPES or ADS_Config.SPARE_PARTS_BOX.CONSUMABLE_PART_QUALITIES
+    local options = {}
+    -- Used parts cannot be ordered from PARTS; they remain selectable only
+    -- when their physical box is present and the component permits them.
+    for _, option in ipairs(available) do
+        if option.tier == "USED" then options[#options + 1] = option end
+    end
+    for _, tier in ipairs({"AFTERMARKET", "OEM", "PREMIUM"}) do
+        options[#options + 1] = {value = values[tier], tier = tier}
+    end
+    return options
+end
+
+--- Allocates without reserving or changing any box. One physical box can
+--- satisfy only one demand in the entire order. Results follow input order.
+function M.checkOrderParts(vehicle, procedures, inventory)
+    inventory = inventory or M.scanParts(vehicle)
+    local used, results = {}, {}
+    local allowed, firstReason = true, nil
+    for index, procedure in ipairs(procedures or {}) do
+        local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+        local result = {allowed = true, requirement = requirement, boxes = {}, procedure = procedure}
+        results[index] = result
+        if requirement ~= nil then
+            local otherQuality = false
+            for _, box in ipairs(inventory.boxes) do
+                if not used[box] and matchesPart(box, vehicle, requirement.componentId, nil) then
+                    if requirement.tier ~= nil and matchesPart(box, vehicle, requirement.componentId, requirement.tier) then
+                        result.boxes[#result.boxes + 1] = box
+                        used[box] = true
+                        if #result.boxes >= requirement.quantity then
+                            break
+                        end
+                    else
+                        otherQuality = true
+                    end
+                end
+            end
+            if #result.boxes < requirement.quantity then
+                result.allowed = false
+                result.reason = otherQuality and "playerPartQualityMismatch" or "playerPartRequired"
+                allowed, firstReason = false, firstReason or result.reason
+            end
+        end
+    end
+    return allowed, firstReason, results
+end
+
+--- Purchase requests for the shortage of the whole order, preserving
+--- requested tiers. Both the cart and PARTS use the same box allocation.
+function M.getMissingParts(vehicle, procedures, inventory)
+    local _, _, results = M.checkOrderParts(vehicle, procedures, inventory)
+    local items, byKey = {}, {}
+    for _, result in ipairs(results) do
+        local requirement = result.requirement
+        if requirement ~= nil and not result.allowed then
+            local key = tostring(requirement.componentId) .. ":" .. tostring(requirement.tier)
+            local item = byKey[key]
+            if item == nil then
+                item = {componentId = requirement.componentId, tier = requirement.tier, count = 0}
+                byKey[key] = item
+                items[#items + 1] = item
+            end
+            item.count = item.count + requirement.quantity - #result.boxes
+        end
+    end
+    return items
+end
+
+-- ==========================================================
+--                       RESERVATION (B4)
+-- ==========================================================
+
+local function findPartsBoxes(vehicle, workOrder)
+    local found = {}
+    local mission = g_currentMission
+    local vehicles = mission ~= nil and mission.vehicleSystem ~= nil
+        and mission.vehicleSystem.vehicles or {}
+    for _, box in pairs(vehicles) do
+        if ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box) and not box.isDeleted then
+            local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
+            if vehicleId ~= nil and vehicleId == vehicle.uniqueId and orderId == workOrder.id then
+                found[#found + 1] = box
+            end
+        end
+    end
+    return found
+end
+
+--- Server: reserves the boxes of an allocation (ADS_Maintenance.startWorkOrder
+--- calls it before any money moves). allocation[i].boxes belongs to
+--- workOrder.procedures[i]. On a failure the boxes already taken are freed.
+function M.reserveOrderParts(vehicle, workOrder, allocation)
+    if vehicle == nil or vehicle.uniqueId == nil or workOrder == nil then
+        return false, "invalidReservation"
+    end
+    local taken = {}
+    for _, result in ipairs(allocation or {}) do
+        for _, box in ipairs(result.boxes or {}) do
+            local ok, reason = ADS_SparePartsBox.reserve(box, vehicle.uniqueId, workOrder.id)
+            if not ok then
+                for _, done in ipairs(taken) do
+                    ADS_SparePartsBox.release(done)
+                end
+                return false, reason or "partsBoxReserved"
+            end
+            taken[#taken + 1] = box
+            -- One box per procedure: the procedure remembers it (saved with
+            -- the order) and consumes it when it completes.
+            if result.procedure ~= nil and box.uniqueId ~= nil then
+                result.procedure.partBoxId = box.uniqueId
+            end
+        end
+    end
+    return true
+end
+
+--- Server: frees every box that this work order holds. Safe without boxes.
+function M.releaseOrderParts(vehicle, workOrder)
+    if vehicle == nil or vehicle.uniqueId == nil or workOrder == nil or ADS_SparePartsBox == nil then
+        return
+    end
+    for _, box in ipairs(findPartsBoxes(vehicle, workOrder)) do
+        ADS_SparePartsBox.release(box)
+    end
+end
+
+-- Server: the player working on each self-service order (vehicle -> session,
+-- see WORK SESSION below) and why the work last stopped (vehicle -> reason).
+-- Weak keys: a deleted vehicle drops both.
+local sessions = setmetatable({}, {__mode = "k"})
+local pauseReasons = setmetatable({}, {__mode = "k"})
+
+-- The hold label of a paused self-service order, by stop reason.
+local PAUSE_LABEL_KEYS = {
+    player = "ads_ws_hold_player_pause",
+    zone = "ads_ws_hold_player_pause_zone",
+    wrench = "ads_ws_hold_player_pause_wrench",
+    vehicle = "ads_ws_hold_player_pause_vehicle",
+    toolBox = "ads_ws_hold_player_pause_tool_box",
+    part = "ads_ws_hold_player_pause_part",
+    lost = "ads_ws_hold_player_pause_lost",
+    menu = "ads_ws_hold_player_pause_menu",
+    left = "ads_ws_hold_player_pause_left"
+}
+
+--- Whether any work of the order has been done (both sides).
+function M.hasWorkProgress(workOrder)
+    if workOrder == nil then
+        return false
+    end
+    if #(workOrder.completedProcedures or {}) > 0 then
+        return true
+    end
+    local procedure = workOrder.procedures ~= nil and workOrder.procedures[1] or nil
+    if procedure == nil then
+        return false
+    end
+    local duration = tonumber(procedure.duration) or 0
+    return (tonumber(procedure.remainingTime) or duration) < duration
+end
+
+-- Waiting for the first start, paused for a known reason, or paused by a
+-- load (progress, but no reason known in this session).
+local function getHoldLabelKey(vehicle, workOrder)
+    local reason = vehicle ~= nil and pauseReasons[vehicle] or nil
+    if reason ~= nil and PAUSE_LABEL_KEYS[reason] ~= nil then
+        return PAUSE_LABEL_KEYS[reason]
+    end
+    if M.hasWorkProgress(workOrder) then
+        return "ads_ws_hold_player_pause_loaded"
+    end
+    return "ads_ws_hold_player_work"
+end
+
+--- A self-service order progresses only while a player works on it (a work
+--- session on the server); otherwise it holds with a label.
+ADS_Workshop.registerProgressRule("playerWork", {priority = 20, check = function(ctx, vehicle, workOrder, options)
+    if not M.isSelfService(ctx) then
+        return true
+    end
+    if type(options) == "table" and options.ignoreSchedule == true then
+        return true
+    end
+    if vehicle ~= nil and sessions[vehicle] ~= nil then
+        return true
+    end
+    return false, "playerWorkWaiting", {labelKey = getHoldLabelKey(vehicle, workOrder)}
+end})
+
+-- ==========================================================
+--                          BADGES
+-- ==========================================================
+
+ADS_Workshop.registerBadge("playerLocation", {
+    priority = 4,
+    getBadge = function(ctx, vehicle)
+        if not M.isSelfService(ctx) then
+            return nil
+        end
+        local location = M.getLocation(vehicle)
+        return {
+            textKey = location == M.LOCATIONS.OWN_WORKSHOP and "ads_ws_badge_player_location_workshop"
+                or "ads_ws_badge_player_location_field",
+            tone = ADS_Workshop.BADGE_TONES.NEUTRAL
+        }
+    end
+})
+
+ADS_Workshop.registerBadge("playerWorker", {
+    priority = 5,
+    getBadge = function(ctx, vehicle)
+        if not M.isSelfService(ctx) then
+            return nil
+        end
+        return {textKey = "ads_ws_badge_player_worker", tone = ADS_Workshop.BADGE_TONES.POSITIVE}
+    end
+})
+
+-- ==========================================================
+--                     WORK AT A VEHICLE
+-- ==========================================================
+
+local function matchesFile(object, pattern)
+    local filename = object ~= nil and object.isDeleted ~= true and object.configFileName or nil
+    return type(filename) == "string" and string.find(string.lower(filename), pattern) ~= nil
+end
+
+--- Whether a hand tool is the impact wrench of the tool box.
+function M.isImpactWrench(handTool)
+    return matchesFile(handTool, WRENCH_FILE_PATTERN)
+end
+
+--- The tool box the wrench is tethered to, or nil.
+function M.getToolBox(wrench)
+    local tethered = wrench ~= nil and wrench.spec_tethered or nil
+    local holder = tethered ~= nil and tethered.attachedHolder or nil
+    local box = holder ~= nil and holder.parent or nil
+    return matchesFile(box, TOOL_BOX_FILE_PATTERN) and box or nil
+end
+
+function M.getOpenDuration()
+    return math.max(tonumber(getConfig().OPEN_DURATION) or 1000, 1)
+end
+
+--- A running order (including a hold) or a visual/workshop inspection owns
+--- the vehicle. Completed orders and unstarted drafts do not block the hint.
+--- A self-service order (type PLAYER) on the vehicle, running or not.
+function M.isSelfServiceOrder(vehicle, order)
+    if order == nil or order.workshopType == nil then
+        return false
+    end
+    return M.isSelfService(ADS_Workshop.resolveContext(order.workshopType, vehicle))
+end
+
+--- ignoreSelfService: a running self-service order does not count as busy
+--- for the wrench (the window stays reachable to cancel the work, and the
+--- vehicle stays selectable with Tab while the player works on it).
+function M.hasActiveWork(vehicle, ignoreSelfService)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil then
+        return false
+    end
+    local order = vehicle.getWorkOrder ~= nil and vehicle:getWorkOrder() or spec.workOrder
+    local running = order ~= nil and order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+    if running and ignoreSelfService == true and M.isSelfServiceOrder(vehicle, order) then
+        -- The player's own order, an inspection included (its vehicle
+        -- state is INSPECTION), keeps the vehicle at hand for the wrench.
+        return spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true
+    end
+    return running
+        or (spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true)
+        or (AdvancedDamageSystem.STATUS ~= nil and spec.currentState ~= nil
+            and spec.currentState == AdvancedDamageSystem.STATUS.INSPECTION)
+end
+
+--- Metres from the vehicle body within which the player works on it.
+function M.getWorkZone()
+    return math.max(tonumber(getConfig().WORK_ZONE) or DEFAULT_WORK_ZONE, 0)
+end
+
+local function getToolBoxDistance()
+    return math.max(tonumber(getConfig().TOOL_BOX_DISTANCE) or DEFAULT_TOOL_BOX_DISTANCE, 0)
+end
+
+local function getPlayerPosition(player)
+    if player.getPosition ~= nil then
+        local x, y, z = player:getPosition()
+        if x ~= nil then
+            return x, y, z
+        end
+    end
+    if player.rootNode ~= nil and player.rootNode ~= 0 then
+        return getWorldTranslation(player.rootNode)
+    end
+    return nil
+end
+
+local function canWorkOn(player, vehicle)
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil
+        or (vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded()) then
+        return false
+    end
+    local shopConfig = VehiclePropertyState ~= nil and VehiclePropertyState.SHOP_CONFIG or nil
+    if shopConfig ~= nil and vehicle.propertyState == shopConfig then
+        return false
+    end
+    local mission = g_currentMission
+    if mission == nil or vehicle:getOwnerFarmId() ~= mission:getFarmId() then
+        return false
+    end
+    return mission.accessHandler == nil or mission.accessHandler:canPlayerAccess(vehicle, player)
+end
+
+--- Client: the vehicle of the player's farm closest to the player within the
+--- work zone, or nil.
+function M.findWorkVehicle(player)
+    if player == nil then
+        return nil
+    end
+    local x, y, z = getPlayerPosition(player)
+    if x == nil then
+        return nil
+    end
+    local best, bestDistance = nil, M.getWorkZone()
+    for _, vehicle in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+        if canWorkOn(player, vehicle) then
+            local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+            if distance ~= nil and distance <= bestDistance then
+                best, bestDistance = vehicle, distance
+            end
+        end
+    end
+    return best
+end
+
+--- Why the player cannot open the self-service window at the vehicle with
+--- this wrench, as a l10n text, or nil.
+function M.getWorkBlockText(vehicle, wrench)
+    local box = M.getToolBox(wrench)
+    local distance = nil
+    if box ~= nil and box.rootNode ~= nil then
+        local x, y, z = getWorldTranslation(box.rootNode)
+        distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+    end
+    if distance == nil or distance > getToolBoxDistance() then
+        return string.format(g_i18n:getText("ads_self_repair_tool_box_needed"),
+            math.floor(getToolBoxDistance() + 0.5))
+    end
+    return nil
+end
+
+--- Recheck the exact vehicle during preparation without scanning the fleet.
+function M.canPrepareAtVehicle(player, vehicle, wrench)
+    if player == nil or not canWorkOn(player, vehicle) or M.hasActiveWork(vehicle, true)
+        or not M.isImpactWrench(wrench) or M.getWorkBlockText(vehicle, wrench) ~= nil then
+        return false
+    end
+    local x, y, z = getPlayerPosition(player)
+    if x == nil then
+        return false
+    end
+    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+    return distance ~= nil and distance <= M.getWorkZone()
+end
+
+-- ==========================================================
+--                     WORK SESSION (B5)
+-- ==========================================================
+--
+-- One player works on a self-service order at a time. The session lives on
+-- the server and is not saved: after a load the order waits until the
+-- player starts again (left click with the wrench at the vehicle). While it
+-- runs, the order progresses in real time (realSecondsPerWorkHour). The
+-- worker's client watches what only it knows for sure (hands, seat,
+-- distance, tool box) and stops the session; the server checks the parts
+-- box before each procedure starts, uses the box up when the procedure
+-- completes, and ends the session with the order or when the player leaves.
+
+M.STOP_REASONS = {
+    PLAYER = "player",   -- the player stopped the work
+    ZONE = "zone",
+    WRENCH = "wrench",
+    VEHICLE = "vehicle",
+    TOOL_BOX = "toolBox",
+    PART = "part",
+    LOST = "lost",       -- the box of the procedure is gone
+    MENU = "menu",       -- a window opened (resumes when it closes)
+    BUSY = "busy",
+    ORDER = "order",     -- no running self-service order any more
+    LEFT = "left",       -- the worker left the game
+    DONE = "done"
+}
+
+local STOP_REASON_TEXT_KEYS = {
+    zone = "ads_self_repair_stop_zone",
+    wrench = "ads_self_repair_stop_wrench",
+    vehicle = "ads_self_repair_stop_vehicle",
+    toolBox = "ads_self_repair_stop_tool_box",
+    part = "ads_self_repair_stop_part",
+    lost = "ads_self_repair_stop_lost",
+    busy = "ads_self_repair_stop_busy"
+}
+
+local CLIENT_CHECK_INTERVAL = 250
+local WORK_ICON = "workshop_repair.dds"
+
+-- Client: the local player's session ({vehicle = vehicle}), and the vehicle
+-- whose work an open window paused (it resumes when the window closes).
+M.localSession = nil
+local menuPausedVehicle = nil
+local localCheckElapsed = 0
+local localStopRequested = false
+
+local function getAllVehicles()
+    local mission = g_currentMission
+    return mission ~= nil and mission.vehicleSystem ~= nil and mission.vehicleSystem.vehicles or {}
+end
+
+local function findBoxByUniqueId(uniqueId)
+    if uniqueId == nil or uniqueId == "" or ADS_SparePartsBox == nil then
+        return nil
+    end
+    for _, box in pairs(getAllVehicles()) do
+        if box.uniqueId == uniqueId and not box.isDeleted and ADS_SparePartsBox.isBox(box) then
+            return box
+        end
+    end
+    return nil
+end
+
+--- Server: the parts box of a procedure, or nil. Orders started before the
+--- box was remembered per procedure bind one of the boxes they hold.
+local function resolveProcedureBox(vehicle, workOrder, procedure)
+    local box = findBoxByUniqueId(procedure.partBoxId)
+    if box ~= nil then
+        return box
+    end
+    local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+    if requirement == nil then
+        return nil
+    end
+    local taken = {}
+    for _, other in ipairs(workOrder.procedures or {}) do
+        if other ~= procedure and other.partBoxId ~= nil then
+            taken[other.partBoxId] = true
+        end
+    end
+    for _, candidate in ipairs(findPartsBoxes(vehicle, workOrder)) do
+        if not taken[candidate.uniqueId]
+            and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier) then
+            procedure.partBoxId = candidate.uniqueId
+            return candidate
+        end
+    end
+    return nil
+end
+
+local function isProcedureStarted(procedure)
+    local duration = tonumber(procedure.duration) or 0
+    local remaining = tonumber(procedure.remainingTime) or duration
+    return remaining < duration
+end
+
+local function isBoxInRadius(vehicle, box)
+    if box == nil or box.isDeleted or box.rootNode == nil or box.rootNode == 0 then
+        return false
+    end
+    local x, y, z = getWorldTranslation(box.rootNode)
+    local distance = ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+    return distance ~= nil and distance <= M.getPartsRadius(vehicle)
+end
+
+--- Server: a free box of the same part within the parts radius takes over
+--- the procedure (B7): it is reserved, the old box (if any) is freed.
+local function substituteProcedureBox(vehicle, workOrder, procedure, oldBox)
+    local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
+    if requirement == nil or vehicle.uniqueId == nil or ADS_SparePartsBox == nil then
+        return nil
+    end
+    for _, candidate in pairs(getAllVehicles()) do
+        if candidate ~= oldBox and not candidate.isDeleted and ADS_SparePartsBox.isBox(candidate)
+            and not ADS_SparePartsBox.isReserved(candidate)
+            and ADS_SparePartsBox.isCompatible(candidate, vehicle, requirement.componentId, requirement.tier)
+            and isBoxInRadius(vehicle, candidate)
+            and ADS_SparePartsBox.reserve(candidate, vehicle.uniqueId, workOrder.id) then
+            if oldBox ~= nil and not oldBox.isDeleted then
+                ADS_SparePartsBox.release(oldBox)
+            end
+            procedure.partBoxId = candidate.uniqueId
+            return candidate
+        end
+    end
+    return nil
+end
+
+--- Server: whether the part of a procedure is at hand. Before the procedure
+--- starts its box must lie within the parts radius; a started procedure only
+--- needs its box to exist. A missing or distant box gives way to a free box
+--- of the same part within the radius. Returns ok and the stop reason
+--- (part: too far, lost: no box any more).
+local function isPartAtHand(vehicle, workOrder, procedure)
+    if procedure == nil or ADS_Maintenance.getProcedurePartRequirement(procedure) == nil then
+        return true
+    end
+    local box = resolveProcedureBox(vehicle, workOrder, procedure)
+    if box ~= nil and (isProcedureStarted(procedure) or isBoxInRadius(vehicle, box)) then
+        return true
+    end
+    if substituteProcedureBox(vehicle, workOrder, procedure, box) ~= nil then
+        return true
+    end
+    return false, box == nil and M.STOP_REASONS.LOST or M.STOP_REASONS.PART
+end
+
+--- The running self-service order of the vehicle, or nil (both sides).
+function M.getRunningSelfServiceOrder(vehicle)
+    local spec = vehicle ~= nil and not vehicle.isDeleted and vehicle.spec_AdvancedDamageSystem or nil
+    local order = spec ~= nil and spec.workOrder or nil
+    if order ~= nil and order.status == ADS_Maintenance.WORK_ORDER_STATUS.RUNNING
+        and M.isSelfServiceOrder(vehicle, order) then
+        return order
+    end
+    return nil
+end
+
+--- Server: whether a player works on the vehicle.
+function M.hasSession(vehicle)
+    return vehicle ~= nil and sessions[vehicle] ~= nil
+end
+
+-- connection nil: the player of this machine (single player or host).
+local function notifyWorker(connection, vehicle, active, reason)
+    if connection == nil then
+        M.onSessionState(vehicle, active, reason)
+    elseif ADS_PlayerWorkEvent ~= nil then
+        connection:sendEvent(ADS_PlayerWorkEvent.new(vehicle, active, reason))
+    end
+end
+
+--- Server: ends the session on the vehicle and tells its worker why.
+function M.stopSession(vehicle, reason)
+    local session = vehicle ~= nil and sessions[vehicle] or nil
+    if session == nil then
+        return false
+    end
+    sessions[vehicle] = nil
+    pauseReasons[vehicle] = reason
+    if reason ~= M.STOP_REASONS.LEFT then
+        notifyWorker(session.connection, vehicle, false, reason)
+    end
+    return true
+end
+
+--- Server: starts the work of userId on the vehicle.
+function M.startSession(vehicle, userId, connection)
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    if order == nil then
+        return false, M.STOP_REASONS.ORDER
+    end
+    local current = sessions[vehicle]
+    if current ~= nil and current.userId ~= userId then
+        return false, M.STOP_REASONS.BUSY
+    end
+    local partOk, partReason = isPartAtHand(vehicle, order, order.procedures[1])
+    if not partOk then
+        return false, partReason
+    end
+    -- One player works on one order at a time.
+    for otherVehicle, other in pairs(sessions) do
+        if otherVehicle ~= vehicle and other.userId == userId then
+            M.stopSession(otherVehicle, M.STOP_REASONS.PLAYER)
+        end
+    end
+    sessions[vehicle] = {userId = userId, connection = connection}
+    pauseReasons[vehicle] = nil
+    return true
+end
+
+--- Server: a start or stop request of a player (ADS_PlayerWorkEvent, or the
+--- player of this machine with connection nil).
+function M.onSessionRequest(vehicle, start, reason, connection)
+    if vehicle == nil or vehicle.isDeleted or vehicle.spec_AdvancedDamageSystem == nil then
+        return
+    end
+    local mission = g_currentMission
+    local userId = mission.playerUserId or 0
+    if connection ~= nil then
+        userId = mission.userManager:getUserIdByConnection(connection)
+        local farm = g_farmManager:getFarmByUserId(userId)
+        if farm == nil or farm.farmId ~= vehicle:getOwnerFarmId() then
+            return
+        end
+    end
+    if start then
+        local ok, failReason = M.startSession(vehicle, userId, connection)
+        notifyWorker(connection, vehicle, ok, ok and "" or failReason)
+        return
+    end
+    local session = sessions[vehicle]
+    if session ~= nil and session.userId == userId then
+        M.stopSession(vehicle, (reason ~= nil and reason ~= "") and reason or M.STOP_REASONS.PLAYER)
+    else
+        -- A paused order learns the newer reason (a window closed while the
+        -- player was no longer at the vehicle).
+        if session == nil and reason ~= nil and PAUSE_LABEL_KEYS[reason] ~= nil
+            and M.getRunningSelfServiceOrder(vehicle) ~= nil then
+            pauseReasons[vehicle] = reason
+        end
+        notifyWorker(connection, vehicle, false, "")
+    end
+end
+
+--- Server, ADS_Maintenance.processWorkOrder: ends a session whose worker
+--- left the game.
+function M.updateServerSession(ctx, vehicle)
+    local session = sessions[vehicle]
+    if session == nil or session.connection == nil or not M.isSelfService(ctx) then
+        return
+    end
+    local userManager = g_currentMission ~= nil and g_currentMission.userManager or nil
+    if userManager ~= nil and userManager.getUserIdByConnection ~= nil
+        and userManager:getUserIdByConnection(session.connection) == nil then
+        M.stopSession(vehicle, M.STOP_REASONS.LEFT)
+    end
+end
+
+--- Server, ADS_Maintenance.processWorkOrder: whether the procedure may begin.
+--- A procedure that has not started needs its parts box within the parts
+--- radius; otherwise the work stops with the reason.
+function M.canBeginProcedure(ctx, vehicle, workOrder, procedure, options)
+    if not M.isSelfService(ctx) or (type(options) == "table" and options.ignoreSchedule == true) then
+        return true
+    end
+    local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
+    if partOk then
+        return true
+    end
+    M.stopSession(vehicle, partReason)
+    if sessions[vehicle] == nil then
+        pauseReasons[vehicle] = partReason
+    end
+    return false
+end
+
+-- The box of a completed procedure is used up.
+ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED, function(ctx, vehicle, workOrder, procedure)
+    if not M.isSelfService(ctx) or vehicle == nil or not vehicle.isServer or procedure == nil
+        or ADS_Maintenance.getProcedurePartRequirement(procedure) == nil then
+        return
+    end
+    local box = resolveProcedureBox(vehicle, workOrder, procedure)
+    if box ~= nil and not box.isDeleted then
+        box:delete()
+    end
+end)
+
+-- The session ends with its order (completed or cancelled).
+ADS_Workshop.addListener(ADS_Workshop.EVENTS.WORK_ORDER_FINISHED, function(ctx, vehicle, workOrder, status)
+    if vehicle ~= nil then
+        pauseReasons[vehicle] = nil
+    end
+    if vehicle ~= nil and sessions[vehicle] ~= nil then
+        M.stopSession(vehicle, status == ADS_Maintenance.WORK_ORDER_STATUS.COMPLETED
+            and M.STOP_REASONS.DONE or M.STOP_REASONS.ORDER)
+    end
+end)
+
+-- ----------------------------------------------------------
+--                        CLIENT SIDE
+-- ----------------------------------------------------------
+
+local function getLocalPlayer()
+    if g_localPlayer ~= nil then
+        return g_localPlayer
+    end
+    local mission = g_currentMission
+    local playerSystem = mission ~= nil and mission.playerSystem or nil
+    return playerSystem ~= nil and playerSystem.getLocalPlayer ~= nil and playerSystem:getLocalPlayer() or nil
+end
+
+local function getHeldHandTool(player)
+    if player.getHeldHandTool ~= nil then
+        return player:getHeldHandTool()
+    end
+    return player.currentHandTool
+end
+
+--- Why the player cannot go on working on the vehicle (M.STOP_REASONS), or nil.
+function M.getStopReason(player, vehicle)
+    if player == nil then
+        return M.STOP_REASONS.PLAYER
+    end
+    if player.getIsInVehicle ~= nil and player:getIsInVehicle() then
+        return M.STOP_REASONS.VEHICLE
+    end
+    local held = getHeldHandTool(player)
+    if not M.isImpactWrench(held)
+        or (player.getIsHoldingHandTool ~= nil and not player:getIsHoldingHandTool()) then
+        return M.STOP_REASONS.WRENCH
+    end
+    local x, y, z = getPlayerPosition(player)
+    local distance = x ~= nil and ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z) or nil
+    if distance == nil or distance > M.getWorkZone() then
+        return M.STOP_REASONS.ZONE
+    end
+    if M.getWorkBlockText(vehicle, held) ~= nil then
+        return M.STOP_REASONS.TOOL_BOX
+    end
+    return nil
+end
+
+--- The player-facing text of a stop reason, or nil when it needs none.
+function M.getStopReasonText(reason, vehicle)
+    local key = STOP_REASON_TEXT_KEYS[reason]
+    if key == nil then
+        return nil
+    end
+    local text = g_i18n:getText(key)
+    if reason == M.STOP_REASONS.TOOL_BOX then
+        text = string.format(text, math.floor(getToolBoxDistance() + 0.5))
+    elseif reason == M.STOP_REASONS.PART then
+        text = string.format(text, math.floor(M.getPartsRadius(vehicle) + 0.5))
+    end
+    return text
+end
+
+--- Client: whether the local player works on the vehicle (any vehicle when nil).
+function M.isLocalWorking(vehicle)
+    local session = M.localSession
+    return session ~= nil and (vehicle == nil or session.vehicle == vehicle)
+end
+
+--- Client: asks the server to start or stop the local player's work.
+function M.requestSession(vehicle, start, reason)
+    if vehicle == nil then
+        return
+    end
+    if g_server ~= nil then
+        M.onSessionRequest(vehicle, start, reason or "", nil)
+    elseif ADS_PlayerWorkEvent ~= nil then
+        ADS_PlayerWorkEvent.sendToServer(vehicle, start, reason or "")
+    end
+end
+
+--- Client: the server started or ended the local player's work.
+function M.onSessionState(vehicle, active, reason)
+    if active then
+        M.localSession = {vehicle = vehicle}
+        localCheckElapsed = 0
+        localStopRequested = false
+        return
+    end
+    if M.localSession ~= nil and M.localSession.vehicle == vehicle then
+        M.localSession = nil
+        if ADS_Hud ~= nil then
+            ADS_Hud.clearHandActivity()
+        end
+    end
+    local text = M.getStopReasonText(reason, vehicle)
+    if text ~= nil and ADS_Hud ~= nil then
+        ADS_Hud.showNotification(string.format(g_i18n:getText("ads_self_repair_stopped"), text), 3000)
+    end
+end
+
+local function getProcedureTitle(procedure)
+    local helpers = ADS_WorkshopDialog ~= nil and ADS_WorkshopDialog.helpers or nil
+    if helpers ~= nil and helpers.getProcedureOperationText ~= nil then
+        return helpers.getProcedureOperationText(procedure)
+    end
+    return tostring(procedure.targetId or procedure.type or "")
+end
+
+local function isGuiOpen()
+    if g_gui == nil then
+        return false
+    end
+    return (g_gui.getIsGuiVisible ~= nil and g_gui:getIsGuiVisible())
+        or (g_gui.getIsDialogVisible ~= nil and g_gui:getIsDialogVisible()) or false
+end
+
+-- A window paused the work: when it closes, the work goes on by itself if
+-- the player still may work; otherwise the order learns the real reason.
+local function updateMenuPause()
+    local vehicle = menuPausedVehicle
+    if vehicle == nil or isGuiOpen() then
+        return
+    end
+    menuPausedVehicle = nil
+    if M.getRunningSelfServiceOrder(vehicle) == nil then
+        return
+    end
+    local reason = M.getStopReason(getLocalPlayer(), vehicle)
+    if reason == nil then
+        M.requestSession(vehicle, true)
+    else
+        M.requestSession(vehicle, false, reason)
+    end
+end
+
+--- Client, every frame (ADS_Main:update): watches the local player's work
+--- and shows its progress.
+function M.updateClient(dt)
+    M.updateWorkSounds(dt)
+    updateMenuPause()
+    local session = M.localSession
+    if session == nil then
+        return
+    end
+    -- Any open window (the self-service window, the map, the menu) pauses.
+    if not localStopRequested and isGuiOpen() then
+        localStopRequested = true
+        menuPausedVehicle = session.vehicle
+        M.requestSession(session.vehicle, false, M.STOP_REASONS.MENU)
+        return
+    end
+    local vehicle = session.vehicle
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    if order == nil then
+        M.localSession = nil
+        if ADS_Hud ~= nil then
+            ADS_Hud.clearHandActivity()
+        end
+        return
+    end
+    local procedure = order.procedures[1]
+    if procedure ~= nil and ADS_Hud ~= nil then
+        local duration = math.max(tonumber(procedure.duration) or 0, 1)
+        local remaining = math.max(tonumber(procedure.remainingTime) or duration, 0)
+        local index = #(order.completedProcedures or {}) + 1
+        local total = index - 1 + #order.procedures
+        ADS_Hud.setHandActivity(
+            string.format(g_i18n:getText("ads_self_repair_working"), getProcedureTitle(procedure), index, total),
+            math.min(math.max(1 - remaining / duration, 0), 1),
+            WORK_ICON
+        )
+    end
+    if localStopRequested then
+        return
+    end
+    localCheckElapsed = localCheckElapsed + (dt or 0)
+    if localCheckElapsed < CLIENT_CHECK_INTERVAL then
+        return
+    end
+    localCheckElapsed = 0
+    local reason = M.getStopReason(getLocalPlayer(), vehicle)
+    if reason ~= nil then
+        localStopRequested = true
+        M.requestSession(vehicle, false, reason)
+    end
+end
+
+-- ----------------------------------------------------------
+--                     REMAINING TIME
+-- ----------------------------------------------------------
+
+-- The work runs in real time and only while the player works, so a finish
+-- clock time means nothing: the panels show the real time of work left.
+
+--- Real seconds of work left on the vehicle's running self-service order,
+--- or nil without one (both sides).
+function M.getRemainingRealSeconds(vehicle)
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    if order == nil then
+        return nil
+    end
+    local gameMs = 0
+    for _, procedure in ipairs(order.procedures or {}) do
+        gameMs = gameMs + math.max(tonumber(procedure.remainingTime) or tonumber(procedure.duration) or 0, 0)
+    end
+    return gameMs / 3600000 * M.getSecondsPerNormHour()
+end
+
+--- Real duration as m:ss (h:mm:ss from an hour).
+function M.formatRealDuration(seconds)
+    seconds = math.max(math.ceil(tonumber(seconds) or 0), 0)
+    local hours = math.floor(seconds / 3600)
+    local minutes = math.floor((seconds % 3600) / 60)
+    if hours > 0 then
+        return string.format("%d:%02d:%02d", hours, minutes, seconds % 60)
+    end
+    return string.format("%d:%02d", minutes, seconds % 60)
+end
+
+--- "Self-repair: m:ss left" for a vehicle under a self-service order, or nil.
+function M.getRemainingWorkText(vehicle)
+    local seconds = M.getRemainingRealSeconds(vehicle)
+    if seconds == nil then
+        return nil
+    end
+    return string.format(g_i18n:getText("ads_self_repair_remaining"), M.formatRealDuration(seconds))
+end
+
+-- ----------------------------------------------------------
+--                       WORK SOUNDS
+-- ----------------------------------------------------------
+
+-- Every client hears the work at the vehicle while a player works on it (a
+-- running self-service order without a hold): a quiet background loop and
+-- short accents (impact wrench, ratchet, bolts) at random moments. Each
+-- accent is picked at random, never one of the last few, with its own
+-- volume and pitch; the XML adds a random muffling. Gaps between accents
+-- vary, and now and then a few accents follow each other quickly, the way
+-- real work comes in bursts.
+
+local SOUND_BACKGROUND = "vehicle.repair.background"
+local SOUND_ACCENT = "vehicle.repair.accent"
+local ACCENT_FIRST_DELAY = {500, 2000}      -- ms after the work starts
+local ACCENT_GAP = {1800, 6500}             -- ms of quiet after an accent
+local ACCENT_BURST_GAP = {150, 900}         -- ms inside a burst
+local ACCENT_BURST_CHANCE = 0.35
+local ACCENT_BURST_MAX = 2                  -- accents added to one burst
+local ACCENT_NO_REPEAT = 5                  -- the last N accents are not repeated
+local ACCENT_VOLUME_OFFSET = {-0.30, 0.05}
+local ACCENT_PITCH_OFFSET = {-0.07, 0.07}
+local ACCENT_MIN_PLAY_MS = 150              -- before asking whether it still plays
+
+local soundStates = setmetatable({}, {__mode = "k"})
+
+local function randomIn(range)
+    return range[1] + math.random() * (range[2] - range[1])
+end
+
+-- Work on the vehicle: a self-service order in progress, or the pre-shift
+-- inspection of the local player (it is local to that client).
+local function isBeingWorked(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    if spec ~= nil and spec.fieldInspection ~= nil and spec.fieldInspection.isActive == true then
+        return true
+    end
+    local order = M.getRunningSelfServiceOrder(vehicle)
+    return order ~= nil and order.hold == nil
+end
+
+local function pickAccent(state, count)
+    local blocked = {}
+    for _, index in ipairs(state.recent) do
+        blocked[index] = true
+    end
+    local candidates = {}
+    for index = 1, count do
+        if not blocked[index] then
+            candidates[#candidates + 1] = index
+        end
+    end
+    if #candidates == 0 then
+        return math.random(count)
+    end
+    local pick = candidates[math.random(#candidates)]
+    table.insert(state.recent, pick)
+    while #state.recent > math.min(ACCENT_NO_REPEAT, count - 1) do
+        table.remove(state.recent, 1)
+    end
+    return pick
+end
+
+local function scheduleNextAccent(state)
+    if state.burst < ACCENT_BURST_MAX and math.random() < ACCENT_BURST_CHANCE then
+        state.burst = state.burst + 1
+        state.timer = randomIn(ACCENT_BURST_GAP)
+    else
+        state.burst = 0
+        state.timer = randomIn(ACCENT_GAP)
+    end
+end
+
+--- Client, every frame: the sounds of the work on every vehicle.
+function M.updateWorkSounds(dt)
+    if ADS_Audio == nil or ADS_Main == nil then
+        return
+    end
+    local definition = ADS_Audio.getDefinition(SOUND_ACCENT)
+    local count = definition ~= nil and definition.variants ~= nil and #definition.variants or 0
+    for _, vehicle in pairs(ADS_Main.vehicles or {}) do
+        local state = soundStates[vehicle]
+        if isBeingWorked(vehicle) then
+            if state == nil then
+                state = {timer = randomIn(ACCENT_FIRST_DELAY), recent = {}, burst = 0}
+                soundStates[vehicle] = state
+            end
+            ADS_Audio.updateLoop(vehicle, SOUND_BACKGROUND, {active = true, loops = 0})
+            if state.playing ~= nil then
+                state.playElapsed = state.playElapsed + (dt or 0)
+                if state.playElapsed >= ACCENT_MIN_PLAY_MS
+                    and not ADS_Audio.isPlaying(vehicle, SOUND_ACCENT, {variant = state.playing}) then
+                    state.playing = nil
+                    scheduleNextAccent(state)
+                end
+            elseif count > 0 then
+                state.timer = state.timer - (dt or 0)
+                if state.timer <= 0 then
+                    local variant = pickAccent(state, count)
+                    if ADS_Audio.play(vehicle, SOUND_ACCENT, {
+                        variant = variant,
+                        volume = randomIn(ACCENT_VOLUME_OFFSET),
+                        pitch = randomIn(ACCENT_PITCH_OFFSET)
+                    }) then
+                        state.playing = variant
+                        state.playElapsed = 0
+                    else
+                        scheduleNextAccent(state)
+                    end
+                end
+            end
+        elseif state ~= nil then
+            ADS_Audio.updateLoop(vehicle, SOUND_BACKGROUND, {active = false})
+            soundStates[vehicle] = nil
+        end
+    end
+end
+
+-- ----------------------------------------------------------
+--                   STALE RESERVATIONS (B7)
+-- ----------------------------------------------------------
+
+-- A box reserved by an order that no longer runs (the vehicle was sold or
+-- removed, the order vanished) could never be used or sold again: the
+-- server frees such boxes every RESERVATION_SWEEP_INTERVAL. The first check
+-- waits until the savegame has surely finished loading.
+
+local RESERVATION_SWEEP_INTERVAL = 10000
+local RESERVATION_SWEEP_FIRST = 30000
+local sweepElapsed = RESERVATION_SWEEP_INTERVAL - RESERVATION_SWEEP_FIRST
+
+--- Server: frees the boxes whose reserving order does not run; returns their count.
+function M.releaseStaleReservations()
+    if ADS_SparePartsBox == nil then
+        return 0
+    end
+    local vehiclesById, boxes = {}, {}
+    for _, object in pairs(getAllVehicles()) do
+        if not object.isDeleted then
+            if object.uniqueId ~= nil then
+                vehiclesById[object.uniqueId] = object
+            end
+            if ADS_SparePartsBox.isBox(object) then
+                boxes[#boxes + 1] = object
+            end
+        end
+    end
+    local released = 0
+    for _, box in ipairs(boxes) do
+        local vehicleId, orderId = ADS_SparePartsBox.getReservation(box)
+        if vehicleId ~= nil then
+            local owner = vehiclesById[vehicleId]
+            local spec = owner ~= nil and owner.spec_AdvancedDamageSystem or nil
+            local order = spec ~= nil and spec.workOrder or nil
+            if order == nil or order.id ~= orderId
+                or order.status ~= ADS_Maintenance.WORK_ORDER_STATUS.RUNNING then
+                if ADS_SparePartsBox.release(box) ~= false then
+                    released = released + 1
+                end
+            end
+        end
+    end
+    return released
+end
+
+--- Server, every frame (ADS_Main:update).
+function M.updateServer(dt)
+    sweepElapsed = sweepElapsed + (dt or 0)
+    if sweepElapsed < RESERVATION_SWEEP_INTERVAL then
+        return
+    end
+    sweepElapsed = 0
+    M.releaseStaleReservations()
+end

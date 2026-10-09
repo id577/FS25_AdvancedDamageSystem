@@ -543,6 +543,20 @@ local function getContainerPricing()
     return pricing ~= nil and pricing.FLUID_CONTAINERS or {}
 end
 
+--- Shop price of one fixed-size part (battery, air filter) of a size grade
+--- and quality, rounded like every shop container; nil when unknown. The
+--- shop store item and the parts menu both sell at this price.
+function M.getGradedPartPrice(targetId, grade, quality)
+    if ADS_Maintenance == nil or ADS_Maintenance.getGradedConsumablePrice == nil then
+        return nil
+    end
+    local partPrice = ADS_Maintenance.getGradedConsumablePrice(targetId, grade, quality)
+    if partPrice == nil then
+        return nil
+    end
+    return roundToStep(partPrice, getContainerPricing().CANISTER_PRICE_STEP)
+end
+
 --- Full shop price of an ADS canister store item for the given
 --- configurations, or nil when the store item is not an ADS canister.
 --- Canisters are the retail reference; drums (definition.liters) are sold
@@ -571,16 +585,12 @@ function M.getShopPrice(storeItem, configurations)
     end
 
     if definition.gradedTargetId ~= nil then
-        if ADS_Maintenance == nil or ADS_Maintenance.getGradedConsumablePrice == nil then
-            return nil
-        end
         local grade = M.GRADE_BY_DESIGN_CONFIG[getSelectedConfigId(storeItem, configurations, "design") or 1]
         local quality = M.QUALITY_BY_FILL_UNIT_CONFIG[getSelectedConfigId(storeItem, configurations, "design2") or 2]
-        local partPrice = ADS_Maintenance.getGradedConsumablePrice(definition.gradedTargetId, grade, quality)
+        local partPrice = M.getGradedPartPrice(definition.gradedTargetId, grade, quality)
         if partPrice == nil then
             return nil
         end
-        partPrice = roundToStep(partPrice, pricing.CANISTER_PRICE_STEP)
         return MathUtil.round(partPrice * getPurchaseAmount(storeItem, configurations))
     end
 
@@ -2010,11 +2020,14 @@ end
 -- The unallocated purchase cost belongs to a physical consumable, not its
 -- hand proxy. Parts split it when extracted; fluids carry it between the
 -- pallet and trolley. Using a material allocates its proportional cost once.
+-- A material bought outside the shop (a parts box from the parts menu) hands
+-- its purchase cost in through the loading parameter M.LOAD_PARAMETER.
 
 ADS_ServiceMaterial = ADS_ServiceMaterial or {}
 local M = ADS_ServiceMaterial
 local MATERIAL_SPEC = "spec_" .. g_currentModName .. ".adsServiceMaterial"
 local MATERIAL_SAVE_KEY = g_currentModName .. ".adsServiceMaterial"
+M.LOAD_PARAMETER = "adsServiceMaterialCost"
 
 local function sanitizeCost(value)
     return AdvancedDamageSystem.sanitizeNumber(value, 0, 0)
@@ -2066,6 +2079,13 @@ function M:onLoadFinished(savegame)
         spec.legacyCanisterPrice = nil
     end
     if not spec.isNewMaterial then return end
+    local loadedCost = self.vehicleLoadingData ~= nil
+        and self.vehicleLoadingData:getCustomParameter(M.LOAD_PARAMETER) or nil
+    if loadedCost ~= nil then
+        M.setCost(self, loadedCost)
+        spec.isNewMaterial = false
+        return
+    end
     local storeItem = g_storeManager:getItemByXMLFilename(self.configFileName)
     local price = ADS_Canisters.getShopPrice(storeItem, self.configurations or {})
     -- Hidden legacy canister XMLs retain their original shop pricing.

@@ -261,6 +261,8 @@ function AdvancedDamageSystem.createDefaultVehicleCapabilities(vehicle)
         workUnitLubricationEnabled = false,
         frontAxleSteeringLubricationEnabled = false,
         loaderEquipmentLubricationEnabled = false,
+        hasWorkEquipment = false,
+        hasThreePointHitch = false,
         hitchLubricationEnabled = false,
         hydraulicsEnabled = true,
         workProcessEnabled = false,
@@ -353,6 +355,10 @@ function AdvancedDamageSystem.getIsExcludedFromLubricationCapabilities(capabilit
 end
 
 function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
+    if capabilities.hasThreePointHitch == true then
+        AdvancedDamageSystem.enableHitchLubrication(capabilities)
+    end
+
     if AdvancedDamageSystem.getIsExcludedFromLubricationCapabilities(capabilities) then
         return
     end
@@ -515,7 +521,7 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
         AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
     end
 
-    local requiresSteeringAndHitchLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
+    local requiresTractorSteeringLubrication = AdvancedDamageSystem.matchesVehicleTypeAndCategory(
         capabilities,
         "tractor",
         "tractorsS",
@@ -529,9 +535,8 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
         "tractorsL"
     )
 
-    if requiresSteeringAndHitchLubrication then
+    if requiresTractorSteeringLubrication then
         AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
-        AdvancedDamageSystem.enableHitchLubrication(capabilities)
     end
 
     if AdvancedDamageSystem.matchesVehicleTypeAndCategory(
@@ -541,7 +546,6 @@ function AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
     ) then
         AdvancedDamageSystem.enableFrontAxleSteeringLubrication(capabilities)
         AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
-        AdvancedDamageSystem.enableHitchLubrication(capabilities)
     end
 end
 
@@ -592,9 +596,19 @@ function AdvancedDamageSystem.initializeVehicleCapabilities(vehicle)
     capabilities.hasTurbocharger = hasTurbocharger == true
     capabilities.hasTurbochargerSource = turbochargerSource
 
+    capabilities.hasThreePointHitch = ADS_VehicleProfile.detectHasThreePointHitch(vehicle)
     AdvancedDamageSystem.fillGeneralMechanicCapabilities(capabilities)
     AdvancedDamageSystem.fillLubricationCapabilities(capabilities)
     AdvancedDamageSystem.fillConstructionCapabilities(capabilities)
+    local hasWorkEquipment, workEquipmentSource = ADS_VehicleProfile.detectHasWorkEquipment(vehicle, capabilities)
+    capabilities.hasWorkEquipment = hasWorkEquipment == true
+    capabilities.hasWorkEquipmentSource = workEquipmentSource
+    if capabilities.hasWorkEquipment then
+        -- Wood trucks skip general grease, but their own crane must have its
+        -- loader service point and hydraulic components.
+        capabilities.hydraulicsEnabled = true
+        AdvancedDamageSystem.enableLoaderEquipmentLubrication(capabilities)
+    end
     capabilities.requiresLubrication = capabilities.workUnitLubricationEnabled == true
         or capabilities.frontAxleSteeringLubricationEnabled == true
         or capabilities.loaderEquipmentLubricationEnabled == true
@@ -658,9 +672,11 @@ source(g_currentModDirectory .. "scripts/core/ADS_VehicleProfile.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_VehicleState.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Factors.lua")
 source(g_currentModDirectory .. "scripts/core/ADS_Components.lua")
+source(g_currentModDirectory .. "scripts/core/ADS_PartsShop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_DealerWorkshop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_MobileWorkshop.lua")
 source(g_currentModDirectory .. "scripts/core/workshop/ADS_OwnWorkshop.lua")
+source(g_currentModDirectory .. "scripts/core/workshop/ADS_PlayerWorkshop.lua")
 source(g_currentModDirectory .. "scripts/ADS_UsedVehicles.lua")
 
 -- ==========================================================
@@ -1100,6 +1116,8 @@ function AdvancedDamageSystem:onDelete()
     log_dbg("onDelete called for vehicle:", self:getFullName(), "ID:", self.uniqueId)
     local spec = self.spec_AdvancedDamageSystem
 
+    ADS_VehiclePerformance.releaseExhaustSmokeTest(self)
+
     if ADS_Audio ~= nil and ADS_Audio.releaseVehicleSamples ~= nil then
         ADS_Audio.releaseVehicleSamples(self)
     end
@@ -1491,6 +1509,10 @@ function AdvancedDamageSystem:onUpdate(dt, ...)
     ADS_Consumables.updatePreShiftInspectionCache(self)
     AdvancedDamageSystem.updateStartButtonActionEvents(self)
     ADS_ThrottleControl.update(self)
+    -- A 5-24 Hz exhaust rhythm needs frame sampling. The prototype also uses
+    -- this callback for its temporary finer control interval; inactive tests
+    -- return early and other effects retain the specialization timer.
+    ADS_VehiclePerformance.updateExhaustSmokeTestPulse(self, dt)
 
     local updateDelay = ADS_Config.SPECIALIZATION.UPDATE_DELAY
     spec.onUpdateTimer = spec.onUpdateTimer + dt

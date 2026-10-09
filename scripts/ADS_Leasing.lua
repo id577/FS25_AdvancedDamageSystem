@@ -111,27 +111,13 @@ function M.recordMaintenanceExposure(vehicle, exposure)
         end
     end
     if total <= 0 then return end
-    local ok = ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
+    ADS_WorkshopState.update(STATE_MODULE, vehicle.uniqueId, function(data)
         data.penaltyTotal = math.max(getNumber(data.penaltyTotal, 0), 0) + total
         data.componentPenalties = data.componentPenalties or {}
         for componentId, penalty in pairs(penalties) do
             data.componentPenalties[componentId] = getNumber(data.componentPenalties[componentId], 0) + penalty
         end
     end)
-    local spec = vehicle.spec_AdvancedDamageSystem
-    local now = g_currentMission.time or 0
-    local roundedPenalty = MathUtil.round(M.getServiceRecord(vehicle).penaltyTotal, 0)
-    if ok and roundedPenalty > 0
-        and (spec._adsMaintenancePenaltyNoticeAt == nil or now >= spec._adsMaintenancePenaltyNoticeAt)
-        and ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES ~= false
-        and ADS_VehicleChangeStatusEvent ~= nil
-        and ADS_VehicleChangeStatusEvent.sendLocalized ~= nil then
-        spec._adsMaintenancePenaltyNoticeAt = now
-            + getNumber(getConfig().MAINTENANCE_NOTIFICATION_INTERVAL_MS, 60000)
-        ADS_VehicleChangeStatusEvent.sendLocalized(vehicle, "ads_leasing_maintenance_penalty", {
-            vehicle:getFullName(), roundedPenalty
-        })
-    end
 end
 
 function M:deleteMap()

@@ -5,8 +5,16 @@
 -- with wear factors and debug, excluding virtual scaling and drivetrain losses.
 -- Native fuel consumption and its client replica are owned here; initial and
 -- update streams share the fuel/load payload without legacy HUD caches.
+-- Fuel readouts are transient client presentation, sampled in the 500 ms group:
+-- a time-weighted nonzero-usage window and estimated litres per hectare from
+-- that average, active working width and current speed. No saved/wire fields.
 -- Turn-on tracking captures engine RPM before a command and groups nested
 -- harvester/header activation into one transient, server-side engagement.
+-- Work-equipment payload mass is derived live from boom attachments and held
+-- objects/wood, excluding hitch branches. Contact targets follow the same chain;
+-- both are derived data with no saved or networked fields.
+-- Belt motion is sampled in the 200 ms group from native wheel speed; reference
+-- nodes cover crawlers without wheel data. These activity caches are transient.
 ADS_VehicleState = ADS_VehicleState or {}
 
 local M = ADS_VehicleState
@@ -245,6 +253,12 @@ local function createFuelState()
     }
 end
 
+local function createFuelReadings()
+    return {current = nil, average = nil, perHectare = nil,
+        samples = {}, sampleHead = 1, sampleTail = 0,
+        duration = 0, usageIntegral = 0, hasSample = false}
+end
+
 local function resetMovingStateRecursive(vehicle, visited)
     if vehicle == nil or visited[vehicle] then
         return
@@ -303,6 +317,8 @@ function M.initializeState(vehicle)
     spec.activeDraftEffectiveForceCap = 0
     spec.isCranking = false
     spec.wheelSlipIntensity = 0
+    spec.isCrawlerMoving = false
+    spec.crawlerMotionPositions = {}
     spec.avgTireGroundFrictionCoeff = 0
 
     spec.implements = {}
@@ -321,6 +337,7 @@ function M.initializeState(vehicle)
     spec.chassisSteerState = createChassisSteeringState()
     spec.chassisBrakeState = createChassisBrakeState()
     spec.fuelState = createFuelState()
+    spec.fuelReadings = createFuelReadings()
     spec.isHarvesting = false
 
     spec._avgDynamicMotorLoadSamples = nil
@@ -339,6 +356,8 @@ function M.finalizeLoadedState(vehicle)
     end
 
     spec.hydraulicsMoveAlphaCache = {}
+    spec.isCrawlerMoving = false
+    spec.crawlerMotionPositions = {}
     local currentOperatingTime = getSyncOperatingTime(vehicle)
     if (spec.realOperatingTime == nil or spec.realOperatingTime <= 0) and currentOperatingTime > 0 then
         spec.realOperatingTime = currentOperatingTime
@@ -983,7 +1002,7 @@ local function getSupportWheelCount(vehicle)
             if wheel ~= nil then
                 local hasGroundContact = false
                 if wheel.physics ~= nil then
-                    hasGroundContact = wheel.physics.hasGroundContact == true
+                    hasGroundContact = wheel.physics.wheelShapeCreated ~= false and wheel.physics.hasGroundContact == true
                 elseif wheel.hasGroundContact ~= nil then
                     hasGroundContact = wheel.hasGroundContact == true
                 end
@@ -994,6 +1013,161 @@ local function getSupportWheelCount(vehicle)
         end
     end
     return supportWheelCount
+end
+
+-- Shared live attachment traversal: fill, held objects and transferred masses
+-- are counted once, irrespective of the hydraulic circuit carrying them.
+local function attachedHydraulicObjects(object)
+    return object.getAttachedImplements ~= nil and object:getAttachedImplements()
+        or (object.spec_attacherJoints or {}).attachedImplements or {}
+end
+
+local function createHydraulicLoadCollector()
+    local visited, shapes, supportTargets, supportNodes = {}, {}, {}, {}
+    local function addSupportNode(node, object, useBodyBounds)
+        if node == nil or node == 0 then return nil end
+        local target = supportNodes[node]
+        if target == nil then
+            target = {node = node, object = object, useBodyBounds = useBodyBounds ~= false}
+            supportNodes[node] = target
+            table.insert(supportTargets, target)
+        elseif target.object == nil then
+            target.object = object
+        end
+        return target
+    end
+    local function mass(value)
+        value = tonumber(value)
+        return value ~= nil and value == value and value < math.huge and math.max(value, 0) or 0
+    end
+    local function shapeMass(node)
+        if node == nil or node == 0 or shapes[node] or getMass == nil
+            or (entityExists ~= nil and not entityExists(node)) then
+            return 0
+        end
+        shapes[node] = true
+        addSupportNode(node)
+        return mass(getMass(node))
+    end
+    local function objectMass(object, useDefault)
+        if useDefault and object.getDefaultMass ~= nil then
+            return mass(object:getDefaultMass())
+        elseif object.getTotalMass ~= nil then
+            return mass(object:getTotalMass(true))
+        elseif object.getMass ~= nil then
+            return mass(object:getMass())
+        end
+        return shapeMass(object.nodeId or object.rootNode)
+    end
+    local collect
+    collect = function(object, includeOwnMass, useDefault)
+        if object == nil or visited[object] then
+            return 0
+        end
+        visited[object] = true
+        local total = includeOwnMass and objectMass(object, useDefault) or 0
+        if includeOwnMass then
+            addSupportNode(object.nodeId or object.rootNode, object)
+            for _, component in ipairs(object.components or {}) do addSupportNode(component.node, object) end
+        end
+        if object.nodeId ~= nil then shapes[object.nodeId] = true end
+        for _, component in ipairs(object.components or {}) do
+            if component.node ~= nil then shapes[component.node] = true end
+        end
+
+        local mount = object.spec_dynamicMountAttacher
+        for mounted, _ in pairs(mount ~= nil and mount.dynamicMountedObjects or {}) do
+            local transferred = mount.transferMass == true and mount.dynamicMountAttacherTrigger ~= nil
+                and mounted.getAllowComponentMassReduction ~= nil and mounted:getAllowComponentMassReduction()
+                and mounted.getDefaultMass ~= nil
+            if includeOwnMass and transferred then
+                -- Vanilla adds (defaultMass - 0.1t) to the carrier and reduces
+                -- the mounted body. Recover the full object once, not twice.
+                total = total - math.max(mass(mounted:getDefaultMass()) - 0.1, 0)
+            end
+            total = total + collect(mounted, true, transferred)
+        end
+        local logGrab = object.spec_logGrab
+        for _, grab in ipairs(logGrab ~= nil and logGrab.grabs or {}) do
+            for node, _ in pairs(grab.dynamicMountedShapes or {}) do
+                total = total + shapeMass(node)
+            end
+        end
+        local harvester = object.spec_woodHarvester
+        if harvester ~= nil then total = total + shapeMass(harvester.attachedSplitShape) end
+        local buncher = object.spec_fellerBuncher
+        if buncher ~= nil and buncher.mainGrab ~= nil then
+            total = total + shapeMass(buncher.mainGrab.shapeId)
+        end
+        if includeOwnMass then
+            for _, entry in pairs(attachedHydraulicObjects(object)) do
+                if getSupportWheelCount(entry.object) == 0 then
+                    total = total + collect(entry.object, true, false)
+                end
+            end
+        end
+        return math.max(total, 0)
+    end
+
+    return collect, addSupportNode, supportTargets
+end
+
+-- Contact, rather than the mere presence of wheels, determines support.
+function M.getHitchLoadMass(implement)
+    if implement == nil then return 0, {}, 0 end
+    local collect, _, targets = createHydraulicLoadCollector()
+    return collect(implement, true, false), targets, getSupportWheelCount(implement)
+end
+
+-- Root joints must actually be driven by the machine's own boom. Rear hitches
+-- and trailers contribute no mass, even with their wheels off the ground.
+function M.getWorkEquipmentLoadMass(vehicle)
+    if vehicle == nil then return 0 end
+    local collect, addSupportNode, supportTargets = createHydraulicLoadCollector()
+    local total = collect(vehicle, false, false)
+    local boomJoints = {}
+    local cylindered = vehicle.spec_cylindered
+    local scopes = ADS_VehicleProfile.getHydraulicToolScopes(vehicle)
+    for _, tool in ipairs(cylindered ~= nil and cylindered.movingTools or {}) do
+        if scopes[tool] == "workEquipment" then
+            for _, joint in ipairs(tool.attacherJoints or {}) do boomJoints[joint] = true end
+        end
+    end
+    local joints = (vehicle.spec_attacherJoints or {}).attacherJoints or {}
+    for _, entry in pairs(attachedHydraulicObjects(vehicle)) do
+        if boomJoints[joints[entry.jointDescIndex]] then
+            if getSupportWheelCount(entry.object) == 0 then
+                total = total + collect(entry.object, true, false)
+            elseif entry.object ~= nil then
+                local object = entry.object
+                local node = object.rootNode or object.nodeId
+                    or ((object.components or {})[1] or {}).node
+                local target = addSupportNode(node, object)
+                if target ~= nil then target.hasGroundContact = true end
+            end
+        end
+    end
+    -- The machine's chassis is excluded. Only head/coupler tools provide the
+    -- bare boom's contact references; attached tools and held loads are above.
+    for _, tool in ipairs(ADS_VehicleProfile.getWorkEquipmentContactTools(vehicle)) do
+        -- A moving-tool transform can belong to the chassis compound. Its
+        -- rigid-body bounds would then include parts that do not descend.
+        addSupportNode(tool.node, nil, false)
+        for _, entry in ipairs(tool.componentJoints or {}) do
+            local joint = entry.componentJoint
+            local index = joint ~= nil and (joint.componentIndices or {})[2] or nil
+            local component = index ~= nil and (vehicle.components or {})[index] or nil
+            if index ~= 1 and component ~= nil then addSupportNode(component.node) end
+        end
+    end
+    if #supportTargets == 0 then
+        for joint in pairs(boomJoints) do addSupportNode(joint.jointTransform) end
+        local harvester = vehicle.spec_woodHarvester
+        if harvester ~= nil then addSupportNode(harvester.cutNode) end
+        local easy = cylindered ~= nil and cylindered.easyArmControl or nil
+        if easy ~= nil then addSupportNode(easy.targetRefNode) end
+    end
+    return total, supportTargets
 end
 
 local function getMoveState(vehicle, moveKey, jointDesc, nextMoveAlphaCache)
@@ -1481,6 +1655,97 @@ function M.updateFuelConsumption(vehicle)
     end
 end
 
+-- Client-derived presentation uses the existing authoritative consumption slot.
+-- Taking the largest active width avoids counting a combined drill/cultivator
+-- or a cutter/combine twice. This is work-rate estimation, not unique field area.
+local function getActiveFuelWorkWidth(vehicle)
+    local width = 0
+    local function includeWorkAreas(object)
+        local workSpec = object.spec_workArea
+        if workSpec == nil or object.getIsWorkAreaActive == nil then
+            return
+        end
+        if object.getIsTurnedOn ~= nil and not object:getIsTurnedOn() then
+            return
+        end
+        for _, area in ipairs(workSpec.workAreas or {}) do
+            local isFieldArea = g_workAreaTypeManager ~= nil
+                and g_workAreaTypeManager:getWorkAreaTypeIsAIArea(area.type)
+            if isFieldArea and object:getIsWorkAreaActive(area) then
+                width = math.max(width, AdvancedDamageSystem.sanitizeNumber(area.workWidth, 0, 0))
+            end
+        end
+    end
+
+    includeWorkAreas(vehicle)
+    for _, child in ipairs(vehicle.rootVehicle ~= nil and vehicle.rootVehicle.childVehicles or {}) do
+        if child ~= vehicle then
+            includeWorkAreas(child)
+        end
+    end
+    return width
+end
+
+function M.updateFuelReadings(vehicle, dt)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or not vehicle.isClient or vehicle.spec_motorized == nil then
+        return
+    end
+    local readings = spec.fuelReadings
+    if readings == nil then
+        readings = createFuelReadings()
+        spec.fuelReadings = readings
+    end
+    readings.hasSample = true
+    readings.perHectare = nil
+    if AdvancedDamageSystem.getIsElectricVehicle(vehicle) then
+        readings.current = nil
+        readings.average = nil
+        return
+    end
+
+    local isRunning = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted()
+    readings.current = isRunning and AdvancedDamageSystem.sanitizeNumber(spec._fuelUsageRaw, 0, 0, 10000) or 0
+    if not isRunning then
+        return
+    end
+
+    local config = ADS_Config.VEHICLE_STATE.FUEL_READINGS
+    local window = math.max(tonumber(config.AVERAGE_WINDOW_MS) or 300000, 1)
+    dt = AdvancedDamageSystem.sanitizeNumber(dt, 0, 0)
+    if dt > 0 and readings.current > 0 then
+        -- A sparse FIFO frees expired entries without shifting the whole window.
+        readings.sampleTail = readings.sampleTail + 1
+        readings.samples[readings.sampleTail] = {usage = readings.current, duration = dt}
+        readings.duration = readings.duration + dt
+        readings.usageIntegral = readings.usageIntegral + readings.current * dt
+        local excess = readings.duration - window
+        while excess > 0 and readings.sampleHead <= readings.sampleTail do
+            local sample = readings.samples[readings.sampleHead]
+            local removed = math.min(excess, sample.duration)
+            readings.duration = readings.duration - removed
+            readings.usageIntegral = readings.usageIntegral - sample.usage * removed
+            sample.duration = sample.duration - removed
+            excess = excess - removed
+            if sample.duration <= 0 then
+                readings.samples[readings.sampleHead] = nil
+                readings.sampleHead = readings.sampleHead + 1
+            end
+        end
+        readings.average = readings.usageIntegral / readings.duration
+    end
+
+    local speed = vehicle.getLastSpeed ~= nil and math.abs(tonumber(vehicle:getLastSpeed()) or 0) or 0
+    if speed < config.MIN_WORK_SPEED or vehicle.getIsOnField == nil or not vehicle:getIsOnField() then
+        return
+    end
+    local width = getActiveFuelWorkWidth(vehicle)
+    if width > 0 and readings.average ~= nil then
+        -- km/h * metres / 10 gives hectares/hour.
+        readings.perHectare = readings.average * 10 / (speed * width)
+    end
+end
+
 local function updateFuelState(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
     if spec == nil then
@@ -1648,13 +1913,70 @@ end
 --                        SNAPSHOT UPDATE
 -- ==========================================================
 
+local function updateCrawlerMotion(vehicle)
+    local spec = vehicle.spec_AdvancedDamageSystem
+    spec.isCrawlerMoving = false
+    local crawlers = vehicle.spec_crawlers ~= nil and vehicle.spec_crawlers.crawlers or nil
+    if type(crawlers) ~= "table" or next(crawlers) == nil then
+        spec.crawlerMotionPositions = {}
+        return
+    end
+
+    local speedLimit = ADS_Config.VEHICLE_STATE.CRAWLER_MOVEMENT_SPEED_LIMIT
+    local positions = {}
+    local now = g_currentMission ~= nil and g_currentMission.time or g_time or 0
+    local previousPositions = spec.crawlerMotionPositions or {}
+    for _, crawler in pairs(crawlers) do
+        local hasWheelSpeed = false
+        for _, wheelData in ipairs(crawler.wheels or {}) do
+            local physics = wheelData.wheel ~= nil and wheelData.wheel.physics or nil
+            local speed = physics ~= nil and physics.netInfo ~= nil
+                and tonumber(physics.netInfo.xDriveSpeed) or nil
+            if speed ~= nil then
+                hasWheelSpeed = true
+                if math.abs(speed) * (tonumber(physics.radius) or 0) > speedLimit then
+                    spec.isCrawlerMoving = true
+                end
+            end
+        end
+
+        -- Native belt distance is per-frame and distance-culled. Sampling its
+        -- reference node here avoids FPS and camera-distance dependent wear.
+        local node = crawler.speedReferenceNode
+        if not hasWheelSpeed and node ~= nil and node ~= 0 then
+            local x, y, z = getWorldTranslation(node)
+            positions[crawler] = { x, y, z, now }
+            local previous = previousPositions[crawler]
+            if previous ~= nil and now > previous[4] then
+                local dx, dy, dz = worldDirectionToLocal(node,
+                    x - previous[1], y - previous[2], z - previous[3])
+                if math.abs(dz) * 1000 / (now - previous[4]) > speedLimit then
+                    spec.isCrawlerMoving = true
+                end
+            end
+        end
+    end
+    spec.crawlerMotionPositions = positions
+end
+
 function M.updateVehicleStateSnapshot(vehicle, dt)
     local spec = vehicle.spec_AdvancedDamageSystem
-    if not vehicle.isServer or spec == nil or vehicle:getIsADSExcluded() then return end
+    if spec == nil or vehicle:getIsADSExcluded() then return end
 
     local delayOne = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_ONE
     local delayTwo = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_TWO
     local delayThree = ADS_Config.VEHICLE_STATE.UPDATE_DELAY_THREE
+
+    if not vehicle.isServer then
+        spec.updateVehicleStateTimerThree = spec.updateVehicleStateTimerThree + dt
+        if spec.updateVehicleStateTimerThree >= delayThree then
+            local elapsed = spec.updateVehicleStateTimerThree - spec.updateVehicleStateTimerThree % delayThree
+            spec.updateVehicleStateTimerThree = spec.updateVehicleStateTimerThree % delayThree
+            local sampleDt = spec.fuelReadings ~= nil and spec.fuelReadings.hasSample and elapsed or dt
+            M.updateFuelReadings(vehicle, sampleDt)
+        end
+        return
+    end
 
     spec.updateVehicleStateTimerOne = spec.updateVehicleStateTimerOne + dt
     spec.updateVehicleStateTimerTwo = spec.updateVehicleStateTimerTwo + dt
@@ -1668,6 +1990,7 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
 
     if spec.updateVehicleStateTimerTwo >= delayTwo then
         spec.updateVehicleStateTimerTwo = spec.updateVehicleStateTimerTwo % delayTwo
+        updateCrawlerMotion(vehicle)
         updateStarterState(vehicle)
         updateWheelSlip(vehicle)
         updateChassisVibState(vehicle, delayTwo)
@@ -1676,11 +1999,14 @@ function M.updateVehicleStateSnapshot(vehicle, dt)
     end
 
     if spec.updateVehicleStateTimerThree >= delayThree then
+        local elapsed = spec.updateVehicleStateTimerThree - spec.updateVehicleStateTimerThree % delayThree
         spec.updateVehicleStateTimerThree = spec.updateVehicleStateTimerThree % delayThree
         updateActiveDraftStats(vehicle)
         updateAverageTireGroundFrictionCoeff(vehicle)
         updateImplementChainState(vehicle)
         updateFuelState(vehicle, delayThree)
+        local sampleDt = spec.fuelReadings ~= nil and spec.fuelReadings.hasSample and elapsed or dt
+        M.updateFuelReadings(vehicle, sampleDt)
         spec.isUnderRoof = vehicle:isUnderRoof()
     end
 end

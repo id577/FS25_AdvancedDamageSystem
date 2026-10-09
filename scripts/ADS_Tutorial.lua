@@ -395,7 +395,18 @@ function M:update(dt)
             -- ----------------------------------------------------------
             --                         STATE AND STATUS
             -- ----------------------------------------------------------
-            if not messagedData.NEEDS_REPAIR and isMotorStarted and vehicle:hasBreakdown() then
+            if not messagedData.MAINTENANCE_VIOLATION
+                and ADS_Consumables.hasMaintenanceViolation(vehicle) then
+                ADS_Hud.showNotification(
+                    g_i18n:getText("ads_tutorial_maintenance_violation_message"),
+                    0,
+                    g_i18n:getText("ads_tutorial_maintenance_violation_title"),
+                    true
+                )
+                messagedData.MAINTENANCE_VIOLATION = true
+                self.messageDowntime = M.DOWNTIME_AFTER_MESSAGE
+
+            elseif not messagedData.NEEDS_REPAIR and isMotorStarted and vehicle:hasBreakdown() then
                 ADS_Hud.showNotification(
                     string.format(g_i18n:getText("ads_tutorial_needs_repair_message"), vehicle:getFullName()),
                     0,

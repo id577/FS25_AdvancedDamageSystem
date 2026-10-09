@@ -30,6 +30,10 @@
             <specialization name="tethered"/>
             <specialization name="adsHandTools"/>
         </type>
+        <!-- cordless impact wrench of the tool box: spawned by the box hand tool holder, so it must be tethered -->
+        <type name="adsImpactWrench" parent="base" xmlFile="objects/toolBox/impactWrench.xml">
+            <specialization name="tethered"/>
+        </type>
     </types>
 
     <specializations>

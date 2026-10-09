@@ -2,6 +2,8 @@
 -- intensity rises quadratically from 75% to 100% and is capped at one.
 -- Engagement shock is a transient weighted event, consumed once per component;
 -- its resource loss and stress are separate from hourly wear factors.
+-- Own-boom cold-oil exposure and loader grease deficit use the same 30-second
+-- work window as loaderLubrication; no new equipment-load factor is added.
 ADS_Factors = ADS_Factors or {}
 
 local M = ADS_Factors
@@ -10,7 +12,7 @@ local M = ADS_Factors
 --                         CONSTANTS
 -- ==========================================================
 
-M.FRAME_VERSION = 12
+M.FRAME_VERSION = 13
 M.MAX_INTENSITY = ADS_Config.FACTORS.MAX_INTENSITY
 
 M.DEFINITIONS = {
@@ -52,7 +54,8 @@ M.DEFINITIONS = {
     { id = "highFuelDemand",                        abbreviation = "fuelHi",  group = "fuel",        debugName = "Fuel demand" },
     { id = "fuelFilterRestriction",                 abbreviation = "fFilt",   group = "fuel",        debugName = "Fuel filter" },
     { id = "wetCrop",                               abbreviation = "wet",     group = "workprocess", debugName = "Wet crop" },
-    { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" }
+    { id = "workUnitLubricationDeficit",            abbreviation = "wGrs",    group = "workprocess", debugName = "Work-unit grease" },
+    { id = "loaderLubricationDeficit",              abbreviation = "lGrs",    group = "hydraulics",  debugName = g_i18n ~= nil and g_i18n:getText("ads_factor_loader_lubrication_deficit") or "Loader grease deficit" }
 }
 
 M.DIAGNOSTIC_FORMULAS = {
@@ -94,7 +97,8 @@ M.DIAGNOSTIC_FORMULAS = {
     highFuelDemand = "I = quadraticAbove(smoothed fuel-usage ratio)",
     fuelFilterRestriction = "I = filter-clogging severity x fuel-usage influence",
     wetCrop = "I = harvesting state x configured weather intensity",
-    workUnitLubricationDeficit = "I = linearBelow(work-unit grease level)"
+    workUnitLubricationDeficit = "I = linearBelow(work-unit grease level)",
+    loaderLubricationDeficit = "I = loader work window x linearBelow(loader grease level)"
 }
 
 M.FACTOR_ALIASES = {
@@ -377,6 +381,9 @@ local function buildContext(vehicle, dt)
         hitchLubricationLevel = getNestedNumber(spec, "consumables", "hitchLubrication", "level", 1),
         chassisLubricationLevel = getNestedNumber(spec, "consumables", "chassisLubrication", "level", 1),
         workUnitLubricationLevel = getNestedNumber(spec, "consumables", "workUnitLubrication", "level", 1),
+        loaderLubricationLevel = getNestedNumber(spec, "consumables", "loaderLubrication", "level", 1),
+        isLoaderEquipmentActive = capabilities.hasWorkEquipment == true
+            and ADS_Consumables.isLoaderEquipmentActive(vehicle),
         wheelSlipIntensity = sanitizeNumber(spec.wheelSlipIntensity, 0, 0),
         groundFrictionCoefficient = sanitizeNumber(spec.avgTireGroundFrictionCoeff, 0, 0),
         isImplementOperating = spec.isImplementOperating == true,
@@ -484,7 +491,8 @@ local function buildDiagnostics(context, runtime)
         highFuelDemand = string.format("usage%.2f", context.fuelUsageRatio),
         fuelFilterRestriction = string.format("clog%.2f x use%.2f", context.fuelFilterClogging, context.fuelUsageRatio),
         wetCrop = string.format("harv%d x wet%.2f", context.isHarvesting and 1 or 0, context.weatherIntensity),
-        workUnitLubricationDeficit = string.format("grease%.2f", context.workUnitLubricationLevel)
+        workUnitLubricationDeficit = string.format("grease%.2f", context.workUnitLubricationLevel),
+        loaderLubricationDeficit = string.format("work%d grease%.2f", context.isLoaderEquipmentActive and 1 or 0, context.loaderLubricationLevel)
     }
 end
 
@@ -1046,7 +1054,11 @@ local function evaluateHydraulicFactors(frame, context, runtime)
         local durationInfluence = initialDurationInfluence
             + (fullDurationInfluence - initialDurationInfluence) * durationRatio
         setFactor(frame, "hydraulicMotionLoad", operatingSeverity * durationInfluence)
+    end
 
+    -- The machine's own boom was excluded from isImplementOperating. Reuse
+    -- cold-oil severity for its loader work window without changing motion load.
+    if context.isImplementOperating or context.isLoaderEquipmentActive then
         local coldHydraulicOilC = F.COLD_HYDRAULIC_OIL
         local coldSeverity = quadraticBelow(
             context.transmissionTemperature,
@@ -1068,6 +1080,15 @@ local function evaluateHydraulicFactors(frame, context, runtime)
         local massInfluence = minimumMassInfluence
             + (1.0 - minimumMassInfluence) * massSeverity
         setFactor(frame, "coldHydraulicOil", coldSeverity * massInfluence)
+    end
+
+    if context.isLoaderEquipmentActive then
+        local greaseConfig = F.LOADER_LUBRICATION_DEFICIT
+        setFactor(frame, "loaderLubricationDeficit", linearBelow(
+            context.loaderLubricationLevel,
+            sanitizeNumber(greaseConfig.LEVEL_THRESHOLD, 0.5, 0, 1),
+            sanitizeNumber(greaseConfig.FULL_EFFECT_LEVEL, 0.0, 0, 1)
+        ))
     end
 
     local heavyLiftC = F.HEAVY_LIFT

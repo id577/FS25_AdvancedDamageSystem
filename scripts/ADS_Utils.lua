@@ -2052,3 +2052,61 @@ function ADS_Utils.applyValueBadgeCentered(badgeElement, badgeTextElement, text,
 
     return true, badgeWidth
 end
+
+-- ==========================================================
+--                     ITEM DELIVERY
+-- ==========================================================
+
+---Puts a VehicleLoadingData on a free shop delivery place, as the game does
+---for any bought item. Returns false when the places are full or unknown, so
+---the caller sets a position of its own.
+function ADS_Utils.setStoreDeliveryPlace(data)
+    local mission = g_currentMission
+    if mission == nil or mission.storeSpawnPlaces == nil or data.setLoadingPlace == nil then
+        return false
+    end
+    mission.usedStorePlaces = mission.usedStorePlaces or {}
+    return data:setLoadingPlace(mission.storeSpawnPlaces, mission.usedStorePlaces, nil, true) == true
+end
+
+---Ground point beside a vehicle (right side, offset along it), the fallback
+---drop point of an item delivered for that vehicle.
+function ADS_Utils.getDropPositionBesideVehicle(vehicle, offset)
+    local root = vehicle.components[1].node
+    local halfWidth = vehicle.size ~= nil and (vehicle.size.width or 4) * 0.5 or 2
+    local x, _, z = localToWorld(root, halfWidth + 1.5, 0, offset or 0)
+    return x, getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z) + 0.15, z
+end
+
+---Ground point on the first shop delivery place, where an item bought in the
+---shop goes when every place is taken; nil without delivery places.
+function ADS_Utils.getStoreDeliveryFallbackPosition()
+    local mission = g_currentMission
+    local place = mission ~= nil and mission.storeSpawnPlaces ~= nil and mission.storeSpawnPlaces[1] or nil
+    if place == nil or place.startX == nil or place.startZ == nil then
+        return nil
+    end
+    local x, z = place.startX, place.startZ
+    return x, getTerrainHeightAtWorldPos(g_terrainNode, x, 0, z) + 0.15, z
+end
+
+-- ==========================================================
+--                     VEHICLE GEOMETRY
+-- ==========================================================
+
+---Horizontal distance from a world point to the outer bounds of a vehicle
+---body (its size box, root node offsets included); 0 inside the box. nil
+---without a root node.
+function ADS_Utils.getDistanceToVehicleBounds(vehicle, x, y, z)
+    local rootNode = vehicle ~= nil and vehicle.rootNode or nil
+    if rootNode == nil or x == nil or z == nil then
+        return nil
+    end
+    local lx, _, lz = worldToLocal(rootNode, x, y or 0, z)
+    local size = vehicle.size or {}
+    lx = lx - (tonumber(size.widthOffset) or 0)
+    lz = lz - (tonumber(size.lengthOffset) or 0)
+    local dx = math.max(math.abs(lx) - (tonumber(size.width) or 0) * 0.5, 0)
+    local dz = math.max(math.abs(lz) - (tonumber(size.length) or 0) * 0.5, 0)
+    return math.sqrt(dx * dx + dz * dz)
+end

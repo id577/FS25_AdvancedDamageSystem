@@ -1339,6 +1339,59 @@ function AdvancedDamageSystem.ConsoleCommands:addBreakdown(rawArgs, rawArgTwo)
     ))
 end
 
+function AdvancedDamageSystem.ConsoleCommands:hitchHoldDrift()
+    if forwardRemoteCommand(self, "hitchHoldDrift", "", nil) then return end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local found = false
+    for index in pairs((vehicle.spec_attacherJoints or {}).attacherJoints or {}) do
+        local state = ADS_VehiclePerformance.getHitchHoldDriftState(vehicle, index)
+        if state ~= nil then
+            found = true
+            print(string.format("ADS hitch hold: joint=%d, strength=%.3f, machine=%.3ft, payload=%.3ft, load including hitch=%.3ft, holding threshold=%.3ft, drift=%.2f%% of normal speed, implement support wheels touching=%d, effective load=%.0f%%, ground clearance=%s, ground supported=%s, fold blocked=%s, vehicle wheel support lost=%s",
+                index, state.strength, state.ownMassTons, state.payloadMassTons,
+                state.loadMassTons, state.holdingMassTons, state.speedRatio * 100, state.supportWheelCount,
+                state.supportedLoadRatio * 100,
+                state.groundClearance ~= nil and string.format("%.3fm", state.groundClearance) or "unknown",
+                tostring(state.isGroundSupported), tostring(state.isFoldBlocked), tostring(state.isWheelSupportLost)))
+        end
+    end
+    if not found then print("ADS: No implement on an applicable rear three-point hitch.") end
+end
+
+function AdvancedDamageSystem.ConsoleCommands:workEquipmentDrift()
+    if forwardRemoteCommand(self, "workEquipmentDrift", "", nil) then return end
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil then return end
+    local state = ADS_VehiclePerformance.getWorkEquipmentHoldDriftState(vehicle)
+    if state == nil then
+        print("ADS: This machine has no applicable work equipment.")
+        return
+    end
+    local liftTools = ADS_VehicleProfile.getWorkEquipmentLiftTools(vehicle)
+    local limited = 0
+    for _, tool in ipairs(liftTools) do
+        local position = tool.curRot ~= nil and tool.curRot[tool.rotationAxis or 1] or nil
+        if position ~= nil and ((tool.rotMin ~= nil and position <= tool.rotMin + 0.0001)
+            or (tool.rotMax ~= nil and position >= tool.rotMax - 0.0001)) then limited = limited + 1 end
+    end
+    local probe = state.groundProbe
+    local probeText = "none"
+    if probe ~= nil then
+        local name = getName ~= nil and getName(probe.node) or tostring(probe.node)
+        probeText = string.format("%s (%s), bottom=%.3fm, surface=%.3fm",
+            name, probe.reference, probe.y, probe.groundHeight)
+    end
+    print(string.format(
+        "ADS boom hold: strength=%.3f, machine=%.3ft, payload=%.3ft, load including boom=%.3ft, holding threshold=%.3ft, drift=%.2f%% of normal speed, lift joints=%d, ground clearance=%s, ground supported=%s, limiting probe=%s, joints at limit=%d/%d, wheel support lost=%s, wheels without contact=%d/%d",
+        state.strength, state.ownMassTons, state.payloadMassTons,
+        state.loadMassTons, state.holdingMassTons, state.speedRatio * 100,
+        #liftTools,
+        state.groundClearance ~= nil and string.format("%.3fm", state.groundClearance) or "unknown",
+        tostring(state.isGroundSupported), probeText, limited, #liftTools,
+        tostring(state.isWheelSupportLost), state.missingSupportWheels, state.knownSupportWheels))
+end
+
 function AdvancedDamageSystem.ConsoleCommands:effectsList()
     print("--- Available Effects ---")
 
@@ -1989,6 +2042,21 @@ function AdvancedDamageSystem.ConsoleCommands:workshopContext(rawArgs)
     end
 end
 
+-- Self-service workshop window of the current vehicle (ADS_PlayerWorkshop).
+-- In play the window opens with the impact wrench and R (ADS_PlayerInput);
+-- the command skips the wrench, tool box and distance checks for debugging.
+function AdvancedDamageSystem.ConsoleCommands:selfRepair()
+    local vehicle = self:getTargetVehicle()
+    if vehicle == nil or ADS_WorkshopDialog == nil then
+        return
+    end
+    if vehicle.getIsADSExcluded ~= nil and vehicle:getIsADSExcluded() then
+        print("ADS: The vehicle is excluded from ADS.")
+        return
+    end
+    ADS_WorkshopDialog.show(vehicle, AdvancedDamageSystem.WORKSHOP.PLAYER)
+end
+
 -- Registered workshop state modules and the records of the current farm and
 -- vehicle scope, printed through the shared data codec.
 function AdvancedDamageSystem.ConsoleCommands:warrantyInfo()
@@ -2175,7 +2243,7 @@ end
 
 function AdvancedDamageSystem.ConsoleCommands:previewPartsBoxes(rawArgs, ...)
     if g_server == nil then
-        print("ADS: Run parts box previews on the host or in single player.")
+        print("ADS: Run parts box commands on the host or in single player.")
         return
     end
     local vehicle = self:getTargetVehicle()
@@ -2191,22 +2259,96 @@ function AdvancedDamageSystem.ConsoleCommands:previewPartsBoxes(rawArgs, ...)
     end
 end
 
+-- A real part for the current vehicle, free of charge: it carries the list
+-- price as its purchase cost, so the sell-back and installation behave like
+-- a bought part.
 function AdvancedDamageSystem.ConsoleCommands:spawnPartsBox(rawArgs, ...)
     if g_server == nil then
-        print("ADS: Run parts box previews on the host or in single player.")
+        print("ADS: Run parts box commands on the host or in single player.")
         return
     end
     local vehicle = self:getTargetVehicle()
     if vehicle == nil then return end
     local args = parseArguments(rawArgs, ...)
-    local success, message = ADS_SparePartsBox.spawnPreview(vehicle, args[1] or "alternator",
-        string.upper(args[2] or "M"), nil, args[3])
-    if not success then print("ADS: " .. message) end
+    local componentId = args[1] or "alternator"
+    local tier = string.upper(args[2] or "OEM")
+    local partType = AdvancedDamageSystem.PART_TYPES[tier]
+    if partType == nil then
+        print("ADS: Unknown tier. Use OEM, AFTERMARKET, PREMIUM or USED.")
+        return
+    end
+    local cost = tonumber(args[3]) or ADS_Maintenance.getPartPrice(vehicle, componentId, partType)
+    local success, message = ADS_SparePartsBox.spawnBox(vehicle, componentId, tier, {cost = cost})
+    if success then
+        print(string.format("ADS: Parts box %s (%s, %s) for %s, cost %.2f",
+            componentId, tier, ADS_SparePartsBox.getComponentSizeName(componentId),
+            vehicle:getFullName(), cost))
+    else
+        print("ADS: " .. message)
+    end
+end
+
+-- Nearest real parts box within reach of the local player.
+local function findNearestPartsBox(maxDistance)
+    local player = g_localPlayer
+    if player == nil or player.getPosition == nil or g_currentMission == nil then
+        return nil
+    end
+    local px, py, pz = player:getPosition()
+    local nearest, nearestDistance = nil, maxDistance
+    for _, object in pairs(g_currentMission.vehicleSystem.vehicles) do
+        if ADS_SparePartsBox.isBox(object) and object.rootNode ~= nil then
+            local x, y, z = getWorldTranslation(object.rootNode)
+            local distance = MathUtil.vector3Length(x - px, y - py, z - pz)
+            if distance <= nearestDistance then
+                nearest, nearestDistance = object, distance
+            end
+        end
+    end
+    return nearest
+end
+
+-- Test helper until work orders reserve boxes themselves: holds the nearest
+-- box for the given order id of the nearest ADS vehicle, or frees it.
+function AdvancedDamageSystem.ConsoleCommands:reservePartsBox(rawArgs, ...)
+    if g_server == nil then
+        print("ADS: Run parts box commands on the host or in single player.")
+        return
+    end
+    local box = findNearestPartsBox(5)
+    if box == nil then
+        print("ADS: Stand within 5 m of a parts box.")
+        return
+    end
+    local args = parseArguments(rawArgs, ...)
+    if args[1] == nil or string.lower(args[1]) == "clear" then
+        ADS_SparePartsBox.release(box)
+        print("ADS: Parts box released.")
+        return
+    end
+    local bx, by, bz = getWorldTranslation(box.rootNode)
+    local vehicle, vehicleDistance = nil, 30
+    for _, candidate in pairs(ADS_Main ~= nil and ADS_Main.vehicles or {}) do
+        if candidate.rootNode ~= nil and candidate.uniqueId ~= nil then
+            local x, y, z = getWorldTranslation(candidate.rootNode)
+            local distance = MathUtil.vector3Length(x - bx, y - by, z - bz)
+            if distance <= vehicleDistance then
+                vehicle, vehicleDistance = candidate, distance
+            end
+        end
+    end
+    if vehicle == nil then
+        print("ADS: No ADS vehicle within 30 m of the box.")
+        return
+    end
+    local success, reason = ADS_SparePartsBox.reserve(box, vehicle.uniqueId, tonumber(args[1]))
+    print(success and string.format("ADS: Parts box reserved for work order #%d of %s",
+        math.floor(tonumber(args[1])), vehicle:getFullName()) or ("ADS: Reservation failed: " .. tostring(reason)))
 end
 
 function AdvancedDamageSystem.ConsoleCommands:clearPartsBoxPreviews()
     if g_server == nil then
-        print("ADS: Run parts box previews on the host or in single player.")
+        print("ADS: Run parts box commands on the host or in single player.")
         return
     end
     local farmId = g_localPlayer ~= nil and g_localPlayer.farmId or nil
@@ -2218,7 +2360,8 @@ end
 -- ==========================================================
 
 addConsoleCommand("ads_previewPartsBoxes", "Creates S/M/L preview boxes beside the current vehicle. Usage: ads_previewPartsBoxes [componentId] [OEM|AFTERMARKET|PREMIUM|USED]", "previewPartsBoxes", AdvancedDamageSystem.ConsoleCommands)
-addConsoleCommand("ads_spawnPartsBox", "Creates one preview box. Usage: ads_spawnPartsBox [componentId] [S|M|L] [OEM|AFTERMARKET|PREMIUM|USED]", "spawnPartsBox", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_spawnPartsBox", "Creates a real spare part for the current vehicle (free; carries the list price). Usage: ads_spawnPartsBox [componentId] [OEM|AFTERMARKET|PREMIUM|USED] [cost]", "spawnPartsBox", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_reservePartsBox", "Reserves the nearest parts box for a work order id of the nearest vehicle, or frees it. Usage: ads_reservePartsBox <orderId|clear>", "reservePartsBox", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_clearPartsBoxPreviews", "Removes only this farm's spare parts preview boxes.", "clearPartsBoxPreviews", AdvancedDamageSystem.ConsoleCommands)
 
 addConsoleCommand("ads_setCondition", "Sets resource for all installed components. Usage: ads_setCondition [0.0-1.0]", "setCondition", AdvancedDamageSystem.ConsoleCommands)
@@ -2245,6 +2388,8 @@ addConsoleCommand("ads_setSpecVar", "Sets ADS specialization variable on current
 addConsoleCommand("ads_printSpecVar", "Prints ADS specialization variable on current vehicle. Usage: ads_printSpecVar <path>", "printSpecVar", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_breakdownsList", "Lists all component breakdown short IDs and names.", "breakdownsList", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_effectsList", "Lists all effect short IDs, names and parameters.", "effectsList", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_workEquipmentDrift", "Prints boom payload, holding threshold and passive drift speed.", "workEquipmentDrift", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_hitchHoldDrift", "Prints rear hitch load, holding threshold and actual support wheel contact.", "hitchHoldDrift", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addBreakdown", "Adds a breakdown or runtime state. Usage: ads_addBreakdown <shortId|name> [progress]", "addBreakdown", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_addEffect", "Adds a debug effect. Usage: ads_addEffect <shortId|name> <value> [parameters ...]", "addEffect", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_removeEffect", "Removes a debug effect. Usage: ads_removeEffect <shortId|name>", "removeEffect", AdvancedDamageSystem.ConsoleCommands)
@@ -2255,4 +2400,5 @@ addConsoleCommand("ads_finishService", "Instantly finishes current service.", "f
 addConsoleCommand("ads_getServiceState", "Prints current service/workshop state variables.", "getServiceState", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_showServiceLog", "Shows service log. Usage: ads_showServiceLog [index]", "showServiceLog", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_workshopContext", "Prints the resolved workshop context for the current vehicle. Usage: ads_workshopContext [type]", "workshopContext", AdvancedDamageSystem.ConsoleCommands)
+addConsoleCommand("ads_selfRepair", "Opens the self-service workshop window for the current vehicle.", "selfRepair", AdvancedDamageSystem.ConsoleCommands)
 addConsoleCommand("ads_workshopState", "Prints the registered workshop state modules and the records of the current farm and vehicle.", "workshopState", AdvancedDamageSystem.ConsoleCommands)

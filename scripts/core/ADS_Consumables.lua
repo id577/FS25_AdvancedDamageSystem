@@ -3,6 +3,7 @@
 -- Actual-condition maintenance counters are server-owned workshop state:
 -- system activity below the tolerated thresholds accumulates badMs;
 -- related-component exposure drives leasing and warranty immediately.
+-- The tutorial shares current violation rules without periodic side notices.
 ADS_Consumables = ADS_Consumables or {}
 
 local M = ADS_Consumables
@@ -1110,20 +1111,6 @@ end
 
 M.MAINTENANCE_STATE_MODULE = "maintenanceCondition"
 local maintenanceStateRegistered = false
-local MAINTENANCE_LABELS = {
-    motorOil = "ads_ws_consumable_motor_oil",
-    oilFilter = "ads_ws_consumable_oil_filter",
-    transmissionHydraulicOil = "ads_ws_consumable_transmission_hydraulic_oil",
-    transmissionHydraulicOilFilter = "ads_ws_consumable_transmission_hydraulic_filter",
-    airFilter = "ads_ws_consumable_air_filter",
-    fuelFilter = "ads_ws_consumable_fuel_filter",
-    coolant = "ads_ws_consumable_coolant",
-    battery = "ads_ws_consumable_battery",
-    workUnitLubrication = "ads_ws_consumable_work_unit_lubrication",
-    chassisLubrication = "ads_ws_consumable_chassis_lubrication",
-    loaderLubrication = "ads_ws_consumable_loader_lubrication",
-    hitchLubrication = "ads_ws_consumable_hitch_lubrication"
-}
 
 local function getMaintenanceConfig()
     return ADS_Config.MAINTENANCE.CONDITION_MONITOR or {}
@@ -1236,17 +1223,31 @@ local function isMaintenanceConsumableActive(vehicle, key, dependencies)
     return false
 end
 
-local function notifyMaintenanceCondition(vehicle, key)
-    if ADS_Config.SPECIALIZATION.ENABLE_WARNING_MESSAGES == false
-        or ADS_VehicleChangeStatusEvent == nil
-        or ADS_VehicleChangeStatusEvent.sendLocalized == nil then return end
-    local now = g_currentMission.time or 0
-    if now < (vehicle._adsMaintenanceConditionNoticeAt or 0) then return end
-    ADS_VehicleChangeStatusEvent.sendLocalized(vehicle, "ads_maintenance_warning_overdue", {
-        vehicle:getFullName(), "$l10n_" .. MAINTENANCE_LABELS[key]
-    })
-    vehicle._adsMaintenanceConditionNoticeAt = now
-        + sanitizeNumber(getMaintenanceConfig().NOTIFICATION_INTERVAL_MS, 60000, 0)
+-- Share the current operating violation rules with the tutorial; historical
+-- counters alone must not report a violation after servicing or stopping.
+local function collectMaintenanceViolations(vehicle)
+    local dependencies = getMaintenanceDependencies(vehicle)
+    local severities, badKeys = {}, {}
+    for key in pairs(M.REPLACEABLE_KEYS) do
+        local condition = M.getMaintenanceCondition(vehicle, key, true)
+        if condition ~= nil and condition.severity > 0
+            and isMaintenanceConsumableActive(vehicle, key, dependencies[key]) then
+            badKeys[key] = true
+            for _, component in ipairs(dependencies[key] or {}) do
+                if component.active then
+                    severities[component.id] = math.max(severities[component.id] or 0, condition.severity)
+                end
+            end
+        end
+    end
+    return severities, badKeys
+end
+
+function M.hasMaintenanceViolation(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle:getIsADSExcluded() or vehicle:isUnderService() then return false end
+    local _, badKeys = collectMaintenanceViolations(vehicle)
+    return next(badKeys) ~= nil
 end
 
 --- Server simulation step only. Quotes never advance counters. Healthy or
@@ -1258,22 +1259,8 @@ function M.updateMaintenanceCondition(vehicle, dt)
         or vehicle:getIsADSExcluded() or vehicle:isUnderService() then return {} end
     dt = sanitizeNumber(dt, 0, 0)
     if dt <= 0 then return {} end
-    local dependencies = getMaintenanceDependencies(vehicle)
-    local severities, badKeys, warningKey = {}, {}, nil
-    for key in pairs(M.REPLACEABLE_KEYS) do
-        local condition = M.getMaintenanceCondition(vehicle, key, true)
-        if condition ~= nil and condition.severity > 0
-            and isMaintenanceConsumableActive(vehicle, key, dependencies[key]) then
-            badKeys[key] = true
-            warningKey = warningKey or key
-            for _, component in ipairs(dependencies[key] or {}) do
-                if component.active then
-                    severities[component.id] = math.max(severities[component.id] or 0, condition.severity)
-                end
-            end
-        end
-    end
-    if warningKey == nil then return {} end
+    local severities, badKeys = collectMaintenanceViolations(vehicle)
+    if next(badKeys) == nil then return {} end
     local weightedHours, hours = {}, dt / 3600000
     for componentId, severity in pairs(severities) do
         weightedHours[componentId] = hours * severity
@@ -1289,7 +1276,6 @@ function M.updateMaintenanceCondition(vehicle, dt)
         end
     end)
     if not ok then return {} end
-    notifyMaintenanceCondition(vehicle, warningKey)
     return weightedHours
 end
 
@@ -3847,6 +3833,17 @@ end
 -- Loader grease: loader work (the boom moved within WORK_HOLD_SECONDS) sets
 -- the loss by the load on the boom; otherwise standing or driving; rain
 -- washes the open pins out (CONSUMABLES.LOADER_LUBRICATION).
+-- Components and factors read the same window; this getter never advances it.
+function M.isLoaderEquipmentActive(vehicle)
+    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
+    if spec == nil or vehicle.getIsMotorStarted == nil or vehicle:getIsMotorStarted() ~= true then
+        return false
+    end
+    local isBoomMoving = getLoaderBoomState(spec)
+    local holdSeconds = math.max(tonumber(ADS_Config.CONSUMABLES.LOADER_LUBRICATION.WORK_HOLD_SECONDS) or 30, 0)
+    return isBoomMoving or (tonumber(spec.loaderSinceBoomMovedSeconds) or math.huge) <= holdSeconds
+end
+
 local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds)
     local C = ADS_Config.CONSUMABLES
     local modes = C.LOADER_LUBRICATION or {}
@@ -3859,7 +3856,6 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds)
     local isMotorStarted = vehicle.getIsMotorStarted ~= nil and vehicle:getIsMotorStarted() == true
     local isBoomMoving, loadRatio = getLoaderBoomState(spec)
 
-    local holdSeconds = setting("WORK_HOLD_SECONDS", 30)
     local sinceBoomMoved = tonumber(spec.loaderSinceBoomMovedSeconds) or math.huge
     if isMotorStarted and isBoomMoving then
         sinceBoomMoved = 0
@@ -3875,7 +3871,7 @@ local function calculateLoaderLubricationMultipliers(vehicle, spec, dtSeconds)
     end
 
     local mode, modeMultiplier
-    if sinceBoomMoved <= holdSeconds then
+    if M.isLoaderEquipmentActive(vehicle) then
         local lightRatio = setting("LIGHT_LOAD_RATIO", 0.10)
         local heavyRatio = math.max(setting("HEAVY_LOAD_RATIO", 0.35), lightRatio + 0.001)
         local heaviness = math.clamp((loadRatio - lightRatio) / (heavyRatio - lightRatio), 0, 1)
@@ -4499,9 +4495,8 @@ function M.startFieldVisualInspectionProcess(self)
     end
     inspection.targetNode = node
 
-    if self.isClient and ADS_Audio ~= nil then
-        inspection.wasSoundStarted = ADS_Audio.play(self, "vehicle.inspection")
-    end
+    -- The inspection sounds like the self-service work: background and
+    -- random accents while it is active (ADS_PlayerWorkshop.updateWorkSounds).
 
     if self.isClient and ADS_Hud ~= nil then
         ADS_Hud.setFieldInspectionActivity(0)

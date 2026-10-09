@@ -30,6 +30,7 @@ local SETTINGS_SCHEMA = {
     { "parkVehicle", "bool", { "MAINTENANCE", "PARK_VEHICLE" } },
     { "globalPriceMultiplier", "float", { "MAINTENANCE", "GLOBAL_SERVICE_PRICE_MULTIPLIER" } },
     { "globalTimeMultiplier", "float", { "MAINTENANCE", "GLOBAL_SERVICE_TIME_MULTIPLIER" } },
+    { "selfRepairSecondsPerNormHour", "float", { "MAINTENANCE", "PLAYER_WORKSHOP", "SECONDS_PER_NORM_HOUR" } },
     { "dealerAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "DEALER_ALWAYS_AVAILABLE" } },
     -- { "mobileAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "MOBILE_ALWAYS_AVAILABLE" } },
     -- { "ownAlwaysAvailable", "bool", { "MAINTENANCE", "WORKSHOP", "OWN_ALWAYS_AVAILABLE" } },

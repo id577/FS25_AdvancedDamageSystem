@@ -1,3 +1,6 @@
+-- Electrical currents, discharge and temperature use real time. Only charge
+-- received from a mobile charger uses mission time, integrated in bounded SOC
+-- steps so accelerated time still follows the existing charge acceptance curve.
 ADS_Electrical = ADS_Electrical or {}
 
 local M = ADS_Electrical
@@ -1223,6 +1226,40 @@ getBatteryChargeAcceptance = function(tempC, soc, health)
     return math.clamp(tempK * socK * healthK, 0.02, 1.0), tempK, socK, healthK
 end
 
+local function integrateMobileChargerCharge(ctx, isCranking, dtS)
+    local missionInfo = g_currentMission ~= nil and g_currentMission.missionInfo or nil
+    local timeScale = sanitizeNumber(missionInfo ~= nil and missionInfo.timeScale, 1, 0)
+    local remainingHours = dtS * timeScale / 3600
+    local capacityAh = math.max(ctx.capacityAh or 0.01, 0.01)
+    local maxStepAh = capacityAh * sanitizeNumber(
+        ADS_Config.ELECTRICAL.MOBILE_CHARGER_MAX_SOC_STEP, 0.001, 0.0001, 1
+    )
+
+    -- Each complete step adds maxStepAh, rather than consuming a fixed amount
+    -- of game time. Work is bounded by the remaining battery capacity even at
+    -- extreme time scales; no elapsed charging time is discarded below full SOC.
+    while remainingHours > 0 and ctx.chargeAh < capacityAh do
+        local acceptK = getBatteryChargeAcceptance(ctx.batteryTempC, ctx.soc, ctx.batteryHealth)
+        local _, _, chargeCurrentA = getMobileChargerSupport(ctx, isCranking, acceptK)
+        if chargeCurrentA <= 0 then
+            break
+        end
+
+        -- A real-time deficit below empty must be covered before SOC can rise.
+        -- Acceptance stays at empty SOC throughout that deficit, so consume it
+        -- in the same step without adding iterations proportional to elapsed time.
+        local stepLimitAh = maxStepAh + math.max(-ctx.chargeAh, 0)
+        local stepAh = math.min(chargeCurrentA * remainingHours, stepLimitAh, capacityAh - ctx.chargeAh)
+        local nextChargeAh = math.min(ctx.chargeAh + stepAh, capacityAh)
+        if nextChargeAh <= ctx.chargeAh then
+            break
+        end
+        remainingHours = math.max(remainingHours - stepAh / chargeCurrentA, 0)
+        ctx.chargeAh = nextChargeAh
+        ctx.soc = math.clamp(ctx.chargeAh / capacityAh, 0, 1)
+    end
+end
+
 -- ==========================================================
 --                    BATTERY TEMPERATURE
 -- ==========================================================
@@ -2238,14 +2275,15 @@ function M.updateBatteryChargingModel(self, dt)
                 local sourceVoltageV, supportCurrentA, chargeCurrentA =
                     getMobileChargerSupport(ctx, isCranking, acceptK)
                 local batteryNetA = (ctx.iAltAvail or 0) + supportCurrentA + chargeCurrentA - (ctx.iLoads or 0)
-                local dAh = batteryNetA * dtS / 3600
+                local initialChargeAh = ctx.chargeAh or 0
+                local realTimeDeltaAh = ((ctx.iAltAvail or 0) + supportCurrentA - (ctx.iLoads or 0)) * dtS / 3600
 
-                ctx.chargeAh = math.clamp(
-                    (ctx.chargeAh or 0) + dAh,
-                    0,
-                    math.max(ctx.capacityAh or 0.01, 0.01)
-                )
+                ctx.chargeAh = initialChargeAh + realTimeDeltaAh
                 ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
+                integrateMobileChargerCharge(ctx, isCranking, dtS)
+                ctx.chargeAh = math.clamp(ctx.chargeAh, 0, math.max(ctx.capacityAh or 0.01, 0.01))
+                ctx.soc = math.clamp(ctx.chargeAh / math.max(ctx.capacityAh or 0.01, 0.01), 0, 1)
+                local dAh = ctx.chargeAh - initialChargeAh
                 ctx.ocvV = getBatteryOpenCircuitVoltage(ctx.soc)
 
                 M.updateBatteryTemperatureC(

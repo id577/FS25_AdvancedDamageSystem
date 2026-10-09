@@ -1,5 +1,24 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="NOW"/>
+        <text name="ads_hud_fuel_average_short" text="AVG"/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Track tensioners"/>
+        <text name="ads_component_assembly_track_running_gear" text="Tracked running gear"/>
+        <text name="ads_inspection_finding_track_tensioner" text="The track is visibly slack; grease leakage is visible around the tensioner."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="Boom joints seized. Repair required."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="Signs of dry friction and metal dust are visible around the boom pins and bushings."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="Work equipment hydraulic cylinders failed"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="Oil streaks are visible on the work equipment hydraulic cylinders and boom."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Work equipment"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Boom cylinders"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Boom joints"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Loader grease deficit"/>
 
         <text name="ads_factor_pto_engagement_shock" text="PTO engagement shock"/>
         <text name="ads_debug_event_impact_format" text="%s [event: -%.3f pp resource / +%.3f pp stress; I=%.2f]"/>
@@ -54,6 +73,32 @@
         <text name="ads_spare_parts_box_name" text="Spare parts box"/>
         <text name="ads_spare_parts_for_vehicle" text="For vehicle"/>
         <text name="ads_spare_parts_for_model" text="FOR MODEL"/>
+        <text name="ads_spare_parts_quality" text="Quality"/>
+        <text name="ads_spare_parts_reserved" text="Reserved"/>
+        <text name="ads_spare_parts_reserved_order" text="Work order #%d"/>
+        <text name="ads_spare_parts_sample" text="Display sample"/>
+        <text name="ads_parts_button" text="Parts"/>
+        <text name="ads_parts_title" text="Spare parts"/>
+        <text name="ads_parts_section_catalog" text="Parts catalog"/>
+        <text name="ads_parts_section_order" text="Order"/>
+        <text name="ads_parts_order_empty" text="The order is empty. Choose the quality of a part in the catalog."/>
+        <text name="ads_parts_summary_units" text="Parts in the order"/>
+        <text name="ads_parts_units" text="%d pcs"/>
+        <text name="ads_parts_unit_price" text="%s / pc"/>
+        <text name="ads_parts_buy" text="Buy"/>
+        <text name="ads_parts_add" text="Add"/>
+        <text name="ads_parts_clear" text="Clear order"/>
+        <text name="ads_parts_total" text="Total"/>
+        <text name="ads_parts_confirm" text="Buy %d parts for %s? They will be delivered to the shop."/>
+        <text name="ads_parts_delivered" text="%d parts have been delivered to the shop delivery point."/>
+        <text name="ads_parts_error_emptyOrder" text="The order is empty."/>
+        <text name="ads_parts_error_orderTooLarge" text="At most %d parts per order."/>
+        <text name="ads_parts_error_invalidOrder" text="The order contains parts that cannot be sold for this vehicle."/>
+        <text name="ads_parts_error_priceChanged" text="Prices have changed. Check the order again."/>
+        <text name="ads_parts_error_noPermission" text="You are not allowed to buy parts for this vehicle."/>
+        <text name="ads_parts_error_insufficientFunds" text="Not enough money."/>
+        <text name="ads_parts_error_paymentFailed" text="The payment failed."/>
+        <text name="ads_parts_error_serverOnly" text="Only the server can sell parts."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Vehicle inspection"/>
@@ -69,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Maintenance Log"/>
         <text name="ads_ws_age_unit" text="months"/>
         <text name="ads_ws_hours_unit" text="h"/>
+        <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Advanced Damage System"/>
         <text name="ads_ingame_menu_section_active" text="ADS Vehicles"/>
         <text name="ads_ingame_menu_section_service" text="In Service"/>
@@ -101,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Adjusts the cost of all workshop services, including inspections and repairs. A higher value makes all maintenance activities more expensive."/>
         <text name="ads_maintenanceDuration_label" text="Maintenance Duration Multiplier"/>
         <text name="ads_maintenanceDuration_tooltip" text="Adjusts the duration of all workshop services. A higher value increases the time your vehicle will spend undergoing maintenance or repairs."/>
+        <text name="ads_selfRepairDuration_label" text="Self-Repair Duration"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Real time one norm hour of work takes when you repair a vehicle yourself. Game time acceleration does not shorten it."/>
         <text name="ads_workshopOpenHour_label" text="Dealer Open Time"/>
         <text name="ads_workshopOpenHour_tooltip" text="The hour of the day when the dealer workshop opens. Dealer work only runs during its working hours; the mobile and owned workshops work around the clock."/>
         <text name="ads_workshopCloseHour_label" text="Dealer Close Time"/>
@@ -122,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="How solid the speedometer background is for vehicles with ADS. 58% is the vanilla look. Personal setting, it does not affect other players."/>
         <text name="ads_hudHideEngineLoad_label" text="Hide Engine Load"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Hides the engine load reading under the engine lamp on the speedometer. Personal setting."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Readings Instead of Unlit Lamps"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="While a lamp is off, its reading (load, temperature, voltage) is shown larger in the centre of its cell instead of the icon. When the lamp lights up, the icon and the reading return to their places. Personal setting."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dealer Workshop 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Keeps the dealer workshop available at any time of day."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobile Workshop 24/7"/>
@@ -864,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Mobile 200 l drum with pump and dispensing gun for topping up vehicle fluids"/>
         <text name="ads_mobile_charger_name" text="Mobile Jump Starter"/>
         <text name="ads_mobile_charger_function" text="Wheeled battery charger and jump starter"/>
+        <text name="ads_tool_box_name" text="Tool box"/>
+        <text name="ads_tool_box_function" text="Red two-drawer tool box with a cordless impact wrench"/>
+        <text name="ads_impact_wrench_name" text="Cordless Impact Wrench"/>
+        <text name="ads_impact_wrench_range_warning" text="Too far from the tool box! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="The cables are too short! (%d m)"/>
         <text name="ads_oil_gun_name" text="Dispensing Gun"/>
         <text name="ads_oil_gun_range_warning" text="The hose is too short! (%d m)"/>
@@ -997,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Hold to start inspection"/>
+        <text name="ads_self_repair_hold_to_open" text="Self-repair (hold)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Spare part of another quality"/>
+        <text name="ads_self_repair_part_available" text="Part available"/>
+        <text name="ads_self_repair_part_missing" text="No part"/>
+        <text name="ads_self_repair_preparing" text="Preparing repair"/>
+        <text name="ads_self_repair_hint" text="Hold R — self-repair"/>
+        <text name="ads_self_repair_tool_box_needed" text="Tool box needed near the vehicle (up to %d m)"/>
+        <text name="ads_self_repair_hint_work" text="LMB — start work, hold R — menu"/>
+        <text name="ads_self_repair_start_work" text="Start work"/>
+        <text name="ads_self_repair_stop_work" text="Stop work"/>
+        <text name="ads_self_repair_working" text="%s (%d of %d)"/>
+        <text name="ads_self_repair_stopped" text="Work stopped: %s"/>
+        <text name="ads_self_repair_stop_zone" text="you moved away from the vehicle"/>
+        <text name="ads_self_repair_stop_wrench" text="the impact wrench was put away"/>
+        <text name="ads_self_repair_stop_vehicle" text="you got into a vehicle"/>
+        <text name="ads_self_repair_stop_tool_box" text="the tool box is farther than %d m from the vehicle"/>
+        <text name="ads_self_repair_stop_part" text="the spare part is farther than %d m from the vehicle"/>
+        <text name="ads_self_repair_stop_busy" text="another player is already working on it"/>
+        <text name="ads_self_repair_stop_lost" text="the spare part is lost — buy the same one in the PARTS menu"/>
+        <text name="ads_self_repair_remaining" text="Self-repair: %s left"/>
         <text name="ads_field_inspection_cancelled" text="Inspection cancelled"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1132,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="One of the selected components cannot be serviced by a mobile workshop."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="A complete inspection cannot be performed by a mobile workshop."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="This workshop does not have the equipment for the selected work."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Needs a workshop: the field kit is not enough for this work."/>
+        <text name="ads_ws_hold_player_work" text="Waiting for work to start"/>
+        <text name="ads_ws_hold_player_pause" text="Paused"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Paused: you moved away from the vehicle"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Paused: the impact wrench was put away"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Paused: you got into a vehicle"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Paused: the tool box is too far away"/>
+        <text name="ads_ws_hold_player_pause_part" text="Paused: the spare part is too far from the vehicle"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Paused: the spare part is lost"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Paused: a menu is open"/>
+        <text name="ads_ws_hold_player_pause_left" text="Paused: the player left the game"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Paused: the game was loaded"/>
+        <text name="ads_self_repair_resume_work" text="Continue repair"/>
+        <text name="ads_self_repair_hint_resume" text="%s. LMB — continue repair, hold R — menu"/>
+        <text name="ads_ws_error_playerPartRequired" text="No compatible spare part"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Work orders of this kind are not available yet."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="This workshop does not service this consumable."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="This workshop does not offer the selected work."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="This work requires %s maintainability at this workshop."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="This workshop does not offer the selected service class or operation."/>
@@ -1175,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Waiting for a free bay"/>
         <text name="ads_ws_badge_own_garage" text="garage: no staff"/>
         <text name="ads_ws_badge_own_staff" text="staff: %d · %s/month"/>
+        <text name="ads_ws_badge_player_worker" text="you do the work"/>
+        <text name="ads_ws_badge_player_location_field" text="location: field"/>
+        <text name="ads_ws_badge_player_location_workshop" text="location: own workshop"/>
         <text name="ads_ws_badge_own_bays" text="bays: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanic on site · labor +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="No active fault to patch."/>
@@ -1199,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Owned"/>
         <text name="ads_spec_workshop_mobile" text="Mobile"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Mobile workshop"/>
+        <text name="ads_spec_workshop_player" text="Self-service"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="This firmware or setting is already installed."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="This work is not available for this vehicle."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Only one work from this section can be added to the order."/>
@@ -1212,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Consumables / overdue service"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Consumable return penalty (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="parts with voided warranty: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — poor operating condition. Restore its condition to stop maintenance violations."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: accrued poor-maintenance penalty: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Maintenance conditions violated"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="You are currently violating the vehicle’s maintenance conditions: fluid or grease levels are insufficient, or consumables are worn or missing. Operating in this condition accelerates wear, voids active warranty coverage and incurs penalties for leased vehicles. Inspect the vehicle by holding R and service it. Servicing stops further violations but does not restore voided warranty coverage or cancel accrued penalties."/>
         <text name="ads_sell_dialog_service_penalty" text="Poor-maintenance penalties"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->

@@ -629,6 +629,12 @@ local function serializeProcedure(procedure)
             ADS_Utils.serializePriceLines(procedure.priceLines)
         )
     end
+    -- The parts box of a self-service procedure (uniqueId) is field 16;
+    -- field 15 is then written even without adjustments.
+    if procedure.partBoxId ~= nil and procedure.partBoxId ~= "" then
+        fields[15] = fields[15] or ""
+        fields[16] = ADS_Utils.encodeDelimitedString(procedure.partBoxId)
+    end
     return table.concat(fields, ",")
 end
 
@@ -637,9 +643,10 @@ local function deserializeProcedure(serialized)
     for field in string.gmatch(tostring(serialized or "") .. ",", "(.-),") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 then
+    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 then
         return nil
     end
+    local partBoxId = #fields >= 16 and ADS_Utils.decodeDelimitedString(fields[16]) or nil
     return {
         id = math.max(math.floor(tonumber(fields[1]) or 0), 0),
         type = ADS_Utils.decodeDelimitedString(fields[2]),
@@ -656,9 +663,10 @@ local function deserializeProcedure(serialized)
             and ADS_Utils.decodeDelimitedString(fields[12]) or nil,
         materialPrice = #fields >= 13 and math.max(tonumber(fields[13]) or 0, 0) or 0,
         laborPrice = #fields >= 14 and math.max(tonumber(fields[14]) or 0, 0) or 0,
-        priceLines = #fields >= 15 and ADS_Utils.deserializePriceLines(
+        priceLines = #fields >= 15 and fields[15] ~= "" and ADS_Utils.deserializePriceLines(
             ADS_Utils.decodeDelimitedString(fields[15])
-        ) or nil
+        ) or nil,
+        partBoxId = partBoxId ~= "" and partBoxId or nil
     }
 end
 
@@ -2052,6 +2060,29 @@ function M.calculateConsumableProcedure(vehicle, procedureType, targetId, qualit
     }
 end
 
+--- Material price of one filter of the vehicle in the given quality tier,
+--- including the global service price multiplier: the material share of a
+--- workshop filter replacement before workshop discounts, and the price of a
+--- boxed filter in the parts menu. nil for an unknown filter or quality.
+function M.getFilterPrice(vehicle, targetId, quality)
+    local definition = getConsumablePricingConfig().FILTERS[targetId]
+    quality = M.normalizeConsumableQuality(quality)
+    if definition == nil or quality == nil then
+        return nil
+    end
+    local materialPrice = getFilterQuote(
+        vehicle,
+        M.PROCEDURE_TYPES.REPLACE_CONSUMABLE,
+        quality,
+        definition
+    )
+    return materialPrice * AdvancedDamageSystem.sanitizeNumber(
+        ADS_Config.MAINTENANCE.GLOBAL_SERVICE_PRICE_MULTIPLIER,
+        1,
+        0
+    )
+end
+
 --- Material price of one litre of a service fluid in the given quality tier,
 --- including the global service price multiplier, exactly as a workshop
 --- quote bills it. Shop canisters are priced from this as well.
@@ -3416,26 +3447,41 @@ function M.getProcedureTypeHandler(typeId)
     return procedureTypeHandlers[typeId]
 end
 
+-- The two vehicle values every component price follows: the configured new
+-- vehicle price and the maintainability. A pricing target is a vehicle or a
+-- plain source {vehiclePrice = ..., maintainability = ...}, so a store item
+-- without a vehicle instance (the parts menu of the shop) prices the same.
+local function getPricingTargetValues(target)
+    if type(target) ~= "table" then
+        return 0, 1
+    end
+    local spec = target.spec_AdvancedDamageSystem
+    if spec == nil then
+        return math.max(tonumber(target.vehiclePrice) or 0, 0),
+            math.max(tonumber(target.maintainability) or 1, 0.001)
+    end
+    local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
+        and ADS_Components.getConfiguredVehiclePrice(target)
+        or (target.getPrice ~= nil and target:getPrice() or 0)
+    return math.max(tonumber(newPrice) or 0, 0),
+        math.max(tonumber(spec.maintainability) or 1, 0.001)
+end
+
 -- Shared pricing base of the component procedures: the component base price
 -- is a configured share of the new vehicle price.
 local function getComponentPricingData(vehicle, componentId)
     local config = ADS_Config.MAINTENANCE
     local definition = ADS_Components.getComponentDefinition(componentId)
     local workshopDefinition = definition ~= nil and definition.workshop or nil
-    local newPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
-        and ADS_Components.getConfiguredVehiclePrice(vehicle)
-        or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
+    local newPrice, maintainability = getPricingTargetValues(vehicle)
     local componentPriceRatio = math.max(tonumber(
         workshopDefinition ~= nil and workshopDefinition.priceRatio
     ) or 0, 0)
     return {
         workshopDefinition = workshopDefinition,
         laborHours = workshopDefinition ~= nil and workshopDefinition.laborHours or nil,
-        componentBasePrice = math.max(tonumber(newPrice) or 0, 0) * componentPriceRatio,
-        maintainability = math.max(
-            tonumber(vehicle.spec_AdvancedDamageSystem.maintainability) or 1,
-            0.001
-        ),
+        componentBasePrice = newPrice * componentPriceRatio,
+        maintainability = maintainability,
         minimumLaborHours = math.max(tonumber(config.COMPONENT_MIN_LABOR_HOURS) or 0, 0),
         laborPriceRatio = math.max(
             tonumber(config.COMPONENT_LABOR_PRICE_RATIO_PER_HOUR) or 0,
@@ -3448,6 +3494,30 @@ end
 --- or workshop discounts. Maintenance penalties use this reference value.
 function M.getComponentBasePrice(vehicle, componentId)
     return getComponentPricingData(vehicle, componentId).componentBasePrice
+end
+
+--- Price of one new part of a component: the single part price formula of
+--- the replacement quotes, the parts menu and the parts boxes. target is a
+--- vehicle or a plain source {vehiclePrice, maintainability}; partType is an
+--- AdvancedDamageSystem.PART_TYPES value. A workshop context (type id or
+--- resolved ctx) applies its part price multiplier (a storekeeper discount);
+--- without one the price is the list price. Returns 0 for a component
+--- without workshop data.
+function M.getPartPrice(target, componentId, partType, workshopTypeOrCtx)
+    local pricing = getComponentPricingData(target, componentId)
+    local price = pricing.componentBasePrice * getPartMultiplier(partType)
+    if workshopTypeOrCtx ~= nil then
+        -- A plain source has no vehicle identity: it resolves the type
+        -- context instead of caching a context per source table.
+        local vehicle = type(target) == "table"
+            and target.spec_AdvancedDamageSystem ~= nil and target or nil
+        local ctx = ADS_Workshop.resolveContext(workshopTypeOrCtx, vehicle)
+        price = price * ADS_Workshop.getPartMultiplier(
+            ctx,
+            ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT
+        )
+    end
+    return price / pricing.maintainability
 end
 
 --- Equipment level a component procedure needs. Definitions may carry an
@@ -3696,6 +3766,26 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
     end
 })
 
+--- Physical part demand of a normalized procedure. All workshops share
+--- this descriptor; only self-service currently requires an actual box.
+function M.getProcedurePartRequirement(procedure)
+    if procedure.type == M.PROCEDURE_TYPES.REPLACE_COMPONENT then
+        return {componentId = procedure.targetId, quantity = 1,
+            tier = ADS_Utils.getNameByValue(AdvancedDamageSystem.PART_TYPES,
+                procedure.partType or AdvancedDamageSystem.PART_TYPES.OEM)}
+    elseif procedure.type == M.PROCEDURE_TYPES.REPLACE_CONSUMABLE then
+        local config = ADS_Config.SPARE_PARTS_BOX
+        for _, part in ipairs(config.CONSUMABLE_PARTS or {}) do
+            if part.id == procedure.targetId then
+                return {componentId = procedure.targetId, quantity = 1,
+                    tier = ADS_Utils.getNameByValue(config.CONSUMABLE_PART_QUALITIES,
+                        procedure.consumableQuality or "ORIGINAL")}
+            end
+        end
+    end
+    return nil
+end
+
 M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
     priority = 10,
     getCategory = function(procedure)
@@ -3726,6 +3816,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
             equipmentLevel = getComponentRequiredEquipmentLevel(definition, "replacement"),
             serviceClass = getComponentServiceClass(definition, "replacement"),
             operation = "replacement",
+            parts = M.getProcedurePartRequirement(procedure),
             trade = getComponentTrade(definition),
             features = {}
         }
@@ -3737,11 +3828,14 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
             pricing.laborHours ~= nil and pricing.laborHours.replacement
         ) or pricing.minimumLaborHours, pricing.minimumLaborHours)
         -- The replacement splits into the part and the labor share; the part
-        -- quality multiplier follows the requested part type.
-        local partPrice = pricing.componentBasePrice
-            * getPartMultiplier(procedure.partType)
-            * ADS_Workshop.getPartMultiplier(ctx, category)
-            / pricing.maintainability
+        -- share is the shared part price (M.getPartPrice) of the requested
+        -- part type in this workshop.
+        local partPrice = M.getPartPrice(
+            vehicle,
+            procedure.targetId,
+            procedure.partType,
+            ctx
+        )
         local laborPrice = pricing.componentBasePrice
             * pricing.laborPriceRatio
             * replacementLaborHours
@@ -3883,6 +3977,7 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, {
             category = ADS_Workshop.WORK_CATEGORIES.CONSUMABLE,
             serviceClass = getConsumableServiceClass(procedure.targetId),
             operation = "replace",
+            parts = M.getProcedurePartRequirement(procedure),
             trade = ADS_Workshop.TRADES.MECHANICAL,
             features = {}
         }
@@ -4106,7 +4201,8 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
             ctx,
             vehicle,
             quote.procedure,
-            quote.requirements
+            quote.requirements,
+            quote.options
         )
         if ruleOk ~= true then
             valid, reason, reasonArgs = false, ruleReason, ruleReasonArgs
@@ -5404,11 +5500,26 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         return false, progressReason or "workshopClosed"
     end
 
+    -- Fresh allocation is shared with the dialog. Never accept a client
+    -- snapshot or count one box twice; the same allocation is reserved below.
+    local partsInventory = nil
+    local partsAllocation = nil
+    if ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(ctx) then
+        partsInventory = ADS_PlayerWorkshop.scanParts(vehicle)
+        local partsOk, partsReason, allocation = ADS_PlayerWorkshop.checkOrderParts(
+            vehicle, workOrder.procedures, partsInventory)
+        if not partsOk then
+            return false, partsReason
+        end
+        partsAllocation = allocation
+    end
+
     -- Re-quote every procedure against the fresh context: the stored prices
     -- are only valid for the state they were quoted at.
     for _, procedure in ipairs(workOrder.procedures) do
         local quote = M.quoteProcedure(vehicle, procedure, ctx, {
-            orderOptions = workOrder.options
+            orderOptions = workOrder.options,
+            partsInventory = partsInventory
         })
         if not quote.allowed then
             return false, quote.reason
@@ -5437,13 +5548,28 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
         return false, "priceChanged"
     end
 
+    -- Self-service: the boxes are reserved before any money moves; a failed
+    -- payment frees them again.
+    if partsAllocation ~= nil then
+        local reservedOk, reservedReason = ADS_PlayerWorkshop.reserveOrderParts(vehicle, workOrder, partsAllocation)
+        if not reservedOk then
+            return false, reservedReason
+        end
+    end
     local farm = getOwnerFarm(vehicle)
+    local paymentReason = nil
     if farm == nil then
-        return false, "farmNotFound"
+        paymentReason = "farmNotFound"
     elseif getFarmBalance(farm) < workOrder.totalPrice then
-        return false, "insufficientFunds"
+        paymentReason = "insufficientFunds"
     elseif not changeWorkOrderBalance(vehicle, -workOrder.totalPrice) then
-        return false, "paymentFailed"
+        paymentReason = "paymentFailed"
+    end
+    if paymentReason ~= nil then
+        if partsAllocation ~= nil then
+            ADS_PlayerWorkshop.releaseOrderParts(vehicle, workOrder)
+        end
+        return false, paymentReason
     end
 
     for _, procedure in ipairs(workOrder.procedures) do
@@ -5487,7 +5613,11 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
     if vehicle:getIsOperating() then
         vehicle:stopMotor()
     end
-    setVehicleWorkshopLock(vehicle, true)
+    -- Self-service work keeps the vehicle selectable with Tab (the player
+    -- works on it and may switch to another vehicle).
+    if not (ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.isSelfService(ctx)) then
+        setVehicleWorkshopLock(vehicle, true)
+    end
     M.raiseDirty(vehicle)
     if ADS_VehicleChangeStatusEvent ~= nil then
         ADS_VehicleChangeStatusEvent.send(vehicle)
@@ -5564,6 +5694,9 @@ function M.cancelWorkOrder(vehicle)
         workOrder.paidAmount = math.max(workOrder.paidAmount - refund, 0)
         settleCancelledOrderChargeLogEntry(vehicle, workOrder)
     end
+    if ADS_PlayerWorkshop ~= nil then
+        ADS_PlayerWorkshop.releaseOrderParts(vehicle, workOrder)
+    end
     finishWorkOrderLifecycle(vehicle, M.WORK_ORDER_STATUS.CANCELLED)
     return true, refund
 end
@@ -5634,6 +5767,9 @@ function M.processWorkOrder(vehicle, dt, options)
         return false
     end
     local ctx = ADS_Workshop.resolveContext(workOrder.workshopType, vehicle)
+    if ADS_PlayerWorkshop ~= nil then
+        ADS_PlayerWorkshop.updateServerSession(ctx, vehicle)
+    end
     local canProgress, progressReason, holdInfo = ADS_Workshop.canProgressWorkOrder(
         ctx,
         vehicle,
@@ -5659,12 +5795,23 @@ function M.processWorkOrder(vehicle, dt, options)
         M.raiseDirty(vehicle)
     end
 
+    -- A workshop that works in real time (the player in person) is not
+    -- sped up by the time scale: one norm hour takes realSecondsPerWorkHour.
+    local realSecondsPerWorkHour = ADS_Workshop.getRealSecondsPerWorkHour(ctx)
     local elapsed = math.max(tonumber(dt) or 0, 0) * getSafeMissionTimeScale()
+    if realSecondsPerWorkHour > 0 then
+        elapsed = math.max(tonumber(dt) or 0, 0) * 3600 / realSecondsPerWorkHour
+    end
     local stateChanged = false
     local guard = #workOrder.procedures + 1
     while elapsed > 0 and #workOrder.procedures > 0 and guard > 0 do
         guard = guard - 1
         local procedure = workOrder.procedures[1]
+        -- Self-service: a procedure begins only with its parts box at hand.
+        if ADS_PlayerWorkshop ~= nil
+            and not ADS_PlayerWorkshop.canBeginProcedure(ctx, vehicle, workOrder, procedure, options) then
+            break
+        end
         if procedure.status == M.PROCEDURE_STATUS.PENDING then
             procedure.status = M.PROCEDURE_STATUS.RUNNING
         end

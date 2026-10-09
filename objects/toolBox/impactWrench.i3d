@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="iso-8859-1"?>
+
+<i3D name="impactWrench" version="1.6" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://i3d.giants.ch/schema/i3d-1.6.xsd">
+  <Asset>
+    <Export program="i3dConverter" version="1.0"/>
+  </Asset>
+
+  <Files>
+    <File fileId="1" filename="../../images/textures/toolBox/impactWrench_diffuse.dds"/>
+    <File fileId="2" filename="../../images/textures/toolBox/impactWrench_specular.dds"/>
+  </Files>
+
+
+  <Materials>
+    <Material name="mat_impactWrench" materialId="1">
+      <Texture fileId="1"/>
+      <Glossmap fileId="2"/>
+    </Material>
+  </Materials>
+
+
+  <Shapes externalShapesFile="impactWrench.i3d.shapes">
+  </Shapes>
+
+  <Scene>
+    <TransformGroup name="impactWrench" nodeId="4">
+      <TransformGroup name="firstPersonNode" translation="0.200184 0.137743 -0.499549" nodeId="5"/>
+      <TransformGroup name="graphics" nodeId="6">
+        <Shape name="wrench_vis" shapeId="1" collision="false" clipDistance="60" nodeId="7" castsShadows="true" receiveShadows="true" materialIds="1"/>
+      </TransformGroup>
+      <TransformGroup name="handNode" translation="0.000184253 -0.0122568 -0.0495487" rotation="-157.799 4.76101 94.67" nodeId="8"/>
+      <TransformGroup name="holderNode" translation="0.000184252 -0.118687 -0.0377987" nodeId="9"/>
+      <TransformGroup name="raycast" translation="0.00018424 0.0807432 0.11644" nodeId="10"/>
+    </TransformGroup>
+  </Scene>
+
+</i3D>

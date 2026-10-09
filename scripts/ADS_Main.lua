@@ -40,6 +40,7 @@ source(modDirectory .. "gui/dialogs/workshop/ADS_WorkOrderConfirmationDialog.lua
 source(modDirectory .. "gui/dialogs/ADS_ServiceIntervalDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_DrainFluidDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_ReplacementHoursDialog.lua")
+source(modDirectory .. "gui/dialogs/ADS_PartsDialog.lua")
 source(modDirectory .. "gui/dialogs/workshop/ADS_InspectionSetupDialog.lua")
 source(modDirectory .. "gui/dialogs/ADS_WelcomeDialog.lua")
 source(modDirectory .. "gui/pages/ADS_SettingsPage.lua")
@@ -68,8 +69,10 @@ source(modDirectory .. "scripts/events/ADS_VehicleChangeStatusEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WorkshopChangeStatusEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WorkOrderRequestEvent.lua")
 source(modDirectory .. "scripts/events/ADS_WorkOrderCancelEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PlayerWorkEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ServiceIntervalEvent.lua")
 source(modDirectory .. "scripts/events/ADS_ConsumableActionEvent.lua")
+source(modDirectory .. "scripts/events/ADS_PartsPurchaseEvent.lua")
 source(modDirectory .. "scripts/events/ADS_SettingsSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_EffectSyncEvent.lua")
 source(modDirectory .. "scripts/events/ADS_LogEntrySyncEvent.lua")
@@ -470,7 +473,78 @@ function M:tryRegisterShopMenuPage()
     return true
 end
 
+-- ----------------------------------------------------------
+--                    SHOP PARTS BUTTON
+-- ----------------------------------------------------------
+
+-- The vehicle shop (ShopConfigScreen) gets a Parts button next to Buy: the
+-- parts menu of the model on display (ADS_PartsDialog.showForShop), or of
+-- the owned vehicle being reconfigured. The shop loads its preview vehicle
+-- asynchronously and hands it to processAttributeData; that preview lists
+-- the parts, so the button shows once it is there.
+local SHOP_PARTS_BUTTON_PROFILE = "buttonExtra1"
+
+local function isADSVehicle(vehicle)
+    return vehicle ~= nil and vehicle.isDeleted ~= true and vehicle.spec_AdvancedDamageSystem ~= nil
+        and not vehicle:getIsADSExcluded()
+end
+
+-- The shop's ADS preview of the store item on display, or nil.
+local function getShopPreviewVehicle(screen)
+    local vehicle = screen.adsPartsPreviewVehicle
+    local storeItem = screen.storeItem
+    if not isADSVehicle(vehicle) or storeItem == nil or vehicle.configFileName == nil
+        or string.lower(vehicle.configFileName) ~= string.lower(storeItem.xmlFilename or "") then
+        return nil
+    end
+    return vehicle
+end
+
+local function onClickShopParts(screen)
+    if isADSVehicle(screen.vehicle) then
+        ADS_PartsDialog.show(screen.vehicle)
+        return
+    end
+    local preview = getShopPreviewVehicle(screen)
+    if preview ~= nil then
+        ADS_PartsDialog.showForShop(preview, ADS_PartsShop.createModelTarget(screen.storeItem))
+    end
+end
+
+local function ensureShopPartsButton(screen)
+    if screen.adsPartsButton ~= nil or screen.buyButton == nil or screen.buyButton.parent == nil then
+        return screen.adsPartsButton
+    end
+    local button = screen.buyButton:clone(screen.buyButton.parent)
+    button:applyProfile(SHOP_PARTS_BUTTON_PROFILE)
+    button:setText(g_i18n:getText("ads_parts_button"))
+    button.name = "adsPartsButton"
+    screen.onClickAdsParts = function()
+        onClickShopParts(screen)
+    end
+    button.onClickCallback = screen.onClickAdsParts
+    screen.adsPartsButton = button
+    return button
+end
+
+function M.updateShopPartsButton(screen)
+    local button = ensureShopPartsButton(screen)
+    if button == nil then
+        return
+    end
+    local available = isADSVehicle(screen.vehicle) or getShopPreviewVehicle(screen) ~= nil
+    button:setVisible(available)
+    button:setDisabled(not available)
+    if screen.buttonsPanel ~= nil then
+        screen.buttonsPanel:invalidateLayout()
+    end
+end
+
 function M.processAttributeData(self, storeItem, vehicle, saleItem)
+    if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil then
+        self.adsPartsPreviewVehicle = vehicle
+        M.updateShopPartsButton(self)
+    end
     if vehicle ~= nil and vehicle.spec_AdvancedDamageSystem ~= nil and not vehicle:getIsADSExcluded() then
         local reliabilityItemElement = self.attributeItem:clone(self.attributesLayout)
         local reliabilityIconElement = reliabilityItemElement:getDescendantByName("icon")
@@ -964,6 +1038,14 @@ function M:update(dt)
 
     updateWorkshopAvailability(dt)
 
+    -- Self-service work of the local player: conditions and progress.
+    if g_client ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.updateClient ~= nil then
+        ADS_PlayerWorkshop.updateClient(dt)
+    end
+    if g_server ~= nil and ADS_PlayerWorkshop ~= nil and ADS_PlayerWorkshop.updateServer ~= nil then
+        ADS_PlayerWorkshop.updateServer(dt)
+    end
+
     if not g_currentMission:getIsServer() or self.numVehicles == 0 then
         self.previousKey = nil
         updateOpenWorkshopDialog()
@@ -1136,6 +1218,12 @@ local function installHooks()
         ShopConfigScreen.processAttributeData,
         M.processAttributeData
     )
+    if ShopConfigScreen.updateButtons ~= nil then
+        ShopConfigScreen.updateButtons = Utils.appendedFunction(
+            ShopConfigScreen.updateButtons,
+            M.updateShopPartsButton
+        )
+    end
     ADS_Canisters.installShopHooks()
 end
 

@@ -1,5 +1,104 @@
 <l10n>
     <texts>
+        <text name="ads_hud_fuel_instant_short" text="NYNÍ"/>
+        <text name="ads_hud_fuel_average_short" text="PRŮM."/>
+        <text name="ads_hud_fuel_hectare_short" text="/HA"/>
+        <text name="ads_hud_fuel_unit_hour" text="l/h"/>
+        <text name="ads_hud_fuel_unit_hectare" text="l/ha"/>
+        <text name="ads_hud_fuel_unavailable" text="—"/>
+        <text name="ads_component_track_tensioner" text="Napínáky pásů"/>
+        <text name="ads_component_assembly_track_running_gear" text="Pásový podvozek"/>
+        <text name="ads_inspection_finding_track_tensioner" text="Pás je viditelně prověšený; kolem napínáku jsou patrné stopy úniku maziva."/>
+        <text name="ads_breakdowns_work_equipment_pins_bushings_stage4_message" text="Klouby ramene se zadřely. Je nutná oprava."/>
+        <text name="ads_inspection_finding_work_equipment_pins_bushings" text="Kolem čepů a pouzder ramene jsou patrné stopy suchého tření a kovový prach."/>
+        <text name="ads_breakdowns_work_equipment_hydraulic_cylinders_stage4_message" text="Porucha hydraulických válců pracovního zařízení"/>
+        <text name="ads_inspection_finding_work_equipment_hydraulic_cylinders" text="Na hydraulických válcích pracovního zařízení a na výložníku jsou viditelné stopy oleje."/>
+
+
+        <text name="ads_component_assembly_work_equipment" text="Pracovní zařízení"/>
+        <text name="ads_component_work_equipment_hydraulic_cylinders" text="Válce ramene"/>
+        <text name="ads_component_work_equipment_pins_bushings" text="Klouby ramene"/>
+        <text name="ads_factor_loader_lubrication_deficit" text="Nedostatečné mazání nakladače"/>
+
+        <text name="ads_factor_pto_engagement_shock" text="Ráz při zapnutí vývodového hřídele"/>
+        <text name="ads_debug_event_impact_format" text="%s [událost: -%.3f p. b. životnosti / +%.3f p. b. namáhání; I=%.2f]"/>
+        <text name="ads_factor_pto_load" text="Zatížení vývodového hřídele"/>
+        <text name="ads_debug_dt_pto_load" text="Zatížení vývodového hřídele"/>
+        <text name="ads_debug_dt_pto_reference_power" text="Referenční výkon PTO"/>
+
+        <!-- ===== DRIVETRAIN DEBUG HUD ===== -->
+        <text name="ads_debug_dt_difference" text="ADS - hra"/>
+        <text name="ads_debug_dt_difference_format" text="%+.1f p. b. (%s)"/>
+        <text name="ads_debug_dt_average_load" text="Průměr ADS"/>
+        <text name="ads_debug_dt_field_compensation" text="Přídavek na poli"/>
+        <text name="ads_debug_dt_released_compensation" text="Uvolněný plyn"/>
+        <text name="ads_debug_dt_compensation_on" text="ZAPNUTO"/>
+        <text name="ads_debug_dt_compensation_off" text="VYPNUTO"/>
+        <text name="ads_debug_dt_compensation_format" text="%s | %+.1f p. b."/>
+        <text name="ads_debug_dt_external_power" text="Externí (skutečný)"/>
+        <text name="ads_debug_dt_external_torque" text="Externí točivý moment"/>
+        <text name="ads_debug_dt_power_format" text="%.1f kW / %.1f k"/>
+        <text name="ads_debug_dt_torque_format" text="%.3f kNm | %s"/>
+        <text name="ads_debug_dt_server_only" text="Pouze na serveru"/>
+        <text name="ads_debug_dt_pto_demand" text="Požadavek PTO"/>
+        <text name="ads_debug_dt_physical_load" text="Zatížení točivým momentem"/>
+        <text name="ads_debug_dt_available_power" text="Dostupný (skutečný)"/>
+        <text name="ads_debug_dt_virtual_factor" text="Násobitel PTO"/>
+        <text name="ads_debug_dt_drive_power" text="Dostupný pro pohon"/>
+        <text name="ads_debug_dt_rated_power" text="Jmenovitý výkon"/>
+        <text name="ads_debug_dt_speed" text="Rychlost / průměr"/>
+        <text name="ads_debug_dt_speed_format" text="%.1f / %.1f km/h"/>
+        <text name="ads_debug_dt_rpm" text="Zobrazené otáčky / max."/>
+        <text name="ads_debug_dt_rpm_format" text="%.0f / %.0f ot/min"/>
+        <text name="ads_debug_dt_physical_rpm" text="Fyzické otáčky"/>
+        <text name="ads_debug_dt_pto_motor_rpm" text="Otáčky motoru pro PTO"/>
+        <text name="ads_debug_dt_single_rpm_format" text="%.0f ot/min"/>
+        <text name="ads_debug_dt_throttle" text="Plyn"/>
+        <text name="ads_debug_dt_brake" text="Brzda"/>
+        <text name="ads_debug_dt_gear" text="Převod / cílový"/>
+        <text name="ads_debug_dt_gear_format" text="%d &gt; %d | skupina %d"/>
+        <text name="ads_debug_dt_gear_ratio" text="Převodový poměr"/>
+        <text name="ads_debug_dt_draft" text="Tah max. / skutečný"/>
+        <text name="ads_debug_dt_draft_format" text="%.1f / %.1f kN"/>
+        <text name="ads_debug_dt_fluctuations" text="Kolísání zrychlení"/>
+        <text name="ads_debug_dt_cvt_damage" text="Poškození CVT"/>
+        <text name="ads_debug_dt_cvt_pressure" text="Vysoký tlak CVT"/>
+        <text name="ads_debug_dt_cvt_warnings" text="Varování CVT"/>
+        <text name="ads_debug_dt_cvt_critical" text="Kritický stav CVT"/>
+        <text name="ads_debug_dt_cvt_status_format" text="Poškození %s | teplo %s"/>
+        <text name="ads_debug_dt_external_note" text="Ukazatele: 0-150%, značka: 100%. Externí = PTO + ztráty hnacího ústrojí."/>
+        <text name="ads_debug_dt_power_note" text="Skutečný výkon používá fyzické otáčky; požadavek PTO používá jmenovité otáčky každého spotřebiče, bez virtuálního přepočtu."/>
+
+        <!-- ===== SPARE PARTS BOX ===== -->
+        <text name="ads_spare_parts_box_name" text="Bedna s náhradními díly"/>
+        <text name="ads_spare_parts_for_vehicle" text="Pro vozidlo"/>
+        <text name="ads_spare_parts_for_model" text="PRO MODEL"/>
+        <text name="ads_spare_parts_quality" text="Kvalita"/>
+        <text name="ads_spare_parts_reserved" text="Rezervováno"/>
+        <text name="ads_spare_parts_reserved_order" text="Zakázka č. %d"/>
+        <text name="ads_spare_parts_sample" text="Ukázka"/>
+        <text name="ads_parts_button" text="Díly"/>
+        <text name="ads_parts_title" text="Náhradní díly"/>
+        <text name="ads_parts_section_catalog" text="Katalog dílů"/>
+        <text name="ads_parts_section_order" text="Objednávka"/>
+        <text name="ads_parts_order_empty" text="Objednávka je prázdná. Vyberte kvalitu dílu v katalogu."/>
+        <text name="ads_parts_summary_units" text="Díly v objednávce"/>
+        <text name="ads_parts_units" text="%d ks"/>
+        <text name="ads_parts_unit_price" text="%s / ks"/>
+        <text name="ads_parts_buy" text="Koupit"/>
+        <text name="ads_parts_add" text="Přidat"/>
+        <text name="ads_parts_clear" text="Vyprázdnit objednávku"/>
+        <text name="ads_parts_total" text="Celkem"/>
+        <text name="ads_parts_confirm" text="Koupit díly (%d ks) za %s? Budou doručeny do obchodu."/>
+        <text name="ads_parts_delivered" text="Díly (%d ks) byly doručeny na výdejní místo obchodu."/>
+        <text name="ads_parts_error_emptyOrder" text="Objednávka je prázdná."/>
+        <text name="ads_parts_error_orderTooLarge" text="Nejvýše %d dílů v jedné objednávce."/>
+        <text name="ads_parts_error_invalidOrder" text="Objednávka obsahuje díly, které pro toto vozidlo nelze koupit."/>
+        <text name="ads_parts_error_priceChanged" text="Ceny se změnily. Zkontrolujte objednávku znovu."/>
+        <text name="ads_parts_error_noPermission" text="Nemáte oprávnění kupovat díly pro toto vozidlo."/>
+        <text name="ads_parts_error_insufficientFunds" text="Nedostatek peněz."/>
+        <text name="ads_parts_error_paymentFailed" text="Platba se nezdařila."/>
+        <text name="ads_parts_error_serverOnly" text="Díly může prodávat jen server."/>
 
         <!-- ===== MOD DESC: INPUT BINDINGS (modDesc.xml) ===== -->
         <text name="input_ADS_FIELD_INSPECTION" text="Prohlídka vozidla"/>
@@ -15,6 +114,7 @@
         <text name="ads_ws_label_maintenance_log" text="Deník údržby"/>
         <text name="ads_ws_age_unit" text="měsíců"/>
         <text name="ads_ws_hours_unit" text="h"/>
+        <text name="ads_ws_minutes_unit" text="min"/>
         <text name="ads_ingame_menu_title" text="Pokročilý systém poškození ADS"/>
         <text name="ads_ingame_menu_section_active" text="ADS Vozidla"/>
         <text name="ads_ingame_menu_section_service" text="V servisu"/>
@@ -47,6 +147,8 @@
         <text name="ads_maintenancePrice_tooltip" text="Upravuje náklady na všechny služby dílny, včetně prohlídek a oprav. Vyšší hodnota prodražuje veškerou údržbu."/>
         <text name="ads_maintenanceDuration_label" text="Násobitel doby údržby"/>
         <text name="ads_maintenanceDuration_tooltip" text="Upravuje dobu trvání všech služeb v dílně. Vyšší hodnota prodlužuje čas, který vozidlo stráví údržbou nebo opravami."/>
+        <text name="ads_selfRepairDuration_label" text="Doba vlastní opravy"/>
+        <text name="ads_selfRepairDuration_tooltip" text="Skutečný čas, který zabere jedna normohodina práce, když opravujete stroj sami. Zrychlení času ji nezkracuje."/>
         <text name="ads_workshopOpenHour_label" text="Otevírací doba prodejce"/>
         <text name="ads_workshopOpenHour_tooltip" text="Hodina, kdy se otevírá servis prodejce. Práce u prodejce probíhají jen v pracovní době; mobilní a vlastní servis pracují nepřetržitě."/>
         <text name="ads_workshopCloseHour_label" text="Zavírací doba prodejce"/>
@@ -68,6 +170,8 @@
         <text name="ads_hudBackgroundOpacity_tooltip" text="Jak výrazné je pozadí rychloměru u vozidel s ADS. 58 % je vzhled hry bez modu. Osobní nastavení, neovlivňuje ostatní hráče."/>
         <text name="ads_hudHideEngineLoad_label" text="Skrýt zatížení motoru"/>
         <text name="ads_hudHideEngineLoad_tooltip" text="Skryje údaj o zatížení motoru pod kontrolkou motoru na rychloměru. Osobní nastavení."/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_label" text="Hodnoty místo zhasnutých kontrolek"/>
+        <text name="ads_hudReadingsReplaceUnlitLamps_tooltip" text="Když kontrolka nesvítí, její hodnota (zatížení, teplota, napětí) se místo ikony zobrazí větší uprostřed jejího pole. Když se kontrolka rozsvítí, ikona a hodnota se vrátí na svá místa. Osobní nastavení."/>
         <text name="ads_dealerWorkshopAvailable_label" text="Dílna prodejce 24/7"/>
         <text name="ads_dealerWorkshopAvailable_tooltip" text="Udržuje dílnu u prodejce dostupnou v jakoukoli denní dobu."/>
         <text name="ads_mobileWorkshopAvailable_label" text="Mobilní dílna 24/7"/>
@@ -474,7 +578,7 @@
         <text name="ads_inspection_section_fluids" text="Provozní kapaliny"/>
         <text name="ads_inspection_section_cooling_air" text="Chlazení a sání vzduchu"/>
         <text name="ads_inspection_section_lubrication" text="Mazací body"/>
-        <text name="ads_inspection_section_additional" text="Další poznámky"/>
+        <text name="ads_inspection_section_additional" text="Vizuální zjištění"/>
         <text name="ads_inspection_action_drain" text="Vypustit"/>
         <text name="ads_inspection_action_remove" text="Demontovat"/>
         <text name="ads_inspection_section_filters" text="Filtry a baterie"/>
@@ -619,22 +723,22 @@
         <text name="ads_log_spec_title_power" text="Výkon motoru"/>
         <text name="ads_log_spec_desc_power" text="Dostupný výkon motoru v zaznamenaném stavu"/>
         <text name="ads_log_spec_desc_brakes" text="Zaznamenaná účinnost brzd"/>
-        <text name="ads_log_spec_desc_steering" text="Zaznamenaná přesnost a odezva řízení"/>
+        <text name="ads_log_spec_desc_steering" text="Pruh zobrazuje zaznamenanou reakci řízení; text uvádí sníženou citlivost nebo zatáčení do strany"/>
         <text name="ads_log_spec_desc_transmission" text="Zaznamenaný stav pohonu a řazení"/>
         <text name="ads_log_spec_desc_harvest" text="Zaznamenaná účinnost zpracování plodin"/>
-        <text name="ads_log_spec_desc_cooling" text="Recorded cooling system effectiveness"/>
+        <text name="ads_log_spec_desc_cooling" text="Maximální chlazení chladiče ve srovnání se zdravým systémem, se stojícím vozidlem, čistým chladičem a jmenovitou hladinou a kvalitou chladicí kapaliny. Text popisuje regulační závady."/>
         <text name="ads_log_spec_desc_consumption" text="Spotřeba paliva vůči jmenovité"/>
-        <text name="ads_log_spec_desc_hydraulic" text="Recorded hydraulic system performance"/>
-        <text name="ads_log_spec_desc_alternator" text="Available charging current at the recorded condition"/>
-        <text name="ads_log_spec_desc_battery_charge" text="Stored battery state of charge"/>
-        <text name="ads_log_spec_desc_battery_health" text="Effective battery capacity at the recorded condition"/>
-        <text name="ads_log_spec_desc_max_speed" text="Maximum travel speed at the recorded condition"/>
-        <text name="ads_log_spec_desc_pto" text="Recorded PTO torque transfer"/>
-        <text name="ads_log_spec_desc_unloading" text="Recorded unloading speed"/>
-        <text name="ads_log_spec_desc_transmission_losses" text="Power lost in the drivetrain before it reaches the wheels"/>
+        <text name="ads_log_spec_desc_hydraulic" text="Pruh zobrazuje zaznamenanou rychlost hydrauliky; text uvádí pomalejší chod, pokles pod zatížením nebo žádný pohyb"/>
+        <text name="ads_log_spec_desc_alternator" text="Maximální výkon alternátoru ve srovnání s jmenovitým proudem tohoto vozidla; text uvádí přerušení nabíjení nebo úplný výpadek"/>
+        <text name="ads_log_spec_desc_battery_charge" text="Nabití baterie změřené v době prohlídky"/>
+        <text name="ads_log_spec_desc_battery_health" text="Zbývající kapacita ve srovnání s novou baterií stejné velikosti a kvality"/>
+        <text name="ads_log_spec_desc_max_speed" text="Odhadovaná maximální rychlost včetně zaznamenaného ladění ve srovnání s hodnotou z výroby"/>
+        <text name="ads_log_spec_desc_pto" text="Pruh zobrazuje zaznamenaný přenos točivého momentu vývodového hřídele; text uvádí přerušení nebo výpadek"/>
+        <text name="ads_log_spec_desc_unloading" text="Zaznamenaná rychlost vykládky nebo úplná porucha šneku"/>
+        <text name="ads_log_spec_desc_transmission_losses" text="Odhadované maximální ztráty na základě zaznamenaných vlivů"/>
         <text name="ads_log_spec_desc_engine_stability" text="Zaznamenaná stabilita chodu motoru"/>
         <text name="ads_log_spec_desc_starting" text="Zaznamenaná spolehlivost startování"/>
-        <text name="ads_log_spec_desc_fluid_losses" text="Recorded engine oil, hydraulic oil and coolant losses"/>
+        <text name="ads_log_spec_desc_fluid_losses" text="Pruh zobrazuje nejzávažnější zaznamenanou ztrátu kapaliny vzhledem k její referenční míře; text uvádí každou zaznamenanou ztrátu chladicí kapaliny, hydraulického oleje a motorového oleje"/>
         <text name="ads_log_spec_desc_available_gears" text="Rychlosti dostupné v zaznamenaném stavu"/>
         <text name="ads_ws_additional_work" text="Doplňková práce"/>
 
@@ -675,8 +779,8 @@
         <!-- ===== TUTORIAL (scripts/ADS_Tutorial.lua) ===== -->
         <text name="ads_tutorial_rad_or_intake_clogged_title" text="Znečištění chladiče a sání"/>
         <text name="ads_tutorial_rad_or_intake_clogged_message" text="Vypadá to, že chladič a přívody vzduchu vašeho vozidla jsou silně zanesené.&#10;&#10;Špinavý chladič nemůže efektivně odvádět teplo a ucpané sání omezuje přívod vzduchu do motoru. To snižuje výkon a zvyšuje spotřebu paliva.&#10;&#10;Můžete je vyčistit v myčce nebo pomocí vzduchového dmychadla zakoupeného v obchodě.&#10;&#10;Stav chladiče a sání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
-        <text name="ads_tutorial_needs_lubrication_title" text="Vyžadováno promazání"/>
-        <text name="ads_tutorial_needs_lubrication_message" text="Vaše %s potřebuje pravidelné mazání.&#10;&#10;V ADS úroveň promazání pracovních částí postupně klesá každý den, což zvyšuje opotřebení.&#10;&#10;Kupte si v obchodě mazací lis a promažte svůj stroj denně nebo před každou směnou.&#10;&#10;Stav promazání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
+        <text name="ads_tutorial_needs_lubrication_title" text="Brzy bude nutné promazání"/>
+        <text name="ads_tutorial_needs_lubrication_message" text="Vaše %s bude brzy potřebovat promazání.&#10;&#10;V ADS úroveň promazání různých dílů postupně klesá, zejména když je daný díl silně vytížený a v deštivém počasí.&#10;&#10;Kupte si v obchodě mazací pistoli a stroj pravidelně promažte.&#10;&#10;Stav promazání můžete ověřit prohlídkou: podržte klávesu R, zatímco se díváte na vozidlo."/>
         <text name="ads_tutorial_needs_lubrication_urgent_title" text="Nezbytně nutné mazání"/>
         <text name="ads_tutorial_needs_lubrication_urgent_message" text="Vaše %s nutně potřebuje namazat.&#10;&#10;V ADS se hladina mazání různých komponentů postupně snižuje, zvláště když se příslušný komponent hodně používá a za deštivého počasí.&#10;&#10;Kupte v obchodě maznici a pravidelně mažte svou techniku.&#10;&#10;Hladinu mazání zkontrolujete při prohlídce: podržte klávesu R při pohledu na vozidlo."/>
         <text name="ads_tutorial_leased_vehicle_title" text="Vozidlo z operativního leasingu"/>
@@ -691,6 +795,10 @@
         <text name="ads_tutorial_self_service_message" text="Mimochodem, v ADS si některé části vozidla můžete udržovat sami: vyměnit vybraný spotřební materiál, dolít kapaliny a mazat komponenty. Vyjde to levněji než návštěva dílny, ale zabere to váš čas. Potřebné materiály, díly a nástroje koupíte v obchodě."/>
         <text name="ads_tutorial_grease_selection_title" text="Jaké mazivo zvolit?"/>
         <text name="ads_tutorial_grease_selection_message" text="Věděli jste? Každé mazivo v ADS má svůj účel.&#10;&#10;Univerzální — hodí se všude, praktické pro různorodé úkoly.&#10;Vysokotlaké (MoS2) — pro zátěž a vlhkost: čepy řízení, přední náprava, ramena nakladače a závěsy. Méně vhodné pro provoz ve vysokých rychlostech.&#10;Ložiskové — pro rychle se otáčející díly: pracovní ústrojí kombajnů a klouby vývodového hřídele. Méně vhodné pro rázové zatížení.&#10;&#10;Nevhodné mazivo se spotřebovává rychleji než univerzální. Při výměně pokračujte v mazání i v plném bodě: čerstvé mazivo vytlačí to staré."/>
+        <text name="ads_tutorial_part_tiers_title" text="Jak se liší náhradní díly?"/>
+        <text name="ads_tutorial_part_tiers_message" text="Mimochodem, drahé díly nejsou vždy nutné — vybírejte je podle úkolů vozidla.&#10;Použité — nejlevnější, ale nákup je trochu loterie: skryté vady jsou pravděpodobnější a hůře snášejí zatížení.&#10;Druhovýroba — levnější než OEM, opotřebovává se o něco rychleji a je výrazně citlivější na zatížení.&#10;OEM — vyvážená volba.&#10;Prémiové — dražší, ale opotřebovávají se pomaleji, lépe snášejí zatížení a méně často mají vady.&#10;&#10;Při lehké práci se příplatek za prémiové díly nemusí vyplatit; při vysokém zatížení jsou jejich výhody znatelnější."/>
+        <text name="ads_tutorial_consumable_tiers_title" text="Jaký spotřební materiál vybrat?"/>
+        <text name="ads_tutorial_consumable_tiers_message" text="Věděli jste? Drahý spotřební materiál nemá vždy nejlepší poměr ceny a užitku. V ADS závisí nejlepší volba na intenzitě používání vozidla. Například materiály Lizard jsou pro lehkou práci zcela vhodné — není nutné připlácet za Premium. Při intenzivním používání jsou výhody dražších materiálů znatelnější. Vybírejte podle úkolů vozidla!"/>
         <text name="ads_tutorial_consumables_wear_title" text="Opotřebení spotřebního materiálu"/>
         <text name="ads_tutorial_consumables_wear_message" text="Věděli jste? Provozní podmínky ovlivňují více než jen komponenty vozidla: dopadají i na spotřební materiál, každý jiným způsobem. Například při velkém zatížení a vysoké teplotě motoru se motorový olej rychleji vypaluje a dříve ztrácí kvalitu. Ojetý motor může spotřebu oleje ještě zvýšit.&#10;&#10;Stav spotřebního materiálu proto častěji kontrolujte v okně předprovozní prohlídky: podívejte se na vozidlo a podržte R."/>
         <text name="ads_tutorial_warranty_title" text="Záruka"/>
@@ -700,7 +808,7 @@
         <text name="ads_tutorial_hot_weather_title" text="Horké počasí"/>
         <text name="ads_tutorial_hot_weather_message" text="Dnes je opravdu horko. V takovém počasí musíte obzvláště bedlivě sledovat čistotu chladiče a vyhýbat se přetěžování motoru – jinak je přehřátí jen otázkou času.&#10;&#10;Nezapomeňte: stav chladiče můžete vždy zkontrolovat vizuálně (podržte R při pohledu na stroj) a vyčistit jej můžete vzduchovým dmychadlem."/>
         <text name="ads_tutorial_wet_weather_title" text="To je ale počasí!"/>
-        <text name="ads_tutorial_wet_weather_message" text="Dnešní počasí nestojí za nic. Vlhkost nesvědčí kabeláži a elektronice, takže opotřebení elektrického systému je v těchto podmínkách o něco vyšší.&#10;&#10;Navíc se v tomto počasí důrazně nedoporučuje sklízet úrodu – svému kombajnu tím jen uškodíte."/>
+        <text name="ads_tutorial_wet_weather_message" text="Dnešní počasí nestojí za nic. Vlhkost nesvědčí kabeláži, alternátoru ani chladiči, takže se tyto díly za běhu motoru opotřebovávají rychleji.&#10;&#10;V takovém počasí také rychleji ubývá mazivo v odkrytých dílech — pohyblivých částech, závěsech a nakladačích. Mimochodem, odstavení stroje pod střechou s vypnutým motorem sníží ztrátu maziva na polovinu a zabrání účinkům srážek."/>
         <text name="ads_tutorial_motor_oil_level_title" text="Nízká hladina motorového oleje"/>
         <text name="ads_tutorial_motor_oil_level_message" text="Hladina motorového oleje klesá. Dříve než se problém stane vážným, olej dolijte sami nebo v dílně. Málo oleje znamená horší mazání motoru, ten pak běží hůře a rychleji se opotřebovává.&#10;&#10;Aktuální hladinu zkontrolujete v okně předprovozní prohlídky: podržte R při pohledu na vozidlo."/>
         <text name="ads_tutorial_motor_oil_level_urgent_title" text="Kriticky nízká hladina motorového oleje"/>
@@ -730,31 +838,31 @@
         <text name="ads_tutorial_fuel_filter_restriction_title" text="Ucpaný palivový filtr"/>
         <text name="ads_tutorial_fuel_filter_restriction_message" text="Palivový filtr je výrazně zanesený. Omezuje průtok paliva a urychluje opotřebení vysokotlakého palivového čerpadla, zejména pod velkým zatížením. Pokud se výměna odloží, motor může ztrácet výkon nebo začít zhasínat. Nechte filtr vyměnit v dílně."/>
         <text name="ads_tutorial_idle_deposit_title" text="Dlouhý volnoběh"/>
-        <text name="ads_tutorial_idle_deposit_message" text="Zdá se, že stroj běží na volnoběh příliš dlouho. Dlouhé stání s nastartovaným motorem není jen plýtvání palivem: časem také podporuje tvorbu usazenin v palivovém systému a škodí celkovému zdraví motoru.&#10;&#10;Pokud stroj právě nepotřebujete, raději motor vypněte."/>
+        <text name="ads_tutorial_idle_deposit_message" text="Zdá se, že stroj běží na volnoběh příliš dlouho. Při malém zatížení motoru se tvoří usazeniny. Ty rychleji zanášejí olejový filtr, zhoršují motorový olej a zvyšují opotřebení některých dílů.&#10;&#10;Pokud stroj právě nepotřebujete, raději motor vypněte."/>
         <text name="ads_tutorial_engine_overheat_title" text="Přehřívání motoru"/>
         <text name="ads_tutorial_engine_overheat_message" text="Motor se začíná přehřívat. Může to mít několik příčin: motor je pod velkým zatížením, chladič je ucpaný, je horké počasí nebo je závada přímo v chladicím systému.&#10;&#10;Buďte ve střehu: přehřátí je jedním z nejničivějších faktorů pro každý stroj. Neškodí jen motoru, ale i chladicí soustavě, a vysoká teplota pod kapotou urychluje degradaci kabeláže a elektroniky."/>
         <text name="ads_tutorial_cvt_overheat_title" text="Přehřívání CVT"/>
         <text name="ads_tutorial_cvt_overheat_message" text="Převodovka CVT se začíná přehřívat. Příčinou může být nadměrné zatížení, ucpaný chladič nebo velmi horké počasí. Například můžete táhnout příliš těžký pluh nebo přetížený přívěs.&#10;&#10;Pozor: přehřátí je pro CVT převodovku jednou z nejhorších věcí, co se může stát."/>
         <text name="ads_tutorial_heavy_trailer_title" text="Těžký přívěs"/>
-        <text name="ads_tutorial_heavy_trailer_message" text="Tažený náklad může být pro toto vozidlo příliš těžký. Můžete pokračovat v jízdě, ale převodovka a hnací ústrojí budou více namáhány.&#10;&#10;ADS používá dvě hodnoty: traktor potřebuje alespoň 10 koní na tunu tažené hmotnosti, zatímco nákladní vůz alespoň 6 koní na tunu celkové hmotnosti soupravy. Pod příslušnou hodnotou a při vysokém zatížení motoru se opotřebení převodovky zvyšuje."/>
+        <text name="ads_tutorial_heavy_trailer_message" text="Tažený náklad může být pro toto vozidlo příliš těžký. Můžete pokračovat v jízdě, ale převodovka a hnací ústrojí budou více namáhány. Brzdění ve vysoké rychlosti s takovou hmotností také zrychluje opotřebení brzd.&#10;&#10;ADS používá dvě hodnoty: traktor potřebuje alespoň 10 koní na tunu tažené hmotnosti, zatímco nákladní vůz alespoň 6 koní na tunu celkové hmotnosti soupravy. Pod příslušnou hodnotou a při vysokém zatížení motoru se opotřebení převodovky zvyšuje."/>
         <text name="ads_tutorial_chassis_vibration_title" text="Namáhání podvozku"/>
         <text name="ads_tutorial_chassis_vibration_message" text="Prrr, zpomalte! Rychlá jízda nerovným terénem rychle odrovná odpružení vašeho vozidla %s. ADS sleduje průměrný zdvih odpružení a rychlost: bezohledná arkádová jízda se projeví zvýšeným opotřebením.&#10;&#10;Navíc tyhle vibrace škodí i ostatním systémům – hlavně hydraulice a elektrice. Jezděte plynule a s rozvahou."/>
         <text name="ads_tutorial_steering_title" text="Zatáčení na místě"/>
         <text name="ads_tutorial_steering_message" text="Nejlepší je nezatáčet koly, když stroj úplně stojí. Klade to velký odpor řízení, posilovači a komponentům přední nápravy, což zvyšuje opotřebení podvozku.&#10;&#10;Stačí se alespoň trochu rozjet a koly půjde otáčet mnohem snáze."/>
         <text name="ads_tutorial_cranking_title" text="Časté startování"/>
-        <text name="ads_tutorial_cranking_message" text="Zdá se, že startujete motor příliš často. Každý start posílá elektrickým systémem velmi vysoký proud, což urychluje opotřebení kabeláže, startéru a dalších komponentů.&#10;&#10;Snažte se nestartovat každou chvíli a nevypínejte motor tak často, jako by byl stroj vybaven systémem start-stop."/>
+        <text name="ads_tutorial_cranking_message" text="Zdá se, že startujete motor příliš často. Každé nastartování posílá startérem velmi vysoký proud, což urychluje jeho opotřebení.&#10;&#10;Snažte se nestartovat každou chvíli a nevypínejte motor tak často, jako by byl stroj vybaven systémem start-stop."/>
         <text name="ads_tutorial_alternator_load_title" text="Alternátor pod velkým zatížením"/>
         <text name="ads_tutorial_alternator_load_message" text="Hluboce vybitá baterie zřejmě nutí alternátor pracovat na hranici možností, zejména v nízkých otáčkách. To urychluje jeho opotřebení.&#10;&#10;Mírně zvyšte otáčky motoru, aby se zatížení snížilo. Ještě lepší je baterii dobít startovací nabíječkou."/>
         <text name="ads_tutorial_hard_start_title" text="Těžký start"/>
-        <text name="ads_tutorial_hard_start_message" text="Startování motoru u %s je obtížné. Příčinou může být slabá baterie, mrazy, mechanické závady nebo opotřebovaný startér. Pro nastartování držte tlačítko zapalování déle. Poznámka: Elektrický systém je při startu silně namáhán vysokými nárazovými proudy!"/>
+        <text name="ads_tutorial_hard_start_message" text="Startování motoru u %s je obtížné. Možné příčiny: slabá baterie, mrazivé teploty nebo opotřebení či porucha některého dílu vozidla. Pro nastartování držte tlačítko zapalování. Pamatujte: dlouhé startování zrychluje opotřebení startéru."/>
         <text name="ads_tutorial_critical_failure_title" text="Kritické selhání"/>
-        <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Vozidlo je nutné odtáhnout a kompletně opravit."/>
+        <text name="ads_tutorial_critical_failure_message" text="Tak to je smůla. Vaše %s je zcela vyřazeno z provozu a už se nepohne vlastní silou. Pokud je vozidlo dostatečně udržovatelné, mobilní dílna může závadu dočasně opravit, abyste dojeli do dílny na kompletní opravu. Jinak můžete zaplatit okamžité odtažení vozidla do dílny."/>
         <text name="ads_tutorial_hydraulic_motion_load_title" text="Hydraulika pod nadměrným zatížením"/>
         <text name="ads_tutorial_hydraulic_motion_load_message" text="Toto nářadí je pro hydrauliku vašeho vozidla zřejmě příliš velké. Dodatečné zatížení urychluje opotřebení hydraulického čerpadla, rozvaděče i zvedacích válců závěsu. Použijte vhodnější vozidlo nebo lehčí nářadí."/>
         <text name="ads_tutorial_heavy_lift_title" text="Příliš těžké nářadí"/>
         <text name="ads_tutorial_heavy_lift_message" text="Zdá se, že toto nářadí je pro vaše %s příliš těžké. Hydraulika pracuje na hranici svých možností, což negativně ovlivní její životnost.&#10;&#10;Držte se pravidla: váha nářadí by neměla přesáhnout 60 %% vlastní váhy vozidla."/>
         <text name="ads_tutorial_cold_engine_title" text="Zahřejte svůj stroj"/>
-        <text name="ads_tutorial_cold_engine_message" text="Předtím než se pustíte do práce, nechte stroj vždy zahřát. Kromě motoru potřebuje čas i mnoho dalších částí: hydraulický olej, převodovka CVT a dokonce i palivo – zejména v mrazivém počasí. Provoz stroje „za studena“ může způsobit problémy v mnoha systémech.&#10;&#10;Pokud je teplota motoru nad 50 stupňů, je vše dostatečně prohřáté a stroj lze bezpečně používat."/>
+        <text name="ads_tutorial_cold_engine_message" text="Před prací stroj zahřejte. Studený motor a převodovka se při vysokých otáčkách opotřebovávají rychleji a provoz nářadí se studeným hydraulickým olejem zrychluje opotřebení hydrauliky.&#10;&#10;Snažte se dosáhnout 50 °C u motoru a 45 °C u převodovky. Zahřívají se odděleně, proto začněte zvolna a vyhněte se vysokým otáčkám a těžkému zatížení."/>
         <text name="ads_tutorial_pto_load_title" text="Vysoké zatížení vývodového hřídele"/>
         <text name="ads_tutorial_pto_load_message" text="Připojené nářadí zřejmě využívá téměř celý výkon motoru. Toto zatížení urychluje opotřebení spojky a hnacího hřídele vývodového pohonu. Použijte výkonnější vozidlo nebo méně náročné nářadí."/>
         <text name="ads_tutorial_pto_engagement_shock_title" text="Zapnutí vývodového hřídele při vysokých otáčkách"/>
@@ -762,13 +870,13 @@
         <text name="ads_tutorial_pto_sharp_angle_title" text="Příliš ostrý úhel hřídele"/>
         <text name="ads_tutorial_pto_sharp_angle_message" text="Pozor: úhel kloubového hřídele (PTO) mezi strojem a nářadím je příliš velký. Hřídel začíná pracovat s rázy, zvyšují se vibrace a opotřebení rapidně roste.&#10;&#10;Snažte se držet úhel pod 30 stupňů a při ostrém zatáčení na souvratích náhon raději vypínejte."/>
         <text name="ads_tutorial_engine_overload_title" text="Přetížení motoru"/>
-        <text name="ads_tutorial_engine_overload_message" text="Motor je pod enormním tlakem. Je možné, že úkol, který se snažíte splnit, je pro tento stroj prostě příliš a měli byste zvážit silnější jednotku. Nebo možná stačí jen zpomalit a snížit nároky na motor.&#10;&#10;V každém případě mějte na paměti, že při takovém stresu opotřebení roste raketovým tempem."/>
+        <text name="ads_tutorial_engine_overload_message" text="Motor je pod enormním tlakem. Je možné, že úkol, který se snažíte splnit, je pro tento stroj prostě příliš a měli byste zvážit silnější jednotku. Nebo možná stačí jen zpomalit nebo omezit plyn pomocí omezení plynu (W + T).&#10;&#10;V každém případě mějte na paměti, že při takovém stresu opotřebení roste raketovým tempem."/>
         <text name="ads_tutorial_lugging_title" text="Podtáčení motoru"/>
         <text name="ads_tutorial_lugging_message" text="Motor a zejména převodovka nemají rádi podtáčení (lugging): nízké otáčky při vysokém zatížení motoru. Možná jste připojili něco příliš těžkého, nebo u manuální převodovky volíte nevhodné rychlostní stupně."/>
         <text name="ads_tutorial_wheel_slip_title" text="Prokluz kol"/>
         <text name="ads_tutorial_wheel_slip_message" text="Vypadá to, že vám kola silně prokluzují. Možná jste zrovna zapadli a nemáte na rady náladu, ale pamatujte na tohle: prokluz kol je jedním z nejničivějších faktorů pro převodovku a výrazně vám přiblíží příští návštěvu servisu."/>
         <text name="ads_tutorial_battery_low_title" text="Slabá baterie"/>
-        <text name="ads_tutorial_battery_low_message" text="Jejda, vypadá to, že baterie brzy vypoví službu. To se může stát po dlouhém stání, kvůli silnému mrazu nebo závadě v elektroinstalaci.&#10;&#10;S nízkou kapacitou bude startování obtížné nebo i nemožné. Pokud nenastartujete, můžete stroj nahodit z jiného vozidla pomocí startovacích kabelů."/>
+        <text name="ads_tutorial_battery_low_message" text="Zdá se, že baterie vašeho stroje je téměř vybitá. Může to být způsobeno dlouhým stáním, chladným počasím, opotřebením baterie nebo závadou elektroinstalace.&#10;&#10;Pokud motor nenastartuje, nahodíte ho z jiného vozidla pomocí startovacích kabelů, použijte startovací nabíječku nebo baterii vyměňte."/>
         <text name="ads_tutorial_throttle_control_title" text="Ovládání plynu"/>
         <text name="ads_tutorial_throttle_control_message" text="Při hraní na klávesnici můžete omezit plyn, abyste nemuseli držet pedál sešlápnutý až na podlahu a snížili zatížení motoru při prudkém zrychlování. Podržte W + T a kolečkem myši nastavte požadovaný limit. Od této chvíle bude při stisknutí W zvolený limit zohledněn. Pokud chcete na chvíli pořádně zabrat a přece jen sešlápnout pedál až na podlahu, jednoduše podržte W + Ctrl."/>
 
@@ -806,6 +914,10 @@
         <text name="ads_oil_dispenser_function" text="Pojízdný sud 200 l s čerpadlem a výdejní pistolí pro dolévání kapalin vozidla"/>
         <text name="ads_mobile_charger_name" text="Startovací nabíječka"/>
         <text name="ads_mobile_charger_function" text="Pojízdná nabíječka baterií se startovacím zařízením"/>
+        <text name="ads_tool_box_name" text="Box na nářadí"/>
+        <text name="ads_tool_box_function" text="Červený box na nářadí se dvěma zásuvkami a aku rázovým utahovákem"/>
+        <text name="ads_impact_wrench_name" text="Aku rázový utahovák"/>
+        <text name="ads_impact_wrench_range_warning" text="Příliš daleko od boxu na nářadí! (%d m)"/>
         <text name="ads_charger_cables_range_warning" text="Kabely jsou příliš krátké! (%d m)"/>
         <text name="ads_oil_gun_name" text="Výdejní pistole"/>
         <text name="ads_oil_gun_range_warning" text="Hadice je příliš krátká! (%d m)"/>
@@ -939,6 +1051,26 @@
 
         <!-- ===== PLAYER INPUT (scripts/input/) ===== -->
         <text name="ads_field_inspection_hold_to_start" text="Podržte pro zahájení prohlídky"/>
+        <text name="ads_self_repair_hold_to_open" text="Vlastní oprava (podržet)"/>
+        <text name="ads_ws_error_playerPartQualityMismatch" text="Náhradní díl jiné kvality"/>
+        <text name="ads_self_repair_part_available" text="Díl je k dispozici"/>
+        <text name="ads_self_repair_part_missing" text="Chybí díl"/>
+        <text name="ads_self_repair_preparing" text="Příprava opravy"/>
+        <text name="ads_self_repair_hint" text="Podržte R — oprava svépomocí"/>
+        <text name="ads_self_repair_tool_box_needed" text="Je potřeba kufr s nářadím u stroje (do %d m)"/>
+        <text name="ads_self_repair_hint_work" text="LTM — začít práci, podržte R — menu"/>
+        <text name="ads_self_repair_start_work" text="Začít práci"/>
+        <text name="ads_self_repair_stop_work" text="Zastavit práci"/>
+        <text name="ads_self_repair_working" text="%s (%d z %d)"/>
+        <text name="ads_self_repair_stopped" text="Práce zastavena: %s"/>
+        <text name="ads_self_repair_stop_zone" text="vzdálili jste se od vozidla"/>
+        <text name="ads_self_repair_stop_wrench" text="rázový utahovák byl odložen"/>
+        <text name="ads_self_repair_stop_vehicle" text="nastoupili jste do vozidla"/>
+        <text name="ads_self_repair_stop_tool_box" text="bedna s nářadím je dál než %d m od vozidla"/>
+        <text name="ads_self_repair_stop_part" text="náhradní díl je dál než %d m od vozidla"/>
+        <text name="ads_self_repair_stop_busy" text="na vozidle už pracuje jiný hráč"/>
+        <text name="ads_self_repair_stop_lost" text="náhradní díl se ztratil — kupte stejný v nabídce PARTS"/>
+        <text name="ads_self_repair_remaining" text="Vlastní oprava: zbývá %s"/>
         <text name="ads_field_inspection_cancelled" text="Prohlídka zrušena"/>
 
         <!-- ===== CONDITIONS, BREAKDOWNS AND WARNINGS (scripts/core/ADS_VehiclePerformance.lua) ===== -->
@@ -1074,6 +1206,23 @@
         <text name="ads_ws_error_mobileRepairNotAllowed" text="Jeden ze zvolených komponentů nemůže obsloužit mobilní dílna."/>
         <text name="ads_ws_error_mobileInspectionNotAllowed" text="Úplnou prohlídku nemůže provést mobilní dílna."/>
         <text name="ads_ws_error_workshopEquipmentInsufficient" text="Tato dílna nemá vybavení pro zvolenou práci."/>
+        <text name="ads_ws_error_playerWorkshopRequired" text="Je potřeba dílna: polní výbava na tuto práci nestačí."/>
+        <text name="ads_ws_hold_player_work" text="Čeká na zahájení práce"/>
+        <text name="ads_ws_hold_player_pause" text="Pozastaveno"/>
+        <text name="ads_ws_hold_player_pause_zone" text="Pozastaveno: vzdálili jste se od vozidla"/>
+        <text name="ads_ws_hold_player_pause_wrench" text="Pozastaveno: rázový utahovák byl odložen"/>
+        <text name="ads_ws_hold_player_pause_vehicle" text="Pozastaveno: nastoupili jste do vozidla"/>
+        <text name="ads_ws_hold_player_pause_tool_box" text="Pozastaveno: bedna s nářadím je příliš daleko"/>
+        <text name="ads_ws_hold_player_pause_part" text="Pozastaveno: náhradní díl je příliš daleko od vozidla"/>
+        <text name="ads_ws_hold_player_pause_lost" text="Pozastaveno: náhradní díl se ztratil"/>
+        <text name="ads_ws_hold_player_pause_menu" text="Pozastaveno: je otevřené menu"/>
+        <text name="ads_ws_hold_player_pause_left" text="Pozastaveno: hráč opustil hru"/>
+        <text name="ads_ws_hold_player_pause_loaded" text="Pozastaveno: hra byla načtena"/>
+        <text name="ads_self_repair_resume_work" text="Pokračovat v opravě"/>
+        <text name="ads_self_repair_hint_resume" text="%s. LTM — pokračovat v opravě, podržte R — menu"/>
+        <text name="ads_ws_error_playerPartRequired" text="Chybí vhodný náhradní díl"/>
+        <text name="ads_ws_error_workshopTypeNotSubmittable" text="Zakázky tohoto druhu zatím nejsou dostupné."/>
+        <text name="ads_ws_error_workshopConsumableNotOffered" text="Tato dílna tento spotřební díl neobsluhuje."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Tato dílna nenabízí zvolenou práci."/>
         <text name="ads_ws_error_workshopMaintainabilityTooLow" text="Tato práce vyžaduje v této dílně udržovatelnost %s."/>
         <text name="ads_ws_error_workshopServiceUnavailable" text="Tato dílna nenabízí zvolenou třídu služby ani operaci."/>
@@ -1117,6 +1266,9 @@
         <text name="ads_ws_hold_own_bay" text="Čeká na volné stání"/>
         <text name="ads_ws_badge_own_garage" text="garáž: bez personálu"/>
         <text name="ads_ws_badge_own_staff" text="personál: %d · %s/měsíc"/>
+        <text name="ads_ws_badge_player_worker" text="pracujete vy"/>
+        <text name="ads_ws_badge_player_location_field" text="místo: pole"/>
+        <text name="ads_ws_badge_player_location_workshop" text="místo: vlastní dílna"/>
         <text name="ads_ws_badge_own_bays" text="stání: %d/%d"/>
         <text name="ads_ws_badge_mobile_on_site" text="mechanik na místě · práce +%d%%"/>
         <text name="ads_ws_error_quickFixNoFault" text="Žádná aktivní závada k provizorní opravě."/>
@@ -1141,6 +1293,7 @@
         <text name="ads_spec_workshop_own" text="Vlastní"/>
         <text name="ads_spec_workshop_mobile" text="Mobilní"/>
         <text name="ads_spec_workshop_mobile_call_out" text="Mobilní dílna"/>
+        <text name="ads_spec_workshop_player" text="Svépomocí"/>
         <text name="ads_ws_error_additionalWorkAlreadyActive" text="Tento software nebo nastavení je již nainstalováno."/>
         <text name="ads_ws_error_additionalWorkNotApplicable" text="Tato práce není pro toto vozidlo dostupná."/>
         <text name="ads_ws_error_additionalWorkGroupConflict" text="Z této sekce lze do objednávky přidat pouze jednu práci."/>
@@ -1154,8 +1307,8 @@
         <text name="ads_sell_dialog_consumables" text="Spotřební materiál / opožděný servis"/>
         <text name="ads_sell_dialog_consumable_penalty" text="Pokuta za spotřební materiál při vrácení (%d%%)"/>
         <text name="ads_ws_badge_warranty_parts_voided" text="díly se zrušenou zárukou: %d"/>
-        <text name="ads_maintenance_warning_overdue" text="%s: %s — nevyhovující stav při provozu. Obnovte stav, abyste zastavili porušování údržby."/>
-        <text name="ads_leasing_maintenance_penalty" text="%s: nahromaděná pokuta za špatnou údržbu: %s."/>
+        <text name="ads_tutorial_maintenance_violation_title" text="Porušení podmínek údržby"/>
+        <text name="ads_tutorial_maintenance_violation_message" text="Právě porušujete podmínky údržby stroje: hladiny kapalin nebo maziva jsou nedostatečné, nebo jsou spotřební díly opotřebené či chybí. Takový provoz urychluje opotřebení, ruší platnou záruku a u pronajatých strojů vede k pokutám. Zkontrolujte stroj podržením R a proveďte údržbu. Ta zastaví další porušování, ale neobnoví zrušenou záruku ani nezruší nahromaděné pokuty."/>
         <text name="ads_sell_dialog_service_penalty" text="Pokuty za špatnou údržbu"/>
 
         <!-- ===== SHARED FORMATS, UNITS AND STATES (ADS_Utils.lua, ADS_Config.lua, core state modules) ===== -->
