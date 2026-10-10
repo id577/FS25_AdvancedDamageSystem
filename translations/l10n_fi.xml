@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Jatka korjausta"/>
         <text name="ads_self_repair_hint_resume" text="%s. Hiiren vasen — jatka korjausta, pidä R pohjassa — valikko"/>
         <text name="ads_ws_error_playerPartRequired" text="Sopivaa varaosaa ei ole"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Korjaamon varastossa ei ole tarpeeksi materiaalia"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Ajoneuvo ei ole omassa korjaamossasi: aja se korjaamon alueelle."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Tarvitsee oman korjaamon varusteita: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Palkkaa ensin mekaanikko."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Tätä parannusta ei enää suunnitella."/>
         <text name="ads_ws_hold_own_bay" text="Odottaa vapaata paikkaa"/>
         <text name="ads_ws_hold_part_storage" text="Odottaa osaa: ei korjaamon varastossa"/>
+        <text name="ads_ws_hold_stock_storage" text="Odottaa materiaalia: korjaamon varastossa liian vähän"/>
         <text name="ads_ws_hold_part_lost" text="Odottaa osaa: laatikko on kadonnut"/>
         <text name="ads_ws_badge_own_garage" text="halli: ei henkilökuntaa"/>
         <text name="ads_ws_badge_own_no_staff" text="ei henkilökuntaa"/>

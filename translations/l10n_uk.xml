@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Продовжити ремонт"/>
         <text name="ads_self_repair_hint_resume" text="%s. ЛКМ — продовжити ремонт, утримуйте R — меню"/>
         <text name="ads_ws_error_playerPartRequired" text="Немає відповідної запчастини"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Бракує матеріалу на складі майстерні"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Техніка не у власній майстерні: заїдьте в зону майстерні."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Потрібне обладнання власної майстерні: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Спершу найміть механіка."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Це удосконалення більше не заплановане."/>
         <text name="ads_ws_hold_own_bay" text="Очікування вільного поста"/>
         <text name="ads_ws_hold_part_storage" text="Чекає запчастину: її немає на складі майстерні"/>
+        <text name="ads_ws_hold_stock_storage" text="Чекає матеріал: бракує на складі майстерні"/>
         <text name="ads_ws_hold_part_lost" text="Чекає запчастину: коробку втрачено"/>
         <text name="ads_ws_badge_own_garage" text="гараж: немає персоналу"/>
         <text name="ads_ws_badge_own_no_staff" text="немає персоналу"/>

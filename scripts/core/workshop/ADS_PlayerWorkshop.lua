@@ -210,21 +210,27 @@ end
 --- A local, transient snapshot. The dialog refreshes it once per second;
 --- server callers omit it to scan the authoritative world afresh.
 function M.scanParts(vehicle)
-    local inventory = {boxes = {}}
+    local inventory = {boxes = {}, stock = {}}
     local radius = M.getPartsRadius(vehicle)
     local mission = g_currentMission
     local vehicles = mission ~= nil and mission.vehicleSystem ~= nil
         and mission.vehicleSystem.vehicles or {}
     local seen = {}
     for _, box in pairs(vehicles) do
-        if not seen[box] and not box.isDeleted and ADS_SparePartsBox ~= nil
-            and ADS_SparePartsBox.isBox(box) and not ADS_SparePartsBox.isReserved(box)
+        if not seen[box] and type(box) == "table" and not box.isDeleted and box ~= vehicle
             and box.rootNode ~= nil and box.rootNode ~= 0 then
             seen[box] = true
-            local x, y, z = getWorldTranslation(box.rootNode)
-            local distance = M.getPartsDistance(vehicle, x, y, z)
-            if distance ~= nil and distance <= radius then
-                inventory.boxes[#inventory.boxes + 1] = box
+            local isBox = ADS_SparePartsBox ~= nil and ADS_SparePartsBox.isBox(box)
+            if not isBox or not ADS_SparePartsBox.isReserved(box) then
+                local x, y, z = getWorldTranslation(box.rootNode)
+                local distance = M.getPartsDistance(vehicle, x, y, z)
+                if distance ~= nil and distance <= radius then
+                    if isBox then
+                        inventory.boxes[#inventory.boxes + 1] = box
+                    else
+                        M.collectStockSources(box, inventory.stock)
+                    end
+                end
             end
         end
     end
@@ -232,6 +238,10 @@ function M.scanParts(vehicle)
     for _, box in ipairs(inventory.boxes) do
         local state = ADS_SparePartsBox.getState(box)
         signature[#signature + 1] = table.concat({tostring(box), state.componentId, state.tier, state.vehicleModel}, ":")
+    end
+    for _, source in ipairs(inventory.stock) do
+        signature[#signature + 1] = table.concat({tostring(source.object), source.kind, source.key,
+            tostring(source.tier), string.format("%.1f", source.amount)}, ":")
     end
     table.sort(signature)
     inventory.signature = table.concat(signature, "|")
@@ -248,7 +258,7 @@ end
 function M.getAvailableQualities(vehicle, procedure, inventory)
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     if requirement == nil then
-        return {}
+        return M.getStockQualities(vehicle, procedure, inventory)
     end
     inventory = inventory or M.scanParts(vehicle)
     local counts = {}
@@ -275,9 +285,334 @@ function M.getAvailableQualities(vehicle, procedure, inventory)
     return options
 end
 
+-- ==========================================================
+--              STOCK MATERIALS OF THE STAFF (D1)
+-- ==========================================================
+-- The own workshop staff without a storekeeper takes fluids, grease and the
+-- fixed-size parts (battery, air filter) from the workshop storage instead
+-- of buying them: the material of a procedure is taken when the procedure
+-- begins (litres from barrels, the trolley and canisters, grams from grease
+-- boxes, one part from a pallet or a loose part). Its purchase cost moves
+-- with it into the maintenance log; the quote bills no material. An empty
+-- canister or grease box is removed; a drum pallet keeps its empty base as
+-- before. The player serves these by hand and is not affected.
+
+M.STOCK_KINDS = {FLUID = "fluid", GREASE = "grease", PACK = "pack"}
+local STOCK_EPSILON = 0.01
+local DRUM_LITERS = 200
+local GREASE_KEY = "grease"
+
+--- Whether the staff of this context takes its materials from the storage.
+function M.usesStockMaterials(ctx, vehicle)
+    return not M.isSelfService(ctx) and M.usesPhysicalParts(ctx, vehicle)
+end
+
+--- Whether a procedure takes its material from the storage (fluids,
+--- lubrication, battery and air filter; boxed filters are parts boxes).
+function M.isStockProcedure(procedure)
+    if procedure == nil or ADS_Maintenance == nil then
+        return false
+    end
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    local procedureType = procedure.type
+    if procedureType == types.TOP_UP_FLUID or procedureType == types.REPLACE_FLUID
+        or procedureType == types.LUBRICATE then
+        return true
+    end
+    return procedureType == types.REPLACE_CONSUMABLE
+        and ADS_Maintenance.getProcedurePartRequirement(procedure) == nil
+end
+
+--- What a procedure takes from the storage: {kind, key, tier, amount
+--- [, grade]} or nil (nothing, or not a stock procedure).
+function M.getStockNeed(vehicle, procedure, ctx)
+    if not M.isStockProcedure(procedure) then
+        return nil
+    end
+    local quality = ADS_Maintenance.normalizeConsumableQuality(procedure.consumableQuality)
+    if quality == nil then
+        return nil
+    end
+    local types = ADS_Maintenance.PROCEDURE_TYPES
+    if procedure.type == types.LUBRICATE then
+        local grams = ADS_Consumables ~= nil and ADS_Consumables.getLubricationPointGrams ~= nil
+            and tonumber(ADS_Consumables.getLubricationPointGrams(vehicle, procedure.targetId)) or 0
+        return grams > STOCK_EPSILON
+            and {kind = M.STOCK_KINDS.GREASE, key = GREASE_KEY, tier = quality, amount = grams} or nil
+    end
+    local quote = ADS_Maintenance.calculateConsumableProcedure(vehicle, procedure.type,
+        procedure.targetId, quality, ctx)
+    if quote == nil then
+        return nil
+    end
+    if procedure.type == types.REPLACE_CONSUMABLE then
+        if quote.grade == nil then
+            return nil
+        end
+        return {kind = M.STOCK_KINDS.PACK, key = procedure.targetId, tier = quality,
+            grade = string.upper(tostring(quote.grade)), amount = 1}
+    end
+    local liters = tonumber(quote.quantity) or 0
+    return liters > STOCK_EPSILON
+        and {kind = M.STOCK_KINDS.FLUID, key = procedure.targetId, tier = quality, amount = liters} or nil
+end
+
+local STOCK_TIERS = {"LIZARD", "ORIGINAL", "PREMIUM"}
+
+--- Qualities of a stock procedure the storage holds enough of, with the
+--- amount on the shelves.
+function M.getStockQualities(vehicle, procedure, inventory)
+    if not M.isStockProcedure(procedure) then
+        return {}
+    end
+    inventory = inventory or M.scanParts(vehicle)
+    local options = {}
+    for _, tier in ipairs(STOCK_TIERS) do
+        local need = M.getStockNeed(vehicle, {type = procedure.type, targetId = procedure.targetId,
+            consumableQuality = tier})
+        if need ~= nil then
+            local amount = M.getStockAmount(need, inventory)
+            if amount >= need.amount - STOCK_EPSILON then
+                options[#options + 1] = {value = tier, tier = tier, count = amount}
+            end
+        end
+    end
+    return options
+end
+
+--- Adds the material sources of one storage object to the list.
+function M.collectStockSources(object, list)
+    if ADS_Canisters ~= nil and ADS_Canisters.isParked ~= nil and ADS_Canisters.isParked(object) then
+        return
+    end
+    if ADS_ConsumablePack ~= nil and ADS_ConsumablePack.isPack(object) then
+        local state = ADS_ConsumablePack.getPartState(object)
+        local _, _, count = ADS_ConsumablePack.getSelection(object)
+        count = math.floor(tonumber(count) or 0)
+        local pallet = ADS_ConsumablePack.isExtractablePallet(object)
+        if state ~= nil and state.targetId ~= nil and count > 0
+            and (pallet or ADS_ConsumablePack.isGrippable(object)) then
+            list[#list + 1] = {object = object, kind = M.STOCK_KINDS.PACK, key = state.targetId,
+                tier = state.quality, grade = string.upper(tostring(state.grade)), amount = count,
+                isPallet = pallet}
+        end
+        return
+    end
+    if ADS_Canisters ~= nil and ADS_Canisters.isToolItem ~= nil and ADS_Canisters.isToolItem(object) then
+        return
+    end
+    local fillUnits = object.spec_fillUnit ~= nil and object.spec_fillUnit.fillUnits or nil
+    if fillUnits == nil or object.getFillUnitFillLevel == nil or object.getFillUnitFillType == nil
+        or ADS_Canisters == nil then
+        return
+    end
+    local isCanister = ADS_Canisters.getCanisterFluid(object) ~= nil
+    for index = 1, #fillUnits do
+        local level = tonumber(object:getFillUnitFillLevel(index)) or 0
+        if level > STOCK_EPSILON then
+            local fillTypeIndex = object:getFillUnitFillType(index)
+            local fluid = ADS_Canisters.getFluidInfo(fillTypeIndex)
+            local greaseTier = fluid == nil and ADS_Consumables ~= nil
+                and ADS_Consumables.getGreaseTierByFillType ~= nil
+                and ADS_Consumables.getGreaseTierByFillType(fillTypeIndex) or nil
+            local capacity = object.getFillUnitCapacity ~= nil
+                and tonumber(object:getFillUnitCapacity(index)) or level
+            if fluid ~= nil then
+                local function add(amount, opened)
+                    if amount > STOCK_EPSILON then
+                        list[#list + 1] = {object = object, kind = M.STOCK_KINDS.FLUID, key = fluid.consumableKey,
+                            tier = fluid.tier, amount = amount, fillUnitIndex = index,
+                            fillTypeIndex = fillTypeIndex, isCanister = isCanister, opened = opened}
+                    end
+                end
+                if isCanister then
+                    add(level, level < capacity - STOCK_EPSILON)
+                else
+                    -- A pallet: its opened drum is used before the full ones.
+                    local rest = level % DRUM_LITERS
+                    if rest < STOCK_EPSILON or rest > DRUM_LITERS - STOCK_EPSILON then
+                        rest = 0
+                    end
+                    add(rest, true)
+                    add(level - rest, false)
+                end
+            elseif greaseTier ~= nil then
+                list[#list + 1] = {object = object, kind = M.STOCK_KINDS.GREASE, key = GREASE_KEY,
+                    tier = greaseTier, amount = level, fillUnitIndex = index, fillTypeIndex = fillTypeIndex,
+                    isGreaseBox = string.find(string.lower(tostring(object.configFileName)),
+                        "greasecartridgebox", 1, true) ~= nil}
+            end
+        end
+    end
+end
+
+local function matchesStock(source, need)
+    return not source.object.isDeleted and source.kind == need.kind and source.key == need.key
+        and string.upper(tostring(source.tier)) == string.upper(tostring(need.tier))
+        and (need.grade == nil or source.grade == need.grade)
+end
+
+-- Order of use: opened drums, opened canisters, full drums, full canisters
+-- (user decision); fixed-size parts from pallets before loose ones; grease
+-- from the emptiest box. The emptiest source of a rank goes first.
+local function getStockRank(source)
+    if source.kind == M.STOCK_KINDS.FLUID then
+        if source.isCanister then
+            return source.opened and 2 or 4
+        end
+        return source.opened and 1 or 3
+    elseif source.kind == M.STOCK_KINDS.PACK then
+        return source.isPallet and 1 or 2
+    end
+    return 1
+end
+
+--- The matching sources of a need in the order of use.
+function M.getStockSources(need, inventory)
+    local sources = {}
+    for _, source in ipairs(inventory ~= nil and inventory.stock or {}) do
+        if matchesStock(source, need) then
+            sources[#sources + 1] = source
+        end
+    end
+    table.sort(sources, function(a, b)
+        local rankA, rankB = getStockRank(a), getStockRank(b)
+        if rankA ~= rankB then
+            return rankA < rankB
+        end
+        return a.amount < b.amount
+    end)
+    return sources
+end
+
+--- How much of a need the storage holds.
+function M.getStockAmount(need, inventory)
+    local total = 0
+    for _, source in ipairs(M.getStockSources(need, inventory)) do
+        total = total + source.amount
+    end
+    return total
+end
+
+--- Whether the storage holds the material of every stock procedure of an
+--- order at once (the procedures share the sources). Returns ok, reason.
+function M.checkOrderStock(vehicle, procedures, inventory, ctx)
+    inventory = inventory or M.scanParts(vehicle)
+    local demand, needs = {}, {}
+    for _, procedure in ipairs(procedures or {}) do
+        if procedure.stockCost == nil then
+            local need = M.getStockNeed(vehicle, procedure, ctx)
+            if need ~= nil then
+                local key = table.concat({need.kind, need.key, tostring(need.tier), tostring(need.grade)}, "|")
+                if demand[key] == nil then
+                    demand[key] = 0
+                    needs[key] = need
+                end
+                demand[key] = demand[key] + need.amount
+            end
+        end
+    end
+    for key, amount in pairs(demand) do
+        if M.getStockAmount(needs[key], inventory) < amount - STOCK_EPSILON then
+            return false, "stockMaterialMissing"
+        end
+    end
+    return true
+end
+
+--- Server: takes the material of a need out of the storage. Returns true,
+--- the purchase cost and, for a fixed-size part, its state; false when the
+--- storage holds too little (nothing is taken then).
+function M.takeStock(vehicle, need, inventory)
+    if vehicle == nil or not vehicle.isServer or need == nil then
+        return false
+    end
+    inventory = inventory or M.scanParts(vehicle)
+    local sources = M.getStockSources(need, inventory)
+    local available = 0
+    for _, source in ipairs(sources) do
+        available = available + source.amount
+    end
+    if available < need.amount - STOCK_EPSILON then
+        return false
+    end
+    if need.kind == M.STOCK_KINDS.PACK then
+        for _, source in ipairs(sources) do
+            local state, cost = ADS_ConsumablePack.takePartServer(source.object)
+            if state ~= nil then
+                return true, tonumber(cost) or 0, state
+            end
+        end
+        return false
+    end
+    local remaining, cost = need.amount, 0
+    for _, source in ipairs(sources) do
+        local object = source.object
+        local level = tonumber(object:getFillUnitFillLevel(source.fillUnitIndex)) or 0
+        local taken = math.min(remaining, source.amount, level)
+        if taken > 0 then
+            if ADS_ServiceMaterial ~= nil then
+                cost = cost + (tonumber(ADS_ServiceMaterial.consumeCost(object, taken, level)) or 0)
+            end
+            object:addFillUnitFillLevel(object:getOwnerFarmId(), source.fillUnitIndex, -taken,
+                source.fillTypeIndex, ToolType.UNDEFINED, nil)
+            remaining = remaining - taken
+            -- An empty canister or grease box is gone for good.
+            if (source.isCanister or source.isGreaseBox)
+                and (tonumber(object:getFillUnitFillLevel(source.fillUnitIndex)) or 0) <= STOCK_EPSILON then
+                object:delete()
+            end
+        end
+        if remaining <= STOCK_EPSILON then
+            break
+        end
+    end
+    return true, cost
+end
+
+--- Server: the stock material of a procedure that is about to begin. Takes
+--- it once (procedure.stockCost marks it taken, saved with the order).
+--- Returns false while the storage holds too little.
+function M.takeProcedureStock(ctx, vehicle, procedure)
+    if procedure == nil or procedure.stockCost ~= nil or not M.usesStockMaterials(ctx, vehicle) then
+        return true
+    end
+    local need = M.getStockNeed(vehicle, procedure, ctx)
+    if need == nil then
+        if M.isStockProcedure(procedure) then
+            procedure.stockCost = 0
+        end
+        return true
+    end
+    local taken, cost, partState = M.takeStock(vehicle, need)
+    if not taken then
+        return false
+    end
+    procedure.stockCost = cost or 0
+    procedure.stockPartState = partState
+    return true
+end
+
+ADS_Workshop.registerRule("staffStockMaterial", {priority = 31, check = function(ctx, vehicle, procedure, requirements, options)
+    if procedure == nil or procedure.stockCost ~= nil or not M.isStockProcedure(procedure)
+        or not M.usesStockMaterials(ctx, vehicle) then
+        return true
+    end
+    local need = M.getStockNeed(vehicle, procedure, ctx)
+    if need == nil then
+        return true
+    end
+    local inventory = options ~= nil and options.partsInventory or nil
+    if M.getStockAmount(need, inventory or M.scanParts(vehicle)) < need.amount - STOCK_EPSILON then
+        return false, "stockMaterialMissing"
+    end
+    return true
+end})
+
 --- Stock errors block execution, but allow planning and buying the part.
 function M.isPartShortageReason(reason)
     return reason == "playerPartRequired" or reason == "playerPartQualityMismatch"
+        or reason == "stockMaterialMissing"
 end
 
 --- Available qualities normally constrain the switch. A missing requested
@@ -287,7 +622,16 @@ function M.getSelectableQualities(vehicle, procedure, inventory, missingAllocati
     local available = M.getAvailableQualities(vehicle, procedure, inventory)
     local requirement = ADS_Maintenance.getProcedurePartRequirement(procedure)
     if requirement == nil then
-        return {}
+        -- Stock materials: the qualities on the shelves; with none the
+        -- switch keeps every quality for planning (bought in the shop).
+        if #available > 0 or not M.isStockProcedure(procedure) then
+            return available
+        end
+        local options = {}
+        for _, tier in ipairs(STOCK_TIERS) do
+            options[#options + 1] = {value = tier, tier = tier}
+        end
+        return options
     end
     for _, option in ipairs(available) do
         if option.tier == requirement.tier and not missingAllocation then
@@ -998,7 +1342,8 @@ function M.canBeginProcedure(ctx, vehicle, workOrder, procedure, options)
     end
     local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
     if partOk then
-        return true
+        -- The staff takes the material of the procedure off the shelves (D1).
+        return M.takeProcedureStock(ctx, vehicle, procedure)
     end
     if M.isSelfService(ctx) then
         M.stopSession(vehicle, partReason)
@@ -1021,6 +1366,13 @@ ADS_Workshop.registerProgressRule("physicalParts", {priority = 21, check = funct
     local procedure = workOrder ~= nil and workOrder.procedures ~= nil and workOrder.procedures[1] or nil
     local partOk, partReason = isPartAtHand(vehicle, workOrder, procedure)
     if partOk then
+        -- The material of the next procedure must be on the shelves (D1).
+        if procedure ~= nil and procedure.stockCost == nil and M.usesStockMaterials(ctx, vehicle) then
+            local need = M.getStockNeed(vehicle, procedure, ctx)
+            if need ~= nil and M.getStockAmount(need, M.scanParts(vehicle)) < need.amount - STOCK_EPSILON then
+                return false, "stockNotInStorage", {labelKey = "ads_ws_hold_stock_storage"}
+            end
+        end
         return true
     end
     local lost = partReason == M.STOP_REASONS.LOST

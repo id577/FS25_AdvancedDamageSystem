@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Reprendre la réparation"/>
         <text name="ads_self_repair_hint_resume" text="%s. Clic gauche — reprendre la réparation, maintenez R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Aucune pièce compatible"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Pas assez de matériel dans le stock de l'atelier"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Le véhicule n'est pas dans votre atelier : entrez dans la zone de l'atelier."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Nécessite l'équipement de votre atelier : %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Embauchez d'abord un mécanicien."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Cette amélioration n&apos;est plus prévue."/>
         <text name="ads_ws_hold_own_bay" text="En attente d&apos;un poste libre"/>
         <text name="ads_ws_hold_part_storage" text="En attente d'une pièce : absente du stock de l'atelier"/>
+        <text name="ads_ws_hold_stock_storage" text="En attente de matériel : stock de l'atelier insuffisant"/>
         <text name="ads_ws_hold_part_lost" text="En attente d'une pièce : la caisse est perdue"/>
         <text name="ads_ws_badge_own_garage" text="garage : pas de personnel"/>
         <text name="ads_ws_badge_own_no_staff" text="pas de personnel"/>

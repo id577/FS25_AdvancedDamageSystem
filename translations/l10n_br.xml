@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Continuar o reparo"/>
         <text name="ads_self_repair_hint_resume" text="%s. Botão esq. — continuar o reparo, segure R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Nenhuma peça compatível"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Material insuficiente no estoque da oficina"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="O veículo não está na sua oficina: leve-o para a área da oficina."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Precisa do equipamento da sua oficina: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Contrate um mecânico primeiro."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Esta melhoria não está mais planejada."/>
         <text name="ads_ws_hold_own_bay" text="Aguardando um box livre"/>
         <text name="ads_ws_hold_part_storage" text="Aguardando uma peça: não está no estoque da oficina"/>
+        <text name="ads_ws_hold_stock_storage" text="Aguardando material: insuficiente no estoque da oficina"/>
         <text name="ads_ws_hold_part_lost" text="Aguardando uma peça: a caixa foi perdida"/>
         <text name="ads_ws_badge_own_garage" text="oficina: sem equipe"/>
         <text name="ads_ws_badge_own_no_staff" text="sem funcionários"/>

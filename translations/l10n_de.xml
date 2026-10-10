@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Reparatur fortsetzen"/>
         <text name="ads_self_repair_hint_resume" text="%s. LMT — Reparatur fortsetzen, R halten — Menü"/>
         <text name="ads_ws_error_playerPartRequired" text="Kein passendes Ersatzteil"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Nicht genug Material im Werkstattlager"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Das Fahrzeug steht nicht in deiner Werkstatt: fahre es in den Werkstattbereich."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Benötigt Ausrüstung deiner Werkstatt: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Stelle zuerst einen Mechaniker ein."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Dieses Upgrade ist nicht mehr geplant."/>
         <text name="ads_ws_hold_own_bay" text="Wartet auf einen freien Arbeitsplatz"/>
         <text name="ads_ws_hold_part_storage" text="Wartet auf ein Teil: nicht im Werkstattlager"/>
+        <text name="ads_ws_hold_stock_storage" text="Wartet auf Material: zu wenig im Werkstattlager"/>
         <text name="ads_ws_hold_part_lost" text="Wartet auf ein Teil: die Kiste ist verloren"/>
         <text name="ads_ws_badge_own_garage" text="Garage: kein Personal"/>
         <text name="ads_ws_badge_own_no_staff" text="kein Personal"/>

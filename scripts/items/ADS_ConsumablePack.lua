@@ -726,6 +726,27 @@ function ADS_ConsumablePack.extractPartServer(player, pallet, connection)
     return true
 end
 
+--- Server: the own workshop staff takes one part from the workshop storage
+--- (D1). A pallet loses one part, a single loose part is used up. Returns the
+--- part state and the purchase cost carried with it, or nil.
+function ADS_ConsumablePack.takePartServer(vehicle)
+    local spec = ADS_ConsumablePack.isPack(vehicle) and vehicle[SPEC] or nil
+    if spec == nil or not vehicle.isServer or spec.remainingCount <= 0 or spec.extractionPending then
+        return nil
+    end
+    local state = ADS_ConsumablePack.getPartState(vehicle)
+    if spec.isPallet then
+        local cost = ADS_ServiceMaterial.consumeCost(vehicle, 1, spec.remainingCount)
+        spec.remainingCount = spec.remainingCount - 1
+        ADS_ConsumablePack.applyConfiguration(vehicle)
+        vehicle:raiseDirtyFlags(spec.dirtyFlag)
+        return state, cost
+    end
+    local cost = ADS_ServiceMaterial.consumeCost(vehicle, 1, 1)
+    vehicle:delete()
+    return state, cost
+end
+
 -- ==========================================================
 --                  DISMANTLE INTO THE HANDS
 -- ==========================================================

@@ -2024,10 +2024,9 @@ ADS_Config = {
         -- to level 3 in this order.
         OWN_WORKSHOP = {
             ENABLED = true,
-            -- TODO: restore normal durations after UI testing (24 / 48 / 24 hours).
-            HIRE_HOURS = 1 / 3600,
-            TRAINING_HOURS = 1 / 3600,
-            INSTALL_HOURS = 1 / 3600,
+            HIRE_HOURS = 24,
+            TRAINING_HOURS = 48,
+            INSTALL_HOURS = 24,
             EQUIPMENT_SELL_REFUND = 0.5,
             SEVERANCE_MONTHS = 1,
             -- Staff (F2, claude/own-workshop-staff-spec.md). Level tables:

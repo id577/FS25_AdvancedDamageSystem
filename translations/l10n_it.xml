@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Riprendi la riparazione"/>
         <text name="ads_self_repair_hint_resume" text="%s. Clic sinistro — riprendi la riparazione, tieni premuto R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Nessun ricambio compatibile"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Materiale insufficiente nel magazzino dell'officina"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Il veicolo non è nella tua officina: portalo nell'area dell'officina."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Serve l'attrezzatura della tua officina: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Assumi prima un meccanico."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Questo potenziamento non è più previsto."/>
         <text name="ads_ws_hold_own_bay" text="In attesa di una postazione libera"/>
         <text name="ads_ws_hold_part_storage" text="In attesa di un ricambio: non è nel magazzino dell'officina"/>
+        <text name="ads_ws_hold_stock_storage" text="In attesa di materiale: insufficiente nel magazzino dell'officina"/>
         <text name="ads_ws_hold_part_lost" text="In attesa di un ricambio: la scatola è persa"/>
         <text name="ads_ws_badge_own_garage" text="garage: nessun personale"/>
         <text name="ads_ws_badge_own_no_staff" text="nessun personale"/>

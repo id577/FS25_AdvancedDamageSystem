@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Kontynuuj naprawę"/>
         <text name="ads_self_repair_hint_resume" text="%s. LPM — kontynuuj naprawę, przytrzymaj R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Brak pasującej części zamiennej"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Za mało materiału w magazynie warsztatu"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Pojazd nie stoi we własnym warsztacie: wjedź w strefę warsztatu."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Potrzebny sprzęt własnego warsztatu: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Najpierw zatrudnij mechanika."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="To ulepszenie nie jest już planowane."/>
         <text name="ads_ws_hold_own_bay" text="Oczekiwanie na wolne stanowisko"/>
         <text name="ads_ws_hold_part_storage" text="Czeka na część: brak w magazynie warsztatu"/>
+        <text name="ads_ws_hold_stock_storage" text="Czeka na materiał: za mało w magazynie warsztatu"/>
         <text name="ads_ws_hold_part_lost" text="Czeka na część: skrzynka zaginęła"/>
         <text name="ads_ws_badge_own_garage" text="garaż: brak personelu"/>
         <text name="ads_ws_badge_own_no_staff" text="brak personelu"/>

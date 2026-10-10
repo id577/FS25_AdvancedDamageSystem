@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="수리 계속"/>
         <text name="ads_self_repair_hint_resume" text="%s. 좌클릭 — 수리 계속, R 길게 누르기 — 메뉴"/>
         <text name="ads_ws_error_playerPartRequired" text="호환되는 예비 부품 없음"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="작업장 창고에 재료가 부족합니다"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="차량이 내 정비소 안에 없습니다: 정비소 구역으로 들어가세요."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="내 정비소 장비가 필요합니다: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="먼저 정비공을 고용하세요."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="이 업그레이드는 더 이상 계획에 없습니다."/>
         <text name="ads_ws_hold_own_bay" text="비어 있는 작업 공간 대기 중"/>
         <text name="ads_ws_hold_part_storage" text="부품 대기 중: 정비소 창고에 없습니다"/>
+        <text name="ads_ws_hold_stock_storage" text="재료 대기 중: 작업장 창고에 부족합니다"/>
         <text name="ads_ws_hold_part_lost" text="부품 대기 중: 상자를 잃어버렸습니다"/>
         <text name="ads_ws_badge_own_garage" text="정비소: 직원 없음"/>
         <text name="ads_ws_badge_own_no_staff" text="직원 없음"/>

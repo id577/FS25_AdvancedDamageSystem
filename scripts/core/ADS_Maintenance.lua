@@ -637,6 +637,13 @@ local function serializeProcedure(procedure)
         fields[15] = fields[15] or ""
         fields[16] = ADS_Utils.encodeDelimitedString(procedure.partBoxId)
     end
+    -- The purchase cost of the material the staff took from the storage
+    -- (D1) is field 17; its presence marks the material as taken.
+    if procedure.stockCost ~= nil then
+        fields[15] = fields[15] or ""
+        fields[16] = fields[16] or ""
+        fields[17] = string.format("%.6f", math.max(tonumber(procedure.stockCost) or 0, 0))
+    end
     return table.concat(fields, ",")
 end
 
@@ -645,7 +652,7 @@ local function deserializeProcedure(serialized)
     for field in string.gmatch(tostring(serialized or "") .. ",", "(.-),") do
         fields[#fields + 1] = field
     end
-    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 then
+    if #fields ~= 11 and #fields ~= 14 and #fields ~= 15 and #fields ~= 16 and #fields ~= 17 then
         return nil
     end
     local partBoxId = #fields >= 16 and ADS_Utils.decodeDelimitedString(fields[16]) or nil
@@ -668,7 +675,8 @@ local function deserializeProcedure(serialized)
         priceLines = #fields >= 15 and fields[15] ~= "" and ADS_Utils.deserializePriceLines(
             ADS_Utils.decodeDelimitedString(fields[15])
         ) or nil,
-        partBoxId = partBoxId ~= "" and partBoxId or nil
+        partBoxId = partBoxId ~= "" and partBoxId or nil,
+        stockCost = #fields >= 17 and fields[17] ~= "" and math.max(tonumber(fields[17]) or 0, 0) or nil
     }
 end
 
@@ -4113,6 +4121,12 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_CONSUMABLE, {
     end,
     quote = quoteConsumableProcedure,
     apply = function(vehicle, workOrder, procedure)
+        -- A part from the workshop storage keeps its own state (D1).
+        local partState = procedure.stockPartState
+        if partState ~= nil and ADS_Consumables.installPart ~= nil
+            and ADS_Consumables.installPart(vehicle, procedure.targetId, partState, nil) then
+            return true
+        end
         return vehicle:replaceADSConsumable(procedure.targetId, procedure.consumableQuality)
     end,
     getLogServiceType = function(procedure)
@@ -4378,6 +4392,16 @@ function M.quoteProcedure(vehicle, descriptor, workshopTypeOrCtx, options)
             end
             quote.partPrice = 0
             quote.price = math.max(quote.price - boxed, 0)
+        end
+        -- Fluids, grease, battery and air filter of the staff without a
+        -- storekeeper come from the workshop storage, paid when bought (D1).
+        if quote.requirements.parts == nil and ADS_PlayerWorkshop ~= nil
+            and ADS_PlayerWorkshop.usesStockMaterials ~= nil
+            and ADS_PlayerWorkshop.isStockProcedure(quote.procedure)
+            and ADS_PlayerWorkshop.usesStockMaterials(ctx, vehicle) then
+            local material = tonumber(quote.materialPrice) or 0
+            quote.materialPrice = 0
+            quote.price = math.max(quote.price - material, 0)
         end
     end
 
@@ -5007,7 +5031,9 @@ local function addProcedureLogEntry(vehicle, workOrder, procedure, inspectionSna
         inspectionType or procedure.type,
         procedure.partType or procedure.consumableQuality or "NONE",
         false,
-        procedure.price,
+        -- Material from the workshop storage was paid when it was bought; the
+        -- log keeps its cost with the service (D1).
+        (tonumber(procedure.price) or 0) + math.max(tonumber(procedure.stockCost) or 0, 0),
         true,
         {
             procedureType = procedure.type,
@@ -5654,6 +5680,14 @@ function M.startWorkOrder(vehicle, expectedTotalPrice)
             return false, partsReason
         end
         partsAllocation = allocation
+        -- The staff needs the materials of the whole order on the shelves (D1).
+        if ADS_PlayerWorkshop.usesStockMaterials ~= nil and ADS_PlayerWorkshop.usesStockMaterials(ctx, vehicle) then
+            local stockOk, stockReason = ADS_PlayerWorkshop.checkOrderStock(
+                vehicle, workOrder.procedures, partsInventory, ctx)
+            if not stockOk then
+                return false, stockReason
+            end
+        end
     end
 
     -- Re-quote every procedure against the fresh context: the stored prices

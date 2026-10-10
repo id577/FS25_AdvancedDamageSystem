@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Continue repair"/>
         <text name="ads_self_repair_hint_resume" text="%s. LMB — continue repair, hold R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="No compatible spare part"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Not enough material in the workshop storage"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="The vehicle is not in your own workshop: drive it into the workshop area."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Needs your workshop's equipment: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Hire a mechanic first."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="This upgrade is no longer planned."/>
         <text name="ads_ws_hold_own_bay" text="Waiting for a free bay"/>
         <text name="ads_ws_hold_part_storage" text="Waiting for a part: no box in the workshop storage"/>
+        <text name="ads_ws_hold_stock_storage" text="Waiting for material: not enough in the workshop storage"/>
         <text name="ads_ws_hold_part_lost" text="Waiting for a part: the box is lost"/>
         <text name="ads_ws_badge_own_garage" text="garage: no staff"/>
         <text name="ads_ws_badge_own_no_staff" text="no staff"/>

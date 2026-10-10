@@ -1267,6 +1267,7 @@
         <text name="ads_self_repair_resume_work" text="Pokračovat v opravě"/>
         <text name="ads_self_repair_hint_resume" text="%s. LTM — pokračovat v opravě, podržte R — menu"/>
         <text name="ads_ws_error_playerPartRequired" text="Chybí vhodný náhradní díl"/>
+        <text name="ads_ws_error_stockMaterialMissing" text="Ve skladu dílny není dost materiálu"/>
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Vozidlo není ve vaší dílně: zajeďte do zóny dílny."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Potřebuje vybavení vaší dílny: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Nejdřív najměte mechanika."/>
@@ -1319,6 +1320,7 @@
         <text name="ads_ws_error_ownPlanItemNotFound" text="Toto vylepšení už není v plánu."/>
         <text name="ads_ws_hold_own_bay" text="Čeká na volné stání"/>
         <text name="ads_ws_hold_part_storage" text="Čeká na díl: není ve skladu dílny"/>
+        <text name="ads_ws_hold_stock_storage" text="Čeká na materiál: ve skladu dílny ho není dost"/>
         <text name="ads_ws_hold_part_lost" text="Čeká na díl: krabice se ztratila"/>
         <text name="ads_ws_badge_own_garage" text="garáž: bez personálu"/>
         <text name="ads_ws_badge_own_no_staff" text="bez personálu"/>
