@@ -1673,10 +1673,9 @@ ADS_Config = {
                     titleKey = "ads_spec_workshop_own",
                     icon = "workshop_type_owned.dds",
                     color = {1.000, 0.727, 0.028, 1},
-                    -- The garage hours; the reception staff extends them
-                    -- (scripts/core/workshop/ADS_OwnWorkshop.lua).
-                    schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE",
-                        openHour = 8, closeHour = 17},
+                    -- The dealer hours (F2: the reception no longer moves
+                    -- them; overtime is a future mechanic).
+                    schedule = {alwaysAvailableSetting = "OWN_ALWAYS_AVAILABLE"},
                     -- The equipment level stays at the top: the own workshop
                     -- gates its work by its staff and equipment instead
                     -- (workshopUpgrades, scripts/core/workshop/ADS_OwnWorkshop.lua).
@@ -1859,6 +1858,16 @@ ADS_Config = {
         COMPONENT_MIN_LABOR_HOURS = 1.0,
         COMPONENT_MAX_LABOR_HOURS = 4.0,
         COMPONENT_MIN_REPAIR_RESOURCE = 0.30,
+        -- Poor repair (F2b): the breakdown is removed, but a random share of
+        -- the component stress stays. The chance is per component class
+        -- (complex: needs tools beyond hand tools and a jack) and is scaled
+        -- by the defect multiplier of the executor (staff level, mobile van).
+        BAD_REPAIR = {
+            SIMPLE_CHANCE = 0.04,
+            COMPLEX_CHANCE = 0.06,
+            REMAINING_STRESS_MIN = 0.50,
+            REMAINING_STRESS_MAX = 0.90
+        },
         COMPONENT_LABOR_PRICE_RATIO_PER_HOUR = 0.20,
         COMPONENT_STATUS_REPLACEMENT_RESOURCE = 0.20,
         COMPONENT_STATUS_ATTENTION_RESOURCE = 0.40,
@@ -1886,6 +1895,11 @@ ADS_Config = {
             ENABLED = true,
             DURATION_MONTHS = 12,
             LIFESPAN_SHARE = 0.2,
+            -- A repair at the dealer is covered against a repeated failure
+            -- of the component for the shorter of these terms (scaled per
+            -- tier of the part in place like an installed part).
+            REPAIR_DURATION_MONTHS = 6,
+            REPAIR_LIFESPAN_SHARE = 0.1,
             -- Coverage length multiplier per installed part tier; a tier
             -- missing here or set to 0 gets no warranty on the work.
             PART_TIER_COVERAGE = {
@@ -2010,64 +2024,73 @@ ADS_Config = {
         -- to level 3 in this order.
         OWN_WORKSHOP = {
             ENABLED = true,
-            HIRE_HOURS = 24,
-            TRAINING_HOURS = 48,
-            INSTALL_HOURS = 24,
+            -- TODO: restore normal durations after UI testing (24 / 48 / 24 hours).
+            HIRE_HOURS = 1 / 3600,
+            TRAINING_HOURS = 1 / 3600,
+            INSTALL_HOURS = 1 / 3600,
             EQUIPMENT_SELL_REFUND = 0.5,
             SEVERANCE_MONTHS = 1,
-            -- The garage takes the field repairs of vehicles from this
-            -- maintainability on; a mechanic takes every vehicle.
-            GARAGE_FIELD_REPAIR_MAINTAINABILITY = 1.0,
+            -- Staff (F2, claude/own-workshop-staff-spec.md). Level tables:
+            -- index 1 = nobody hired, then levels 1..3. DURATION: work time
+            -- of the trade against the dealer norm; INSTALL_DEFECT: defect
+            -- chance of an installed part; REPAIR_RESTORE: {min, max} share of
+            -- resource a repair restores (uniform random), false: none.
             STAFF = {
+                -- Opens all work except the repair of electronics; mechanical
+                -- work and the replacement of electrical parts.
                 mechanic = {
                     order = 1,
                     SALARY = {1500, 2500, 4000},
                     TRAINING_COST = {3000, 6000},
-                    -- Mechanical work (components, service, fluids).
-                    DURATION = {3.0, 1.5, 1.2, 1.0},
-                    REPAIR_REMAINING_STRESS = {0.75, 0.5, 0.25, 0.0},
-                    INSTALL_DEFECT_MULTIPLIER = {3.0, 2.0, 1.0, 0.5}
+                    DURATION = {2.0, 2.0, 1.0, 0.5},
+                    INSTALL_DEFECT_MULTIPLIER = {2.0, 2.0, 1.0, 0.0},
+                    REPAIR_RESTORE = {false, false, {0.01, 0.10}, {0.05, 0.20}}
                 },
+                -- Opens the complete inspection, tuning and the repair of
+                -- electronics; inspections and electronics repair.
                 diagnostician = {
                     order = 2,
                     SALARY = {2000, 3200, 5000},
                     TRAINING_COST = {4000, 8000},
-                    -- Inspections, electrical components and tuning.
-                    DURATION = {3.0, 1.5, 1.2, 1.0}
+                    DURATION = {2.0, 2.0, 1.0, 0.5},
+                    INSTALL_DEFECT_MULTIPLIER = {2.0, 2.0, 1.0, 0.0},
+                    REPAIR_RESTORE = {false, false, {0.01, 0.10}, {0.05, 0.20}}
                 },
+                -- Opens parallel work (bays); every work of the workshop is
+                -- faster. Taking vehicles of bots and other players: TODO.
                 receptionist = {
                     order = 3,
                     SALARY = {1200, 2000, 3000},
                     TRAINING_COST = {2500, 5000},
-                    -- Working hours {open, close}; false: around the clock.
-                    HOURS = {{8, 17}, {7, 19}, {6, 22}, false},
-                    -- Vehicles in work at the same time.
-                    BAYS = {1, 2, 3, 4}
+                    BAYS = {1, 2, 3, 4},
+                    DURATION = {1.0, 0.9, 0.8, 0.7}
                 },
+                -- Buys missing parts from the catalog; hired only with the
+                -- parts storage (REQUIRES_EQUIPMENT).
                 storekeeper = {
                     order = 4,
                     SALARY = {1000, 1800, 2800},
                     TRAINING_COST = {2000, 4000},
-                    -- Needs the parts storage for any effect.
-                    PART_DISCOUNT = {0.0, 0.05, 0.10, 0.15},
-                    SUPPLIES_MULTIPLIER = {1.0, 1.0, 0.75, 0.0}
+                    REQUIRES_EQUIPMENT = "partsStorage",
+                    PART_DISCOUNT = {0.0, 0.0, 0.05, 0.10}
                 },
+                -- Body works, repaint, protective treatment. REPAINT_PRICE:
+                -- share of the dealer repaint price (F3).
                 bodyworker = {
                     order = 5,
                     SALARY = {1400, 2300, 3600},
                     TRAINING_COST = {3000, 6000},
-                    DURATION = {3.0, 1.5, 1.2, 0.7}
+                    DURATION = {2.0, 2.0, 1.0, 0.5},
+                    REPAINT_PRICE = {1.0, 1.0, 0.5, 0.2}
                 }
             },
             EQUIPMENT = {
                 -- TOOLS: what the equipment adds to the workshop kit
                 -- (WORKSHOP.TOOLS); ICON overrides the own_equipment_<id> icon.
-                lift = {order = 1, PRICE = 15000, REPLACEMENT_DURATION = 0.8, TOOLS = {"lift"}},
+                lift = {order = 1, PRICE = 15000, TOOLS = {"lift"}},
                 crane = {order = 2, PRICE = 20000, TOOLS = {"lightCrane", "heavyCrane"}},
-                machiningShop = {order = 3, PRICE = 18000, TOOLS = {"machining"},
-                    ICON = "workshop_part_replacement.dds"},
-                weldingStation = {order = 4, PRICE = 5000, TOOLS = {"welding"},
-                    ICON = "workshop_repair.dds"},
+                machiningShop = {order = 3, PRICE = 18000, TOOLS = {"machining"}},
+                weldingStation = {order = 4, PRICE = 5000, TOOLS = {"welding"}},
                 diagnosticBench = {order = 5, PRICE = 25000, TOOLS = {"scanner", "bench"}},
                 partsStorage = {order = 6, PRICE = 12000},
                 paintBooth = {order = 7, PRICE = 30000}
@@ -2280,8 +2303,10 @@ ADS_Config = {
         -- A work with a stateId installs that condition state when completed;
         -- the factory choice has no state of its own and removes the states
         -- of its alternatives. A work with repaintsVehicle resets the paint
-        -- wear and is priced from the vanilla repaint formula for the current
-        -- wear, divided by priceDivisor.
+        -- wear. A work with repaintPrice is a full repaint priced like a real
+        -- one (F3): BASE + NEW_PRICE_RATIO of the new vehicle price, clamped
+        -- to MIN..MAX and rounded to ROUND, whatever the paint wear; the own
+        -- workshop scales it by its bodyworker (STAFF.bodyworker.REPAINT_PRICE).
         ADDITIONAL_WORKS = {
             {
                 id = "bodyProtectiveTreatment",
@@ -2305,8 +2330,7 @@ ADS_Config = {
                 name = "Full repaint",
                 descriptionKey = "ads_ws_additional_full_repaint_description",
                 description = "Complete body repaint with surface preparation",
-                vanillaRepaintPrice = true,
-                priceDivisor = 5,
+                repaintPrice = {BASE = 4000, NEW_PRICE_RATIO = 0.03, MIN = 5000, MAX = 40000, ROUND = 1000},
                 repaintsVehicle = true,
                 baseHours = 8.0
             },

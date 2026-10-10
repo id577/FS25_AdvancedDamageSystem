@@ -3879,6 +3879,11 @@ function M.repairComponent(vehicle, componentId, options)
         1.0
     )
     state.stress = sanitizeNumber(state.stress, 0.0, 0.0) * remainingStress
+    -- A skilled repair restores some resource (own workshop staff, F2).
+    local restore = sanitizeNumber(type(options) == "table" and options.restoreResource or nil, 0.0, 0.0, 1.0)
+    if restore > 0 then
+        state.resource = math.min(sanitizeNumber(state.resource, 0.0, 0.0, 1.0) + restore, 1.0)
+    end
     state.lastStressTime = sanitizeNumber(
         vehicle.spec_AdvancedDamageSystem.componentSimulationTime,
         0.0,

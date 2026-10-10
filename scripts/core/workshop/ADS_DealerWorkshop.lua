@@ -200,17 +200,30 @@ function M.getCoverage(vehicle, componentId, record)
     return nil
 end
 
---- Active (not expired, not voided) coverage of a component, or nil.
+--- Coverage of the last dealer repair of a component (F2b), or nil.
+function M.getRepairCoverage(vehicle, componentId, record)
+    record = record or M.getRecord(vehicle)
+    local repairs = type(record.repairs) == "table" and record.repairs or {}
+    local coverage = repairs[componentId]
+    return type(coverage) == "table" and coverage or nil
+end
+
+--- Active (not expired, not voided) coverage of a component, or nil. The
+--- part or factory coverage comes first; a dealer repair adds its own
+--- shorter coverage of the work (kind "repair") and never shortens them.
 function M.getActiveCoverage(vehicle, componentId, record)
     record = record or M.getRecord(vehicle)
     local coverage, kind, partType = M.getCoverage(vehicle, componentId, record)
     local operatingHours = getOperatingHours(vehicle)
-    if isCoverageActive(
-        coverage,
-        operatingHours,
-        ADS_Workshop.getAbsoluteHours()
-    ) and not isCoverageMaintenanceViolated(vehicle, componentId, coverage, kind) then
+    local now = ADS_Workshop.getAbsoluteHours()
+    if isCoverageActive(coverage, operatingHours, now)
+        and not isCoverageMaintenanceViolated(vehicle, componentId, coverage, kind) then
         return coverage, kind, partType
+    end
+    local repair = M.getRepairCoverage(vehicle, componentId, record)
+    if isCoverageActive(repair, operatingHours, now)
+        and not isCoverageMaintenanceViolated(vehicle, componentId, repair, "repair") then
+        return repair, "repair", repair.partType
     end
     return nil
 end
@@ -334,6 +347,12 @@ local function voidMaintenanceCoverage(vehicle, data)
                 componentsVoided = true
             end
         end
+        local repair = (data.repairs or {})[componentId]
+        if isCoverageActive(repair, operatingHours, now)
+            and isCoverageMaintenanceViolated(vehicle, componentId, repair, "repair") then
+            repair.voided = true
+            componentsVoided = true
+        end
     end
     return factoryVoided, componentsVoided
 end
@@ -445,6 +464,48 @@ local function recordInstalledPart(ctx, vehicle, procedure)
                 + getLifespan() * nominalLife * getLifespanShare() * tierCoverage
         end
         data.components[componentId] = componentRecord
+        -- A new part ends the coverage of an earlier repair.
+        if type(data.repairs) == "table" then
+            data.repairs[componentId] = nil
+        end
+    end)
+end
+
+--- Server: a repair at a "warrantyService" workshop covers the work against a
+--- repeated failure for REPAIR_DURATION_MONTHS or REPAIR_LIFESPAN_SHARE of
+--- the component lifespan, scaled per tier of the part in place (F2b).
+local function recordRepairedPart(ctx, vehicle, procedure)
+    local componentId = procedure.targetId
+    local definition = ADS_Components.getComponentDefinition(componentId)
+    if definition == nil or not ADS_Workshop.hasFeature(ctx, M.FEATURE) then
+        return
+    end
+    local state = ADS_Components.getComponentState(vehicle, componentId)
+    local partType = state ~= nil and state.partType or AdvancedDamageSystem.PART_TYPES.OEM
+    local tierCoverage = getPartTierCoverage(partType)
+    if tierCoverage <= 0 then
+        return
+    end
+    local config = getConfig()
+    local months = math.max(tonumber(config.REPAIR_DURATION_MONTHS) or 6, 0)
+    local share = math.max(tonumber(config.REPAIR_LIFESPAN_SHARE) or 0.1, 0)
+    local operatingHours = getOperatingHours(vehicle)
+    local now = ADS_Workshop.getAbsoluteHours()
+    updateRecord(vehicle, function(data)
+        if data.initialized ~= true then
+            initializeRecord(vehicle, data)
+        end
+        data.repairs = data.repairs or {}
+        data.repairs[componentId] = {
+            repairedAt = now,
+            partType = partType,
+            covered = true,
+            voided = false,
+            maintenanceExposureHours = ADS_Consumables.getMaintenanceComponentHours(vehicle, componentId),
+            expiresAt = now + months * getMonthHours(),
+            opHoursLimit = operatingHours
+                + getLifespan() * math.max(tonumber(definition.nominalLife) or 1, 0) * share * tierCoverage
+        }
     end)
 end
 
@@ -487,6 +548,8 @@ ADS_Workshop.addListener(ADS_Workshop.EVENTS.PROCEDURE_COMPLETED,
         local procedureTypes = ADS_Maintenance.PROCEDURE_TYPES
         if procedure.type == procedureTypes.REPLACE_COMPONENT then
             recordInstalledPart(ctx, vehicle, procedure)
+        elseif procedure.type == procedureTypes.REPAIR_COMPONENT then
+            recordRepairedPart(ctx, vehicle, procedure)
         elseif procedure.type == procedureTypes.INSPECTION
             and tonumber(procedure.inspectionLevel)
                 == ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS then
@@ -514,8 +577,12 @@ function M.isProcedureCovered(ctx, vehicle, procedure)
         return false
     end
     local componentId = procedure.targetId
-    local coverage, _, coveredPartType = M.getActiveCoverage(vehicle, componentId)
+    local coverage, kind, coveredPartType = M.getActiveCoverage(vehicle, componentId)
     if coverage == nil then
+        return false
+    end
+    if isReplacement and kind == "repair" then
+        -- The repair coverage pays for the repeated repair only.
         return false
     end
     if isReplacement then

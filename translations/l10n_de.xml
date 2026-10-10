@@ -466,6 +466,7 @@
         <text name="ads_ws_additional_add" text="Zur Bestellung hinzufügen"/>
         <text name="ads_ws_additional_remove" text="Aus Bestellung entfernen"/>
         <text name="ads_ws_additional_installed" text="Installiert"/>
+        <text name="ads_ws_additional_not_installed" text="Nicht installiert"/>
         <text name="ads_ws_additional_in_order" text="In Bestellung"/>
         <text name="ads_ws_progress_action_additional" text="zusätzliche Arbeit"/>
         <text name="ads_ws_work_additional" text="Zusätzliche Arbeit"/>
@@ -502,26 +503,26 @@
         <text name="ads_own_storage_no_site" text="Das Fahrzeug steht nicht im Werkstattbereich"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Stufe %d: %s"/>
-        <text name="ads_own_staff_mechanic_level1" text="Arbeit ×1,5, Feldreparaturen an jedem Fahrzeug, Defekte ×2"/>
-        <text name="ads_own_staff_mechanic_level2" text="Arbeit ×1,2, Feldwechsel (Hebebühne), Werkstattreparaturen"/>
-        <text name="ads_own_staff_mechanic_level3" text="Arbeit ×1,0, Werkstattwechsel (Kran), kein Stress"/>
-        <text name="ads_own_staff_diagnostician_level1" text="Inspektionen ×1,5, Elektroreparaturen"/>
-        <text name="ads_own_staff_diagnostician_level2" text="×1,2, Elektrowechsel, vollständige Inspektion (Prüfstand)"/>
-        <text name="ads_own_staff_diagnostician_level3" text="×1,0, Motor- und Getriebe-Tuning (Prüfstand)"/>
-        <text name="ads_own_staff_receptionist_level1" text="Zeiten 7:00–19:00, 2 Arbeitsplätze"/>
-        <text name="ads_own_staff_receptionist_level2" text="Zeiten 6:00–22:00, 3 Arbeitsplätze"/>
-        <text name="ads_own_staff_receptionist_level3" text="rund um die Uhr, 4 Arbeitsplätze"/>
-        <text name="ads_own_staff_storekeeper_level1" text="Teile und Verbrauchsmaterial -5 % (Teilelager)"/>
-        <text name="ads_own_staff_storekeeper_level2" text="-10 %, Werkstattmaterial -25 % (Teilelager)"/>
-        <text name="ads_own_staff_storekeeper_level3" text="-15 %, Werkstattmaterial kostenlos (Teilelager)"/>
-        <text name="ads_own_staff_bodyworker_level1" text="Karosseriearbeit ×1,5, Schutzauftrag"/>
-        <text name="ads_own_staff_bodyworker_level2" text="Karosseriearbeit ×1,2, Umlackierung (Lackierkabine)"/>
-        <text name="ads_own_staff_bodyworker_level3" text="Karosseriearbeit ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Arbeiten von unten: Motorölpumpe, Getriebesteuerung"/>
-        <text name="ads_own_equipment_crane_description" text="Leichte und schwere Teile: Zylinderkopf, Endantriebe, Motor, Getriebe, Achsen"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner und Prüfstand: komplette Inspektion, Tuning, Einspritz- und Elektronikreparatur"/>
-        <text name="ads_own_equipment_partsStorage_description" text="Lagerist-Rabatte auf Teile und Verbrauchsmaterial"/>
-        <text name="ads_own_equipment_paintBooth_description" text="Fahrzeug umlackieren"/>
+        <text name="ads_own_staff_mechanic_level1" text="Wartet Maschinen und repariert die Mechanik&#10;Arbeitet langsam und sammelt noch Erfahrung&#10;Kann bei Reparatur und Montage Fehler machen"/>
+        <text name="ads_own_staff_mechanic_level2" text="Beherrscht Reparatur und Montage sicher&#10;Arbeitet im Tempo eines erfahrenen Mechanikers&#10;Verlängert die Lebensdauer reparierter Bauteile"/>
+        <text name="ads_own_staff_mechanic_level3" text="Erledigt schwierige Arbeiten schnell und sicher&#10;Vermeidet Fehler bei Reparatur und Montage&#10;Gibt instandgesetzten Bauteilen deutlich mehr Lebensdauer"/>
+        <text name="ads_own_staff_diagnostician_level1" text="Führt vollständige Prüfungen und Tuning durch&#10;Übernimmt Reparaturen an der Elektronik&#10;Arbeitet langsam und macht noch gelegentlich Fehler"/>
+        <text name="ads_own_staff_diagnostician_level2" text="Diagnostiziert und repariert sicher&#10;Arbeitet im Tempo eines erfahrenen Spezialisten&#10;Verlängert die Lebensdauer reparierter Elektronik"/>
+        <text name="ads_own_staff_diagnostician_level3" text="Erledigt Diagnose und Reparatur zügig&#10;Repariert Elektronik ohne Ausführungsfehler&#10;Gibt instandgesetzter Elektronik deutlich mehr Lebensdauer"/>
+        <text name="ads_own_staff_receptionist_level1" text="Organisiert die Arbeit an zwei Arbeitsplätzen&#10;Hilft den Mechanikern, konzentriert zu arbeiten"/>
+        <text name="ads_own_staff_receptionist_level2" text="Koordiniert die Arbeit an drei Arbeitsplätzen&#10;Sorgt für einen klaren Arbeitsablauf"/>
+        <text name="ads_own_staff_receptionist_level3" text="Behält vier Arbeitsplätze im Blick&#10;Sorgt für ein eingespieltes Werkstattteam"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Bestellt fehlende Teile aus dem Katalog"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Handelt mit Lieferanten Rabatte auf Teile aus"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Nutzt seine Kontakte für bessere Teilepreise"/>
+        <text name="ads_own_staff_bodyworker_level1" text="Übernimmt Karosseriearbeiten und Lackierung&#10;Trägt Schutzbeschichtungen auf&#10;Arbeitet langsam und übt noch sein Handwerk"/>
+        <text name="ads_own_staff_bodyworker_level2" text="Erledigt Karosseriearbeiten sicher&#10;Arbeitet im Tempo eines erfahrenen Fachmanns&#10;Lackiert deutlich günstiger als der Händler"/>
+        <text name="ads_own_staff_bodyworker_level3" text="Erledigt Karosseriearbeiten und Lackierung zügig&#10;Lackiert für einen Bruchteil des Händlerpreises"/>
+        <text name="ads_own_equipment_lift_description" text="→ Hebt Maschinen an und macht Bauteile von unten zugänglich&#10;→ Ermöglicht den Zugang zur Motorölpumpe und hydraulischen Getriebesteuerung"/>
+        <text name="ads_own_equipment_crane_description" text="→ Hilft beim Aus- und Einbau schwerer Baugruppen&#10;→ Ermöglicht Arbeiten an Motoren, Getrieben, Achsen und Endantrieben"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="→ Hilft, Fehler zu finden, die bei einer gewöhnlichen Inspektion verborgen bleiben&#10;→ Bietet dem Diagnostiker alles für die Abstimmung von Maschinen und die Reparatur von Kraftstoffsystemen und Elektronik"/>
+        <text name="ads_own_equipment_partsStorage_description" text="→ Hier lagern Ersatzteilkisten für die Werkstatt&#10;→ Der Lagerist verwaltet die Bestände und bestellt benötigte Teile"/>
+        <text name="ads_own_equipment_paintBooth_description" text="→ Schafft geeignete Bedingungen zum Lackieren von Maschinen&#10;→ Ermöglicht dem Karosseriebauer, die Lackierung zu erneuern"/>
         <text name="ads_ws_error_workshopToolMissing" text="Benötigt: %s."/>
         <text name="ads_ws_tool_hand" text="Handwerkzeug"/>
         <text name="ads_ws_tool_jack" text="Wagenheber und Böcke"/>
@@ -534,8 +535,8 @@
         <text name="ads_ws_tool_welding" text="Schweißen"/>
         <text name="ads_own_equipment_machiningShop" text="Maschinenwerkstatt"/>
         <text name="ads_own_equipment_weldingStation" text="Schweißplatz"/>
-        <text name="ads_own_equipment_machiningShop_description" text="Lager, Buchsen, Ventilsitze, Ausbohren: Reparatur von Motor-, Getriebe- und Achsteilen"/>
-        <text name="ads_own_equipment_weldingStation_description" text="Schweißen und Löten: Kühler, Hubwerk und Rahmen"/>
+        <text name="ads_own_equipment_machiningShop_description" text="→ Ermöglicht die Aufarbeitung verschlissener Teile&#10;→ Hier werden Buchsen und Lager gewechselt, Ventilsitze bearbeitet und Bauteile aufgebohrt"/>
+        <text name="ads_own_equipment_weldingStation_description" text="→ Bringt beschädigte Metallteile wieder in einen einsatzfähigen Zustand&#10;→ Hier werden Rahmen und Anbauvorrichtungen geschweißt und Kühler gelötet"/>
         <text name="ads_own_status_not_hired" text="nicht eingestellt"/>
         <text name="ads_own_status_owned" text="eingebaut"/>
         <text name="ads_own_status_not_owned" text="nicht in Besitz"/>
@@ -1269,6 +1270,11 @@
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Das Fahrzeug steht nicht in deiner Werkstatt: fahre es in den Werkstattbereich."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Benötigt Ausrüstung deiner Werkstatt: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Stelle zuerst einen Mechaniker ein."/>
+        <text name="ads_ws_error_ownPlanNeedsEquipment" text="Zuerst kaufen: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsFire" text="Zuerst entlassen: %s."/>
+        <text name="ads_ws_error_ownPlanMechanicLast" text="Der Mechaniker kann nicht entlassen werden, solange andere Mitarbeiter unter ihm arbeiten: %s. Entlasse sie zuerst."/>
+        <text name="ads_own_sell_fires_question" text="Ohne es kann der %s nicht arbeiten. Verkaufen und den Mitarbeiter mit Abfindung entlassen?"/>
+        <text name="ads_own_sell_fires_title" text="Ausrüstung verkaufen"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Aufträge dieser Art sind noch nicht verfügbar."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Diese Werkstatt wartet dieses Verbrauchsteil nicht."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Diese Werkstatt bietet die gewählte Arbeit nicht an."/>
@@ -1481,6 +1487,20 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Einstellung für Straßentransport und Zugarbeit. Effektive Übersetzung -8% über 20 km/h, Höchstgeschwindigkeit +8% (begrenzt auf +5 km/h)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Getriebe: Werkseinstellungen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Werks-Schaltstrategie des Herstellers. Originale Traktion bei niedriger Geschwindigkeit und Höchstgeschwindigkeit."/>
+        <text name="ads_own_status_hired" text="Hired"/>
+        <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
+        <text name="ads_own_card_salary" text="Salary %s/month"/>
+        <text name="ads_own_card_current" text="Current"/>
+        <text name="ads_own_card_next" text="Next"/>
+        <text name="ads_own_card_reached" text="Reached"/>
+        <text name="ads_own_card_future" text="Later"/>
+        <text name="ads_own_card_equipment_ready" text="Installed: %s"/>
+        <text name="ads_own_card_equipment_needed" text="Required: %s"/>
+        <text name="ads_own_card_training_details" text="Training %s · %s"/>
+        <text name="ads_own_card_hiring_details" text="Hiring · %s"/>
+        <text name="ads_own_action_fire" text="Dismiss"/>
+        <text name="ads_own_action_sell" text="Sell"/>
+        <text name="ads_own_short_seconds" text="%d s"/>
     </texts>
 </l10n>
 

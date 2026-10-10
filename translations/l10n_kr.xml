@@ -466,6 +466,7 @@
         <text name="ads_ws_additional_add" text="주문에 추가"/>
         <text name="ads_ws_additional_remove" text="주문에서 제거"/>
         <text name="ads_ws_additional_installed" text="설치됨"/>
+        <text name="ads_ws_additional_not_installed" text="미설치"/>
         <text name="ads_ws_additional_in_order" text="주문에 포함됨"/>
         <text name="ads_ws_progress_action_additional" text="추가 작업"/>
         <text name="ads_ws_work_additional" text="추가 작업"/>
@@ -502,26 +503,26 @@
         <text name="ads_own_storage_no_site" text="차량이 정비소 구역에 없습니다"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="레벨 %d: %s"/>
-        <text name="ads_own_staff_mechanic_level1" text="작업 ×1.5, 모든 차량 현장 수리, 결함 ×2"/>
-        <text name="ads_own_staff_mechanic_level2" text="작업 ×1.2, 현장 교체(리프트), 작업장 수리"/>
-        <text name="ads_own_staff_mechanic_level3" text="작업 ×1.0, 작업장 교체(크레인), 스트레스 없음"/>
-        <text name="ads_own_staff_diagnostician_level1" text="점검 ×1.5, 전기 수리"/>
-        <text name="ads_own_staff_diagnostician_level2" text="×1.2, 전기 교체, 정밀 점검(벤치)"/>
-        <text name="ads_own_staff_diagnostician_level3" text="×1.0, 엔진 및 변속기 튜닝(벤치)"/>
-        <text name="ads_own_staff_receptionist_level1" text="운영 7:00–19:00, 작업 공간 2개"/>
-        <text name="ads_own_staff_receptionist_level2" text="운영 6:00–22:00, 작업 공간 3개"/>
-        <text name="ads_own_staff_receptionist_level3" text="24시간 연중무휴, 작업 공간 4개"/>
-        <text name="ads_own_staff_storekeeper_level1" text="부품 및 소모품 -5% (부품 창고)"/>
-        <text name="ads_own_staff_storekeeper_level2" text="-10%, 작업장 자재 -25% (부품 창고)"/>
-        <text name="ads_own_staff_storekeeper_level3" text="-15%, 작업장 자재 무료 (부품 창고)"/>
-        <text name="ads_own_staff_bodyworker_level1" text="판금 작업 ×1.5, 보호 처리"/>
-        <text name="ads_own_staff_bodyworker_level2" text="판금 작업 ×1.2, 재도장(도장 부스)"/>
-        <text name="ads_own_staff_bodyworker_level3" text="판금 작업 ×0.7"/>
-        <text name="ads_own_equipment_lift_description" text="하부 작업: 엔진 오일 펌프, 변속기 제어"/>
-        <text name="ads_own_equipment_crane_description" text="경량·중량 부품: 실린더 헤드, 최종 감속기, 엔진, 변속기, 차축"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="스캐너와 시험대: 전체 점검, 튜닝, 분사 장치 및 전자 장치 수리"/>
-        <text name="ads_own_equipment_partsStorage_description" text="창고 관리인의 부품 및 소모품 할인"/>
-        <text name="ads_own_equipment_paintBooth_description" text="차량 재도장"/>
+        <text name="ads_own_staff_mechanic_level1" text="기계를 정비하고 기계 부품을 수리합니다&#10;경험을 쌓는 중이라 작업 속도가 느립니다&#10;수리와 조립 과정에서 실수할 수 있습니다"/>
+        <text name="ads_own_staff_mechanic_level2" text="수리와 조립을 자신 있게 해냅니다&#10;숙련된 정비사다운 속도로 작업합니다&#10;수리한 부품의 수명을 늘려 줍니다"/>
+        <text name="ads_own_staff_mechanic_level3" text="복잡한 작업도 빠르고 능숙하게 해냅니다&#10;수리와 조립 과정에서 실수하지 않습니다&#10;복원한 부품의 수명을 눈에 띄게 늘려 줍니다"/>
+        <text name="ads_own_staff_diagnostician_level1" text="종합 점검과 성능 조정을 수행합니다&#10;전자 장치 수리를 맡습니다&#10;작업 속도가 느리고 아직 실수할 수 있습니다"/>
+        <text name="ads_own_staff_diagnostician_level2" text="진단과 수리를 자신 있게 수행합니다&#10;숙련된 전문가다운 속도로 작업합니다&#10;수리한 전자 장치의 수명을 늘려 줍니다"/>
+        <text name="ads_own_staff_diagnostician_level3" text="진단과 수리를 빠르게 처리합니다&#10;전자 장치를 작업 결함 없이 수리합니다&#10;복원한 전자 장치의 수명을 크게 늘려 줍니다"/>
+        <text name="ads_own_staff_receptionist_level1" text="두 작업 구역의 일을 정리합니다&#10;정비사들이 작업에 집중하도록 돕습니다"/>
+        <text name="ads_own_staff_receptionist_level2" text="세 작업 구역의 일을 조율합니다&#10;명확한 작업 순서를 마련합니다"/>
+        <text name="ads_own_staff_receptionist_level3" text="네 작업 구역을 관리합니다&#10;정비소 전체가 손발을 맞춰 일하게 합니다"/>
+        <text name="ads_own_staff_storekeeper_level1" text="부족한 부품을 카탈로그에서 주문합니다"/>
+        <text name="ads_own_staff_storekeeper_level2" text="공급업체와 협상해 부품 할인을 받습니다"/>
+        <text name="ads_own_staff_storekeeper_level3" text="인맥을 활용해 부품을 더 좋은 가격에 구입합니다"/>
+        <text name="ads_own_staff_bodyworker_level1" text="차체 작업과 도색을 수행합니다&#10;보호 코팅을 입힙니다&#10;기술을 익히는 중이라 작업 속도가 느립니다"/>
+        <text name="ads_own_staff_bodyworker_level2" text="차체 작업을 자신 있게 해냅니다&#10;숙련된 기술자다운 속도로 작업합니다&#10;대리점보다 훨씬 저렴하게 도색합니다"/>
+        <text name="ads_own_staff_bodyworker_level3" text="차체 작업과 도색을 빠르게 처리합니다&#10;대리점 가격의 일부만으로 도색합니다"/>
+        <text name="ads_own_equipment_lift_description" text="→ 장비를 들어 올려 하부 부품에 접근할 수 있게 합니다&#10;→ 엔진 오일 펌프와 변속기 유압 제어 장치에 접근할 수 있게 합니다"/>
+        <text name="ads_own_equipment_crane_description" text="→ 무거운 어셈블리의 탈거와 장착을 돕습니다&#10;→ 엔진, 변속기, 차축 및 최종 구동 장치 작업을 가능하게 합니다"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="→ 일반 점검으로는 드러나지 않는 고장을 찾는 데 도움을 줍니다&#10;→ 진단 전문가에게 장비 조정과 연료 계통 및 전자 장치 수리에 필요한 모든 것을 제공합니다"/>
+        <text name="ads_own_equipment_partsStorage_description" text="→ 정비소의 예비 부품 상자를 보관합니다&#10;→ 창고 담당자가 재고를 관리하고 필요한 부품을 주문합니다"/>
+        <text name="ads_own_equipment_paintBooth_description" text="→ 장비 도장에 적합한 환경을 제공합니다&#10;→ 차체 기술자가 도장면을 새로 단장할 수 있게 합니다"/>
         <text name="ads_ws_error_workshopToolMissing" text="필요: %s."/>
         <text name="ads_ws_tool_hand" text="수공구"/>
         <text name="ads_ws_tool_jack" text="잭과 스탠드"/>
@@ -534,8 +535,8 @@
         <text name="ads_ws_tool_welding" text="용접"/>
         <text name="ads_own_equipment_machiningShop" text="가공 작업장"/>
         <text name="ads_own_equipment_weldingStation" text="용접 작업대"/>
-        <text name="ads_own_equipment_machiningShop_description" text="베어링, 부싱, 밸브 시트, 보링: 엔진·변속기·차축 수리"/>
-        <text name="ads_own_equipment_weldingStation_description" text="용접과 납땜: 라디에이터, 히치, 프레임 수리"/>
+        <text name="ads_own_equipment_machiningShop_description" text="→ 마모된 부품을 복원할 수 있게 합니다&#10;→ 이곳에서 부싱과 베어링을 교체하고 밸브 시트를 가공하며 부품을 보링합니다"/>
+        <text name="ads_own_equipment_weldingStation_description" text="→ 손상된 금속 부품을 다시 사용할 수 있게 합니다&#10;→ 이곳에서 프레임과 히치를 용접하고 라디에이터를 경납땜합니다"/>
         <text name="ads_own_status_not_hired" text="미고용"/>
         <text name="ads_own_status_owned" text="설치됨"/>
         <text name="ads_own_status_not_owned" text="보유하지 않음"/>
@@ -1269,6 +1270,11 @@
         <text name="ads_ws_error_ownWorkshopNotInZone" text="차량이 내 정비소 안에 없습니다: 정비소 구역으로 들어가세요."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="내 정비소 장비가 필요합니다: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="먼저 정비공을 고용하세요."/>
+        <text name="ads_ws_error_ownPlanNeedsEquipment" text="먼저 구매: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsFire" text="먼저 해고: %s."/>
+        <text name="ads_ws_error_ownPlanMechanicLast" text="다른 직원이 정비사 밑에서 일하는 동안에는 정비사를 해고할 수 없습니다: %s. 먼저 그들을 해고하세요."/>
+        <text name="ads_own_sell_fires_question" text="이것이 없으면 %s이(가) 일할 수 없습니다. 판매하고 퇴직금을 주고 해고할까요?"/>
+        <text name="ads_own_sell_fires_title" text="장비 판매"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="이 종류의 작업 지시는 아직 사용할 수 없습니다."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="이 정비소는 이 소모품을 정비하지 않습니다."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="이 작업장은 선택한 작업을 제공하지 않습니다."/>
@@ -1481,6 +1487,20 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="도로 수송과 견인을 위한 설정. 20 km/h 초과 시 실효 기어비 -8%, 최고 속도 +8% (최대 +5 km/h)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="변속기: 공장 설정"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="제조사 공장 변속 전략. 원래 저속 견인력과 최고 속도."/>
+        <text name="ads_own_status_hired" text="Hired"/>
+        <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
+        <text name="ads_own_card_salary" text="Salary %s/month"/>
+        <text name="ads_own_card_current" text="Current"/>
+        <text name="ads_own_card_next" text="Next"/>
+        <text name="ads_own_card_reached" text="Reached"/>
+        <text name="ads_own_card_future" text="Later"/>
+        <text name="ads_own_card_equipment_ready" text="Installed: %s"/>
+        <text name="ads_own_card_equipment_needed" text="Required: %s"/>
+        <text name="ads_own_card_training_details" text="Training %s · %s"/>
+        <text name="ads_own_card_hiring_details" text="Hiring · %s"/>
+        <text name="ads_own_action_fire" text="Dismiss"/>
+        <text name="ads_own_action_sell" text="Sell"/>
+        <text name="ads_own_short_seconds" text="%d s"/>
     </texts>
 </l10n>
 

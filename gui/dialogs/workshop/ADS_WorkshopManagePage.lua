@@ -14,7 +14,18 @@
 local W = ADS_WorkshopDialog
 
 local CARDS_PER_ROW = 3
-local PIP_COUNT = 3
+local LEVEL_COUNT = 3
+local CARD_HEIGHT = 386
+local EQUIPMENT_CARD_HEIGHT = 168
+local LEVEL_HEIGHT = 88
+
+-- Equipment named by the level descriptions; these hints describe unlocks,
+-- while the workshop API remains responsible for validating each job.
+local LEVEL_EQUIPMENT = {
+    diagnostician = {[1] = "diagnosticBench"},
+    storekeeper = {"partsStorage", "partsStorage", "partsStorage"},
+    bodyworker = {[1] = "paintBooth"}
+}
 
 local function helpers()
     return ADS_WorkshopDialog.helpers
@@ -41,6 +52,9 @@ local function formatHours(hours)
     hours = math.max(tonumber(hours) or 0, 0)
     if hours <= 0 then
         return "-"
+    end
+    if hours < 1 / 60 then
+        return format("ads_own_short_seconds", "%d s", math.max(math.ceil(hours * 3600), 1))
     end
     return ADS_Utils.formatDuration(hours)
 end
@@ -119,7 +133,7 @@ local function sanitizeCart(record, cart)
     return kept
 end
 
--- Compact remaining time for the big status line of a card: days or hours.
+-- Compact remaining time for the status banner: days or hours.
 local function getShortRemainingText(item, now)
     local hours = math.max((tonumber(item.untilHours) or now) - now, 0)
     if hours >= 24 then
@@ -144,27 +158,50 @@ local function buildRoleCard(record, cart, projection, role, now)
         removeIcon = "own_plan_fire.dds"
     }
     local running = findPlanItem(record, role, O.PLAN_STATUS.RUNNING)
-    local waiting = findPlanItem(record, role, O.PLAN_STATUS.WAITING)
-    -- Keep progress and salary below the position name in the card header.
+    -- The banner shows employment or progress; salary sits below the name.
     if running ~= nil and running.kind == O.PLAN_KINDS.HIRE then
         card.status = format("ads_own_card_hiring", "hiring: %s", getShortRemainingText(running, now))
     elseif running ~= nil then
         card.status = format("ads_own_card_training", "training: %s",
             getShortRemainingText(running, now))
-    elseif waiting ~= nil and level > 0 then
-        card.status = format("ads_own_card_level", "level %d", level)
     elseif level <= 0 then
         card.status = text("ads_own_status_not_hired", "not hired")
     else
-        card.status = format("ads_own_card_level", "level %d", level)
+        card.status = text("ads_own_status_hired", "Hired")
     end
-    if level > 0 then
-        card.note = format("ads_own_info_salary_value", "%s/month", formatMoney(O.getSalary(role, level)))
-    end
-    card.levelDescriptions = {}
+    card.active = level > 0
+    card.value = format("ads_own_card_level_progress", "Lv. %d / %d", level, O.MAX_LEVEL)
+    card.note = format("ads_own_card_salary", "Salary %s/month",
+        formatMoney(O.getSalary(role, math.max(level, 1))))
+    card.levels = {}
     for staffLevel = 1, O.MAX_LEVEL do
-        card.levelDescriptions[staffLevel] = format("ads_own_level_prefix", "Level %d: %s", staffLevel,
-            text("ads_own_staff_" .. role .. "_level" .. staffLevel, ""))
+        local reached = staffLevel <= level
+        local description = text("ads_own_staff_" .. role .. "_level" .. staffLevel, "")
+        local benefits = {}
+        -- Each localized benefit has its own line; preserve sentence punctuation.
+        for benefit in string.gmatch(description, "[^\n]+") do
+            benefit = string.gsub(benefit, "%s*%b()", "")
+            benefit = string.gsub(benefit, "^%s*(.-)%s*$", "%1")
+            if benefit ~= "" then
+                benefits[#benefits + 1] = "→ " .. benefit
+            end
+        end
+        local equipmentId = (LEVEL_EQUIPMENT[role] or {})[staffLevel]
+        local equipmentReady = equipmentId ~= nil and O.hasEquipment(record, equipmentId)
+        local requirement = equipmentId ~= nil and format(equipmentReady
+            and "ads_own_card_equipment_ready" or "ads_own_card_equipment_needed",
+            equipmentReady and "Installed: %s" or "Required: %s", getEquipmentName(equipmentId)) or ""
+        local salaryIncrease = O.getSalary(role, staffLevel) - O.getSalary(role, staffLevel - 1)
+        card.levels[staffLevel] = {
+            title = format("ads_own_card_level", "Level %d", staffLevel),
+            state = requirement ~= "" and requirement
+                or ((salaryIncrease < 0 and "-" or "+") .. formatMoney(math.abs(salaryIncrease))),
+            description = table.concat(benefits, "\n"),
+            reached = reached,
+            current = staffLevel == level,
+            requirement = requirement,
+            equipmentReady = equipmentReady
+        }
     end
 
     -- The action follows the projected level, so a hire and its trainings
@@ -183,6 +220,20 @@ local function buildRoleCard(record, cart, projection, role, now)
     if level > 0 then
         card.remove = {kind = O.PLAN_KINDS.FIRE, target = role}
         card.removeEnabled = not isInCart(cart, role) and canAdd(record, cart, card.remove)
+        -- The mechanic cannot leave before the others: the button stays
+        -- active and explains why in a dialog.
+        if not card.removeEnabled and not isInCart(cart, role) then
+            local items = {}
+            for _, item in ipairs(cart) do
+                items[#items + 1] = item
+            end
+            items[#items + 1] = card.remove
+            local _, reason, args = O.priceItems(record, items)
+            if reason == "ownPlanMechanicLast" then
+                card.removeEnabled = true
+                card.removeBlocked = {reason = reason, args = args}
+            end
+        end
     end
     return card
 end
@@ -201,7 +252,8 @@ local function buildEquipmentCard(record, cart, equipmentId, now)
         description = text("ads_own_equipment_" .. equipmentId .. "_description", ""),
         removeIcon = "own_plan_sell.dds"
     }
-    card.value = formatMoney(O.getEquipmentPrice(equipmentId))
+    card.active = owned
+    card.note = formatMoney(O.getEquipmentPrice(equipmentId))
     if installing ~= nil then
         card.status = format("ads_own_card_installing", "installing: %s",
             getShortRemainingText(installing, now))
@@ -224,6 +276,21 @@ local function buildEquipmentCard(record, cart, equipmentId, now)
     if owned then
         card.remove = {kind = O.PLAN_KINDS.SELL, target = equipmentId}
         card.removeEnabled = not isInCart(cart, equipmentId) and canAdd(record, cart, card.remove)
+        -- Selling equipment some staff needs lets that employee go first (F2).
+        local dependent = O.getRoleRequiringEquipment ~= nil and O.getRoleRequiringEquipment(equipmentId) or nil
+        if not card.removeEnabled and dependent ~= nil and not isInCart(cart, equipmentId)
+            and not isInCart(cart, dependent) then
+            local fire = {kind = O.PLAN_KINDS.FIRE, target = dependent}
+            local items = {}
+            for _, item in ipairs(cart) do
+                items[#items + 1] = item
+            end
+            items[#items + 1] = fire
+            if canAdd(record, cart, fire) and canAdd(record, items, card.remove) then
+                card.removeEnabled = true
+                card.removeFires = dependent
+            end
+        end
     end
     return card
 end
@@ -588,6 +655,10 @@ function W:getManageCellType(list, section, index)
     if row ~= nil then
         return row.template
     end
+    if data ~= nil and data.cards ~= nil and data.cards[1] ~= nil
+        and data.cards[1].levels == nil then
+        return "equipmentRowTemplate"
+    end
     return "manageRowTemplate"
 end
 
@@ -656,9 +727,12 @@ local function getManageSignature(self)
                 row.tierBadge ~= nil and row.tierBadge.text or "", tostring(row.expanded)}, "|")
         end
         for _, card in ipairs(section.cards or {}) do
+            for _, level in ipairs(card.levels or {}) do
+                parts[#parts + 1] = table.concat({level.title, level.state, level.description,
+                    level.requirement, tostring(level.equipmentReady)}, "|")
+            end
             parts[#parts + 1] = table.concat({card.status or "", card.note or "",
                 card.value or "", card.description or "",
-                table.concat(card.levelDescriptions or {}, "|"),
                 card.actionText or "", tostring(card.actionEnabled), tostring(card.pips),
                 tostring(card.remove ~= nil), tostring(card.removeEnabled)}, "|")
         end
@@ -776,54 +850,138 @@ local function setVisible(element, visible)
     end
 end
 
+local function setCardTextColor(element, r, g, b)
+    element:setTextColor(r, g, b, 1)
+    element:setTextFocusedColor(r, g, b, 1)
+    element:setTextHighlightedColor(r, g, b, 1)
+    element:setTextSelectedColor(r, g, b, 1)
+end
+
+local function layoutCard(cell, slot, card)
+    local prefix = "card" .. slot
+    local bounds = helpers().setElementBoundsPx
+    -- Staff keeps three aligned levels; equipment needs only its description.
+    local height = card.levels ~= nil and CARD_HEIGHT or EQUIPMENT_CARD_HEIGHT
+    bounds(cell:getAttribute(prefix), (slot - 1) * 261, 2, 248, height)
+    bounds(cell:getAttribute(prefix .. "Border"), 0, 0, 248, height)
+    bounds(cell:getAttribute(prefix .. "Surface"), 2, 2, 244, height - 4)
+    bounds(cell:getAttribute(prefix .. "InstalledFrame"), 0, 0, 248, height)
+    bounds(cell:getAttribute(prefix .. "InstalledSurface"), 2, 2, 244, height - 4)
+    bounds(cell:getAttribute(prefix .. "Banner"), 2, height - 24, 244, 22)
+    bounds(cell:getAttribute(prefix .. "StatusIcon"), 10, height - 20, 14, 14)
+    bounds(cell:getAttribute(prefix .. "StatusLockedIcon"), 10, height - 20, 14, 14)
+    bounds(cell:getAttribute(prefix .. "Status"), 28, height - 22, 144, 18)
+    bounds(cell:getAttribute(prefix .. "Value"), 176, height - 22, 62, 18)
+    bounds(cell:getAttribute(prefix .. "Icon"), 10, height - 74, 40, 40)
+    bounds(cell:getAttribute(prefix .. "Title"), 54, height - 54, 184, 24)
+    bounds(cell:getAttribute(prefix .. "Note"), 54, height - 72, 184, 18)
+    bounds(cell:getAttribute(prefix .. "HeaderDivider"), 10, height - 80, 228, 1)
+    if card.levels ~= nil then
+        local top = height - 80
+        for index, level in ipairs(card.levels) do
+            local levelPrefix = prefix .. "Level" .. index
+            top = top - LEVEL_HEIGHT
+            bounds(cell:getAttribute(levelPrefix), 10, top, 228, LEVEL_HEIGHT)
+            bounds(cell:getAttribute(levelPrefix .. "Icon"), 0, LEVEL_HEIGHT - 18, 14, 14)
+            bounds(cell:getAttribute(levelPrefix .. "LockedIcon"), 0, LEVEL_HEIGHT - 18, 14, 14)
+            bounds(cell:getAttribute(levelPrefix .. "Title"), 18, LEVEL_HEIGHT - 20, 68, 18)
+            bounds(cell:getAttribute(levelPrefix .. "State"), 90, LEVEL_HEIGHT - 20, 138, 18)
+            bounds(cell:getAttribute(levelPrefix .. "Description"), 2, 6,
+                224, LEVEL_HEIGHT - 30)
+            setVisible(cell:getAttribute(levelPrefix .. "Divider"), index < LEVEL_COUNT)
+        end
+    else
+        bounds(cell:getAttribute(prefix .. "Banner"), 2, height - 22, 244, 20)
+        bounds(cell:getAttribute(prefix .. "StatusIcon"), 10, height - 19, 14, 14)
+        bounds(cell:getAttribute(prefix .. "StatusLockedIcon"), 10, height - 19, 14, 14)
+        bounds(cell:getAttribute(prefix .. "Status"), 28, height - 20, 210, 16)
+        bounds(cell:getAttribute(prefix .. "Value"), 176, height - 20, 62, 16)
+        bounds(cell:getAttribute(prefix .. "Icon"), 10, height - 62, 40, 40)
+        bounds(cell:getAttribute(prefix .. "Title"), 54, height - 44, 184, 22)
+        bounds(cell:getAttribute(prefix .. "Note"), 54, height - 60, 184, 16)
+        bounds(cell:getAttribute(prefix .. "HeaderDivider"), 10, height - 64, 228, 1)
+        bounds(cell:getAttribute(prefix .. "Description"), 10, 40, 228, height - 108)
+        bounds(cell:getAttribute(prefix .. "FooterDivider"), 10, 34, 228, 1)
+        bounds(cell:getAttribute(prefix .. "Action"), 10, 6, 190, 22)
+        bounds(cell:getAttribute(prefix .. "Remove"), 206, 6, 28, 22)
+        bounds(cell:getAttribute(prefix .. "RemoveIcon"), 5, 2, 18, 18)
+    end
+end
+
 local function populateCard(cell, slot, card)
     local prefix = "card" .. slot
     setVisible(cell:getAttribute(prefix), card ~= nil)
     if card == nil then
         return
     end
-    cell:getAttribute(prefix .. "Icon"):setImageFilename(iconPath(card.icon))
-    cell:getAttribute(prefix .. "Title"):setText(card.status or "")
-    cell:getAttribute(prefix .. "Status"):setText(card.title or "")
+    local icon = cell:getAttribute(prefix .. "Icon")
+    icon:setImageFilename(iconPath(card.icon))
+    local iconColor = card.active and cell:getAttribute(prefix .. "InstalledFrame").color
+        or {0.64, 0.64, 0.64, 1}
+    icon:setImageColor(nil, unpack(iconColor))
+    for _, state in ipairs({GuiOverlay.STATE_FOCUSED, GuiOverlay.STATE_HIGHLIGHTED,
+        GuiOverlay.STATE_SELECTED, GuiOverlay.STATE_DISABLED}) do
+        icon:setImageColor(state, unpack(iconColor))
+    end
+    cell:getAttribute(prefix .. "Title"):setText(card.title or "")
+    cell:getAttribute(prefix .. "Status"):setText(card.status or "")
     cell:getAttribute(prefix .. "Description"):setText(card.description or "")
     cell:getAttribute(prefix .. "Note"):setText(card.note or "")
-    for level = 1, PIP_COUNT do
-        local description = cell:getAttribute(prefix .. "Level" .. level)
-        local levelText = card.levelDescriptions ~= nil and card.levelDescriptions[level] or nil
-        description:setVisible(levelText ~= nil)
-        description:setText(levelText or "")
-        local color = level <= (card.pips or 0) and 1 or 0.40
-        description:setTextColor(color, color, color, 1)
-        description:setTextFocusedColor(color, color, color, 1)
-        description:setTextHighlightedColor(color, color, color, 1)
-        description:setTextSelectedColor(color, color, color, 1)
-    end
-    setVisible(cell:getAttribute(prefix .. "Description"), card.levelDescriptions == nil)
-    -- The equipment price shares the secondary header with the staff salary.
-    local value = cell:getAttribute(prefix .. "Value")
-    value:setText(card.pips == nil and card.value or "")
-    for pip = 1, PIP_COUNT do
-        local element = cell:getAttribute(prefix .. "Pip" .. pip)
-        if element ~= nil then
-            element:setVisible(card.pips ~= nil)
-            if card.pips ~= nil then
-                element:setImageFilename(iconPath(pip <= card.pips
-                    and "own_level_on.dds" or "own_level_off.dds"))
+    cell:getAttribute(prefix .. "Value"):setText(card.value or "")
+    setVisible(cell:getAttribute(prefix .. "InstalledFrame"), card.active == true)
+    setVisible(cell:getAttribute(prefix .. "InstalledSurface"), card.active == true)
+    setVisible(cell:getAttribute(prefix .. "StatusIcon"), card.active == true)
+    setVisible(cell:getAttribute(prefix .. "StatusLockedIcon"), card.active ~= true)
+    local banner = cell:getAttribute(prefix .. "Banner")
+    -- RoundCornerElement reads color tables; it has no setColor method.
+    local frame = cell:getAttribute(prefix .. (card.active and "InstalledFrame" or "Border"))
+    banner.color = {unpack(frame.color)}
+    banner.colorFocused = banner.color
+    banner.colorHighlighted = banner.color
+    banner.colorSelected = banner.color
+    banner.colorDisabled = banner.color
+    setCardTextColor(cell:getAttribute(prefix .. "Status"), 1, 1, 1)
+    setCardTextColor(cell:getAttribute(prefix .. "Value"), 1, 1, 1)
+    for index = 1, LEVEL_COUNT do
+        local level = card.levels ~= nil and card.levels[index] or nil
+        local levelPrefix = prefix .. "Level" .. index
+        setVisible(cell:getAttribute(levelPrefix), level ~= nil)
+        if level ~= nil then
+            cell:getAttribute(levelPrefix .. "Title"):setText(level.title)
+            cell:getAttribute(levelPrefix .. "State"):setText(level.state)
+            local description = cell:getAttribute(levelPrefix .. "Description")
+            description:setText(level.description)
+            local color = level.reached and 1 or 0.64
+            setCardTextColor(description, color, color, color)
+            setVisible(cell:getAttribute(levelPrefix .. "Icon"), level.reached)
+            setVisible(cell:getAttribute(levelPrefix .. "LockedIcon"), not level.reached)
+            local title = cell:getAttribute(levelPrefix .. "Title")
+            setCardTextColor(title, level.current and 0.65 or 1, level.current and 0.80 or 1,
+                level.current and 0.16 or 1)
+            local state = cell:getAttribute(levelPrefix .. "State")
+            if level.requirement ~= "" then
+                setCardTextColor(state, level.equipmentReady and 0.65 or 1,
+                    level.equipmentReady and 0.72 or 0.65, level.equipmentReady and 0.60 or 0.15)
+            else
+                setCardTextColor(state, level.current and 0.65 or 0.64,
+                    level.current and 0.80 or 0.70, level.current and 0.16 or 0.60)
             end
         end
     end
+    setVisible(cell:getAttribute(prefix .. "Description"), card.levels == nil)
+    layoutCard(cell, slot, card)
     local action = cell:getAttribute(prefix .. "Action")
-    action:setText(utf8ToUpper(card.actionText or ""))
+    action:setText(card.actionText or "")
     action:setDisabled(card.actionEnabled ~= true)
     action.adsManageItem = card.action
     local remove = cell:getAttribute(prefix .. "Remove")
     remove:setVisible(card.remove ~= nil)
     remove:setDisabled(card.removeEnabled ~= true)
     remove.adsManageItem = card.remove
+    remove.adsManageFires = card.removeFires
+    remove.adsManageBlocked = card.removeBlocked
     local removeIcon = cell:getAttribute(prefix .. "RemoveIcon")
-    if removeIcon ~= nil and card.removeIcon ~= nil then
-        removeIcon:setImageFilename(iconPath(card.removeIcon))
-    end
+    removeIcon:setImageFilename(iconPath(card.removeIcon or "own_plan_fire.dds"))
 end
 
 function W:populateManageCell(list, section, index, cell)
@@ -896,9 +1054,29 @@ function W:onClickManageCardAction(button)
 end
 
 function W:onClickManageCardRemove(button)
-    if button ~= nil and (button.getIsDisabled == nil or not button:getIsDisabled()) then
-        addToCart(self, button.adsManageItem)
+    if button == nil or (button.getIsDisabled ~= nil and button:getIsDisabled()) then
+        return
     end
+    local item = button.adsManageItem
+    local fires = button.adsManageFires
+    local blocked = button.adsManageBlocked
+    if blocked ~= nil then
+        InfoDialog.show(ADS_Workshop.formatReason(blocked.reason, blocked.args))
+        return
+    end
+    if fires == nil then
+        addToCart(self, item)
+        return
+    end
+    -- The employee who needs this equipment is fired (with the severance
+    -- pay) in the same plan, after a confirmation.
+    YesNoDialog.show(function(target, yes)
+        if yes then
+            addToCart(target, {kind = ADS_OwnWorkshop.PLAN_KINDS.FIRE, target = fires})
+            addToCart(target, item)
+        end
+    end, self, format("ads_own_sell_fires_question", "Selling it means firing the %s. Continue?",
+        getRoleName(fires)), text("ads_own_sell_fires_title", "Sell equipment"))
 end
 
 local function showResult(self, ok, reason)

@@ -212,6 +212,16 @@ function M.hasEquipment(record, equipmentId)
         and record.equipment[equipmentId] == true
 end
 
+--- The profession hired only with this equipment, or nil (F2).
+function M.getRoleRequiringEquipment(equipmentId)
+    for _, role in ipairs(M.getRoles()) do
+        if (M.getRoleConfig(role) or {}).REQUIRES_EQUIPMENT == equipmentId then
+            return role
+        end
+    end
+    return nil
+end
+
 --- Monthly salary of all hired staff.
 function M.getMonthlySalary(record)
     local total = 0
@@ -269,48 +279,48 @@ ADS_Workshop.registerModifierProvider(M.STATE_MODULE, function(ctx)
     end
     local record = getContextRecord(ctx)
     local roles = M.ROLES
-    local mechanicDuration = getRoleValue(record, roles.MECHANIC, "DURATION", 1)
-    local diagnosticsDuration = getRoleValue(record, roles.DIAGNOSTICIAN, "DURATION", 1)
+    -- The reception speeds up every work of the workshop (F2).
+    local reception = tonumber(getRoleValue(record, roles.RECEPTIONIST, "DURATION", 1)) or 1
+    local function trade(tradeId, role)
+        return {param = "tradeDurationMultiplier", category = tradeId, op = "mul",
+            value = (tonumber(getRoleValue(record, role, "DURATION", 1)) or 1) * reception}
+    end
     local effects = {
-        {param = "tradeDurationMultiplier", category = TRADES.MECHANICAL, op = "mul", value = mechanicDuration},
-        {param = "tradeDurationMultiplier", category = TRADES.ELECTRICAL, op = "mul", value = diagnosticsDuration},
-        {param = "tradeDurationMultiplier", category = TRADES.DIAGNOSTICS, op = "mul", value = diagnosticsDuration},
-        {param = "tradeDurationMultiplier", category = TRADES.BODY, op = "mul",
-            value = getRoleValue(record, roles.BODYWORKER, "DURATION", 1)},
-        {param = "repairRemainingStress", op = "set",
-            value = getRoleValue(record, roles.MECHANIC, "REPAIR_REMAINING_STRESS", 0)},
+        -- The mechanic: mechanical work and the replacement of electrical
+        -- parts (their trade is mechanical, ADS_Maintenance); the
+        -- diagnostician: inspections and the repair of electronics.
+        trade(TRADES.MECHANICAL, roles.MECHANIC),
+        trade(TRADES.ELECTRICAL, roles.DIAGNOSTICIAN),
+        trade(TRADES.DIAGNOSTICS, roles.DIAGNOSTICIAN),
+        trade(TRADES.BODY, roles.BODYWORKER),
+        -- The bodyworker paints for a share of the dealer price (F3).
+        {param = "repaintPriceMultiplier", op = "set",
+            value = tonumber(getRoleValue(record, roles.BODYWORKER, "REPAINT_PRICE", 1)) or 1},
         {param = "installDefectMultiplier", op = "set",
             value = getRoleValue(record, roles.MECHANIC, "INSTALL_DEFECT_MULTIPLIER", 1)}
     }
-    local lift = M.getEquipmentConfig(M.EQUIPMENT.LIFT) or {}
-    if M.hasEquipment(record, M.EQUIPMENT.LIFT) then
-        effects[#effects + 1] = {
-            param = "durationMultiplier",
-            category = ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPLACEMENT,
-            op = "mul",
-            value = tonumber(lift.REPLACEMENT_DURATION) or 1
-        }
+    -- A skilled repair restores some resource of the component (F2); the
+    -- same specialist decides the poor repair chance (F2b).
+    for tradeId, role in pairs({[TRADES.MECHANICAL] = roles.MECHANIC, [TRADES.ELECTRICAL] = roles.DIAGNOSTICIAN}) do
+        effects[#effects + 1] = {param = "repairDefectMultiplier", category = tradeId, op = "set",
+            value = tonumber(getRoleValue(record, role, "INSTALL_DEFECT_MULTIPLIER", 1)) or 1}
+        local restore = getRoleValue(record, role, "REPAIR_RESTORE", false)
+        if type(restore) == "table" then
+            effects[#effects + 1] = {param = "repairRestoreMin", category = tradeId, op = "set",
+                value = tonumber(restore[1]) or 0}
+            effects[#effects + 1] = {param = "repairRestoreMax", category = tradeId, op = "set",
+                value = tonumber(restore[2]) or tonumber(restore[1]) or 0}
+        end
     end
     -- The bought equipment adds its tools to the kit (F1).
     for tool in pairs(M.getEquipmentTools(record)) do
         effects[#effects + 1] = {param = "tool", category = tool, op = "set", value = true}
     end
-    -- The reception staff sets the working hours; false runs around the clock.
-    local hours = getRoleValue(record, roles.RECEPTIONIST, "HOURS", nil)
-    if hours == false then
-        effects[#effects + 1] = {feature = "roundTheClock", op = "enable"}
-    elseif type(hours) == "table" then
-        effects[#effects + 1] = {param = "openHour", op = "set", value = hours[1]}
-        effects[#effects + 1] = {param = "closeHour", op = "set", value = hours[2]}
-    end
-    -- The storekeeper buys cheaper with a parts storage only.
-    if M.hasEquipment(record, M.EQUIPMENT.PARTS_STORAGE) then
-        local discount = math.clamp(tonumber(getRoleValue(
-            record, roles.STOREKEEPER, "PART_DISCOUNT", 0)) or 0, 0, 1)
+    -- The storekeeper buys the parts cheaper.
+    local discount = math.clamp(tonumber(getRoleValue(
+        record, roles.STOREKEEPER, "PART_DISCOUNT", 0)) or 0, 0, 1)
+    if discount > 0 then
         effects[#effects + 1] = {param = "partPriceMultiplier", op = "mul", value = 1 - discount}
-        effects[#effects + 1] = {param = "materialPriceMultiplier", op = "mul", value = 1 - discount}
-        effects[#effects + 1] = {param = "suppliesPriceMultiplier", op = "mul",
-            value = getRoleValue(record, roles.STOREKEEPER, "SUPPLIES_MULTIPLIER", 1)}
     end
     return {{id = "ownWorkshopUpgrades", source = M.STATE_MODULE, priority = 10, effects = effects}}
 end)
@@ -319,59 +329,54 @@ end)
 --                       WORK ACCESS
 -- ==========================================================
 
--- What a work needs from the own workshop: {role, level, equipment} or nil.
--- The classes and operations come from the procedure type requirements.
+-- What a work needs from the own workshop: {role, level, equipment} (F2).
+-- The mechanic opens every work but the repair of electronics; the
+-- diagnostician the complete inspection, tuning and the electronics repair;
+-- the bodyworker the body works. The tools of component work are checked by
+-- the generic tools rule (F1); the complete inspection, tuning and the
+-- repaint keep their equipment here.
 local function getWorkNeed(vehicle, procedure, requirements)
     local serviceClass = requirements.serviceClass
     local operation = requirements.operation
     local trade = requirements.trade
     local roles = M.ROLES
-    if serviceClass == "inspection" then
-        if operation == "inspection:" .. tostring(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS) then
-            return {role = roles.DIAGNOSTICIAN, level = 2, equipment = M.EQUIPMENT.DIAGNOSTIC_BENCH}
-        end
-        return nil
+    if serviceClass == "inspection"
+        and operation == "inspection:" .. tostring(ADS_Maintenance.INSPECTION_LEVELS.COMPONENTS) then
+        return {role = roles.DIAGNOSTICIAN, level = 1, equipment = M.EQUIPMENT.DIAGNOSTIC_BENCH}
     end
     if trade == TRADES.BODY then
         local definition = procedure ~= nil
             and ADS_Maintenance.getAdditionalWorkDefinition(procedure.targetId) or nil
         if definition ~= nil and definition.repaintsVehicle == true then
-            return {role = roles.BODYWORKER, level = 2, equipment = M.EQUIPMENT.PAINT_BOOTH}
+            return {role = roles.BODYWORKER, level = 1, equipment = M.EQUIPMENT.PAINT_BOOTH}
         end
         return {role = roles.BODYWORKER, level = 1}
     end
     if serviceClass == "additionalWork" then
-        return {role = roles.DIAGNOSTICIAN, level = 3, equipment = M.EQUIPMENT.DIAGNOSTIC_BENCH}
+        return {role = roles.DIAGNOSTICIAN, level = 1, equipment = M.EQUIPMENT.DIAGNOSTIC_BENCH}
     end
-    if serviceClass ~= "field" and serviceClass ~= "shop" then
-        -- Service, fluids and lubrication: the garage does them.
-        return nil
+    if trade == TRADES.ELECTRICAL and operation == "repair" then
+        return {role = roles.DIAGNOSTICIAN, level = 1}
     end
-    local isReplacement = operation == "replacement"
-    if trade == TRADES.ELECTRICAL then
-        return {role = roles.DIAGNOSTICIAN, level = isReplacement and 2 or 1}
-    end
-    -- The tools the component work needs are checked by the generic tools
-    -- rule (F1); here only the staff.
-    if serviceClass == "shop" then
-        if isReplacement then
-            return {role = roles.MECHANIC, level = 3}
-        end
-        return {role = roles.MECHANIC, level = 2}
-    end
-    if isReplacement then
-        return {role = roles.MECHANIC, level = 2}
-    end
-    -- The garage repairs field components of maintainable vehicles only.
-    local spec = vehicle ~= nil and vehicle.spec_AdvancedDamageSystem or nil
-    local maintainability = tonumber(spec ~= nil and spec.maintainability) or 1
-    if maintainability < (tonumber(getConfig().GARAGE_FIELD_REPAIR_MAINTAINABILITY) or 0) then
-        return {role = roles.MECHANIC, level = 1}
-    end
-    return nil
+    return {role = roles.MECHANIC, level = 1}
 end
 
 M.getWorkNeed = getWorkNeed
+
+--- Whether the own workshop of the context has the staff and equipment for
+--- an additional work (tuning: diagnostician and test bench; body works:
+--- bodyworker, a repaint also the paint booth); true outside it.
+function M.isAdditionalWorkAvailable(ctx, definition)
+    if not hasUpgrades(ctx) or definition == nil then
+        return true
+    end
+    local trade = definition.section == "body" and TRADES.BODY or nil
+    local need = getWorkNeed(nil, {targetId = definition.id},
+        {serviceClass = "additionalWork", trade = trade})
+    local record = getContextRecord(ctx)
+    return M.getStaffLevel(record, need.role) >= need.level
+        and (need.equipment == nil or M.hasEquipment(record, need.equipment))
+end
 
 ADS_Workshop.registerRule(M.STATE_MODULE, {priority = 45, check = function(ctx, vehicle, procedure, requirements)
     if not hasUpgrades(ctx) or requirements == nil then
@@ -462,6 +467,12 @@ function M.priceItems(record, items, allowEmpty)
                 if target ~= M.ROLES.MECHANIC and not mechanicPlanned then
                     return false, "ownPlanNeedsMechanic"
                 end
+                -- A profession may need equipment to be hired (the
+                -- storekeeper the parts storage, F2).
+                local required = (M.getRoleConfig(target) or {}).REQUIRES_EQUIPMENT
+                if required ~= nil and not projection.equipment[required] then
+                    return false, "ownPlanNeedsEquipment", {"$l10n_ads_own_equipment_" .. required}
+                end
                 projection.staff[target] = 1
                 projection.roleBusy[target] = true
                 entry.level = 1
@@ -483,6 +494,19 @@ function M.priceItems(record, items, allowEmpty)
                 elseif projection.roleBusy[target] then
                     return false, "ownPlanRoleBusy"
                 end
+                -- The mechanic leaves last: the others work under him.
+                if target == M.ROLES.MECHANIC then
+                    local others = {}
+                    for _, role in ipairs({M.ROLES.DIAGNOSTICIAN, M.ROLES.RECEPTIONIST,
+                        M.ROLES.STOREKEEPER, M.ROLES.BODYWORKER}) do
+                        if (projection.staff[role] or 0) > 0 then
+                            others[#others + 1] = "$l10n_ads_own_staff_" .. role
+                        end
+                    end
+                    if #others > 0 then
+                        return false, "ownPlanMechanicLast", {table.concat(others, ", ")}
+                    end
+                end
                 entry.level = current
                 entry.cost = M.getSalary(target, current)
                     * math.max(tonumber(getConfig().SEVERANCE_MONTHS) or 0, 0)
@@ -502,6 +526,11 @@ function M.priceItems(record, items, allowEmpty)
             else
                 if not M.hasEquipment(record, target) or projection.equipmentBusy[target] then
                     return false, "ownPlanNotOwned"
+                end
+                -- Staff that needs this equipment is let go first.
+                local dependent = M.getRoleRequiringEquipment(target)
+                if dependent ~= nil and (projection.staff[dependent] or 0) > 0 then
+                    return false, "ownPlanNeedsFire", {"$l10n_ads_own_staff_" .. dependent}
                 end
                 entry.cost = -M.getEquipmentPrice(target)
                     * math.clamp(tonumber(getConfig().EQUIPMENT_SELL_REFUND) or 0, 0, 1)

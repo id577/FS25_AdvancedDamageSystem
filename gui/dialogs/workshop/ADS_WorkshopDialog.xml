@@ -508,53 +508,56 @@
                     </ListItem>
                     <ListItem profile="adsWsAdditionalRow" name="additionalRowTemplate">
                         <Button profile="adsWsAdditionalCardLeft" name="card1" onClick="onClickAdditionalWork">
-                            <RoundCorner profile="adsWsAdditionalCardBorder"/>
-                            <RoundCorner profile="adsWsAdditionalCardSurface"/>
+                            <RoundCorner profile="adsWsAdditionalCardBorder" name="card1Border"/>
+                            <RoundCorner profile="adsWsAdditionalCardSurface" name="card1Surface"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledFrame" name="card1InstalledFrame" visible="false"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledSurface" name="card1InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentBanner" name="card1Banner"/>
+                            <Bitmap profile="adsOwnEquipmentStatusIcon" name="card1StatusIcon"/>
+                            <Bitmap profile="adsOwnEquipmentLockedIcon" name="card1StatusLockedIcon"/>
+                            <Text profile="adsOwnEquipmentStatus" name="card1Status"/>
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card1Icon"/>
-                            <Bitmap profile="adsWsAdditionalCardActiveIcon" name="card1ActiveIcon" visible="false"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card1Title"/>
+                            <Text profile="adsOwnEquipmentNote" name="card1Note"/>
+                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card1HeaderDivider"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card1Description"/>
-                            <Bitmap profile="adsWsAdditionalCardDivider"/>
-                            <Bitmap profile="adsWsAdditionalCardPriceIcon" name="card1PriceIcon"/>
-                            <Text profile="adsWsAdditionalCardPrice" name="card1Price"/>
-                            <Bitmap profile="adsWsAdditionalCardDurationIcon" name="card1DurationIcon"/>
-                            <Text profile="adsWsAdditionalCardDuration" name="card1Duration"/>
+                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card1FooterDivider"/>
                             <RoundCorner profile="adsWsAdditionalCardActionSurface" name="card1ActionSurface"/>
                             <Text profile="adsWsAdditionalCardAction" name="card1Action"/>
                         </Button>
                         <Button profile="adsWsAdditionalCardCenter" name="card2" onClick="onClickAdditionalWork">
-                            <RoundCorner profile="adsWsAdditionalCardBorder"/>
-                            <RoundCorner profile="adsWsAdditionalCardSurface"/>
+                            <RoundCorner profile="adsWsAdditionalCardBorder" name="card2Border"/>
+                            <RoundCorner profile="adsWsAdditionalCardSurface" name="card2Surface"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledFrame" name="card2InstalledFrame" visible="false"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledSurface" name="card2InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentBanner" name="card2Banner"/>
+                            <Bitmap profile="adsOwnEquipmentStatusIcon" name="card2StatusIcon"/>
+                            <Bitmap profile="adsOwnEquipmentLockedIcon" name="card2StatusLockedIcon"/>
+                            <Text profile="adsOwnEquipmentStatus" name="card2Status"/>
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card2Icon"/>
-                            <Bitmap profile="adsWsAdditionalCardActiveIcon" name="card2ActiveIcon" visible="false"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card2Title"/>
+                            <Text profile="adsOwnEquipmentNote" name="card2Note"/>
+                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card2HeaderDivider"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card2Description"/>
-                            <Bitmap profile="adsWsAdditionalCardDivider"/>
-                            <Bitmap profile="adsWsAdditionalCardPriceIcon" name="card2PriceIcon"/>
-                            <Text profile="adsWsAdditionalCardPrice" name="card2Price"/>
-                            <Bitmap profile="adsWsAdditionalCardDurationIcon" name="card2DurationIcon"/>
-                            <Text profile="adsWsAdditionalCardDuration" name="card2Duration"/>
+                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card2FooterDivider"/>
                             <RoundCorner profile="adsWsAdditionalCardActionSurface" name="card2ActionSurface"/>
                             <Text profile="adsWsAdditionalCardAction" name="card2Action"/>
                         </Button>
                         <Button profile="adsWsAdditionalCardRight" name="card3" onClick="onClickAdditionalWork">
-                            <RoundCorner profile="adsWsAdditionalCardBorder"/>
-                            <RoundCorner profile="adsWsAdditionalCardSurface"/>
+                            <RoundCorner profile="adsWsAdditionalCardBorder" name="card3Border"/>
+                            <RoundCorner profile="adsWsAdditionalCardSurface" name="card3Surface"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledFrame" name="card3InstalledFrame" visible="false"/>
                             <RoundCorner profile="adsWsAdditionalCardInstalledSurface" name="card3InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentBanner" name="card3Banner"/>
+                            <Bitmap profile="adsOwnEquipmentStatusIcon" name="card3StatusIcon"/>
+                            <Bitmap profile="adsOwnEquipmentLockedIcon" name="card3StatusLockedIcon"/>
+                            <Text profile="adsOwnEquipmentStatus" name="card3Status"/>
                             <Bitmap profile="adsWsAdditionalCardIcon" name="card3Icon"/>
-                            <Bitmap profile="adsWsAdditionalCardActiveIcon" name="card3ActiveIcon" visible="false"/>
                             <Text profile="adsWsAdditionalCardTitle" name="card3Title"/>
+                            <Text profile="adsOwnEquipmentNote" name="card3Note"/>
+                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card3HeaderDivider"/>
                             <Text profile="adsWsAdditionalCardDescription" name="card3Description"/>
-                            <Bitmap profile="adsWsAdditionalCardDivider"/>
-                            <Bitmap profile="adsWsAdditionalCardPriceIcon" name="card3PriceIcon"/>
-                            <Text profile="adsWsAdditionalCardPrice" name="card3Price"/>
-                            <Bitmap profile="adsWsAdditionalCardDurationIcon" name="card3DurationIcon"/>
-                            <Text profile="adsWsAdditionalCardDuration" name="card3Duration"/>
+                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card3FooterDivider"/>
                             <RoundCorner profile="adsWsAdditionalCardActionSurface" name="card3ActionSurface"/>
                             <Text profile="adsWsAdditionalCardAction" name="card3Action"/>
                         </Button>
@@ -596,61 +599,192 @@
                     </ListItem>
                     <ListItem profile="adsOwnCardRow" name="manageRowTemplate">
                         <GuiElement profile="adsOwnCard" name="card1" position="0px 2px">
-                            <RoundCorner profile="adsOwnCardBorder"/>
-                            <RoundCorner profile="adsOwnCardSurface"/>
-                            <Bitmap profile="adsOwnCardIcon" name="card1Icon"/>
+                            <RoundCorner profile="adsOwnCardBorder" name="card1Border"/>
+                            <RoundCorner profile="adsOwnCardSurface" name="card1Surface"/>
+                            <RoundCorner profile="adsOwnCardInstalledFrame" name="card1InstalledFrame" visible="false"/>
+                            <RoundCorner profile="adsOwnCardInstalledSurface" name="card1InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnCardBanner" name="card1Banner"/>
+                            <Bitmap profile="adsOwnCardStatusIcon" name="card1StatusIcon"/>
+                            <Bitmap profile="adsOwnStatusLockedIcon" name="card1StatusLockedIcon"/>
                             <Text profile="adsOwnCardStatus" name="card1Status"/>
                             <Text profile="adsOwnCardValue" name="card1Value"/>
-                            <Bitmap profile="adsOwnCardPip" name="card1Pip1" position="14px 16px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card1Pip2" position="27px 16px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card1Pip3" position="40px 16px"/>
+                            <Bitmap profile="adsOwnCardIcon" name="card1Icon"/>
                             <Text profile="adsOwnCardTitle" name="card1Title"/>
                             <Text profile="adsOwnCardNote" name="card1Note"/>
+                            <Bitmap profile="adsOwnCardDivider" name="card1HeaderDivider" position="10px 306px"/>
                             <Text profile="adsOwnCardDescription" name="card1Description"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card1Level1" position="14px 94px"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card1Level2" position="14px 69px"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card1Level3" position="14px 44px"/>
-                            <Bitmap profile="adsWsServicePackageDivider"/>
+                            <GuiElement profile="adsOwnCardLevel" name="card1Level1" position="10px 218px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card1Level1Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card1Level1LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card1Level1Title"/>
+                                <Text profile="adsOwnLevelState" name="card1Level1State"/>
+                                <Text profile="adsOwnLevelDescription" name="card1Level1Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card1Level1Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <GuiElement profile="adsOwnCardLevel" name="card1Level2" position="10px 130px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card1Level2Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card1Level2LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card1Level2Title"/>
+                                <Text profile="adsOwnLevelState" name="card1Level2State"/>
+                                <Text profile="adsOwnLevelDescription" name="card1Level2Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card1Level2Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <GuiElement profile="adsOwnCardLevel" name="card1Level3" position="10px 42px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card1Level3Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card1Level3LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card1Level3Title"/>
+                                <Text profile="adsOwnLevelState" name="card1Level3State"/>
+                                <Text profile="adsOwnLevelDescription" name="card1Level3Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card1Level3Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <Bitmap profile="adsOwnCardDivider" position="10px 42px"/>
                             <Button profile="adsOwnCardAction" name="card1Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card1Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card1RemoveIcon"/></Button>
                         </GuiElement>
                         <GuiElement profile="adsOwnCard" name="card2" position="261px 2px">
-                            <RoundCorner profile="adsOwnCardBorder"/>
-                            <RoundCorner profile="adsOwnCardSurface"/>
-                            <Bitmap profile="adsOwnCardIcon" name="card2Icon"/>
+                            <RoundCorner profile="adsOwnCardBorder" name="card2Border"/>
+                            <RoundCorner profile="adsOwnCardSurface" name="card2Surface"/>
+                            <RoundCorner profile="adsOwnCardInstalledFrame" name="card2InstalledFrame" visible="false"/>
+                            <RoundCorner profile="adsOwnCardInstalledSurface" name="card2InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnCardBanner" name="card2Banner"/>
+                            <Bitmap profile="adsOwnCardStatusIcon" name="card2StatusIcon"/>
+                            <Bitmap profile="adsOwnStatusLockedIcon" name="card2StatusLockedIcon"/>
                             <Text profile="adsOwnCardStatus" name="card2Status"/>
                             <Text profile="adsOwnCardValue" name="card2Value"/>
-                            <Bitmap profile="adsOwnCardPip" name="card2Pip1" position="14px 16px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card2Pip2" position="27px 16px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card2Pip3" position="40px 16px"/>
+                            <Bitmap profile="adsOwnCardIcon" name="card2Icon"/>
                             <Text profile="adsOwnCardTitle" name="card2Title"/>
                             <Text profile="adsOwnCardNote" name="card2Note"/>
+                            <Bitmap profile="adsOwnCardDivider" name="card2HeaderDivider" position="10px 306px"/>
                             <Text profile="adsOwnCardDescription" name="card2Description"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card2Level1" position="14px 94px"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card2Level2" position="14px 69px"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card2Level3" position="14px 44px"/>
-                            <Bitmap profile="adsWsServicePackageDivider"/>
+                            <GuiElement profile="adsOwnCardLevel" name="card2Level1" position="10px 218px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card2Level1Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card2Level1LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card2Level1Title"/>
+                                <Text profile="adsOwnLevelState" name="card2Level1State"/>
+                                <Text profile="adsOwnLevelDescription" name="card2Level1Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card2Level1Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <GuiElement profile="adsOwnCardLevel" name="card2Level2" position="10px 130px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card2Level2Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card2Level2LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card2Level2Title"/>
+                                <Text profile="adsOwnLevelState" name="card2Level2State"/>
+                                <Text profile="adsOwnLevelDescription" name="card2Level2Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card2Level2Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <GuiElement profile="adsOwnCardLevel" name="card2Level3" position="10px 42px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card2Level3Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card2Level3LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card2Level3Title"/>
+                                <Text profile="adsOwnLevelState" name="card2Level3State"/>
+                                <Text profile="adsOwnLevelDescription" name="card2Level3Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card2Level3Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <Bitmap profile="adsOwnCardDivider" position="10px 42px"/>
                             <Button profile="adsOwnCardAction" name="card2Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card2Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card2RemoveIcon"/></Button>
                         </GuiElement>
                         <GuiElement profile="adsOwnCard" name="card3" position="522px 2px">
-                            <RoundCorner profile="adsOwnCardBorder"/>
-                            <RoundCorner profile="adsOwnCardSurface"/>
-                            <Bitmap profile="adsOwnCardIcon" name="card3Icon"/>
+                            <RoundCorner profile="adsOwnCardBorder" name="card3Border"/>
+                            <RoundCorner profile="adsOwnCardSurface" name="card3Surface"/>
+                            <RoundCorner profile="adsOwnCardInstalledFrame" name="card3InstalledFrame" visible="false"/>
+                            <RoundCorner profile="adsOwnCardInstalledSurface" name="card3InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnCardBanner" name="card3Banner"/>
+                            <Bitmap profile="adsOwnCardStatusIcon" name="card3StatusIcon"/>
+                            <Bitmap profile="adsOwnStatusLockedIcon" name="card3StatusLockedIcon"/>
                             <Text profile="adsOwnCardStatus" name="card3Status"/>
                             <Text profile="adsOwnCardValue" name="card3Value"/>
-                            <Bitmap profile="adsOwnCardPip" name="card3Pip1" position="14px 16px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card3Pip2" position="27px 16px"/>
-                            <Bitmap profile="adsOwnCardPip" name="card3Pip3" position="40px 16px"/>
+                            <Bitmap profile="adsOwnCardIcon" name="card3Icon"/>
                             <Text profile="adsOwnCardTitle" name="card3Title"/>
                             <Text profile="adsOwnCardNote" name="card3Note"/>
+                            <Bitmap profile="adsOwnCardDivider" name="card3HeaderDivider" position="10px 306px"/>
                             <Text profile="adsOwnCardDescription" name="card3Description"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card3Level1" position="14px 94px"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card3Level2" position="14px 69px"/>
-                            <Text profile="adsOwnCardLevelDescription" name="card3Level3" position="14px 44px"/>
-                            <Bitmap profile="adsWsServicePackageDivider"/>
+                            <GuiElement profile="adsOwnCardLevel" name="card3Level1" position="10px 218px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card3Level1Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card3Level1LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card3Level1Title"/>
+                                <Text profile="adsOwnLevelState" name="card3Level1State"/>
+                                <Text profile="adsOwnLevelDescription" name="card3Level1Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card3Level1Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <GuiElement profile="adsOwnCardLevel" name="card3Level2" position="10px 130px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card3Level2Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card3Level2LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card3Level2Title"/>
+                                <Text profile="adsOwnLevelState" name="card3Level2State"/>
+                                <Text profile="adsOwnLevelDescription" name="card3Level2Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card3Level2Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <GuiElement profile="adsOwnCardLevel" name="card3Level3" position="10px 42px">
+                                <Bitmap profile="adsOwnLevelIcon" name="card3Level3Icon"/>
+                                <Bitmap profile="adsOwnLevelLockedIcon" name="card3Level3LockedIcon"/>
+                                <Text profile="adsOwnLevelTitle" name="card3Level3Title"/>
+                                <Text profile="adsOwnLevelState" name="card3Level3State"/>
+                                <Text profile="adsOwnLevelDescription" name="card3Level3Description"/>
+                                <Bitmap profile="adsOwnCardDivider" name="card3Level3Divider" position="0px 0px"/>
+                            </GuiElement>
+                            <Bitmap profile="adsOwnCardDivider" position="10px 42px"/>
                             <Button profile="adsOwnCardAction" name="card3Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
                             <Button profile="adsOwnCardRemove" name="card3Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnCardRemoveIcon" name="card3RemoveIcon"/></Button>
+                        </GuiElement>
+                    </ListItem>
+                    <ListItem profile="adsOwnEquipmentRow" name="equipmentRowTemplate">
+                        <GuiElement profile="adsOwnEquipment" name="card1" position="0px 2px">
+                            <RoundCorner profile="adsOwnEquipmentBorder" name="card1Border"/>
+                            <RoundCorner profile="adsOwnEquipmentSurface" name="card1Surface"/>
+                            <RoundCorner profile="adsOwnEquipmentInstalledFrame" name="card1InstalledFrame" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentInstalledSurface" name="card1InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentBanner" name="card1Banner"/>
+                            <Bitmap profile="adsOwnEquipmentStatusIcon" name="card1StatusIcon"/>
+                            <Bitmap profile="adsOwnEquipmentLockedIcon" name="card1StatusLockedIcon"/>
+                            <Text profile="adsOwnEquipmentStatus" name="card1Status"/>
+                            <Text profile="adsOwnEquipmentValue" name="card1Value"/>
+                            <Bitmap profile="adsOwnEquipmentIcon" name="card1Icon"/>
+                            <Text profile="adsOwnEquipmentTitle" name="card1Title"/>
+                            <Text profile="adsOwnEquipmentNote" name="card1Note"/>
+                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card1HeaderDivider"/>
+                            <Text profile="adsOwnEquipmentDescription" name="card1Description"/>
+                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card1FooterDivider"/>
+                            <Button profile="adsOwnEquipmentAction" name="card1Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                            <Button profile="adsOwnEquipmentRemove" name="card1Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnEquipmentRemoveIcon" name="card1RemoveIcon"/></Button>
+                        </GuiElement>
+                        <GuiElement profile="adsOwnEquipment" name="card2" position="261px 2px">
+                            <RoundCorner profile="adsOwnEquipmentBorder" name="card2Border"/>
+                            <RoundCorner profile="adsOwnEquipmentSurface" name="card2Surface"/>
+                            <RoundCorner profile="adsOwnEquipmentInstalledFrame" name="card2InstalledFrame" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentInstalledSurface" name="card2InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentBanner" name="card2Banner"/>
+                            <Bitmap profile="adsOwnEquipmentStatusIcon" name="card2StatusIcon"/>
+                            <Bitmap profile="adsOwnEquipmentLockedIcon" name="card2StatusLockedIcon"/>
+                            <Text profile="adsOwnEquipmentStatus" name="card2Status"/>
+                            <Text profile="adsOwnEquipmentValue" name="card2Value"/>
+                            <Bitmap profile="adsOwnEquipmentIcon" name="card2Icon"/>
+                            <Text profile="adsOwnEquipmentTitle" name="card2Title"/>
+                            <Text profile="adsOwnEquipmentNote" name="card2Note"/>
+                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card2HeaderDivider"/>
+                            <Text profile="adsOwnEquipmentDescription" name="card2Description"/>
+                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card2FooterDivider"/>
+                            <Button profile="adsOwnEquipmentAction" name="card2Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                            <Button profile="adsOwnEquipmentRemove" name="card2Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnEquipmentRemoveIcon" name="card2RemoveIcon"/></Button>
+                        </GuiElement>
+                        <GuiElement profile="adsOwnEquipment" name="card3" position="522px 2px">
+                            <RoundCorner profile="adsOwnEquipmentBorder" name="card3Border"/>
+                            <RoundCorner profile="adsOwnEquipmentSurface" name="card3Surface"/>
+                            <RoundCorner profile="adsOwnEquipmentInstalledFrame" name="card3InstalledFrame" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentInstalledSurface" name="card3InstalledSurface" visible="false"/>
+                            <RoundCorner profile="adsOwnEquipmentBanner" name="card3Banner"/>
+                            <Bitmap profile="adsOwnEquipmentStatusIcon" name="card3StatusIcon"/>
+                            <Bitmap profile="adsOwnEquipmentLockedIcon" name="card3StatusLockedIcon"/>
+                            <Text profile="adsOwnEquipmentStatus" name="card3Status"/>
+                            <Text profile="adsOwnEquipmentValue" name="card3Value"/>
+                            <Bitmap profile="adsOwnEquipmentIcon" name="card3Icon"/>
+                            <Text profile="adsOwnEquipmentTitle" name="card3Title"/>
+                            <Text profile="adsOwnEquipmentNote" name="card3Note"/>
+                            <Bitmap profile="adsOwnEquipmentHeaderDivider" name="card3HeaderDivider"/>
+                            <Text profile="adsOwnEquipmentDescription" name="card3Description"/>
+                            <Bitmap profile="adsOwnEquipmentFooterDivider" name="card3FooterDivider"/>
+                            <Button profile="adsOwnEquipmentAction" name="card3Action" onClick="onClickManageCardAction"><RoundCorner profile="adsWsRepairAddButtonSurface"/></Button>
+                            <Button profile="adsOwnEquipmentRemove" name="card3Remove" onClick="onClickManageCardRemove"><RoundCorner profile="adsWsRemoveButtonSurface"/><Bitmap profile="adsOwnEquipmentRemoveIcon" name="card3RemoveIcon"/></Button>
                         </GuiElement>
                     </ListItem>
                     <ListItem profile="adsWsServiceListItem" name="storageRowTemplate">
@@ -921,29 +1055,22 @@
         <Profile name="adsWsServicePackageDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="3.5px 0px"/><size value="241px 0.5px"/></Profile>
 
         <!-- Additional work cards: one procedure per card, three cards per row. -->
-        <Profile name="adsWsAdditionalRow" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="214px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
-        <Profile name="adsWsAdditionalCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 4px"/><size value="248px 204px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsAdditionalRow" extends="fs25_calendarListItem" with="anchorTopStretchingX alternating"><height value="172px"/><hideSelection value="true"/><imageColor value="0 0 0 0"/><alternateBackgroundColor value="0 0 0 0"/></Profile>
+        <Profile name="adsWsAdditionalCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 2px"/><size value="248px 168px"/><focusOnHighlight value="true"/><updateChildrenState value="true"/><imageColor value="0 0 0 0"/><imageFocusedColor value="0 0 0 0"/><imageHighlightedColor value="0 0 0 0"/><imageSelectedColor value="0 0 0 0"/><imageDisabledColor value="0 0 0 0"/></Profile>
         <Profile name="adsWsAdditionalCardLeft" extends="adsWsAdditionalCard"/>
-        <Profile name="adsWsAdditionalCardCenter" extends="adsWsAdditionalCard"><position value="261px 4px"/></Profile>
-        <Profile name="adsWsAdditionalCardRight" extends="adsWsAdditionalCard"><position value="522px 4px"/></Profile>
-        <Profile name="adsWsAdditionalCardBorder" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="248px 204px"/><color value="0.086 0.086 0.094 1"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="0.06 0.06 0.057 1"/><cornerSize value="0.14"/></Profile>
-        <Profile name="adsWsAdditionalCardSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="244px 200px"/><color value="0.025 0.025 0.025 0.98"/><colorFocused value="0.050 0.055 0.040 1"/><colorHighlighted value="0.050 0.055 0.040 1"/><colorSelected value="0.045 0.055 0.025 1"/><colorDisabled value="0.018 0.018 0.018 0.98"/><cornerSize value="0.13"/></Profile>
-        <Profile name="adsWsAdditionalCardIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="103px 148px"/><size value="42px 42px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.88 0.88 0.88 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/><imageDisabledColor value="0.32 0.32 0.31 1"/></Profile>
-        <Profile name="adsWsAdditionalCardTitle" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 120px"/><size value="220px 26px"/><textSize value="11px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_adsInspectionText"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="center"/><textVerticalAlignment value="top"/><textMaxNumLines value="2"/></Profile>
-        <Profile name="adsWsAdditionalCardDescription" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 58px"/><size value="220px 56px"/><textSize value="9px"/><textColor value="$preset_adsInspectionMutedText"/><textFocusedColor value="$preset_adsInspectionText"/><textHighlightedColor value="$preset_adsInspectionText"/><textSelectedColor value="$preset_adsInspectionText"/><textDisabledColor value="0.30 0.30 0.29 1"/><textAlignment value="center"/><textVerticalAlignment value="top"/><textMaxNumLines value="4"/></Profile>
-        <Profile name="adsWsAdditionalCardDivider" extends="ads_divider"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 55px"/><size value="220px 1px"/></Profile>
-        <Profile name="adsWsAdditionalCardActiveIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="132px 172px"/><size value="17px 17px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.482 0.726 0.098 1"/><imageFocusedColor value="0.482 0.726 0.098 1"/><imageHighlightedColor value="0.482 0.726 0.098 1"/><imageSelectedColor value="0.482 0.726 0.098 1"/><imageDisabledColor value="0.482 0.726 0.098 1"/></Profile>
-        <Profile name="adsWsAdditionalCardMetaIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="14px 14px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="0.88 0.88 0.88 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/><imageDisabledColor value="0.32 0.32 0.31 1"/></Profile>
-        <Profile name="adsWsAdditionalCardPriceIcon" extends="adsWsAdditionalCardMetaIcon"><position value="20px 39px"/></Profile>
-        <Profile name="adsWsAdditionalCardDurationIcon" extends="adsWsAdditionalCardMetaIcon"><position value="214px 39px"/></Profile>
-        <Profile name="adsWsAdditionalCardPrice" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="40px 38px"/><size value="94px 15px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="left"/><textVerticalAlignment value="middle"/></Profile>
-        <Profile name="adsWsAdditionalCardDuration" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="124px 38px"/><size value="84px 15px"/><textSize value="10px"/><textBold value="true"/><textColor value="$preset_adsInspectionText"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="right"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsAdditionalCardCenter" extends="adsWsAdditionalCard"><position value="261px 2px"/></Profile>
+        <Profile name="adsWsAdditionalCardRight" extends="adsWsAdditionalCard"><position value="522px 2px"/></Profile>
+        <Profile name="adsWsAdditionalCardBorder" extends="adsOwnEquipmentBorder"/>
+        <Profile name="adsWsAdditionalCardSurface" extends="adsOwnEquipmentSurface"/>
+        <Profile name="adsWsAdditionalCardIcon" extends="adsOwnEquipmentIcon"/>
+        <Profile name="adsWsAdditionalCardTitle" extends="adsOwnEquipmentTitle"/>
+        <Profile name="adsWsAdditionalCardDescription" extends="adsOwnEquipmentDescription"/>
         <!-- Marking of a work that is already installed on the vehicle: the same
              frame and tint the selected card uses, with no reaction to the cursor. -->
-        <Profile name="adsWsAdditionalCardInstalledFrame" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="248px 204px"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.14"/></Profile>
-        <Profile name="adsWsAdditionalCardInstalledSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="244px 200px"/><color value="0.045 0.055 0.025 1"/><colorFocused value="0.045 0.055 0.025 1"/><colorHighlighted value="0.045 0.055 0.025 1"/><colorSelected value="0.045 0.055 0.025 1"/><colorDisabled value="0.045 0.055 0.025 1"/><cornerSize value="0.13"/></Profile>
-        <Profile name="adsWsAdditionalCardActionSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 14px"/><size value="220px 23px"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><colorSelected value="0.58 0.07 0.05 1"/><colorDisabled value="0.10 0.10 0.095 1"/><cornerSize value="0.14"/></Profile>
-        <Profile name="adsWsAdditionalCardAction" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="14px 14px"/><size value="220px 23px"/><textSize value="9px"/><textBold value="true"/><textUpperCase value="true"/><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textSelectedColor value="$preset_adsInspectionText"/><textDisabledColor value="0.32 0.32 0.31 1"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
+        <Profile name="adsWsAdditionalCardInstalledFrame" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="248px 168px"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="$preset_fs25_colorMainHighlight"/><colorHighlighted value="$preset_fs25_colorMainHighlight"/><colorSelected value="$preset_fs25_colorMainHighlight"/><colorDisabled value="$preset_fs25_colorMainHighlight"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsWsAdditionalCardInstalledSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="2px 2px"/><size value="244px 164px"/><color value="0.045 0.055 0.025 1"/><colorFocused value="0.045 0.055 0.025 1"/><colorHighlighted value="0.045 0.055 0.025 1"/><colorSelected value="0.045 0.055 0.025 1"/><colorDisabled value="0.045 0.055 0.025 1"/><cornerSize value="0.13"/></Profile>
+        <Profile name="adsWsAdditionalCardActionSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 6px"/><size value="190px 22px"/><color value="$preset_fs25_colorMainHighlight"/><colorFocused value="0.60 0.73 0.12 1"/><colorHighlighted value="0.60 0.73 0.12 1"/><colorSelected value="0.58 0.07 0.05 1"/><colorDisabled value="0.10 0.10 0.095 1"/><cornerSize value="0.14"/></Profile>
+        <Profile name="adsWsAdditionalCardAction" extends="adsOwnEquipmentAction"><textColor value="$preset_fs25_colorMainDark"/><textFocusedColor value="$preset_fs25_colorMainDark"/><textHighlightedColor value="$preset_fs25_colorMainDark"/><textSelectedColor value="$preset_adsInspectionText"/></Profile>
 
         <Profile name="adsWsStatusBlockSpinner" extends="fs25_dialogLoading"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="56px 56px"/><animationRotationPivot value="0.5 0.5"/><imageColor value="$preset_fs25_colorMainHighlight"/><animationSpeed value="1000"/></Profile>
         <Profile name="adsWsStatusBlockPercent" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="0px 0px"/><size value="56px 56px"/><textSize value="13px"/><textBold value="true"/><textColor value="$preset_fs25_colorMainHighlight"/><textAlignment value="center"/><textVerticalAlignment value="middle"/></Profile>
@@ -1084,21 +1211,51 @@
         <Profile name="adsOwnStorageDetailSurface" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="40px 1px"/><size value="726px 26px"/><color value="0.012 0.012 0.011 1"/><cornerSize value="0.2"/></Profile>
         <Profile name="adsOwnStorageDetailName" extends="adsWsCell"><position value="60px 0px"/><size value="360px 28px"/><textSize value="12px"/></Profile>
         <Profile name="adsOwnStorageDetailAmount" extends="adsWsCell"><position value="440px 0px"/><size value="200px 28px"/><textSize value="12px"/><textAlignment value="right"/></Profile>
-        <Profile name="adsOwnCardRow" extends="adsWsAdditionalRow"><height value="172px"/></Profile>
-        <Profile name="adsOwnCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="248px 168px"/><imageColor value="0 0 0 0"/></Profile>
-        <Profile name="adsOwnCardBorder" extends="adsWsServicePackageCardBorder"><size value="248px 168px"/></Profile>
-        <Profile name="adsOwnCardSurface" extends="adsWsServicePackageCardSurface"><size value="244px 164px"/></Profile>
-        <Profile name="adsOwnCardIcon" extends="adsWsServicePackageIcon"><position value="14px 120px"/></Profile>
-        <Profile name="adsOwnCardTitle" extends="adsWsServicePackageTitle"><position value="62px 120px"/><size value="84px 18px"/></Profile>
-        <Profile name="adsOwnCardPip" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="12px 12px"/><imageSize value="512 512"/><imageSliceId value="noSlice"/><imageUVs value="0 0 1 1"/><imageColor value="1 1 1 1"/></Profile>
-        <Profile name="adsOwnCardValue" extends="adsWsServicePackagePrice"><position value="148px 120px"/><size value="86px 18px"/></Profile>
-        <Profile name="adsOwnCardNote" extends="adsWsServicePackageDuration"><position value="148px 120px"/><size value="86px 18px"/></Profile>
-        <Profile name="adsOwnCardStatus" extends="adsWsServicePackageInterval"><position value="62px 142px"/><size value="172px 20px"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/><textLayoutMode value="scrolling"/></Profile>
-        <Profile name="adsOwnCardDescription" extends="adsWsServicePackageDescription"><position value="14px 44px"/><size value="220px 74px"/><textMaxNumLines value="8"/><textLayoutMode value="resize"/><textMinSize value="7px"/><textVerticalAlignment value="top"/></Profile>
-        <Profile name="adsOwnCardLevelDescription" extends="adsOwnCardDescription"><size value="220px 24px"/><textMaxNumLines value="3"/></Profile>
-        <Profile name="adsOwnCardAction" extends="adsWsRepairAddButtonLeft"><position value="62px 8px"/><size value="138px 28px"/></Profile>
-        <Profile name="adsOwnCardRemove" extends="adsWsRemoveButton"><position value="206px 8px"/><size value="28px 28px"/></Profile>
-        <Profile name="adsOwnCardRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="5px 5px"/><size value="18px 18px"/></Profile>
+        <Profile name="adsOwnCardRow" extends="adsWsAdditionalRow"><height value="390px"/></Profile>
+        <Profile name="adsOwnCard" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="248px 386px"/><imageColor value="0 0 0 0"/></Profile>
+        <Profile name="adsOwnCardBorder" extends="adsWsServicePackageCardBorder"><size value="248px 386px"/></Profile>
+        <Profile name="adsOwnCardSurface" extends="adsWsServicePackageCardSurface"><size value="244px 382px"/></Profile>
+        <Profile name="adsOwnCardBanner" extends="adsOwnCardSurface"><position value="2px 362px"/><size value="244px 22px"/><color value="0.12 0.16 0.06 1"/></Profile>
+        <Profile name="adsOwnCardStatusIcon" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><position value="10px 366px"/><size value="14px 14px"/><imageSliceId value="gui.tick"/><imageColor value="1 1 1 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/><imageSelectedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnCardStatus" extends="adsWsServicePackageTitle"><position value="28px 364px"/><size value="144px 18px"/><textSize value="9.72px"/><textColor value="1 1 1 1"/><textUpperCase value="true"/></Profile>
+        <Profile name="adsOwnCardValue" extends="adsWsServicePackagePrice"><position value="176px 364px"/><size value="62px 18px"/><textSize value="9.72px"/><textColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnCardIcon" extends="adsWsServicePackageIcon"><position value="10px 312px"/><size value="40px 40px"/><imageColor value="0.64 0.64 0.64 1"/></Profile>
+        <Profile name="adsOwnCardTitle" extends="adsWsServicePackageTitle"><position value="54px 332px"/><size value="184px 22px"/><textSize value="15.12px"/><textUpperCase value="true"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnCardNote" extends="adsWsServicePackageDescription"><position value="54px 314px"/><size value="184px 18px"/><textSize value="9.72px"/><textColor value="0.64 0.70 0.60 1"/></Profile>
+        <Profile name="adsOwnCardDivider" extends="adsWsServicePackageDivider"><size value="228px 1px"/></Profile>
+        <Profile name="adsOwnCardDescription" extends="adsWsServicePackageDescription"><position value="10px 56px"/><size value="228px 252px"/><textSize value="11.88px"/><textMaxNumLines value="20"/><textLayoutMode value="resize"/><textMinSize value="9.72px"/><textVerticalAlignment value="top"/></Profile>
+        <Profile name="adsOwnCardLevel" extends="baseReference"><anchors value="0 0 0 0"/><pivot value="0 0"/><size value="228px 88px"/></Profile>
+        <Profile name="adsOwnLevelIcon" extends="adsOwnCardStatusIcon"><position value="0px 70px"/><imageColor value="$preset_fs25_colorMainHighlight"/><imageFocusedColor value="$preset_fs25_colorMainHighlight"/><imageHighlightedColor value="$preset_fs25_colorMainHighlight"/><imageSelectedColor value="$preset_fs25_colorMainHighlight"/></Profile>
+        <Profile name="adsOwnLevelTitle" extends="adsWsServicePackageTitle"><position value="18px 68px"/><size value="68px 18px"/><textUpperCase value="false"/><textSize value="10.8px"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnLevelState" extends="adsOwnLevelTitle"><position value="90px 68px"/><size value="138px 18px"/><textAlignment value="right"/><textSize value="8.64px"/><textMinSize value="7.56px"/><textLayoutMode value="resize"/><textMaxNumLines value="1"/><textColor value="0.64 0.70 0.60 1"/></Profile>
+        <Profile name="adsOwnLevelDescription" extends="adsOwnCardDescription"><position value="2px 6px"/><size value="224px 58px"/><textSize value="9.72px"/><textMinSize value="8.64px"/><textMaxNumLines value="5"/><textColor value="1 1 1 1"/><textFocusedColor value="1 1 1 1"/><textHighlightedColor value="1 1 1 1"/><textSelectedColor value="1 1 1 1"/></Profile>
+                <Profile name="adsOwnCardAction" extends="adsWsRepairAddButtonLeft"><position value="10px 9px"/><size value="190px 27px"/><textSize value="10.8px"/><textUpperCase value="false"/></Profile>
+        <Profile name="adsOwnCardRemove" extends="adsWsRemoveButton"><position value="206px 9px"/><size value="28px 27px"/></Profile>
+                <Profile name="adsOwnEquipmentRow" extends="adsOwnCardRow"><height value="172px"/></Profile>
+        <Profile name="adsOwnEquipment" extends="adsOwnCard"><size value="248px 168px"/></Profile>
+        <Profile name="adsOwnEquipmentBorder" extends="adsOwnCardBorder"><size value="248px 168px"/></Profile>
+        <Profile name="adsOwnEquipmentSurface" extends="adsOwnCardSurface"><size value="244px 164px"/></Profile>
+        <Profile name="adsOwnEquipmentBanner" extends="adsOwnCardBanner"><position value="2px 146px"/><size value="244px 20px"/></Profile>
+        <Profile name="adsOwnEquipmentStatusIcon" extends="adsOwnCardStatusIcon"><position value="10px 149px"/></Profile>
+        <Profile name="adsOwnEquipmentStatus" extends="adsOwnCardStatus"><position value="28px 148px"/><size value="210px 16px"/></Profile>
+        <Profile name="adsOwnEquipmentValue" extends="adsOwnCardValue"><position value="176px 148px"/><size value="62px 16px"/></Profile>
+        <Profile name="adsOwnEquipmentIcon" extends="adsOwnCardIcon"><position value="10px 106px"/></Profile>
+        <Profile name="adsOwnEquipmentTitle" extends="adsOwnCardTitle"><position value="54px 124px"/></Profile>
+        <Profile name="adsOwnEquipmentNote" extends="adsOwnCardNote"><position value="54px 108px"/><size value="184px 16px"/></Profile>
+        <Profile name="adsOwnEquipmentDescription" extends="adsOwnCardDescription"><position value="10px 40px"/><size value="228px 60px"/><textMaxNumLines value="6"/><textSize value="10.8px"/><textMinSize value="9.72px"/></Profile>
+        <Profile name="adsOwnEquipmentInstalledFrame" extends="adsOwnCardInstalledFrame"><size value="248px 168px"/></Profile>
+        <Profile name="adsOwnEquipmentInstalledSurface" extends="adsOwnCardInstalledSurface"><size value="244px 164px"/></Profile>
+        <Profile name="adsOwnEquipmentLockedIcon" extends="adsOwnStatusLockedIcon"><position value="10px 149px"/></Profile>
+        <Profile name="adsOwnEquipmentHeaderDivider" extends="adsOwnCardDivider"><position value="10px 104px"/></Profile>
+        <Profile name="adsOwnEquipmentFooterDivider" extends="adsOwnCardDivider"><position value="10px 34px"/></Profile>
+        <Profile name="adsOwnEquipmentAction" extends="adsOwnCardAction"><position value="10px 6px"/><size value="190px 22px"/></Profile>
+        <Profile name="adsOwnEquipmentRemove" extends="adsOwnCardRemove"><position value="206px 6px"/><size value="28px 22px"/></Profile>
+        <Profile name="adsOwnEquipmentRemoveIcon" extends="adsOwnCardRemoveIcon"><position value="5px 2px"/></Profile>
+        <Profile name="adsOwnCardInstalledFrame" extends="adsWsAdditionalCardInstalledFrame"><size value="248px 386px"/></Profile>
+        <Profile name="adsOwnCardInstalledSurface" extends="adsWsAdditionalCardInstalledSurface"><size value="244px 382px"/></Profile>
+        <Profile name="adsOwnStatusLockedIcon" extends="adsOwnCardStatusIcon"><imageSliceId value="gui.multiplayer_lock"/><imageColor value="1 1 1 1"/><imageFocusedColor value="1 1 1 1"/><imageHighlightedColor value="1 1 1 1"/><imageSelectedColor value="1 1 1 1"/></Profile>
+        <Profile name="adsOwnLevelLockedIcon" extends="adsOwnStatusLockedIcon"><position value="0px 70px"/><imageColor value="0.64 0.64 0.64 1"/><imageFocusedColor value="0.64 0.64 0.64 1"/><imageHighlightedColor value="0.64 0.64 0.64 1"/><imageSelectedColor value="0.64 0.64 0.64 1"/></Profile>
+        <Profile name="adsOwnCardRemoveIcon" extends="adsWsRemoveButtonIcon"><position value="5px 4.5px"/><size value="18px 18px"/></Profile>
         <Profile name="adsOwnPlanList" extends="adsWsOrderList"><position value="20px 162px"/><size value="320px 362px"/></Profile>
         <!-- The plan footer has no inspection button: the summary block sits
              right above the start button. -->

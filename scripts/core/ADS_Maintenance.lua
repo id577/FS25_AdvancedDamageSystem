@@ -2299,21 +2299,20 @@ end
 -- The repaint is priced from the vanilla repaint formula at the current paint
 -- wear, scaled down by the work's price divisor. Vehicles without wearable
 -- paint data cannot be repainted and yield no quote.
-local function getVanillaRepaintPrice(vehicle, definition)
-    local wear = vehicle ~= nil and vehicle.getWearTotalAmount ~= nil
-        and tonumber(vehicle:getWearTotalAmount()) or nil
-    if wear == nil or Wearable == nil or Wearable.calculateRepaintPrice == nil then
+--- Dealer price of a full repaint (F3): nearly fixed like a real one, a
+--- base plus a share of the new vehicle price, clamped and rounded; the
+--- paint wear does not matter.
+function M.getDealerRepaintPrice(definition, newPrice)
+    local rule = definition ~= nil and definition.repaintPrice or nil
+    if type(rule) ~= "table" then
         return nil
     end
-    local configuredPrice = ADS_Components.getConfiguredVehiclePrice ~= nil
-        and ADS_Components.getConfiguredVehiclePrice(vehicle)
-        or (vehicle.getPrice ~= nil and vehicle:getPrice() or 0)
-    configuredPrice = math.max(tonumber(configuredPrice) or 0, 0)
-    local divisor = math.max(tonumber(definition.priceDivisor) or 1, 0.001)
-    return Wearable.calculateRepaintPrice(
-        configuredPrice,
-        math.clamp(wear, 0, 1)
-    ) / divisor
+    local price = (tonumber(rule.BASE) or 0)
+        + math.max(tonumber(newPrice) or 0, 0) * (tonumber(rule.NEW_PRICE_RATIO) or 0)
+    local minimum = tonumber(rule.MIN) or 0
+    price = math.clamp(price, minimum, math.max(tonumber(rule.MAX) or price, minimum))
+    local step = math.max(tonumber(rule.ROUND) or 1, 1)
+    return math.floor(price / step + 0.5) * step
 end
 
 function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
@@ -2338,13 +2337,14 @@ function M.getAdditionalWorkQuote(vehicle, targetId, workshopType)
     )
     local workshopMultiplier = ADS_Workshop.getPriceMultiplier(ctx, categories.ADDITIONAL_WORK)
     local price
-    if definition.vanillaRepaintPrice == true then
-        price = getVanillaRepaintPrice(vehicle, definition)
-        if price == nil then
+    if definition.repaintPrice ~= nil then
+        if vehicle.getWearTotalAmount == nil then
             return nil, "additionalWorkNotApplicable"
         end
-        price = price
-            * workshopMultiplier
+        -- The repaint share replaces the workshop price multiplier: the
+        -- dealer paints at the full price, the own bodyworker cheaper (F3).
+        price = M.getDealerRepaintPrice(definition, newPrice)
+            * math.max(tonumber(ADS_Workshop.getValue(ctx, "repaintPriceMultiplier")) or 1, 0)
             * math.max(tonumber(config.GLOBAL_SERVICE_PRICE_MULTIPLIER) or 1, 0)
         price = math.ceil(price / 10) * 10
     else
@@ -3639,6 +3639,34 @@ local function getComponentTrade(definition)
         or ADS_Workshop.TRADES.MECHANICAL
 end
 
+--- Whether the repair of a component counts as complex for the poor repair
+--- chance: it needs heavy equipment - a heavy crane, a lift, machining or a
+--- test bench (F2b). Welding, a scanner or a light crane stay simple.
+local HEAVY_REPAIR_TOOLS = {heavyCrane = true, lift = true, machining = true, bench = true}
+
+function M.isComplexRepair(definition, vehicle)
+    for _, tool in ipairs(M.getComponentRequiredTools(definition, "repair", vehicle) or {}) do
+        if HEAVY_REPAIR_TOOLS[tool] then
+            return true
+        end
+    end
+    return false
+end
+
+--- Chance that a repair of the component in this workshop turns out poor.
+function M.getBadRepairChance(ctx, vehicle, definition)
+    local config = ADS_Config.MAINTENANCE.BAD_REPAIR or {}
+    local base = M.isComplexRepair(definition, vehicle)
+        and tonumber(config.COMPLEX_CHANCE) or tonumber(config.SIMPLE_CHANCE)
+    return math.clamp((base or 0)
+        * ADS_Workshop.getRepairDefectMultiplier(ctx, getComponentTrade(definition)), 0, 1)
+end
+
+function M.rollBadRepair(ctx, vehicle, definition)
+    local chance = M.getBadRepairChance(ctx, vehicle, definition)
+    return chance > 0 and math.random() < chance
+end
+
 -- Body works belong to the body trade, firmware and gearbox tuning to the
 -- diagnostics trade.
 local function getAdditionalWorkTrade(definition)
@@ -3829,11 +3857,27 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPAIR_COMPONENT, {
     end,
     apply = function(vehicle, workOrder, procedure, ctx)
         collectResolvedBreakdownIds(vehicle, procedure)
+        -- A skilled specialist restores some resource (F2): a uniform random
+        -- share between the min and max of the trade.
+        local definition = ADS_Components.getComponentDefinition(procedure.targetId)
+        local restoreMin, restoreMax = ADS_Workshop.getRepairRestore(ctx, getComponentTrade(definition))
+        local restore = restoreMax > 0 and (restoreMin + math.random() * (restoreMax - restoreMin)) or 0
+        local remainingStress = ADS_Workshop.getRepairRemainingStress(
+            ctx,
+            ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
+        )
+        -- Poor repair (F2b): the failure goes away, most of the stress stays.
+        procedure.badRepair = M.rollBadRepair(ctx, vehicle, definition)
+        if procedure.badRepair then
+            local config = ADS_Config.MAINTENANCE.BAD_REPAIR or {}
+            local low = math.clamp(tonumber(config.REMAINING_STRESS_MIN) or 0.5, 0, 1)
+            local high = math.clamp(tonumber(config.REMAINING_STRESS_MAX) or 0.9, low, 1)
+            remainingStress = math.max(remainingStress, low + math.random() * (high - low))
+            restore = 0
+        end
         return vehicle:repairADSComponent(procedure.targetId, {
-            remainingStress = ADS_Workshop.getRepairRemainingStress(
-                ctx,
-                ADS_Workshop.WORK_CATEGORIES.COMPONENT_REPAIR
-            )
+            remainingStress = remainingStress,
+            restoreResource = restore
         })
     end,
     getLogServiceType = function(procedure)
@@ -3892,7 +3936,9 @@ M.registerProcedureType(M.PROCEDURE_TYPES.REPLACE_COMPONENT, {
             serviceClass = getComponentServiceClass(definition, "replacement"),
             operation = "replacement",
             parts = M.getProcedurePartRequirement(procedure),
-            trade = getComponentTrade(definition),
+            -- Swapping a part is mechanical work, an electrical one too: only
+            -- the repair of electronics needs the electrician (F2).
+            trade = ADS_Workshop.TRADES.MECHANICAL,
             features = {}
         }
     end,

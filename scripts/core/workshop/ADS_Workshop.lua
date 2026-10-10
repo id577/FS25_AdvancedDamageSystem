@@ -481,6 +481,15 @@ M.registerParameter("durationMultiplier", {default = 1})
 -- chance of an installed part.
 M.registerParameter("repairRemainingStress", {default = 0})
 M.registerParameter("installDefectMultiplier", {default = 1})
+-- Share of the dealer price of a full repaint (F3, own workshop bodyworker).
+M.registerParameter("repaintPriceMultiplier", {default = 1})
+-- Multiplier of the poor repair chance per trade ("repairDefectMultiplier:
+-- <trade>"); without one the install defect multiplier applies (F2b).
+M.registerParameter("repairDefectMultiplier", {})
+-- Share of resource a repair restores, per trade ("repairRestoreMin:<trade>"):
+-- a uniform random amount between min and max (F2, own workshop staff).
+M.registerParameter("repairRestoreMin", {default = 0})
+M.registerParameter("repairRestoreMax", {default = 0})
 -- Multiplier of the shop supplies charge of an order.
 M.registerParameter("suppliesPriceMultiplier", {default = 1})
 -- Work time multiplier per trade ("tradeDurationMultiplier:<trade>"), on top
@@ -895,8 +904,24 @@ function M.getRepairRemainingStress(ctx, category)
     return math.clamp(tonumber(M.getValue(ctx, "repairRemainingStress", category)) or 0, 0, 1)
 end
 
+--- Resource share a repair of this trade restores: min, max (0, 0: none).
+function M.getRepairRestore(ctx, trade)
+    local minimum = math.clamp(tonumber(M.getValue(ctx, "repairRestoreMin", trade)) or 0, 0, 1)
+    local maximum = math.clamp(tonumber(M.getValue(ctx, "repairRestoreMax", trade)) or 0, 0, 1)
+    return minimum, math.max(maximum, minimum)
+end
+
 function M.getInstallDefectMultiplier(ctx, category)
     return math.max(tonumber(M.getValue(ctx, "installDefectMultiplier", category)) or 1, 0)
+end
+
+--- Multiplier of the poor repair chance of a trade (F2b).
+function M.getRepairDefectMultiplier(ctx, trade)
+    local value = tonumber(M.getValue(ctx, "repairDefectMultiplier", trade))
+    if value == nil then
+        return M.getInstallDefectMultiplier(ctx, trade)
+    end
+    return math.max(value, 0)
 end
 
 function M.getTradeDurationMultiplier(ctx, trade)

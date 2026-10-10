@@ -1547,9 +1547,16 @@ local function buildAdditionalWorkSections(self)
         return cards
     end
 
+    -- The own workshop shows only the works its staff and equipment can do;
+    -- a section left without cards is hidden.
+    local ctx = getWorkshopContext(self)
+    local function isAvailable(definition)
+        return ADS_OwnWorkshop == nil or ADS_OwnWorkshop.isAdditionalWorkAvailable == nil
+            or ADS_OwnWorkshop.isAdditionalWorkAvailable(ctx, definition)
+    end
     for _, definition in ipairs(getAdditionalWorkDefinitions()) do
         for _, section in ipairs(ADDITIONAL_WORK_SECTIONS) do
-            if definition.section == section.id then
+            if definition.section == section.id and isAvailable(definition) then
                 getSectionCards(section.id)[#getSectionCards(section.id) + 1] = {
                     definition = definition,
                     itemId = "additional_" .. definition.id
@@ -3546,6 +3553,14 @@ local function setHoverlessTextColors(element, hoverless)
     end
 end
 
+local function setAdditionalCardTextColor(element, color)
+    element:setTextColor(unpack(color))
+    element:setTextFocusedColor(unpack(color))
+    element:setTextHighlightedColor(unpack(color))
+    element:setTextSelectedColor(unpack(color))
+    element.textDisabledColor = {unpack(color)}
+end
+
 -- One card of the additional works list row. The row always carries three
 -- slots; unused slots are hidden so the two-card rows stay left aligned.
 -- Cards come from the configured additional works and from order item
@@ -3589,18 +3604,31 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
     button:setSelected(selected)
     button:setDisabled(disabled)
 
-    local activeIcon = cell:getAttribute(prefix .. "ActiveIcon")
-    if activeIcon ~= nil then
-        activeIcon:setImageFilename(
-            WORKSHOP_ICON_DIRECTORY .. "workshop_status_all_good.dds"
-        )
-        activeIcon:setVisible(active)
-    end
-
     -- A work that is already installed on the vehicle is marked green instead
     -- of being greyed out: the card cannot be ordered again, but it stays
     -- readable and says what the machine already carries.
     local installedOnly = active and not selected
+    local marked = active or selected
+    local frame = cell:getAttribute(prefix .. (marked and "InstalledFrame" or "Border"))
+    local banner = cell:getAttribute(prefix .. "Banner")
+    if banner ~= nil and frame ~= nil then
+        banner.color = {unpack(frame.color)}
+        banner.colorFocused = banner.color
+        banner.colorHighlighted = banner.color
+        banner.colorSelected = banner.color
+        banner.colorDisabled = banner.color
+    end
+    local status = cell:getAttribute(prefix .. "Status")
+    if status ~= nil then
+        status:setText(selected and getLocalizedText("ads_ws_additional_in_order", "In order")
+            or (active and getLocalizedText("ads_ws_additional_installed", "Installed")
+            or getLocalizedText("ads_ws_additional_not_installed", "Not installed")))
+        setAdditionalCardTextColor(status, {1, 1, 1, 1})
+    end
+    for suffix, visible in pairs({StatusIcon = marked, StatusLockedIcon = not marked}) do
+        local statusIcon = cell:getAttribute(prefix .. suffix)
+        if statusIcon ~= nil then statusIcon:setVisible(visible) end
+    end
     local icon = cell:getAttribute(prefix .. "Icon")
     local iconFile = definition ~= nil and definition.icon or card.icon
     if icon ~= nil and iconFile ~= nil then
@@ -3609,13 +3637,21 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
             or (card.iconDirectory or WORKSHOP_ICON_DIRECTORY)
         icon:setImageFilename(iconDirectory .. iconFile)
     end
+    if icon ~= nil then
+        local color = marked and frame ~= nil and frame.color or {0.64, 0.64, 0.64, 1}
+        icon:setImageColor(nil, unpack(color))
+        for _, state in ipairs({GuiOverlay.STATE_FOCUSED, GuiOverlay.STATE_HIGHLIGHTED,
+            GuiOverlay.STATE_SELECTED, GuiOverlay.STATE_DISABLED}) do
+            icon:setImageColor(state, unpack(color))
+        end
+    end
 
     -- The installed frame and tint make the card look the way a selected card
     -- looks, without following the cursor; the texts and glyphs stay neutral.
     for _, name in ipairs({prefix .. "InstalledFrame", prefix .. "InstalledSurface"}) do
         local overlay = cell:getAttribute(name)
         if overlay ~= nil then
-            overlay:setVisible(installedOnly)
+            overlay:setVisible(marked)
         end
     end
     local title = cell:getAttribute(prefix .. "Title")
@@ -3623,39 +3659,32 @@ local function populateAdditionalWorkSlot(self, cell, slotIndex, row)
         title:setText(definition ~= nil
             and getLocalizedText(definition.nameKey, definition.name)
             or card.title)
-        setHoverlessTextColors(title, installedOnly)
+        setAdditionalCardTextColor(title, {1, 1, 1, 1})
     end
     local description = cell:getAttribute(prefix .. "Description")
     if description ~= nil then
         local blockedReason = item ~= nil and getWorkshopBlockReason(
             getOrderItemQuote(self, item, getOrderItemQuality(self, item))) or nil
-        description:setText(blockedReason or (definition ~= nil
+        local content = definition ~= nil
             and getLocalizedText(definition.descriptionKey, definition.description)
-            or getLocalizedText(card.descriptionKey, card.description)))
-        local color = blockedReason ~= nil and ADS_Utils.COLOR_ORANGE or {1, 1, 1, 1}
-        description:setTextColor(color[1], color[2], color[3], color[4])
-    end
-    local priceIcon = cell:getAttribute(prefix .. "PriceIcon")
-    if priceIcon ~= nil then
-        priceIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_total_cost.dds")
-    end
-    local durationIcon = cell:getAttribute(prefix .. "DurationIcon")
-    if durationIcon ~= nil then
-        durationIcon:setImageFilename(WORKSHOP_ICON_DIRECTORY .. "workshop_work_time.dds")
+            or getLocalizedText(card.descriptionKey, card.description)
+        content = content or ""
+        description:setText(blockedReason or (content ~= ""
+            and ("→ " .. string.gsub(content, "\n", "\n→ ")) or ""))
+        description.adsBaseTextColor = description.adsBaseTextColor or {unpack(description.textColor)}
+        local color = blockedReason ~= nil and ADS_Utils.COLOR_ORANGE or description.adsBaseTextColor
+        setAdditionalCardTextColor(description, color)
     end
     -- A work that is already installed is not quoted again: its price and
     -- duration read as dashes.
-    local price = cell:getAttribute(prefix .. "Price")
-    if price ~= nil then
-        price:setText(not installedOnly and item ~= nil
+    local note = cell:getAttribute(prefix .. "Note")
+    if note ~= nil then
+        local price = not installedOnly and item ~= nil
             and g_i18n:formatMoney(getOrderItemPrice(self, item), 0, true, false)
-            or "-")
-        setHoverlessTextColors(price, installedOnly)
-    end
-    local duration = cell:getAttribute(prefix .. "Duration")
-    if duration ~= nil then
-        duration:setText(not installedOnly and item ~= nil and formatOrderItemHours(self, item) or "-")
-        setHoverlessTextColors(duration, installedOnly)
+            or "-"
+        local duration = not installedOnly and item ~= nil and formatOrderItemHours(self, item) or "-"
+        note:setText(price .. " · " .. duration)
+        setAdditionalCardTextColor(note, {0.64, 0.70, 0.60, 1})
     end
     local action = cell:getAttribute(prefix .. "Action")
     if action ~= nil then

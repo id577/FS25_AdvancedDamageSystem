@@ -466,6 +466,7 @@
         <text name="ads_ws_additional_add" text="Aan order toevoegen"/>
         <text name="ads_ws_additional_remove" text="Uit order verwijderen"/>
         <text name="ads_ws_additional_installed" text="Geïnstalleerd"/>
+        <text name="ads_ws_additional_not_installed" text="Niet geïnstalleerd"/>
         <text name="ads_ws_additional_in_order" text="In bestelling"/>
         <text name="ads_ws_progress_action_additional" text="extra werk"/>
         <text name="ads_ws_work_additional" text="Extra werk"/>
@@ -502,26 +503,26 @@
         <text name="ads_own_storage_no_site" text="Het voertuig staat niet in de werkplaatszone"/>
         <text name="ads_unit_kilogram_short" text="kg"/>
         <text name="ads_own_level_prefix" text="Niveau %d: %s"/>
-        <text name="ads_own_staff_mechanic_level1" text="werk ×1,5, veldreparaties aan elk voertuig, defecten ×2"/>
-        <text name="ads_own_staff_mechanic_level2" text="werk ×1,2, vervanging op het veld (hefbrug), reparaties in de werkplaats"/>
-        <text name="ads_own_staff_mechanic_level3" text="werk ×1,0, vervanging in de werkplaats (kraan), geen restbelasting"/>
-        <text name="ads_own_staff_diagnostician_level1" text="inspecties ×1,5, elektrische reparaties"/>
-        <text name="ads_own_staff_diagnostician_level2" text="×1,2, elektrische vervanging, volledige inspectie (diagnosebank)"/>
-        <text name="ads_own_staff_diagnostician_level3" text="×1,0, motor- en versnellingsbaktuning (diagnosebank)"/>
-        <text name="ads_own_staff_receptionist_level1" text="open 7:00–19:00, 2 werkplekken"/>
-        <text name="ads_own_staff_receptionist_level2" text="open 6:00–22:00, 3 werkplekken"/>
-        <text name="ads_own_staff_receptionist_level3" text="de klok rond, 4 werkplekken"/>
-        <text name="ads_own_staff_storekeeper_level1" text="onderdelen en verbruiksmiddelen -5% (onderdelenmagazijn)"/>
-        <text name="ads_own_staff_storekeeper_level2" text="-10%, werkplaatsmateriaal -25% (onderdelenmagazijn)"/>
-        <text name="ads_own_staff_storekeeper_level3" text="-15%, werkplaatsmateriaal gratis (onderdelenmagazijn)"/>
-        <text name="ads_own_staff_bodyworker_level1" text="carrosseriewerk ×1,5, beschermende behandeling"/>
-        <text name="ads_own_staff_bodyworker_level2" text="carrosseriewerk ×1,2, overspuiten (spuitcabine)"/>
-        <text name="ads_own_staff_bodyworker_level3" text="carrosseriewerk ×0,7"/>
-        <text name="ads_own_equipment_lift_description" text="Werk van onderaf: motoroliepomp, transmissiesturing"/>
-        <text name="ads_own_equipment_crane_description" text="Lichte en zware delen: cilinderkop, eindaandrijvingen, motor, bak, assen"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Scanner en testbank: volledige inspectie, tuning, injectie en elektronica"/>
-        <text name="ads_own_equipment_partsStorage_description" text="Kortingen van de magazijnbeheerder op onderdelen en verbruiksmiddelen"/>
-        <text name="ads_own_equipment_paintBooth_description" text="Voertuig overspuiten"/>
+        <text name="ads_own_staff_mechanic_level1" text="Onderhoudt machines en repareert de mechaniek&#10;Werkt langzaam terwijl hij ervaring opdoet&#10;Kan fouten maken bij reparatie en montage"/>
+        <text name="ads_own_staff_mechanic_level2" text="Voert reparaties en montage met vertrouwen uit&#10;Werkt in het tempo van een ervaren monteur&#10;Verlengt de levensduur van gerepareerde onderdelen"/>
+        <text name="ads_own_staff_mechanic_level3" text="Voert lastig werk snel en zelfverzekerd uit&#10;Maakt geen fouten bij reparatie en montage&#10;Geeft herstelde onderdelen aanzienlijk meer levensduur"/>
+        <text name="ads_own_staff_diagnostician_level1" text="Voert volledige inspecties en tuning uit&#10;Pakt reparaties aan elektronica op&#10;Werkt langzaam en kan nog fouten maken"/>
+        <text name="ads_own_staff_diagnostician_level2" text="Stelt diagnoses en repareert met vertrouwen&#10;Werkt in het tempo van een ervaren specialist&#10;Verlengt de levensduur van gerepareerde elektronica"/>
+        <text name="ads_own_staff_diagnostician_level3" text="Stelt snel diagnoses en voert reparaties uit&#10;Repareert elektronica zonder uitvoeringsfouten&#10;Geeft herstelde elektronica aanzienlijk meer levensduur"/>
+        <text name="ads_own_staff_receptionist_level1" text="Organiseert het werk op twee werkplekken&#10;Helpt monteurs hun aandacht bij het werk te houden"/>
+        <text name="ads_own_staff_receptionist_level2" text="Coördineert het werk op drie werkplekken&#10;Zorgt voor een duidelijke werkvolgorde"/>
+        <text name="ads_own_staff_receptionist_level3" text="Houdt vier werkplekken onder controle&#10;Laat de hele werkplaats als één team werken"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Bestelt ontbrekende onderdelen uit de catalogus"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Bedingt korting op onderdelen bij leveranciers"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Koopt voordeliger in dankzij zijn contacten"/>
+        <text name="ads_own_staff_bodyworker_level1" text="Voert carrosseriewerk en spuitwerk uit&#10;Brengt beschermende coatings aan&#10;Werkt langzaam terwijl hij het vak leert"/>
+        <text name="ads_own_staff_bodyworker_level2" text="Voert carrosseriewerk met vertrouwen uit&#10;Werkt in het tempo van een ervaren vakman&#10;Spuit machines veel goedkoper dan de dealer"/>
+        <text name="ads_own_staff_bodyworker_level3" text="Voert carrosserie- en spuitwerk snel uit&#10;Spuit voor een fractie van de dealerprijs"/>
+        <text name="ads_own_equipment_lift_description" text="→ Heft machines op en maakt onderdelen van onderaf bereikbaar&#10;→ Geeft toegang tot de motoroliepomp en de hydraulische bediening van de versnellingsbak"/>
+        <text name="ads_own_equipment_crane_description" text="→ Helpt zware eenheden uit en in te bouwen&#10;→ Maakt werkzaamheden aan motoren, versnellingsbakken, assen en eindaandrijvingen mogelijk"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="→ Helpt storingen te vinden die bij een gewone inspectie verborgen blijven&#10;→ Geeft de diagnosespecialist alles om machines af te stellen en brandstofsystemen en elektronica te repareren"/>
+        <text name="ads_own_equipment_partsStorage_description" text="→ Hier worden de kisten met reserveonderdelen voor de werkplaats opgeslagen&#10;→ De magazijnmedewerker houdt de voorraad bij en bestelt benodigde onderdelen"/>
+        <text name="ads_own_equipment_paintBooth_description" text="→ Zorgt voor geschikte omstandigheden om machines te spuiten&#10;→ Stelt de carrosseriemedewerker in staat het lakwerk te vernieuwen"/>
         <text name="ads_ws_error_workshopToolMissing" text="Nodig: %s."/>
         <text name="ads_ws_tool_hand" text="handgereedschap"/>
         <text name="ads_ws_tool_jack" text="krik en bokken"/>
@@ -534,8 +535,8 @@
         <text name="ads_ws_tool_welding" text="lassen"/>
         <text name="ads_own_equipment_machiningShop" text="bewerkingsafdeling"/>
         <text name="ads_own_equipment_weldingStation" text="laspost"/>
-        <text name="ads_own_equipment_machiningShop_description" text="Lagers, bussen, klepzittingen, uitboren: reparatie van motor, bak en assen"/>
-        <text name="ads_own_equipment_weldingStation_description" text="Lassen en solderen: radiateur, hefinrichting en frame"/>
+        <text name="ads_own_equipment_machiningShop_description" text="→ Maakt het mogelijk versleten onderdelen te herstellen&#10;→ Hier worden bussen en lagers vervangen, klepzittingen bewerkt en onderdelen uitgeboord"/>
+        <text name="ads_own_equipment_weldingStation_description" text="→ Maakt beschadigde metalen onderdelen weer bruikbaar&#10;→ Hier worden frames en hefinrichtingen gelast en radiatoren hardgesoldeerd"/>
         <text name="ads_own_status_not_hired" text="niet aangenomen"/>
         <text name="ads_own_status_owned" text="geïnstalleerd"/>
         <text name="ads_own_status_not_owned" text="niet in bezit"/>
@@ -1269,6 +1270,11 @@
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Het voertuig staat niet in je eigen werkplaats: rijd het werkplaatsgebied in."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Heeft uitrusting van je werkplaats nodig: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Neem eerst een monteur aan."/>
+        <text name="ads_ws_error_ownPlanNeedsEquipment" text="Koop eerst: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsFire" text="Ontsla eerst: %s."/>
+        <text name="ads_ws_error_ownPlanMechanicLast" text="De monteur kan niet worden ontslagen zolang ander personeel onder hem werkt: %s. Ontsla hen eerst."/>
+        <text name="ads_own_sell_fires_question" text="Zonder dit kan de %s niet werken. Verkopen en de medewerker met ontslagvergoeding ontslaan?"/>
+        <text name="ads_own_sell_fires_title" text="Uitrusting verkopen"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Werkorders van dit soort zijn nog niet beschikbaar."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Deze werkplaats onderhoudt dit verbruiksonderdeel niet."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Deze werkplaats biedt het gekozen werk niet aan."/>
@@ -1481,5 +1487,19 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Afstelling voor wegtransport en vervoer. Effectieve overbrenging -8% boven 20 km/u, topsnelheid +8% (maximaal +5 km/u)."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Transmissie: Fabrieksinstellingen"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Originele schakelstrategie van de fabrikant. Oorspronkelijke tractie bij lage snelheid en topsnelheid."/>
+        <text name="ads_own_status_hired" text="Hired"/>
+        <text name="ads_own_card_level_progress" text="Lv. %d / %d"/>
+        <text name="ads_own_card_salary" text="Salary %s/month"/>
+        <text name="ads_own_card_current" text="Current"/>
+        <text name="ads_own_card_next" text="Next"/>
+        <text name="ads_own_card_reached" text="Reached"/>
+        <text name="ads_own_card_future" text="Later"/>
+        <text name="ads_own_card_equipment_ready" text="Installed: %s"/>
+        <text name="ads_own_card_equipment_needed" text="Required: %s"/>
+        <text name="ads_own_card_training_details" text="Training %s · %s"/>
+        <text name="ads_own_card_hiring_details" text="Hiring · %s"/>
+        <text name="ads_own_action_fire" text="Dismiss"/>
+        <text name="ads_own_action_sell" text="Sell"/>
+        <text name="ads_own_short_seconds" text="%d s"/>
     </texts>
 </l10n>

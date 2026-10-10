@@ -466,6 +466,7 @@
         <text name="ads_ws_additional_add" text="Добавить в заказ"/>
         <text name="ads_ws_additional_remove" text="Убрать из заказа"/>
         <text name="ads_ws_additional_installed" text="Установлено"/>
+        <text name="ads_ws_additional_not_installed" text="Не установлено"/>
         <text name="ads_ws_additional_in_order" text="В заказе"/>
         <text name="ads_ws_progress_action_additional" text="дополнительная работа"/>
         <text name="ads_ws_work_additional" text="Дополнительная работа"/>
@@ -502,26 +503,26 @@
         <text name="ads_own_storage_no_site" text="Техника не в зоне мастерской"/>
         <text name="ads_unit_kilogram_short" text="кг"/>
         <text name="ads_own_level_prefix" text="Ур. %d: %s"/>
-        <text name="ads_own_staff_mechanic_level1" text="работы ×1.5, ремонт полевых узлов любой техники, брак ×2"/>
-        <text name="ads_own_staff_mechanic_level2" text="работы ×1.2, замена полевых (подъёмник), ремонт цеховых"/>
-        <text name="ads_own_staff_mechanic_level3" text="работы ×1.0, замена цеховых (кран-балка), без остаточной нагрузки"/>
-        <text name="ads_own_staff_diagnostician_level1" text="осмотры ×1.5, ремонт электрики"/>
-        <text name="ads_own_staff_diagnostician_level2" text="×1.2, замена электрики, полный осмотр (стенд)"/>
-        <text name="ads_own_staff_diagnostician_level3" text="×1.0, тюнинг двигателя и КПП (стенд)"/>
-        <text name="ads_own_staff_receptionist_level1" text="часы 7:00–19:00, 2 поста"/>
-        <text name="ads_own_staff_receptionist_level2" text="часы 6:00–22:00, 3 поста"/>
-        <text name="ads_own_staff_receptionist_level3" text="круглосуточно, 4 поста"/>
-        <text name="ads_own_staff_storekeeper_level1" text="детали и расходники −5% (склад запчастей)"/>
-        <text name="ads_own_staff_storekeeper_level2" text="−10%, расходные материалы мастерской −25% (склад)"/>
-        <text name="ads_own_staff_storekeeper_level3" text="−15%, расходные материалы мастерской бесплатно (склад)"/>
-        <text name="ads_own_staff_bodyworker_level1" text="кузовные работы ×1.5, защитная обработка"/>
-        <text name="ads_own_staff_bodyworker_level2" text="кузовные работы ×1.2, покраска (покрасочная камера)"/>
-        <text name="ads_own_staff_bodyworker_level3" text="кузовные работы ×0.7"/>
-        <text name="ads_own_equipment_lift_description" text="Работы снизу: масляный насос двигателя, гидроуправление КПП"/>
-        <text name="ads_own_equipment_crane_description" text="Лёгкие и тяжёлые узлы: ГБЦ, бортовые редукторы, двигатель, КПП, мосты"/>
-        <text name="ads_own_equipment_diagnosticBench_description" text="Сканер и стенд: полный осмотр, тюнинг, ремонт топливной аппаратуры и электроники"/>
-        <text name="ads_own_equipment_partsStorage_description" text="Скидки кладовщика на детали и расходники"/>
-        <text name="ads_own_equipment_paintBooth_description" text="Покраска техники"/>
+        <text name="ads_own_staff_mechanic_level1" text="Обслуживает технику и ремонтирует механику&#10;Работает медленно — пока набирается опыта&#10;Может допустить ошибку при ремонте и сборке"/>
+        <text name="ads_own_staff_mechanic_level2" text="Уверенно справляется с ремонтом и сборкой&#10;Работает в привычном для опытного мастера темпе&#10;Продлевает ресурс отремонтированных узлов"/>
+        <text name="ads_own_staff_mechanic_level3" text="Выполняет сложные работы быстро и уверенно&#10;Не допускает брака при ремонте и сборке&#10;Заметно продлевает ресурс восстановленных узлов"/>
+        <text name="ads_own_staff_diagnostician_level1" text="Проводит полный осмотр и настраивает технику&#10;Берётся за ремонт электроники&#10;Работает медленно и ещё может ошибаться"/>
+        <text name="ads_own_staff_diagnostician_level2" text="Уверенно проводит диагностику и ремонт&#10;Работает в темпе опытного специалиста&#10;Продлевает ресурс отремонтированной электроники"/>
+        <text name="ads_own_staff_diagnostician_level3" text="Быстро справляется с диагностикой и ремонтом&#10;Ремонтирует электронику без брака&#10;Заметно продлевает ресурс восстановленной электроники"/>
+        <text name="ads_own_staff_receptionist_level1" text="Организует работу двух постов&#10;Помогает мастерам меньше отвлекаться"/>
+        <text name="ads_own_staff_receptionist_level2" text="Координирует работу трёх постов&#10;Выстраивает чёткий порядок работ"/>
+        <text name="ads_own_staff_receptionist_level3" text="Держит под контролем четыре поста&#10;Добивается слаженной работы всей мастерской"/>
+        <text name="ads_own_staff_storekeeper_level1" text="Заказывает недостающие детали по каталогу"/>
+        <text name="ads_own_staff_storekeeper_level2" text="Договаривается с поставщиками о скидках на детали"/>
+        <text name="ads_own_staff_storekeeper_level3" text="Благодаря связям закупает детали по лучшим ценам"/>
+        <text name="ads_own_staff_bodyworker_level1" text="Выполняет кузовные работы и покраску&#10;Наносит защитное покрытие&#10;Работает медленно — пока набивает руку"/>
+        <text name="ads_own_staff_bodyworker_level2" text="Уверенно справляется с кузовными работами&#10;Работает в темпе опытного мастера&#10;Красит технику заметно дешевле дилера"/>
+        <text name="ads_own_staff_bodyworker_level3" text="Быстро выполняет кузовные работы и покраску&#10;Красит технику за небольшую часть дилерской цены"/>
+        <text name="ads_own_equipment_lift_description" text="→ Поднимает технику и открывает доступ к узлам снизу&#10;→ Позволяет добраться до масляного насоса двигателя и гидроуправления КПП"/>
+        <text name="ads_own_equipment_crane_description" text="→ Помогает снимать и устанавливать тяжёлые агрегаты&#10;→ Позволяет работать с двигателем, КПП, мостами и бортовыми редукторами"/>
+        <text name="ads_own_equipment_diagnosticBench_description" text="→ Помогает найти неисправности, скрытые от обычного осмотра&#10;→ Даёт диагносту всё необходимое для настройки техники и ремонта топливной аппаратуры и электроники"/>
+        <text name="ads_own_equipment_partsStorage_description" text="→ Здесь хранятся коробки с запчастями для мастерской&#10;→ Кладовщик ведёт учёт и заказывает нужные детали"/>
+        <text name="ads_own_equipment_paintBooth_description" text="→ Создаёт подходящие условия для покраски техники&#10;→ Позволяет кузовщику обновить лакокрасочное покрытие"/>
         <text name="ads_ws_error_workshopToolMissing" text="Нужно: %s."/>
         <text name="ads_ws_tool_hand" text="ручной инструмент"/>
         <text name="ads_ws_tool_jack" text="домкрат и подставки"/>
@@ -534,8 +535,8 @@
         <text name="ads_ws_tool_welding" text="сварка"/>
         <text name="ads_own_equipment_machiningShop" text="станочный участок"/>
         <text name="ads_own_equipment_weldingStation" text="сварочный пост"/>
-        <text name="ads_own_equipment_machiningShop_description" text="Подшипники, втулки, сёдла клапанов, расточка: ремонт узлов двигателя, КПП и мостов"/>
-        <text name="ads_own_equipment_weldingStation_description" text="Сварка и пайка: ремонт радиатора, навески и рамы"/>
+        <text name="ads_own_equipment_machiningShop_description" text="→ Позволяет восстанавливать изношенные детали&#10;→ Здесь меняют втулки и подшипники, обрабатывают сёдла клапанов и растачивают узлы"/>
+        <text name="ads_own_equipment_weldingStation_description" text="→ Позволяет вернуть в строй повреждённые металлические детали&#10;→ Здесь заваривают раму и навеску, паяют радиаторы"/>
         <text name="ads_own_status_not_hired" text="не нанят"/>
         <text name="ads_own_status_owned" text="установлено"/>
         <text name="ads_own_status_not_owned" text="нет"/>
@@ -1269,6 +1270,11 @@
         <text name="ads_ws_error_ownWorkshopNotInZone" text="Техника не в своей мастерской: заезжайте в зону мастерской."/>
         <text name="ads_ws_error_playerNeedsEquipment" text="Нужно оборудование своей мастерской: %s."/>
         <text name="ads_ws_error_ownPlanNeedsMechanic" text="Сначала наймите механика."/>
+        <text name="ads_ws_error_ownPlanNeedsEquipment" text="Сначала купите: %s."/>
+        <text name="ads_ws_error_ownPlanNeedsFire" text="Сначала увольте: %s."/>
+        <text name="ads_ws_error_ownPlanMechanicLast" text="Нельзя уволить механика, пока под его началом работают другие сотрудники: %s. Сначала увольте их."/>
+        <text name="ads_own_sell_fires_question" text="Без него не сможет работать %s. Продать и уволить сотрудника с выплатой пособия?"/>
+        <text name="ads_own_sell_fires_title" text="Продажа оборудования"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Заказ-наряды этого вида пока недоступны."/>
         <text name="ads_ws_error_workshopConsumableNotOffered" text="Эта мастерская не обслуживает этот расходник."/>
         <text name="ads_ws_error_workshopFeatureMissing" text="Эта мастерская не выполняет выбранную работу."/>
@@ -1481,6 +1487,20 @@
         <text name="ads_ws_additional_transmission_transport_tuning_description" text="Настройка для дороги и перевозок. Передаточное отношение -8% выше 20 км/ч, максимальная скорость +8%, но не более +5 км/ч."/>
         <text name="ads_ws_additional_transmission_factory_reset_name" text="Трансмиссия: заводская настройка"/>
         <text name="ads_ws_additional_transmission_factory_reset_description" text="Заводская стратегия переключений. Исходная тяга на малой скорости и максимальная скорость."/>
+        <text name="ads_own_status_hired" text="Нанят"/>
+        <text name="ads_own_card_level_progress" text="Ур. %d / %d"/>
+        <text name="ads_own_card_salary" text="Зарплата %s/мес."/>
+        <text name="ads_own_card_current" text="Текущий"/>
+        <text name="ads_own_card_next" text="Следующий"/>
+        <text name="ads_own_card_reached" text="Достигнут"/>
+        <text name="ads_own_card_future" text="В перспективе"/>
+        <text name="ads_own_card_equipment_ready" text="Установлено: %s"/>
+        <text name="ads_own_card_equipment_needed" text="Нужно: %s"/>
+        <text name="ads_own_card_training_details" text="Обучение %s · %s"/>
+        <text name="ads_own_card_hiring_details" text="Найм · %s"/>
+        <text name="ads_own_action_fire" text="Уволить"/>
+        <text name="ads_own_action_sell" text="Продать"/>
+        <text name="ads_own_short_seconds" text="%d с"/>
     </texts>
 </l10n>
 
