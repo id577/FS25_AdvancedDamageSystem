@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/월"/>
         <text name="ads_own_info_payday_value" text="%d일 후"/>
         <text name="ads_own_section_staff" text="직원"/>
+        <text name="ads_own_section_settings" text="작업장 설정"/>
+        <text name="ads_own_setting_overtime" text="초과 근무"/>
+        <text name="ads_own_setting_off" text="끔"/>
+        <text name="ads_own_setting_on" text="켬"/>
+        <text name="ads_own_setting_parts_source" text="부품 및 재료"/>
+        <text name="ads_own_setting_parts_storage" text="창고에서"/>
+        <text name="ads_own_setting_parts_buy" text="새로 구매"/>
         <text name="ads_own_section_equipment" text="장비"/>
         <text name="ads_own_section_storage" text="창고"/>
         <text name="ads_own_section_storage_fluids" text="창고: 유체 및 그리스"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="먼저 구매: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="먼저 해고: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="다른 직원이 정비사 밑에서 일하는 동안에는 정비사를 해고할 수 없습니다: %s. 먼저 그들을 해고하세요."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="알 수 없는 작업장 설정입니다."/>
         <text name="ads_own_sell_fires_question" text="이것이 없으면 %s이(가) 일할 수 없습니다. 판매하고 퇴직금을 주고 해고할까요?"/>
         <text name="ads_own_sell_fires_title" text="장비 판매"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="이 종류의 작업 지시는 아직 사용할 수 없습니다."/>

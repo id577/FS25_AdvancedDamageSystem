@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/mese"/>
         <text name="ads_own_info_payday_value" text="tra %d g"/>
         <text name="ads_own_section_staff" text="Personale"/>
+        <text name="ads_own_section_settings" text="Impostazioni officina"/>
+        <text name="ads_own_setting_overtime" text="Straordinari"/>
+        <text name="ads_own_setting_off" text="No"/>
+        <text name="ads_own_setting_on" text="Sì"/>
+        <text name="ads_own_setting_parts_source" text="Ricambi e materiali"/>
+        <text name="ads_own_setting_parts_storage" text="Dal magazzino"/>
+        <text name="ads_own_setting_parts_buy" text="Acquista nuovi"/>
         <text name="ads_own_section_equipment" text="Attrezzatura"/>
         <text name="ads_own_section_storage" text="Magazzino"/>
         <text name="ads_own_section_storage_fluids" text="Magazzino: fluidi e grasso"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Prima acquista: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Prima licenzia: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Non puoi licenziare il meccanico finché altri dipendenti lavorano sotto di lui: %s. Licenziali prima."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Impostazione dell'officina sconosciuta."/>
         <text name="ads_own_sell_fires_question" text="Senza di esso il %s non può lavorare. Vendere e licenziare il dipendente con indennità?"/>
         <text name="ads_own_sell_fires_title" text="Vendi attrezzatura"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Gli ordini di lavoro di questo tipo non sono ancora disponibili."/>

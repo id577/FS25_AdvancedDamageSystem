@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/міс"/>
         <text name="ads_own_info_payday_value" text="через %d д"/>
         <text name="ads_own_section_staff" text="Персонал"/>
+        <text name="ads_own_section_settings" text="Налаштування майстерні"/>
+        <text name="ads_own_setting_overtime" text="Понаднормова робота"/>
+        <text name="ads_own_setting_off" text="Ні"/>
+        <text name="ads_own_setting_on" text="Так"/>
+        <text name="ads_own_setting_parts_source" text="Запчастини й матеріали"/>
+        <text name="ads_own_setting_parts_storage" text="Зі складу"/>
+        <text name="ads_own_setting_parts_buy" text="Купувати нові"/>
         <text name="ads_own_section_equipment" text="Обладнання"/>
         <text name="ads_own_section_storage" text="Склад"/>
         <text name="ads_own_section_storage_fluids" text="Склад: рідини та мастило"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Спочатку купіть: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Спочатку звільніть: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Не можна звільнити механіка, поки під його керівництвом працюють інші працівники: %s. Спершу звільніть їх."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Невідоме налаштування майстерні."/>
         <text name="ads_own_sell_fires_question" text="Без нього не зможе працювати %s. Продати й звільнити працівника з вихідною допомогою?"/>
         <text name="ads_own_sell_fires_title" text="Продаж обладнання"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Замовлення-наряди цього виду поки недоступні."/>

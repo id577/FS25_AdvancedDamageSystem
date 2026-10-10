@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/мес"/>
         <text name="ads_own_info_payday_value" text="через %d дн."/>
         <text name="ads_own_section_staff" text="Персонал"/>
+        <text name="ads_own_section_settings" text="Настройки мастерской"/>
+        <text name="ads_own_setting_overtime" text="Работа сверхурочно"/>
+        <text name="ads_own_setting_off" text="Нет"/>
+        <text name="ads_own_setting_on" text="Да"/>
+        <text name="ads_own_setting_parts_source" text="Запчасти и материалы"/>
+        <text name="ads_own_setting_parts_storage" text="Со склада"/>
+        <text name="ads_own_setting_parts_buy" text="Закупать новые"/>
         <text name="ads_own_section_equipment" text="Оборудование"/>
         <text name="ads_own_section_storage" text="Склад"/>
         <text name="ads_own_section_storage_fluids" text="Склад: жидкости и смазка"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Сначала купите: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Сначала увольте: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Нельзя уволить механика, пока под его началом работают другие сотрудники: %s. Сначала увольте их."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Неизвестная настройка мастерской."/>
         <text name="ads_own_sell_fires_question" text="Без него не сможет работать %s. Продать и уволить сотрудника с выплатой пособия?"/>
         <text name="ads_own_sell_fires_title" text="Продажа оборудования"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Заказ-наряды этого вида пока недоступны."/>

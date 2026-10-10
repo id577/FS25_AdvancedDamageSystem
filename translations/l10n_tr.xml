@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/ay"/>
         <text name="ads_own_info_payday_value" text="%d gün içinde"/>
         <text name="ads_own_section_staff" text="Personel"/>
+        <text name="ads_own_section_settings" text="Atölye ayarları"/>
+        <text name="ads_own_setting_overtime" text="Fazla mesai"/>
+        <text name="ads_own_setting_off" text="Kapalı"/>
+        <text name="ads_own_setting_on" text="Açık"/>
+        <text name="ads_own_setting_parts_source" text="Parçalar ve malzemeler"/>
+        <text name="ads_own_setting_parts_storage" text="Depodan"/>
+        <text name="ads_own_setting_parts_buy" text="Yeni satın al"/>
         <text name="ads_own_section_equipment" text="Ekipman"/>
         <text name="ads_own_section_storage" text="Depo"/>
         <text name="ads_own_section_storage_fluids" text="Depo: sıvılar ve gres"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Önce satın al: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Önce işten çıkar: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Altında başka çalışanlar varken tamirci işten çıkarılamaz: %s. Önce onları çıkarın."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Bilinmeyen atölye ayarı."/>
         <text name="ads_own_sell_fires_question" text="Bu olmadan %s çalışamaz. Satılsın ve çalışan tazminatla çıkarılsın mı?"/>
         <text name="ads_own_sell_fires_title" text="Ekipman sat"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Bu türde iş emirleri henüz kullanılamıyor."/>

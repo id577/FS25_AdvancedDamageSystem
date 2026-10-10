@@ -3824,7 +3824,14 @@ function ADS_WorkshopDialog:populateCellForItemInSection(list, section, index, c
             local qualityChoice = nearby and #options > 1
                 or (not nearby and ADS_Workshop.allowsQualityChoice(getWorkshopContext(self)))
             setQualityOptionArrowsVisible(qualityOption, qualityChoice)
-            qualityOption:setVisible(hasQuality and (not nearby or #options > 0))
+            local showQuality = hasQuality and (not nearby or #options > 0)
+            qualityOption:setVisible(showQuality)
+            if showQuality then
+                -- Keep the work name above the quality selector, including
+                -- workshops that do not display a nearby-parts status.
+                setElementBoundsPx(name, 44, 22, 158, 17)
+                setElementBoundsPx(price, 205, 22, 58, 17)
+            end
             qualityOption:setDisabled(not qualityChoice or not getIsWorkshopOpen(self)
                 or getRunningWorkOrder(self.vehicle) ~= nil)
             qualityOption.adsOrderId = hasQuality and item.id or nil

@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/mês"/>
         <text name="ads_own_info_payday_value" text="em %d d"/>
         <text name="ads_own_section_staff" text="Equipe"/>
+        <text name="ads_own_section_settings" text="Configurações da oficina"/>
+        <text name="ads_own_setting_overtime" text="Hora extra"/>
+        <text name="ads_own_setting_off" text="Não"/>
+        <text name="ads_own_setting_on" text="Sim"/>
+        <text name="ads_own_setting_parts_source" text="Peças e materiais"/>
+        <text name="ads_own_setting_parts_storage" text="Do estoque"/>
+        <text name="ads_own_setting_parts_buy" text="Comprar novas"/>
         <text name="ads_own_section_equipment" text="Equipamento"/>
         <text name="ads_own_section_storage" text="Estoque"/>
         <text name="ads_own_section_storage_fluids" text="Estoque: fluidos e graxa"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Compre primeiro: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Demita primeiro: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="O mecânico não pode ser demitido enquanto outros funcionários trabalham sob ele: %s. Demita-os primeiro."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Configuração da oficina desconhecida."/>
         <text name="ads_own_sell_fires_question" text="Sem isso o %s não pode trabalhar. Vender e demitir o funcionário com indenização?"/>
         <text name="ads_own_sell_fires_title" text="Vender equipamento"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Ordens de serviço deste tipo ainda não estão disponíveis."/>

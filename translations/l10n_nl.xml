@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/maand"/>
         <text name="ads_own_info_payday_value" text="over %d d"/>
         <text name="ads_own_section_staff" text="Personeel"/>
+        <text name="ads_own_section_settings" text="Werkplaatsinstellingen"/>
+        <text name="ads_own_setting_overtime" text="Overuren"/>
+        <text name="ads_own_setting_off" text="Uit"/>
+        <text name="ads_own_setting_on" text="Aan"/>
+        <text name="ads_own_setting_parts_source" text="Onderdelen en materiaal"/>
+        <text name="ads_own_setting_parts_storage" text="Uit het magazijn"/>
+        <text name="ads_own_setting_parts_buy" text="Nieuw kopen"/>
         <text name="ads_own_section_equipment" text="Uitrusting"/>
         <text name="ads_own_section_storage" text="Opslag"/>
         <text name="ads_own_section_storage_fluids" text="Opslag: vloeistoffen en vet"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Koop eerst: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Ontsla eerst: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="De monteur kan niet worden ontslagen zolang ander personeel onder hem werkt: %s. Ontsla hen eerst."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Onbekende werkplaatsinstelling."/>
         <text name="ads_own_sell_fires_question" text="Zonder dit kan de %s niet werken. Verkopen en de medewerker met ontslagvergoeding ontslaan?"/>
         <text name="ads_own_sell_fires_title" text="Uitrusting verkopen"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Werkorders van dit soort zijn nog niet beschikbaar."/>

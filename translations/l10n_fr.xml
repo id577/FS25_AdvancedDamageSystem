@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/mois"/>
         <text name="ads_own_info_payday_value" text="dans %d j"/>
         <text name="ads_own_section_staff" text="Personnel"/>
+        <text name="ads_own_section_settings" text="Réglages de l'atelier"/>
+        <text name="ads_own_setting_overtime" text="Heures supplémentaires"/>
+        <text name="ads_own_setting_off" text="Non"/>
+        <text name="ads_own_setting_on" text="Oui"/>
+        <text name="ads_own_setting_parts_source" text="Pièces et matériel"/>
+        <text name="ads_own_setting_parts_storage" text="Depuis le stock"/>
+        <text name="ads_own_setting_parts_buy" text="Acheter neuf"/>
         <text name="ads_own_section_equipment" text="Équipement"/>
         <text name="ads_own_section_storage" text="Stock"/>
         <text name="ads_own_section_storage_fluids" text="Stock : fluides et graisse"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Achetez d'abord : %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Licenciez d'abord : %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Le mécanicien ne peut pas être licencié tant que d'autres employés travaillent sous ses ordres : %s. Licenciez-les d'abord."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Réglage d'atelier inconnu."/>
         <text name="ads_own_sell_fires_question" text="Sans cela, le %s ne peut pas travailler. Vendre et licencier l'employé avec indemnité ?"/>
         <text name="ads_own_sell_fires_title" text="Vendre l'équipement"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Les ordres de travail de ce type ne sont pas encore disponibles."/>

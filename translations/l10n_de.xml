@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/Monat"/>
         <text name="ads_own_info_payday_value" text="in %d T"/>
         <text name="ads_own_section_staff" text="Personal"/>
+        <text name="ads_own_section_settings" text="Werkstatteinstellungen"/>
+        <text name="ads_own_setting_overtime" text="Überstunden"/>
+        <text name="ads_own_setting_off" text="Aus"/>
+        <text name="ads_own_setting_on" text="An"/>
+        <text name="ads_own_setting_parts_source" text="Teile und Material"/>
+        <text name="ads_own_setting_parts_storage" text="Aus dem Lager"/>
+        <text name="ads_own_setting_parts_buy" text="Neu kaufen"/>
         <text name="ads_own_section_equipment" text="Ausstattung"/>
         <text name="ads_own_section_storage" text="Lager"/>
         <text name="ads_own_section_storage_fluids" text="Lager: Flüssigkeiten und Fett"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Zuerst kaufen: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Zuerst entlassen: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Der Mechaniker kann nicht entlassen werden, solange andere Mitarbeiter unter ihm arbeiten: %s. Entlasse sie zuerst."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Unbekannte Werkstatteinstellung."/>
         <text name="ads_own_sell_fires_question" text="Ohne es kann der %s nicht arbeiten. Verkaufen und den Mitarbeiter mit Abfindung entlassen?"/>
         <text name="ads_own_sell_fires_title" text="Ausrüstung verkaufen"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Aufträge dieser Art sind noch nicht verfügbar."/>

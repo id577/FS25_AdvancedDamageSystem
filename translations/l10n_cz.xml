@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/měsíc"/>
         <text name="ads_own_info_payday_value" text="za %d d"/>
         <text name="ads_own_section_staff" text="Personál"/>
+        <text name="ads_own_section_settings" text="Nastavení dílny"/>
+        <text name="ads_own_setting_overtime" text="Práce přesčas"/>
+        <text name="ads_own_setting_off" text="Ne"/>
+        <text name="ads_own_setting_on" text="Ano"/>
+        <text name="ads_own_setting_parts_source" text="Díly a materiál"/>
+        <text name="ads_own_setting_parts_storage" text="Ze skladu"/>
+        <text name="ads_own_setting_parts_buy" text="Kupovat nové"/>
         <text name="ads_own_section_equipment" text="Vybavení"/>
         <text name="ads_own_section_storage" text="Sklad"/>
         <text name="ads_own_section_storage_fluids" text="Sklad: kapaliny a mazivo"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Nejprve kupte: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Nejprve propusťte: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Mechanika nelze propustit, dokud pod ním pracují další zaměstnanci: %s. Nejprve propusťte je."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Neznámé nastavení dílny."/>
         <text name="ads_own_sell_fires_question" text="Bez něj nemůže pracovat %s. Prodat a propustit zaměstnance s odstupným?"/>
         <text name="ads_own_sell_fires_title" text="Prodej vybavení"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Zakázky tohoto druhu zatím nejsou dostupné."/>

@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/hó"/>
         <text name="ads_own_info_payday_value" text="%d nap múlva"/>
         <text name="ads_own_section_staff" text="Személyzet"/>
+        <text name="ads_own_section_settings" text="Műhelybeállítások"/>
+        <text name="ads_own_setting_overtime" text="Túlóra"/>
+        <text name="ads_own_setting_off" text="Nem"/>
+        <text name="ads_own_setting_on" text="Igen"/>
+        <text name="ads_own_setting_parts_source" text="Alkatrészek és anyagok"/>
+        <text name="ads_own_setting_parts_storage" text="A raktárból"/>
+        <text name="ads_own_setting_parts_buy" text="Újat vásárol"/>
         <text name="ads_own_section_equipment" text="Felszerelés"/>
         <text name="ads_own_section_storage" text="Raktár"/>
         <text name="ads_own_section_storage_fluids" text="Raktár: folyadékok és zsír"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Előbb vedd meg: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Előbb bocsásd el: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="A szerelő nem bocsátható el, amíg mások dolgoznak alatta: %s. Előbb őket bocsásd el."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Ismeretlen műhelybeállítás."/>
         <text name="ads_own_sell_fires_question" text="Nélküle a(z) %s nem tud dolgozni. Eladod és végkielégítéssel elbocsátod a dolgozót?"/>
         <text name="ads_own_sell_fires_title" text="Felszerelés eladása"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Az ilyen munkalapok még nem érhetők el."/>

@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/kk"/>
         <text name="ads_own_info_payday_value" text="%d pv:n kuluttua"/>
         <text name="ads_own_section_staff" text="Henkilökunta"/>
+        <text name="ads_own_section_settings" text="Korjaamon asetukset"/>
+        <text name="ads_own_setting_overtime" text="Ylityöt"/>
+        <text name="ads_own_setting_off" text="Ei"/>
+        <text name="ads_own_setting_on" text="Kyllä"/>
+        <text name="ads_own_setting_parts_source" text="Osat ja materiaalit"/>
+        <text name="ads_own_setting_parts_storage" text="Varastosta"/>
+        <text name="ads_own_setting_parts_buy" text="Osta uusia"/>
         <text name="ads_own_section_equipment" text="Välineet"/>
         <text name="ads_own_section_storage" text="Varasto"/>
         <text name="ads_own_section_storage_fluids" text="Varasto: nesteet ja rasva"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Osta ensin: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Irtisano ensin: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Mekaanikkoa ei voi irtisanoa, kun hänen alaisuudessaan työskentelee muita: %s. Irtisano heidät ensin."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Tuntematon korjaamon asetus."/>
         <text name="ads_own_sell_fires_question" text="Ilman sitä %s ei voi työskennellä. Myydäänkö ja irtisanotaanko työntekijä erorahalla?"/>
         <text name="ads_own_sell_fires_title" text="Myy varuste"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Tämän tyyppiset työmääräykset eivät ole vielä saatavilla."/>

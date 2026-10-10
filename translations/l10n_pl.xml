@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/mies."/>
         <text name="ads_own_info_payday_value" text="za %d dni"/>
         <text name="ads_own_section_staff" text="Personel"/>
+        <text name="ads_own_section_settings" text="Ustawienia warsztatu"/>
+        <text name="ads_own_setting_overtime" text="Nadgodziny"/>
+        <text name="ads_own_setting_off" text="Nie"/>
+        <text name="ads_own_setting_on" text="Tak"/>
+        <text name="ads_own_setting_parts_source" text="Części i materiały"/>
+        <text name="ads_own_setting_parts_storage" text="Z magazynu"/>
+        <text name="ads_own_setting_parts_buy" text="Kupuj nowe"/>
         <text name="ads_own_section_equipment" text="Wyposażenie"/>
         <text name="ads_own_section_storage" text="Magazyn"/>
         <text name="ads_own_section_storage_fluids" text="Magazyn: płyny i smar"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Najpierw kup: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Najpierw zwolnij: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="Nie można zwolnić mechanika, dopóki pracują pod nim inni pracownicy: %s. Najpierw zwolnij ich."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Nieznane ustawienie warsztatu."/>
         <text name="ads_own_sell_fires_question" text="Bez tego %s nie może pracować. Sprzedać i zwolnić pracownika z odprawą?"/>
         <text name="ads_own_sell_fires_title" text="Sprzedaż wyposażenia"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Zlecenia tego rodzaju nie są jeszcze dostępne."/>

@@ -370,6 +370,7 @@ function W:buildManageData()
         equipmentCards[#equipmentCards + 1] = buildEquipmentCard(record, cart, equipmentId, now)
     end
     self.manageSections = {
+        self:buildSettingsSection(record),
         {title = text("ads_own_section_staff", "Staff"), cards = staffCards},
         {title = text("ads_own_section_equipment", "Equipment"), cards = equipmentCards}
     }
@@ -662,7 +663,60 @@ function W:getManageCellType(list, section, index)
     return "manageRowTemplate"
 end
 
+-- ==========================================================
+--                     WORKSHOP SETTINGS
+-- ==========================================================
+-- Overtime: shown, not available yet. Parts source: with a storekeeper the
+-- staff uses the storage (default) or buys new parts and materials; without
+-- one the switch is locked on the storage.
+
+function W:buildSettingsSection(record)
+    local O = ADS_OwnWorkshop
+    local hasStorekeeper = O.getStaffLevel(record, O.ROLES.STOREKEEPER) > 0
+    local fromStorage = O.getPartsSource(record) == O.PARTS_SOURCES.STORAGE
+    return {
+        title = text("ads_own_section_settings", "Workshop settings"),
+        rows = {
+            {template = "settingRowTemplate", settingKey = "overtime",
+                name = text("ads_own_setting_overtime", "Overtime work"),
+                texts = {text("ads_own_setting_off", "Off"), text("ads_own_setting_on", "On")},
+                state = 1, disabled = true},
+            {template = "settingRowTemplate", settingKey = O.SETTINGS.PARTS_SOURCE,
+                name = text("ads_own_setting_parts_source", "Parts and materials"),
+                texts = {text("ads_own_setting_parts_storage", "From the storage"),
+                    text("ads_own_setting_parts_buy", "Buy new")},
+                state = fromStorage and 1 or 2, disabled = not hasStorekeeper}
+        }
+    }
+end
+
+function W:onClickManageSetting(state, element)
+    local key = element ~= nil and element.adsSettingKey or nil
+    local O = ADS_OwnWorkshop
+    if key ~= O.SETTINGS.PARTS_SOURCE then
+        return
+    end
+    local value = state == 2 and O.PARTS_SOURCES.BUY or O.PARTS_SOURCES.STORAGE
+    O.requestSetting(self.vehicle, key, value, function(ok, reason)
+        if not ok and reason ~= nil then
+            InfoDialog.show(ADS_Workshop.formatReason(reason))
+        end
+        self:refreshManagePage(true)
+    end)
+end
+
 local function populateStorageRow(self, cell, row)
+    if row.template == "settingRowTemplate" then
+        cell:getAttribute("settingName"):setText(row.name or "")
+        local option = cell:getAttribute("settingOption")
+        if option ~= nil then
+            option.adsSettingKey = row.settingKey
+            option:setTexts(row.texts or {"-"})
+            option:setState(row.state or 1, true)
+            option:setDisabled(row.disabled == true)
+        end
+        return
+    end
     if row.template == "storageRowTemplate" then
         local icon = cell:getAttribute("storageIcon")
         if icon ~= nil then
@@ -723,6 +777,7 @@ local function getManageSignature(self)
         parts[#parts + 1] = section.title
         for _, row in ipairs(section.rows or {}) do
             parts[#parts + 1] = table.concat({row.template, row.name or "", row.amount or "",
+                tostring(row.state), tostring(row.disabled),
                 row.sizeBadge ~= nil and row.sizeBadge.text or "",
                 row.tierBadge ~= nil and row.tierBadge.text or "", tostring(row.expanded)}, "|")
         end

@@ -35,6 +35,13 @@ M.BAY_HOLD_LABEL = "ads_ws_hold_own_bay"
 
 M.ACTION_START_PLAN = "ownWorkshopStartPlan"
 M.ACTION_CANCEL_PLAN_ITEM = "ownWorkshopCancelPlanItem"
+M.ACTION_SET_SETTING = "ownWorkshopSetSetting"
+
+-- Workshop settings (management page). PARTS_SOURCE: whether the staff
+-- with a storekeeper uses the workshop storage first or buys new parts and
+-- materials; without a storekeeper the storage is always used.
+M.SETTINGS = {PARTS_SOURCE = "partsSource"}
+M.PARTS_SOURCES = {STORAGE = "storage", BUY = "buy"}
 
 M.PLAN_KINDS = {
     HIRE = "hire",
@@ -702,9 +709,34 @@ ADS_WorkshopState.registerAction(M.ACTION_CANCEL_PLAN_ITEM, {
     end
 })
 
+-- A workshop setting of the farm (management page).
+ADS_WorkshopState.registerAction(M.ACTION_SET_SETTING, {
+    permission = "farmManager",
+    validate = function(context, payload)
+        local key = payload ~= nil and payload.key or nil
+        local value = payload ~= nil and payload.value or nil
+        if key == M.SETTINGS.PARTS_SOURCE
+            and (value == M.PARTS_SOURCES.STORAGE or value == M.PARTS_SOURCES.BUY) then
+            return true
+        end
+        return false, "ownSettingInvalid"
+    end,
+    apply = function(context, payload)
+        return updateRecord(context.farmId, function(data)
+            data.settings = data.settings or {}
+            data.settings[payload.key] = payload.value
+        end)
+    end
+})
+
 --- Client request helpers (the result arrives through callback(ok, reason)).
 function M.requestPlan(vehicle, items, callback)
     return ADS_WorkshopState.requestAction(M.ACTION_START_PLAN, {items = items},
+        {vehicle = vehicle}, callback)
+end
+
+function M.requestSetting(vehicle, key, value, callback)
+    return ADS_WorkshopState.requestAction(M.ACTION_SET_SETTING, {key = key, value = value},
         {vehicle = vehicle}, callback)
 end
 
@@ -1207,7 +1239,20 @@ function M.needsPhysicalParts(ctx)
     if not hasUpgrades(ctx) then
         return false
     end
-    return M.getStaffLevel(getContextRecord(ctx), M.ROLES.STOREKEEPER) <= 0
+    local record = getContextRecord(ctx)
+    return M.getStaffLevel(record, M.ROLES.STOREKEEPER) <= 0
+        or M.getPartsSource(record) == M.PARTS_SOURCES.STORAGE
+end
+
+--- Where the staff takes parts and materials: the storage (default) or new
+--- ones bought by the storekeeper. Without a storekeeper always the storage.
+function M.getPartsSource(record)
+    if M.getStaffLevel(record, M.ROLES.STOREKEEPER) <= 0 then
+        return M.PARTS_SOURCES.STORAGE
+    end
+    local settings = record ~= nil and record.settings or nil
+    return settings ~= nil and settings[M.SETTINGS.PARTS_SOURCE] == M.PARTS_SOURCES.BUY
+        and M.PARTS_SOURCES.BUY or M.PARTS_SOURCES.STORAGE
 end
 
 -- ==========================================================

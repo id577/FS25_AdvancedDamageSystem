@@ -491,6 +491,13 @@
         <text name="ads_own_info_salary_value" text="%s/month"/>
         <text name="ads_own_info_payday_value" text="in %d d"/>
         <text name="ads_own_section_staff" text="Staff"/>
+        <text name="ads_own_section_settings" text="Workshop settings"/>
+        <text name="ads_own_setting_overtime" text="Overtime work"/>
+        <text name="ads_own_setting_off" text="Off"/>
+        <text name="ads_own_setting_on" text="On"/>
+        <text name="ads_own_setting_parts_source" text="Parts and materials"/>
+        <text name="ads_own_setting_parts_storage" text="From the storage"/>
+        <text name="ads_own_setting_parts_buy" text="Buy new"/>
         <text name="ads_own_section_equipment" text="Equipment"/>
         <text name="ads_own_section_storage" text="Storage"/>
         <text name="ads_own_section_storage_fluids" text="Storage: fluids and grease"/>
@@ -1274,6 +1281,7 @@
         <text name="ads_ws_error_ownPlanNeedsEquipment" text="Buy first: %s."/>
         <text name="ads_ws_error_ownPlanNeedsFire" text="Fire first: %s."/>
         <text name="ads_ws_error_ownPlanMechanicLast" text="The mechanic cannot be fired while other staff work under him: %s. Fire them first."/>
+        <text name="ads_ws_error_ownSettingInvalid" text="Unknown workshop setting."/>
         <text name="ads_own_sell_fires_question" text="Without it the %s cannot work. Sell it and fire the employee with severance pay?"/>
         <text name="ads_own_sell_fires_title" text="Sell equipment"/>
         <text name="ads_ws_error_workshopTypeNotSubmittable" text="Work orders of this kind are not available yet."/>
